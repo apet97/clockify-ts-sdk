@@ -23,6 +23,8 @@ interface WriteAttempt {
 }
 
 const attempts = new WeakMap<Command, WriteAttempt>();
+/** The record that a general write of the command changes without naming it. Such a write is sent once. */
+const currentRecords = new WeakMap<Command, string>();
 const observedTransports = new WeakSet<Command>();
 
 function applied(progress: WriteProgress): boolean {
@@ -154,6 +156,21 @@ export async function dispatchedWrite<T>(command: Command, send: () => PromiseLi
     }
 }
 
+/**
+ * Sends the write of a general call. `record` is what it changes without naming it (the SDK's `currentRecord`), such as the
+ * running timer. After a pause that can be another record, and only the caller knows which one was meant, so the write is
+ * sent once. Every other write goes through `dispatchedWrite`.
+ */
+export async function generalWrite<T>(command: Command, record: string | undefined, send: () => PromiseLike<T>): Promise<T> {
+    if (record === undefined) return dispatchedWrite(command, send);
+    currentRecords.set(command, record);
+    return sendOnce(command, send, () => false);
+}
+
+/** The next step after Clockify's rate limit refused a write that is sent once. */
+export const readAgain = (record: string): string =>
+    `Nothing was applied. The ${record} can be another one now, so read it again before you repeat this write.`;
+
 async function unsent(command: Command, check: () => Promise<void>): Promise<void> {
     beginAttempt(command).progress = { kind: "unsent" };
     await check();
@@ -193,10 +210,13 @@ export async function writeFailure(command: Command | undefined, cause: unknown)
     const status = failureStatus(cause) ?? (attempt?.progress.kind === "answered" ? attempt.progress.status : undefined);
     const stage = await writeStage(attempt, cause, status);
     const replaySafe = stage === "before_dispatch" || stage === "dispatched_rejected";
+    // Of the answers with 429, only Clockify's own refusal is a rejection.
+    const record = stage === "dispatched_rejected" && status === 429 ? currentRecords.get(command) : undefined;
     return {
         stage,
         replaySafe,
         ...(status !== undefined && { status }),
+        ...(record !== undefined && { retryable: false, recovery: readAgain(record) }),
         ...(!replaySafe && {
             retryable: false,
             recovery:

@@ -27,7 +27,7 @@ vi.mock("node:timers/promises", async (original) => ({
 
 let dir: string;
 let sent: string[];
-let answer: (name: string, signal: AbortSignal) => Response | Promise<Response>;
+let answer: (name: string, signal: AbortSignal, url: string) => Response | Promise<Response>;
 let out: string[];
 let err: string[];
 let full: number;
@@ -67,7 +67,7 @@ const services: Services = {
                 const text = await request.text();
                 const name = text === "" ? "read" : (JSON.parse(text) as { name: string }).name;
                 sent.push(name);
-                return answer(name, request.signal);
+                return answer(name, request.signal, request.url);
             },
         }),
 };
@@ -338,6 +338,87 @@ describe("a rate limit", () => {
         expect({ code, sent: sent.length, waits }).toEqual({ code: 1, sent: 11, waits: [] });
         expect(outcomes()).toEqual([[0, "rejected"], [1, "skipped"]]);
         expect(results()[0]).toMatchObject({ code: "rate_limited_retry_after", retryAfterSeconds: 0 });
+    });
+
+    const start = "2026-12-01T12:00:00Z", end = "2026-12-01T13:00:00Z", path = { userId: "u" };
+
+    it.each([
+        ["timeEntries.create", { body: { start } }, "running timer"],
+        ["timeEntries.createForUser", { path, body: { start } }, "running timer"],
+        ["timeEntries.updateForUser", { path, body: { end } }, "running timer"],
+        ["invoiceItems.delete", { path: { invoiceId: "i", order: 2 } }, "invoice line"],
+    ])("rejects %s at the first refusal, because it does not name the record that it changes, and goes on", async (operation, input, record) => {
+        answer = () => sent.length === 1 ? limited("0") : Response.json({ id: "b" });
+        const { code } = await batch([{ operation, ...input }, tag("b")], "--on-error", "continue");
+        expect({ code, sent: sent.length, waits }).toEqual({ code: 1, sent: 2, waits: [] });
+        expect(outcomes()).toEqual([[0, "rejected"], [1, "ok"]]);
+        expect(results()[0]).toMatchObject({ recovery: expect.stringContaining(`Nothing was applied. The ${record} can be another one now, so read it again`) as string });
+    });
+
+    describe("and the deletes of lines of one invoice", () => {
+        const deleteLine = (invoiceId: string, order: number) => ({ operation: "invoiceItems.delete", path: { invoiceId, order } });
+        const refusedConnection = Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" });
+        const notApplied = {
+            outcome: "rejected",
+            code: "conflict",
+            error: "An earlier delete of a line of this invoice was not applied, so the line numbers may have changed.",
+            recovery: "Read the invoice and send the rest again.",
+        };
+        let lines: Record<string, string[]>;
+
+        /** Answers the first request with `first`, and does what each other request asks. */
+        const invoices = (first?: () => Response | Promise<Response>) => {
+            lines = { i: ["A", "B", "C", "D"], j: ["A", "B", "C", "D"] };
+            answer = async (name, _signal, url) => {
+                const isFirst = sent.length === 1;
+                if (isFirst) await new Promise(setImmediate);
+                if (isFirst && first) return first();
+                const [, invoice, order] = /invoices\/(\w+)\/items\/(\d+)$/.exec(url) ?? [];
+                if (invoice) lines[invoice]!.splice(Number(order) - 1, 1);
+                return Response.json({ id: name });
+            };
+        };
+
+        it.each([
+            ["that Clockify refuses", () => limited("0"), "1"],
+            ["that Clockify refuses", () => limited("0"), "2"],
+            ["whose connection is refused", () => Promise.reject(new TypeError("fetch failed", { cause: refusedConnection })), "1"],
+        ])("sends none after one %s, and goes on with the other rows (%#)", async (_, first, concurrency) => {
+            invoices(first);
+            const rows = [deleteLine("i", 2), deleteLine("i", 3), deleteLine("j", 2), deleteLine("i", 1), deleteLine("j", 3), tag("b")];
+            const { code } = await batch(rows, "--on-error", "continue", "--concurrency", concurrency);
+            expect(code).toBe(1);
+            expect(lines).toEqual({ i: ["A", "B", "C", "D"], j: ["A", "C"] });
+            expect(outcomes().sort()).toEqual([[0, "rejected"], [1, "rejected"], [2, "ok"], [3, "rejected"], [4, "ok"], [5, "ok"]]);
+            for (const index of [1, 3]) expect(results().find((row) => row.index === index)).toMatchObject(notApplied);
+        });
+
+        it.each(["stop", "continue"])("says why it sends none after one with an unknown result (--on-error %s)", async (action) => {
+            invoices(() => Response.json({ message: "no" }, { status: 500 }));
+            await batch([deleteLine("i", 2), deleteLine("i", 3), deleteLine("j", 2)], "--on-error", action);
+            expect(lines).toEqual({ i: ["A", "B", "C", "D"], j: ["A", "B", "C", "D"] });
+            expect(outcomes()).toEqual([[0, "unknown"], [1, "rejected"], [2, "skipped"]]);
+            expect(results()[1]).toMatchObject(notApplied);
+        });
+
+        it("sends them one by one in the order of the rows, also with --concurrency 2", async () => {
+            invoices();
+            const { code } = await batch([deleteLine("i", 2), deleteLine("i", 3)], "--concurrency", "2");
+            expect({ code, lines: lines.i }).toEqual({ code: 0, lines: ["A", "C"] });
+        });
+    });
+
+    it("lets another write wait and send itself again when it rejects a timer start at the first refusal", async () => {
+        answer = (name) => name === "a" && sent.filter((other) => other === "a").length > 1 ? Response.json({ id: "a" }) : limited(name === "a" ? "0.3" : "0");
+        await batch([tag("a"), { operation: "timeEntries.create", body: { start } }], "--on-error", "continue", "--concurrency", "2");
+        expect(outcomes().sort()).toEqual([[0, "ok"], [1, "rejected"]]);
+        expect(sent).toHaveLength(3);
+    });
+
+    it("sends a time entry with an end again: it is no timer", async () => {
+        answer = () => sent.length === 1 ? limited("0") : Response.json({ id: "entry" });
+        const { code } = await batch([{ operation: "timeEntries.create", body: { start, end } }]);
+        expect({ code, sent: sent.length }).toEqual({ code: 0, sent: 2 });
     });
 
     it("can retry a read after a bodyless 429", async () => {

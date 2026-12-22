@@ -19,15 +19,15 @@
 // A row with `existing` shows records that the workspace had before the recording. It is replayed and not scored.
 // A row with `settings: "baseline"` ran before the setting was changed that the recording is about (context.baseline).
 // Nothing reads the row's own answer or a later row to bind it. Every file is one session. Files whose name hashes
-// into the held-out split are reported apart. They are unseen by the binding rules and MISSING_ID_REFUSALS only:
-// EMPTY_BODY_REFUSALS and the behaviour-model claims were built from every recording, held-out included.
+// into the held-out split are reported apart, in two lines: those that a hand-written rule of the emulator cites, and
+// the others. split.mjs says what each line proves.
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { isDirectInvocation, writeFileAtomic } from "../live/live-evidence-attestation.mjs";
 import { matchRoute } from "../../testkit/emulator-admission.mjs";
 import { inSetOrder } from "../../testkit/emulator-people-rules.mjs";
 import { activeMembership } from "../../testkit/entry-shapes.mjs";
-import { splitOf } from "./split.mjs";
+import { citedByHand, splitOf } from "./split.mjs";
 import { createClockifyEmulator } from "../../testkit/emulator.mjs";
 import { colleagues, twinOfCallers } from "./callers.mjs";
 import { grants } from "./replay.mjs";
@@ -164,16 +164,18 @@ function requestFor(row, known) {
 
 // The whole-reply probes send one ID that no workspace has, and name each such case after it: never, update.never, never.read,
 // add.never-user (UNKNOWN in scripts/live/whole-reply-helpers.mjs), entries-of-nobody, and for the schedule unknown-group, not-unknown,
-// known-and-unknown and copy.person-unknown. Every other ID of the row was shown or accepted before.
-const namedNever = /(?:^|[.-])(?:of-nobody|never(?:-(?:user|group|policy|field|project|template))?|known-and-unknown|not-unknown|unknown-(?:person|group)|(?:person|task)-unknown)(?:\.|$)/;
+// known-and-unknown and copy.person-unknown, and for a policy unknown-user and unknown-user-and-member. Every other ID of the row was shown or
+// accepted before.
+const namedNever = /(?:^|[.-])(?:of-nobody|never(?:-(?:user|group|policy|field|project|template))?|known-and-unknown|not-unknown|unknown-(?:person|group|user(?:-and-member)?)|(?:person|task)-unknown)(?:\.|$)/;
 
 /**
- * The record that the twin made by itself for a recorded one, whose ID only a later answer shows: a person has one balance assignment for a policy, and
- * one entry that Clockify made for a day off or a holiday from the same start. The IDs in `record` are those of the twin.
+ * The record that the twin made by itself for a recorded one, whose ID only a later answer shows: a person has one balance assignment for a policy and
+ * its dates, and one entry that Clockify made for a day off or a holiday from the same start. The IDs in `record` are those of the twin.
  */
 function ownRecord(table, record, twin, known) {
     const bound = new Set(known.values()), alike = {
-        balanceAssignments: item => item.userId === record.userId && item.policyId === record.policyId,
+        balanceAssignments: item => item.userId === record.userId && item.policyId === record.policyId &&
+            ["start", "end"].every(key => item.dateRange?.[key] === record.dateRange?.[key]),
         entries: item => ["TIME_OFF", "HOLIDAY"].includes(record.type) && item.type === record.type && item.userId === record.userId &&
             item.timeInterval.start === record.timeInterval.start && !bound.has(item.id),
     }[table];
@@ -273,6 +275,19 @@ function callersOf(file, { rows, context = {} }) {
 }
 
 /**
+ * Gives the twin's holidays IDs in the order of these recorded ones. Clockify lists the holidays of a person by ID, and the IDs of one second do not
+ * follow the order of creation. A holiday that is not among them keeps its place behind the one before it.
+ */
+function orderHolidays(recorded, { state: { holidays } }, known) {
+    const order = new Set([undefined, ...recorded.map(({ id }) => known.get(id))]), rising = holidays.map(({ id }) => id).toSorted();
+    let last;
+    const after = Map.groupBy(rising, id => last = order.has(id) ? id : last);
+    const given = new Map([...order].flatMap(id => after.get(id) ?? []).map((id, place) => [id, rising[place]]));
+    for (const holiday of holidays) holiday.id = given.get(holiday.id);
+    for (const [id, local] of known) if (given.has(local)) known.set(id, given.get(local));
+}
+
+/**
  * Replays one session. `accept` gets the score of each row, the recorded row, and the twin's reply. `unshown` tells that
  * the query or the body names a record that no earlier row showed. `recordedIds` gives the recorded ID for an ID of the twin.
  * `learned` tells that the replay takes a state from before the recording out of this row, so the twin's reply does not show it.
@@ -342,6 +357,14 @@ export async function replaySession(file, run, messages, accept) {
             const role = roleOf(row, context);
             const binding = bindIds(row, known, seen, absent, twin, fresh, origin,
                 { recorded: callers.get(role), local: actor(role).userId, administers: role === "owner" || role === "admin", others });
+            // idRanks has the place of each real ID in a list of holidays. The order of a long list depends on each of them, so the twin also gets those that
+            // the workspace had before (live-many-holidays.json row 10).
+            const listed = row.idRanks && /\/holidays(?:\/in-period)?$/.test(row.path) ? row.response.toSorted((a, b) => row.idRanks[row.response.indexOf(a)] - row.idRanks[row.response.indexOf(b)]) : [];
+            const earlier = listed.filter(({ id }) => !known.has(id));
+            for (const { id } of earlier) known.set(id, fresh("5eed"));
+            twin.state.holidays.unshift(...earlier.map(holiday => translate(holiday, known)));
+            if (listed.length) orderHolidays(listed, twin, known);
+            let learned = earlier.length > 0;
             const named = { ...row, request: { ...row.request, path: (row.request?.path ?? row.path).replaceAll("{workspaceId}", workspaceId) } };
             const { body: sent, withheld } = sentBody(named, {}, index);
             const { target, init, unbound } = requestFor({ ...named, request: { ...named.request, body: sent } }, known);
@@ -374,7 +397,6 @@ export async function replaySession(file, run, messages, accept) {
             if (/\/users\/[0-9a-f]{24}\/roles$/.test(row.request?.path ?? "") && status < 300) actors.clear(); // Each caller holds a copy of its roles.
             // The rows after a list of managers know whom the team manager manages. The list itself is compared without it.
             const [, managed] = /\/users\/([0-9a-f]{24})\/managers$/.exec(row.request?.path ?? "") ?? [], person = known.get(managed);
-            let learned = false;
             if (person && Array.isArray(row.response) && row.response.some(({ id }) => id === callers.get("team_manager"))) {
                 const { entities } = twin.state.users.find(({ id }) => id === known.get(callers.get("team_manager"))).roles.find((binding) => binding.role === "TEAM_MANAGER");
                 learned = !entities.some(({ id }) => id === person);
@@ -423,13 +445,6 @@ export async function replaySession(file, run, messages, accept) {
                 twin.state.customFields.unshift(...older.map(field => ({ ...field, id: known.get(field.id), workspaceId, entityType: "TIMEENTRY", required: false, onlyAdminCanEdit: false })));
                 learned = true;
             }
-            // The holidays of a person stand by ID, and IDs of one second do not follow the order of creation. The rows after the first list know it.
-            if (row.request?.query?.["assigned-to"] && status === 200 && Array.isArray(row.response) && /\/holidays/.test(row.path)) {
-                const order = new Set([undefined, ...row.response.map(({ id }) => known.get(id))]);
-                let last;
-                const after = Map.groupBy(twin.state.holidays, ({ id }) => last = order.has(id) ? id : last);
-                twin.state.holidays = [...order].flatMap(id => after.get(id) ?? []);
-            }
             // Only now, after the row ran, does its answer become something later rows may be seeded from.
             if (row.status < 300) for (const record of shownRecords(row.response)) {
                 seen.set(record.id, record);
@@ -456,6 +471,8 @@ export async function replaySession(file, run, messages, accept) {
                 twin: { status, code: codeOf(body), message: twinMessage }, same,
                 matched: same.status && same.code && same.message }, row, { status, body, recordedIds, learned,
                     unshown: references([row.request?.query, row.request?.body]).some(([table, id]) => table && !known.has(id)) });
+            // The rows after the first list of a person's holidays know the order of their IDs.
+            if (row.request?.query?.["assigned-to"] && status === 200 && Array.isArray(row.response) && /\/holidays/.test(row.path)) orderHolidays(row.response, twin, known);
         }
     } finally {
         await twin.close();
@@ -491,14 +508,19 @@ const tally = results => {
     const scored = results.filter(r => !r.unbound);
     const matched = scored.filter(r => r.matched).length;
     const bound = how => scored.filter(r => r.binding?.includes(how));
-    return { rows: results.length, unbound: results.length - scored.length, scored: scored.length, matched,
+    return { recordings: new Set(results.map(r => r.file)).size, rows: results.length, unbound: results.length - scored.length, scored: scored.length, matched,
         score: scored.length ? matched / scored.length : null, status: scored.filter(r => r.same.status).length,
         seeded: { scored: bound("seeded").length, matched: bound("seeded").filter(r => r.matched).length },
         absent: { scored: bound("absent").length, matched: bound("absent").filter(r => r.matched).length } };
 };
 
-/** Totals, the same per split, and the largest mismatch groups. Groups come from the tuning split only. */
-export function summarize(results, top = 25) {
+/**
+ * Totals, the same per split, and the largest mismatch groups. Groups come from the tuning split only. `cited` has the
+ * recordings that a hand-written rule of the emulator names: a held-out one among them has a line of its own.
+ */
+export function summarize(results, top = 25, cited = citedByHand([...new Set(results.map(r => r.file))])) {
+    const lines = { tuning: [], "held-out, cited": [], "held-out, not cited": [] };
+    for (const r of results) lines[r.split !== "held-out" ? "tuning" : cited.has(r.file) ? "held-out, cited" : "held-out, not cited"].push(r);
     const scored = results.filter(r => !r.unbound);
     const byFile = {};
     for (const r of scored) {
@@ -515,7 +537,7 @@ export function summarize(results, top = 25) {
     }
     return {
         ...tally(results),
-        splits: { tuning: tally(results.filter(r => r.split !== "held-out")), "held-out": tally(results.filter(r => r.split === "held-out")) },
+        splits: Object.fromEntries(Object.entries(lines).map(([name, rows]) => [name, tally(rows)])),
         byFile,
         groups: [...groups].sort(([, a], [, b]) => b - a).slice(0, top).map(([key, count]) => {
             const [operationId, role, what, rs, rc, rm, ts, tc, tm] = JSON.parse(key);
@@ -531,11 +553,11 @@ if (isDirectInvocation(process.argv[1], import.meta.filename)) {
     console.log(`Measured recordings: ${result.matched} of ${result.scored} scored rows give Clockify's answer ` +
         `(${(100 * result.score).toFixed(2)}%); status alone ${result.status}. ${result.unbound} rows name a record no earlier row showed (unscored).`);
     for (const [name, t] of Object.entries(result.splits)) {
-        console.log(`  ${name}: ${t.matched} of ${t.scored} (${(100 * t.score).toFixed(2)}%), ${t.unbound} unbound; ` +
+        console.log(`  ${name}: ${t.matched} of ${t.scored} (${(100 * t.score).toFixed(2)}%) in ${t.recordings} recordings, ${t.unbound} unbound; ` +
             `seeded rows ${t.seeded.matched}/${t.seeded.scored}, probe-named absent rows ${t.absent.matched}/${t.absent.scored}`);
     }
-    console.log("  (Held-out sessions are unseen by the binding rules and MISSING_ID_REFUSALS only; EMPTY_BODY_REFUSALS and the " +
-        "behaviour-model claims were built from every recording, held-out included.)");
+    console.log("  (Cited: a hand-written rule of the emulator names the recording, so it was written with the recording in view. No such rule " +
+        "names the others. Generated tables and the behaviour model read every recording. The check on unseen requests is the sealed walk, scripts/sealed/score.mjs.)");
     console.log("Largest mismatch groups (tuning split):");
     for (const g of result.groups) {
         console.log(`  ${g.count}× ${g.operationId} [${g.role}] ${g.what}: Clockify ${g.clockify.status}/${g.clockify.code} ${JSON.stringify(g.clockify.message)} — twin ${g.twin.status}/${g.twin.code} ${JSON.stringify(g.twin.message)}`);

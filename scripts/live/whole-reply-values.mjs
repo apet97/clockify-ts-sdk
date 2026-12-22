@@ -378,6 +378,264 @@ async function pageSizes({ call, make, quiet, name, users, roster }) {
     }
 }
 
+/**
+ * An empty text, a blank one and null in the fields that an add-on may leave empty: names, notes, descriptions, numbers, addresses and IDs, in a new record and
+ * in an existing one. Each value that Clockify takes is read again where the record can be read by its ID.
+ */
+async function emptyTexts(run) {
+    const { call, make, claim, quiet, name, users, roster } = run;
+    noNotices(roster);
+    const day = "2015-11-23", ALL = { empty: "", blank: "  ", null: null }, NOTHING = { empty: "", null: null };
+    await emptyRange(quiet, "2015-11-22", 12, [users.owner, users.member]);
+    await noTimers(quiet, users);
+    const client = await make("client", "owner", "client", { name: name("client") });
+    const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true, clientId: client.id }), at = "/projects/" + project.id;
+    const create = async (kind, label, tail, body, more) => {
+        const answer = await call("owner", label, "POST", tail, { body }), made = [answer.data].flat();
+        if (answer.status < 300) for (const { id, name: given } of made) claim(kind, id, given, more); // the removal of a client sends its name
+        return answer.status < 300 ? made[0] : undefined;
+    };
+    /** `fields` names each field with the values to send. `id` is an existing record that takes the same values in an update; `reads` tells that it has a read by ID. */
+    const send = async (kind, tail, body, fields, { id, fresh = true, reads = false, wrap = (more) => ({ ...body("kept"), ...more }) } = {}) => {
+        for (const [field, values] of Object.entries(fields)) for (const [label, value] of Object.entries(values)) {
+            const said = "." + field + "." + label;
+            const made = fresh && await create(kind, kind + ".create" + said, tail, { ...body(field + "-" + label), [field]: value });
+            if (made && reads) await call("owner", kind + ".created" + said, "GET", tail + "/" + made.id);
+            if (!id) continue;
+            const { status } = await call("owner", kind + ".update" + said, "PUT", tail + "/" + id, { body: wrap({ [field]: value }) });
+            if (status === 200 && reads) await call("owner", kind + ".updated" + said, "GET", tail + "/" + id);
+        }
+    };
+    const entry = (label) => ({ ...span(day + "T08:00:00Z", 600), description: name(label), projectId: project.id, billable: true }), first = await make("entry", "owner", "entry", entry("kept"));
+    await send("entry", "/time-entries", entry, { description: ALL, taskId: NOTHING, tagIds: { "empty-list": [], null: null } }, { id: first.id, reads: true });
+    for (const [label, description] of Object.entries(ALL)) {
+        await create("entry", "entry-for-member.create.description." + label, "/user/" + users.member + "/time-entries", { ...entry(label), description });
+        await call("owner", "entry.bulk-update.description." + label, "PUT", "/user/" + users.owner + "/time-entries", { body: [{ ...entry("kept"), id: first.id, description }] });
+    }
+    const person = (label) => ({ name: name("client-" + label) }), known = await make("client", "owner", "client.kept", person("kept"));
+    await send("client", "/clients", person, { name: ALL, note: ALL, address: NOTHING, email: NOTHING }, { id: known.id, reads: true });
+    const plan = (label) => ({ name: name("project-" + label), isPublic: true, billable: true, clientId: client.id }), second = await make("project", "owner", "project.kept", plan("kept"));
+    await send("project", "/projects", plan, { name: { null: null }, note: ALL, clientId: NOTHING, color: NOTHING }, { id: second.id, reads: true });
+    const step = (label) => ({ name: name("task-" + label) }), task = await make("task", "owner", "task.kept", step("kept"), { tail: at + "/tasks" });
+    await send("task", at + "/tasks", step, { name: { null: null }, assigneeIds: { "empty-list": [], null: null }, estimate: NOTHING }, { id: task.id, reads: true });
+    for (const [kind, tail, more = {}] of [["tag", "/tags"], ["group", "/user-groups"], ["category", "/expenses/categories"]]) {
+        const body = (label) => ({ name: name(kind + "-" + label), ...more }), kept = await make(kind, "owner", kind + ".kept", body("kept"));
+        await send(kind, tail, body, { name: ALL }, { id: kept.id });
+    }
+    const field = (label) => ({ name: name("field-" + label), type: "TXT", entityType: "TIMEENTRY", status: "INVISIBLE", description: name("described") }), own = await make("field", "owner", "field.kept", field("kept"));
+    await send("field", "/custom-fields", field, { name: { null: null }, description: ALL }, { id: own.id });
+    await send("field", "/custom-fields", field, { placeholder: NOTHING }, { id: own.id, fresh: false });
+    const hook = (label) => ({ name: name(label).slice(-28), url: "https://example.invalid/zz-live", webhookEvent: "NEW_TAG", triggerSourceType: "WORKSPACE_ID", triggerSource: [] }), kept = await make("webhook", "owner", "webhook.kept", hook("kept"));
+    await send("webhook", "/webhooks", hook, { name: ALL, url: ALL }, { id: kept.id });
+
+    const period = { dateRangeStart: "2015-11-22T00:00:00.000Z", dateRangeEnd: "2015-11-28T23:59:59.999Z", users: oneOf(users.owner), projects: oneOf(project.id), exportType: "JSON" }, groups = ["PROJECT", "TIMEENTRY"];
+    const shared = (label) => ({ name: name("link-" + label), type: "SUMMARY", isPublic: false, filter: { ...period, summaryFilter: { groups } } }), link = await make("sharedReport", "owner", "link.kept", shared("kept"));
+    await send("sharedReport", "/shared-reports", shared, { name: ALL }, { id: link.id });
+    for (const [label, more] of Object.entries({ plain: {}, empty: { description: "" }, blank: { description: "  " }, null: { description: null }, without: { withoutDescription: true }, "without-false": { withoutDescription: false } })) {
+        for (const [report, filter] of [["detailed", { detailedFilter: { page: 1, pageSize: 50 } }], ["summary", { summaryFilter: { groups } }]]) await call("owner", "report." + report + ".description." + label, "POST", "/reports/" + report, { body: { ...period, ...filter, ...more }, all: true });
+    }
+    for (const label of ["description", "project", "task", "tags"]) await call("owner", "entries.empty-filter." + label, "GET", "/user/" + users.owner + "/time-entries", { query: { ...PAGE, start: "2015-11-22T00:00:00Z", end: "2015-11-29T00:00:00Z", [label]: "" } });
+
+    const bill = (label) => ({ number: name("bill-" + label), clientId: client.id, currency: "USD", issuedDate: day + "T00:00:00Z", dueDate: day + "T00:00:00Z" }), invoice = await make("invoice", "owner", "invoice.kept", bill("kept")), paper = "/invoices/" + invoice.id;
+    const whole = (more) => ({ ...bill("kept"), discountPercent: 0, taxPercent: 0, tax2Percent: 0, note: name("note"), subject: name("subject"), ...more });
+    await send("invoice", "/invoices", bill, { number: { blank: "  ", null: null }, currency: { null: null }, clientId: NOTHING }, { reads: true });
+    await send("invoice", "/invoices", bill, { number: { blank: "  ", null: null }, currency: ALL, note: ALL, subject: ALL, companyId: NOTHING }, { id: invoice.id, fresh: false, reads: true, wrap: whole });
+    for (const [part, values] of Object.entries({ description: ALL, itemType: NOTHING })) for (const [label, value] of Object.entries(values)) {
+        await call("owner", "item.create." + part + "." + label, "POST", paper + "/items", { body: { description: name("item"), itemType: "Service", quantity: 100, unitPrice: 100_000, applyTaxes: "NONE", [part]: value } });
+    }
+    for (const [label, note] of Object.entries(ALL)) await call("owner", "payment.create.note." + label, "POST", paper + "/payments", { body: { amount: 100, paymentDate: day + "T00:00:00Z", note } });
+    await call("owner", "payments", "GET", paper + "/payments", { query: PAGE });
+    const category = await make("category", "owner", "category", { name: name("spent") }), spent = (more) => ({ amount: 10, date: day + "T00:00:00Z", notes: name("notes"), userId: users.owner, categoryId: category.id, projectId: project.id, billable: true, ...more });
+    for (const part of ["notes", "taskId", "projectId"]) await create("expense", "expense.create." + part + ".empty", "/expenses", spent({ [part]: "" }));
+    await create("expense", "expense.create.notes.blank", "/expenses", spent({ notes: "  " }));
+
+    // Planned work, time off and the balance of a policy.
+    const work = { userId: users.member, projectId: project.id, start: "2095-11-14T00:00:00Z", end: "2095-11-15T00:00:00Z", hoursPerDay: 2, note: name("work") }, recurring = "/scheduling/assignments/recurring", planned = await create("assignment", "assignment.kept", recurring, work);
+    for (const [part, values] of Object.entries({ note: ALL, taskId: NOTHING, startTime: { null: null } })) for (const [label, value] of Object.entries(values)) {
+        await create("assignment", "assignment.create." + part + "." + label, recurring, { ...work, [part]: value });
+        await call("owner", "assignment.update." + part + "." + label, "PATCH", recurring + "/" + planned.id, { body: { start: work.start, end: work.end, hoursPerDay: 2, note: name("work"), seriesUpdateOption: "THIS_ONE", [part]: value } });
+    }
+    const policy = await make("policy", "owner", "policy", policyBody(run, "policy", { timeUnit: "HOURS", approve: { requiresApproval: false, specificMembers: false, teamManagers: false, userIds: [] } })), asked = "/time-off/policies/" + policy.id;
+    let hour = 8;
+    for (const [label, note] of Object.entries({ ...ALL, missing: undefined })) for (const [role, tail] of [["member", "/requests"], ["owner", "/users/" + users.member + "/requests"]]) {
+        const { data } = await call(role, "time-off." + (role === "owner" ? "for-member" : "own") + ".note." + label, "POST", asked + tail, { body: { note, timeOffPeriod: { period: { start: day + "T" + String(hour).padStart(2, "0") + ":00:00Z", end: day + "T" + String(hour).padStart(2, "0") + ":30:00Z" } } } });
+        if (data?.id) claim("request", data.id, undefined, { policyId: policy.id });
+        hour++;
+    }
+    const grants = "/time-off/balance/assignment";
+    for (const [label, note] of Object.entries(ALL)) {
+        await call("owner", "balance.set.note." + label, "PATCH", "/time-off/balance/policy/" + policy.id, { body: { note, userIds: [users.member], value: 1 } });
+        await call("owner", "grant.create.note." + label, "POST", grants, { body: { note, userIds: [users.member], policyId: policy.id, balance: 2 } });
+    }
+    const { data: list } = await call("owner", "grants", "GET", grants + "/user/" + users.member + "/policy/" + policy.id);
+    if (list?.[0]?.id) for (const [label, note] of Object.entries(ALL)) await call("owner", "grant.update.note." + label, "PUT", grants + "/" + list[0].id + "/user/" + users.member + "/policy/" + policy.id, { body: { note, balanceChange: 1 } });
+    await call("owner", "grants.after", "GET", grants + "/user/" + users.member + "/policy/" + policy.id);
+}
+
+/**
+ * null, or an empty list, in the fields of writes and filters that no recording sends so. Each request is a good one except for that field. It leaves out what
+ * would change a person, a setting or the state of an approval, and the publication of planned work, because that can send a message to people.
+ */
+async function nullValues(run) {
+    const { call, make, claim, quiet, name, users, roster } = run;
+    noNotices(roster);
+    run.readable("Hours worked");
+    run.readable("Expenses");
+    const day = "2015-11-30", from = "2015-11-29T00:00:00.000Z", to = "2015-12-05T23:59:59.999Z", own = "/user/" + users.owner + "/time-entries";
+    await emptyRange(quiet, "2015-11-29", 7, [users.owner, users.member]);
+    await noTimers(quiet, users);
+    const { data: before } = await quiet("owner", "POST", "/reports/detailed", { body: { dateRangeStart: from, dateRangeEnd: to, exportType: "JSON", detailedFilter: { page: 1, pageSize: 50 } } });
+    if (before.timeentries?.length) throw new Error("somebody has time in the week of this topic");
+    /** Sends the good body once for each field. `kind` names what a success makes. `lists` are the fields that also take an empty list. */
+    const each = async (label, method, tail, body, fields, { kind, more, lists = "", drop, after, ...options } = {}) => {
+        for (const [field, value] of [...fields.split(" ").map((field) => [field, null]), ...lists.split(" ").filter(Boolean).map((field) => [field, []])]) {
+            const said = label + "." + field + (value ? ".empty-list" : ".null"), good = typeof body === "function" ? body(field + (value ? "-list" : "")) : body, sent = { ...good, [field]: value };
+            const { status, data } = await call("owner", said, method, tail, { body: options.inList ? [sent] : sent, all: options.all?.(field) });
+            if (status >= 300) continue;
+            if (kind) for (const { id, name: given } of [data].flat()) {
+                claim(kind, id, given, more);
+                if (drop) await call("owner", said + ".delete", "DELETE", tail + "/" + id);
+            }
+            if (after) await after(said);
+        }
+    };
+    const client = await make("client", "owner", "client", { name: name("client") }), project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true, clientId: client.id }), at = "/projects/" + project.id;
+    const task = await make("task", "owner", "task", { name: name("task") }, { tail: at + "/tasks" });
+
+    // Time entries. An update without an end may start the entry again, so the good body follows each update that is taken.
+    const entry = (label) => ({ ...span(day + "T08:00:00Z", 600), description: name("entry-" + label), projectId: project.id, billable: true, type: "REGULAR" }), kept = await make("entry", "owner", "entry", entry("kept")), entries = "/time-entries", one = entries + "/" + kept.id;
+    await each("entry.create", "POST", entries, entry, "billable end projectId start type customFields", { kind: "entry", drop: true });
+    await each("entry-for-member.create", "POST", "/user/" + users.member + entries, entry, "billable projectId start tagIds taskId type customFields", { kind: "entry", lists: "customFields tagIds" });
+    const back = (tail, body) => (said) => call("owner", said + ".back", "PUT", tail, { body });
+    await each("entry.update", "PUT", one, entry("kept"), "billable customFields end projectId start type", { after: back(one, entry("kept")) });
+    await each("entry.bulk-update", "PUT", own, { ...entry("kept"), id: kept.id }, "billable end id projectId start taskId", { inList: true, after: back(one, entry("kept")) });
+    await each("entries.invoiced", "PATCH", entries + "/invoiced", { timeEntryIds: [kept.id], invoiced: false }, "invoiced"); // not the IDs: null could mean every entry
+    await each("entries.batch", "POST", entries + "/batch", { timeEntryIds: [kept.id], hydrated: false }, "hydrated timeEntryIds");
+
+    // Projects, tasks, clients and custom fields.
+    const plan = (label) => ({ name: name("project-" + label), isPublic: true, billable: true, clientId: client.id });
+    await each("project.create", "POST", "/projects", plan, "billable costRate estimate hourlyRate isPublic memberships tasks", { kind: "project", lists: "memberships tasks" });
+    await each("project.update", "PUT", at, { name: project.name, isPublic: true, billable: true, clientId: client.id }, "archived billable isPublic");
+    await each("project.estimate", "PATCH", at + "/estimate", { timeEstimate: { estimate: "PT10H", type: "MANUAL", active: true, resetOption: null }, budgetEstimate: { estimate: 0, type: "MANUAL", active: false, resetOption: null } }, "budgetEstimate estimateReset timeEstimate");
+    await each("project.members", "POST", at + "/memberships", { userIds: [users.member], userGroups: { ids: [] }, remove: false }, "remove userGroups userIds");
+    await each("project.memberships", "PATCH", at + "/memberships", { memberships: [{ userId: users.owner }, { userId: users.member }] }, "memberships userGroups");
+    for (const rate of ["hourly-rate", "cost-rate"]) await each("member." + rate, "PUT", at + "/users/" + users.member + "/" + rate, { amount: 700, since: day + "T00:00:00Z" }, "since");
+    const template = await make("project", "owner", "template", { name: name("template"), isPublic: true });
+    await call("owner", "template.mark", "PATCH", "/projects/" + template.id + "/template", { body: { isTemplate: true } });
+    await each("from-template", "POST", "/projects/from-template", (label) => ({ name: name("copy-" + label), templateProjectId: template.id, isPublic: true, color: "#8BC34A", clientId: client.id }), "clientId color isPublic name templateProjectId", { kind: "project" });
+    await call("owner", "template.unmark", "PATCH", "/projects/" + template.id + "/template", { body: { isTemplate: false } });
+    await each("task.create", "POST", at + "/tasks", (label) => ({ name: name("task-" + label) }), "assigneeId billable budgetEstimate id status userGroupIds", { lists: "userGroupIds" });
+    await each("task.update", "PUT", at + "/tasks/" + task.id, { name: task.name }, "assigneeId billable budgetEstimate status userGroupIds", { lists: "userGroupIds" });
+    await each("client.update", "PUT", "/clients/" + client.id, { name: client.name }, "archived ccEmails", { lists: "ccEmails" });
+    const field = (label) => ({ name: name("field-" + label), type: "TXT", entityType: "TIMEENTRY", status: "INVISIBLE" }), shown = await make("field", "owner", "field", field("kept"));
+    await each("field.create", "POST", "/custom-fields", field, "allowedValues entityType onlyAdminCanEdit placeholder required status type workspaceDefaultValue", { kind: "field", lists: "allowedValues", drop: true });
+    await each("field.update", "PUT", "/custom-fields/" + shown.id, field("kept"), "allowedValues onlyAdminCanEdit required status type");
+    await each("field.of-project", "PATCH", at + "/custom-fields/" + shown.id, { status: "INVISIBLE" }, "status");
+
+    // Reports and the link of a report.
+    const report = { dateRangeStart: from, dateRangeEnd: to, timeZone: "UTC", exportType: "JSON", users: oneOf(users.owner), projects: oneOf(project.id) }, groups = ["PROJECT", "TIMEENTRY"], page = { page: 1, pageSize: 50 };
+    const COMMON = "amountShown amounts approvalState archived clients currency customFields dateFormat dateRangeEnd dateRangeStart dateRangeType exportType invoicingState projects rounding sortOrder tags tasks timeFormat timeZone userGroups userLocale users weekStart withoutDescription zoomLevel";
+    for (const [kind, filter, fields] of [["detailed", { detailedFilter: page }, COMMON + " billable detailedFilter userCustomFields"], ["summary", { summaryFilter: { groups } }, COMMON + " billable summaryFilter userCustomFields"],
+        ["weekly", { weeklyFilter: { group: "PROJECT", subgroup: "TIME" } }, COMMON + " billable description weeklyFilter userCustomFields"], ["attendance", { attendanceFilter: page }, COMMON + " attendanceFilter"]]) {
+        await each("report." + kind, "POST", "/reports/" + kind, { ...report, ...filter }, fields, { lists: "amounts customFields" + (kind === "attendance" ? "" : " userCustomFields"), all: (part) => kind !== "attendance" || part !== "users" });
+    }
+    await each("report.expenses", "POST", "/reports/expenses/detailed", { ...report, ...page }, "approvalState categories clients currency dateRangeEnd dateRangeStart dateRangeType exportType invoicingState note page pageSize projects sortColumn sortOrder tasks timeZone userGroups userLocale users weekStart withoutNote zoomLevel", { all: (part) => part !== "users" });
+    const shared = (label) => ({ name: name("link-" + label), type: "SUMMARY", isPublic: false, filter: { ...report, summaryFilter: { groups } } }), link = await make("sharedReport", "owner", "link", shared("kept"));
+    await each("link.create", "POST", "/shared-reports", shared, "filter isPublic type", { kind: "sharedReport" });
+    await each("link.update", "PUT", "/shared-reports/" + link.id, shared("kept"), "filter isPublic type");
+
+    // Invoices.
+    const bill = (label) => ({ number: name("bill-" + label), clientId: client.id, currency: "USD", issuedDate: day + "T00:00:00Z", dueDate: day + "T00:00:00Z" }), invoice = await make("invoice", "owner", "invoice", bill("kept")), paper = "/invoices/" + invoice.id;
+    await each("invoice.create", "POST", "/invoices", bill, "dueDate issuedDate timeViewMode", { kind: "invoice" });
+    await each("invoice.update", "PUT", paper, { ...bill("kept"), discountPercent: 0, taxPercent: 0, tax2Percent: 0, note: name("note"), subject: name("subject") }, "billFrom clientAddress clientId discountPercent dueDate issuedDate tax2Percent taxPercent taxType visibleZeroFields");
+    await each("item.create", "POST", paper + "/items", { description: name("item"), itemType: "Service", quantity: 100, unitPrice: 100_000, applyTaxes: "NONE" }, "applyTaxes quantity unitPrice");
+    await each("import", "POST", paper + "/items/import", { from: day + "T00:00:00Z", to: day + "T23:59:59Z", importExpenses: false, roundTimeEntryDuration: false, projectFilter: oneOf(project.id), timeEntryGroupType: "SINGLE_ITEM" },
+        "expenseFieldsForDetailedGroup expensesGroupBy expensesGroupType from importExpenses projectFilter roundTimeEntryDuration timeEntryFieldsForDetailedGroup timeEntryGroupType timeEntryPrimaryGroupBy timeEntrySecondaryGroupBy to");
+    await call("owner", "item.for-payment", "POST", paper + "/items", { body: { description: name("item"), itemType: "Service", quantity: 100, unitPrice: 100_000, applyTaxes: "NONE" } });
+    await each("payment.create", "POST", paper + "/payments", { amount: 100, paymentDate: day + "T00:00:00Z", note: name("payment") }, "amount paymentDate");
+    await each("invoice.status", "PATCH", paper + "/status", { invoiceStatus: "SENT" }, "invoiceStatus");
+    await each("invoices", "POST", "/invoices/info", { clients: oneOf(client.id), page: 1, pageSize: 50 }, "companies exactAmount exactBalance greaterThanAmount greaterThanBalance invoiceNumber issueDate lessThanAmount lessThanBalance page pageSize sortColumn sortOrder statuses strictSearch", { lists: "statuses" });
+
+    // Holidays, time off, planned work, webhooks, groups and people.
+    const free = (label) => ({ name: name("holiday-" + label), datePeriod: { startDate: day, endDate: day }, everyoneIncludingNew: false, users: oneOf(users.member), color: "#8BC34A", occursAnnually: false }), holiday = await make("holiday", "owner", "holiday", free("kept"));
+    await each("holiday.create", "POST", "/holidays", free, "color datePeriod everyoneIncludingNew name occursAnnually userGroups users", { kind: "holiday", drop: true });
+    await each("holiday.update", "PUT", "/holidays/" + holiday.id, free("kept"), "color datePeriod everyoneIncludingNew name occursAnnually userGroups users");
+    const FREE = { timeUnit: "HOURS", approve: { requiresApproval: false, specificMembers: false, teamManagers: false, userIds: [] } }, rule = (label) => policyBody(run, "policy-" + label, FREE), policy = await make("policy", "owner", "policy", rule("kept")), policies = "/time-off/policies";
+    const POLICY = "allowHalfDay allowNegativeBalance approve archived automaticAccrual automaticTimeEntryCreation color everyoneIncludingNew hasExpiration icon name negativeBalance userGroups users";
+    await each("policy.create", "POST", policies, rule, POLICY, { kind: "policy" });
+    await each("policy.update", "PUT", policies + "/" + policy.id, rule("kept"), POLICY + " toilSyncMethod");
+    for (const [label, tail] of [["own", "/requests"], ["for-member", "/users/" + users.member + "/requests"]]) await each("time-off." + label, "POST", policies + "/" + policy.id + tail, { note: name("away"), timeOffPeriod: null }, "timeOffPeriod", { kind: "request", more: { policyId: policy.id } });
+    await each("time-off.list", "POST", "/time-off/requests", { start: from, end: to, page: 1, pageSize: 50, statuses: ["ALL"], users: [users.member] }, "end page pageSize start statuses userGroups users", { lists: "userGroups" });
+    await each("balance.set", "PATCH", "/time-off/balance/policy/" + policy.id, { note: name("set"), userIds: [users.member], value: 1 }, "userIds value");
+    const grants = "/time-off/balance/assignment", grant = { note: name("grant"), userIds: [users.member], policyId: policy.id, balance: 2 };
+    await each("grant.create", "POST", grants, grant, "balance dateRange policyId userIds");
+    const { data: granted } = await call("owner", "grants", "GET", grants + "/user/" + users.member + "/policy/" + policy.id);
+    if (granted?.[0]?.id) await each("grant.update", "PUT", grants + "/" + granted[0].id + "/user/" + users.member + "/policy/" + policy.id, { note: name("grant"), balanceChange: 1 }, "balanceChange dateRange note");
+    const work = { userId: users.member, projectId: project.id, start: "2095-11-21T00:00:00Z", end: "2095-11-22T00:00:00Z", hoursPerDay: 2, note: name("work") }, recurring = "/scheduling/assignments/recurring", planned = (await call("owner", "assignment", "POST", recurring, { body: work })).data;
+    for (const { id } of planned) claim("assignment", id);
+    await each("assignment.create", "POST", recurring, work, "billable hoursPerDay includeNonWorkingDays projectId recurringAssignment userId", { kind: "assignment" });
+    await each("assignment.update", "PATCH", recurring + "/" + planned[0].id, { start: work.start, end: work.end, hoursPerDay: 2, note: name("work"), seriesUpdateOption: "THIS_ONE" }, "billable hoursPerDay includeNonWorkingDays seriesUpdateOption");
+    await each("assignment.copy", "POST", "/scheduling/assignments/" + planned[0].id + "/copy", { userId: users.owner, seriesUpdateOption: "THIS_ONE" }, "seriesUpdateOption userId", { kind: "assignment" });
+    const span95 = { start: "2095-11-20T00:00:00Z", end: "2095-11-27T00:00:00Z", page: 1, pageSize: 50 };
+    await each("totals.projects", "POST", "/scheduling/assignments/projects/totals", { ...span95, search: name("project") }, "end page pageSize start statusFilter");
+    await each("totals.people", "POST", "/scheduling/assignments/user-filter/totals", { ...span95, userFilter: oneOf(users.member) }, "end page pageSize search start statusFilter userGroupFilter");
+    const hook = (label) => ({ name: name(label).slice(-28), url: "https://example.invalid/zz-live", webhookEvent: "NEW_TAG", triggerSourceType: "WORKSPACE_ID", triggerSource: [] }), listener = await make("webhook", "owner", "webhook", hook("kept"));
+    await each("webhook.create", "POST", "/webhooks", hook, "triggerSource triggerSourceType webhookEvent", { kind: "webhook" });
+    await each("webhook.update", "PUT", "/webhooks/" + listener.id, hook("kept"), "triggerSource triggerSourceType webhookEvent");
+    await each("webhook.logs", "POST", "/webhooks/" + listener.id + "/logs", { from, to, sortByNewest: true, status: "ALL" }, "from sortByNewest status to");
+    const group = await make("group", "owner", "group", { name: name("group") });
+    await each("group.add", "POST", "/user-groups/" + group.id + "/users", { userId: users.member }, "userId");
+}
+
+/**
+ * The question of `pageSizes` for the lists of people, groups, policies, categories, custom fields, running entries, time off, balances, shared reports and
+ * requests for approval. People and requests that are there already are only read, and the recorder drops them; `idRanks` still gives their places. No person of
+ * the workspace has two managers, so that list cannot show it.
+ */
+async function pagesOfPeople(run) {
+    const { call, make, claim, quiet, name, users, roster } = run;
+    noNotices(roster);
+    await noTimers(quiet, users);
+    const day = "2015-12-14", team = oneOf(users.owner, users.admin, users.team_manager, users.member), free = { approve: { requiresApproval: false, specificMembers: false, teamManagers: false, userIds: [] } };
+    await emptyRange(quiet, day, 1, team.ids);
+    const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true });
+    const report = { dateRangeStart: day + "T00:00:00.000Z", dateRangeEnd: day + "T23:59:59.999Z", exportType: "JSON", users: oneOf(users.owner), summaryFilter: { groups: ["PROJECT"] } };
+    for (const letter of "gcaebdf") {
+        await make("group", "owner", "group", { name: name("group-" + letter) });
+        await make("category", "owner", "category", { name: name("category-" + letter) });
+        await make("policy", "owner", "policy", policyBody(run, "policy-" + letter, free));
+        await make("sharedReport", "owner", "link", { name: name("link-" + letter), type: "SUMMARY", isPublic: false, filter: report });
+    }
+    const days = await make("policy", "owner", "days", policyBody(run, "days", { ...free, users: team }));
+    for (const role of ["owner", "admin", "team_manager", "member"]) {
+        await make("entry", role, "timer", { start: day + "T08:00:00Z", description: name("timer"), projectId: project.id, billable: true });
+        const { data } = await call(role, "away", "POST", "/time-off/policies/" + days.id + "/requests", { body: { note: name("away"), timeOffPeriod: daysFrom(day) } });
+        if (data?.id) claim("request", data.id, undefined, { policyId: days.id });
+    }
+
+    const plain = (list) => list, id = ({ id: own }) => own;
+    const lists = {
+        ...Object.fromEntries([undefined, "ID", "NAME", "ACCESS", "COSTRATE"].map((column) => ["users" + (column ? "-by-" + column : ""), ["GET", "/users", { status: "ALL", ...(column && { "sort-column": column }) }, plain, id]])),
+        "users-info": ["POST", "/users/info", {}, plain, id], groups: ["GET", "/user-groups", { name: name("group-") }, plain, id], "groups-by-ID": ["GET", "/user-groups", { name: name("group-"), "sort-column": "ID" }, plain, id],
+        categories: ["GET", "/expenses/categories", { name: name("category-") }, ({ categories }) => categories, id], policies: ["GET", "/time-off/policies", { name: name("policy-") }, plain, id],
+        fields: ["GET", "/custom-fields", {}, plain, id], running: ["GET", "/time-entries/status/in-progress", {}, plain, id],
+        "time-off": ["POST", "/time-off/requests", { start: day + "T00:00:00Z", end: day + "T23:59:59Z", statuses: ["ALL"], users: team.ids }, ({ requests }) => requests, id],
+        balances: ["GET", "/time-off/balance/policy/" + days.id, {}, ({ balances }) => balances, ({ userId }) => userId],
+        links: ["GET", "/shared-reports", {}, ({ reports }) => reports, id],
+        ...Object.fromEntries(["PENDING", "APPROVED", "WITHDRAWN_APPROVAL"].map((status) => ["approvals-" + status, ["GET", "/approval-requests", { status }, plain, ({ approvalRequest }) => approvalRequest.id]])),
+    };
+    for (const [list, [method, tail, rest, of, idOf]] of Object.entries(lists)) {
+        const size = tail === "/shared-reports" ? "pageSize" : "page-size", paged = (page, count) => method === "GET" ? { query: { ...rest, page: String(page), [size]: String(count) } } : { body: { ...rest, page, pageSize: count } };
+        const { data: all, status } = await quiet("owner", method, tail, paged(1, 200)), order = status === 200 ? of(all).map(idOf).sort() : [];
+        const read = async (label, page, count) => {
+            const { data, status: code, row } = await call("owner", list + "." + label, method, tail, { ...paged(page, count), ...(tail === "/approval-requests" && { more: { existing: true } }) });
+            if (code === 200) row.idRanks = of(data).map((item) => order.indexOf(idOf(item)));
+        };
+        await read("whole", 1, 200);
+        for (let page = 1; page <= Math.min(Math.ceil(order.length / 2) + 1, 12); page++) await read("page-" + page, page, 2);
+    }
+}
+
 /** One moment, 08:00 UTC of a day, as the usual tools write it: `toISOString()`, `formatISO` and `format` of date-fns, an offset from `Intl`, and only a day. */
 const TOOL_FORMS = {
     milliseconds: "T08:00:00.000Z", offset: "T10:00:00+02:00", "offset-milliseconds": "T10:00:00.000+02:00", "offset-no-colon": "T10:00:00+0200", "no-zone": "T08:00:00", "no-seconds": "T08:00Z", day: "",
@@ -505,6 +763,12 @@ async function moreTimeForms(run) {
 }
 
 export const topics = {
+    "pages-of-people": { description: "Do the pages of these lists hold each record exactly once? People in five sorts and by the filter of people, groups, categories, time-off policies, custom fields, running entries of four people, time off and balances of four people, shared reports, and requests for approval by status: the whole list and pages of two.",
+        run: pagesOfPeople },
+    "null-fields": { description: "null, and an empty list, in every field of a write or a filter that no recording sends so: time entries, projects, tasks, clients, custom fields, five reports, shared reports, invoices, holidays, policies, time off, balances, planned work, webhooks and groups. Each request is good except for that field.",
+        run: nullValues },
+    "empty-texts": { description: "An empty text, a blank one and null in the fields that an add-on may leave empty, for a new and for an existing record: time entries, clients, projects, tasks, tags, groups, categories, custom fields, webhooks, shared reports, invoices, items, payments, expenses, assignments, time off and balances. Also the filters of a report and of the list of entries.",
+        run: emptyTexts },
     "page-sizes": { description: "Do the pages of a list hold each record exactly once? Seven time entries, tasks, projects, tags, clients, expenses, invoices and payments, of equal rank where Clockify allows it, in eleven lists: the whole list and pages of two. Two of the lists are reports.",
         run: pageSizes },
     "more-time-forms": { description: "The forms of a date and time that tools write, such as toISOString(), date-fns and an offset from Intl, in the operations whose recordings have only some of them: time entries, their list, five reports, the link of a report, expenses, invoices, payments, imports, the moment of a rate, time off, holidays, assignments, the list of approval requests, the lists of changes, and the deliveries of a webhook.",

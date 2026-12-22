@@ -24,6 +24,8 @@ const root = new URL("../../", import.meta.url);
 const workspace = "/workspaces/000000000000000000000001";
 export const measuredFolders = ["spec/evidence/recordings/", "spec/evidence/role-rows/", "spec/evidence/samples/"];
 const isMeasured = file => measuredFolders.some(folder => file.startsWith(folder));
+/** A path that names no record: some probes recorded the template of the path. */
+export const templatePath = /\{\w+\}|\/undefined/;
 // Bodies that the recorder wrote itself in place of Clockify's: a hash, a count, the first ID, renamed report groups.
 const recorderKeys = new Set(["hash", "firstId", "first", "length", "starts", "groups", "entries"]);
 const countOnly = new Set(["count", "total", "ids"]);
@@ -185,8 +187,8 @@ function normalized(run) {
     }) };
 }
 
-// Some probes kept only the record that they looked for, without the object around the list that held it.
-const probed = ({ probe, read, readAs, response }, body) => (probe || read || readAs) && plain(body) &&
+/** Some probes kept only the record that they looked for, without the object around the list that held it. */
+export const probed = ({ probe, read, readAs, response }, body) => (probe || read || readAs) && plain(body) &&
     (Array.isArray(response) || (plain(response) && Object.hasOwn(response, "id") && !Object.hasOwn(body, "id")));
 
 /** Replays a measured recording: one session on the developer workspace. A held-out session (split.mjs) is sealed. */
@@ -197,7 +199,7 @@ export async function replayMeasured(file, run) {
         const path = row.request.path.replaceAll("{workspaceId}", workspace.split("/").at(-1));
         const action = matchRoute({ method: row.method, path })?.action;
         if (!action) throw new Error("row " + score.index + " names no operation: " + row.method + " " + path);
-        const unnamed = score.unbound || /\{\w+\}|\/undefined/.test(path) || (success(row.status) && reply.unshown);
+        const unnamed = score.unbound || templatePath.test(path) || (success(row.status) && reply.unshown);
         const skip = unnamed ? "the request names a record that the recording does not show"
             : !success(row.status) && row.settingsSha ? "the recording does not state the workspace settings" : undefined;
         const kept = success(row.status) ? probed(row, reply.body) ? undefined : recordedBody(row.response) : row.response;

@@ -4,14 +4,15 @@
 import { coveredApprovalPeriod } from "@apet97/clockify115-sdk/dates";
 import { administers } from "./emulator-controls.mjs";
 import { approver, keepCovered, listAnswer, requestTypes, requestView } from "./emulator-approval-list.mjs";
-import { addRecords, newRecords, resubmitRecords } from "./emulator-approval-records.mjs";
+import { addRecords, holdsOtherType, newRecords, resubmitRecords } from "./emulator-approval-records.mjs";
 import { actsFor, denied, inCalendar, manages, onlyQuery, outOfSet, refusal, success } from "./emulator-people-rules.mjs";
 import { weekdays } from "./emulator-report-rules.mjs";
 import { find, outside, text, weekStartOf } from "./emulator-values.mjs";
 
 const seconds = time => new Date(time).toISOString().replace(/\.\d+Z$/, "Z");
 const within = (time, start, end) => Date.parse(time) >= start && Date.parse(time) < end;
-const live = "live-approval-requests.json#/rows/", details = "live-approval-details.json#/rows/", pending = "live-pending-changes.json#/rows/", records = "live-pending-records.json#/rows/", bodyTypes = "live-type-in-body.json#/rows/", forms = "live-submission-forms.json#/rows/", personForms = "live-person-submission-forms.json#/rows/", tokens = "addon-tokens-approvals.json#/rows/", matrix = "spec/evidence/role-access-matrix.json#/rows/";
+const live = "live-approval-requests.json#/rows/", details = "live-approval-details.json#/rows/", pending = "live-pending-changes.json#/rows/", records = "live-pending-records.json#/rows/", moved = "live-moved-records.json#/rows/", expenses = "live-resubmitted-expenses.json#/rows/",
+    oneType = "live-pending-one-type.json#/rows/", twice = "live-submitted-again.json#/rows/", waiting = "live-submitted-unchanged.json#/rows/", running = "live-running-in-request.json#/rows/", bodyTypes = "live-type-in-body.json#/rows/", forms = "live-submission-forms.json#/rows/", personForms = "live-person-submission-forms.json#/rows/", tokens = "addon-tokens-approvals.json#/rows/", matrix = "spec/evidence/role-access-matrix.json#/rows/";
 
 const firstDays = weekdays.slice(0, -1);
 
@@ -72,8 +73,28 @@ const submitted = {
     "approvals.submitForUser": { TIMESHEET: "reads-effect-e2-admin.json#/rows/76", [everything]: live + 92 },
     "approvals.submitForUserWithType": { TIMESHEET: "reads-effect-e1-admin.json#/rows/120", EXPENSE: live + 99, [everything]: live + 100 },
 };
-// The same submission again while the request is pending. approvals.submitWithType refuses it.
-const repeated = { "approvals.submit": live + 15, "approvals.submitForUser": "repeats-approvals.json#/rows/12", "approvals.submitForUserWithType": "repeats-approvals.json#/rows/20" };
+/**
+ * The recorded submissions of a week whose request is pending, and the recorded resubmissions: the operation, the type that it sends and the type of the
+ * request. In the first row of a pair the request takes no record, and in the second one it takes new ones. Without a row the twin gives no answer.
+ */
+const repeated = {
+    "approvals.submit": { TIMESHEET: { TIMESHEET: [twice + 15, twice + 24], [everything]: [waiting + 40, twice + 35] }, EXPENSE: { EXPENSE: [waiting + 76], [everything]: [twice + 37, waiting + 119] },
+        [everything]: { TIMESHEET: [waiting + 66, pending + 25], EXPENSE: [waiting + 84, records + 72], [everything]: [live + 15, moved + 43] } },
+    "approvals.submitWithType": { TIMESHEET: { TIMESHEET: [live + 90, running + 15], [everything]: [details + 60, records + 81] },
+        EXPENSE: { EXPENSE: [waiting + 74, twice + 46], [everything]: [details + 61, oneType + 92] } },
+    "approvals.submitForUser": { TIMESHEET: { TIMESHEET: [twice + 128, oneType + 16], [everything]: [waiting + 42, twice + 117] },
+        EXPENSE: { EXPENSE: [oneType + 112, oneType + 48], [everything]: [waiting + 44, twice + 119] },
+        [everything]: { TIMESHEET: [waiting + 62, twice + 66], EXPENSE: [waiting + 78, twice + 75], [everything]: [waiting + 52, twice + 57] } },
+    "approvals.submitForUserWithType": { TIMESHEET: { TIMESHEET: [pending + 69, twice + 95], [everything]: [waiting + 46, records + 90] },
+        EXPENSE: { EXPENSE: [twice + 103, twice + 106], [everything]: [waiting + 48, records + 92] },
+        [everything]: { TIMESHEET: [waiting + 92, waiting + 96], EXPENSE: [waiting + 104, waiting + 108], [everything]: [waiting + 50, twice + 86] } },
+    "approvals.resubmit": { TIMESHEET: { TIMESHEET: [running + 24, moved + 63], [everything]: [moved + 45, expenses + 23] },
+        EXPENSE: { EXPENSE: [live + 135, records + 63], [everything]: [moved + 47, expenses + 27] } },
+    "approvals.resubmitForUser": { TIMESHEET: { TIMESHEET: ["reads-effect-e2-admin.json#/rows/77", "repeats-approvals3.json#/rows/11"], [everything]: [live + 146, twice + 139] },
+        EXPENSE: { EXPENSE: [waiting + 80], [everything]: [waiting + 54, twice + 141] } },
+};
+// With the caller's own ID in the path, each of these was sent twice, and nothing was new.
+const repeatedForOneself = { "approvals.submitForUser": [everything, "repeats-approvals.json#/rows/12"], "approvals.submitForUserWithType": ["TIMESHEET", "repeats-approvals.json#/rows/20"] };
 
 /**
  * The period that Clockify reads: WEEKLY for none, an empty one or null, and a known word in any letter case (rows 22 and 26 to 28 of
@@ -118,7 +139,7 @@ function wrongValues(action, type, period, start, { periodStart }) {
         start === "missing" && { first: true, alone: true, parameter: "body.periodStart", refused: refusal(400, 501, "The periodStart parameter is required.", periodStart === undefined ? row(48) : form(periodStart === "" ? 19 : 20)) },
         both && { alone: true, parameter: "path.type", refused: outOfSet("type", ["TIMESHEET", "EXPENSE"], {}, live + 89) },
         !typed && !["TIMESHEET", "EXPENSE", null].includes(type) && (isType(type) ?
-            { alone: true, parameter: "body.type", refused: refusal(400, 501, bodyType, bodyTypes + ((forOther ? 21 : 14) + ["TIMESHEET_AND_EXPENSE", type, ""].indexOf(type))) } :
+            { alone: true, parameter: "body.type", refused: refusal(400, 501, bodyType, bodyTypes + ((forOther ? 21 : 14) + (type === everything ? 0 : type === "" ? 2 : 1))) } :
             { parameter: "body.type", refused: tellsType(bodyTypes + (forOther ? 53 : 18)) }),
         !periods.includes(period) && { first: true, parameter: "body.period", refused: outOfSet("period", periods, { empty: true, none: true }, row(56)) },
         typed && !requestTypes.includes(type) && { first: true, parameter: "path.type", refused: refusal(403, 501, "Access Denied", live + (forOther ? 104 : 91)) },
@@ -155,39 +176,35 @@ function namedByCaller(row, ctx) {
 }
 
 /**
- * The submission of a week that has pending requests for the same records. Without a type the request takes all new records, and only the person's own
- * submission also changes its type. With the type TIMESHEET the person's own submission takes all of them too, and one for another person those of the
- * type in its path.
+ * The submission of a week that has a pending request for the same records. The person's own one takes all new records, whichever type it names. It changes
+ * the type of the request when it names none, and Clockify refuses it when it names the type of the request. One for another person takes the new records
+ * of the type that it names, or all of them, and the type of the request stays. So a request for one type can hold records of the other one.
  */
 function submittedAgain(action, type, open, period, ctx) {
-    const { state } = ctx, [first, second] = open, time = open.find(item => typeOf(item) === "TIMESHEET"), row = time ?? first, own = typeOf(row);
-    const forOther = action.startsWith("approvals.submitForUser") && row.owner.userId !== ctx.userId, added = newRecords(row, state, type), all = newRecords(row, state, everything);
-    const again = (source, taken = added, change = {}) => success(201, source, () => {
-        addRecords(row, state, taken, seconds(ctx.now));
+    const { state } = ctx, row = open.find(item => typeOf(item) === "TIMESHEET") ?? open[0], own = typeOf(row), personal = !action.startsWith("approvals.submitForUser");
+    const all = newRecords(row, state, everything), taken = personal ? all : newRecords(row, state, type);
+    const again = (source, change = {}) => success(201, source, () => {
+        if (personal) addRecords(row, state, all, seconds(ctx.now));
+        else resubmitRecords(row, state, type, seconds(ctx.now));
         return namedByCaller(Object.assign(row, change), ctx);
     });
     if (open.some(({ status }) => status?.state !== "PENDING")) return outside("No recording submits a week that has an approved request.", "seed.approvals");
     if (!open.every(item => sameWeek(item, period))) return outside("No recording submits a week that a request for another week overlaps.", "seed.approvals");
-    if (!second) {
-        // Also after a new entry (live-running-in-request.json rows 14 to 16), and for a request that somebody else made (live-pending-changes.json row 79).
-        if (action === "approvals.submitWithType" && own === type) return refusal(400, 501, "Period already submitted.", live + 90);
-        if (action === "approvals.submit" && type === everything && own !== everything) return again(own === "TIMESHEET" ? pending + 25 : records + 72, all, { type });
-        if (action === "approvals.submitForUser" && forOther && own === "TIMESHEET" && type === everything) return again(pending + 67);
-        if (["approvals.submit", "approvals.submitForUser"].includes(action) && (forOther || action === "approvals.submit") && type === everything && own === everything) {
-            return again(added.length ? "live-moved-records.json#/rows/43" : repeated[action]);
-        }
-        if (own === everything && action === "approvals.submitWithType") {
-            // Only TIMESHEET is recorded with a new entry, and it takes a new expense as well.
-            if (type === "TIMESHEET") return again(all.length ? records + 81 : details + 60, all);
-            return all.length ? outside("No recording submits only the expenses of a week that got a new time entry or expense after a request for both.", "seed.approvals") : again(details + 61);
-        }
-        if (own === everything && action === "approvals.submitForUserWithType" && forOther && type !== everything) return again(records + (type === "TIMESHEET" ? 90 : 92));
+    if (open.length > 1) {
+        // The request for the time changes its type, and the one for the expenses stays.
+        const recorded = personal && own === "TIMESHEET" && open.length === 2 && open.some(item => typeOf(item) === "EXPENSE") && !all.length;
+        return recorded ? again(details + 36, { type }) : outside("For a week with two pending requests, one for the time and one for the expenses, only the person's own submission without a type and without new records is recorded.", "seed.approvals");
     }
-    if (added.length) return outside("This submission is not recorded for a week that got a new time entry or expense since its request.", "seed.approvals");
-    if (!second && own === type) return again(repeated[action]);
-    // Everything, after one request for the time and one for the expenses: the first one changes its type, and the second one stays.
-    if (action === "approvals.submit" && type === everything && open.length === 2 && time && open.some(item => typeOf(item) === "EXPENSE")) return again(details + 36, added, { type });
-    return outside("A second submission is recorded for the same type, for one type after a request for everything, and for everything after one type.", "seed.approvals");
+    if (!personal && row.owner.userId === ctx.userId) {
+        const [sent, source] = repeatedForOneself[action];
+        return type === sent && own === type && !all.length ? again(source) :
+            outside("With the caller's own ID in the path, a second submission is recorded only for the same type and without new records.", "seed.approvals");
+    }
+    const source = repeated[action][type]?.[own]?.[taken.length ? 1 : 0];
+    if (!source) return outside(`No recording has this submission of ${type} for a week that has a pending request for ${own} and ${taken.length ? "" : "no "}new records for it.`, "seed.approvals");
+    // Also when somebody else made the request (live-pending-changes.json row 79).
+    if (personal && own === type && type !== everything) return refusal(400, 501, "Period already submitted.", source);
+    return again(source, personal && type === everything ? { type } : {});
 }
 
 function submit(action, { params, body }, ctx) {
@@ -203,11 +220,14 @@ function submit(action, { params, body }, ctx) {
     const { entries, expenses } = work(state, target, period.start, period.end), held = { TIMESHEET: entries, EXPENSE: expenses, [everything]: entries || expenses };
     // A week with one kind of record is empty for the other type (live-pending-changes.json rows 45 to 62).
     if (!held[type]) return refusal(400, 501, "No time or expenses in this period.", entries || expenses ? pending + (type === "EXPENSE" ? 58 : 47) : live + (44 + submitting.indexOf(action)));
-    if (named === null || !submitted[action][type]) return outside("In a week with records, no recording submits with this type in the body.", "body.type", Object.keys(submitted[action]).filter(name => name !== everything));
     // A request that was withdrawn or rejected does not count: the week gets a new one (live-submissions.json row 59, live-approval-again.json row 5,
     // live-approval-details.json rows 74, 79 and 84).
     const open = requests(state, target, period).filter(({ status, ...item }) => !closed.includes(status?.state) && overlap(typeOf(item), type));
-    return open.length ? submittedAgain(action, type, open, period, ctx) : success(201, submitted[action][type], () => {
+    if (named !== null && open.length) return submittedAgain(action, type, open, period, ctx);
+    if (named === null || !submitted[action][type]) {
+        return outside("In a week with records, no recording makes a request with this type in the body.", "body.type", Object.keys(submitted[action]).filter(name => name !== everything));
+    }
+    return success(201, submitted[action][type], () => {
         const made = record(target, type, period, ctx);
         state.approvals.push(made);
         return made;
@@ -248,15 +268,18 @@ function resubmit(action, { params, body }, ctx) {
     if (!open.every(item => item.status.state === "PENDING" && sameWeek(item, window))) {
         return outside("A resubmission is recorded only for a week with a pending request, or without a pending or an approved one.", "seed.approvals");
     }
-    // Both types also find a request for everything (rows 146 and 147, live-resubmitted-expenses.json row 27), and none finds one for the other type alone.
+    // Both types also find a request for everything (rows 146 and 147, live-resubmitted-expenses.json row 27), and none finds one for the other type alone,
+    // whether the week has other records (live-pending-records.json rows 98 and 104) or not (live-submitted-unchanged.json rows 64 and 82).
     const found = open.find(item => typeOf(item) === type) ?? open.find(item => typeOf(item) === everything);
     if (!found) {
+        const other = forUser ? waiting + (type === "EXPENSE" ? 64 : 82) : records + (type === "EXPENSE" ? 98 : 104);
         return refusal(400, 501, `Cannot resubmit entries for user ${target}, workspace ${workspaceId}, period ${seconds(window.start)} - ${seconds(window.end - 1000)}`,
-            forUser ? live + 154 : open.length ? records + (type === "EXPENSE" ? 98 : 104) : live + 134);
+            open.length ? other : live + (forUser ? 154 : 134));
     }
+    const added = newRecords(found, state, type).length, source = repeated[action][type][typeOf(found)]?.[added ? 1 : 0];
+    if (!source) return outside(`No recording has this resubmission of ${type} for a week that has a pending request for ${typeOf(found)} and ${added ? "" : "no "}new records for it.`, "seed.approvals");
     // The request stays as it is, also its type and its last change.
-    const source = type === "EXPENSE" ? typeOf(found) === type ? live + 135 : "live-resubmitted-expenses.json#/rows/27" : "effects-r13-effect.json#/rows/106";
-    return success(200, forUser ? live + 146 : source, () => {
+    return success(200, source, () => {
         resubmitRecords(found, state, type, seconds(now));
         return namedByCaller(found, ctx);
     });
@@ -301,6 +324,7 @@ function updateStatus({ params, body }, ctx) {
         return outside(`No recording changes a request from ${from} to ${to}.${why}`, "body.state", Object.keys(changes[from] ?? {}));
     }
     if (!source) return outside("No recording shows a team manager who makes this change for a person that he manages.", "role");
+    if (!withdraws && holdsOtherType(row, state)) return outside("No recording decides about a request for one type that also holds records of the other type.", "seed.approvals");
     if (note !== undefined && (typeof note !== "string" || to === "WITHDRAWN_APPROVAL")) {
         return outside("A note is recorded only as text, and not with a withdrawn approval.", "body.note");
     }

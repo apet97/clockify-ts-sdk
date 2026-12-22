@@ -212,7 +212,8 @@ export function managerAnswer(action, { visibility, archived, projectMember, tas
         return outside(`No recording shows ${who} and writes a task in this ${visibility} project while whoCanCreateTasks is not EVERYONE.`, "settings.entityCreationPermissions");
     }
     if (!own && /^(?:delete|updateTemplate)$/.test(verb) && table === "projects" && settings?.onlyAdminsCreateProject !== true) {
-        return outside("This refusal of " + who + " is recorded only while onlyAdminsCreateProject is true. Where everyone creates projects, a project manager may do it in a project of its own (role-access-matrix.json rows 462 and 466).",
+        // role-access-matrix.json rows 462 and 466
+        return outside("This refusal of " + who + " is recorded only while onlyAdminsCreateProject is true. Where everyone creates projects, a project manager may do it in a project that it created itself.",
             "settings.onlyAdminsCreateProject");
     }
     if (shown.refusal === hiddenRates || /^tasks\..*Rate$/.test(action)) {
@@ -237,7 +238,8 @@ export function managerAnswer(action, { visibility, archived, projectMember, tas
         }
     }
     if (verb === "updateMemberships" && !rates && !own) {
-        return outside("Without a rate this request of a project manager is recorded only for a project that it made itself (role-access-matrix.json row 467).", "body.memberships");
+        // role-access-matrix.json row 467
+        return outside("Without an hourlyRate or a costRate, this request of a project manager is recorded only for a public project that it made itself in the twin, while onlyAdminsCreateProject is not true.", "body.memberships");
     }
     return answer(row, shown.refusal, state && status ? "observed" : "inferred");
 }

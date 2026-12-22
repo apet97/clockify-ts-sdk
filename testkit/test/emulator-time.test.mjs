@@ -194,7 +194,7 @@ test("invalid hook filters and unmeasured edits abstain instead of returning unf
     await sample(e, "/tags", "POST", { name: "Retrying" });
     await e.advance(0);
     for (const body of [
-        undefined, { from: "2026-02-30T00:00:00Z" }, { to: "not a date" },
+        undefined, { from: 5 }, { to: "" },
         { statuses: "FAILED" }, { sortByNewest: "false" }, { sortByNewest: null },
     ]) assert.equal((await request(e, root + "/logs", "POST", body)).status, 501);
     for (const query of ["statuses=SUCCEEDED&statuses=RETRYING", "statuses=ALL", "page=-1"]) {

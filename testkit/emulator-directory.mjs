@@ -1,14 +1,16 @@
 // Reads and small writes that need only local state: user directories, holidays in a period,
 // scheduling capacity, deprecated templates.
 // Admission and the behaviour model decide the status; these handlers compute the body.
-import { alphabetical, contains, reachedPeople } from "./emulator-assignments.mjs";
+import { alphabetical, contains, isTime, reachedPeople } from "./emulator-assignments.mjs";
 import { changes } from "./emulator-changes.mjs";
 import { administers, coversPerson, holdsRole, managesProject, managesWork, sharesSchedule } from "./emulator-controls.mjs";
 import { isWorkweek, listedFields, workingTime, workweek } from "./emulator-member-profiles.mjs";
 import { membershipState, workspaceMembers } from "./emulator-people-rules.mjs";
 import { projectFields } from "./emulator-project-controls.mjs";
 import { wholeTask } from "./emulator-projects.mjs";
-import { find, instant, outside, refused, text, unaccepted } from "./emulator-values.mjs";
+import { localDate } from "./emulator-report-entries.mjs";
+import { shift, weekOf } from "./emulator-reports.mjs";
+import { find, outside, refused, stamp, text, unaccepted, weekStartOf } from "./emulator-values.mjs";
 import { personSettings } from "./entry-shapes.mjs";
 
 const day = 86_400_000;
@@ -18,7 +20,7 @@ const only = (record, keys) => Object.keys(record).every(key => keys.includes(ke
 const absent = (table) => outside("The seed holds no record in " + table + " with this ID.", "seed." + table);
 const noTemplate = () => outside("The twin holds no template with this ID.", "path.templateId");
 const wants = (parameter, form) => outside("The twin answers this request only when " + parameter + " is " + form + ".", parameter);
-const period = (input, at) => wants(at + (instant(input.start) ? ".end" : ".start"), "an instant");
+const period = (input, at) => wants(at + (isTime(input.start) ? ".end" : ".start"), "a time with seconds and with Z or an offset");
 
 /**
  * A person as each read shows one: the caller, a row of a list, a team manager (live-roles.json, rows 0 to 28). The first day of the week is the
@@ -44,13 +46,15 @@ export const listedWorkspace = (workspace, state) => ({ ...workspace,
 /**
  * The roles of a person as a list shows them (live-roles.json, rows 8 to 15). An administrator's role names the workspace.
  * No recording lists a project manager with its projects: that form follows the one of a team manager, and the reply has the label "inferred".
+ * It also has the label when the seed does not say whom or what a manager manages. The role then has no `entities`: an empty list would say nobody,
+ * while the read of a person's team managers names him for everybody.
  */
 export function rolesView({ roles }, ctx) {
     const { state, workspaceId } = ctx;
-    return roles.map(({ role, entities = [] }) => role === "TEAM_MANAGER" || role === "PROJECT_MANAGER" ?
+    return roles.map(({ role, entities }) => role === "TEAM_MANAGER" || role === "PROJECT_MANAGER" ?
         { formatterRoleName: role === "TEAM_MANAGER" ? "Team manager" : "Project manager", role,
-            entities: entities.map(({ id, name = "", source = null }) => ({ id, name,
-                membershipStatus: role === "TEAM_MANAGER" && find(state.users, id) ? membershipState(id, ctx) : "", source })) } :
+            ...(entities && { entities: entities.map(({ id, name = "", source = null }) => ({ id, name,
+                membershipStatus: role === "TEAM_MANAGER" && find(state.users, id) ? membershipState(id, ctx) : "", source })) }) } :
         { formatterRoleName: "Admin", role: role === "OWNER" ? "WORKSPACE_OWN" : role,
             entities: [{ id: workspaceId, name: "", membershipStatus: "", source: null }] });
 }
@@ -62,12 +66,24 @@ function days(start, end) {
     return rows;
 }
 
-/** Each date of the assignments inside a period with its hours, in order. A day that an assignment leaves out counts no hours. */
-function assignedHours(assignments, { start, end }) {
+/** The days of a period in UTC, as the totals of people and of projects cover them: also the day of `end` (live-edges-of-a-period.json rows 101 to 152). */
+const wholeDays = ({ start, end }) => [start, end].map(time => stamp(time).slice(0, 10));
+/**
+ * The days that the totals of one person cover: whole weeks of the caller, from the one with `start` to the one with the day before the day of `end`, on the
+ * caller's clock. A period of only the first day of a week covers none. Recorded for an owner, an administrator and a member (rows 98 to 174 there).
+ */
+function wholeWeeks({ start, end }, { state, userId }) {
+    const zone = find(state.users, userId)?.settings?.timeZone ?? "UTC", weekStart = weekStartOf(userId, state), [first, last] = [start, end].map(time => localDate(Date.parse(time), zone));
+    return [weekOf(first, weekStart)[0], weekOf(shift(last, -1), weekStart)[1]];
+}
+const onDays = ({ period }, [first, last]) => { const [from, to] = wholeDays(period); return from <= last && to >= first; };
+
+/** Each of the days from the first to the last one that has an assignment, with its hours, in order. A day that an assignment leaves out counts no hours. */
+function assignedHours(assignments, [first, last]) {
     const hours = new Map();
     for (const row of assignments) {
         for (const date of days(row.period.start, row.period.end)) {
-            if (date < start.slice(0, 10) || date > end.slice(0, 10)) continue;
+            if (date < first || date > last) continue;
             const works = !row.excludeDays?.some(day => day.date.slice(0, 10) === date);
             const { total = 0, works: known = false } = hours.get(date) ?? {};
             hours.set(date, { total: total + (works ? row.hoursPerDay ?? 0 : 0), works: works || known });
@@ -102,8 +118,8 @@ function capacity(user, hours, ctx) {
 }
 
 /** One project's schedule: first each date of an assignment, then the dates between them. */
-function projectTotals(project, assignments, input, state, workspaceId) {
-    const hours = assignedHours(assignments.filter(row => row.projectId === project.id), input);
+function projectTotals(project, assignments, covers, state, workspaceId) {
+    const hours = assignedHours(assignments.filter(row => row.projectId === project.id), covers);
     const covered = hours.map(({ date }) => date);
     const between = hours.length ? days(covered[0], covered.at(-1)).filter(date => !covered.includes(date)) : [];
     return {
@@ -154,15 +170,14 @@ function hydratedTemplate(row, ctx) {
 export function directory(action, { params, query = {}, body = {} }, ctx) {
     const { state, workspaceId, userId, role, nextId, view, page } = ctx;
     if (action.startsWith("templateDeprecated.")) state.templates ??= [];
-    const overlaps = (row, start, end) => Date.parse(row.period.end) >= Date.parse(start) && Date.parse(row.period.start) <= Date.parse(end);
     /**
-     * The assignments of a period in the state that a statusFilter names (live-scheduling-publish.json rows 8 and 9,
+     * The assignments on some days in the state that a statusFilter names (live-scheduling-publish.json rows 8 and 9,
      * live-assignment-filters.json rows 95 to 100). A member sees no draft, also not an own one (live-capacity.json rows 44 and 45).
      */
-    const planned = ({ start, end, statusFilter: filter = "ALL" }) => state.assignments.filter(row => overlaps(row, start, end) &&
+    const planned = (covers, { statusFilter: filter = "ALL" }) => state.assignments.filter(row => onDays(row, covers) &&
         (filter === "ALL" || row.published === (filter === "PUBLISHED")) && (administers(role) || row.published !== false));
     /** Whether a draft of this person would decide the answer to a team manager or a project manager. No recording shows them one. */
-    const draftOf = (user, { start, end }) => managesWork(role) && state.assignments.some(row => row.userId === user.id && row.published === false && overlaps(row, start, end));
+    const draftOf = (user, covers) => managesWork(role) && state.assignments.some(row => row.userId === user.id && row.published === false && onDays(row, covers));
     const drafts = () => outside("No recording shows whether a team manager or a project manager sees a draft in the hours of a person.", "seed.assignments");
     switch (action) {
         case "entityChangesExperimental.listCreated": return changes("created", query, ctx);
@@ -181,16 +196,14 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
         case "scheduling.getUserCapacity": {
             const user = find(state.users, params.userId);
             if (!user) return absent("users");
-            if (!instant(query.start) || !instant(query.end)) return period(query, "query");
-            if (draftOf(user, query)) return drafts();
-            // An administrator gets the days from the start of the period to the end of each assignment, and a member all days of each
-            // (live-schedule-days.json rows 50 to 52, live-capacity.json row 74). The list of people shows the days of the period alone.
-            const own = planned(query).filter(row => row.userId === user.id), dates = own.flatMap(({ period: { start, end } }) => [start, end]).map(date => new Date(date).toISOString()).sort();
+            if (!isTime(query.start) || !isTime(query.end)) return period(query, "query");
+            const covers = wholeWeeks(query, ctx), own = planned(covers, query).filter(row => row.userId === user.id), hours = assignedHours(own, covers);
+            if (draftOf(user, covers)) return drafts();
+            // A manager's totals are recorded only for a period that holds the whole assignments. Other periods follow the weeks of the other roles.
             if (managesWork(role) && own.some(row => Date.parse(row.period.start) < Date.parse(query.start) || Date.parse(row.period.end) > Date.parse(query.end))) {
-                return outside("The totals of a person who is a manager are recorded only for a period that holds the whole assignments.", "query.start");
+                ctx.headers["X-Clockify-Emulator-Evidence"] = "inferred";
             }
-            const hours = own.length ? assignedHours(own, { start: administers(role) ? query.start : dates[0], end: dates.at(-1) }) : [];
-            // Without an assigned day in the period the recorded reply is null, not an empty list of days.
+            // Without an assigned day in these weeks the recorded reply is null, not an empty list of days.
             if (!hours.length) return page([]) && null;
             const rows = page(hours);
             if (rows && !rows.length) return outside("No recording shows a page of the days of one person past the last day.", "query.page");
@@ -199,7 +212,7 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
         case "scheduling.getUsersCapacityFiltered": {
             const known = ["start", "end", "page", "pageSize", "userFilter", "userGroupFilter", "statusFilter", "search"], { search = "" } = body;
             if (!only(body, known)) return unaccepted("body", body, known);
-            if (!instant(body.start) || !instant(body.end)) return period(body, "body");
+            if (!isTime(body.start) || !isTime(body.end)) return period(body, "body");
             if (typeof search !== "string") return outside("The search of this list is recorded only as text.", "body.search");
             const reached = reachedPeople(body, ctx);
             if (!reached) return undefined;
@@ -207,7 +220,7 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             // (capabilities-access-20261213044300889.json rows 71 and 74, with a roster that names no project). One who manages no
             // project gets the own row, as a member does (reads-role-project-manager-nulls.json rows 34 and 44).
             if (holdsRole(role, "project_manager") && managesProject({ role, users: state.users, userId }) !== false) {
-                return state.assignments.some(row => overlaps(row, body.start, body.end)) ?
+                return state.assignments.some(row => onDays(row, wholeDays(body))) ?
                     outside("The hours of all people are recorded for a manager of a project only when nobody is assigned in the period.", "role") :
                     page([], false, body);
             }
@@ -222,8 +235,8 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             const wanted = state.users.filter(user => reached(user.id) && contains(user.name, search));
             if (wanted.some(user => sees(user) === undefined)) return undefined;
             const people = wanted.filter(sees).sort((a, b) => alphabetical(a.name ?? "", b.name ?? ""));
-            if (!shared && people.some(user => draftOf(user, body))) return drafts();
-            const assignments = planned(body), hoursOf = user => assignedHours(assignments.filter(row => row.userId === user.id), body);
+            const covers = wholeDays(body), assignments = planned(covers, body), hoursOf = user => assignedHours(assignments.filter(row => row.userId === user.id), covers);
+            if (!shared && people.some(user => draftOf(user, covers))) return drafts();
             const rows = people.map(user => [user, hoursOf(user)]).filter(([user, hours]) => own(user.id) || hours.length)
                 .map(([user, hours]) => capacity(user, hours, ctx));
             return rows.every(Boolean) ? page(rows, false, body) : undefined;
@@ -231,21 +244,21 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
         case "scheduling.listPerProject":
         case "schedulingDeprecated.getProjectTotals": {
             const [input, at] = action === "scheduling.listPerProject" ? [body, "body"] : [query, "query"];
-            if (!instant(input.start) || !instant(input.end)) return period(input, at);
+            if (!isTime(input.start) || !isTime(input.end)) return period(input, at);
             const known = ["start", "end", "page", "search", ...at === "body" ? ["pageSize", "statusFilter"] : ["page-size"]], { search = "" } = input;
             if (!only(input, known)) return unaccepted(at, input, known);
             if (typeof search !== "string") return outside("The search of this list is recorded only as text.", at + ".search");
-            const assignments = planned(input);
+            const covers = wholeDays(input), assignments = planned(covers, input);
             const projects = view.read("projects").filter(project => contains(project.name, search) && assignments.some(row => row.projectId === project.id))
                 .sort((a, b) => alphabetical(a.name, b.name));
-            return page(projects.map(project => projectTotals(project, assignments, input, state, workspaceId)), false, input);
+            return page(projects.map(project => projectTotals(project, assignments, covers, state, workspaceId)), false, input);
         }
         case "scheduling.listOnProject": {
-            if (!instant(query.start) || !instant(query.end)) return period(query, "query");
+            if (!isTime(query.start) || !isTime(query.end)) return period(query, "query");
             const project = find(view.read("projects"), params.projectId);
             if (!project) return absent("projects");
-            const assignments = state.assignments.filter(row => row.projectId === project.id && overlaps(row, query.start, query.end));
-            return assignments.length ? projectTotals(project, assignments, query, state, workspaceId) : null;
+            const covers = wholeDays(query), assignments = state.assignments.filter(row => row.projectId === project.id && onDays(row, covers));
+            return assignments.length ? projectTotals(project, assignments, covers, state, workspaceId) : null;
         }
         case "templateDeprecated.getTemplates": {
             // The newest template comes first, in a hydrated list the oldest, and page 0 is the first page (live-templates.json rows 29 to 37).
