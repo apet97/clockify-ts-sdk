@@ -180,6 +180,32 @@ test("a member whom the workspace deactivates keeps the account, and takes no mo
     assert.deepEqual(await balances(), [users.admin]);
 });
 
+test("a person who was invited or who declined is neither active nor deactivated, and a rule that asks for it has no answer", async () => {
+    for (const status of ["PENDING", "DECLINED"]) {
+        const { local, users: { member, project_manager: manager }, callers, check } = workspace(), policy = await policyFor(check, [member, manager], { allowNegativeBalance: true });
+        const send = async (role, method, path, body) => {
+            const response = await callers[role].fetch("/workspaces/" + local.workspaceId + path, { method, ...(body && { body: JSON.stringify(body) }) });
+            const text = await response.text(), reply = text ? JSON.parse(text) : {};
+            return [response.status, ...(response.status === 501 ? [reply.parameter] : [])];
+        };
+        const balances = "/time-off/balance/policy/" + policy, closed = { name: "Closed", datePeriod: { startDate: "2027-03-11", endDate: "2027-03-11" }, users: ids(member) };
+        const cases = [
+            [["owner", "POST", `/time-off/policies/${policy}/users/${member}/requests`, inDays("2027-06-16")], "path.userId"],
+            [["owner", "PATCH", balances, { userIds: [member], value: 5 }], "body.userIds"],
+            [["owner", "GET", balances], "seed.users"],
+            [["owner", "POST", "/holidays", closed], "body.users.ids"],
+            [["owner", "PUT", "/users/" + member + "/hourly-rate", { amount: 100 }], "path.userId"],
+        ];
+        const person = local.state.users.find(user => user.id === member), [own] = person.memberships;
+        own.membershipStatus = status;
+        for (const [request, parameter] of cases) assert.deepEqual(await send(...request), [501, parameter], status + " " + request.slice(1, 3).join(" "));
+        // The own balance of somebody else in the policy does not depend on that person.
+        assert.deepEqual(await send("project_manager", "GET", balances), [200], status);
+        own.membershipStatus = "ACTIVE";
+        for (const [request] of cases) assert.ok((await send(...request))[0] < 300, "ACTIVE " + request.slice(1, 3).join(" "));
+    }
+});
+
 test("a balance and its assignment change with Clockify's replies", async () => {
     const { local, users, check } = workspace();
     const policy = await policyFor(check, [users.member]), user = users.member;

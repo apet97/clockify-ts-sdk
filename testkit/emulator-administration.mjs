@@ -4,7 +4,7 @@
 import { joinedKinds, listedAccounts, peopleColumns } from "./emulator-admission.mjs";
 import { administers, holdsRole, managesProject, sharesSchedule } from "./emulator-controls.mjs";
 import { EMPTY_BODY_REFUSALS } from "./emulator-write-refusals.mjs";
-import { setMembershipStatus, workspaceMember, workspaceMembers } from "./emulator-people-rules.mjs";
+import { membershipState, setMembershipStatus, workspaceMember, workspaceMembers } from "./emulator-people-rules.mjs";
 import { costRatesOff, find, instant, nameTaken, outside, plain, text, unseen } from "./emulator-values.mjs";
 import { listedHookTypes } from "./emulator-webhooks.mjs";
 
@@ -156,10 +156,9 @@ const amount = message => ({ body }) => !plain(body) ? unrecorded : body.amount 
 const member = ({ params, seed }) => find(seed.users, params.userId) ? undefined : noUser;
 /** Each recorded rate of a member is one of an active member, so a stated other status gets no answer. */
 function ratedMember(input) {
-    const { workspace, params, seed } = input, [row] = workspaceMember(params.userId, { workspace, state: seed });
-    if (!row) return member(input);
-    return (row.membershipStatus ?? "ACTIVE") === "ACTIVE" ? undefined :
-        unseen("A member's rate is recorded only for an active member. This one is " + row.membershipStatus + ".", "path.userId");
+    const { workspace, params, seed } = input, context = { workspace, state: seed }, status = membershipState(params.userId, context);
+    if (!workspaceMember(params.userId, context).length) return member(input);
+    return status === "ACTIVE" ? undefined : unseen("A member's rate is recorded only for an active member. This one is " + status + ".", "path.userId");
 }
 function costRate({ workspace }) {
     const why = costRatesOff(workspace);

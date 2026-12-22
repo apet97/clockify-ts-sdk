@@ -7,8 +7,8 @@ import { entriesOfApproval, entriesOfRejection } from "./emulator-automatic-entr
 import { administers, holdsRole, namedOwner } from "./emulator-controls.mjs";
 import { dated, datesBetween, holidaysOf } from "./emulator-holidays.mjs";
 import { workingTime, workweek } from "./emulator-member-profiles.mjs";
-import { actsFor, assigned, day, deactivated, denied, inCalendar, limitOrRole, manages, noSuchDay, objectId, onlyQuery, pageRefusals,
-    refusal, success, unless, withoutText } from "./emulator-people-rules.mjs";
+import { activePeople, actsFor, assigned, day, denied, inCalendar, limitOrRole, manages, membershipState, noSuchDay, objectId, onlyQuery,
+    pageRefusals, refusal, success, unless, withoutText } from "./emulator-people-rules.mjs";
 import { localDate, localTime } from "./emulator-report-entries.mjs";
 import { find, instant, nameTaken, outside, plain, text, unaccepted } from "./emulator-values.mjs";
 import { wallClockInstant } from "./report-rows.mjs";
@@ -306,6 +306,8 @@ function submit({ params, body }, ctx) {
     }
     if (body.note !== undefined && body.note !== null && typeof body.note !== "string") return outside("The note of a request is recorded only as text.", "body.note");
     if (!dated(state)) return;
+    const active = activePeople([target], ctx, "path.userId");
+    if (!active) return;
     const request = (policy.timeUnit === "HOURS" ? inHours : inDays)(asked, user, state), noHalves = timeOffPeriod.isHalfDay === true && !policy.allowHalfDay;
     const wrong = wrongHalf(timeOffPeriod);
     if (!request || wrong === undefined) return;
@@ -321,7 +323,7 @@ function submit({ params, body }, ctx) {
         policy.archived && refusal(400, 400, "Policy is archived."),
         !members(policy, state).includes(target) && denied,
         // reads-effect-e2-admin.json rows 113 to 116: the days and the date are checked before the person.
-        deactivated(target, ctx) && ![noDays, noDate].includes(request.refused) && refusal(400, 400, "Can't request time off for inactive user."),
+        !active.length && ![noDays, noDate].includes(request.refused) && refusal(400, 400, "Can't request time off for inactive user."),
         wrong,
         noHalves && refusal(400, 400, "Half day time off is only available for policies with Days as time unit"),
         balance < -limit && refusal(400, 400, "Insufficient time off balance"),
@@ -447,7 +449,7 @@ const amount = (value, name) => value === undefined ? 0 : typeof value === "numb
 /** The users of a balance write, or undefined with the reason. Clockify leaves out an ID that the workspace does not have (live-balances.json rows 22 and 119). */
 function balanceUsers(ids, policy, ctx) {
     const { state } = ctx, known = members(policy, state), found = ids.filter(id => find(state.users, id));
-    if (ids.every(objectId) && found.every(id => known.includes(id) && !deactivated(id, ctx))) return found;
+    if (ids.every(objectId) && found.every(id => known.includes(id) && membershipState(id, ctx) === "ACTIVE")) return found;
     return outside("A balance is recorded only for active users of the policy.", "body.userIds");
 }
 
@@ -496,9 +498,10 @@ function balancesOf(action, { policyId, userId: person }, ctx) {
         pairs = state.policies.filter(item => members(item, state).includes(person)).map(item => [item, person]);
     } else {
         if (!policy && role === "project_manager") return outside("An unknown policy in this request is not recorded for this role.", "path.policyId");
-        const people = policy ? members(policy, state).filter(id => !deactivated(id, ctx)) : [];
-        if (!administers(role) && !people.includes(userId)) return { refused: denied };
-        pairs = (administers(role) ? people : [userId]).map(id => [policy, id]);
+        const people = policy ? activePeople(members(policy, state).filter(id => administers(role) || id === userId), ctx, "seed.users") : [];
+        if (!people) return;
+        if (!administers(role) && !people.length) return { refused: denied };
+        pairs = people.map(id => [policy, id]);
     }
     if (pairs.some(([item]) => item.archived)) return outside("No recording reads the balances of an archived policy.", "seed.policies");
     if (pairs.some(([item, id]) => state.balanceAssignments.some(row => row.policyId === item.id && row.userId === id && Date.parse(row.dateRange?.end) < now))) {
