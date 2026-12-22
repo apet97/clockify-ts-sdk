@@ -42,6 +42,12 @@ test("a 403 with another cause than the role does not settle the role", () => {
     assert.equal(gateOf(403,undefined,dev),"denied");
     for(const other of [locked,timer,{message:"Can't edit approved time entry.",code:4005},{message:"Wrong subscription plan",code:403}])
         assert.equal(gateOf(403,other,dev),"not-reached",other.message);
+    // The two recorded role grants that named a project the owner cannot see.
+    const {rows}=JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/repeats-fixes2.json",import.meta.url),"utf8"));
+    for(const row of [rows[1],rows[3]]) {
+        assert.match(row.response.message,/^You are not allowed to see the project with ID /);
+        assert.equal(gateOf(row.status,row.response,dev),"not-reached");
+    }
     assert.equal(gateOf(403,locked,{...dev,lockTimeEntries:"set"}),"denied");
     assert.equal(gateOf(403,timer,{...dev,timeTrackingMode:"STOPWATCH_ONLY"}),"denied");
 });
@@ -55,6 +61,14 @@ test("a refusal recorded with a setting changed belongs to that setting, not to 
     assert.deepEqual(sources.filter(s=>/settings-variation\.json#\/rows\/(1[5-9]|3[4-9]|[4-6]\d|7[0-3])$/.test(s)),[]);
     for(const operation of ["createTimeEntry","getExpenses","getInvoices","getApprovalRequests"])for(const role of ["owner","admin"])
         assert.equal(rows.find(r=>base(r)&&r.operation===operation&&r.role===role).decision,"allow",operation+"/"+role);
+});
+
+test("the twin's lookup reads a nested setting under its dotted name", () => {
+    assert.equal(measuredRoleAnswer("findPoliciesForWorkspace","owner",dev).decision,"allow");
+    assert.equal(measuredRoleAnswer("findPoliciesForWorkspace","owner",{...dev,timeOff:{active:false}}).decision,"deny");
+    assert.equal(measuredRoleAnswer("getAllAssignments","owner",{...dev,schedulingEnabled:false,schedulingSettings:{enabled:false}}).decision,"deny");
+    // A caller that knows nothing of the module gets the answer of the start settings.
+    assert.equal(measuredRoleAnswer("findPoliciesForWorkspace","owner",{...dev,timeOff:null}).decision,"allow");
 });
 
 test("onlyAdminsCreateProject governs project and client creation even when the UI lets project managers create", () => {
@@ -135,7 +149,7 @@ test("owner-stated: owner and admin stand for each other where only one was meas
     assert.deepEqual(t.ownerStated.conflicts.map(c=>[c.operation,c.owner,c.admin]),
         // deleteTimeOffRequest is not here: owner (reads-r13-owner) and admin (effects-r13-effect) each deleted their own
         // request and were each refused on one they do not own, so both answer "varies".
-        [["createApprovalForOtherWithType","allow","varies"],["createUserRole","varies","allow"]]);
+        [["createApprovalForOtherWithType","allow","varies"]]);
 });
 
 test("m-repeat first-call refusals answer per role: webhook create 403/501 for team manager, project manager and member", () => {

@@ -82,9 +82,17 @@ test("the descriptions tell the rules that Clockify's refusals name", () => {
     assert.ok(schemas.AttendanceFilter.properties.pageSize.description.includes("At most 201"));
 });
 
-test("the time unit of a policy: every recorded create that Clockify accepted sends it", () => {
+test("the time unit of a policy: every accepted create sends it, and an empty create is refused with its values", () => {
     const creates = rows().filter(row => row.status === 201 && row.operationId === "createTimeOffPolicy" && row.request?.body);
     assert.ok(creates.length > 10);
     assert.deepEqual([...new Set(creates.map(row => row.request.body.timeUnit))].sort(), ["DAYS", "HOURS"]);
-    assert.match(schemas.CreateTimeOffPolicyRequest.properties.timeUnit.description, /every accepted create in the recordings names DAYS or HOURS/);
+    const { description } = schemas.CreateTimeOffPolicyRequest.properties.timeUnit;
+    assert.ok(description.includes("Every accepted create in the recordings sends it"));
+    const refusal = "You entered invalid value for field : 'timeUnit'. Value must be from the following set: [DAYS, HOURS]";
+    const refused = rows().filter(row => row.operationId === "createTimeOffPolicy" && row.response?.message === refusal);
+    assert.ok(refused.length > 10);
+    for (const { status, response, request } of refused) assert.deepEqual([status, response.code, request.body], [400, 501, {}]);
+    assert.ok(description.includes(refusal));
+    // The recorded updates without a time unit are of policies in DAYS, so they do not tell "keeps" from "resets".
+    assert.doesNotMatch(description, /update/i);
 });

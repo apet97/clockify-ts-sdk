@@ -467,6 +467,9 @@ describe("iterPages — Last-Page header consumption", () => {
         const list = paginatedList(fetcher, {}, { pageSize: 2 });
         expect(await list.collect()).toEqual({ items: [1, 2], truncated: false, partial: true });
         expect(await list.collect({ limit: 1 })).toEqual({ items: [1], truncated: false, partial: true, limited: true });
+        const reported = vi.fn();
+        await paginatedList(fetcher, {}, { pageSize: 2, onPartialPage: reported }).collect();
+        expect(reported).toHaveBeenCalledExactlyOnceWith({ page: 1, count: 1 });
     });
 
     it("reports neither a full page nor a short last page", async () => {

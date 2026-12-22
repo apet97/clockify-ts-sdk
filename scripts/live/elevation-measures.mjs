@@ -89,8 +89,7 @@ function diagnostics(kind, result) {
     const other = ["cost", "profit", "costAmount", "profitAmount"].filter((key) => rows.some((row) => Number.isFinite(row?.[key])));
     const data = {
         entries: numeric(result.totals.entriesCount), seconds: numeric(result.totals.seconds),
-        // As Clockify sent it: the SDK leaves out a 0 that proves nothing.
-        billable: numeric((result.data.totals ?? []).find((total) => total)?.totalBillableTime),
+        billable: numeric((result.data.totals ?? []).find((total) => total)?.totalBillableTime), // The SDK leaves out an unproven 0.
         usd: amounts ?? {}, unknown: result.amounts.unknown.length, other,
     };
     if (kind === "detailed") {

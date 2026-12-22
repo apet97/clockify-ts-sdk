@@ -187,6 +187,17 @@ describe("listGroupMembers", () => {
         expect(traces).toEqual(["t", "t"]);
     });
 
+    it("refuses a short page before the last one", async () => {
+        const client = createClockifyClient({
+            apiKey: "k",
+            fetch: async (input, init) => {
+                const { page: number } = await new Request(input, init).json() as { page: number };
+                return Response.json([{ id: `member-${number}` }], { headers: { "Last-Page": String(number === 2) } });
+            },
+        });
+        await expect(listGroupMembers(client, ref)).rejects.toThrow("Page 1 of the members of group g is incomplete.");
+    });
+
     it("refuses to return part of a group", async () => {
         const { client } = clientFor(({ body }) => page((body as { page: number }).page * 200, 200));
         await expect(listGroupMembers(client, ref, { maxPages: 2 })).rejects.toThrow("more members than 2 pages");

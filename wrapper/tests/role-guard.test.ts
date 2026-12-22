@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import { checkRole } from "../index.js";
@@ -27,6 +29,29 @@ describe("checkRole", () => {
     it("refuses the owner too under force timer", () => {
         expect(checkRole("createTimeEntry", "owner", { ...dev, timeTrackingMode: "STOPWATCH_ONLY" }).denial)
             .toMatchObject({ status: 403, code: 4030 });
+    });
+
+    it("refuses what Clockify refused under the recorded settings, nested ones included", () => {
+        const recording = JSON.parse(readFileSync(
+            new URL("../../spec/evidence/recordings/settings-variation.json", import.meta.url), "utf8")) as {
+            snapshots: Record<string, Record<string, unknown>>;
+            rows: { snapshot: string; role: string; method: string; path: string; status: number }[];
+        };
+        const off = recording.rows.filter(({ method, status }) => method === "GET" && status === 403);
+        expect(off).toHaveLength(25);
+        const actions: Record<string, string> = {
+            "approval-requests": "approvals.list", expenses: "expenses.list", invoices: "invoices.list",
+            "time-off/policies": "timeOffPolicies.list", "scheduling/assignments/all": "scheduling.list",
+        };
+        for (const { snapshot, role, path } of off) {
+            const action = actions[path.replace("/workspaces/{workspaceId}/", "")]!;
+            expect(checkRole(action, role, recording.snapshots[snapshot]), action + "/" + role)
+                .toMatchObject({ ok: false, denial: { status: 403 } });
+        }
+    });
+
+    it("does not take a project that the caller cannot see for a refusal of the role", () => {
+        expect(checkRole("users.giveRole", "owner", dev).decision).toBe("allow");
     });
 
     it("warns and does not block when no measured row decides", () => {

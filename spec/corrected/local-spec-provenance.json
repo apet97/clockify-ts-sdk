@@ -47,7 +47,7 @@
       "UserDtoV1.roles items have the four recorded role codes, and RoleAssignmentDtoV1.role is the recorded and documented object (id, name, source): spec/evidence/recordings/reads-effect-e1-admin.json",
       "Attendance report range and page size, and the timeUnit of a time off policy: the descriptions say what the recordings show"
     ],
-    "sha256": "858dbf951d4b32bb4cb75241bef035b0f0482b32b96932d32ac2b35a5aaa9602",
-    "bytes": 850354
+    "sha256": "d8f27906065f53f85336a30d5707fc1cf64246c29490125b826bc59f9b4facb6",
+    "bytes": 850410
   }
 }

@@ -49158,7 +49158,7 @@
    "op": "replace",
    "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/timeUnit/description",
    "was": "d37b3beaff3f1ef3",
-   "value": "Time unit of the policy. Send it: every accepted create in the recordings names DAYS or HOURS, and none shows what a create without it does. An update without it keeps the unit."
+   "value": "Time unit of the policy. Every accepted create in the recordings sends it. Clockify refuses an empty create with 400 code 501: \"You entered invalid value for field : 'timeUnit'. Value must be from the following set: [DAYS, HOURS]\"."
   },
   {
    "op": "order",

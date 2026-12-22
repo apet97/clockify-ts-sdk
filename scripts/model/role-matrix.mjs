@@ -92,10 +92,10 @@ export function stateOf(label) {
 }
 
 // A row's state applies to a caller's settings when every recorded value agrees;
-// "set" stands for any lock date, null for no lock.
+// "set" stands for any lock date, null for no lock. A dotted name, such as timeOff.active, is a nested setting.
 export function stateApplies(when,settings={}) {
     return Object.entries(when).every(([k,v])=>{
-        const have=k==="roleProfile"?(settings.roleProfile??"a"):settings[k];
+        const have=k==="roleProfile"?(settings.roleProfile??"a"):k.split(".").reduce((at,part)=>at?.[part],settings);
         if(v==="set")return typeof have==="string"&&have.length>0;
         if(v===null)return have===null||have===undefined;
         return have===v;
@@ -116,10 +116,10 @@ function answerOf(status,response) {
     return a;
 }
 
-// A refusal whose code or text names a cause other than the role: an approved entry (4005) and a missing plan refuse
-// every role. A lock (1003) and the timer-only mode (4030) are answers of the state where that setting is on.
+// A refusal whose code or text names a cause other than the role: an approved entry (4005), a missing plan and a project
+// that the caller cannot see. A lock (1003) and the timer-only mode (4030) are answers of the state where that setting is on.
 function otherCause({code,message}={},when={}) {
-    return code===4005||/^wrong subscription plan$/i.test(message??"")||(code===1003&&when.lockTimeEntries!=="set")||
+    return code===4005||/^(?:wrong subscription plan$|you are not allowed to see the project with ID )/i.test(message??"")||(code===1003&&when.lockTimeEntries!=="set")||
         (code===4030&&when.timeTrackingMode!=="STOPWATCH_ONLY");
 }
 
@@ -314,8 +314,8 @@ export function renderDocs(t) {
         "",
         "Decisions: `allow` some request passed the role gate; `deny` every request that reached the gate was refused;",
         "`varies` the answer depends on the entity (own or another user's, managed or not); `unknown` no request reached the gate",
-        "(a 400 validation or 404 answer comes before the role gate, and a 403 for a lock, an approval, the timer-only mode",
-        "or the plan has another cause than the role; these do not settle it).",
+        "(a 400 validation or 404 answer comes before the role gate, and a 403 for a lock, an approval, the timer-only mode,",
+        "the plan or a project that the caller cannot see has another cause than the role; these do not settle it).",
         "",
         "Owner and admin behave the same, except that an admin cannot deactivate other admins or the owner (owner-stated).",
         "Where only one of the two was measured for an operation, its answers stand for the other, marked `owner-stated from <role>`",
@@ -378,8 +378,11 @@ function compact(t) {
 }
 
 const LOOKUP=ts=>`
+// A dotted name, such as timeOff.active, is a nested setting.
+const settingOf = (settings${ts?": unknown":""}, name${ts?": string":""})${ts?": unknown":""} =>
+    name.split(".").reduce((at, part) => ${ts?"(at as Record<string, unknown> | null | undefined)":"at"}?.[part], settings);
 const applies = (when${ts?": Readonly<Record<string, unknown>>":""}, settings${ts?": Readonly<Record<string, unknown>>":""}) => Object.entries(when).every(([k, v]) => {
-    const have = k === "roleProfile" ? (settings.roleProfile ?? "a") : settings[k];
+    const have = k === "roleProfile" ? (settings.roleProfile ?? "a") : settingOf(settings, k);
     if (v === "set") return typeof have === "string" && have.length > 0;
     if (v === null) return have === null || have === undefined;
     return have === v;

@@ -6,13 +6,14 @@ import { RepeatedPageError } from "../iter.js";
 
 type Expense = { id: string; date?: string };
 
-function page(items: Expense[], lastPage?: boolean): ReturnType<ExpenseListFetcher<Expense>> {
+function page(items: Expense[], lastPage?: boolean, status = 200): ReturnType<ExpenseListFetcher<Expense>> {
     const data = { expenses: { expenses: items, count: items.length } };
     const result = Promise.resolve(data) as ReturnType<ExpenseListFetcher<Expense>>;
     if (lastPage !== undefined) {
         result.withRawResponse = async () => ({
             data,
             rawResponse: new Response(null, {
+                status,
                 headers: { "Last-Page": String(lastPage) },
             }),
         });
@@ -63,6 +64,8 @@ describe("listExpensesFiltered", () => {
         );
         expect((await list([{ id: "one" }])).warnings).toEqual([EXPENSE_PARTIAL_PAGE_WARNING]);
         expect((await list([{ id: "one" }, { id: "two" }])).warnings).toEqual([]);
+        const marked = await listExpensesFiltered(() => page([{ id: "one" }], true, 206), { workspaceId: "ws-1" }, { pageSize: 1 });
+        expect(marked.warnings).toEqual([EXPENSE_PARTIAL_PAGE_WARNING]);
     });
 
     it("continues after an empty intermediate page when Last-Page is false", async () => {

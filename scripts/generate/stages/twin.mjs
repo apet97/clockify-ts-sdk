@@ -49,6 +49,8 @@ function twinModule(bundle) {
         const rows=[];
         for(const c of derived?.claims??[]) {
             if(c.subject!=="outcome" || c.label!=="observed" || !Number.isInteger(c.value?.status) || !c.context.role)continue;
+            // An outcome of the developer workspace names no fact of its request: one refused weekly report of one day would
+            // refuse every weekly report of the Enterprise plan. Without it the outcomes of the Trial plan answer.
             if((c.context.tokenType??"apiKey")!=="apiKey" || (c.context.environment??"production")!=="production" || c.context.settings)continue;
             rows.push([c.context.role,c.context.plan??null,c.context.state??{},c.value.status,c.value.code??null]);
         }

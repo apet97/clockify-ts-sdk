@@ -99,7 +99,16 @@ it("says that a review can miss entries after a short page that is not the last"
     expect(await call("clockify_review_day", { date: day })).toMatchObject({
         meta: { count: 2, review: { scan: "partial_page" } }, warnings: [{ code: "partial_scan" }],
     });
-    expect(await call("clockify_fix_entry", { exact_description: "work", billable: true })).toMatchObject({ ok: false });
+});
+
+it("does not pick an entry to fix after a short page that is not the last, although one entry matches", async () => {
+    const listForUser = vi.fn(({ page: n }: { page: number }) => page([{
+        id: String(n), description: n === 1 ? "work" : "other", projectId: userId, timeInterval: { start, end },
+    }], n === 2));
+    const call = await session({ timeEntries: { listForUser } });
+    const receipt = await call("clockify_fix_entry", { exact_description: "work", billable: true });
+    expect(receipt.ok).toBe(false);
+    expect(JSON.stringify(receipt)).toContain("The time entry list is incomplete");
 });
 
 it("MCP-44 identifies the effective account-wall-clock bounds and how they were chosen", async () => {

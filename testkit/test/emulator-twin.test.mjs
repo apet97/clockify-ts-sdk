@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { createClockifyEmulator } from "../emulator.mjs";
-import { RATES } from "../emulator-behavior.generated.mjs";
+import { OUTCOMES, RATES } from "../emulator-behavior.generated.mjs";
 
 const call = (e, url, method = "GET", body) => e.fetch("/workspaces/" + e.workspaceId + url, {
     method, ...(body && { body: JSON.stringify(body) }),
@@ -218,6 +218,15 @@ test("model decisions answer a context the recordings do not cover, from state a
     assert.equal(modeled.environment().decisions, "model");
     modeled.configure({ decisions: "recorded" });
     assert.equal((await call(modeled, "/time-entries/" + missingId)).status, 501);
+});
+
+test("a refused report of the developer workspace does not refuse every report of the Enterprise plan", async () => {
+    // The recorded refusal is of one day. Clockify takes exactly seven.
+    const e = createClockifyEmulator({ plan: "ENTERPRISE", rateLimit: false, decisions: "model" });
+    const response = await call(e, "/reports/weekly", "POST", {
+        dateRangeStart: "2026-11-29T00:00:00.000Z", dateRangeEnd: "2026-12-05T23:59:59.999Z", weeklyFilter: { group: "USER", subgroup: "TIME" } });
+    assert.equal(response.status, 200, await response.clone().text());
+    assert.deepEqual(OUTCOMES["reports.weekly"].filter(([, plan]) => plan === "ENTERPRISE"), []);
 });
 
 test("a two-currency report prices each currency separately and adds the scalar total without conversion", async () => {

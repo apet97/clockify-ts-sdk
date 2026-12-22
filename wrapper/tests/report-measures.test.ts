@@ -130,10 +130,10 @@ describe("cost and profit from the trial capture", () => {
             const asSent = { ...run, totals: { ...run.totals, billableSeconds: durationSeconds(0) } };
             const result = await compareReport(kind, asSent, stream(rows), unexpectedControl);
             expect(result).toMatchObject({
-                money: "matched", time: "different", warnings: ["unknown-cause"],
-                computed: { earned: [{ currency: "USD", amount: 7200 }], seconds: 7200 },
-                differences: [{ field: "billableSeconds", reported: 0, computed: 3600, explanation: "unknown" }],
+                money: "matched", time: "unknown", warnings: ["missing-report-time"],
+                computed: { earned: [{ currency: "USD", amount: 7200 }], seconds: 7200 }, differences: [],
             });
+            expect(result.reported).toEqual({ entriesCount: 2, seconds: 7200 });
             expect(measure === "COST" ? result.computed.cost : result.computed.profit)
                 .toEqual([{ currency: "USD", amount: measure === "COST" ? 9600 : -2400 }]);
         }
@@ -188,17 +188,24 @@ describe("cost and profit from the trial capture", () => {
         expect(await totals("EARNED")).toEqual({ entriesCount: 2, seconds: 7200, billableSeconds: 3600 });
     });
 
+    it("keeps a billable total above 0 whatever the measure", async () => {
+        const ws = {
+            reports: { summary: async () => ({ totals: [{ entriesCount: 2, totalTime: 7200, totalBillableTime: 3600 }], groupOne: [] }) },
+        } as unknown as Parameters<typeof reportQuery>[0];
+        for (const measure of ["COST", "PROFIT", "HIDE_AMOUNT"] as const) {
+            const { totals } = await reportQuery(ws, { from: "2026-11-29", through: "2026-12-05", timeZone: "UTC" }).amounts(measure).summary();
+            expect(totals.billableSeconds).toBe(3600);
+        }
+    });
+
     it("keeps the two-read default and makes no extra request when amounts are hidden or already EARNED", async () => {
         const noOptIn = await replayQuery("summary", "PROFIT").reconcile();
         const disabled = await replayQuery("summary", "COST").reconcile(undefined, { compareEarned: false });
         const hidden = await replayQuery("summary", "HIDE_AMOUNT").reconcile("summary", { compareEarned: true });
-        expect(hidden).toMatchObject({ time: "unknown", reported: { entriesCount: 2, seconds: 7200 }, differences: [] });
-        expect(hidden.reported).not.toHaveProperty("billableSeconds");
-        for (const result of [noOptIn, disabled]) {
-            expect(result.differences).toEqual([{
-                field: "billableSeconds", reported: 0, computed: 3600, delta: -3600, explanation: "unknown",
-            }]);
-            expect(result.warnings).toContain("unknown-cause");
+        for (const result of [noOptIn, disabled, hidden]) {
+            expect(result).toMatchObject({ time: "unknown", differences: [] });
+            expect(result.reported).toEqual({ entriesCount: 2, seconds: 7200 });
+            expect(result.warnings).toContain("missing-report-time");
         }
         expect((await replayQuery("summary", "EARNED").reconcile("summary", { compareEarned: true })).time).toBe("matched");
     });
@@ -267,10 +274,11 @@ describe("billable time comparison limits", () => {
         ]) {
             const result = await compareReport("summary", report, stream([entry]), async () => base, unexpectedControl);
             expect(result.differences.every((row) => row.earnedBillableSeconds === undefined)).toBe(true);
+            expect(result.reported.billableSeconds).not.toBe(0);
         }
         const nonbillable = await compareReport("summary", base, stream([{ ...entry, billable: false }]),
             unexpectedControl, unexpectedControl);
-        expect(nonbillable.time).toBe("matched");
+        expect(nonbillable).toMatchObject({ time: "unknown", differences: [], warnings: ["missing-report-time"] });
     });
 
     it("requires the same request, a visible EARNED result, and all three matching time totals", async () => {
@@ -287,10 +295,8 @@ describe("billable time comparison limits", () => {
             { ...control, totals: { entriesCount: 1, seconds: hour } },
         ]) {
             const result = await compareReport("summary", base, stream([entry]), unexpectedControl, async () => candidate);
-            expect(result.warnings).toEqual(["unknown-cause"]);
-            expect(result.differences).toEqual([{
-                field: "billableSeconds", reported: 0, computed: 3600, delta: -3600, explanation: "unknown",
-            }]);
+            expect(result).toMatchObject({ time: "unknown", differences: [], warnings: ["missing-report-time"] });
+            expect(result.reported).toEqual({ entriesCount: 1, seconds: 3600 });
         }
     });
 

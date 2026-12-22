@@ -665,6 +665,18 @@ describe("undeliveredWebhookEvents", () => {
         expect(onPartialPage.mock.calls).toEqual(short.map(([page, [ids]]) => [{ page: Number(page), count: ids.length }]));
     });
 
+    it("reports a full page that Clockify marks as partial", async () => {
+        const source = createClockifyClient({
+            apiKey: "k",
+            fetch: async (input, init) => new URL(new Request(input, init).url).pathname.endsWith("/statuses")
+                ? Response.json([row("1")], { status: 206, headers: { "Last-Page": "true" } })
+                : Response.json({ id: "hook", webhookEvent: "NEW_TAG" }),
+        });
+        const onPartialPage = vi.fn();
+        await collect(source as unknown as ReturnType<typeof client>, { pageSize: 1, onPartialPage });
+        expect(onPartialPage).toHaveBeenCalledExactlyOnceWith({ page: 0, count: 1 });
+    });
+
     it.each([undefined, "not json"])("keeps a row whose body is %s", async (requestBody) => {
         const damaged = { ...row("1"), requestBody } as ReturnType<typeof row>;
         const [event] = await collect(client([[damaged]]));
