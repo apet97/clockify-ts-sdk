@@ -6,6 +6,7 @@ import { inApprovedWeek, isApproved } from "./emulator-approval-records.mjs";
 import { administers, assignedTask, holdsRole, rosterAssignment } from "./emulator-controls.mjs";
 import { seesProject } from "./emulator-entities.mjs";
 import { boundRefusal } from "./emulator-entry-list.mjs";
+import { entryTime } from "./entry-shapes.mjs";
 import { moment } from "./emulator-money.mjs";
 import { automatic, find, malformedId, plain, unseen } from "./emulator-values.mjs";
 
@@ -326,10 +327,20 @@ function usableEntry(input, ctx) {
 }
 
 /**
- * The body of a write as Clockify stores it. A new entry without a start starts now. A timer start and a bulk edit by a
+ * The writes that keep parts of a second, and in which time: an update of one entry only in its start (live-time-forms.json rows 34 to 37,
+ * live-more-time-forms.json rows 48 to 51), a bulk edit in both (rows 41 and 42, row 64). A new entry and a stop drop them (rows 15 to 26, 50 and 52).
+ */
+const keptParts = { "timeEntries.update": ["start"], "timeEntries.startTimer": ["start", "end"] };
+const withTimes = (action, item) => plain(item) ? { ...item, ...Object.fromEntries(["start", "end"].map(key => [key, entryTime(item[key], keptParts[action]?.includes(key))])
+    .filter(([, time]) => time !== undefined)) } : item;
+
+/**
+ * The body of a write as Clockify stores it: each time in UTC. A new entry without a start starts now. A timer start and a bulk edit by a
  * role below administrator drop the project and the task that role cannot use, and its update drops archived tags.
  */
-export function storedEntry({ action }, body, ctx) {
+export function storedEntry({ action }, sent, ctx) {
+    if (!action?.startsWith("timeEntries.")) return sent;
+    const body = Array.isArray(sent) ? sent.map(item => withTimes(action, item)) : withTimes(action, sent);
     if (action === "timeEntries.startTimer" && Array.isArray(body) && body.every(plain)) return body.map(item => usableEntry(item, ctx));
     if (!plain(body)) return body;
     if (["timeEntries.create", "timeEntries.createForUser"].includes(action) && !given(body.end)) {
@@ -394,7 +405,7 @@ function admits(verb, params, { body, query }, ctx) {
     }
     if (writes.some(item => assignedTask(find(state.tasks, item.taskId)) ||
         (item.tagIds && new Set(item.tagIds).size !== item.tagIds.length) ||
-        [item.start, item.end].some(time => given(time) && (!listInstant(time) || Date.parse(time) % 1000)))) return;
+        [item.start, item.end].some(time => given(time) && !listInstant(time)))) return;
     const projects = new Set([...entries, ...writes].map(item => item.projectId));
     if ((state.customFields ?? []).some(row => row.status === "INACTIVE" && row.projectDefaultValues?.some(item => projects.has(item.projectId)))) return;
     // Where only administrators change the billable flag, a new entry without it is recorded for a member (emulator-records.mjs).

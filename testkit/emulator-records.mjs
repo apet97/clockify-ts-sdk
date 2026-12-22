@@ -1,6 +1,6 @@
 
 import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
-import { entryReply, isoDuration, projectColor, projectDuration } from "./entry-shapes.mjs";
+import { entryReply, entryTime, isoDuration, projectColor, projectDuration } from "./entry-shapes.mjs";
 import {
     accountRefusal, defaultAccounts, listInstant, measuredEntryBillable, measuredProjectBillable,
     measuredDefaultVisibility, measuredProjectVisibility, membershipStates,
@@ -675,14 +675,17 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         rows = matching(rows, "description", filters.description, "entries");
         if (!rows) return;
         // The caller's zone reads the bounds, whoever is listed.
-        const listed = entriesInListWindow(rows, filters, callerZone);
+        // Clockify drops the parts of a second of each bound (live-more-time-forms.json rows 85 and 92).
+        const [start, end, before] = ["start", "end", "get-week-before"].map(key => typeof filters[key] === "string" ? filters[key].replace(/\.\d+/, "") : filters[key]);
+        const listed = entriesInListWindow(rows, { start, end, "get-week-before": before }, callerZone);
         if (listed.refused) return outside(...listed.refused);
         rows = listed.rows;
         // Of two entries with the same start the later created one comes first, also after an update (probe-entry-list.json). In a hydrated list
         // it comes last (live-settings-lock.json rows 45 to 48, 76 to 79, 111 to 114 and 146 to 149). Entries that were created within one
         // second can come in the other order (live-settings-rates.json rows 98 and 131, live-settings-task-rates.json row 98).
         if (query.hydrated !== "true") rows.reverse();
-        rows.sort((a, b) => Date.parse(b.timeInterval.start) - Date.parse(a.timeInterval.start));
+        // An entry with parts of a second in its start comes after the others of that second (live-time-forms.json row 66), as in the order of the texts.
+        rows.sort((a, b) => a.timeInterval.start < b.timeInterval.start ? 1 : a.timeInterval.start > b.timeInterval.start ? -1 : 0);
         return hydrated(shown(page(rows, false, week ? { ...query, page: 1 } : query)));
     }
     if (verb === "getMultipleTimeEntries") return shown(visible.filter((e) => body.timeEntryIds.includes(e.id)))?.map(closed);
@@ -771,8 +774,8 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     }
     if (body.taskId && find(state.tasks, body.taskId)?.projectId !== body.projectId) return wants("taskId", "a seeded task of the project in projectId");
     if (verb === "createForUser" && !find(state.users, params.userId)) return absent("users");
-    const start = stamp(body.start);
-    const end = body.end ? stamp(body.end) : null;
+    // The times are in UTC already, with the parts of a second that this write keeps (`storedEntry`).
+    const [start, end] = [body.start, body.end].map(time => time ? entryTime(time, true) ?? stamp(time) : null);
     const stopped = end || verb === "update" ? [] : endedByStart(verb, params.userId ?? userId, ctx, locked);
     if (!stopped) return;
     // Where only administrators change the flag, a member's new entry is billable like its project, whatever the request says

@@ -32,6 +32,17 @@ test("the rate of a member on a project is written and refused as recorded, for 
     assert.deepEqual(await differences("live-project-writes", (row) => /^(?:rates|hourly-rate|cost-rate|read\.after-rates)/.test(row.case), right), []);
 });
 
+test("the date of a rate needs seconds and a zone: a project and its members refuse another form, and no recording has one for a task or a person", async () => {
+    assert.deepEqual(await differences("live-more-time-forms", (row) => /^(?:project|new-project|member-rate)\.since\./.test(row.case), right), []);
+    const twin = createClockifyEmulator({ decisions: "model" }), [person] = twin.state.users, [task] = twin.state.tasks;
+    for (const path of ["/projects/" + task.projectId + "/tasks/" + task.id, "/users/" + person.id].flatMap((record) => [record + "/hourly-rate", record + "/cost-rate"])) {
+        for (const since of ["2026-01-01", "2026-01-01T08:00:00", "2026-01-01T08:00Z", "2026-01-01T08:00:00+0200"]) {
+            const reply = await twin.fetch("/workspaces/" + twin.workspaceId + path, { method: "PUT", body: JSON.stringify({ amount: 100, since }) });
+            assert.deepEqual([reply.status, (await reply.json()).parameter], [501, "body.since"], path + " " + since);
+        }
+    }
+});
+
 test("the reply to a write of members, a rate or an estimate counts no entries, and the reply to a PUT of the project counts them", async () => {
     const steps = /^step\.(?:project-(?:member|group|estimate|renamed)|member-rate|assignee-left)$/;
     const counted = (row, reply) => same(row, reply) && row.response.duration === reply.body.duration;

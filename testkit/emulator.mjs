@@ -9,7 +9,7 @@ import { fieldAnswer } from "./emulator-fields.mjs";
 import { entityAnswer, seesProject } from "./emulator-entities.mjs";
 import { moneyDecision } from "./emulator-finance.mjs";
 import { limitForEveryRole, storedInput } from "./emulator-input-limits.mjs";
-import { activeMembership, assertNever, projectColor } from "./entry-shapes.mjs";
+import { activeMembership, assertNever, projectColor, utcInstant } from "./entry-shapes.mjs";
 import { emulatorPlans, environmentPatch, expiredTokenBody, roleBindings } from "./emulator-environment.mjs";
 import { bodyRefusal, planFeatures, planOf, planRefusal, refuseUnavailableSettings } from "./emulator-plans.mjs";
 import { faultControls, prepareRate, staleRates } from "./emulator-faults.mjs";
@@ -160,6 +160,10 @@ function lockRefusal({ action, params }, { body, query }, settings, { role, user
  */
 export function settingRefusal(route, { body, query }, settings, { role, userId, workspaceName, seed, now }) {
     const action = route?.action;
+    // The SDK's input limits refuse the other forms of a date for a project and its members (live-more-time-forms.json rows 275 to 293).
+    if (/^(?:tasks|workspaces)\.update\w*Rate$/.test(action) && typeof body?.since === "string" && !/T\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(body.since)) {
+        return unseen("No recording sends this request with a since without a time, seconds or a zone.", "body.since");
+    }
     // A user rate whose since lies in the future is refused whatever the settings, as recorded (settings-variation.json row 86,
     // live-project-writes.json rows 106 and 130).
     if (typeof body?.since === "string" && Date.parse(body.since) > now) {
@@ -426,9 +430,8 @@ function listQueryRefusal(action, query) {
     if (column && !projectColumns.includes(column)) return refused(notInSet("sort-column", projectColumns, "can"));
     return Number(query?.["page-size"]) <= 0 && query["page-size"] !== "" ? refused("Page size must be a positive value") : undefined;
 }
-// Entry times the fallback accepts: whole-second UTC instants, as every recorded update sends.
-const wholeSeconds = body => ["start", "end"].every(key => body?.[key] === undefined || body[key] === null ||
-    (/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.0+)?Z$/.test(body[key]) && Number.isFinite(Date.parse(body[key]))));
+// Entry times the fallback accepts, after `storedEntry` has turned each recorded form into UTC.
+const recordedTimes = body => ["start", "end"].every(key => body?.[key] === undefined || body[key] === null || utcInstant(body[key]));
 
 /** Operations whose recordings keep the status and not the reply. The reason says which recording is missing. */
 const unmeasuredReplies = {
@@ -1060,7 +1063,7 @@ export function createClockifyEmulator(options = {}, addon) {
         // time-entry request that the measured entry rules admit is answered too, on the two plans that they were measured on.
         const approved = route.action === "timeEntries.update" && inApprovedWeek(seed.entries.find(row => row.id === route.params.timeEntryId) ?? {}, seed);
         const modelUpdate = environment.decisions !== "model" && prediction.http === null && !approved &&
-            ((fullUpdates.has(route.action) && wholeSeconds(request.body) && [undefined, "DEFAULT"].includes(settings.timeTrackingMode)) ||
+            ((fullUpdates.has(route.action) && recordedTimes(request.body) && [undefined, "DEFAULT"].includes(settings.timeTrackingMode)) ||
                 (["TRIAL", "ENTERPRISE"].includes(identity.plan) && entryAdmission(route, request, entryRules)));
         const refusedQuery = listQueryRefusal(route.action, request.query);
         // The rules of the shared reports say what no recording answers. The model knows their roles only, so it answers no other open question.

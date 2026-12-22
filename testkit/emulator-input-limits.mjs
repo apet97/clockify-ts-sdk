@@ -21,8 +21,6 @@ export function limitForEveryRole(action, body) {
     }
     // clears-owner.json rows 95 and 98, clears-roles-<role>.json rows 11 and 12.
     if (/^projects\.updateUser(Hourly|Cost)Rate$/.test(action) && body && body.amount == null) return { status: 400, code: 501, message: "Amount is required" };
-    // A stop reads its end as an update does (entries.stop-date-only in the same files).
-    if (action === "timeEntries.updateForUser") return inputLimitRefusal("timeEntries.update", { end: body?.end });
     return !action.startsWith("timeEntries.") ? inputLimitRefusal(action, body) :
         inputLimitRefusal(action, without(body, "end")) ?? inputLimitRefusal(action, without(body, "start"));
 }

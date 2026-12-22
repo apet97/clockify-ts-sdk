@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { entrySecond, fixtureFieldValue, utcInstant } from "./entry-shapes.mjs";
+import { fixtureFieldValue, utcInstant } from "./entry-shapes.mjs";
 import {
     administers, assignedTask, conflictingCaller, creationRefused, creationRow, emulatorRoles, holdsRole, managesProject, managesWork, rosterAssignment, timerStartAt,
 } from "./emulator-controls.mjs";
@@ -451,17 +451,17 @@ function entryFacts(action, entry, body, ctx) {
     const at = create || forUser ? "body." : "seed.entries.";
     // Clockify accepted a new entry whose end equals its start, with duration PT0S (spec/evidence/recordings/input-limits.json,
     // duration-zero); other collapsed intervals stay unmeasured.
-    if (!entrySecond(interval?.start) || (interval.end != null && (!entrySecond(interval.end) ||
+    if (!utcInstant(interval?.start) || (interval.end != null && (!utcInstant(interval.end) ||
         Date.parse(interval.end) < Date.parse(interval.start) || (!create && Date.parse(interval.end) === Date.parse(interval.start))))) {
-        return outside("An entry is recorded with start and end as UTC instants in whole seconds, and an end after its start.", at + "start");
+        return outside("An entry is recorded with start and end in UTC or with an offset, with no, three or nine digits after the second, and an end after its start.", at + "start");
     }
     if (stop && (interval.end || !utcInstant(body.end) ||
         Math.floor(Date.parse(body.end) / 1000) * 1000 <= Date.parse(interval.start))) {
-        return outside("A stop is recorded for a running entry, with end as a UTC instant after the entry's start.", "body.end");
+        return outside("A stop is recorded for a running entry, with an end after the entry's start, in UTC or with an offset, and with no, three or nine digits after the second.", "body.end");
     }
-    if ((update || bulk) && (!entrySecond(body.start) || !entrySecond(body.end) ||
+    if ((update || bulk) && (!utcInstant(body.start) || !utcInstant(body.end) ||
         Date.parse(body.end) <= Date.parse(body.start))) {
-        return outside("An update is recorded with start and end as UTC instants in whole seconds, and an end after its start.", "body.start");
+        return outside("An update is recorded with start and end in UTC or with an offset, with no, three or nine digits after the second, and an end after its start.", "body.start");
     }
     if (!create && !stop && !interval.end) return outside("Only a stop is recorded for a running entry.", "seed.entries");
     if ((entry.type && entry.type !== "REGULAR") || (body.type !== undefined && body.type !== "REGULAR")) {

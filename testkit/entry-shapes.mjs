@@ -1,5 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 
+import { stamp } from "./emulator-values.mjs";
+
 export function assertNever(value) {
     throw new TypeError("Unexpected variant: " + String(value));
 }
@@ -31,7 +33,7 @@ export const personSettings = timeZone => ({
 });
 
 export function isoDuration(startIso, endIso) {
-    const seconds = Math.max(0, Math.round((Date.parse(endIso) - Date.parse(startIso)) / 1000));
+    const seconds = Math.max(0, Math.floor((Date.parse(endIso) - Date.parse(startIso)) / 1000));
     return formatDuration(seconds);
 }
 
@@ -72,9 +74,11 @@ export function entryReply(row) {
     // The mark of an invoiced entry shows in the reports only (live-invoiced.json rows 30 to 38).
     const { invoiced: _, ...entry } = row, interval = row.timeInterval;
     const zone = interval?.timeZone;
+    // The local times show parts of a second without their last zeros: .75 for .750Z (live-time-forms.json row 34).
+    const local = time => zonedWallClock(time, zone)?.concat(/\.\d*[1-9]/.exec(time)?.[0] ?? "") ?? null;
     const zoned = zone && interval.zonedStart === undefined ? { ...interval,
-        zonedStart: zonedWallClock(interval.start, zone),
-        zonedEnd: interval.end ? zonedWallClock(interval.end, zone) : null } : interval;
+        zonedStart: local(interval.start),
+        zonedEnd: interval.end ? local(interval.end) : null } : interval;
     return { projectId: null, taskId: null, type: "REGULAR", kioskId: null, customFieldValues: [], ...entry,
         ...(interval && { timeInterval: zoned }), approvalStatus: row.approvalStatus ?? null,
         detailedApprovalStatus: row.detailedApprovalStatus ?? null, currentApprovalLevel: row.currentApprovalLevel ?? null };
@@ -97,9 +101,18 @@ export function fieldInstant(value) {
  * accepts dates such as February 30 and clock values such as 24:00.
  */
 export function utcInstant(value) {
-    if (!fieldInstant(value) || !value.endsWith("Z")) return false;
-    const stamp = new Date(value).toISOString();
-    return value === stamp || value === stamp.replace(".000Z", "Z");
+    return fieldInstant(value) && value.endsWith("Z") && value.replace(".000Z", "Z") === stamp(value);
+}
+
+const entryForm = /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(\.\d{3}|\.\d{9})?(Z|[+-]\d\d:\d\d)$/;
+/**
+ * A time that a request gives an entry, as Clockify stores it: in UTC, and with its parts of a second only where `parts` says so. Undefined for a form that
+ * no recording sends. It was sent with Z and with an offset, and with no, three and nine digits after the second (live-time-forms.json rows 12 to 52,
+ * live-more-time-forms.json rows 12 to 74).
+ */
+export function entryTime(value, parts = false) {
+    const [, second, fraction = "", zone] = (typeof value === "string" && entryForm.exec(value)) || [];
+    return second && utcInstant(second + "Z") && fieldInstant(value) ? stamp(second + (parts ? fraction : "") + zone) : undefined;
 }
 
 /** Entry starts and completed replacements were recorded in whole UTC seconds. */
