@@ -1,10 +1,12 @@
 import { entryReply, isoDuration, projectDuration } from "./entry-shapes.mjs";
 import {
     accountStates, defaultAccounts, listInstant, measuredEntryBillable, measuredProjectBillable,
-    measuredProjectVisibility, measuredReport, membershipStates, privateSummary,
+    measuredProjectVisibility, membershipStates,
 } from "./emulator-admission.mjs";
 import { administers } from "./emulator-controls.mjs";
+import { reportKind } from "./emulator-report-rules.mjs";
 import { report } from "./emulator-reports.mjs";
+import { sharedReport } from "./emulator-shared-reports.mjs";
 import { entriesInListWindow } from "./report-rows.mjs";
 import { calendarAction, calendarRequest } from "./emulator-calendar.mjs";
 import { projectControl, projectRateView } from "./emulator-project-controls.mjs";
@@ -359,40 +361,6 @@ function rateWrite(action, params, body, ctx) {
     };
 }
 
-function sharedReport({ verb, params, body, page }, { state, userId, workspaceId, nextId }) {
-    const reports = state.sharedReports;
-    if (verb === "list") {
-        if (!reports.every(privateSummary)) {
-            return outside("The twin lists shared reports only when each seeded one is a private SUMMARY report that names no viewers.", "seed.sharedReports");
-        }
-        const own = reports.filter((row) => row.userId === userId);
-        const items = page(own.map(({ id, name, type, isPublic }) => ({
-            id, name, type, isPublic, visibleToUsers: [], visibleToUserGroups: [],
-        })));
-        if (items) return { reports: items, count: own.length };
-        return;
-    }
-    const index = reports.findIndex((row) => row.id === params.sharedReportId);
-    if (verb === "delete" && index >= 0) return () => {
-        reports.splice(index, 1);
-        return null;
-    };
-    if (reports.some((row) => row.name === body.name)) {
-        return outside("The twin writes a shared report only under a name that no seeded shared report holds.", "body.name");
-    }
-    if (verb === "update" && index >= 0) return () => {
-        reports[index] = { ...reports[index], name: body.name, visibleToUsers: null, visibleToUserGroups: null };
-        return reports[index];
-    };
-    if (verb !== "create") return verb === "update" || verb === "delete" ? absent("sharedReports") : unbuilt();
-    return () => {
-        const result = { id: nextId(), workspaceId, userId, name: body.name, type: "SUMMARY",
-            isPublic: false, visibleToUsers: null, visibleToUserGroups: null };
-        reports.push(result);
-        return result;
-    };
-}
-
 const rateSet = rate => rate != null && rate.amount !== 0;
 
 function entryRates({ userId, projectId, taskId, billable }, { state, workspace }) {
@@ -565,6 +533,9 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     }
     const input = { table, verb, params, query, body, page, entity: prediction.entity, source: prediction.httpSource ?? prediction.source };
     const modeled = ctx.environment?.decisions === "model";
+    const kind = reportKind(action);
+    if (kind) return report({ kind, query, body, page }, ctx);
+    if (table === "sharedReports") return sharedReport(input, ctx);
     // With model decisions, families the recorded controls leave open are answered from state.
     const fromState = () => modeled ? directory(action, { ...request, params }, ctx) : undefined;
     if (table === "templateDeprecated") {
@@ -586,8 +557,6 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     if (table === "userGroups") return namedRecord({ ...input, table: "groups" }, ctx);
     if (calendarAction(action)) return calendarRequest(action, params, request, ctx);
     if (table === "memberProfiles" || action === "users.updateUserCustomFieldValue") return memberProfile(action, params, request, ctx);
-    if (table === "reports") return report(input, ctx, measuredReport(input.source));
-    if (table === "sharedReports") return sharedReport(input, ctx);
     if (table === "customFields") return prepareField(verb, params, request, ctx, input.entity);
     if (table === "scheduling") return assignment(input, ctx);
     if (table === "expenseCategories") return expenseCategory(input, ctx);

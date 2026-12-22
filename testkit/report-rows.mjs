@@ -82,7 +82,8 @@ export function entriesInListWindow(rows, { start, end }, callerZone) {
     return { rows: rows.filter(row => lower <= startOf(row) && startOf(row) < upper) };
 }
 
-function zoneOffsetMs(instant, timeZone) {
+/** Milliseconds that a time zone is ahead of UTC at an instant. */
+export function zoneOffsetMs(instant, timeZone) {
     const format = new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" });
     const part = Object.fromEntries(format.formatToParts(new Date(instant)).map(({ type, value }) => [type, Number(value)]));
     return Date.UTC(part.year, part.month - 1, part.day, part.hour, part.minute, part.second) - Math.floor(instant / 1000) * 1000;

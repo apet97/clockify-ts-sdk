@@ -96,8 +96,8 @@ test("a refusal from each part of the twin names its operation and the parameter
             triggerSourceType: "WORKSPACE_ID", triggerSource: [] }), "webhooks.create", "body.name", /text of 2 to 30 characters/],
         // The reports.
         ["reports", local, ws + "/reports/detailed", json({ ...report, exportType: "CSV" }), "reports.detailed", "body.exportType", /exportType JSON/],
-        ["reports", local, ws + "/reports/detailed", json({ ...report, detailedFilter: { page: 3, pageSize: 1 } }), "reports.detailed",
-            "body.detailedFilter.page", /page past the last entry/],
+        ["reports", local, ws + "/reports/detailed", json({ ...report, userLocale: "en" }), "reports.detailed",
+            "body.userLocale", /report field userLocale/],
     ];
     const sources = new Set();
     for (const [source, caller, path, init, operation, parameter, reason] of cases) {

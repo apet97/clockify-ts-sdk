@@ -128,9 +128,9 @@ test("an incomplete weekly request cannot borrow a full report's permission resu
     const entity = { role: "owner", userId: "actor", workspaceId: "work", settings: emulatorSettings(),
         seed: { projects: [{ id: "public", archived: false, public: true }] } };
     const body = { users: { ids: ["actor"] }, projects: { contains: "CONTAINS", ids: ["public"] },
-        amountShown: "HIDE_AMOUNT", dateRangeStart: "2026-12-06T00:00:00Z", dateRangeEnd: "2026-12-06T23:59:59.999Z" };
+        amountShown: "HIDE_AMOUNT", weeklyFilter: { group: "USER", subgroup: "TIME" }, dateRangeStart: "2026-12-06T00:00:00Z", dateRangeEnd: "2026-12-06T23:59:59.999Z" };
     const request = { method: "POST", path: "/workspaces/work/reports/weekly", body };
-    assert.equal(predictClockifyRequest(request, entity).http, null);
+    assert.equal(predictClockifyRequest(request, entity).http, 400);
     body.dateRangeEnd = "2026-12-12T23:59:59.999Z";
     assert.equal(predictClockifyRequest(request, entity).http, 200);
 });

@@ -1,0 +1,217 @@
+// The entries of a report: which ones a request selects, and what each one counts and costs. Every rule was measured
+// with known entries in spec/evidence/recordings/report-surface-*.json (row.case names the request) unless a comment
+// names another file. A request or a seed record outside them gets a reason instead of an answer.
+import { administers, holdsRole } from "./emulator-controls.mjs";
+import { plain, refused, text } from "./emulator-values.mjs";
+import { reportMeasures } from "./emulator-report-rules.mjs";
+import { reportRounder, wallClockInstant, zoneOffsetMs } from "./report-rows.mjs";
+
+const stamp = (instant) => new Date(instant).toISOString().replace(".000Z", "Z");
+/** The wall-clock time of an instant in a time zone. */
+export const localTime = (instant, zone) => new Date(instant + zoneOffsetMs(instant, zone)).toISOString().slice(0, 19);
+const wholeRate = (rate, codes) => codes.includes(rate?.currency) && Number.isSafeInteger(rate.amount) && rate.amount >= 0;
+/** What the seeded roster says about the caller. */
+export const profile = ({ state, userId }) => state.users.find((user) => user.id === userId)?.settings ?? {};
+
+const unmeasured = ["currency", "userCustomFields", "userLocale", "timeFormat", "dateFormat"];
+/**
+ * The first field of a request that no recording covers, as a reason, or undefined. Clockify ignores a field that it
+ * does not know, and weekStart, zoomLevel and the filter of another report changed no recorded reply.
+ */
+export function unrecordedField(body) {
+    const field = unmeasured.find((key) => body[key] != null);
+    if (field) return refused("No recording covers the report field " + field + ".", "body." + field);
+    if (!["JSON", "JSON_V1", undefined, null].includes(body.exportType)) return refused("Recorded reports have exportType JSON.", "body.exportType");
+    if (body.dateRangeType != null && body.dateRangeType !== "ABSOLUTE") return refused("Recorded reports give their own range.", "body.dateRangeType");
+}
+
+const listed = ["ids", "contains", "status"];
+/**
+ * An ID filter as a test of one value. The status had no effect. An empty list of users, user groups or tags filters nothing;
+ * any other empty list selects nothing.
+ */
+export function idFilter(name, filter, keys = listed) {
+    if (filter == null) return () => true;
+    const extra = plain(filter) ? Object.keys(filter).find((key) => !keys.includes(key)) : undefined;
+    if (extra !== undefined) return refused("No recording covers the " + JSON.stringify(extra) + " key of the " + name + " filter.", "body." + name + "." + extra);
+    if (!plain(filter) || !Array.isArray(filter.ids) || !filter.ids.every((id) => typeof id === "string")) {
+        return refused("The " + name + " filter needs a list of ids.", "body." + name);
+    }
+    const ids = new Set(filter.ids);
+    return filter.contains === "DOES_NOT_CONTAIN" ? (id) => !ids.has(id) : (id) => ids.has(id);
+}
+
+/** Users and user groups select together: an entry passes when its user passes either filter. */
+export function peopleFilter(body, { state }) {
+    const wanted = ["users", "userGroups"].filter((name) => body[name] != null && body[name].ids?.length !== 0);
+    const tests = [];
+    for (const name of wanted) {
+        const test = idFilter(name, body[name]);
+        if (typeof test === "string") return test;
+        // Without DOES_NOT_CONTAIN's own rule, a user passes through one of the groups that hold him.
+        tests.push(name === "users" ? test : (userId) => state.groups.some((group) => group.userIds?.includes(userId) && test(group.id)));
+    }
+    return (userId) => tests.length === 0 || tests.some((test) => test(userId));
+}
+
+function tagFilter(filter) {
+    if (filter == null) return () => true;
+    const test = idFilter("tags", filter, [...listed, "containedInTimeentry"]);
+    if (typeof test === "string") return test;
+    if (!filter.ids.length && filter.containedInTimeentry == null) return () => true;
+    const { ids } = filter, has = (row, id) => row.tags.some((tag) => tag.id === id);
+    const any = (row) => ids.some((id) => has(row, id));
+    switch (filter.containedInTimeentry) {
+        case undefined: case null:
+            return filter.contains === "DOES_NOT_CONTAIN" ? (row) => !row.tags.length || row.tags.some((tag) => !ids.includes(tag.id)) : any;
+        case "CONTAINS": return any;
+        case "CONTAINS_ONLY": return (row) => row.tags.length === ids.length && row.tags.every((tag) => ids.includes(tag.id));
+        case "DOES_NOT_CONTAIN": return (row) => !any(row);
+        default: return refused("containedInTimeentry is CONTAINS, CONTAINS_ONLY or DOES_NOT_CONTAIN.", "body.tags.containedInTimeentry");
+    }
+}
+
+function fieldFilter(filters) {
+    if (filters == null) return () => true;
+    const tests = !Array.isArray(filters) ? [undefined] : filters.map((filter) => {
+        const read = (row) => row.entry.customFieldValues?.find((item) => item.customFieldId === filter.id)?.value ?? null;
+        if (filter?.isEmpty === true && filter.value == null) return (row) => read(row) === null || read(row) === "";
+        if (filter?.type === "TXT" && text(filter.value)) return (row) => read(row) === filter.value;
+        const compare = { EQUAL: (a, b) => a === b, GREATER_THAN: (a, b) => a > b }[filter?.numberCondition];
+        if (filter?.type === "NUMBER" && Number.isFinite(filter.value) && compare) return (row) => read(row) !== null && compare(Number(read(row)), filter.value);
+    });
+    if (tests.length !== 1 || !tests[0]) {
+        return refused("A custom field filter is recorded with one field: isEmpty true, a TXT value, or a NUMBER value with EQUAL or GREATER_THAN.", "body.customFields");
+    }
+    return tests[0];
+}
+
+// With only admins seeing all entries, a member sees its own entries and, when everyone may see public projects'
+// entries, entries on public projects. A project manager also sees what its entry permission grants (all entries,
+// or public projects' entries, as its scope states) and entries on projects it manages. A team manager sees them
+// all, as recorded.
+function seesEntry(entry, project, { role, userId, state, workspace, scope }) {
+    const settings = workspace.workspaceSettings ?? {};
+    if (settings.onlyAdminsSeeAllTimeEntries !== true || administers(role) || holdsRole(role, "team_manager") ||
+        entry.userId === userId) return true;
+    const manager = holdsRole(role, "project_manager");
+    // A project manager's entry permission is a per-user grant the caller supplies in its scope. Without it the
+    // previous answer stands: every entry.
+    if (manager && [undefined, "all"].includes(scope?.managerEntryVisibility)) return true;
+    if ((settings.onlyAdminsSeePublicProjectsEntries === false || (manager && scope?.managerEntryVisibility === "public")) &&
+        project?.public === true) return true;
+    if (!manager || !project) return false;
+    const binding = state.users.find((user) => user.id === userId)?.roles?.find((item) => item?.role === "PROJECT_MANAGER");
+    return Array.isArray(binding?.entities) && binding.entities.some((item) => item?.id === project.id);
+}
+
+/** The workspace's currency codes, the default one first. */
+export function reportCurrencies({ workspace }) {
+    const currencies = workspace.currencies ?? [], defaults = currencies.filter((row) => row.isDefault === true);
+    if (defaults.length !== 1 || currencies.some((row) => typeof row?.code !== "string")) {
+        return refused("A report needs workspace currencies with exactly one default.", "seed.workspace");
+    }
+    return [defaults[0].code, ...currencies.filter((row) => row !== defaults[0]).map((row) => row.code)];
+}
+
+/** The range of a request in its time zone, which is the caller's own when the request names none. */
+export function reportRange(body, ctx) {
+    const timeZone = body.timeZone ?? profile(ctx).timeZone;
+    if (!text(timeZone)) return refused("Without timeZone a report uses the time zone of the caller, and the seeded caller has none.", "body.timeZone");
+    return { timeZone, from: wallClockInstant(body.dateRangeStart, timeZone), to: wallClockInstant(body.dateRangeEnd, timeZone) };
+}
+
+/** Reads what a time report asks for. A string is the reason that the twin has no answer. */
+export function readRequest(body, ctx) {
+    const unrecorded = unrecordedField(body);
+    if (unrecorded) return unrecorded;
+    const { workspace, role } = ctx, settings = workspace.workspaceSettings, measures = reportMeasures(body);
+    if (body.amounts?.length && body.amountShown != null && body.amountShown !== body.amounts[0]) {
+        return refused("No recording gives amounts and a different amountShown.", "body.amounts");
+    }
+    if (measures.some((measure) => !["EARNED", "COST", "PROFIT", "HIDE_AMOUNT"].includes(measure)) ||
+        (measures.length > 1 && measures.includes("HIDE_AMOUNT"))) return refused("Recorded reports show EARNED, COST, PROFIT, or HIDE_AMOUNT alone.", "body.amountShown");
+    const range = reportRange(body, ctx);
+    if (typeof range === "string") return range;
+    // A workspace that states no round rule uses Clockify's default, nearest 15 minutes.
+    const round = body.rounding === true ? reportRounder(settings.round ?? { round: "Round to nearest", minutes: "15" }) : undefined;
+    if (body.rounding === true && (!round || settings.timeRoundingInReports === true)) {
+        return refused("Rounding is recorded only with timeRoundingInReports false and the round rules nearest 10, nearest 15, up 15 and down 15 minutes.",
+            round ? "settings.timeRoundingInReports" : "settings.round");
+    }
+    const codes = reportCurrencies(ctx);
+    if (typeof codes === "string") return codes;
+    return { ...range, round, measures, hidden: measures[0] === "HIDE_AMOUNT", codes,
+        visible: administers(role) || settings.onlyAdminsSeeBillableRates !== true, descending: body.sortOrder !== "ASCENDING" };
+}
+
+/** The entries that a time report counts, with their names, times and amounts, in the order of the view. */
+export function reportRows(body, request, ctx) {
+    const { view, state, workspace, workspaceId } = ctx, { from, to, round, hidden, codes } = request;
+    const [clientIds, projectIds, taskIds] = ["clients", "projects", "tasks"].map((name) => idFilter(name, body[name]));
+    const people = peopleFilter(body, ctx), tagged = tagFilter(body.tags), fields = fieldFilter(body.customFields);
+    const invalid = [clientIds, projectIds, taskIds, people, tagged, fields].find((test) => typeof test === "string");
+    if (invalid) return invalid;
+    const index = (table) => new Map(view.read(table).map((record) => [record.id, record]));
+    const [projects, clients, tasks, tags] = ["projects", "clients", "tasks", "tags"].map(index);
+    const phrase = body.description?.toLowerCase();
+    const passes = (row) => people(row.entry.userId) && projectIds(row.entry.projectId ?? null) && clientIds(row.project?.clientId || null) &&
+        taskIds(row.entry.taskId ?? null) && tagged(row) && fields(row) &&
+        (body.billable == null || String(row.entry.billable) === String(body.billable)) &&
+        (body.archived == null || Boolean(row.project?.archived) === body.archived) &&
+        (!phrase || (row.entry.description ?? "").toLowerCase().includes(phrase)) &&
+        (body.withoutDescription !== true || !row.entry.description) &&
+        (body.invoicingState == null || body.invoicingState === "ALL" || Boolean(row.entry.invoiced) === (body.invoicingState === "INVOICED")) &&
+        (body.approvalState == null || body.approvalState === "ALL" || body.approvalState === "UNAPPROVED") &&
+        seesEntry(row.entry, row.project, ctx);
+    const rows = [];
+    const unrecorded = (reason, table = "entries") => refused(reason, "seed." + table);
+    for (const entry of view.read("entries")) {
+        if (entry.workspaceId !== workspaceId) continue;
+        const project = projects.get(entry.projectId), row = { entry, project, client: clients.get(project?.clientId),
+            task: tasks.get(entry.taskId), tags: (entry.tagIds ?? []).map((id) => tags.get(id)).filter(Boolean) };
+        const start = Date.parse(entry.timeInterval?.start), end = entry.timeInterval?.end == null ? null : Date.parse(entry.timeInterval.end);
+        // Only the start decides, and both bounds are inclusive: reports.json rows 26 to 28, and filter-one-day here, where an
+        // entry from the evening before that ends in the range is not in the report.
+        if (!passes(row) || start < from || start > to) continue;
+        const id = "Entry " + entry.id, elapsed = (end - start) / 1000;
+        // A running entry is in no report: report-surface-edges.json, detailed.edge-running and the rows after it.
+        if (end === null) continue;
+        if (!Number.isSafeInteger(elapsed) || elapsed < 0 || start % 1000) return unrecorded(id + " needs whole-second start and end instants.");
+        if (entry.approved || entry.approvalRequestId || entry.approvalStatus || entry.isLocked === true) {
+            return unrecorded(id + " is locked or in an approval; no recording shows its row.");
+        }
+        const user = state.users.find((item) => item.id === entry.userId);
+        if (!user) return unrecorded(id + " belongs to no workspace user.", "users");
+        if (entry.projectId != null && !project) return unrecorded(id + " names a project that the seed does not hold.", "projects");
+        if (row.tags.length !== (entry.tagIds ?? []).length) return unrecorded(id + " names a tag that the seed does not hold.", "tags");
+        const { hourlyRate, costRate } = entry;
+        const priced = wholeRate(hourlyRate, codes) && wholeRate(costRate, codes) && hourlyRate.currency === costRate.currency;
+        if (!priced && !hidden) {
+            return unrecorded(id + " needs integer hourlyRate and costRate in one workspace currency (" + codes.join(", ") + ") for amounts.");
+        }
+        const seconds = round ? round(elapsed) : elapsed, hours = seconds / 3600;
+        const rate = priced && entry.billable ? hourlyRate.amount : 0;
+        const cost = priced && workspace.workspaceSettings.isCostRateActive !== false ? costRate.amount : 0;
+        rows.push({ ...row, user, start, end, seconds, rate, cost, billable: entry.billable === true,
+            zone: entry.timeInterval.timeZone ?? user.settings?.timeZone, currency: hourlyRate?.currency ?? codes[0],
+            values: { EARNED: hours * rate, COST: hours * cost, PROFIT: hours * rate - hours * cost, HIDE_AMOUNT: hours * rate } });
+    }
+    return rows;
+}
+
+/** An instant with the offset of the request's time zone: Z in UTC, +02:00 in Belgrade in summer. */
+function offsetStamp(instant, timeZone) {
+    const minutes = zoneOffsetMs(instant, timeZone) / 60_000, part = (value) => String(Math.trunc(Math.abs(value))).padStart(2, "0");
+    return minutes === 0 ? stamp(instant) : localTime(instant, timeZone) + (minutes < 0 ? "-" : "+") + part(minutes / 60) + ":" + part(minutes % 60);
+}
+
+/** The time of a report row: its rounded span in the request's time zone, and the unrounded span on the clock of its own. */
+export function rowInterval({ start, end, seconds, zone }, timeZone) {
+    return { start: offsetStamp(start, timeZone), end: offsetStamp(start + seconds * 1000, timeZone), duration: seconds, ...(text(zone) && {
+        timeZone: zone, offStart: zoneOffsetMs(start, zone) / 1000, offEnd: zoneOffsetMs(end, zone) / 1000,
+        zonedStart: localTime(start, zone), zonedEnd: localTime(end, zone) }) };
+}
+
+/** The calendar date of an instant in a time zone. */
+export const localDate = (instant, zone) => localTime(instant, zone).slice(0, 10);

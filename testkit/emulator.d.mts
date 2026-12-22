@@ -100,6 +100,8 @@ export interface EmulatorSeed extends WorkspaceSeed {
     readonly users?: readonly (EmulatorRow & { id: UserId })[];
     /** Saved text field values, keyed by roster user ID, separate from users.list. */
     readonly memberProfiles?: readonly { id: UserId; customFieldId: string; value: string }[];
+    /** Each person's own working week, for attendance reports and week groups. Without a row, or a value, the workspace's applies. */
+    readonly workSchedules?: readonly { id: UserId; weekStart?: string | null; workCapacity?: string | null; workingDays?: readonly string[] | null }[];
     readonly approvals?: readonly (EmulatorRow & { id: string })[];
     readonly assignments?: readonly (EmulatorRow & { id: string; userId: UserId; projectId: string })[];
     readonly expenses?: readonly (EmulatorRow & { id: string })[];
@@ -112,8 +114,8 @@ export interface EmulatorSeed extends WorkspaceSeed {
     readonly policies?: readonly (EmulatorRow & { id: string; name: string; archived: boolean })[];
     readonly groups?: readonly (EmulatorRow & { id: string; name: string; userIds: readonly UserId[] })[];
     readonly sharedReports?: readonly (EmulatorRow & {
-        id: string; name: string; userId: UserId; type: "SUMMARY"; isPublic: false;
-        visibleToUsers: null | readonly []; visibleToUserGroups: null | readonly [];
+        id: string; name: string | null; userId: UserId; type: "SUMMARY" | "DETAILED" | "WEEKLY" | "EXPENSE_DETAILED"; isPublic: boolean;
+        visibleToUsers: null | readonly UserId[]; visibleToUserGroups: null | readonly string[];
     })[];
 }
 
@@ -339,6 +341,7 @@ export interface ClockifyEmulator extends Omit<SeededWorkspace, "state" | "role"
         holidays: EmulatorRow[];
         policies: EmulatorRow[];
         memberProfiles: Array<{ id: UserId; customFieldId: string; value: string }>;
+        workSchedules: Array<{ id: UserId; weekStart?: string | null; workCapacity?: string | null; workingDays?: string[] | null }>;
         tasks: EmulatorRow[]; webhooks: EmulatorRow[]; expenses: EmulatorRow[]; expenseCategories: EmulatorRow[]; groups: EmulatorRow[]; sharedReports: EmulatorRow[];
     };
     readonly requests: Array<MockRequest & {

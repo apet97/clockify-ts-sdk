@@ -17,7 +17,6 @@ import { PAGING, PLAN_FIELDS } from "./emulator-behavior.generated.mjs";
 import { EMPTY_BODY_REFUSALS, MISSING_ID_REFUSALS } from "./emulator-write-refusals.mjs";
 import { measuredRefusal } from "./emulator-measured-refusals.generated.mjs";
 import { lockProfile } from "./fixtures.mjs";
-import { reportRefusal } from "./emulator-reports.mjs";
 import { MOCK_ROLE_FIXTURES } from "./mock-clockify-server.mjs";
 import { seedWorkspace } from "./scenarios.mjs";
 
@@ -346,6 +345,7 @@ function dataTables(mock, seed, scenarios) {
     const { state, tasks, expenses, fixtures, workspaceId } = mock;
     state.tasks = tasks;
     state.memberProfiles = [];
+    state.workSchedules = [];
     state.expenses = expenses;
     if (!scenarios.includes("required-custom-fields")) {
         state.customFields = state.customFields.filter((f) => f.id !== fixtures.customField.id);
@@ -374,7 +374,7 @@ function dataTables(mock, seed, scenarios) {
             state.templates = [];
             continue;
         }
-        if (!["users", "approvals", "assignments", "expenses", "expenseCategories", "invoices", "webhooks", "groups", "sharedReports", "memberProfiles", "holidays", "policies"].includes(key) ||
+        if (!["users", "approvals", "assignments", "expenses", "expenseCategories", "invoices", "webhooks", "groups", "sharedReports", "memberProfiles", "workSchedules", "holidays", "policies"].includes(key) ||
             !Array.isArray(list)) {
             throw new TypeError("Unknown or invalid emulator seed " + key);
         }
@@ -606,13 +606,14 @@ export function createClockifyEmulator(options = {}, addon) {
             !bytes.length && Object.keys(request.query).every(key => key === "include-memberships" &&
                 ["true", "false"].includes(request.query[key]));
         if (!route) return finish(refuse("No operation of the Clockify API matches " + method + " " + path + "."));
-        if (!self && route.params.workspaceId === undefined) {
+        const link = route.action === "sharedReports.view";
+        if (!self && !link && route.params.workspaceId === undefined) {
             return finish(route.action === "users.getCurrentUser" ?
                 refuse("The current user is answered only for a GET without a body, with no query parameter or with include-memberships as true or false.",
                     "query." + (Object.keys(request.query).find(key => key !== "include-memberships") ?? "include-memberships")) :
-                refuse("The twin answers only the operations that name its workspace in the path."));
+                refuse("The twin answers only the operations that name its workspace in the path, and the link of a shared report."));
         }
-        if (!self && route.params.workspaceId !== workspaceId) {
+        if (!self && !link && route.params.workspaceId !== workspaceId) {
             return finish(refuse("The path names another workspace. This twin holds workspace " + workspaceId + ".", "path.workspaceId"));
         }
         const contentType = incoming.get("Content-Type");
@@ -694,12 +695,6 @@ export function createClockifyEmulator(options = {}, addon) {
             method !== "GET" && inputRefusal(route.action, request.body, state, route.params);
         if (limited) return rule(json(limited.status, limited.body, {}, "observed"));
         if (role === "owner" || addon?.installation(token)) request.body = storedInput(route.action, request.body);
-        const refusedReport = (prediction.http === null || prediction.http < 400) && route.action.startsWith("reports.") &&
-            reportRefusal(route.action, request.body, role, settings);
-        if (refusedReport) {
-            const { status, code, message } = refusedReport;
-            return rule(json(status, { code, message }, {}, "observed"));
-        }
         const refusedBySetting = !self && settingRefusal(route, request.body, settings,
             { role, userId, workspaceName: workspace.name, seed, now: clock.now() });
         if (refusedBySetting) return rule(refusedBySetting);

@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { entrySecond, fixtureFieldValue, fieldInstant as finiteInstant, utcInstant } from "./entry-shapes.mjs";
+import { entrySecond, fixtureFieldValue, utcInstant } from "./entry-shapes.mjs";
 import {
     administers, assignedTask, conflictingCaller, emulatorRoles, holdsRole, managesWork, outsideTaskControls, rosterAssignment, timerStartAt,
 } from "./emulator-controls.mjs";
@@ -14,6 +14,9 @@ import { assignmentFacts } from "./emulator-assignments.mjs";
 import { categoryFacts } from "./emulator-categories.mjs";
 import { invoiceFacts } from "./emulator-invoices.mjs";
 import { expenseFacts } from "./emulator-expenses.mjs";
+import { measuredRefusal } from "./emulator-measured-refusals.generated.mjs";
+import { reportKind, reportRefusal } from "./emulator-report-rules.mjs";
+import { sharedReportRefusal } from "./emulator-shared-reports.mjs";
 import { loadEmulatorModel } from "./emulator-model.mjs";
 import { enabledWebhook, modeledWebhookInput } from "./emulator-webhooks.mjs";
 import { explained, outside, plain, unaccepted } from "./emulator-values.mjs";
@@ -78,10 +81,6 @@ export function measuredDefaultVisibility(setting) {
 export function measuredProjectBillable(role, visibility, setting, recording) {
     if (typeof setting !== "boolean" && !(setting === undefined && recording === "0.11")) return;
     return model().projectBilling[[role === "admin" ? "owner" : role, visibility ?? "omitted", setting ?? "compact"].join("/")];
-}
-
-export function measuredReport(source) {
-    return model().outcomes.get(source)?.[2]?.report;
 }
 
 export function measuredEntryBillable(source) {
@@ -655,24 +654,6 @@ function groupFacts(verb, params, query, body, seed) {
     return outside("An update or delete is recorded only for a group of the seed without members and without team managers.", "path.groupId");
 }
 
-export function privateSummary(report) {
-    return only(report, ["id", "name", "userId", "workspaceId", "isPublic", "type", "visibleToUsers", "visibleToUserGroups"]) &&
-        report.type === "SUMMARY" && report.isPublic === false && nonempty(report.userId) &&
-        [report.visibleToUsers, report.visibleToUserGroups].every((value) =>
-            value === null || (Array.isArray(value) && value.length === 0));
-}
-
-function summaryInput(body) {
-    const { filter } = body;
-    return only(body, ["name", "isPublic", "type", "filter"]) &&
-        nonempty(body.name) && body.type === "SUMMARY" && body.isPublic === false &&
-        only(filter, ["exportType", "dateRangeStart", "dateRangeEnd", "summaryFilter"]) &&
-        filter.exportType === "JSON_V1" && finiteInstant(filter.dateRangeStart) && finiteInstant(filter.dateRangeEnd) &&
-        Date.parse(filter.dateRangeEnd) - Date.parse(filter.dateRangeStart) === 7 * 86400000 &&
-        only(filter.summaryFilter, ["groups"]) && Array.isArray(filter.summaryFilter.groups) &&
-        filter.summaryFilter.groups.length === 1 && filter.summaryFilter.groups[0] === "USER";
-}
-
 const flag = value => value === "true" || value === "false";
 const positive = value => typeof value === "string" && /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value));
 const size = value => positive(value) && Number(value) <= 200;
@@ -698,7 +679,6 @@ const listQueries = {
     "clients.list": { ...named, archived: flag },
     "tags.list": { ...searchable, archived: flag, "excluded-ids": singleId },
     "userGroups.list": { ...named, includeTeamManagers: flag },
-    "sharedReports.list": { page: positive, pageSize: size, sharedReportsFilter: value => value === "ALL" },
     "timeEntries.listInProgress": page,
     "timeEntries.listForUser": { ...page, description: nonempty, start: listBound, end: listBound,
         project: singleId, task: singleId, tags: singleId, "project-required": flag, "task-required": flag,
@@ -711,7 +691,6 @@ const listQueries = {
 const simpleReads = new Set([
     "workspaces.get", "users.list", "users.filterWorkspaceUsers", "projects.list", "clients.list", "tags.list",
     "timeOff.list", "timeOffPolicies.list", "holidays.list",
-    "sharedReports.list", "reports.attendance", "expenseReport.generateDetailedReportV1",
     "scheduling.list", "scheduling.listPerProject", "schedulingDeprecated.getProjectTotals", "scheduling.getUsersCapacityFiltered",
 ]);
 
@@ -817,20 +796,6 @@ function requestFacts({ action, params }, request, ctx) {
     if (ctx.decisions === "model" && timeOffActions.has(action)) return timeOffFacts(action, params, request, ctx);
     if (ctx.decisions === "model" && resource === "templateDeprecated") return templateFacts(verb, params, request, ctx);
     if (resource === "userGroups") return groupFacts(verb, params, query, body, seed);
-    if (resource === "sharedReports") {
-        if (verb !== "delete" && !summaryInput(body)) {
-            return outside("A shared report is recorded only as a private SUMMARY report with a name, grouped by USER, over 7 days, with exportType JSON_V1.", "body");
-        }
-        if (verb === "create") return { visibility: "private" };
-        const target = byId(seed, "sharedReports", params.sharedReportId);
-        if (!target) return absent("sharedReports", "path.sharedReportId");
-        if (!privateSummary(target)) {
-            return outside("The seeded shared report must be a private SUMMARY report with a user and no audience.", "seed.sharedReports");
-        }
-        const actor = subject(userId, target.userId);
-        if (actor) return managerFacts({ visibility: "private", subject: actor }, ctx);
-        return noIdentity("seed.sharedReports");
-    }
     if (resource === "entityChangesExperimental") {
         return query.type ? { changes: query.type } : outside("The list of changes is recorded only with the query parameter type.", "query.type");
     }
@@ -909,35 +874,6 @@ function requestFacts({ action, params }, request, ctx) {
         }
         return facts;
     }
-    if (resource === "reports") {
-        if (verb === "weekly" && (!finiteInstant(body.dateRangeStart) || !finiteInstant(body.dateRangeEnd) ||
-            Date.parse(body.dateRangeEnd) - Date.parse(body.dateRangeStart) !== 7 * 86400000 - 1)) {
-            return outside("A weekly report is recorded for a range of exactly 7 days less 1 millisecond.", "body.dateRangeStart");
-        }
-        const general = ["detailed", "summary"].includes(verb) && body.description === undefined;
-        const ids = body.users?.ids ?? (general ? [] : undefined);
-        if (!Array.isArray(ids) || (!general && ids.length !== 1) || (body.users && !ids.length) ||
-            (body.users?.contains && body.users.contains !== "CONTAINS")) {
-            return outside(general ? "A users filter is recorded with a nonempty list of ids and contains CONTAINS." :
-                "This report is recorded for one user: users.ids with one ID, and contains CONTAINS.", "body.users");
-        }
-        const targets = ids.map((id) => subject(userId, id));
-        if (targets.includes(undefined)) return noIdentity("body.users");
-        const measure = body.amountShown ?? (general ? "EARNED" : undefined);
-        if (!measure) return outside("This report is recorded only with amountShown in the body.", "body.amountShown");
-        const facts = { subject: targets.length === 1 ? targets[0] : "other", measure };
-        if (body.projects && !(general && administers(ctx.role))) {
-            if (body.projects?.ids?.length !== 1 || body.projects.contains !== "CONTAINS") {
-                return outside("For this caller, a projects filter is recorded with one ID and contains CONTAINS.", "body.projects");
-            }
-            const project = projectFacts(byId(seed, "projects", body.projects.ids[0]), ctx, false);
-            if (!project) return;
-            if (body.description) Object.assign(facts, project, { project: true });
-            else if (project.visibility === "public" && !project.archived) facts.visibility = "public";
-            else return outside("Without a description filter, a projects filter is recorded only for a public project that is not archived.", "body.projects");
-        }
-        return managerFacts(facts, ctx);
-    }
     if (resource === "webhooks") {
         if (!modeledWebhookInput(verb, request)) return outside("No recording covers a webhook request with this body and query.", "body");
         if (verb === "list") return {};
@@ -966,6 +902,43 @@ function recordedReply(role, source, recordedBy = "owner") {
         { source: "spec/evidence/capability-roles.json#/admin", evidence: "inferred", httpSource: source };
 }
 
+/**
+ * A report is decided by its request: the measured checks of emulator-report-rules.mjs, then 200. The evidence of a 200
+ * is the role's own row in the role matrix, and that of a refusal the first row with the same status and code.
+ */
+function reportDecision(action, body, { role, plan, settings }) {
+    const gate = predictClockifyResponse(action, { plan });
+    if (gate.evidence === "documented" && gate.status === "restricted") return gate;
+    const refusal = reportRefusal(reportKind(action), body, { role, settings });
+    if (refusal) {
+        const { status: http, code, message: reason } = refusal;
+        return { action, status: "restricted", evidence: "observed", source: measuredRefusal(action, http, code), http, code, reason };
+    }
+    const { source, decision } = measuredRoleAnswer(roleOperationId(action), role, settings);
+    if (decision === "deny" || !source) return unknown("No recording shows this report for this role in these settings.", action, "role");
+    return { action, status: "supported", evidence: "observed", source, http: 200, code: null };
+}
+
+/** The answer to a shared-report request. sharedReportRefusal holds the rule; an accepted request cites the model, or the role's own row. */
+function sharedReportDecision(action, params, request, options) {
+    const { role, plan, settings, userId, seed } = options, gate = predictClockifyResponse(action, { plan });
+    if (gate.evidence === "documented" && gate.status === "restricted") return gate;
+    const [refusal, why] = explained(() => sharedReportRefusal(action.split(".")[1], params, request, options));
+    if (refusal === null) return unexplained(action, why);
+    if (refusal) {
+        const { http, code, message: reason } = refusal;
+        return { action, status: "restricted", evidence: "observed", source: measuredRefusal(action, http, code), http, code, reason };
+    }
+    const target = byId(seed, "sharedReports", params.sharedReportId);
+    const { isPublic = false } = target ?? (action === "sharedReports.create" ? request.body : { isPublic: true });
+    const entity = { ...(!isPublic && { visibility: "private" }), ...(target && { subject: subject(userId, target.userId) }) };
+    const modeled = predictClockifyResponse(action, { ...options, entity });
+    if (modeled.status === "supported") return { ...modeled, entity };
+    const { source, decision } = measuredRoleAnswer(roleOperationId(action), role, settings);
+    if (decision === "deny" || !source) return unknown("No recording shows this shared-report request for this role in these settings.", action, "role");
+    return { action, entity, status: "supported", evidence: "observed", source, http: action === "sharedReports.delete" ? 204 : 200, code: null };
+}
+
 function adminTarget(action, params, query, body, { role, seed, workspaceId }) {
     if (role !== "admin") return outside("This operation is recorded only for an admin who acts on another admin or on the owner.", "role");
     if (Object.keys(query).length) return outside("This operation is recorded without query parameters.", "query." + Object.keys(query)[0]);
@@ -986,7 +959,8 @@ export function predictClockifyRequest(request, options) {
     if (!plain(options)) return unknown("Supply a workspace context.", action);
     const { role, plan = "TRIAL", settings, recordedSettings, userId, workspaceId, region = "global", tokenType = "apiKey",
         seed = {}, scope = {} } = options;
-    if (!workspaceId || workspaceId !== params.workspaceId || !validActor(options) || !plain(settings) || !plain(seed) || !plain(scope)) {
+    // The link of a shared report is the only answered path without a workspace.
+    if (!workspaceId || workspaceId !== (action === "sharedReports.view" ? workspaceId : params.workspaceId) || !validActor(options) || !plain(settings) || !plain(seed) || !plain(scope)) {
         return unknown("The workspace, role or settings are missing or inconsistent.", action);
     }
     for (const [key, rows] of Object.entries(seed)) {
@@ -999,6 +973,10 @@ export function predictClockifyRequest(request, options) {
     }
     if (conflictingCaller(seed.users, userId, role, workspaceId)) {
         return unknown("The caller conflicts with the local roster.", action, "seed.users");
+    }
+    if (reportKind(action)) return reportDecision(action, request.body, { role, plan, settings });
+    if (action.startsWith("sharedReports.")) {
+        return sharedReportDecision(action, params, request, { role, plan, settings, recordedSettings, userId, region, tokenType, seed });
     }
     const running = action === "timeEntries.get" && byId(seed, "entries", params.timeEntryId);
     if (running?.timeInterval?.end === null) {
