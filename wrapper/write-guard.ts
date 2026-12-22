@@ -27,8 +27,10 @@ export class RoleDeniedError extends Error {
         readonly source: string | undefined,
         /** The role may make this call about the caller, and the request names another person. */
         readonly ownOnly = false,
+        /** The request names the caller, and Clockify refuses the role its own. It is sent for another person. */
+        readonly ownRefused = false,
     ) {
-        super("The " + role + " role cannot call " + operationId + (ownOnly ? " for another person" : "") + " in this workspace's settings" +
+        super("The " + role + " role cannot call " + operationId + (ownOnly ? " for another person" : ownRefused ? " for the caller" : "") + " in this workspace's settings" +
             (denial ? " (Clockify answers " + String(denial.status) + (denial.code === undefined ? "" : " code " + String(denial.code)) + ")" : "") + ".");
         this.name = "RoleDeniedError";
     }
@@ -156,10 +158,11 @@ export function decideWrite(operation: string, input: OperationInput, facts: Wri
     const answer = checkRole(found.name, role, settings);
     // Under a lock date the role table says "varies", with the refusal of a locked entry for the roles that get one.
     const locked = lock !== undefined && answer.denial?.code === LOCKED_ENTRY;
-    const person = record(input.body).userId, caller = facts.caller.userId;
-    const foreign = answer.ownOnly === true && caller !== undefined && typeof person === "string" && person !== caller;
-    const ok = locked ? lock !== "covers" && checkRole(found.name, role, { ...settings, lockTimeEntries: null }).ok : answer.ok && !foreign;
-    if (!ok) return { kind: "refuse", error: new RoleDeniedError(answer.operationId, role, answer.denial, answer.denial?.source ?? answer.source, foreign) };
+    const person = record(input.path).userId ?? record(input.body).userId, caller = facts.caller.userId;
+    const named = caller !== undefined && typeof person === "string", foreign = named && answer.ownOnly === true && person !== caller;
+    const own = named && answer.ownRefused === true && person === caller;
+    const ok = locked ? lock !== "covers" && checkRole(found.name, role, { ...settings, lockTimeEntries: null }).ok : answer.ok && !foreign && !own;
+    if (!ok) return { kind: "refuse", error: new RoleDeniedError(answer.operationId, role, answer.denial, answer.denial?.source ?? answer.source, foreign, own) };
     if (locked && lock === "timer") timer.push({ reason: "lock-date", missing: [], text: LOCK_TEXTS.timer(role) });
     else if (locked) warnings.push(LOCK_TEXTS.undetermined(role));
     else if (answer.warning) warnings.push(answer.warning);

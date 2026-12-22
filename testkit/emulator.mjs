@@ -852,7 +852,7 @@ export function createClockifyEmulator(options = {}, addon) {
         const finish = (reply, evidence) => {
             // A plan gate names its evidence itself.
             if (reply.status === 403 && route && !reply.headers.has("X-Clockify-Emulator-Evidence") &&
-                presumedRefusal(route, bodyCodes.get(reply), { role, userId, seed: state })) {
+                presumedRefusal(route, bodyCodes.get(reply), { role, userId, seed: state, body: request.body })) {
                 reply.headers.set(marker, "synthetic");
                 reply.headers.set("X-Clockify-Emulator-Evidence", "inferred");
             }

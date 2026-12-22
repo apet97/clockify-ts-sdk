@@ -36600,6 +36600,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#/rows/55"
+   },
    "answers": [
     {
      "status": 403,
@@ -36687,6 +36690,9 @@
     "roleProfile": "a"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#/rows/55"
+   },
    "answers": [
     {
      "status": 201,
@@ -36734,6 +36740,9 @@
     "roleProfile": "g"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#/rows/55"
+   },
    "answers": [
     {
      "status": 403,
@@ -36760,6 +36769,9 @@
     "lockTimeEntries": "set"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#/rows/44"
+   },
    "answers": [
     {
      "status": 403,
@@ -36820,6 +36832,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#/rows/44"
+   },
    "answers": [
     {
      "status": 403,
@@ -37018,6 +37033,9 @@
     "roleProfile": "a"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#/rows/44"
+   },
    "answers": [
     {
      "status": 201,
@@ -37089,6 +37107,9 @@
     "lockTimeEntries": "set"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#/rows/66"
+   },
    "answers": [
     {
      "status": 403,
@@ -37229,6 +37250,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#/rows/66"
+   },
    "answers": [
     {
      "status": 403,
@@ -38230,6 +38254,9 @@
     "roleProfile": "a"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#/rows/66"
+   },
    "answers": [
     {
      "status": 201,
@@ -38277,6 +38304,9 @@
     "roleProfile": "g"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#/rows/66"
+   },
    "answers": [
     {
      "status": 403,
@@ -46564,6 +46594,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-expenses-20261213221233896.json#/rows/94"
+   },
    "answers": [
     {
      "status": 403,
@@ -46686,6 +46719,9 @@
     "lockTimeEntries": "set"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-expenses-20261213221233896.json#/rows/82"
+   },
    "answers": [
     {
      "status": 403,
@@ -46719,6 +46755,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-expenses-20261213221233896.json#/rows/82"
+   },
    "answers": [
     {
      "status": 403,
@@ -46876,6 +46915,9 @@
     "lockTimeEntries": "set"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-expenses-20261213221233896.json#/rows/106"
+   },
    "answers": [
     {
      "status": 403,
@@ -46909,6 +46951,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-expenses-20261213221233896.json#/rows/106"
+   },
    "answers": [
     {
      "status": 403,
@@ -49872,6 +49917,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#/rows/58"
+   },
    "answers": [
     {
      "status": 403,
@@ -50077,6 +50125,9 @@
     "lockTimeEntries": "set"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#/rows/47"
+   },
    "answers": [
     {
      "status": 403,
@@ -50148,6 +50199,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#/rows/47"
+   },
    "answers": [
     {
      "status": 403,
@@ -50406,6 +50460,9 @@
     "lockTimeEntries": "set"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#/rows/69"
+   },
    "answers": [
     {
      "status": 403,
@@ -50453,6 +50510,9 @@
     "onlyAdminsCanChangeBillableStatus": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#/rows/69"
+   },
    "answers": [
     {
      "status": 200,
@@ -50536,6 +50596,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#/rows/69"
+   },
    "answers": [
     {
      "status": 403,
@@ -148458,6 +148521,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-assignments-20261213055009934.json#/rows/52"
+   },
    "answers": [
     {
      "status": 400,
@@ -148723,6 +148789,9 @@
     "schedulingSettings.whoCanCreateAssignments": "ANYONE"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-assignments-20261213055009934.json#/rows/32"
+   },
    "answers": [
     {
      "status": 201,
@@ -149102,6 +149171,9 @@
     "schedulingSettings.whoCanCreateAssignments": "ANYONE"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-assignments-20261213055009934.json#/rows/72"
+   },
    "answers": [
     {
      "status": 201,
@@ -150912,6 +150984,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-assignments-20261213055009934.json#/rows/62"
+   },
    "answers": [
     {
      "status": 403,
@@ -151026,6 +151101,9 @@
     "schedulingSettings.whoCanCreateAssignments": "ANYONE"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-assignments-20261213055009934.json#/rows/42"
+   },
    "answers": [
     {
      "status": 200,
@@ -151175,6 +151253,9 @@
     "schedulingSettings.whoCanCreateAssignments": "ANYONE"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-assignments-20261213055009934.json#/rows/82"
+   },
    "answers": [
     {
      "status": 200,
@@ -152084,6 +152165,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-assignments-20261213055009934.json#/rows/56"
+   },
    "answers": [
     {
      "status": 403,
@@ -152358,6 +152442,9 @@
     "schedulingSettings.whoCanCreateAssignments": "ANYONE"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-assignments-20261213055009934.json#/rows/36"
+   },
    "answers": [
     {
      "status": 200,
@@ -152660,6 +152747,9 @@
     "schedulingSettings.whoCanCreateAssignments": "ANYONE"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-assignments-20261213055009934.json#/rows/76"
+   },
    "answers": [
     {
      "status": 200,
@@ -153518,6 +153608,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-assignments-20261213055009934.json#/rows/60"
+   },
    "answers": [
     {
      "status": 403,
@@ -153782,6 +153875,9 @@
     "schedulingSettings.whoCanCreateAssignments": "ANYONE"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-assignments-20261213055009934.json#/rows/40"
+   },
    "answers": [
     {
      "status": 200,
@@ -154072,6 +154168,9 @@
     "schedulingSettings.whoCanCreateAssignments": "ANYONE"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-assignments-20261213055009934.json#/rows/80"
+   },
    "answers": [
     {
      "status": 200,
@@ -156359,6 +156458,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-scheduling-20261214053235720.json#/rows/1208"
+   },
    "answers": [
     {
      "status": 403,
@@ -156517,6 +156619,9 @@
     "schedulingSettings.everyoneCanSeeAllAssignments": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-scheduling-20261214053235720.json#/rows/1186"
+   },
    "answers": [
     {
      "status": 403,
@@ -156555,6 +156660,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-scheduling-20261214053235720.json#/rows/1186"
+   },
    "answers": [
     {
      "status": 403,
@@ -156743,6 +156851,9 @@
     "schedulingSettings.everyoneCanSeeAllAssignments": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-scheduling-20261214053235720.json#/rows/1230"
+   },
    "answers": [
     {
      "status": 200,
@@ -156777,6 +156888,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-scheduling-20261214053235720.json#/rows/1230"
+   },
    "answers": [
     {
      "status": 403,
@@ -157524,6 +157638,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-assignments-20261213055009934.json#/rows/58"
+   },
    "answers": [
     {
      "status": 403,
@@ -157657,6 +157774,9 @@
     "schedulingSettings.whoCanCreateAssignments": "ANYONE"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-assignments-20261213055009934.json#/rows/38"
+   },
    "answers": [
     {
      "status": 403,
@@ -199849,6 +199969,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-time-off-20261214050522978.json#/rows/2030"
+   },
    "answers": [
     {
      "status": 200,
@@ -199976,6 +200099,9 @@
     "roleProfile": "a"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-time-off-20261214050522978.json#/rows/2030"
+   },
    "answers": [
     {
      "status": 403,
@@ -200042,6 +200168,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-time-off-20261214050522978.json#/rows/2018"
+   },
    "answers": [
     {
      "status": 403,
@@ -200265,6 +200394,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-time-off-20261214050522978.json#/rows/2042"
+   },
    "answers": [
     {
      "status": 200,
@@ -200426,6 +200558,9 @@
     "roleProfile": "a"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-time-off-20261214050522978.json#/rows/2042"
+   },
    "answers": [
     {
      "status": 403,
@@ -206326,6 +206461,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-time-off-20261214050522978.json#/rows/1203"
+   },
    "answers": [
     {
      "status": 200,
@@ -206518,6 +206656,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-time-off-20261214050522978.json#/rows/1181"
+   },
    "answers": [
     {
      "status": 200,
@@ -206756,6 +206897,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-time-off-20261214050522978.json#/rows/1225"
+   },
    "answers": [
     {
      "status": 200,
@@ -232536,7 +232680,6 @@
      "gate": "passed",
      "plan": "ENTERPRISE",
      "case": "imported.addUsersToGroup.adds Pete Regular (non-role user) to own fresh group",
-     "record": "own",
      "source": "spec/evidence/recordings/reads-effect-e1-admin.json#/rows/21"
     },
     {
@@ -232626,7 +232769,6 @@
      "gate": "denied",
      "plan": "ENTERPRISE",
      "case": "imported.addUsersToGroup.adds Pete Regular (non-role user) to own fresh group",
-     "record": "own",
      "source": "spec/evidence/recordings/reads-effect-e1-project-manager.json#/rows/19"
     },
     {
@@ -232676,18 +232818,14 @@
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
-   "decision": "deny",
-   "proof": {
-    "by": "role",
-    "refused": "spec/evidence/recordings/effects-m-gap2.json#/rows/36",
-    "accepted": "spec/evidence/recordings/effects-m-gap2.json#/rows/44"
-   },
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "addUsersToGroup.36",
      "source": "spec/evidence/recordings/effects-m-gap2.json#/rows/36"
@@ -232697,6 +232835,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "addUsersToGroup.72",
      "source": "spec/evidence/recordings/effects-w-e1.json#/rows/72"
@@ -232706,6 +232845,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "add.refused",
      "record": "other",
@@ -232716,6 +232856,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "add.never-user",
      "record": "other",
@@ -232726,6 +232867,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "add.never-group",
      "record": "other",
@@ -232736,9 +232878,9 @@
      "code": 501,
      "message": "redacted",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "imported.addUsersToGroup.adds Pete Regular (non-role user) to own fresh group",
-     "record": "own",
      "source": "spec/evidence/recordings/reads-effect-e1-team-manager.json#/rows/17"
     },
     {
@@ -232746,6 +232888,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "empty-body.team_manager.addUsersToGroup",
      "source": "spec/evidence/recordings/write-errors-people.json#/rows/13"
@@ -232761,18 +232904,14 @@
     "onlyAdminsCreateTag": false,
     "onlyAdminsCreateTask": false
    },
-   "decision": "deny",
-   "proof": {
-    "by": "role",
-    "refused": "spec/evidence/recordings/directory-user-groups.json#/rows/20",
-    "accepted": "spec/evidence/recordings/directory-client-links.json#/rows/16"
-   },
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "add.role",
      "source": "spec/evidence/recordings/directory-user-groups.json#/rows/20"
@@ -232786,17 +232925,13 @@
    "when": {
     "roleProfile": "a"
    },
-   "decision": "deny",
-   "proof": {
-    "by": "role",
-    "refused": "spec/evidence/role-access-matrix.json#/rows/655",
-    "accepted": "spec/evidence/role-access-matrix.json#/rows/123"
-   },
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
      "code": 501,
      "gate": "denied",
+     "refused": "target",
      "plan": "TRIAL",
      "case": "group.add_user",
      "source": "spec/evidence/role-access-matrix.json#/rows/655"
@@ -232877,7 +233012,6 @@
      "gate": "denied",
      "plan": "ENTERPRISE",
      "case": "imported.addUsersToGroup.adds Pete Regular (non-role user) to own fresh group",
-     "record": "own",
      "source": "spec/evidence/recordings/reads-effect-e1-member.json#/rows/18"
     },
     {
@@ -233487,18 +233621,14 @@
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
-   "decision": "deny",
-   "proof": {
-    "by": "role",
-    "refused": "spec/evidence/recordings/effects-m-gap2.json#/rows/97",
-    "accepted": "spec/evidence/recordings/effects-m-gap2.json#/rows/107"
-   },
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "removeUserFromGroup.97",
      "source": "spec/evidence/recordings/effects-m-gap2.json#/rows/97"
@@ -233508,6 +233638,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "deleteUser.team_manager",
      "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/87"
@@ -233517,6 +233648,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "removeUserFromGroup.39",
      "source": "spec/evidence/recordings/effects-w-e2.json#/rows/39"
@@ -233526,6 +233658,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "removeUserFromGroup.51",
      "source": "spec/evidence/recordings/effects-w-e2.json#/rows/51"
@@ -233535,6 +233668,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "removeUserFromGroup.65",
      "source": "spec/evidence/recordings/effects-w-e2.json#/rows/65"
@@ -233544,6 +233678,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "removeUserFromGroup.80",
      "source": "spec/evidence/recordings/effects-w-e2.json#/rows/80"
@@ -233553,6 +233688,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "removeUserFromGroup.95",
      "source": "spec/evidence/recordings/effects-w-e2.json#/rows/95"
@@ -233562,6 +233698,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "remove.refused",
      "record": "other",
@@ -233572,6 +233709,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "remove.never-user",
      "record": "other",
@@ -233582,6 +233720,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "remove.never-group",
      "record": "other",
@@ -233592,6 +233731,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "leave",
      "record": "own",
@@ -233602,6 +233742,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "remove-another",
      "record": "other",
@@ -233612,6 +233753,7 @@
      "code": 501,
      "message": "redacted",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "imported.removeUserFromGroup",
      "source": "spec/evidence/recordings/reads-effect-e2-team-manager.json#/rows/17"
@@ -233621,6 +233763,7 @@
      "code": 501,
      "message": "redacted",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "imported.removeUserFromGroup.refusal repeat 2/5",
      "source": "spec/evidence/recordings/reads-effect-e2-team-manager.json#/rows/27"
@@ -233630,6 +233773,7 @@
      "code": 501,
      "message": "redacted",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "imported.removeUserFromGroup.refusal repeat 3/5",
      "source": "spec/evidence/recordings/reads-effect-e2-team-manager.json#/rows/38"
@@ -233639,6 +233783,7 @@
      "code": 501,
      "message": "redacted",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "imported.removeUserFromGroup.refusal repeat 4/5",
      "source": "spec/evidence/recordings/reads-effect-e2-team-manager.json#/rows/50"
@@ -233648,6 +233793,7 @@
      "code": 501,
      "message": "redacted",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "imported.removeUserFromGroup.refusal repeat 5/5",
      "source": "spec/evidence/recordings/reads-effect-e2-team-manager.json#/rows/56"
@@ -233657,6 +233803,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "missing-id.groupId.team_manager.removeUserFromGroup",
      "source": "spec/evidence/recordings/write-errors-people.json#/rows/18"
@@ -233672,18 +233819,14 @@
     "onlyAdminsCreateTag": false,
     "onlyAdminsCreateTask": false
    },
-   "decision": "deny",
-   "proof": {
-    "by": "role",
-    "refused": "spec/evidence/recordings/directory-user-groups.json#/rows/21",
-    "accepted": "spec/evidence/recordings/directory-client-links.json#/rows/20"
-   },
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "target",
      "plan": "ENTERPRISE",
      "case": "remove.role",
      "source": "spec/evidence/recordings/directory-user-groups.json#/rows/21"
@@ -233697,17 +233840,13 @@
    "when": {
     "roleProfile": "a"
    },
-   "decision": "deny",
-   "proof": {
-    "by": "role",
-    "refused": "spec/evidence/role-access-matrix.json#/rows/677",
-    "accepted": "spec/evidence/role-access-matrix.json#/rows/145"
-   },
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
      "code": 501,
      "gate": "denied",
+     "refused": "target",
      "plan": "TRIAL",
      "case": "group.remove_user",
      "source": "spec/evidence/role-access-matrix.json#/rows/677"
@@ -280423,6 +280562,9 @@
     "forceDescription": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/168"
+   },
    "answers": [
     {
      "status": 403,
@@ -280460,6 +280602,9 @@
     "forceTasks": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/168"
+   },
    "answers": [
     {
      "status": 403,
@@ -280497,6 +280642,9 @@
     "round.round": "Round down to"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/168"
+   },
    "answers": [
     {
      "status": 403,
@@ -280534,6 +280682,9 @@
     "round.round": "Round up to"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/168"
+   },
    "answers": [
     {
      "status": 403,
@@ -280571,6 +280722,9 @@
     "timeApprovalEnabled": false
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/168"
+   },
    "answers": [
     {
      "status": 403,
@@ -280607,6 +280761,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/168"
+   },
    "answers": [
     {
      "status": 403,
@@ -280723,6 +280880,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/168"
+   },
    "answers": [
     {
      "status": 403,
@@ -280892,6 +281052,9 @@
     "forceDescription": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/138"
+   },
    "answers": [
     {
      "status": 403,
@@ -280929,6 +281092,9 @@
     "forceTasks": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/138"
+   },
    "answers": [
     {
      "status": 403,
@@ -280966,6 +281132,9 @@
     "onlyAdminsSeeAllTimeEntries": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/138"
+   },
    "answers": [
     {
      "status": 403,
@@ -281044,6 +281213,9 @@
     "round.round": "Round down to"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/138"
+   },
    "answers": [
     {
      "status": 403,
@@ -281081,6 +281253,9 @@
     "round.round": "Round up to"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/138"
+   },
    "answers": [
     {
      "status": 403,
@@ -281118,6 +281293,9 @@
     "taskRateEnabled": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/138"
+   },
    "answers": [
     {
      "status": 403,
@@ -281165,6 +281343,9 @@
     "timeApprovalEnabled": false
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/138"
+   },
    "answers": [
     {
      "status": 403,
@@ -281201,6 +281382,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/138"
+   },
    "answers": [
     {
      "status": 403,
@@ -281422,6 +281606,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/138"
+   },
    "answers": [
     {
      "status": 403,
@@ -281590,6 +281777,9 @@
     "lockTimeEntries": "set"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/198"
+   },
    "answers": [
     {
      "status": 403,
@@ -281627,6 +281817,9 @@
     "forceDescription": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/198"
+   },
    "answers": [
     {
      "status": 403,
@@ -281664,6 +281857,9 @@
     "forceTasks": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/198"
+   },
    "answers": [
     {
      "status": 403,
@@ -281701,6 +281897,9 @@
     "onlyAdminsSeeAllTimeEntries": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/198"
+   },
    "answers": [
     {
      "status": 403,
@@ -281779,6 +281978,9 @@
     "round.round": "Round down to"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/198"
+   },
    "answers": [
     {
      "status": 403,
@@ -281816,6 +282018,9 @@
     "round.round": "Round up to"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/198"
+   },
    "answers": [
     {
      "status": 403,
@@ -281853,6 +282058,9 @@
     "taskRateEnabled": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/198"
+   },
    "answers": [
     {
      "status": 403,
@@ -281900,6 +282108,9 @@
     "timeApprovalEnabled": false
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/198"
+   },
    "answers": [
     {
      "status": 403,
@@ -281936,6 +282147,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/198"
+   },
    "answers": [
     {
      "status": 403,
@@ -282226,6 +282440,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/198"
+   },
    "answers": [
     {
      "status": 403,
@@ -286839,6 +287056,9 @@
     "forceDescription": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/164"
+   },
    "answers": [
     {
      "status": 403,
@@ -286876,6 +287096,9 @@
     "forceTasks": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/164"
+   },
    "answers": [
     {
      "status": 403,
@@ -286913,6 +287136,9 @@
     "round.round": "Round down to"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/164"
+   },
    "answers": [
     {
      "status": 403,
@@ -286950,6 +287176,9 @@
     "round.round": "Round up to"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/164"
+   },
    "answers": [
     {
      "status": 403,
@@ -286987,6 +287216,9 @@
     "timeApprovalEnabled": false
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/164"
+   },
    "answers": [
     {
      "status": 403,
@@ -287023,6 +287255,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/164"
+   },
    "answers": [
     {
      "status": 403,
@@ -287132,6 +287367,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/164"
+   },
    "answers": [
     {
      "status": 403,
@@ -287160,6 +287398,9 @@
     "roleProfile": "a"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/164"
+   },
    "answers": [
     {
      "status": 200,
@@ -287188,6 +287429,9 @@
     "roleProfile": "b"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/164"
+   },
    "answers": [
     {
      "status": 200,
@@ -287298,6 +287542,9 @@
     "forceDescription": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/134"
+   },
    "answers": [
     {
      "status": 403,
@@ -287335,6 +287582,9 @@
     "forceTasks": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/134"
+   },
    "answers": [
     {
      "status": 403,
@@ -287372,6 +287622,9 @@
     "onlyAdminsSeeAllTimeEntries": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/134"
+   },
    "answers": [
     {
      "status": 403,
@@ -287457,6 +287710,9 @@
     "round.round": "Round down to"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/134"
+   },
    "answers": [
     {
      "status": 403,
@@ -287494,6 +287750,9 @@
     "round.round": "Round up to"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/134"
+   },
    "answers": [
     {
      "status": 403,
@@ -287531,6 +287790,9 @@
     "taskRateEnabled": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/134"
+   },
    "answers": [
     {
      "status": 403,
@@ -287578,6 +287840,9 @@
     "timeApprovalEnabled": false
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/134"
+   },
    "answers": [
     {
      "status": 403,
@@ -287614,6 +287879,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/134"
+   },
    "answers": [
     {
      "status": 403,
@@ -287807,6 +288075,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/134"
+   },
    "answers": [
     {
      "status": 403,
@@ -287854,6 +288125,9 @@
     "roleProfile": "b"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/134"
+   },
    "answers": [
     {
      "status": 200,
@@ -287987,6 +288261,9 @@
     "forceDescription": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/194"
+   },
    "answers": [
     {
      "status": 403,
@@ -288024,6 +288301,9 @@
     "forceTasks": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/194"
+   },
    "answers": [
     {
      "status": 403,
@@ -288061,6 +288341,9 @@
     "onlyAdminsSeeAllTimeEntries": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/194"
+   },
    "answers": [
     {
      "status": 403,
@@ -288146,6 +288429,9 @@
     "round.round": "Round down to"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/194"
+   },
    "answers": [
     {
      "status": 403,
@@ -288183,6 +288469,9 @@
     "round.round": "Round up to"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/194"
+   },
    "answers": [
     {
      "status": 403,
@@ -288220,6 +288509,9 @@
     "taskRateEnabled": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/194"
+   },
    "answers": [
     {
      "status": 403,
@@ -288267,6 +288559,9 @@
     "timeApprovalEnabled": false
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/194"
+   },
    "answers": [
     {
      "status": 403,
@@ -288303,6 +288598,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/194"
+   },
    "answers": [
     {
      "status": 403,
@@ -288554,6 +288852,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/194"
+   },
    "answers": [
     {
      "status": 403,
@@ -288582,6 +288883,9 @@
     "roleProfile": "a"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/194"
+   },
    "answers": [
     {
      "status": 200,
@@ -288610,6 +288914,9 @@
     "roleProfile": "b"
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/194"
+   },
    "answers": [
     {
      "status": 200,
@@ -289418,6 +289725,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/172"
+   },
    "answers": [
     {
      "status": 403,
@@ -289509,6 +289819,9 @@
     "onlyAdminsSeeAllTimeEntries": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/142"
+   },
    "answers": [
     {
      "status": 403,
@@ -289587,6 +289900,9 @@
     "taskRateEnabled": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/142"
+   },
    "answers": [
     {
      "status": 403,
@@ -289633,6 +289949,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/142"
+   },
    "answers": [
     {
      "status": 200,
@@ -289787,6 +290106,9 @@
     "onlyAdminsSeeAllTimeEntries": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/202"
+   },
    "answers": [
     {
      "status": 403,
@@ -289865,6 +290187,9 @@
     "taskRateEnabled": true
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/202"
+   },
    "answers": [
     {
      "status": 403,
@@ -289911,6 +290236,9 @@
     "lockTimeEntries": null
    },
    "decision": "varies",
+   "swept": {
+    "own": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-core-20261214073807902.json#/rows/202"
+   },
    "answers": [
     {
      "status": 200,

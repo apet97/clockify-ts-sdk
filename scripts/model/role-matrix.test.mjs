@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {compact,table,citationFindings,checkRoleMatrix,normalPath,recordingState,renderTwin,stateApplies,stateOf,decide,gateOf,PLANNING,ROLES,renderDocs} from "./role-matrix.mjs";
-import {measuredRoleAnswer,presumesRefusal,roleOperationId} from "../../testkit/emulator-roles.generated.mjs";
+import {compact,table,citationFindings,checkRoleMatrix,normalPath,recordingState,renderTwin,stateApplies,stateOf,decide,gateOf,MEMBERS,PLANNING,ROLES,renderDocs} from "./role-matrix.mjs";
+import {measuredRoleAnswer,presumesRefusal,roleOperationId,teamUnrecorded} from "../../testkit/emulator-roles.generated.mjs";
 
 const official=JSON.parse(readFileSync(new URL("../../spec/official/clockify.official.2026-12-18.openapi.json",import.meta.url),"utf8"));
 const officialIds=Object.values(official.paths).flatMap(item=>Object.values(item).map(op=>op?.operationId).filter(Boolean));
@@ -139,16 +139,33 @@ test("the twin's table names an accepted request for what a role may do and the 
 });
 
 test("the twin knows each refusal that no recording has for the own record", () => {
-    const presumed=action=>staff.filter(role=>presumesRefusal(roleOperationId(action),role));
+    const presumed=(action,target="own")=>staff.filter(role=>presumesRefusal(roleOperationId(action),role,target));
     for(const action of ["users.giveRole","users.removeRole","workspaces.updateUserStatus","workspaces.updateUserHourlyRate","workspaces.updateUserCostRate"])assert.deepEqual(presumed(action),staff,action);
     // A member's own request is recorded.
     for(const action of ["balanceAssignment.updateBalanceAssignment","balanceAssignment.deleteBalanceAssignment","approvals.submitForUser","approvals.submitForUserWithType"]) {
         assert.deepEqual(presumed(action),["project_manager","team_manager"],action);
     }
-    // A team manager who leaves a group is recorded too (recordings/live-own-group.json row 14). For a field the record is a project that the caller manages.
-    for(const action of ["userGroups.removeMember","customFields.updateForProject","customFields.removeFromProject"])assert.deepEqual(presumed(action),["project_manager"],action);
+    // A team manager who leaves a group is recorded too (recordings/live-own-group.json row 14), and a sweep has a project manager's own balance.
+    assert.deepEqual(presumed("userGroups.removeMember"),["project_manager"]);
+    assert.deepEqual(presumed("balanceAssignment.getBalanceAssignmentsForUserAndPolicy"),[]);
+    // A permission switch decides whether a project manager changes a rate in a project, also the own one.
+    assert.deepEqual(presumed("projects.updateUserCostRate"),["team_manager"]);
+    // The same for a project that the caller manages.
+    for(const action of ["customFields.updateForProject","customFields.removeFromProject"])assert.deepEqual(presumed(action,"managed"),["project_manager"],action);
     // The owner may do it, and two roles at once have the refusal of each.
-    assert.deepEqual(["owner","member+project_manager","member+team_manager"].map(role=>presumesRefusal(roleOperationId("userGroups.removeMember"),role)),[false,true,false]);
+    assert.deepEqual(["owner","member+project_manager","member+team_manager"].map(role=>presumesRefusal(roleOperationId("userGroups.removeMember"),role,"own")),[false,true,false]);
+});
+
+test("no person of the team settles what a team manager may do with the members of a group, and only the own removal is recorded", () => {
+    const {rows}=table();
+    for(const [operation,records] of [["addUser",["other"]],["deleteUser",["other","own"]]]) {
+        const answers=rows.filter(r=>r.operation===operation&&r.role==="team_manager").flatMap(r=>r.answers);
+        assert.ok(answers.every(a=>a.gate==="denied"),operation);
+        assert.deepEqual([...new Set(answers.map(a=>a.record))].filter(Boolean).sort(),records,operation);
+        assert.ok(teamUnrecorded(operation),operation);
+        assert.equal(presumesRefusal(operation,"team_manager","own"),!records.includes("own"),operation);
+    }
+    assert.ok(!teamUnrecorded("createTask"));
 });
 
 test("a lock date refuses the entries before it with 403 code 1003 and settles no role below administrator; admin and owner pass", () => {
@@ -343,6 +360,8 @@ test("a refusal with another cause, or with none on record, is no rule for the S
         ["removeMember",staff,dev,"unproven"],
         // recordings/effects-w-e1.json rows 7, 37 and 62: the owner can give a role, but the rows do not say to whom the refused person gave one.
         ["createUserRole",staff,dev,"unproven"],
+        // recordings/live-group-members.json rows 8, 9 and 20 to 23: a team manager and other people. Nobody recorded one of the team.
+        ...MEMBERS.map(operation=>[operation,["team_manager"],dev,"target"]),
     ])for(const role of roles) {
         const cell=cellOf(rows,operation,role,when),name=operation+"/"+role;
         assert.deepEqual([cell.decision,cell.answers.some(a=>a.gate==="passed"),[...new Set(cell.answers.filter(a=>a.gate==="denied").map(a=>a.refused))]],["varies",false,[cause]],name);

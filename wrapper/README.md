@@ -779,7 +779,8 @@ if (!answer.ok) console.log(answer.denial);
 
 The answer is `allow`, `deny`, `varies` or `unknown`. `deny` needs a recording that shows the role or a setting as the
 cause. A refusal without one is `varies`. `varies` and `unknown` have `ok: true`, and `unknown` adds a `warning`. With
-`ownOnly: true` the role may do this about the caller and not for another person. Run the plan check first. Owner and
+`ownOnly: true` the role may do this about the caller and not for another person. With `ownRefused: true` it may not do
+this about the caller, and nobody recorded it for a person of the caller's team. Run the plan check first. Owner and
 admin get the same answers, except that an admin cannot deactivate admins or the owner.
 [Roles and permissions](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/roles-and-permissions.md) lists every answer.
 

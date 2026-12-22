@@ -297,6 +297,19 @@ describe("the write guard on the plan and the role", () => {
         expect(decideWrite("scheduling.createRecurring", body(stranger), { ...facts, caller: { ...caller, userId } })).toMatchObject({ kind: "refuse" });
     });
 
+    it("refuses a team manager who leaves a group, and sends each other change of its members", async () => {
+        // recordings/live-own-group.json row 14. Nobody recorded a person of the manager's own team, or a team manager who adds himself.
+        const manager = workspace({ roles: [{ role: "TEAM_MANAGER" }] }), userGroupId = "e".repeat(24), stranger = "d".repeat(24);
+        const refusal = await manager.call("userGroups.removeMember", { path: { userGroupId, userId } }).catch((error: unknown) => error);
+        expect(refusal).toBeInstanceOf(RoleDeniedError);
+        expect(refusal).toMatchObject({ ownRefused: true, ownOnly: false, denial: { status: 403, code: 501 }, source: "spec/evidence/recordings/live-own-group.json#/rows/14" });
+        expect(String(refusal)).toContain("The team_manager role cannot call deleteUser for the caller in this workspace's settings");
+        expect(manager.writes).toEqual([]);
+        await manager.call("userGroups.removeMember", { path: { userGroupId, userId: stranger } });
+        for (const person of [userId, stranger]) await manager.call("userGroups.addMembers", { path: { userGroupId }, body: { userId: person } });
+        expect([manager.writes.length, manager.warnings]).toEqual([3, []]);
+    });
+
     it("refuses no creation that Clockify accepted from the same role under the same policy", async () => {
         // The right to create can be a grant in Roles & permissions, which no request shows. Four recordings of one workspace: with either
         // policy a team manager got 201 with the grant and 403 without it. A refusal by the role alone would be wrong for one of them.

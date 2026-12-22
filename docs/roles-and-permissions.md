@@ -22,7 +22,7 @@ Coverage: 854 of 875 operation x role cells have a recorded row (852 measured fo
 | `locked` | The record is before the lock date. |
 | `grant` | A grant in Roles & permissions that no request shows. |
 | `request` | The request changed the billable flag, or was for a person outside the team. |
-| `target` | Another record can be accepted: the caller's own, or one of a project that the role manages. |
+| `target` | Another record can be accepted: the caller's own, one of a project that the role manages, or one of a person in the manager's team. |
 | `switch` | A permission switch that no setting shows. |
 | `unproven` | No recording shows the cause, or whose record it was. |
 
@@ -422,12 +422,12 @@ and every proof (`rows[].proof`).
 |  | timeOff.active=false | deny (timeOff.active=false) | = | deny (timeOff.active=false) | deny (timeOff.active=false) | `recordings/live-settings-time-off#30` |
 | `timeOffPolicies.updateStatus` | start settings (and 1 more) | allow | deny | deny | deny | `recordings/effects-m-gap2#69` |
 |  | timeOff.active=false | deny (timeOff.active=false) | = | deny (timeOff.active=false) | deny (timeOff.active=false) | `recordings/live-settings-time-off#31` |
-| `userGroups.addMembers` | start settings (and 2 more) | allow | deny | deny | deny | `recordings/effects-m-gap2#22` |
+| `userGroups.addMembers` | start settings (and 2 more) | allow | deny | varies: target | deny | `recordings/effects-m-gap2#22` |
 | `userGroups.create` | start settings (and 2 more) | allow | deny | deny | deny | `recordings/effects-w-e2#152` |
 | `userGroups.delete` | start settings (and 2 more) | allow | deny | deny | deny | `recordings/effects-m-gap2#54` |
 | `userGroups.list` | start settings (and 4 more) | allow | allow | allow | allow | `recordings/live-group-members#38` |
 |  | roleProfile=e | = | deny (roleProfile=e) | deny (roleProfile=e) | deny (roleProfile=e) | `role-access-matrix#1080` |
-| `userGroups.removeMember` | start settings (and 2 more) | allow | varies: unproven | deny | deny | `recordings/effects-m-gap2#95` |
+| `userGroups.removeMember` | start settings (and 2 more) | allow | varies: unproven | varies: target | deny | `recordings/effects-m-gap2#95` |
 | `userGroups.update` | start settings (and 2 more) | allow | deny | deny | deny | `recordings/effects-m-gap2#6` |
 | `users.filterWorkspaceUsers` | start settings (and 3 more) | allow | allow | allow | allow | `recordings/effects-r13-effect#93` |
 | `users.findUserTeamManagers` | start settings (and 14 more) | allow | deny | deny | deny | `recordings/admin-domain-reads#12` |

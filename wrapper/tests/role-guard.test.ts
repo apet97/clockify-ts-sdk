@@ -99,6 +99,20 @@ describe("checkRole", () => {
         expect(checkRole("scheduling.publish", "owner+team_manager", { ...dev, schedulingSettings: { whoCanCreateAssignments: "ADMINS" } }).ok).toBe(true);
     });
 
+    it("says that a team manager may not leave a group, and lets each other change of its members through", () => {
+        // Nobody recorded a person of the manager's own team, so a refusal of somebody else does not settle the role. The own removal is live-own-group.json row 14.
+        expect(checkRole("userGroups.removeMember", "team_manager", dev).denial?.source).toBe("spec/evidence/recordings/live-own-group.json#/rows/14");
+        for (const name of ["userGroups.removeMember", "userGroups.addMembers"]) {
+            for (const settings of [dev, { ...dev, onlyAdminsCreateTag: true }, undefined]) {
+                const answer = checkRole(name, "team_manager", settings);
+                expect(answer, name).toMatchObject({ ok: true, decision: "varies", denial: { status: 403 } });
+                expect(answer.ownRefused, name).toBe(name === "userGroups.removeMember" ? true : undefined);
+            }
+            expect(checkRole(name, "member", dev), name).toMatchObject({ ok: false, decision: "deny" });
+            expect(checkRole(name, "project_manager+team_manager", dev), name).toMatchObject({ ok: true });
+        }
+    });
+
     it("lets a request through when no recording shows why it was refused, and gives the refusal", () => {
         // recordings/effects-w-e3.json rows 54 to 56: nobody got the removal of a member accepted.
         for (const role of ["project_manager", "team_manager", "member"]) {

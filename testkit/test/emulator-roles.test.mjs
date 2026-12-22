@@ -247,6 +247,20 @@ for (const [name, [recorded, requests]] of Object.entries(refusedForOthers)) tes
     }
 });
 
+test("a refusal about the members of a group is marked as inferred for a person in the team of the team manager", async () => {
+    for (const action of ["userGroups.removeMember", "userGroups.addMembers"]) {
+        const e = createClockifyEmulator({ rateLimit: false }), [member, outsider] = ["member", "project_manager"].map(role => e.asRole(role).userId);
+        const marks = (caller, userId) => marksOf(caller, action, { workspaceId: e.workspaceId, userId }, action.endsWith("addMembers") ? { userId } : undefined);
+        const manager = callerOf(e, "team_manager", [{ id: member }]);
+        // live-own-group.json row 14 has the team manager who leaves a group, and no row has one who joins it.
+        const own = action.endsWith("addMembers") ? concluded : shown;
+        assert.deepEqual([await marks(manager, member), await marks(manager, outsider), await marks(manager, manager.userId)], [concluded, shown, own], action);
+        // The recordings do not say either whom the role covers, so a seed that does not say it has the recorded answer.
+        delete e.state.users.find(({ id }) => id === manager.userId).roles[0].entities;
+        assert.deepEqual(await marks(e.asRole("team_manager"), member), shown, action);
+    }
+});
+
 test("a refusal to change a custom field of a project is marked as inferred for a project that the caller manages", async () => {
     for (const role of ["project_manager", "team_manager", "member"]) for (const [action, body] of [["customFields.updateForProject", { defaultValue: "x", status: "VISIBLE" }], ["customFields.removeFromProject"]]) {
         const e = createClockifyEmulator({ rateLimit: false }), { public: managed, hidden: other } = e.fixtures.projects;

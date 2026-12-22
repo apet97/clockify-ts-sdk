@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { fixtureFieldValue, splitSecond, utcInstant } from "./entry-shapes.mjs";
 import {
-    administers, assignedTask, conflictingCaller, creationRefused, creationRow, emulatorRoles, holdsRole, managesProject, managesWork, rosterAssignment, timerStartAt,
+    administers, assignedTask, conflictingCaller, coversPerson, creationRefused, creationRow, emulatorRoles, holdsRole, managesProject, managesWork, rosterAssignment, timerStartAt,
 } from "./emulator-controls.mjs";
 import { inApprovedWeek, isApproved } from "./emulator-approval-records.mjs";
 import { compactSettingsKeys, completeManualControl, completeManualPost, entrySettings, manualPostShape, ownerDeleteShape } from "./emulator-entry-controls.mjs";
@@ -14,7 +14,7 @@ import { profileFacts } from "./emulator-member-profiles.mjs";
 import { fieldRequest } from "./emulator-fields.mjs";
 import { roleMatrix } from "./fixtures.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
-import { measuredRoleAnswer, presumesRefusal, roleOperationId } from "./emulator-roles.generated.mjs";
+import { measuredRoleAnswer, presumesRefusal, roleOperationId, teamUnrecorded } from "./emulator-roles.generated.mjs";
 import { assignmentFacts } from "./emulator-assignments.mjs";
 import { categoryFacts } from "./emulator-categories.mjs";
 import { invoiceFacts } from "./emulator-invoices.mjs";
@@ -198,10 +198,17 @@ function measuredForRole(action, role, { settings = {}, entity }) {
 
 /**
  * Whether the twin concludes a refusal with this code: it refuses the role, the request is about the caller's own record or about a project that the
- * caller manages, and the recordings have the refusal only for others. A lock has another code than a role (501 or 403).
+ * caller manages, and the recordings have the refusal only for others. The same for a person whom the seed puts into the team of a team manager,
+ * where no recording has one. A lock has another code than a role (501 or 403).
  */
-export const presumedRefusal = ({ action, params }, code, { role, userId, seed }) => [501, 403].includes(code) && presumesRefusal(roleOperationId(action), role) &&
-    (params.userId === userId || (params.projectId !== undefined && isManager(role, seed, userId, params.projectId)));
+export function presumedRefusal({ action, params }, code, { role, userId, seed, body }) {
+    if (![501, 403].includes(code)) return false;
+    const operationId = roleOperationId(action), members = teamUnrecorded(operationId), person = params.userId ?? (members ? body?.userId : undefined);
+    const team = members && person !== undefined && person !== userId && byId(seed, "users", userId)?.roles?.some(({ role: name, entities }) =>
+        name === "TEAM_MANAGER" && entities && coversPerson(entities, person, seed.groups) !== false);
+    return team || (person !== undefined && person === userId && presumesRefusal(operationId, role, "own")) ||
+        (params.projectId !== undefined && presumesRefusal(operationId, role, "managed") && isManager(role, seed, userId, params.projectId));
+}
 
 /** Clockify's code for a write to an entry before the lock date. */
 const lockedCode = 1003;
