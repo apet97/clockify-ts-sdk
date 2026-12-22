@@ -8,7 +8,7 @@ import { heldByInvoice } from "./emulator-money.mjs";
 import { approvalColumns, approvalOf, inApprovalState, recordedFormats } from "./emulator-report-approvals.mjs";
 import { weekdays } from "./emulator-report-rules.mjs";
 import {
-    billableFilter, idFilter, localDate, localTime, peopleFilter, profile, readRequest, reportCurrencies, reportRange, reportRows, rowInterval,
+    billableFilter, idFilter, localDate, localTime, lockedAt, peopleFilter, profile, readRequest, reportCurrencies, reportRange, reportRows, rowInterval,
     ratesShown, unrecordedField,
 } from "./emulator-report-entries.mjs";
 import { plain, refused, text } from "./emulator-values.mjs";
@@ -70,7 +70,7 @@ function detailRow(row, approval, request, ctx, shown) {
     };
     return {
         _id: entry.id, description: entry.description ?? "", userId: entry.userId, timeInterval: rowInterval(row, request.timeZone), billable: row.billable,
-        projectId: entry.projectId ?? null, taskId: entry.taskId ?? null, type: entry.type ?? "REGULAR", isLocked: false,
+        projectId: entry.projectId ?? null, taskId: entry.taskId ?? null, type: entry.type ?? "REGULAR", isLocked: row.locked,
         currency: row.currency, ...(tags.length ? { tags: tags.map(({ id, name }) => ({ name, _id: id })) } : { tagIds: entry.tagIds ?? null }),
         ...(!hidden && { amount: Math.round(values[measures[0]]), ...(measures[0] !== "PROFIT" && { rate: measures[0] === "COST" ? cost : rate }),
             earnedAmount: values.EARNED, earnedRate: rate, costAmount: values.COST, costRate: cost, profitAmount: values.PROFIT }),
@@ -278,7 +278,7 @@ const expenseOrders = {
     CATEGORY: (row) => [lower(row.category.name), row.at, row.expense.id],
 };
 
-function expenseRow({ expense, user, project, client, task, category, invoice }, approval, currency, { state, workspaceId }) {
+function expenseRow({ expense, user, project, client, task, category, invoice, locked }, approval, currency, { state, workspaceId }) {
     const { id, userId, date, projectId, taskId, categoryId, notes, billable, fileId, quantity, total: amount } = expense;
     // Clockify gives the file ID as the file's address, and two empty texts without a file (live-submissions.json row 11). A seeded expense
     // names its file in fileName.
@@ -287,7 +287,7 @@ function expenseRow({ expense, user, project, client, task, category, invoice },
         _id: id, workspaceId, userId, date, projectId: projectId ?? null, taskId: taskId ?? null, categoryId, notes: notes ?? "", billable: billable === true,
         fileId: fileId || "", fileUrl: fileId || "", ...(fileId && fileName && { fileName }), quantity, fileNameUrl: "", userName: user.name, userEmail: user.email, userStatus: user.status,
         ...(task && { taskName: task.name }), ...(project && { projectName: project.name, projectColor: colorOfProject(project) }), ...(client && { clientName: client.name }),
-        categoryName: category.name, categoryUnit: category.unit ?? "", categoryHasUnitPrice: category.hasUnitPrice === true, amount, isLocked: false,
+        categoryName: category.name, categoryUnit: category.unit ?? "", categoryHasUnitPrice: category.hasUnitPrice === true, amount, isLocked: locked,
         // An import calls its expenses invoiced by hand, and its time entries not (live-invoiced.json rows 81 and 83).
         invoicingInfo: invoice ? { invoiceId: invoice.id, manuallyInvoiced: true, invoiceNumber: invoice.number } : { invoiceId: null, manuallyInvoiced: false }, ...approval, currency, userCustomFields: state.customFields.filter((field) => field.entityType === "USER").map((field) => ({ customFieldId: field.id, value: null })),
     };
@@ -317,11 +317,13 @@ function expenseReport(body, page, ctx) {
             inTask(expense.taskId ?? null) && inCategory(expense.categoryId) && lower(expense.notes).includes(note) && (body.withoutNote !== true || !expense.notes) && selected(expense);
         if (!kept) continue;
         if (!row.user || !row.category || !Number.isFinite(expense.total)) return refused("Expense " + expense.id + " needs a known user and category, and a total.", "seed.expenses");
-        if (expense.locked || expense.invoiced || expense.invoiceId) return refused("Expense " + expense.id + " is locked or invoiced; no recording shows its row.", "seed.expenses");
+        if (expense.invoiced || expense.invoiceId) return refused("Expense " + expense.id + " is marked as invoiced; no recording shows its row.", "seed.expenses");
+        const locked = lockedAt(at, expense.locked === true, "Expense " + expense.id, "expenses", ctx);
+        if (typeof locked === "string") return locked;
         const approval = approvalOf(expense, ctx);
         if (typeof approval === "string") return approval;
         if (!["ALL", undefined, null].includes(body.invoicingState) && Boolean(row.invoice) !== (body.invoicingState === "INVOICED")) continue;
-        if (inApprovalState(body.approvalState, approval)) rows.push({ ...row, approval });
+        if (inApprovalState(body.approvalState, approval)) rows.push({ ...row, approval, locked });
     }
     const key = expenseOrders[body.sortColumn ?? "DATE"];
     if (!key) return refused("Recorded expense reports sort by ID, PROJECT, USER, CATEGORY, DATE or AMOUNT.", "body.sortColumn");

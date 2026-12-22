@@ -81,8 +81,8 @@ test("every answer about a report cites a recorded row of the same operation wit
     for (const answer of ["attendance 403", "attendance 200", "expenses/detailed 200", "list 200", "create 200", "create 403", "view 200", "update 200", "delete 204", "delete 403"]) assert.ok(seen.has(answer), answer);
 });
 
-const locked = [[{ isLocked: true }, /is locked;/], ...[{ approvalRequestId: hex(5) }, { approvalStatus: "APPROVED" }, { approved: true }].map((state) => [state, /needs the approval request/])];
-const settled = [...[{ locked: true }, { invoiced: true }, { invoiceId: hex(5) }].map((state) => [state, /is locked or invoiced;/]), [{ approvalRequestId: hex(5) }, /needs the approval request/]];
+const locked = [[{ isLocked: true }, /is locked, and the lock date/], ...[{ approvalRequestId: hex(5) }, { approvalStatus: "APPROVED" }, { approved: true }].map((state) => [state, /needs the approval request/])];
+const settled = [[{ locked: true }, /is locked, and the lock date/], ...[{ invoiced: true }, { invoiceId: hex(5) }].map((state) => [state, /is marked as invoiced;/]), [{ approvalRequestId: hex(5) }, /needs the approval request/]];
 const only = (ids, contains = "CONTAINS") => ({ ids, contains, status: "ALL" });
 /** What no recording shows: the seed, the kind of report, the change of the request, and the reason. */
 const unanswered = [
@@ -123,6 +123,21 @@ const unanswered = [
     [{ settings: { overtimeCalculationPeriod: "WEEKLY" } }, "attendance", {}, /overtime counted by day/],
     ...[{ attendanceFilter: { groups: ["USER"] } }, { users: only([other]) }, { userGroups: only([hex(7)]) }].map((changes) => [{ role: "project_manager" }, "attendance", changes, /project manager's attendance/]),
 ];
+// live-settings-lock.json rows 219 to 222: only the start of a record counts, also for a record that the seed calls locked.
+test("a record that starts before the lock date is locked in the detailed report and in the expense report", async () => {
+    const settings = { lockTimeEntries: "2026-12-02T00:00:00Z" }, at = (start, end) => ({ timeInterval: { start, end, duration: "PT1H", timeZone: "UTC" } });
+    const caller = twin({ settings, entries: [entry({ id: hex(61), isLocked: true, ...at("2026-12-01T23:30:00Z", "2026-12-02T00:30:00Z") }), entry({ id: hex(62), ...at("2026-12-02T00:00:00Z", "2026-12-02T01:00:00Z") })],
+        expenses: [expense({ id: hex(63), date: "2026-12-01T00:00:00Z", locked: true }), expense({ id: hex(64), date: "2026-12-02T00:00:00Z" })] });
+    const rows = (reply, key) => Object.fromEntries((reply.body[key] ?? assert.fail(reply.body.message)).map((row) => [row._id, row.isLocked]));
+    assert.deepEqual(rows(await ask(caller, "detailed", {}), "timeentries"), { [hex(61)]: true, [hex(62)]: false });
+    assert.deepEqual(rows(await ask(caller, "expenses/detailed", {}), "expenses"), { [hex(63)]: true, [hex(64)]: false });
+    for (const [kind, seed] of [["detailed", { entries: [entry()] }], ["expenses/detailed", { expenses: [expense()] }]]) {
+        const { status, body } = await ask(twin({ settings: { automaticLock: { changeDay: "MONDAY" } }, ...seed }), kind, {});
+        assert.equal(status, 501);
+        assert.match(body.message, /locks records automatically, and its settings hold no lock date/);
+    }
+});
+
 test("a report that no recording covers answers 501 and names what is missing", async () => {
     for (const [seed, kind, changes, reason] of unanswered) {
         const label = kind + " " + JSON.stringify([changes, seed]), { status, body } = await ask(twin(seed), kind, changes);
