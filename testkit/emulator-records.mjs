@@ -511,9 +511,12 @@ function rateWrite(action, params, body, ctx) {
     return store({ memberships: memberships.map(row => row.userId === params.userId ? { ...row, [key]: rate } : row) });
 }
 
+/** The zone of an entry. Every whole recorded reply has one, so a seeded entry without it gets that of its person when it changes. */
+const entryZone = ({ timeInterval, userId }, state) => timeInterval.timeZone ?? find(state.users, userId)?.settings?.timeZone;
+
 /** A running entry that ends now, as a stop leaves it. */
-function stoppedTimer(timer, end, isLocked) {
-    const { start, timeZone } = timer.timeInterval;
+function stoppedTimer(timer, end, isLocked, state) {
+    const { start } = timer.timeInterval, timeZone = entryZone(timer, state);
     // Recorded stops (1,399 of 1,399 successful replies) answer a string description, also for a timer started without one.
     return { ...timer, description: timer.description ?? "", isLocked,
         timeInterval: { start, end, duration: isoDuration(start, end), ...(timeZone && { timeZone }) } };
@@ -540,7 +543,7 @@ function endedByStart(verb, targetId, { state, workspace, now }, locked) {
     if (!(Date.parse(running[0].timeInterval.start) <= now())) {
         return outside("The caller's running entry starts after the twin's clock, so the start cannot stop it. Start timers at the time that now() gives, or set `now`.", "seed.entries");
     }
-    return [stoppedTimer(running[0], stamp(now()), locked(running[0].timeInterval.start))];
+    return [stoppedTimer(running[0], stamp(now()), locked(running[0].timeInterval.start), state)];
 }
 
 /**
@@ -734,7 +737,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         // (capabilities-sweep-compact-duration-core-20261214073807902.json#rows/427).
         const minutes = Math.ceil((Date.parse(stamp(body.end)) - Date.parse(start)) / 60_000);
         const end = settings.durationFormat === "COMPACT" ? stamp(Date.parse(start) + minutes * 60_000) : stamp(body.end);
-        const updated = stoppedTimer(timer, end, locked(start));
+        const updated = stoppedTimer(timer, end, locked(start), state);
         return () => {
             view.write("entries", timer.id, updated);
             return entryReply(updated);
@@ -770,7 +773,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
             "settings.onlyAdminsCanChangeBillableStatus");
     }
     // An update keeps the zone of the entry, also when its caller has another one.
-    const timeZone = current ? current.timeInterval.timeZone : callerZone;
+    const timeZone = current ? entryZone(current, state) : callerZone;
     const record = {
         userId: current?.userId ?? params.userId ?? userId, workspaceId,
         description: body.description ?? null,
