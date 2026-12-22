@@ -11,7 +11,7 @@ import { find, outside, text, weekStartOf } from "./emulator-values.mjs";
 
 const seconds = time => new Date(time).toISOString().replace(/\.\d+Z$/, "Z");
 const within = (time, start, end) => Date.parse(time) >= start && Date.parse(time) < end;
-const live = "live-approval-requests.json#/rows/", details = "live-approval-details.json#/rows/", pending = "live-pending-changes.json#/rows/", forms = "live-submission-forms.json#/rows/", tokens = "addon-tokens-approvals.json#/rows/", matrix = "spec/evidence/role-access-matrix.json#/rows/";
+const live = "live-approval-requests.json#/rows/", details = "live-approval-details.json#/rows/", pending = "live-pending-changes.json#/rows/", forms = "live-submission-forms.json#/rows/", personForms = "live-person-submission-forms.json#/rows/", tokens = "addon-tokens-approvals.json#/rows/", matrix = "spec/evidence/role-access-matrix.json#/rows/";
 
 const firstDays = weekdays.slice(0, -1);
 
@@ -76,8 +76,8 @@ const submitted = {
 const repeated = { "approvals.submit": live + 15, "approvals.submitForUser": "repeats-approvals.json#/rows/12", "approvals.submitForUserWithType": "repeats-approvals.json#/rows/20" };
 
 /**
- * The period that Clockify reads: WEEKLY for none, an empty one or null, and also for "weekly" (live-submission-forms.json rows 22 and 26 to 28,
- * live-pending-changes.json rows 96 and 99 to 101). Undefined for another known period in small letters and for anything but text.
+ * The period that Clockify reads: WEEKLY for none, an empty one or null, and also for "weekly" (rows 22 and 26 to 28 of live-submission-forms.json and
+ * live-person-submission-forms.json, live-pending-changes.json rows 96 and 99 to 101). Undefined for another known period in small letters and for anything but text.
  */
 function periodForm(period) {
     if ((period ?? "") === "" || period === "weekly") return "WEEKLY";
@@ -87,7 +87,7 @@ function periodForm(period) {
 
 /**
  * What Clockify reads in the start of a period: nothing, an instant, or a text in a wrong form. An instant needs seconds and a zone, and its day has to be
- * in the calendar (live-submission-forms.json rows 10 to 21, live-pending-changes.json rows 84 to 94). Undefined for a form that no recording has.
+ * in the calendar (rows 10 to 21 of live-submission-forms.json and live-person-submission-forms.json, live-pending-changes.json rows 84 to 94). Undefined for a form that no recording has.
  */
 function startForm(value) {
     if ((value ?? "") === "") return "missing";
@@ -96,21 +96,11 @@ function startForm(value) {
     return instant ? "instant" : outside("The start of a period is recorded as an instant with seconds and a zone, such as 2026-12-07T00:00:00Z.", "body.periodStart");
 }
 
-/** Whether a submission for the person in the path was recorded with values of this form, or undefined with the reason. The caller's own one has more forms. */
-function sentForPerson({ period, periodStart }) {
-    if (period !== undefined && (!text(period) || period === "weekly")) {
-        return outside("A submission for the person in the path is recorded only with a period in capital letters, an unknown word or no period.", "body.period", periods);
-    }
-    const dated = typeof periodStart === "string" && /^\d{4}-\d\d-\d\dT/.test(periodStart);
-    if (periodStart !== undefined && (!text(periodStart) || dated && !(/T\d\d:\d\d:\d\dZ$/.test(periodStart) && inCalendar(periodStart)))) {
-        return outside("A submission for the person in the path is recorded only with a start in UTC with whole seconds, such as 2026-12-07T00:00:00Z.", "body.periodStart");
-    }
-    return true;
-}
-
 /** Clockify's refusals of the values in a submission, by the parameter that is wrong. */
 function wrongValues(action, type, period, start, { periodStart }) {
-    const row = first => live + (first + submitting.indexOf(action)), form = first => forms + (first + 20 * [everything, "TIMESHEET", "EXPENSE"].indexOf(type));
+    const row = first => live + (first + submitting.indexOf(action));
+    // Both recordings have the same bodies in the same rows: one for the caller's own submission, and one for a person in the path.
+    const form = first => (action.startsWith("approvals.submitForUser") ? personForms : forms) + (first + 20 * [everything, "TIMESHEET", "EXPENSE"].indexOf(type));
     return Object.entries({
         "body.period": !periods.includes(period) ? outOfSet("period", periods, { empty: true, none: true }, row(56)) :
             period !== "WEEKLY" && refusal(400, 501, "Approval period has changed, please update your app version.", row(60)),
@@ -166,7 +156,7 @@ function submit(action, { params, body }, ctx) {
     // The path of approvals.submitWithType names its type approvalRequestId.
     const type = typed ? params.type ?? params.approvalRequestId : body.type ?? everything;
     const start = startForm(body.periodStart), named = periodForm(body.period);
-    if (!start || !named || forUser && !sentForPerson(body)) return;
+    if (!start || !named) return;
     if (!typed && !Object.hasOwn(submitted[action], type)) return outside("This operation is recorded only with these types in the body.", "body.type", Object.keys(submitted[action]));
     const wrong = wrongValues(action, type, named, start, body);
     if (wrong.length > 1) return outside("No recording sends more than one wrong value.", wrong[0][0]);
