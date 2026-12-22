@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { createClockifyEmulator } from "../emulator.mjs";
@@ -150,7 +151,7 @@ test("a lock schedule covers the original and supplied fixtures at their actual 
 test("webhook logs apply exclusive time bounds and status before sorting and paging", async () => {
     const e = createClockifyEmulator({ webhookRetryMs: [], rateLimit: false,
         async onWebhook(input) {
-            return new Response(null, { status: (await input.json()).name === "Rejected" ? 503 : 200 });
+            return new Response("{}", { status: (await input.json()).name === "Rejected" ? 503 : 200 });
         },
     });
     const hook = await sample(e, "/webhooks", "POST", hookInput);
@@ -161,12 +162,12 @@ test("webhook logs apply exclusive time bounds and status before sorting and pag
         await sample(e, "/tags", "POST", { name });
         await e.advance(1000);
     }
-    assert.deepEqual(await logs(), ["First", "Rejected", "Third"]);
+    assert.deepEqual(await logs(), ["Third", "Rejected", "First"]);
     assert.deepEqual(await logs({ from: "2026-12-16T12:00:00Z", to: "2026-12-16T12:00:02.000Z" }), ["Rejected"]);
     assert.deepEqual(await logs({ from: "2027-01-01T00:00:00Z" }), []);
     assert.deepEqual(await logs({ status: "FAILED" }), ["Rejected"]);
     assert.deepEqual(await logs({ status: "SUCCEEDED", sortByNewest: false }), ["First", "Third"]);
-    assert.deepEqual(await logs({ status: "SUCCEEDED", sortByNewest: true }, "?page=1&size=1"), ["First"]);
+    assert.deepEqual(await logs({ status: "SUCCEEDED", sortByNewest: true }, "?page=2&size=1"), ["First"]);
     assert.deepEqual(names(await sample(e, root + "/statuses?statuses=FAILED")), ["Rejected"]);
     await e.advance(7 * 86400000 - 1500);
     assert.deepEqual(await logs(), ["Third"]);
@@ -184,7 +185,7 @@ test("invalid hook filters and unmeasured edits abstain instead of returning unf
     await e.advance(0);
     for (const body of [
         undefined, { from: "2026-02-30T00:00:00Z" }, { to: "not a date" },
-        { statuses: "FAILED" }, { status: "FAILED" }, { sortByNewest: "false" },
+        { statuses: "FAILED" }, { sortByNewest: "false" },
     ]) assert.equal((await request(e, root + "/logs", "POST", body)).status, 501);
     for (const query of ["statuses=SUCCEEDED&statuses=RETRYING", "statuses=ALL", "page=-1"]) {
         assert.equal((await request(e, root + "/statuses?" + query)).status, 501);
@@ -202,7 +203,7 @@ test("local delivery retries with a distinct attempt key, keeps the original pay
             signature: request.headers.get("Clockify-Signature"),
             event: request.headers.get("Clockify-Webhook-Event-Type"), key: request.headers.get("Idempotency-Key"),
         });
-        return new Response(null, { status: calls.length === 1 ? 503 : 200 });
+        return new Response("{}", { status: calls.length === 1 ? 503 : 200 });
     } });
     const created = await sample(e, "/webhooks", "POST", hookInput);
     const path = "/webhooks/" + created.id;
@@ -220,7 +221,7 @@ test("local delivery retries with a distinct attempt key, keeps the original pay
     const retrying = await sample(e, path + "/statuses?statuses=RETRYING&page=0&size=10");
     assert.equal(retrying.length, 1);
     assert.equal(retrying[0].statusCode, 503);
-    assert.equal(retrying[0].retryCount, 1);
+    assert.equal(retrying[0].retryCount, 0);
     const [first] = MEASURED_RETRY_MS;
     await e.advance(first - 1);
     assert.equal(calls.length, 1);
@@ -232,10 +233,50 @@ test("local delivery retries with a distinct attempt key, keeps the original pay
     assert.equal(success.statusCode, 200);
     assert.equal(success.id, retrying[0].id);
     const logs = await sample(e, path + "/logs?page=0&size=10", "POST", {});
-    assert.equal(logs.length, 1);
-    assert.equal(logs[0].statusCode, 200);
+    assert.deepEqual(logs.map(row => [row.id, row.webhookEventStatusId, row.statusCode, row.responseBody]),
+        [[success.webhookLogId, success.id, 200, "{}"], [retrying[0].webhookLogId, success.id, 503, "{}"]]);
     assert.notEqual(logs[0].id, success.id);
     assert.deepEqual(JSON.parse(logs[0].requestBody), tag);
+    // No recording shows which of these two attempts a search by status lists.
+    assert.equal((await (await request(e, path + "/logs", "POST", { status: "FAILED" })).json()).parameter, "body.status");
+});
+
+test("the log has each attempt of an event, and the statuses have its last one", async () => {
+    const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/webhook-redelivery.json", import.meta.url), "utf8"));
+    /** The recorded relation of the two lists: an event names its last attempt and counts the attempts before it. */
+    const related = (statuses, logs) => {
+        for (const [index, { id, retryCount, webhookLogId, respondedAt, statusCode, status }] of statuses.entries()) {
+            const attempts = logs.filter(log => log.webhookEventStatusId === id), last = attempts.at(-1);
+            assert.deepEqual([retryCount, webhookLogId, respondedAt, statusCode, status], [attempts.length - 1, last.id, last.respondedAt, last.statusCode, "RETRYING"]);
+            assert.ok(index === 0 || statuses[index - 1].respondedAt <= respondedAt);
+        }
+        assert.deepEqual(logs.map(log => log.respondedAt), logs.map(log => log.respondedAt).sort());
+    };
+    for (const index of [2, 5, 8, 11]) related(rows[index].response, rows[index + 1].response);
+    const e = createClockifyEmulator({ rateLimit: false, onWebhook: () => new Response("{}", { status: 500 }) });
+    const { id } = await sample(e, "/webhooks", "POST", hookInput), root = "/webhooks/" + id;
+    for (const name of ["First", "Second"]) {
+        await sample(e, "/tags", "POST", { name });
+        await e.advance(1000);
+    }
+    await e.advance(MEASURED_RETRY_MS[0] + MEASURED_RETRY_MS[1]);
+    const statuses = await sample(e, root + "/statuses"), logs = await sample(e, root + "/logs", "POST", { sortByNewest: false });
+    related(statuses, logs);
+    assert.deepEqual(statuses.map(row => row.retryCount), [2, 2]);
+    assert.deepEqual([Object.keys(statuses[0]), Object.keys(logs[0])].map(keys => keys.sort()), [rows[5], rows[6]].map(({ response: [row] }) => Object.keys(row).sort()));
+});
+
+test("the log of a receiver that answers without a text or without an end is refused with a reason", async () => {
+    for (const body of [null, "", new globalThis.ReadableStream({})]) {
+        const e = createClockifyEmulator({ rateLimit: false, onWebhook: () => new Response(body) }), { id } = await sample(e, "/webhooks", "POST", hookInput);
+        await sample(e, "/tags", "POST", { name: "Silent" });
+        await e.advance(0);
+        assert.equal(e.events[0].status, "SUCCEEDED");
+        for (const [path, method, input] of [["/logs", "POST", {}], ["/statuses", "GET"]]) {
+            const reply = await request(e, `/webhooks/${id}${path}`, method, input);
+            assert.deepEqual([reply.status, (await reply.json()).parameter], [501, "onWebhook"]);
+        }
+    }
 });
 
 test("by default a refused delivery follows the measured gaps and stops 24 hours after the first attempt", async () => {

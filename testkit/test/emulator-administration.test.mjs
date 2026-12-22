@@ -52,7 +52,8 @@ async function replay(e, name, { ids: known = {}, skip = [], before = {}, compar
             // A refusal of a request that lacks several fields names one of them, and not always the same one: each text of live-missing-fields.json is right.
             const undated = body && !Date.parse(body.start) && !Date.parse(body.end) && row.operationId;
             const texts = undated ? recording("live-missing-fields").filter(({ operationId }) => operationId === row.operationId).map(({ response }) => response.message) : [];
-            if (texts.length) assert.ok(data.code === row.response.code && texts.includes(data.message), at + " " + data.message);
+            if (body && !Object.keys(body).length) assert.equal(data.code, row.response.code, at);
+            else if (texts.length) assert.ok(data.code === row.response.code && texts.includes(data.message), at + " " + data.message);
             else assert.deepEqual({ code: data.code, message: data.message }, { code: row.response.code, message: mapped(row.response).message }, at);
         }
         else {
@@ -135,6 +136,22 @@ test("webhooks of any event follow the recorded session", async () => {
     const e = createClockifyEmulator(quiet);
     // One webhook without a name existed in the recorded workspace. An empty list does not show what a page below 0 means.
     await replay(e, "admin-domain-webhooks", { skip: ["create.name-null", "logs.page-negative", "statuses.page-negative"] });
+});
+
+test("the reads and writes of webhooks, their log and their statuses follow the session live-webhooks", async () => {
+    // The receiver of the recorded webhook does not exist, so nobody answered a delivery. The filter `type` has its own test.
+    // Of the missing fields of an empty update, Clockify names one, and not always the same one (write-errors-config.json rows 30 to 34).
+    const { recordedAt, rows: all } = evidence("spec/evidence/recordings/live-webhooks.json"), rows = all.filter(row => !row.case.startsWith("list."));
+    const e = createClockifyEmulator({ ...quiet, now: recordedAt });
+    const before = Object.fromEntries(rows.map(row => [row.case, () => e.advance(1000)]));
+    // The recorder removed its last webhook before this read, and has no row for that.
+    before["logs.after-delete"] = () => send(e, `${root(e)}/webhooks/${e.state.webhooks.at(-1).id}`, "DELETE");
+    const masked = /^(authToken|requestBody|respondedAt|workspaceWebhookCount)$/;
+    const plain = value => JSON.parse(JSON.stringify(value), (key, item) => masked.test(key) ? undefined : item);
+    await replay(e, "live-webhooks", { rows, before, compare: (actual, recorded, ids, at) => {
+        if (Array.isArray(recorded)) assert.equal(actual.length, recorded.length, at);
+        same(plain(actual), plain(recorded), ids, at);
+    } });
 });
 
 test("the list of created records shows them as they are now, and the lists of updates and deletes stay empty", async () => {

@@ -10,6 +10,9 @@ const maxEvents = 10_000;
 const maxActiveDeliveries = 100;
 const maxLogPage = 2_147_483_647;
 const maxPageSize = 5_000;
+// The twin's own limits for the reply of a receiver, which can go on without an end.
+const maxReplyMs = 1_000;
+const maxReplyLength = 1_000_000;
 // Measured on developer.clockify.me (spec/evidence/recordings/webhook-redelivery.json):
 // a refused delivery (500, 429, 404 or no answer within about 8 s) was sent again
 // 18 to 61 s, then 660 s, then 1,860 s later. Clockify's sweep runs about once a
@@ -32,6 +35,25 @@ export function releaseDelivery(response) {
     if (response instanceof Response && !response.body?.locked) void response.body?.cancel().catch(() => {});
 }
 
+/** The text of a receiver's reply. Undefined for a reply without a text, for one that was read before and for one that does not end in time. */
+async function replyText(response) {
+    if (!response.body || response.bodyUsed || response.body.locked) return undefined;
+    const reader = response.body.getReader(), decoder = new TextDecoder(), late = Promise.withResolvers(), timer = setTimeout(late.resolve, maxReplyMs);
+    try {
+        for (let text = ""; text.length <= maxReplyLength;) {
+            const part = await Promise.race([reader.read(), late.promise]);
+            if (!part) return undefined;
+            if (part.done) return text + decoder.decode() || undefined;
+            text += decoder.decode(part.value, { stream: true });
+        }
+    } catch {
+        return undefined;
+    } finally {
+        clearTimeout(timer);
+        void reader.cancel().catch(() => {});
+    }
+}
+
 function exactUtcInstant(value) {
     if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value)) return false;
     const time = Date.parse(value);
@@ -52,7 +74,7 @@ export function modeledWebhookInput(verb, { query = {}, body }) {
         if (!logs) {
             if (body !== undefined) return no(bodiless, "body");
             return query.statuses === undefined || ["SUCCEEDED", "RETRYING", "FAILED"].includes(query.statuses) ||
-                no("The statuses filter is recorded only as SUCCEEDED, RETRYING or FAILED.", "query.statuses");
+                no("The statuses filter is recorded only as one of SUCCEEDED, RETRYING and FAILED.", "query.statuses");
         }
         if (body === undefined) return no("The log search is recorded only with a body.", "body");
         const fields = ["from", "to", "status", "sortByNewest"];
@@ -170,18 +192,22 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
             return;
         }
         const id = nextId();
-        let statusCode;
+        // Without an answer the log has the status 0 and no text (webhook-redelivery.json rows 2 and 3, live-webhooks.json rows 41 and 54).
+        let statusCode = 0, responseBody = null;
         active++;
         try {
             const response = await send(id);
-            statusCode = response instanceof Response ? response.status : 0;
-            releaseDelivery(response);
+            if (response instanceof Response && response.status) {
+                statusCode = response.status;
+                responseBody = await replyText(response);
+            }
         } catch {
             statusCode = 0;
+            responseBody = null;
         } finally {
             active--;
         }
-        event.attempts.push({ id, at: clock.now(), statusCode });
+        event.attempts.push({ id, at: clock.now(), statusCode, responseBody });
         if (event.status === "CANCELLED") return;
         if (statusCode >= 200 && statusCode < 300) event.status = "SUCCEEDED";
         else if (event.attempts.length <= retries.length) {
@@ -193,31 +219,35 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
         } else event.status = "FAILED";
     }
 
+    /**
+     * The log has a row for each attempt, and the statuses have a row for each event with its last attempt (webhook-redelivery.json rows
+     * 2, 3, 5 and 6: 13 events with 41 attempts). The statuses stand by the time of that attempt.
+     */
     function history(id, logs, body, query, page) {
-        const status = logs ? body.status : query.statuses;
-        const from = body.from ? Date.parse(body.from) : -Infinity;
-        const to = body.to ? Date.parse(body.to) : Infinity;
-        const cutoff = clock.now() - retentionMs;
-        const items = [];
-        for (const event of events) {
-            if (event.webhookId !== id || event.status === "CANCELLED") continue;
-            const last = event.attempts.at(-1);
-            if (!last || last.at <= cutoff || last.at <= from || last.at >= to) continue;
-            if (logs && status === "FAILED" && event.status === "RETRYING") {
-                return outside("No recording shows if a search for FAILED logs lists a delivery that is still in retry.", "body.status");
-            }
-            if (status && status !== "ALL" && event.status !== status) continue;
-            items.push({ event, last });
+        const cutoff = clock.now() - retentionMs, from = body.from ? Date.parse(body.from) : -Infinity, to = body.to ? Date.parse(body.to) : Infinity;
+        const status = logs ? body.status : query.statuses, filtered = status && status !== "ALL", ok = ({ statusCode }) => statusCode >= 200 && statusCode < 300;
+        const kept = events.filter(event => event.webhookId === id && event.status !== "CANCELLED" && event.attempts.length);
+        // The search for failed logs lists the attempts of an event that is still in retry (live-webhooks.json row 43).
+        if (logs && filtered && kept.some(({ attempts }) => attempts.some(ok) && !attempts.every(ok))) {
+            return outside("No recording shows which attempts of an event with failed and successful attempts a search for " + status + " lists.", "body.status");
         }
-        if (logs) items.sort((a, b) => a.last.at - b.last.at);
-        if (!logs || body.sortByNewest) items.reverse();
-        return page(items.map(({ event, last }) => {
-            const row = { webhookId: id, requestBody: event.requestBody, respondedAt: new Date(last.at).toISOString(),
-                statusCode: last.statusCode };
-            if (logs) return { ...row, id: last.id };
-            return { ...row, id: event.id, status: event.status,
-                retryCount: event.attempts.length - (event.status === "RETRYING" ? 0 : 1) };
-        }), true);
+        const rows = kept.flatMap(event => (logs ? event.attempts : event.attempts.slice(-1)).map(attempt => ({ event, attempt })))
+            .filter(({ event, attempt }) => attempt.at > cutoff && attempt.at > from && attempt.at < to &&
+                (!filtered || (logs ? ok(attempt) === (status === "SUCCEEDED") : event.status === status)))
+            .sort((a, b) => a.attempt.at - b.attempt.at);
+        // The newest attempt is the first one, unless the request asks for the other order (live-webhooks.json rows 41, 42 and 45).
+        if (logs && body.sortByNewest !== false) rows.reverse();
+        // Page 0 is the first page too (rows 47, 48, 58 and 59).
+        const listed = page(rows, false, { ...query, page: String(Math.max(1, Number(query.page ?? 1))) });
+        if (listed?.some(({ attempt }) => attempt.responseBody === undefined)) {
+            return outside("No recording shows the responseBody of a delivery that the receiver answered without a text. Let the receiver answer with a text.", "onWebhook");
+        }
+        return listed?.map(({ event, attempt }) => {
+            const answer = { webhookId: id, statusCode: attempt.statusCode, requestBody: event.requestBody, responseBody: attempt.responseBody,
+                respondedAt: new Date(attempt.at).toISOString() };
+            return logs ? { ...answer, id: attempt.id, webhookEventStatusId: event.id } :
+                { ...answer, id: event.id, status: event.status, retryCount: event.attempts.length - 1, webhookLogId: attempt.id };
+        });
     }
 
     function handle(verb, { webhookId }, body, query, page, callerId = userId) {
