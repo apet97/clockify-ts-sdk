@@ -180,12 +180,13 @@ const notOneOf = values => refusal(400, 501, "You entered invalid value for fiel
     `Value must be from the following set: [${values.join(", ")}]`);
 const zoneOf = user => user.settings?.timeZone ?? "UTC";
 
-/** The days from the first to the last one, and how many of them are neither at a weekend nor a holiday of the person. */
-function daysOff(first, last, user, state) {
+/** The days from the first to the last one, and those that are neither at a weekend nor a holiday of the person, with their number. */
+export function daysOff(first, last, user, state) {
     const dates = Array.from({ length: (Date.parse(last) - Date.parse(first)) / (24 * HOUR) + 1 },
         (_, index) => new Date(Date.parse(first) + index * 24 * HOUR).toISOString().slice(0, 10));
     const holidays = holidaysOf(user.id, state).flatMap(row => datesBetween(first, last, row));
-    return { dates, working: dates.filter(date => !weekend(date) && !holidays.some(({ startDate, endDate }) => startDate <= date && date <= endDate)).length };
+    const worked = dates.filter(date => !weekend(date) && !holidays.some(({ startDate, endDate }) => startDate <= date && date <= endDate));
+    return { dates, worked, working: worked.length };
 }
 
 /**
