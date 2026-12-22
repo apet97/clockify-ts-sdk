@@ -1,10 +1,7 @@
 // Role pre-checks made before a request is sent. The answers come only from the measured
 // role x setting table (spec/model/roles.json) through generated data; nothing here restates
 // a role rule. Run the plan check first: a plan refusal wins over a role answer.
-import { createRoleLookup, type MeasuredRoleAnswer } from "./internal/role-lookup.js";
-import { ROLE_DATA } from "./internal/role-matrix.generated.js";
-
-const measured = /* @__PURE__ */ createRoleLookup(ROLE_DATA, { source: "decisive" });
+import { measuredRoleAnswer, roleOperationId, type MeasuredRoleAnswer } from "./internal/role-matrix.generated.js";
 
 export type MeasuredRole = "owner" | "admin" | "project_manager" | "team_manager" | "member";
 
@@ -34,8 +31,8 @@ export function roleSettings(settings: Readonly<Record<string, unknown>> = {}): 
  * under the workspace settings. An unknown cell warns and does not block.
  */
 export function checkRole(operation: string, role: string, settings?: Readonly<Record<string, unknown>>): RoleCheck {
-    const operationId = measured.operationId(operation);
-    const answer = measured.answer(operationId, role, roleSettings(settings));
+    const operationId = roleOperationId(operation);
+    const answer = measuredRoleAnswer(operationId, role, roleSettings(settings));
     if (answer.decision === "unknown") {
         return { ok: true, decision: "unknown", operationId,
             warning: `No measured answer for ${role} calling ${operationId} in these settings; the request is sent unchecked.` };

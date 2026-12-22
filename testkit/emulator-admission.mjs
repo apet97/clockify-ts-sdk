@@ -14,7 +14,7 @@ import { profileFacts } from "./emulator-member-profiles.mjs";
 import { fieldRequest } from "./emulator-fields.mjs";
 import { roleMatrix } from "./fixtures.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
-import { measuredRoleAnswer, roleOperationId } from "./emulator-role-answers.mjs";
+import { measuredRoleAnswer, roleOperationId } from "./emulator-roles.generated.mjs";
 import { assignmentFacts } from "./emulator-assignments.mjs";
 import { categoryFacts } from "./emulator-categories.mjs";
 import { invoiceFacts } from "./emulator-invoices.mjs";

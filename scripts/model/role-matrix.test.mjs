@@ -2,8 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {compact,table,citationFindings,checkRoleMatrix,normalPath,recordingState,renderTwin,stateApplies,stateOf,decide,gateOf,PLANNING,ROLES,renderDocs} from "./role-matrix.mjs";
-import {measuredRoleAnswer,roleOperationId} from "../../testkit/emulator-role-answers.mjs";
-import {createRoleLookup} from "../../testkit/emulator-role-lookup.generated.mjs";
+import {measuredRoleAnswer,roleOperationId} from "../../testkit/emulator-roles.generated.mjs";
 import {loadCapture} from "../spec/official.mjs";
 
 const official=loadCapture().doc;
@@ -125,7 +124,7 @@ test("each refusal in the generated tables cites a request that Clockify refused
 });
 
 test("the twin's table names an accepted request for what a role may do and the refused one for a refusal, also for two roles at once", async () => {
-    const t=table(),{ROLE_DATA}=await import("data:text/javascript,"+encodeURIComponent(renderTwin(t))),{answer}=createRoleLookup(ROLE_DATA,{source:"accepted"});
+    const t=table(),{measuredRoleAnswer:answer}=await import("data:text/javascript,"+encodeURIComponent(renderTwin(t)));
     const gates=new Map(t.rows.flatMap(r=>(r.answers??[]).map(a=>[[r.operation,r.role,a.source].join(" "),a.gate])));
     const cited=(operation,who,source)=>who.split("+").map(role=>gates.get([operation,role,source].join(" "))).find(Boolean);
     let both=0,open=0;

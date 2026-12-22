@@ -4,7 +4,7 @@
 
 Find the SDK call in [the table](#measured-answers) to see if a role can make it and what decides a refusal. Each answer was
 measured on the public API with one API key per role. The plan check ([plans](../spec/model/plans.json)) runs first: this
-table applies only once the plan allows the operation. In code, use `checkRole`.
+table applies only once the plan allows the operation. In code, use `measuredRoleAnswer`.
 
 Coverage: 854 of 875 operation x role cells have a recorded row (852 measured for that role, 2 owner-stated; 853 where a request reached the role gate, 1 where none did); 21 are unknown. 172 of 175 operations have a measured row.
 
