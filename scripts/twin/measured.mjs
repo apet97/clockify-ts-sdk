@@ -152,10 +152,14 @@ function ownRecord(table, record, twin, known) {
  * Bind the IDs of a row that no earlier create bound, from what earlier rows showed (seen, and `caller` for the user
  * who sends the row) or the probe named as missing (absent). Returns how each was bound.
  */
-// The answer to a role grant shows no more of the project or the group than its ID. Its success says that the record was there before the
-// recording began, so the replay takes a plain one for it.
-const plainRecords = { "users.giveRole": { projects: { name: "Local project", public: true, archived: false, template: false, memberships: [] },
-    groups: { name: "Local group", userIds: [], teamManagers: [] } } };
+// The answer to a role grant shows no more of the project or the group than its ID, and the answer to the write of a person's value shows of the
+// field its name and its type. The success says that the record was there before the recording began, so the replay takes a plain one for it.
+const plainRecords = {
+    "users.giveRole": { projects: { name: "Local project", public: true, archived: false, template: false, memberships: [] },
+        groups: { name: "Local group", userIds: [], teamManagers: [] } },
+    "users.updateUserCustomFieldValue": { customFields: { name: "Local field", type: "TXT", entityType: "USER", status: "VISIBLE", required: false,
+        onlyAdminCanEdit: false, description: null, placeholder: null, allowedValues: [], workspaceDefaultValue: null, projectDefaultValues: [] } },
+};
 
 function bindIds(row, known, seen, absent, twin, fresh, origin, caller) {
     const raw = (row.request?.path ?? row.path).replaceAll("{workspaceId}", workspaceId).split("?")[0];
@@ -346,6 +350,16 @@ export async function replaySession(file, run, messages, accept) {
                 if (!customField || known.has(customField.id)) continue;
                 known.set(customField.id, fresh("5eed"));
                 twin.state.customFields.push({ ...customField, id: known.get(customField.id), workspaceId });
+            }
+            // Clockify gives the people of a policy an order of its own, and the balances of the policy follow it. The holidays of a person stand by
+            // ID, and IDs of one second do not follow the order of creation. The rows after the first reply that shows such an order know it.
+            const policy = twin.state.policies.find(({ id }) => id === known.get(row.response?.id)), people = row.response?.userIds?.map?.(id => known.get(id));
+            if (policy?.userIds && people?.length === policy.userIds.length && policy.userIds.every(id => people.includes(id))) policy.userIds = people;
+            if (row.request?.query?.["assigned-to"] && status === 200 && Array.isArray(row.response) && /\/holidays/.test(row.path)) {
+                const order = new Set([undefined, ...row.response.map(({ id }) => known.get(id))]);
+                let last;
+                const after = Map.groupBy(twin.state.holidays, ({ id }) => last = order.has(id) ? id : last);
+                twin.state.holidays = [...order].flatMap(id => after.get(id) ?? []);
             }
             // Only now, after the row ran, does its answer become something later rows may be seeded from.
             if (row.status < 300) for (const record of shownRecords(row.response)) {

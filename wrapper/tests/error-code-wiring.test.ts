@@ -296,6 +296,7 @@ describe("error-code wiring: reachable codes are actually emitted", () => {
                 "You don't have access to shared reports. To access shared reports upgrade to Basic plan",
                 "You don't have a permission for attendance reports.",
                 "You don't have permission to update time entry billability.",
+                "Your workspace's subscription plan doesn't support the selected date range.",
                 "Action not allowed. Enable rates in your workspace settings.",
             ]),
             // These name neither a plan nor a feature. A role gets them too.

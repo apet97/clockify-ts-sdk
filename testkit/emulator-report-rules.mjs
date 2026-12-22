@@ -116,6 +116,19 @@ const answeredRows = {
 /** The recorded row that shows this role a report of this kind, with or without amounts, or undefined. */
 export const answeredReport = (kind, role, body) => answeredRows[role]?.[kind]?.[Number(amountReports.includes(kind) && reportMeasures(body)[0] !== "HIDE_AMOUNT")];
 
+/** An accepted shared-report request of each role that Clockify also refuses one. There the table of the roles cites the refusal. */
+const answeredShares = {
+    "sharedReports.view": { owner: "live-shared-reports.json#/rows/27", admin: "live-shared-reports.json#/rows/33", team_manager: "live-shared-reports.json#/rows/39",
+        member: "live-shared-reports.json#/rows/43" },
+    "sharedReports.delete": { admin: "report-surface-attendance-expenses-shared.json#/rows/236" },
+};
+
+/** The recorded row that shows an accepted request of this role, or of one of the roles that a person holds together, or undefined. */
+export function answeredShare(action, role) {
+    const row = role.split("+").map((part) => answeredShares[action]?.[part]).find(Boolean);
+    return row && "spec/evidence/recordings/" + row;
+}
+
 /** Whether a bound names an instant that the calendar and the clock have. */
 const realInstant = (bound) => {
     const at = instant.test(bound) ? Date.parse(bound.replace(/Z?$/, "Z")) : NaN;

@@ -330,6 +330,21 @@ test("the rows after a list of managers know whom the team manager manages, and 
     assert.deepEqual([...shown.values()], [[0, 1], [0, 1]]);
 });
 
+test("the rows after a policy know the order of its people, and those after the holidays of a person know the order of the IDs", async () => {
+    const differing = async (file, operations, valuesOf) => {
+        const rows = [];
+        await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), ({ index, operationId }, { request, response, status }, { body }) => {
+            if (operations.includes(operationId) && status === 200 && JSON.stringify(valuesOf(body, request)) !== JSON.stringify(valuesOf(response, request))) rows.push(index);
+        });
+        return rows;
+    };
+    // Rows 73 to 88 sort by values that several people share.
+    assert.deepEqual(await differing("spec/evidence/recordings/live-balances.json", ["getBalancesForPolicy"], ({ balances }) => balances.map(({ balance, used }) => [balance, used])), []);
+    // Row 32 is the first list of a person.
+    assert.deepEqual(await differing("spec/evidence/recordings/live-holidays.json", ["getWorkspaceHolidays", "getWorkspaceHolidaysInPeriod"],
+        (list, { query }) => query?.["assigned-to"] ? list.map(({ name, datePeriod }) => [name, datePeriod]) : []), [32]);
+});
+
 test("a payment is known to the rows after the list that shows it", async () => {
     const file = "spec/evidence/recordings/live-invoice-parts.json", shown = new Map();
     await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), ({ unbound }, { case: name, role }, { status }) => shown.set(role + " " + name, [status, unbound]));
@@ -350,6 +365,18 @@ test("the project and the group that an accepted role grant names are there", as
     const form = ([{ role: { name, source } }]) => [name, source?.type];
     assert.deepEqual(shown.map(([recorded]) => form(recorded)), [["TEAM_MANAGER", "USER_GROUP"], ["PROJECT_MANAGER", undefined]]);
     for (const [recorded, { status, body, unshown }] of shown) assert.deepEqual([status, unshown, form(body)], [201, false, form(recorded)]);
+});
+
+test("the field whose value an accepted write sets is there, and a masked value is sent as a text", async () => {
+    const file = "spec/evidence/recordings/reads-effect-e1-admin.json", shown = [];
+    await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), ({ operationId, unbound }, { status, response }, answer) => {
+        if (operationId === "updateUserCustomFieldValue" && status === 201) shown.push([response, answer, unbound]);
+    });
+    assert.deepEqual(shown.map(([{ value }]) => value), ["redacted", null]);
+    for (const [recorded, { status, body }, unbound] of shown) {
+        assert.deepEqual([status, unbound, Object.keys(body).sort(), body.customFieldType], [201, false, Object.keys(recorded).sort(), recorded.customFieldType]);
+    }
+    assert.deepEqual(shown.map(([, { body: { value } }]) => value), ["Withheld value", null]);
 });
 
 test("the custom fields that a profile shows are known to the rows after it", async () => {

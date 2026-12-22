@@ -201,7 +201,8 @@ test("a list of people finds a name in any letter case, shows the settings and n
     };
     assert.deepEqual(await labels(), ["observed", null]);
     e.asRole("project_manager");
-    assert.deepEqual(await labels(), ["synthetic", "inferred"]);
+    // The status is recorded, and a part of the reply is not. A reply marked synthetic would leave the comparison of the agreement gate.
+    assert.deepEqual(await labels(), ["observed", "inferred"]);
 });
 
 test("webhooks of any event follow the recorded session", async () => {

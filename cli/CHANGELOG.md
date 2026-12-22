@@ -10,8 +10,8 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 ### Breaking changes
 
 - `batch` sends a write again when Clockify refuses it for its own rate limit (a 429 whose `message` is "Too many requests!" or "Too many requests"), which Clockify answers before applying it: after the `Retry-After` or 1 s doubling to 10 s, plus jitter, at most 10 times, through the SDK's `resendRefusedWrite`. A write refused every time is `rejected` (not applied) and stops the batch. A write answered with any other 429 is still `unknown`. Every other write command (including `api` and `operations call`) does the same: a raw `api` answer is Clockify's own refusal only with a complete JSON body of at most 64 KiB; refused every time, the write reports `stage: "dispatched_rejected"`, `replaySafe: true`.
-- `batch --on-error continue` no longer continues past a write answered with an error: a write answered 429 or another 4xx has outcome `unknown` and stops the batch (AM-4), and no batch write is sent again after a 429, whatever its message. Before, a 429 with Clockify's message was waited out and resent, and a 4xx was `rejected`. Only reads wait out a 429 (1, 2, 4 s or a `Retry-After` up to 60 s, three times). `rejected` now means the write was never sent. Raw `api` and `operations call` writes answered with 4xx or 429 report `stage: "dispatched_unknown"`, `replaySafe: false`. `scheduling create --publish` reports `published: "unknown"` after a publish error reply. Migration: read the record back before sending the row again.
-- `rejected` changed meaning in `batch` output: it now means the write was never sent. A 4xx answer, which was `rejected` before, is now `unknown`. Scripts that counted `rejected` rows as safe to resend, or `--on-error continue` runs that expected to finish past a 4xx, must read the record back before sending the row again.
+- `batch --on-error continue` no longer continues past a write answered with an error: a write answered with another 429, or with another 4xx, has outcome `unknown` and stops the batch (AM-4). Before, a 4xx was `rejected`. A read waits out any 429 (1, 2, 4 s or a `Retry-After` up to 60 s, three times). `rejected` now means that the write was not applied: it was never sent, or Clockify's rate limit refused it every time. Raw `api` and `operations call` writes answered with another 4xx or 429 report `stage: "dispatched_unknown"`, `replaySafe: false`. `scheduling create --publish` reports `published: "unknown"` after a publish error reply. Migration: read the record back before sending the row again.
+- `rejected` changed meaning in `batch` output: it now means that the write was not applied. A 4xx answer, which was `rejected` before, is now `unknown`. Scripts that counted `rejected` rows as safe to resend, or `--on-error continue` runs that expected to finish past a 4xx, must read the record back before sending the row again.
 
 ### Added
 
@@ -28,7 +28,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 - `batch` and `operations call` refuse an empty, blank or partly blank required ID list before the first request.
 - Require SDK 0.15 for scope evidence and verified write refusals.
 - Show add-on scope evidence for operations. A recorded scope is a requirement and cannot guarantee access.
-- Batch writes are never sent again after a 429, and a write answered with an error stops the batch even with `--on-error continue` (AM-4). See Breaking changes.
+- A write answered with an error stops the batch even with `--on-error continue` (AM-4). See Breaking changes.
 - Source comments that restated the code are removed; a few short comments keep a reason the code cannot show. The other reasons are in `DECISIONS.md`, in names and types, and in test names and assertion messages. The behavior is the same.
 - Limits, page sizes, timeouts and retry counts are named constants. Help text and error messages show the same values.
 - `status` reads the in-progress lookup only as a list, which is the form that the API returns. An object response is reported as unrecognized.
@@ -43,7 +43,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 - `timeoff balance-assignment create` refuses `--balance` 0 or less at once. Its help said "may be negative", but Clockify answers such an amount with 400 ([`live-balances.json`](../spec/evidence/recordings/live-balances.json), rows 112 and 113). To lower a balance, use `timeoff balance-assignment update --change`.
 - The `clockify-mcp` skill says that `clockify_time_off_balances_update` adds to the balance, and how to lower one. It said that the tool replaces the balance.
 - `entries list` with an RFC3339 `--from` or `--to` lists the entries that start between those instants. Clockify reads the bounds as wall-clock time in the caller's time zone ([72 live lists](../spec/evidence/drift/time-entry-list-caller-zone-2026-12-21.json)), so outside UTC the window was shifted by the user's UTC offset. The command now asks for a window 14 hours wider on each side and keeps the entries that start in the one given, so a page can hold fewer rows than `--limit`. A calendar date (`YYYY-MM-DD`) is unchanged: it is a day in your Clockify time zone.
-- The README's `batch` section matches the code: `rejected` means the write was never sent, and a write answered 429 or another 4xx is `unknown` and never resent (AM-4).
+- The README's `batch` section matches the code: it says when a write is sent again, and what `rejected` and `unknown` mean (AM-4).
 - `changes apply` closes the plan journal also when the plan stops while the journal is still opening. A journal read after close fails with "The journal is closed."
 
 ## [0.3.0] — 2026-12-14

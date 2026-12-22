@@ -38,7 +38,7 @@ Recovery: Fetch current state, reuse the existing object when appropriate, or re
 
 Clockify rate-limited the caller.
 
-Recovery: Wait out Retry-After or X-RateLimit-Reset if sent, else back off; retry reads only. Read a write back, never resend it.
+Recovery: Wait out Retry-After or X-RateLimit-Reset if sent, else back off, then repeat a read. A write that Clockify's own rate limit refused (Too many requests!) was not applied and can be sent again. Read any other write back first.
 
 ## `clockify_upstream_error`
 
@@ -62,7 +62,7 @@ Recovery: Do not retry automatically; surface cancellation to the caller.
 
 Clockify returned 429 with a Retry-After or X-RateLimit-Reset header naming when the caller may resume.
 
-Recovery: Wait the Retry-After seconds or until the X-RateLimit-Reset epoch; retry a read once, never a write.
+Recovery: Wait the Retry-After seconds or until the X-RateLimit-Reset epoch, then repeat a read once. A write that Clockify's own rate limit refused (Too many requests!) was not applied and can be sent again. Read any other write back first.
 
 ## `addon_token_restricted`
 
