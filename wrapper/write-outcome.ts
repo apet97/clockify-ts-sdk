@@ -239,8 +239,9 @@ export interface RefusedWriteOptions {
      */
     readonly rateLimitRetries?: number;
     /**
-     * Runs after each pause, before the write is sent again: check a job's fence or lease here. What it throws
-     * ends the write with that error; nothing was applied, because Clockify refused the earlier send.
+     * Runs after each pause, before the write is sent again. Check here what the write depends on: a job's fence or
+     * lease, or the record that its body was built from, because another client can change the record during the pause.
+     * What it throws ends the write with that error; nothing was applied, because Clockify refused the earlier send.
      */
     readonly beforeResend?: () => void | Promise<void>;
     /** Ends a pause before a resend. The outcome is then the refusal. */
