@@ -1,0 +1,246 @@
+{
+ "description": "The list of holidays in a period with bounds whose offset moves them to another day, asked by the owner and by the member, and with a start after the end. Recorded by scripts/live/whole-reply-probe.mjs with one API key for each role; the roster of the same run confirmed the roles. Replies are whole. IDs, people and foreign text are replaced, and a list leaves out the records that the run did not make (dropped, foreignFields). Every record was removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-22T13:41:54.410Z",
+ "producer": "scripts/live/whole-reply-probe.mjs offset-days",
+ "context": {
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "workspaceSettings": {
+   "timeRoundingInReports": false,
+   "onlyAdminsSeeBillableRates": true,
+   "activeBillableHours": true,
+   "onlyAdminsCanChangeBillableStatus": false,
+   "onlyAdminsCreateProject": true,
+   "onlyAdminsSeeDashboard": false,
+   "defaultBillableProjects": true,
+   "lockTimeEntries": null,
+   "lockTimeZone": "Europe/Belgrade",
+   "round": {
+    "round": "Round to nearest",
+    "minutes": "15"
+   },
+   "projectFavorites": true,
+   "canSeeTimeSheet": true,
+   "canSeeTracker": true,
+   "projectPickerSpecialFilter": false,
+   "forceProjects": true,
+   "forceTasks": false,
+   "forceTags": false,
+   "forceDescription": false,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeePublicProjectsEntries": false,
+   "onlyAdminsSeeProjectStatus": false,
+   "trackTimeDownToSecond": true,
+   "projectGroupingLabel": "CLIENT",
+   "adminOnlyPages": [],
+   "automaticLock": null,
+   "onlyAdminsCreateTag": false,
+   "timeApprovalEnabled": true,
+   "approvalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "screenshotsEnabled": false,
+   "highResolutionScreenshots": false,
+   "locationsEnabled": true,
+   "onlyAdminsCreateTask": false,
+   "timeTrackingMode": "DEFAULT",
+   "taskBillableEnabled": false,
+   "taskRateEnabled": false,
+   "invoicingEnabled": true,
+   "expensesEnabled": true,
+   "schedulingEnabled": true,
+   "companyAddress": "",
+   "canManagerEditUsersTime": false,
+   "timeOff": {
+    "active": true,
+    "regularUserCanSeeOtherUsersTimeOff": false,
+    "showDefaultPoliciesMessageToUsers": []
+   },
+   "auditLogSettings": {
+    "timeEntryStartedRecording": null,
+    "projectStartedRecording": null,
+    "clientStartedRecording": null,
+    "tagStartedRecording": null,
+    "expensesStartedRecording": null,
+    "auditEnabled": false,
+    "timeEntryAuditing": false,
+    "projectAuditing": false,
+    "clientAuditing": false,
+    "tagAuditing": false,
+    "expensesAuditing": false
+   },
+   "schedulingSettings": {
+    "enabled": true,
+    "everyoneCanSeeAllAssignments": false,
+    "whoCanCreateAssignments": "ADMINS",
+    "canSeeBillableAndCostAmount": false
+   },
+   "kioskEnabled": false,
+   "kioskAuthType": null,
+   "kioskProjectsAndTasksEnabled": false,
+   "kioskAutologinEnabled": false,
+   "canManagerLaunchKiosk": false,
+   "kioskPhotoCaptureEnabled": false,
+   "multiFactorEnabled": false,
+   "numberFormat": "PERIOD_COMMA",
+   "currencyFormat": "VALUE_SPACE_CURRENCY",
+   "favoriteEntriesEnabled": false,
+   "breakSettings": {
+    "breaksEnabled": true,
+    "defaultBreakEntities": {
+     "projectId": null,
+     "taskId": null
+    }
+   },
+   "weekStart": "MONDAY",
+   "timeViewMode": "TIME_SENSITIVE_VIEW",
+   "whitelistedForAggregateView": false,
+   "workCapacity": "PT8H",
+   "overtimeCalculationPeriod": "DAILY",
+   "decimalFormat": false,
+   "durationFormat": "FULL",
+   "entityCreationPermissions": {
+    "whoCanCreateTasks": "EVERYONE",
+    "whoCanCreateProjectsAndClients": "ADMINS",
+    "whoCanCreateTags": "EVERYONE"
+   },
+   "projectLabel": "redacted",
+   "taskLabel": "redacted",
+   "customLabels": {
+    "projectGroupingLabel": "redacted",
+    "projectLabel": "redacted",
+    "taskLabel": "redacted"
+   },
+   "workingDays": [
+    "FRIDAY",
+    "WEDNESDAY",
+    "MONDAY",
+    "THURSDAY",
+    "TUESDAY"
+   ],
+   "isCostRateActive": true,
+   "expenseApprovalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "isProjectPublicByDefault": true
+  },
+  "callers": {
+   "owner": "000000000000000000000002",
+   "admin": "000000000000000000000003",
+   "team_manager": "000000000000000000000004",
+   "member": "000000000000000000000005"
+  },
+  "timeZones": {
+   "owner": "Europe/Belgrade",
+   "admin": "Etc/UTC",
+   "team_manager": "Etc/UTC",
+   "member": "Etc/UTC"
+  },
+  "idBuckets": {
+   "000000000000000000000006": 2,
+   "000000000000000000000003": 4,
+   "000000000000000000000007": 4,
+   "000000000000000000000008": 15,
+   "000000000000000000000005": 0,
+   "000000000000000000000004": 0,
+   "000000000000000000000009": 0,
+   "000000000000000000000010": 6,
+   "000000000000000000000002": 8,
+   "000000000000000000000011": 2
+  },
+  "rates": {
+   "workspace": {
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   },
+   "owner": {
+    "hourlyRate": {
+     "amount": 1200,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   },
+   "admin": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": null
+   },
+   "team_manager": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": null
+   },
+   "member": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   }
+  }
+ },
+ "rows": [
+  {"case":"managers.of-owner","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1,"receivedMs":171},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000002/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-admin","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":172,"receivedMs":345},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000003/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-team_manager","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":346,"receivedMs":512},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000004/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-member","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":512,"receivedMs":687},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000005/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-person-1","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":688,"receivedMs":854},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000006/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-person-2","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":854,"receivedMs":1031},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000007/managers","query":{"page-size":"200"}},"response":[{"id":"000000000000000000000004","email":"person-05@example.invalid","name":"Person 05","memberships":[],"profilePicture":"https://example.invalid/image.png","activeWorkspace":"000000000000000000000001","defaultWorkspace":"000000000000000000000001","settings":{"weekStart":"MONDAY","timeZone":"Etc/UTC","timeFormat":"HOUR24","dateFormat":"DD/MM/YYYY","sendNewsletter":false,"weeklyUpdates":false,"longRunning":false,"scheduledReports":false,"approval":false,"pto":false,"alerts":false,"reminders":false,"timeTrackingManual":false,"summaryReportSettings":{"group":"Project","subgroup":"Time Entry"},"isCompactViewOn":false,"dashboardSelection":"ME","dashboardViewType":"PROJECT","dashboardPinToTop":false,"projectListCollapse":50,"collapseAllProjectLists":false,"groupSimilarEntriesDisabled":false,"myStartOfDay":"09:00","projectPickerTaskFilter":false,"lang":"EN","multiFactorEnabled":false,"theme":"DEFAULT","scheduling":false,"onboarding":false,"invoiceReminders":false,"showOnlyWorkingDays":false},"status":"ACTIVE","customFields":[]}],"foreignFields":8},
+  {"case":"managers.of-person-3","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1031,"receivedMs":1214},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000008/managers","query":{"page-size":"200"}},"response":[{"id":"000000000000000000000004","email":"person-05@example.invalid","name":"Person 05","memberships":[],"profilePicture":"https://example.invalid/image.png","activeWorkspace":"000000000000000000000001","defaultWorkspace":"000000000000000000000001","settings":{"weekStart":"MONDAY","timeZone":"Etc/UTC","timeFormat":"HOUR24","dateFormat":"DD/MM/YYYY","sendNewsletter":false,"weeklyUpdates":false,"longRunning":false,"scheduledReports":false,"approval":false,"pto":false,"alerts":false,"reminders":false,"timeTrackingManual":false,"summaryReportSettings":{"group":"Project","subgroup":"Time Entry"},"isCompactViewOn":false,"dashboardSelection":"ME","dashboardViewType":"PROJECT","dashboardPinToTop":false,"projectListCollapse":50,"collapseAllProjectLists":false,"groupSimilarEntriesDisabled":false,"myStartOfDay":"09:00","projectPickerTaskFilter":false,"lang":"EN","multiFactorEnabled":false,"theme":"DEFAULT","scheduling":false,"onboarding":false,"invoiceReminders":false,"showOnlyWorkingDays":false},"status":"ACTIVE","customFields":[]}],"foreignFields":8},
+  {"case":"managers.of-person-4","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1215,"receivedMs":1381},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000009/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-person-5","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1382,"receivedMs":1550},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000010/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-person-6","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1551,"receivedMs":1721},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000011/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"holiday","role":"owner","operationId":"createHoliday","method":"POST","path":"/workspaces/{workspaceId}/holidays","status":200,"observed":{"sentMs":1722,"receivedMs":1896},"request":{"path":"/workspaces/000000000000000000000001/holidays","body":{"name":"zz-live-mxyr65wq-holiday","datePeriod":{"startDate":"2015-10-20","endDate":"2015-10-20"},"occursAnnually":false,"everyoneIncludingNew":false,"users":{"ids":["000000000000000000000005"],"contains":"CONTAINS","status":"ALL"}}},"response":{"id":"000000000000000000000012","workspaceId":"000000000000000000000001","name":"zz-live-mxyr65wq-holiday","userIds":["000000000000000000000005"],"userGroupIds":[],"datePeriod":{"startDate":"2015-10-20","endDate":"2015-10-20"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}},
+  {"case":"in-period.end.19-is-20","role":"owner","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":1898,"receivedMs":2073},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2015-10-18T00:00:00Z","end":"2015-10-19T20:00:00-05:00"}},"response":[{"id":"000000000000000000000012","workspaceId":"000000000000000000000001","name":"zz-live-mxyr65wq-holiday","userIds":["000000000000000000000005"],"userGroupIds":[],"datePeriod":{"startDate":"2015-10-20","endDate":"2015-10-20"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.end.20-is-19","role":"owner","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":2074,"receivedMs":2243},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2015-10-18T00:00:00Z","end":"2015-10-20T00:30:00+05:00"}},"response":[]},
+  {"case":"in-period.end.20-is-19-late","role":"owner","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":2244,"receivedMs":2412},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2015-10-18T00:00:00Z","end":"2015-10-20T00:30:00+02:00"}},"response":[{"id":"000000000000000000000012","workspaceId":"000000000000000000000001","name":"zz-live-mxyr65wq-holiday","userIds":["000000000000000000000005"],"userGroupIds":[],"datePeriod":{"startDate":"2015-10-20","endDate":"2015-10-20"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.end.19-plain","role":"owner","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":2413,"receivedMs":2586},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2015-10-18T00:00:00Z","end":"2015-10-19T20:00:00Z"}},"response":[]},
+  {"case":"in-period.end.19-late","role":"owner","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":2586,"receivedMs":2757},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2015-10-18T00:00:00Z","end":"2015-10-19T22:30:00Z"}},"response":[{"id":"000000000000000000000012","workspaceId":"000000000000000000000001","name":"zz-live-mxyr65wq-holiday","userIds":["000000000000000000000005"],"userGroupIds":[],"datePeriod":{"startDate":"2015-10-20","endDate":"2015-10-20"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.start.20-is-21","role":"owner","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":2757,"receivedMs":2932},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2015-10-20T23:00:00-05:00","end":"2015-10-23T00:00:00Z"}},"response":[]},
+  {"case":"in-period.start.21-is-20","role":"owner","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":2933,"receivedMs":3105},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2015-10-21T01:00:00+05:00","end":"2015-10-23T00:00:00Z"}},"response":[{"id":"000000000000000000000012","workspaceId":"000000000000000000000001","name":"zz-live-mxyr65wq-holiday","userIds":["000000000000000000000005"],"userGroupIds":[],"datePeriod":{"startDate":"2015-10-20","endDate":"2015-10-20"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.start.21-is-20-late","role":"owner","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":3105,"receivedMs":3273},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2015-10-21T00:30:00+02:00","end":"2015-10-23T00:00:00Z"}},"response":[]},
+  {"case":"in-period.start.21-plain","role":"owner","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":3273,"receivedMs":3468},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2015-10-21T01:00:00Z","end":"2015-10-23T00:00:00Z"}},"response":[]},
+  {"case":"in-period.start.20-late","role":"owner","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":3468,"receivedMs":3651},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2015-10-20T22:30:00Z","end":"2015-10-23T00:00:00Z"}},"response":[]},
+  {"case":"in-period.turned","role":"owner","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":400,"observed":{"sentMs":3652,"receivedMs":3835},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2015-10-20T10:00:00+02:00","end":"2015-10-19T10:00:00.123456789Z"}},"response":{"message":"Start datetime 2015-10-20T10:00:00+02:00 is greater than end datetime 2015-10-19T10:00:00.123456789Z.","code":501}},
+  {"case":"in-period.turned-by-the-offset","role":"owner","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":3835,"receivedMs":4117},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2015-10-20T00:30:00+05:00","end":"2015-10-19T22:00:00Z"}},"response":[{"id":"000000000000000000000012","workspaceId":"000000000000000000000001","name":"zz-live-mxyr65wq-holiday","userIds":["000000000000000000000005"],"userGroupIds":[],"datePeriod":{"startDate":"2015-10-20","endDate":"2015-10-20"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.end.19-is-20","role":"member","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":4117,"receivedMs":4347},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2015-10-18T00:00:00Z","end":"2015-10-19T20:00:00-05:00"}},"response":[{"id":"000000000000000000000012","workspaceId":"000000000000000000000001","name":"zz-live-mxyr65wq-holiday","userIds":["000000000000000000000005"],"userGroupIds":[],"datePeriod":{"startDate":"2015-10-20","endDate":"2015-10-20"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.end.20-is-19","role":"member","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":4347,"receivedMs":4536},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2015-10-18T00:00:00Z","end":"2015-10-20T00:30:00+05:00"}},"response":[]},
+  {"case":"in-period.end.20-is-19-late","role":"member","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":4536,"receivedMs":4724},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2015-10-18T00:00:00Z","end":"2015-10-20T00:30:00+02:00"}},"response":[]},
+  {"case":"in-period.end.19-plain","role":"member","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":4725,"receivedMs":4911},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2015-10-18T00:00:00Z","end":"2015-10-19T20:00:00Z"}},"response":[]},
+  {"case":"in-period.end.19-late","role":"member","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":4911,"receivedMs":5099},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2015-10-18T00:00:00Z","end":"2015-10-19T22:30:00Z"}},"response":[]},
+  {"case":"in-period.start.20-is-21","role":"member","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":5099,"receivedMs":5279},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2015-10-20T23:00:00-05:00","end":"2015-10-23T00:00:00Z"}},"response":[]},
+  {"case":"in-period.start.21-is-20","role":"member","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":5279,"receivedMs":5460},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2015-10-21T01:00:00+05:00","end":"2015-10-23T00:00:00Z"}},"response":[{"id":"000000000000000000000012","workspaceId":"000000000000000000000001","name":"zz-live-mxyr65wq-holiday","userIds":["000000000000000000000005"],"userGroupIds":[],"datePeriod":{"startDate":"2015-10-20","endDate":"2015-10-20"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.start.21-is-20-late","role":"member","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":5461,"receivedMs":5683},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2015-10-21T00:30:00+02:00","end":"2015-10-23T00:00:00Z"}},"response":[{"id":"000000000000000000000012","workspaceId":"000000000000000000000001","name":"zz-live-mxyr65wq-holiday","userIds":["000000000000000000000005"],"userGroupIds":[],"datePeriod":{"startDate":"2015-10-20","endDate":"2015-10-20"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.start.21-plain","role":"member","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":5684,"receivedMs":5864},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2015-10-21T01:00:00Z","end":"2015-10-23T00:00:00Z"}},"response":[]},
+  {"case":"in-period.start.20-late","role":"member","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":5865,"receivedMs":6052},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2015-10-20T22:30:00Z","end":"2015-10-23T00:00:00Z"}},"response":[{"id":"000000000000000000000012","workspaceId":"000000000000000000000001","name":"zz-live-mxyr65wq-holiday","userIds":["000000000000000000000005"],"userGroupIds":[],"datePeriod":{"startDate":"2015-10-20","endDate":"2015-10-20"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.turned","role":"member","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":400,"observed":{"sentMs":6053,"receivedMs":6244},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2015-10-20T10:00:00+02:00","end":"2015-10-19T10:00:00.123456789Z"}},"response":{"message":"Start datetime 2015-10-20T10:00:00+02:00 is greater than end datetime 2015-10-19T10:00:00.123456789Z.","code":501}},
+  {"case":"in-period.turned-by-the-offset","role":"member","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":6244,"receivedMs":6428},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2015-10-20T00:30:00+05:00","end":"2015-10-19T22:00:00Z"}},"response":[]}
+ ]
+}

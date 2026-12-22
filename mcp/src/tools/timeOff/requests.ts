@@ -290,7 +290,7 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
                 days: zNumberLike(z.number().int().min(1))
                     .optional()
                     .describe("Days requested; DAYS-unit policies need it."),
-                note: z.string().regex(/\S/, "Clockify refuses a request for another person without a note.").describe("Clockify requires one."),
+                note: z.string().regex(/\S/, "Clockify refuses a request for another person without a note."),
             },
         },
         {

@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyRefinements, correctionOverrides, diffRefinements, digest, overrideFindings } from "./refinements.mjs";
+import { applyRefinements, correctionOverrides, diffRefinements, digest, keepReasons, overrideFindings, readRefinements, refinementsFrom, SDK_SPEC } from "./refinements.mjs";
 import { applyPatch } from "./patch.mjs";
 import { markConstants } from "./sdk-spec.mjs";
+import { ROOT } from "../official-openapi-report.mjs";
 
 const base={components:{schemas:{Entry:{type:"object",properties:{billable:{type:"boolean"},id:{type:"string",default:null}}}}},
     paths:{"/a":{get:{parameters:[{name:"x",in:"query"}]}}}};
@@ -100,4 +101,33 @@ test("a field the SDK does not publish at all is not a contradiction", () => {
     delete target.components.schemas.Entry.properties.end;
     const refinements=diffRefinements(proposal,target);
     assert.deepEqual(overridesOf(applyRefinements(proposal,refinements)),[]);
+});
+
+test("written back from the generated document, the refinements are the same, with each reason", () => {
+    const written = refinementsFrom(ROOT + "/" + SDK_SPEC);
+    assert.deepEqual([written.dropped, written.changed], [[], []]);
+    const { refinements } = readRefinements();
+    assert.ok(refinements.some((r) => r.reason));
+    const sorted = (list) => list.map((r) => JSON.stringify(r)).sort();
+    assert.deepEqual(sorted(written.refinements), sorted(refinements));
+});
+
+test("a reason follows its place, and one without a place is named", () => {
+    const why = { overrides: ["c"], reason: "because", evidence: [] };
+    const old = [{ op: "replace", path: "/a", was: "1", value: 1, ...why }, { op: "order", path: "/a", keys: ["x"] }, { op: "remove", path: "/b", was: "2", ...why }];
+    const next = [{ op: "add", path: "/new", value: 0 }, { op: "order", path: "/a", keys: ["y"] }, { op: "replace", path: "/a", was: "1", value: 5 }];
+    const { refinements, dropped, changed } = keepReasons(old, next);
+    assert.deepEqual(refinements, [next[0], next[1], { ...next[2], ...why }]);
+    assert.deepEqual(dropped, [old[2]]);
+    assert.deepEqual(changed, [next[2]]);
+});
+
+test("a reason inside a value that is added whole stays there, also with another value", () => {
+    const why = { overrides: ["c"], reason: "because", evidence: [] };
+    const add = (items) => ({ op: "add", path: "/p", value: { q: { items, name: "q" } } }), inner = (value) => ({ op: "replace", path: "/p/q/items", was: digest("string"), value, ...why });
+    const old = [add("string"), inner("Type")];
+    assert.deepEqual(keepReasons(old, [add("Type")]), { refinements: old, dropped: [], changed: [] });
+    const other = keepReasons(old, [add("Other")]);
+    assert.deepEqual([other.refinements, other.changed.length], [[add("string"), inner("Other")], 1]);
+    assert.deepEqual(keepReasons(old, [add("string")]), { refinements: [add("string")], dropped: [old[1]], changed: [] });
 });

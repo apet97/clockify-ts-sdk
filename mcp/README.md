@@ -17,6 +17,8 @@ that it returns. For client setup and Reports App support, see the
 npm i -g @apet97/clockify115-mcp
 ```
 
+Until 1.0.0 is released, npm has SDK 0.14.0, CLI 0.2.0 and MCP 0.2.0, while this page describes `main`: to install `main`, run `npm ci && npm run build && npm pack -w wrapper -w cli -w mcp` in a checkout, then `npm install` the `.tgz` files (with `-g` for the CLI or MCP server, together with the SDK file).
+
 This installs `clockify115-mcp`, `clockify115-mcp-http` and `clockify115-mcp-admin`. The package is unofficial and is
 published under the personal `@apet97` scope.
 
@@ -136,11 +138,18 @@ Hosts that support MCP Apps show one self-contained time ledger for `clockify_re
 
 ## Remote HTTP service
 
-Install the package, link this checkout, or use the source-built container image:
+Install the package or link this checkout, which gives you two commands:
 
 ```sh
 clockify115-mcp-http --help
 clockify115-mcp-admin --help
+```
+
+Or run the container image, which Compose builds from a checkout. From the root of the repository:
+
+```sh
+docker compose -f deploy/mcp-remote/compose.yaml up -d --wait
+curl --fail http://127.0.0.1:3000/readyz
 ```
 
 - The default deployment takes `POST /mcp` with the caller's Clockify key in `Authorization: Bearer <key>` or `X-Api-Key`.

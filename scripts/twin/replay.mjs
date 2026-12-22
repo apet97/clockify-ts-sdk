@@ -105,7 +105,15 @@ function sender(first, settings, now, zones, scope) {
             local.state.users.push({ id, name: "Local member", email: id + "@example.invalid", status: "ACTIVE", roles: [], settings: { timeZone: "UTC" }, memberships: [] });
         }
     };
-    return { dispatch, actorId, meet, close: () => local.close(), calls: () => calls, options: structuredClone(options),
+    // The reply to a new payment is its invoice, and the recorder withholds a list of payments, so a delete is the first request with the ID of a payment
+    // (capabilities-sweep-new-actions-payments-20261216035024394.json rows 31 to 33). It is the one that the twin holds for this invoice, if there is no other
+    // and no earlier request named it.
+    const onlyPayment = async (path, known) => {
+        const payments = await (await local.fetch(path.split("/").map(part => known.get(part) ?? part).join("/") + "?page-size=200")).json();
+        const [payment, ...others] = Array.isArray(payments) ? payments : [];
+        return others.length || [...known.values()].includes(payment?.id) ? undefined : payment?.id;
+    };
+    return { dispatch, actorId, meet, onlyPayment, close: () => local.close(), calls: () => calls, options: structuredClone(options),
         seed: (row, action, mode, known) => observe(local, row, action, mode, value => ids(value, known)) };
 }
 
@@ -125,6 +133,9 @@ export async function replay(record, run, accept, seedFrom) {
             // The recorder states that the caller targets itself. Bind its redacted user ID to the local actor.
             const target = /\/user\/([^/]+)\//.exec(row.request.path)?.[1];
             if (target && row.entity?.subject === "self" && !known.has(target)) known.set(target, engine.actorId(row.role));
+            const [, payments, payment] = /^(.+\/invoices\/[^/]+\/payments)\/([^/]+)$/.exec(row.request.path) ?? [];
+            const own = payment && !known.has(payment) ? await engine.onlyPayment(payments, known) : undefined;
+            if (own) known.set(payment, own);
             const mode = projection(record, row, run.settings);
             mode.unretained = unretained(run.recordedAt, mode.reports);
             const { body, withheld } = sentBody(row, mode, engine.calls());

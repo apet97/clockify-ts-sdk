@@ -30,6 +30,13 @@ export const TIME_VIEW_MODES = [
     "AGGREGATED_TIME_VIEW",
 ] as const satisfies readonly ClockifyApi.TimeViewMode[];
 
+/** For the help of the commands that send a body as it is given. */
+export const LEFT_OUT_HELP =
+    "\nThe body is sent as you give it. An update can clear or reset what its body leaves out: a finished time entry\n" +
+    "without `end` becomes a running timer, and a task without `assigneeIds` loses its assignees. Commands such as\n" +
+    "`clk115 tasks update`, and the updates of `clk115 plan`, keep what you do not give. `clk115 operations show <name>`\n" +
+    "names the function of the SDK that does (`replacedBy`).\n";
+
 export const DEFAULT_PAGE_LIMIT = policy.paging.cliDefault;
 export const MAX_PAGE_SIZE = policy.paging.cliCap;
 export const PAGE_LIMIT_HELP = `Items per page (default ${DEFAULT_PAGE_LIMIT}, max ${MAX_PAGE_SIZE}).`;

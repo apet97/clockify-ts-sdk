@@ -75,17 +75,20 @@ export function sentBody(row, mode = {}, index = 0) {
 const pngSignature = Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
 
 /**
- * The form of a recorded expense write. Clockify takes no JSON there. `note` stands in for notes that the recorder left out. The recorder of the
- * cassettes kept only the name of a receipt. Clockify reads the type of a file from its content, so a PNG stands in for that file.
+ * The form of a recorded expense write. Clockify takes no JSON there. `note` stands in for notes that the recorder left out, if there were any. The recorder of the
+ * cassettes kept only the name of a receipt. Clockify reads the type of a file from its content, so a PNG stands in for that file. `receipt` tells that the answer
+ * shows a receipt, also when the request shows none. It gets the name that a report of such an expense shows (report-surface-attendance-expenses-shared.json rows 122
+ * and 125).
  */
-export function sentForm(body, note) {
+export function sentForm(body, note, receipt = false) {
     const form = new FormData();
     for (const [key, value] of Object.entries(body)) {
         if (key !== "file") form.append(key, String(value));
         else if (value?.base64 !== undefined) form.append(key, new File([Buffer.from(value.base64, "base64")], value.name, { type: value.type }));
         else form.append(key, new File([pngSignature], String(value), { type: "image/png" }));
     }
-    if (!form.has("notes")) form.append("notes", note);
+    if (note && !form.has("notes")) form.append("notes", note);
+    if (receipt && !form.has("file")) form.append("file", new File([pngSignature], "receipt.png", { type: "image/png" }));
     return form;
 }
 

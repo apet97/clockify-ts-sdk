@@ -9,6 +9,7 @@ export const DEFAULT_CONCURRENCY_PER_CALLER = 8;
 export const MAX_CONCURRENCY_PER_CALLER = 10_000;
 export const DEFAULT_VERIFICATION_TTL_SECONDS = 60;
 export const MAX_VERIFICATION_TTL_SECONDS = 300;
+/** Not read any more: without a setting, the limits of the SDK hold. The model cites this line for `deadlines.mcpDefault`, so remove both together. */
 export const DEFAULT_CLOCKIFY_TIMEOUT_SECONDS = policy.deadlines.mcpDefault;
 export const MAX_CLOCKIFY_TIMEOUT_SECONDS = policy.deadlines.mcpMax;
 

@@ -12,7 +12,6 @@ import { cancelStreamWithoutWaiting } from "./bounded-stream.js";
 import { createContext } from "./client.js";
 import { ingressRequestIdFromAuth, type AuthenticatedContextResolver, type HttpCredentialSource } from "./http-context.js";
 import {
-    DEFAULT_CLOCKIFY_TIMEOUT_SECONDS,
     DEFAULT_CONCURRENCY_PER_CALLER,
     DEFAULT_VERIFICATION_TTL_SECONDS,
     MAX_CONCURRENCY_PER_CALLER,
@@ -310,7 +309,7 @@ export function apiKeyStrategy(options: ApiKeyOptions): HttpAuthStrategy {
                                     }
                                     return globalThis.fetch(input, init);
                                 },
-                                timeoutInSeconds: options.timeoutInSeconds ?? DEFAULT_CLOCKIFY_TIMEOUT_SECONDS,
+                                ...(options.timeoutInSeconds === undefined ? {} : { timeoutInSeconds: options.timeoutInSeconds }),
                                 confirmationStore: {
                                     issue: (scope, preview) => boundStore().issue(scope, preview),
                                     consume: (token, scope) => boundStore().consume(token, scope),

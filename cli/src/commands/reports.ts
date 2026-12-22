@@ -25,6 +25,8 @@ import type { Registrar } from "./types.js";
 const DEFAULT_REPORT_PAGE_SIZE = policy.paging.reportDefault;
 const MAX_REPORT_PAGE_SIZE = policy.paging.reportCap;
 
+const UNITS_HELP = "\nUnits: a duration is in seconds (5 hours is 18000), money is in minor units (500.00 is 50000).\n";
+
 const AMOUNTS_HIDDEN =
     'This role may not see amounts ("View hourly rates and amounts", Workspace settings > Roles & permissions), so the report was run without them. The time totals cover the time entries this user is allowed to see, with the amounts left out. The billable time of such a report is 0 whatever was tracked.';
 
@@ -276,7 +278,8 @@ export const registerReportsCommand: Registrar = (program, services) => {
             "after",
             "\nExamples:\n" +
                 "  $ clk115 reports summary --period this_month\n" +
-                "  $ clk115 reports summary --from 2026-06-01 --to 2026-06-30 --groups PROJECT,TASK\n",
+                "  $ clk115 reports summary --from 2026-06-01 --to 2026-06-30 --groups PROJECT,TASK\n" +
+                UNITS_HELP,
         )
         .option("--period <p>", PERIOD_HELP)
         .option("--from <date>", FROM_HELP)
@@ -323,7 +326,7 @@ export const registerReportsCommand: Registrar = (program, services) => {
         .description("Detailed report listing individual time entries over a date range.")
         .addHelpText(
             "after",
-            "\nExamples:\n" + "  $ clk115 reports detailed --period this_week\n",
+            "\nExamples:\n" + "  $ clk115 reports detailed --period this_week\n" + UNITS_HELP,
         )
         .option("--period <p>", PERIOD_HELP)
         .option("--from <date>", FROM_HELP)
@@ -356,7 +359,7 @@ export const registerReportsCommand: Registrar = (program, services) => {
 
     leafCommand(reports, "weekly", "read")
         .description("Weekly report for one exact seven-day interval.")
-        .addHelpText("after", "\nExamples:\n" + "  $ clk115 reports weekly\n")
+        .addHelpText("after", "\nExamples:\n" + "  $ clk115 reports weekly\n" + UNITS_HELP)
         .option("--period <p>", "Named period (default last_week).", "last_week")
         .option("--from <date>", FROM_HELP)
         .option("--to <date>", TO_HELP)

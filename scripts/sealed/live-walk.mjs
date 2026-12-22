@@ -212,23 +212,29 @@ async function leftovers(actors, walk, users) {
     return { found, absent };
 }
 
+/** Removes these records of the walk, a record before the records that it names. Returns the ones that are left. */
+async function clear(actors, records) {
+    const left = [];
+    for (const kind of Object.keys(ITEMS)) {
+        for (const record of records.filter((item) => item.kind === kind && !item.id.startsWith("unread"))) {
+            const own = ["entries", "expenses", "assignments", "sharedReports"].includes(kind) && record.role !== "owner";
+            const gone = (own && await remove(actors[record.role], kind, record)) || await remove(actors.owner, kind, record);
+            if (!gone) left.push(record);
+        }
+    }
+    return left;
+}
+
 async function cleanup(actors, walk, users, made) {
     let deleted = 0;
-    const clear = async (records) => {
-        const left = [];
-        for (const kind of Object.keys(ITEMS)) {
-            for (const record of records.filter((item) => item.kind === kind && !item.id.startsWith("unread"))) {
-                const own = ["entries", "expenses", "assignments", "sharedReports"].includes(kind) && record.role !== "owner";
-                const gone = (own && await remove(actors[record.role], kind, record)) || await remove(actors.owner, kind, record);
-                if (gone) deleted++;
-                else left.push(record);
-            }
-        }
+    const clearAndCount = async (records) => {
+        const left = await clear(actors, records);
+        deleted += records.filter((record) => !record.id.startsWith("unread")).length - left.length;
         return left;
     };
     const unique = (records) => [...new Map(records.map((record) => [record.id, record])).values()];
-    const tracked = await clear(made);
-    const failed = await clear(unique([...(await leftovers(actors, walk, users)).found, ...tracked]));
+    const tracked = await clearAndCount(made);
+    const failed = await clearAndCount(unique([...(await leftovers(actors, walk, users)).found, ...tracked]));
     const { found, absent } = await leftovers(actors, walk, users);
     // A record whose delete failed is left, whatever its name is, unless the last search shows that it is gone.
     const left = unique([...failed.filter((record) => !absent(record)), ...found]).length;
@@ -270,14 +276,17 @@ export async function runWalk({ walk, keys, feature, signal, open = createSessio
     const bound = new Map(), users = new Map(), seen = new Map(), made = [], steps = [];
     const skipped = { role: 0, unbound: 0, unscoped: 0, crowded: 0 }, withheld = {};
     const { rows } = session.cassette();
-    let roster, stopped, lost = 0;
+    let roster, stopped, lost = 0, dropped = 0;
     try {
-        // Context rows show the workspace the walk runs in: its settings as each role reads them, its custom fields and its webhooks.
+        // Context rows show the workspace the walk runs in: its settings as each role reads them, its custom fields and its webhooks, and later the
+        // list of people and the profile of each role's user.
         session.mark("context");
         for (const role of roles) {
             if ((await actors[role].get("")).status !== 200) throw new Error("workspace_not_read");
         }
         await actors.owner.get("/custom-fields");
+        // That list has the fields of time entries only. A project with its details also shows the fields of people.
+        await actors.owner.get("/custom-fields?entity-type=USER");
         if (walk.steps.some((step) => step.path === ROOT + "/webhooks")) await actors.owner.get("/webhooks");
         // A list without a filter is sent only when it shows the walk's own records, so the kind must be empty now.
         const crowded = new Set();
@@ -312,9 +321,12 @@ export async function runWalk({ walk, keys, feature, signal, open = createSessio
                 // The first entry a role makes names its user. The roster must show exactly that role for it.
                 session.mark("context");
                 roster ??= (await actors.owner.get("/users?include-roles=true&page-size=200")).data;
-                session.mark("walk");
                 seen.set(step.role, data.userId);
-                if (holdsRole(roster, data.userId, step.role)) users.set(step.role, data.userId);
+                const holds = holdsRole(roster, data.userId, step.role);
+                // The profile shows the week start of the person, which the twin cannot know. No step reads a profile before this row.
+                if (holds) await actors.owner.get("/member-profile/" + data.userId);
+                session.mark("walk");
+                if (holds) users.set(step.role, data.userId);
                 else {
                     // A key whose user holds another role would put rows under a wrong label: its rows are dropped.
                     for (let at = rows.length - 1; at >= 0; at--) {
@@ -323,6 +335,9 @@ export async function runWalk({ walk, keys, feature, signal, open = createSessio
                     delete actors[step.role];
                     roles.splice(roles.indexOf(step.role), 1);
                     excluded[step.role] = "its user does not hold exactly this role";
+                    // Its records go now, and not at the end of the walk: a later report would count a person whom no row shows.
+                    const own = made.filter((record) => record.role === step.role), left = await clear(cleaners, own);
+                    for (const record of own.filter((item) => !left.includes(item))) { made.splice(made.indexOf(record), 1); dropped++; }
                 }
             }
         }
@@ -331,6 +346,7 @@ export async function runWalk({ walk, keys, feature, signal, open = createSessio
         if (/429/.test(stopped)) await wait(60_000);
     }
     const result = await cleanup(cleaners, walk, seen, made);
+    result.deleted += dropped;
     return { run: session.cassette(), steps, roles, excluded, skipped, withheld, cleanup: result, secrets: [...Object.values(keys), ...seen.values()],
         ...(stopped && { stopped }) };
 }

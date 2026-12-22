@@ -77,6 +77,9 @@ function meaning(schema) {
     if (description) result.description = collapse(description);
     return result;
 }
+/** A POST has nothing to clear, so its listing leaves out the null that the document allows. The check takes it. */
+const withoutNull = (value) => Array.isArray(value) ? value.map(withoutNull) : value && typeof value === "object" ?
+    Object.fromEntries(Object.entries(value).filter(([key, item]) => key !== "null" || item !== true).map(([key, item]) => [key, withoutNull(item)])) : value;
 function sample(schema, all, field = "") {
     if (schema.anyOf) return sample(schema.anyOf[0], all, field);
     if (schema.enum) return schema.enum[0];
@@ -394,8 +397,10 @@ for (const row of corrected) {
                 "filename",
             ]);
         }
-        if (body && op.operationId !== "uploadImage")
-            assert.deepEqual(meaning(schema.properties.body), meaning(body.content[media].schema));
+        if (body && op.operationId !== "uploadImage") {
+            const expected = meaning(body.content[media].schema);
+            assert.deepEqual(meaning(schema.properties.body), method === "POST" ? withoutNull(expected) : expected);
+        }
         for (const all of [false, true]) {
             const args = businessArgs(tool, all);
             const host = new URL((op.servers ?? spec.servers)[0].url);
@@ -753,6 +758,15 @@ test("the bare group selector adds exact operations to lean", async () => {
     }
 });
 
+test("a POST takes null where the document allows it, and its listing does not offer it", async () => {
+    const op = lookup("filterInvoices"), body = { page: 1, pageSize: 50, companies: null, statuses: null };
+    assert.doesNotMatch(JSON.stringify(op.inputSchema), /"null"/);
+    assert.match(JSON.stringify(lookup("updateInvoice").inputSchema.properties.body.properties.note), /"null"/);
+    assert.equal((await call(op.name, { body }, true)).structuredContent.ok, true);
+    assert.deepEqual(seen.at(-1).body, body);
+    assert.equal((await call(op.name, { body: { ...body, strictSearch: "yes" } }, true)).structuredContent.ok, false);
+});
+
 test("a lost write response is a classified connection error with verification recovery", async () => {
     const op = lookup("duplicateInvoice"),
         args = { path: { invoiceId: randomUUID() } };
@@ -791,7 +805,11 @@ test("the exact tier preserves the legacy lean and full tool listings byte for b
     const snapshots = {
         // 2026-12-22: periodStart of the approval tools names the instant to send, and the days of the review tools say that
         // a week starts on the account's own week start. Nothing else differs.
-        lean: "e689a2bea73330bb69b336e8071a454c55bc83e7af950777555a06e5c07472b6",
+        // 2026-12-22: clockify_create_work_package says that a repeated call fails, clockify_log_work which two of start, end and
+        // duration_seconds to give, clockify_record_expense that an amount counts units in a category with a unit price, and
+        // clockify_schedule_work that start and end need a time and a zone. clockify_request_time_off and clockify_review_day
+        // have shorter texts. Nothing else differs.
+        lean: "02da7df13313825c770516bf1aac009378a2b58a73f5a6ece9396d566bc73f46",
         // b62b9509d: clockify_reports_attendance.pageSize maximum 1000 became the measured 201.
         // 2026-12-21: clockify_entries_list describes start and end as instants and says a windowed page can hold
         // fewer rows than pageSize. Nothing else differs.
@@ -803,7 +821,14 @@ test("the exact tier preserves the legacy lean and full tool listings byte for b
         // 2026-12-22: clockify_time_off_policies_create requires timeUnit. Nothing else differs.
         // 2026-12-22: shorter texts for periodStart of the four approval tools and for balance of
         // clockify_time_off_balance_assignments_create. Nothing else differs.
-        full: "15a0add835e6a98e4eaf2818a6424a2168bcd763c967373827cc01925fdabfc6",
+        // 2026-12-22: the same six texts as in lean. Inputs: clockify_shared_reports_update needs only the ID of the report, refuses
+        // another type or filter, and takes fixed_date and both lists of viewers; clockify_scheduling_assignments_update takes
+        // includeNonWorkingDays; clockify_time_off_requests_create_for_user requires a note; clockify_invoices_import_time takes
+        // the time of every project, not only of the active ones. Texts: the unit of an expense, the form of a date or a time in
+        // entries_log, invoices_import_time, invoices_payments_create, scheduling_assignments_create and the four tools that set
+        // a rate, and what turns an estimate on. Shorter ones: the reports, shared_reports_view, entries_list,
+        // time_off_requests_submit and both lists of assignments. Nothing else differs.
+        full: "645832220b0bd69a668d206b1f878b726933e3faf5d861e48252eadddafefdf2",
     };
     for (const [selector, digest] of Object.entries(snapshots)) {
         const entry = fileURLToPath(new URL("../src/index.ts", import.meta.url));

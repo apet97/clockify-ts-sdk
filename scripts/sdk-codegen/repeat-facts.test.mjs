@@ -98,6 +98,12 @@ test("a safe claim without its rows counts for nothing", () => {
     for (const id of ["noRows", "missingRow", "wrongOrder"]) assert.equal(got.get(id).repeatEvidence, undefined, id);
 });
 
+test("a cited recording that is missing stops the generator", () => {
+    const absent = "spec/evidence/recordings/repeats-absent.json";
+    const claim = { ...claimFor("absent", 0), evidence: [{ kind: "recording", rows: [0, 1, 2, 3].map((i) => absent + "#rows/" + i) }] };
+    assert.throws(() => load([op("absent", [claim])], []), (error) => error.code === "ENOENT" && error.path.endsWith("repeats-absent.json"));
+});
+
 test("an unsafe claim still blocks, and a read is not checked against write rows", () => {
     const got = load([
         op("unsafe", [{ ...claimFor("unsafe", 0), value: { repeat: "unsafe", answer: { status: 500 } }, evidence: [] }]),

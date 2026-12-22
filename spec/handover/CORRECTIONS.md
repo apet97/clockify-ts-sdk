@@ -11,7 +11,7 @@ Document: https://docs.clockify.me/openapi.json, captured 2026-12-18, 1328545 by
 | Corrections offered | 234 |
 | Observed in recordings | 209 |
 | Documented by Clockify's own text | 25 |
-| JSON Patch operations | 575 |
+| JSON Patch operations | 576 |
 | Official operations changed | 169 |
 | Local deviations not offered | 65 |
 | Upstream resolutions | 0 |
@@ -23,7 +23,7 @@ Reserved recordings, aggregate only: 64 held-out and 0 other facet checks still 
 ## Limits of this evidence
 
 1. Recordings can loosen the official schema but cannot tighten it. The 82 regularities in list D are narrower forms that held in every retained reply, and none is a correction.
-2. Of the 148983 citable rows, 115170 are the original Trial elevation corpus (one API key, Trial workspace, global region), and 2880 come from developer-workspace sessions (one API key, Enterprise workspace, global region). The other 30933 are historical status-only, interrupted and timing rows from the Trial setup. Supplemental add-on scope recordings are not cited here.
+2. Of the 148983 citable rows, 115170 are the original Trial elevation corpus (one API key, Trial workspace, global region), and 2880 come from developer-workspace sessions (one API key, Enterprise workspace, global region). The other 30933 are historical status-only, interrupted and timing rows from the Trial setup. Supplemental add-on scope recordings are not cited here. The corrections also cite 2 rows of live recordings from the developer workspace, which these counts leave out.
 3. The recorder keeps a fixed list of field names from the earlier SDK spec. These recordings cannot show a field that is not on the list.
 4. The SDK's own client built the recorded requests. They show what Clockify accepted (119460 accepted requests), not what else it accepts or refuses. So the recording check is strong for replies and weak for requests.
 5. No REST recording of the original corpus keeps an error message, so no correction here rests on one. The supplemental add-on scope recordings do keep message templates.
@@ -1371,13 +1371,17 @@ When an endpoint accepts the 'page' and 'pageSize' query …`.
 - `/paths/~1v1~1workspaces~1{workspaceId}~1shared-reports/post/responses/403`: absent → declared (status only).
 - Excerpt: POST /v1/workspaces/{workspaceId}/shared-reports → 403, recorded 2026-12-13 (3 rows).
 
-### SchedulingAssignmentCreators: widens the declared type
+### SchedulingAssignmentCreators: a string, and the value ANYONE
 
-- ID: `scheduling-assignment-creators-type`, observed, witness rows: 1158.
+- ID: `scheduling-assignment-creators-type`, observed, witness rows: 1160.
 - Operations: `addLimitedUsers` (POST /v1/workspaces/{workspaceId}/limited-users), `addUsers` (POST /v1/workspaces/{workspaceId}/users), `createWorkspace` (POST /v1/workspaces), `getWorkspaceOfUser` (GET /v1/workspaces/{workspaceId}), `getWorkspacesOfUser` (GET /v1/workspaces), `removeMember` (DELETE /v1/workspaces/{workspaceId}/users/{userId}), `setCostRateForUser` (PUT /v1/workspaces/{workspaceId}/users/{userId}/cost-rate), `setHourlyRateForUser` (PUT /v1/workspaces/{workspaceId}/users/{userId}/hourly-rate), `setWorkspaceCostRate` (PUT /v1/workspaces/{workspaceId}/cost-rate), `setWorkspaceHourlyRate` (PUT /v1/workspaces/{workspaceId}/hourly-rate), `updateUserStatus` (PUT /v1/workspaces/{workspaceId}/users/{userId}).
+- Why: Recorded replies hold a string where the schema declares an object. While everyone may plan work, Clockify's own reply holds ANYONE: the published list leaves it out, and the properties of the same schema name it. The change loosens these two facets only. EVERYONE stays in the list, and no recording shows it.
 - `/components/schemas/SchedulingAssignmentCreators/type`: `"object"` → `"string"`.
-- Excerpt: GET /v1/workspaces/{workspaceId} → 200, `workspaceSettings.schedulingSettings.whoCanCreateAssignments: <a value of another JSON type>`, recorded 2026-12-14 (3 rows).
-- Also loosens 10 operation uses of the same definition that have no witness of their own.
+- `/components/schemas/SchedulingAssignmentCreators/oneOf/0/enum/-`: `["ADMINS","ADMINS_AND_PROJECT_MANAGERS","EVERYONE"]` → `["ADMINS","ADMINS_AND_PROJECT_MANAGERS","EVERYONE","ANYONE"]`.
+- Recorded context: API key, ENTERPRISE; API key, TRIAL, global.
+- Excerpt: GET /v1/workspaces/{workspaceId} → 200, `workspaceSettings.schedulingSettings.whoCanCreateAssignments: <a value that no published form allows>`, recorded 2026-12-22 (2 rows).
+- Excerpt: GET /v1/workspaces/{workspaceId} → 200, `workspaceSettings.schedulingSettings.whoCanCreateAssignments: <a value of another JSON type>`, recorded 2026-12-14.
+- Also loosens 20 operation uses of the same definition that have no witness of their own.
 
 ### SchedulingProjectsTotalsDtoV1 taskId: allows null
 

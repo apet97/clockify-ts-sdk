@@ -30,15 +30,15 @@ A request type with body fields also accepts them nested: the path and query fie
 
 - `workspaceId` (`string`, required)
 - `invoiceId` (`string`, required)
-- `expenseFieldsForDetailedGroup` (`ClockifyApi.ExpenseFieldsForDetailedGroup[]`, optional) — A set of expense fields to include when using the DETAILED expense grouping type.
-- `expensesGroupBy` (`ClockifyApi.ExpensesGroupBy`, optional) — Represents a group field when using the GROUPED expense group type.
-- `expensesGroupType` (`ClockifyApi.ExpensesGroupType`, optional) — Represents an expense group type.
+- `expenseFieldsForDetailedGroup` (`ClockifyApi.ExpenseFieldsForDetailedGroup[] | null`, optional) — A set of expense fields to include when using the DETAILED expense grouping type.
+- `expensesGroupBy` (`ClockifyApi.ExpensesGroupBy | null`, optional) — Represents a group field when using the GROUPED expense group type.
+- `expensesGroupType` (`ClockifyApi.ExpensesGroupType | null`, optional) — Represents an expense group type.
 - `from` (`string`, required) — Represents date and time in the yyyy-MM-ddThh:mm:ssZ format.
 - `importExpenses` (`boolean`, required) — Indicates if billable expenses should be imported alongside time entries.
 - `projectFilter` (`ClockifyApi.ContainsArchivedFilterRequest`, required)
-- `roundTimeEntryDuration` (`boolean`, optional) — Indicates if imported time entry durations should be rounded to the nearest 15 minute interval.
-- `timeEntryFieldsForDetailedGroup` (`ClockifyApi.TimeEntryFieldsForDetailedGroup[]`, optional) — A set of time entry fields to include when using DETAILED time entry grouping type.
+- `roundTimeEntryDuration` (`boolean | null`, optional) — Indicates if imported time entry durations should be rounded to the nearest 15 minute interval.
+- `timeEntryFieldsForDetailedGroup` (`ClockifyApi.TimeEntryFieldsForDetailedGroup[] | null`, optional) — A set of time entry fields to include when using DETAILED time entry grouping type.
 - `timeEntryGroupType` (`ClockifyApi.TimeEntryGroupType`, required)
-- `timeEntryPrimaryGroupBy` (`ClockifyApi.TimeEntryPrimaryGroupBy`, optional)
-- `timeEntrySecondaryGroupBy` (`ClockifyApi.TimeEntrySecondaryGroupBy`, optional)
+- `timeEntryPrimaryGroupBy` (`ClockifyApi.TimeEntryPrimaryGroupBy | null`, optional)
+- `timeEntrySecondaryGroupBy` (`ClockifyApi.TimeEntrySecondaryGroupBy | null`, optional)
 - `to` (`string`, required) — Represents date and time in the yyyy-MM-ddThh:mm:ssZ format.

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import fc from "fast-check";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
@@ -137,7 +139,7 @@ const ENTITIES: readonly Entity[] = [
         update: taskUpdate,
         record: fc.record({
             name,
-            assigneeId: orNull(id),
+            assigneeId: fc.constant(null), // No recorded reply names a person here, also for a task with assignees.
             assigneeIds: ids,
             userGroupIds: ids,
             billable: flag,
@@ -529,7 +531,7 @@ describe("update details", () => {
     it.each([
         [clientUpdate, { name: " " }, "client update's name"],
         [clientUpdate, { archived: "yes" }, "client update's archived"],
-        [clientUpdate, { note: null }, "client update's note"],
+        [taskUpdate, { estimate: null }, "task update's estimate"],
         [clientUpdate, { currencyId: 5 }, "client update's currencyId"],
         // Clockify takes these two as null, and the reply does not show what null did.
         [clientUpdate, { currencyId: null }, "client update's currencyId"],
@@ -568,10 +570,12 @@ describe("update details", () => {
         // A record with a value, the patch, and the record as the recorded reply to this null shows it. For the task of a policy
         // that is the reply to a create (live-time-off-entries.json row 22): no recording updates a policy with null.
         [holidayUpdate, { ...HOLIDAY, automaticTimeEntryCreation: true }, { automaticTimeEntryCreation: null }, HOLIDAY],
+        [timeEntryUpdate, { ...ENTRY, timeInterval: { ...ENTRY.timeInterval, end: "2026-01-01T10:00:00Z" } }, { end: null }, ENTRY],
         [projectUpdate, { ...PROJECT, clientId: "c" }, { clientId: null }, PROJECT],
         [projectUpdate, { ...PROJECT, hourlyRate: { amount: 5000, currency: "USD" } }, { hourlyRate: null }, { ...PROJECT, hourlyRate: null }],
         [projectUpdate, { ...PROJECT, costRate: { amount: 5000, currency: "USD" } }, { costRate: null }, { ...PROJECT, costRate: null }],
         [clientUpdate, { ...CLIENT, address: "Street 1" }, { address: null }, CLIENT],
+        [timeEntryUpdate, { ...ENTRY, projectId: "p" }, { projectId: null }, ENTRY],
         [recurringAssignmentUpdate, ASSIGNMENT, { hoursPerDay: null }, { ...ASSIGNMENT, hoursPerDay: null }],
         [timeOffPolicyUpdate, { ...entries("t"), hasExpiration: false }, { automaticTimeEntryCreation: { defaultEntities: { taskId: null } } }, entries(null)],
     ] as const)("sends null for no value, and sees in the record that it is done: %#", (update, current, patch, after) => {
@@ -580,6 +584,37 @@ describe("update details", () => {
         expect(changed(current, patch)).toEqual(Object.keys(patch));
         // A plan reads the record back this way.
         expect(changed(after, patch)).toEqual([]);
+    });
+
+    const changes: Record<string, unknown> = {
+        "client.update": clientUpdate, "task.update": taskUpdate, "project.update": projectUpdate, "entry.update": timeEntryUpdate, "field.update": customFieldUpdate,
+        "policy.update": timeOffPolicyUpdate, "invoice.update": invoiceUpdate, "assignment.update": recurringAssignmentUpdate,
+    };
+    // Each row changes one record with one null. The reply shows either no value then, or another one, such as false for the billable of a project.
+    it.each([["live-null-fields", 43], ["live-empty-texts", 20]] as const)("sends a null exactly where the reply in %s.json shows no value", (file, count) => {
+        type Row = { case: string; status: number; response: Json | Json[] | null };
+        const { rows } = JSON.parse(readFileSync(new URL(`../../spec/evidence/recordings/${file}.json`, import.meta.url), "utf8")) as { rows: Row[] };
+        let compared = 0;
+        for (const [index, { case: name, status, response }] of rows.entries()) {
+            const after = [response].flat()[0], [, change = "", key = ""] = /^(\w+\.update)\.(\w+)\.null$/.exec(name) ?? [];
+            const update = changes[change] as { body: (current: Json, patch: Json) => Json; changed: (current: Json, patch: Json) => string[] } | undefined;
+            if (status >= 300 || !after || !update) continue;
+            compared++;
+            // Clockify shows a project without a client with an empty text, and no policy shows hasExpiration.
+            const value = key === "end" ? (after.timeInterval as Json).end : after[key], patch = { ...(change === "policy.update" && { hasExpiration: false }), [key]: null };
+            if (value === null || (key === "clientId" && value === "")) {
+                expect(update.body(after, patch), `${file} ${index}`).toHaveProperty(key, null);
+                expect(update.changed(after, { [key]: null }), `${file} ${index}`).toEqual([]);
+            } else expect(() => update.body(after, patch), `${file} ${index}`).toThrow(TypeError);
+        }
+        expect(compared).toBe(count);
+    });
+
+    it("sends a null that a bulk update of entries gives, and not the stored value", () => {
+        const given = {
+            id: "e", start: "2026-01-05T08:00:00Z", end: "2026-01-05T09:00:00Z", billable: true, projectId: "p", tagIds: ["g"], description: null, taskId: null,
+        };
+        expect(timeEntriesBulkUpdate.body([{ ...given, description: "Old", taskId: "t" }], [given])).toEqual([given]);
     });
 
     it("changes an assignment without hours and keeps it so", () => {

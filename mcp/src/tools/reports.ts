@@ -150,12 +150,12 @@ const reportBase = {
     dateRangeStart: z
         .string()
         .describe(
-            "YYYY-MM-DDTHH:MM:SS[.1–9 digits][Z]",
+            "YYYY-MM-DDTHH:MM:SS[Z]",
         ),
     dateRangeEnd: z
         .string()
         .describe(
-            "YYYY-MM-DDTHH:MM:SS[.1–9 digits][Z]",
+            "YYYY-MM-DDTHH:MM:SS[Z]",
         ),
     dateRangeType: z.enum(DATE_RANGE_TYPES).optional(),
     exportType: z.enum(REPORT_EXPORT_TYPES).optional(),

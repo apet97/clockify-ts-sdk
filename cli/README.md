@@ -13,6 +13,8 @@ clk115 start "WIP refactor" -p "Acme Corp"
 clk115 stop
 ```
 
+Until 1.0.0 is released, npm has SDK 0.14.0, CLI 0.2.0 and MCP 0.2.0, while this page describes `main`: to install `main`, run `npm ci && npm run build && npm pack -w wrapper -w cli -w mcp` in a checkout, then `npm install` the `.tgz` files (with `-g` for the CLI or MCP server, together with the SDK file).
+
 For client setup and Reports App support, see the [MCP host compatibility guide](../docs/mcp-host-compatibility.md).
 
 ## Credentials
@@ -102,6 +104,8 @@ with `make mock-clockify`. The CLI accepts only a Clockify host or a loopback ho
   cell that is alone on its line is `""`.
 - `clk115 reports` prints the rows of a report, one entry or group each. Other commands print Clockify's answer, one
   line per record. `reports detailed` reads one page and warns when the page is full.
+- In a report row, a duration is in seconds and money is in minor units: 5 hours is `18000`, 500.00 is `50000`.
+  `reports detailed` has the duration inside `timeInterval`.
 - Color is off when a stream is not a terminal, when `NO_COLOR` is set or `TERM` is `dumb`. `FORCE_COLOR` turns it on.
 - When the output cannot be written, the command exits 1 with `fatal: the output could not be written`. When the reader
   closes the pipe (`| head -1`), the command ends quietly. `batch` and `webhooks listen` stop and exit 1.
@@ -256,7 +260,7 @@ also for zero rows. `--select` then applies to the NDJSON rows. A complete scan 
 | `clk115 shared-reports list` | List the workspace's shared (public-link) reports. Read-only. |
 | `clk115 shared-reports view <id> [--export-type JSON_V1\|JSON\|CSV] [--time-view-mode mode]` | View a shared report's text-safe rendered data by ID (not workspace-scoped). XLSX/PDF are rejected before the request until output-file streaming exists. Read-only. |
 | `clk115 shared-reports create --name X --type T --filter json [--public\|--no-public]` | Create a shared (public-link) report. |
-| `clk115 shared-reports update <id> --name X --type T --filter json [--public\|--no-public]` | Replace a shared report by ID (full replace of name, type, and filter). |
+| `clk115 shared-reports update <id> [--name X] [--public\|--no-public] [--fixed-date\|--no-fixed-date] [--visible-to-users ids] [--visible-to-user-groups ids] [--type T] [--filter json]` | Change the name of a shared report, its visibility, its locked dates or who sees it. The rest stays. Another type or filter than the stored one is refused, because Clockify cannot change them. |
 | `clk115 shared-reports delete <id>` | Delete a shared report. |
 | `clk115 users me` | Show the current authenticated user (the API-key owner). Read-only. |
 | `clk115 users list [--limit N] [--page N] [--name text]` | List members of the workspace. Read-only. |

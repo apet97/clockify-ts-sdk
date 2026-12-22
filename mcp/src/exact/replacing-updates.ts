@@ -94,8 +94,8 @@ const builders: Readonly<Record<string, Build>> = {
     sharedReportUpdate: async (ctx, ref, { filter, type, ...patch }) => ({
         ...(await entity("shared report", sharedReportUpdate, () =>
             findSharedReport(ctx.client, { workspaceId: ref.workspaceId, sharedReportId: param(ref, "sharedReportId") }))(ctx, ref, patch) as object),
-        // The operation's schema requires filter and type. Clockify takes the update without them, so the builder
-        // has no such fields: they are sent as the caller gave them.
+        // Clockify ignores filter and type in an update, so the builder has no such fields: they are sent as the
+        // caller gave them.
         ...(filter !== undefined && { filter }),
         ...(type !== undefined && { type }),
     }),

@@ -208,7 +208,7 @@ describe("the skills", () => {
         const [, status = "", code = "", name = ""] = /(\d{3}), code (\d+), `(\w+)`/.exec(line) ?? [];
         expect(name, "the refusal's status, Clockify code and error code").not.toBe("");
         expect(getStableErrorCode(new ClockifyApiError({ statusCode: Number(status), body: { code: Number(code), message: "Can't edit approved time entry." } }))).toBe(name);
-        expect(line).toMatch(/^- Editing or deleting an entry in an approved period is refused/);
+        expect(line).toMatch(/^- Editing an entry in an approved period is refused, the owner included, and a Member cannot delete one .*The owner's delete was not measured/);
         expect(read("docs/api-behavior.md")).toContain("add a new entry to an approved period (201, measured)");
         expect(line).toMatch(/New time in that period is accepted \(201\)/);
         expect(line).toContain("`clockify_approvals_resubmit`");

@@ -51,6 +51,10 @@ export interface Operation {
     readonly effect: OperationEffect;
     readonly destructiveHint?: true;
     readonly openWorldHint?: true;
+    /**
+     * The function on `/updates` that builds the body of this update from the stored record. Without it, Clockify can clear or
+     * reset what the body leaves out: a finished time entry without `end` becomes a running timer.
+     */
     readonly replacedBy?: string;
     /**
      * Set for a write that changes a record without naming it, such as the stop of the running timer. After a pause that can
@@ -342,6 +346,7 @@ export function operationInputProblems(operation: Operation, input: OperationInp
     return problems.length > 0 ? problems : inputLimitProblems(operation.name, body);
 }
 
+/** Checks the input against the schema of the operation and sends it as it is. For an update with a `replacedBy`, build the body with that function. */
 export function callOperation<Name extends OperationName>(
     client: ClockifyApiClient,
     name: Name,

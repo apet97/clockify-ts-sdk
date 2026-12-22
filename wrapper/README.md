@@ -33,6 +33,8 @@ Other documents:
 npm install @apet97/clockify115-sdk
 ```
 
+Until 1.0.0 is released, npm has SDK 0.14.0, CLI 0.2.0 and MCP 0.2.0, while this page describes `main`: to install `main`, run `npm ci && npm run build && npm pack -w wrapper -w cli -w mcp` in a checkout, then `npm install` the `.tgz` files (with `-g` for the CLI or MCP server, together with the SDK file).
+
 | Runtime | Minimum | Tested |
 | --- | --- | --- |
 | Node.js | **22.13.0** (global `fetch`, `AbortSignal.timeout`, `randomUUID`) | 22.13, 24, 26 (CI) |
@@ -422,6 +424,10 @@ try {
 }
 ```
 
+`retryable` is about the code and not about your call. It is also true for a write that Clockify stored and whose answer was
+lost, so repeat only a read on it. For a write, use [`classifyWriteOutcome`](#classifying-write-outcomes), or
+`toOperationErrorReceipt(err, { write: true })`, where `retryable` is false if the write could have applied.
+
 `getStableErrorCode(err)` returns only the stable code. `getErrorCode(err)` returns the Clockify body code (`body.code`,
 then `body.error.code`, as a string, or `undefined`). `serverCode` holds the same. Body code `501` is the catch-all
 validation code. A duplicate name answers it too, so read the message.
@@ -614,13 +620,16 @@ await client.projects.list(
 
 A timeout throws `ClockifyApiTimeoutError`. Your abort rejects with the exact `reason` of the signal.
 
+`timeoutInSeconds` can also give a write more than 30 s. A write of a
+[plan](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/plan.md) still ends within 30 s.
+
 `timeoutInSeconds` starts when the request goes to `fetch`, so queue time of a
 [pacer](#staying-under-the-rate-limit) counts. Async suppliers of headers, credentials (`authProvider`) and the base URL
 run before it.
 
 The SDK stops a typed body above 32 MiB and a 429 body above 64 KiB. For a raw or binary response, set the client
 `fetch` to `boundedFetch` from `/bounded-fetch`. Its `deadlineMs` lasts until the last decoded byte, and a body above
-`maxResponseBytes` raises `ResponseTooLargeError`. Defaults: 180 s for reads, 30 s for writes, 32 MiB.
+`maxResponseBytes` raises `ResponseTooLargeError`. Defaults: 180 s for a `GET`, 30 s for a `POST` or another write, 32 MiB.
 
 ### Whole-operation deadlines
 
@@ -715,6 +724,8 @@ claims of each update in `behavior()`, from `/behavior`, show what Clockify rese
   `color` to `holidayUpdate` if the holiday has one.
 - `invoiceUpdate` adds `TAX` to `visibleZeroFields` for an invoice with a tax. It refuses an invoice with an item that
   would lose or gain a tax, unless the patch sets `taxPercent`, because the update applies only the first tax to each item.
+- Clockify ignores another `type` or `filter` in the update of a shared report and answers 200, so `sharedReportUpdate`
+  takes neither. `sharedReportConflicts` names the parts that differ from the stored ones.
 - `recurringAssignmentUpdate` finds the assignment in the `start`-`end` window that its reference names.
   `projectCustomFieldUpdate` keeps the project default, which an update without `defaultValue` clears.
 - On the Free plan, a project update must send `isPublic: true`, or Clockify answers 403. Pass `{ plan }`, for example the
@@ -795,8 +806,10 @@ if (!answer.ok) console.log(answer.denial);
 ```
 
 The answer is `allow`, `deny`, `varies` or `unknown`. `deny` needs a recording that shows the role or a setting as the
-cause. A refusal without one is `varies`. `varies` and `unknown` have `ok: true`, and `unknown` adds a `warning`. Run the
-plan check first. Owner and admin mostly get the same answers. An admin cannot deactivate admins or the owner, and
+cause. A refusal without one is `varies`. `varies` and `unknown` have `ok: true`, and `unknown` adds a `warning`. With
+`ownOnly: true` the role may do this about the caller and not for another person. With `ownRefused: true` it may not do
+this about the caller, and nobody recorded it for a person of the caller's team. Run the plan check first. Owner and
+admin mostly get the same answers. An admin cannot deactivate admins or the owner, and
 [a few measured cells differ](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/roles-and-permissions.md#what-each-role-can-do).
 [Roles and permissions](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/roles-and-permissions.md) lists every answer.
 
@@ -1066,9 +1079,14 @@ The factory still wraps your `fetch` with `composedFetch`. If your proxy adds `U
 
 ## Idempotency keys
 
-The Clockify server ignores `Idempotency-Key`. The SDK sends it unchanged when you set it, for proxies that deduplicate:
-`client.tags.create(request, { headers: { "Idempotency-Key": randomUUID() } })`. See
-[`pass-idempotency-key.ts`](https://github.com/apet97/clockify-ts-sdk/blob/main/wrapper/examples/pass-idempotency-key.ts).
+Clockify ignores `Idempotency-Key`, so the header does not prevent a second record. To run a job again, read the existing
+records and skip them, as
+[`bulk-import.ts`](https://github.com/apet97/clockify-ts-sdk/blob/main/wrapper/examples/bulk-import.ts) does for time
+entries. `ensureTag`, `ensureProject` and `ensureClient` do it by name. `ws.apply` with a journal continues a
+[plan](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/plan.md) after a stop.
+
+The SDK sends the header unchanged when you set it, for a proxy that deduplicates:
+`client.tags.create(request, withIdempotencyKey(randomUUID()))`.
 
 ## ESM, CommonJS and response headers
 

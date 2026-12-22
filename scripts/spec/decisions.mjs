@@ -15,6 +15,10 @@ function facet(wire) {
     }
 }
 const removedField=({wire,to})=>to.absent && facet(wire)==="properties";
+// A composition of one branch is as wide as that branch. Here only more
+// values of its enum count as a wider form.
+const addsValues=(a,b)=>a?.length===1 && b?.length===1 && Array.isArray(a[0].enum) && Array.isArray(b[0].enum) &&
+    isDeepStrictEqual({...a[0],enum:[]},{...b[0],enum:[]}) && subset(a[0].enum,b[0].enum);
 
 // True includes constraints for which containment has not been established.
 // A changed pattern or representation cannot justify dropping earlier values.
@@ -44,6 +48,7 @@ export function possiblyNarrower({wire,from,to}) {
     if(key==="additionalProperties")return b!==true && a!==false;
     if(["uniqueItems","exclusiveMaximum","exclusiveMinimum"].includes(key))return b===true;
     if(key==="format")return !(a==="int32" && b==="int64");
+    if(["allOf","oneOf","anyOf"].includes(key) && addsValues(a,b))return false;
     return ["items","pattern","multipleOf","allOf","oneOf","anyOf","not"].includes(key);
 }
 

@@ -22,7 +22,7 @@
 ### `wrapper/composed-fetch.ts`, `wrapper/create-client.ts`
 
 - A composed policy normally disables the generated retries. A per-request override can restore them.
-- `timedAttempt` covers hooks, dispatch and retry inspection of each attempt. `ComposedDeadline` can interrupt a standalone attempt, also during the 429 inspection.
+- `timedAttempt` covers hooks, dispatch and retry inspection of each attempt of a raw composed fetch, and `ComposedDeadline` can interrupt it, also during the 429 inspection. An attempt of the client has only the client's timer.
 - The request initializer keeps the selected method. The retry path checks the method on the resulting template.
 - `CDispatch` counts physical sends. `CPost` repeats only a repeatable call (`CRepeatable`) on a configured status or a transport failure while the shared budget has room, and spends it. The body of a reply is never evidence.
 - Only a typed read can use read-ahead while a retry remains.

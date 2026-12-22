@@ -9,13 +9,12 @@
 //
 // Usage: CLOCKIFY_DEV_API_KEY=… node scripts/live/reads-writes.mjs --workspace <id> --out <file>
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { isDeepStrictEqual, parseArgs } from "node:util";
 import { redactor } from "./invoice-units-probe.mjs";
 import { mask, orderedSettings } from "./reads-probe.mjs";
+import { LOCK } from "./whole-reply-helpers.mjs";
 
 const BASE = "https://developer.clockify.me/api/v1";
-const LOCK = `${homedir()}/clockify-platform/mission/runs/R12/settings.lock`;
 const DAY = "2023-10-18";
 const catalog = JSON.parse(readFileSync(new URL("../../spec/surface/operation-parity.json", import.meta.url))).operations;
 

@@ -292,7 +292,10 @@ export interface ClockifyEmulatorOptions extends Partial<EmulatorRequestContext>
     readonly readAfterWrite?: "upper-bound" | "actor-upper-bound";
     /** Independent measured delays for project and task totals on owner-created minutes. */
     readonly totalVisibility?: "upper-bound";
-    /** Defaults to the documented quota for one caller. */
+    /**
+     * Defaults to the documented quota for one caller. The clock moves only with `advance`, so the 20 requests per second of the default plan are 20 for
+     * the whole test. `false` turns the limit off.
+     */
     readonly rateLimit?: boolean | EmulatorRateLimit;
     readonly planGates?: "abstain" | "refuse";
     readonly decisions?: "recorded" | "model";

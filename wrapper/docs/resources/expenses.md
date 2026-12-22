@@ -18,7 +18,7 @@ A request type with body fields also accepts them nested: the path and query fie
 `ExpenseCreateRequest`:
 
 - `workspaceId` (`string`, required)
-- `amount` (`number`, required) — Represents an expense amount as the double data type. Live expense responses expose this value as quantity.
+- `amount` (`number`, required) — In major currency units: 12.5 is 12.50, and the reply has `total: 1250` in minor units. In a category with a unit price, the number of units.
 - `billable` (`boolean`, optional) — Indicates whether expense is billable or not.
 - `categoryId` (`string`, required)
 - `date` (`string`, required) — Provides a valid yyyy-MM-ddThh:mm:ssZ format date.
@@ -41,7 +41,7 @@ A request type with body fields also accepts them nested: the path and query fie
 
 - `workspaceId` (`string`, required)
 - `expenseId` (`string`, required)
-- `amount` (`number`, required) — Represents an expense amount as the double data type.
+- `amount` (`number`, required) — In major currency units: 12.5 is 12.50, and the reply has `total: 1250` in minor units. In a category with a unit price, the number of units.
 - `billable` (`boolean`, optional) — Indicates whether expense is billable or not.
 - `categoryId` (`string`, required)
 - `changeFields` (`("USER" | "DATE" | "PROJECT" | "TASK" | "CATEGORY" | "NOTES" | "AMOUNT" | "BILLABLE" | "FILE")[]`, optional) — Represents a list of expense change fields.
