@@ -6,7 +6,7 @@ import test from "node:test";
 
 import { missingIdFiles, missingIdTable } from "../live/write-errors-claims.mjs";
 import { MISSING_ID_REFUSALS } from "../../testkit/emulator-write-refusals.mjs";
-import { measuredFiles, measuredPattern, measureRecorded, summarize } from "./measured.mjs";
+import { measuredFiles, measuredPattern, measureRecorded, replaySession, summarize } from "./measured.mjs";
 import { splitOf } from "./split.mjs";
 
 const root = new URL("../../", import.meta.url);
@@ -96,6 +96,26 @@ test("a user ID is the caller after an entry of the caller names it, and else a 
     } finally {
         rmSync(dir, { recursive: true, force: true });
     }
+});
+
+test("an ID in a query or a body is bound from earlier rows, and never when the probe named it as missing", async () => {
+    const ws = "000000000000000000000001", tag = "000000000000000000000077", missing = "000000000000000000000078", nobody = "000000000000000000000079";
+    const tags = { method: "GET", path: "/workspaces/{workspaceId}/tags", status: 200, response: [] };
+    const query = { ...tags, case: "query", path: "/workspaces/{workspaceId}/expenses", request: { path: `/workspaces/${ws}/expenses`, query: { "user-id": nobody } } };
+    const entry = (tagIds, more = {}) => ({ case: "body", method: "POST", path: "/workspaces/{workspaceId}/time-entries", status: 201, response: {},
+        request: { path: `/workspaces/${ws}/time-entries`, body: { start: "2026-12-19T08:00:00Z", end: "2026-12-19T09:00:00Z", tagIds, ...more } } });
+    const list = { ...tags, case: "list", request: { path: `/workspaces/${ws}/tags` }, response: [{ id: tag, name: "Seen tag", archived: false }] };
+    const gone = { ...tags, case: "gone", path: tags.path + "/{tagId}", status: 400, request: { path: `/workspaces/${ws}/tags/${missing}` }, response: { code: 501 }, entity: { missingId: true } };
+    const rows = [entry([tag]), list, entry([tag]), query, gone, entry([missing]),
+        { ...entry([], { userId: "000000000000000000000080" }), entity: { missingId: true, refField: "userId" } }];
+    const found = [];
+    await replaySession("reads-references.json", { context: { role: "owner", plan: "ENTERPRISE", tokenType: "apiKey" }, rows }, new Map(),
+        ({ binding }, row, { status, unshown }) => found.push([binding.join(), status, unshown]));
+    // The tag of row 0 is shown only by row 1. The user of the query is a member of the workspace. Row 5 names the ID
+    // that row 4 named as missing, and row 6 names a missing user in its body.
+    assert.deepEqual(found.map(([binding]) => binding), ["", "", "seeded", "member", "absent", "", ""]);
+    assert.deepEqual(found.map(([, , unshown]) => unshown), [true, false, false, false, false, false, true]);
+    assert.equal(found[2][1], 201);
 });
 
 test("the twin's missing-id table reads no held-out session", () => {

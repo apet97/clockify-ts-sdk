@@ -148,6 +148,14 @@
     "kind": "open",
     "reason": "No recorded submission can be sent again: each one lost its body or its policy. Record one with both."
   },
+  "balances.listForPolicy": {
+    "kind": "open",
+    "reason": "The twin's balances have no negativeBalanceAmount and no negativeBalanceUsed, and it sends null for negativeBalanceLimit. The recordings show a number, a number and a boolean."
+  },
+  "balances.getForUser": {
+    "kind": "open",
+    "reason": "The twin's balances have no negativeBalanceAmount and no negativeBalanceUsed, and it sends null for negativeBalanceLimit. The recordings show a number, a number and a boolean."
+  },
   "balanceAssignment.createBalanceAssignment": {
     "kind": "open",
     "reason": "The recordings show the status 201 and no body. The twin sends a list of assignments, which no recording proves."
