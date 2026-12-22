@@ -59,8 +59,11 @@ test("a refusal recorded with a setting changed belongs to that setting, not to 
     assert.ok(sources.length>100);
     // Rows 15 to 19 have approvals off, 34 to 45 the timer-only mode or a lock, 46 to 73 a module off.
     assert.deepEqual(sources.filter(s=>/settings-variation\.json#\/rows\/(1[5-9]|3[4-9]|[4-6]\d|7[0-3])$/.test(s)),[]);
-    for(const operation of ["createTimeEntry","getExpenses","getInvoices","getApprovalRequests"])for(const role of ["owner","admin"])
-        assert.equal(rows.find(r=>base(r)&&r.operation===operation&&r.role===role).decision,"allow",operation+"/"+role);
+    const decision=(operation,role)=>rows.find(r=>base(r)&&r.operation===operation&&r.role===role).decision;
+    for(const operation of ["createTimeEntry","getInvoices","getApprovalRequests"])for(const role of ["owner","admin"])
+        assert.equal(decision(operation,role),"allow",operation+"/"+role);
+    // The owner also asked for the expenses of a user who does not exist (money-expense-lists.json row 36), and got a 403.
+    assert.deepEqual(["admin","owner"].map(role=>decision("getExpenses",role)),["allow","varies"]);
 });
 
 test("the twin's lookup reads a nested setting under its dotted name", () => {
@@ -153,9 +156,10 @@ test("owner-stated: owner and admin stand for each other where only one was meas
         // createProjectFromTemplate: only the owner was measured on a project that is no template (probe-project-records row 27).
         // editRecurringPeriod: the owner was refused with 403 on an assignment that does not exist (admin-domain-scheduling
         // row 32). The admin was measured on existing assignments only.
-        // getHolidays and getHolidaysInPeriod: only the owner asked for a user who does not exist (live-holidays rows 43 and 67).
+        // getExpenses, getHolidays and getHolidaysInPeriod: only the owner asked for a user who does not exist (money-expense-lists
+        // row 36, live-holidays rows 43 and 67).
         // createTimeOffRequestForOther: only the owner asked for a person whom the policy does not name (live-time-off row 51).
-        [["getHolidays","varies","allow"],["deleteSharedReportV1","allow","varies"],["getHolidaysInPeriod","varies","allow"],
+        [["getExpenses","varies","allow"],["getHolidays","varies","allow"],["deleteSharedReportV1","allow","varies"],["getHolidaysInPeriod","varies","allow"],
             ["createTimeOffRequestForOther","varies","allow"],
             ["editRecurringPeriod","varies","allow"],["createProjectFromTemplate","varies","allow"]]);
 });

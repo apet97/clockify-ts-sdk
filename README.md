@@ -51,7 +51,7 @@ console.log({
 ```
 
 To read every page, use `ws.iterProjects({ archived: false })` in a `for await...of` loop.
-Clockify can return a short page in the middle of a list, so the
+A full page can be the last one, so the
 [pagination helper](./wrapper/README.md#pagination) follows the `Last-Page` header when Clockify sends it.
 See also [typed errors](./wrapper/examples/typed-errors.ts),
 [webhook verification](./wrapper/examples/verify-webhook.ts) and the other
