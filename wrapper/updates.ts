@@ -345,8 +345,7 @@ export const taskUpdate = entityUpdate<
 export type TagUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateTagsRequest>;
 export const tagUpdate = entityUpdate<InWorkspace & { tagId: string }, TagUpdateBody, ClockifyApi.Tag>(
     "tag",
-    // Clockify takes null for a tag that is not archived (directory-tags.json row 84). No recording has it for an archived one.
-    { name, archived: neverNull(requiredFlag) },
+    { name, archived: requiredFlag },
     {
         read: (client, ref, options) => client.tags.get(ref, options),
         write: (client, ref, body, options) => client.tags.update({ ...ref, body }, options),

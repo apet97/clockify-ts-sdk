@@ -4,12 +4,15 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { ROOT, parseSpec } from "../official-openapi-report.mjs";
 import { derivationPools, recordings } from "../model/recordings.mjs";
+import { splitOf } from "../twin/split.mjs";
 import { SDK_SPEC } from "./refinements.mjs";
 
 const doc = parseSpec(readFileSync(ROOT + "/" + SDK_SPEC, "utf8"), SDK_SPEC);
 const schemas = doc.components.schemas;
 const deref = schema => schema?.$ref ? deref(schemas[schema.$ref.split("/").pop()]) : schema?.allOf?.length === 1 ? deref(schema.allOf[0]) : schema;
-const rows = () => [...recordings().runs([...derivationPools, "measured"])].flatMap(({ run }) => run.rows);
+const rows = (from = () => true) => [...recordings().runs([...derivationPools, "measured"])].filter(({ record }) => from(record.cassette)).flatMap(({ run }) => run.rows);
+/** What a request may hold comes from a recording that does not score the twin (scripts/twin/split.mjs). */
+const tuning = file => splitOf(file) === "tuning";
 
 test("each page number and page size in a query is an integer", () => {
     const paging = new Set(["page", "page-size", "pageSize", "limit", "size"]);
@@ -153,7 +156,7 @@ function hiddenNulls(document, { sent = false } = {}) {
     const operations = new Map(Object.values(document.paths).flatMap(Object.values).filter(operation => operation?.operationId)
         .map(operation => [operation.operationId, operation]));
     const component = pointer => pointer.split("/").slice(2).reduce((node, key) => node[key], document.components);
-    for (const { operationId, status, request, response } of rows()) {
+    for (const { operationId, status, request, response } of rows(sent ? tuning : undefined)) {
         const { requestBody, responses = {} } = status < 300 && operations.get(operationId) || {};
         const [value, declared] = sent ? [request?.body, requestBody] : [response, responses[status] ?? responses[200] ?? responses[201]];
         const schema = value && (declared?.$ref ? component(declared.$ref) : declared)?.content?.["application/json"]?.schema;
