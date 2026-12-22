@@ -7,7 +7,7 @@ import { createClockifyEmulator } from "./emulator.mjs";
 import { keepSubmissions } from "./emulator-approval-records.mjs";
 import { approvalPerson, weekly } from "./emulator-approvals.mjs";
 import { emulatorRoles, rosterAssignment } from "./emulator-controls.mjs";
-import { levelAmount, rateLevels, setMembershipStatus, workspaceMember } from "./emulator-people-rules.mjs";
+import { levelAmount, membershipState, rateLevels, setMembershipStatus, workspaceMember } from "./emulator-people-rules.mjs";
 import { explained } from "./emulator-values.mjs";
 import { releaseDelivery } from "./emulator-webhooks.mjs";
 import { amountOf, clientDocument, money, projectDocument, taskDocument } from "./emulator-changes.mjs";
@@ -320,6 +320,9 @@ function approvalPayload(local, row) {
     };
 }
 
+const administrators = ({ state }) => state.users.filter(user => user.roles?.some(binding => binding?.role === "WORKSPACE_ADMIN"));
+const isActive = (user, local) => user.status === "ACTIVE" && membershipState(user.id, local) === "ACTIVE";
+
 /** A time-off request as recorded for TIME_OFF_REQUESTED, _APPROVED, _REJECTED and _WITHDRAWN. */
 function timeOffPayload(local, event, row) {
     const user = findUser(local, row.userId);
@@ -330,9 +333,8 @@ function timeOffPayload(local, event, row) {
     const decider = status.changedByUserId ? findUser(local, status.changedByUserId) : undefined;
     // Recorded: each administrator receives the request with a count of 1. After the decision the requester stands
     // before them and each count is 0. A withdrawn request has no recipient, and its status is still PENDING.
-    const administrators = local.state.users.filter(item => item.status === "ACTIVE" &&
-        item.roles?.some(binding => binding?.role === "WORKSPACE_ADMIN")).map(item => item.id);
-    const recipients = withdrawn ? [] : decider ? [...new Set([row.userId, ...administrators])] : administrators;
+    const informed = administrators(local).filter(item => isActive(item, local)).map(item => item.id);
+    const recipients = withdrawn ? [] : decider ? [...new Set([row.userId, ...informed])] : informed;
     const changedAt = decider ? status.changedAt ?? new Date(local.now()).toISOString() : null;
     return {
         id: row.id, workspaceId: local.workspaceId, policyId: row.policyId, userId: row.userId,
@@ -620,7 +622,7 @@ const borrowed = {
 
 /**
  * Says what no recorded delivery has: the events of a change that no recording shows, the rate of an entry whose task has one,
- * and an invoice with a discount, a tax or an imported line.
+ * an invoice with a discount, a tax or an imported line, and an administrator who is not active among the recipients of a time-off request.
  */
 function noteGaps(local, hooks, action, change) {
     const note = (event, reason) => local.invented.set(event + " " + action + " gap", { event, change: action, reason });
@@ -632,6 +634,13 @@ function noteGaps(local, hooks, action, change) {
         const imported = items?.some(item => item.timeEntryIds?.length || item.expenseIds?.length);
         if ((discount || tax || tax2 || imported) && hooks.some(hook => hook.event === event)) {
             note(event, "No recording holds a delivery of an invoice with a discount, a tax or an imported line. The twin gave them as a read does.");
+        }
+    }
+    if (action.startsWith("timeOff.") && administrators(local).some(user => !isActive(user, local))) {
+        for (const [event] of change) {
+            if (event !== "TIME_OFF_REQUEST_WITHDRAWN" && hooks.some(hook => hook.event === event)) {
+                note(event, "No recording shows whether an administrator who is not active in the workspace is a recipient. The twin left them out.");
+            }
         }
     }
     if (!action.startsWith("timeEntries.")) return;

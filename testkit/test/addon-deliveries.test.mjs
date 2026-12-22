@@ -552,6 +552,23 @@ test("unrecorded() names an event that the twin sends by the rule of another rou
     await local.close();
 });
 
+test("a deactivated administrator is no recipient of a time-off request, and unrecorded() says that no recording shows it", async () => {
+    const { local, call, users: { owner, admin, member }, take } = workspace(["TIME_OFF_REQUESTED"], { forceProjects: false }, { at: "2026-12-16T12:00:00Z" });
+    const { data: policy } = await call("owner", "POST", "/time-off/policies", { name: "zz-policy", timeUnit: "DAYS", approve: { requiresApproval: true }, everyoneIncludingNew: true });
+    assert.ok((await call("owner", "PATCH", "/time-off/balance/policy/" + policy.id, { userIds: [member], value: 5, note: "Trip" })).ok);
+    async function recipients(day) {
+        const reply = await call("member", "POST", "/time-off/policies/" + policy.id + "/requests", { note: "Trip", timeOffPeriod: { period: { start: day, end: day, days: 1 } } });
+        assert.ok(reply.ok, JSON.stringify(reply.data));
+        return take().map(({ body }) => body.recipients);
+    }
+    const named = () => local.unrecorded().filter(({ event }) => event !== null).map(({ event, change, reason }) => [event, change, reason]);
+    assert.deepEqual([await recipients("2027-03-01"), named()], [[[owner, admin]], []]);
+    local.workspace.memberships.find(({ userId }) => userId === admin).membershipStatus = "INACTIVE";
+    assert.deepEqual([await recipients("2027-03-02"), named()], [[[owner]], [["TIME_OFF_REQUESTED", "timeOff.submit",
+        "No recording shows whether an administrator who is not active in the workspace is a recipient. The twin left them out."]]]);
+    await local.close();
+});
+
 test("a caller that was bound before a member got a rate is delivered with that rate", async () => {
     const twin = workspace(["NEW_TIME_ENTRY"], { forceProjects: false }, { at: "2026-12-16T12:00:00Z" });
     const { local, call, users: { member }, take } = twin;
