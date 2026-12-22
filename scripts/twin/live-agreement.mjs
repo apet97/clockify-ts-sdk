@@ -91,10 +91,9 @@ export function compareReplies(recordedReply, twinReply, { action, row, sent = n
         return !others || partial || pages.length !== 1 ? object
             : Object.fromEntries(Object.entries(object).map(([key, value]) => [key, isCount(key, value) ? pages[0].length : value]));
     };
-    /** A person whom no request and no head of the recording names. The workspace has other people than the twin. */
-    const isStranger = (item, field) => plain(item)
-        ? (item.userId ?? (users && /^\[\](?:\.roles\[\]\.entities\[\])?$/.test(field) ? item.id : undefined)) === unbound
-        : item === unbound;
+    /** A person or a group that no request and no head of the recording names. The workspace has others than the twin. */
+    const isStranger = (item, field) => (!plain(item) ? /(?:userIds|userGroupIds)\[\]$/.test(field) && item
+        : item.userId ?? (users && /^\[\](?:\.roles\[\]\.entities\[\])?$/.test(field) ? item.id : undefined)) === unbound;
 
     function lists(recorded, twin, field, cut) {
         const item = field + "[]", page = !field.includes("[]");
@@ -139,6 +138,15 @@ export function compareReplies(recordedReply, twinReply, { action, row, sent = n
 }
 
 /**
+ * Clockify checks a missing start and a missing end of a plan in no fixed order, so its text names either one:
+ * live-missing-fields.json rows 2, 12, 22 and 32 are one request with both texts. With one of the two dates, the text is fixed.
+ */
+function namesEitherDate(action, { request: { query, body }, response }, reply) {
+    const sent = { ...query, ...(plain(body) && { ...body, ...body.period }) }, open = message => String(message).replace(/\[(?:start|end)\]/g, "[date]");
+    return action.startsWith("scheduling.") && !sent.start && !sent.end && open(response?.message) === open(reply.body?.message);
+}
+
+/**
  * The class of one row: `equal`, `different`, `unanswered` (the twin gives a 501) or `not scored`, with the differences or
  * with the rule. A row is not scored when its answer needs a record that the recording did not make, or when the recorder
  * dropped the records or the body that the row would show.
@@ -148,7 +156,7 @@ export function classify({ action, row, reply, same, unnamed = false, sent, othe
     if (reply.status === 501) return { class: "unanswered", differences: [{ kind: "unanswered", field: reply.body?.parameter }] };
     if (!same.status) return { class: "different", differences: [{ kind: "status", recorded: row.status, twin: reply.status }] };
     if (!success(row.status)) {
-        const wrong = ["code", "message"].filter(name => !same[name]);
+        const wrong = ["code", "message"].filter(name => !same[name] && !(name === "message" && namesEitherDate(action, row, reply)));
         return wrong.length ? { class: "different", differences: wrong.map(kind => ({ kind, recorded: row.response?.[kind], twin: reply.body?.[kind] })) } : { class: "equal" };
     }
     if (reply.learned) return { class: "not scored", rule: "state from before the recording" };
