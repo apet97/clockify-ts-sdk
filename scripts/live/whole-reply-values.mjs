@@ -1280,7 +1280,36 @@ async function invoiceDateBounds(run) {
     await list("a-second-around", "2016-02-01T09:59:59Z", "2016-02-01T10:00:01Z");
 }
 
+/** A finished task that still has its assignee is deleted, as the helper of the SDK leaves it. Only the test member is assigned. */
+async function deleteAssignedTask(run) {
+    const { call, make, name, users, roster } = run;
+    noNotices(roster);
+    const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true }), tasks = "/projects/" + project.id + "/tasks";
+    for (const role of ["owner", "admin"]) {
+        const task = await make("task", role, "by-" + role + ".create", { name: name("task-of-" + role), assigneeIds: [users.member] }, { tail: tasks }), at = tasks + "/" + task.id;
+        await call(role, "by-" + role + ".finish", "PUT", at, { body: { name: task.name, assigneeIds: [users.member], userGroupIds: [], estimate: "PT0S", budgetEstimate: 0, billable: true, status: "DONE" } });
+        await call(role, "by-" + role + ".delete", "DELETE", at);
+        await call(role, "by-" + role + ".read", "GET", at);
+    }
+}
+
+/** Tag names with a tab and with a no-break space between two letters: what Clockify stores, and whether a search by the same text finds the tag. */
+async function tagSpaces(run) {
+    const { call, claim, name } = run;
+    for (const [label, text] of [["tab", name("a\tb")], ["no-break-space", name("c\u00a0d")]]) {
+        const { status, data } = await call("owner", label + ".create", "POST", "/tags", { body: { name: text } });
+        if (status !== 201) continue;
+        claim("tag", data.id);
+        await call("owner", label + ".read", "GET", "/tags/" + data.id);
+        for (const [way, asked] of [["as-sent", text], ["as-stored", data.name], ["as-sent-again", text]]) await call("owner", label + ".search." + way, "GET", "/tags", { query: { name: asked } });
+    }
+}
+
 export const topics = {
+    "tag-spaces": { description: "A tag name with a tab and one with a no-break space between two letters: the tag is made, read, and searched by the text as it was sent and as Clockify stored it.",
+        run: tagSpaces },
+    "task-delete-assigned": { description: "The deletion of a finished task that still has its assignee, as owner and as admin: the task is made with the test member as assignee, finished with every other value as it is stored, deleted and read.",
+        run: deleteAssignedTask },
     "category-forms": { description: "An expense category with a price and without a unit, made and updated with the same body, and the list of categories with an order but without a column. The three names were made in another order than the alphabet.",
         run: categoryForms },
     "attendance-by-billable": { description: "The attendance report of a week filtered by billable: a day with nine billable hours, a day with other time, and a day with both and a break. The same report without the filter stands beside it.",
