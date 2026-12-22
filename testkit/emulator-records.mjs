@@ -26,7 +26,7 @@ import { expense } from "./emulator-expenses.mjs";
 import { fieldResult } from "./emulator-fields.mjs";
 import { readablePolicies, timeOffRequests } from "./emulator-timeoff.mjs";
 import { approvalList } from "./emulator-approval-list.mjs";
-import { directory, personView, rolesView } from "./emulator-directory.mjs";
+import { directory, personView, rolesView, workspaceMembers } from "./emulator-directory.mjs";
 import { entityRequest } from "./emulator-entities.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
 import { outside, refused, unaccepted } from "./emulator-values.mjs";
@@ -817,11 +817,11 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     if (table === "webhooks") return hooks.handle(verb, params, body, query, page, ctx.userId);
     switch (action) {
         case "workspaces.get": {
+            const memberships = workspaceMembers(workspace, state);
+            if (administers(ctx.role)) return { ...workspace, memberships };
             // Recorded non-admin reads show no member cost rates, and no member billable rates when only admins see them.
-            if (administers(ctx.role) || !Array.isArray(workspace.memberships)) return workspace;
             const billable = workspace.workspaceSettings?.onlyAdminsSeeBillableRates === true;
-            return { ...workspace, memberships: workspace.memberships.map(row => ({ ...row, costRate: null,
-                ...(billable && { hourlyRate: null }) })) };
+            return { ...workspace, memberships: memberships.map(row => ({ ...row, costRate: null, ...(billable && { hourlyRate: null }) })) };
         }
         case "users.list": return listedUsers(query, "query", page, ctx, modeled);
         case "users.filterWorkspaceUsers": {

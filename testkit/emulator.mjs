@@ -975,7 +975,7 @@ export function createClockifyEmulator(options = {}, addon) {
         const headers = {};
         let prepared;
         if (route.action === "workspaces.list") {
-            prepared = [listedWorkspace(workspace)];
+            prepared = [listedWorkspace(workspace, state)];
         } else if (self) {
             const user = state.users.find(row => row.id === userId);
             prepared = { ...personView(user, workspaceId), ...(request.query["include-memberships"] === "true" && { memberships: user.memberships }) };
