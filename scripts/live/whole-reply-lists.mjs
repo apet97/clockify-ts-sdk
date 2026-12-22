@@ -289,6 +289,48 @@ async function missingFields({ call, name, users }) {
     }
 }
 
+/**
+ * The assignments of a private project in the lists of the schedule: with the person in the project, public, private again, and without the person.
+ * Then the writes with null of the recording live-null-fields.json, each with a read after it, while the project is public.
+ */
+async function privatePlan({ call, make, name, users, roster }) {
+    noNotices(roster);
+    const recurring = "/scheduling/assignments/recurring", first = Date.parse("2092-03-03T00:00:00Z"), day = iso(first + WEEK); // Mondays
+    const period = { start: iso(first), end: iso(first + 2 * WEEK) }, sized = { page: 1, pageSize: 200 }, title = name("closed");
+    const project = await make("project", "owner", "project", { name: title, isPublic: false }), path = "/projects/" + project.id;
+    const join = (label, remove) => call("owner", label, "POST", path + "/memberships", { body: { userIds: [users.member], remove } });
+    const show = (label, isPublic) => call("owner", label, "PUT", path, { body: { name: title, isPublic } });
+    const totals = (label) => call("owner", label + ".people.one", "POST", "/scheduling/assignments/user-filter/totals", { body: { ...period, ...sized, userFilter: people([users.member]) }, all: true });
+    const lists = async (label) => {
+        await totals(label);
+        await call("owner", label + ".people", "POST", "/scheduling/assignments/user-filter/totals", { body: { ...period, ...sized }, all: true });
+        await call("owner", label + ".person", "GET", "/scheduling/assignments/users/" + users.member + "/totals", { query: { ...PAGE, ...period }, all: true });
+        await call("owner", label + ".projects", "POST", "/scheduling/assignments/projects/totals", { body: { ...period, ...sized }, all: true });
+        await call("owner", label + ".assignments", "GET", "/scheduling/assignments/all", { query: { ...PAGE, ...period }, all: true });
+    };
+    await join("join", false);
+    const plan = { start: day, end: day, hoursPerDay: 1, projectId: project.id }, made = {};
+    for (const person of ["owner", "admin", "member"]) made[person] = await make("assignment", "owner", "plan." + person, { ...plan, userId: users[person] }, { tail: recurring });
+    await lists("private");
+    await show("to-public", true);
+    await lists("public");
+    await show("to-private", false);
+    await lists("private-again");
+    await join("leave", true);
+    await lists("left");
+    await show("to-public-again", true);
+    await totals("public-again");
+    for (const field of ["includeNonWorkingDays", "recurringAssignment"]) {
+        await make("assignment", "owner", "plan." + field + ".null", { ...plan, userId: users.member, [field]: null }, { tail: recurring });
+        await totals("after." + field + ".null");
+    }
+    const { projectId, ...change } = plan;
+    for (const [label, fields] of [["hoursPerDay.null", { hoursPerDay: null, seriesUpdateOption: "THIS_ONE" }], ["hoursPerDay.back", { seriesUpdateOption: "THIS_ONE" }], ["seriesUpdateOption.null", { seriesUpdateOption: null }]]) {
+        await call("owner", "change." + label, "PATCH", recurring + "/" + made.member.id, { body: { ...change, ...fields } });
+        await totals("after." + label);
+    }
+}
+
 /** The order of people, projects and assignments in the lists of the schedule. The plans are made in another order than the names, the IDs and the dates give. */
 async function planOrder({ call, make, name, users, roster }) {
     noNotices(roster);
@@ -487,6 +529,7 @@ export const topics = {
     "people-filters": { description: "The two lists of people: the memberships of projects and groups in their order, a name in small and in capital letters, the sorts and the states of an account. A list with memberships has the four people of the run only.", run: peopleFilters },
     "change-order": { description: "The lists of created, updated and deleted records with several records and with two types, and the changes elsewhere that count as an update of a record.", run: changeOrder },
     "assignment-filters": { description: "The filters of a publication and of the totals by project, and the update, the deletion and the copy of a part of a series of scheduling assignments.", run: assignmentFilters },
+    "private-plan": { description: "The assignments of a private project in the totals of people, of one person and of projects.", run: privatePlan },
     "plan-order": { description: "The order of the people, the projects and the assignments in the lists of the schedule.", run: planOrder },
     "plan-lists": { description: "The sorts and the name in the list of assignments, the search and the groups in the totals of people, and the publication for a group and for somebody who is not there.", run: planLists },
     "schedule-days": { description: "The days in the totals of one project and of one person, for a period that holds the plans and for a shorter one.", run: scheduleDays },
