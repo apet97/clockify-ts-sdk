@@ -6058,12 +6058,6 @@
   },
   {
    "op": "replace",
-   "path": "/paths/~1workspaces~1{workspaceId}~1entities~1created/get/parameters/4/schema/type",
-   "was": "e9e5c1c9e4f62773",
-   "value": "integer"
-  },
-  {
-   "op": "replace",
    "path": "/paths/~1workspaces~1{workspaceId}~1entities~1created/get/parameters/4/schema/default",
    "was": "98089e6d36f78e97",
    "value": 1
@@ -6072,6 +6066,12 @@
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1entities~1created/get/parameters/4/schema/format",
    "value": "int32"
+  },
+  {
+   "op": "replace",
+   "path": "/paths/~1workspaces~1{workspaceId}~1entities~1created/get/parameters/4/schema/type",
+   "was": "e9e5c1c9e4f62773",
+   "value": "integer"
   },
   {
    "op": "order",
@@ -6100,12 +6100,6 @@
   },
   {
    "op": "replace",
-   "path": "/paths/~1workspaces~1{workspaceId}~1entities~1created/get/parameters/5/schema/type",
-   "was": "e9e5c1c9e4f62773",
-   "value": "integer"
-  },
-  {
-   "op": "replace",
    "path": "/paths/~1workspaces~1{workspaceId}~1entities~1created/get/parameters/5/schema/default",
    "was": "4ec621b227e30e8a",
    "value": 50
@@ -6114,6 +6108,12 @@
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1entities~1created/get/parameters/5/schema/format",
    "value": "int32"
+  },
+  {
+   "op": "replace",
+   "path": "/paths/~1workspaces~1{workspaceId}~1entities~1created/get/parameters/5/schema/type",
+   "was": "e9e5c1c9e4f62773",
+   "value": "integer"
   },
   {
    "op": "order",
@@ -6357,12 +6357,6 @@
   },
   {
    "op": "replace",
-   "path": "/paths/~1workspaces~1{workspaceId}~1entities~1deleted/get/parameters/4/schema/type",
-   "was": "e9e5c1c9e4f62773",
-   "value": "integer"
-  },
-  {
-   "op": "replace",
    "path": "/paths/~1workspaces~1{workspaceId}~1entities~1deleted/get/parameters/4/schema/default",
    "was": "98089e6d36f78e97",
    "value": 1
@@ -6371,6 +6365,12 @@
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1entities~1deleted/get/parameters/4/schema/format",
    "value": "int32"
+  },
+  {
+   "op": "replace",
+   "path": "/paths/~1workspaces~1{workspaceId}~1entities~1deleted/get/parameters/4/schema/type",
+   "was": "e9e5c1c9e4f62773",
+   "value": "integer"
   },
   {
    "op": "order",
@@ -6399,12 +6399,6 @@
   },
   {
    "op": "replace",
-   "path": "/paths/~1workspaces~1{workspaceId}~1entities~1deleted/get/parameters/5/schema/type",
-   "was": "e9e5c1c9e4f62773",
-   "value": "integer"
-  },
-  {
-   "op": "replace",
    "path": "/paths/~1workspaces~1{workspaceId}~1entities~1deleted/get/parameters/5/schema/default",
    "was": "4ec621b227e30e8a",
    "value": 50
@@ -6413,6 +6407,12 @@
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1entities~1deleted/get/parameters/5/schema/format",
    "value": "int32"
+  },
+  {
+   "op": "replace",
+   "path": "/paths/~1workspaces~1{workspaceId}~1entities~1deleted/get/parameters/5/schema/type",
+   "was": "e9e5c1c9e4f62773",
+   "value": "integer"
   },
   {
    "op": "order",
@@ -6656,12 +6656,6 @@
   },
   {
    "op": "replace",
-   "path": "/paths/~1workspaces~1{workspaceId}~1entities~1updated/get/parameters/4/schema/type",
-   "was": "e9e5c1c9e4f62773",
-   "value": "integer"
-  },
-  {
-   "op": "replace",
    "path": "/paths/~1workspaces~1{workspaceId}~1entities~1updated/get/parameters/4/schema/default",
    "was": "98089e6d36f78e97",
    "value": 1
@@ -6670,6 +6664,12 @@
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1entities~1updated/get/parameters/4/schema/format",
    "value": "int32"
+  },
+  {
+   "op": "replace",
+   "path": "/paths/~1workspaces~1{workspaceId}~1entities~1updated/get/parameters/4/schema/type",
+   "was": "e9e5c1c9e4f62773",
+   "value": "integer"
   },
   {
    "op": "order",
@@ -6698,12 +6698,6 @@
   },
   {
    "op": "replace",
-   "path": "/paths/~1workspaces~1{workspaceId}~1entities~1updated/get/parameters/5/schema/type",
-   "was": "e9e5c1c9e4f62773",
-   "value": "integer"
-  },
-  {
-   "op": "replace",
    "path": "/paths/~1workspaces~1{workspaceId}~1entities~1updated/get/parameters/5/schema/default",
    "was": "4ec621b227e30e8a",
    "value": 50
@@ -6712,6 +6706,12 @@
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1entities~1updated/get/parameters/5/schema/format",
    "value": "int32"
+  },
+  {
+   "op": "replace",
+   "path": "/paths/~1workspaces~1{workspaceId}~1entities~1updated/get/parameters/5/schema/type",
+   "was": "e9e5c1c9e4f62773",
+   "value": "integer"
   },
   {
    "op": "order",
@@ -30944,15 +30944,15 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/paths/~1workspaces~1{workspaceId}~1time-off~1policies/get/parameters/1/schema/format",
+   "value": "int32"
+  },
+  {
    "op": "replace",
    "path": "/paths/~1workspaces~1{workspaceId}~1time-off~1policies/get/parameters/1/schema/type",
    "was": "e9e5c1c9e4f62773",
    "value": "integer"
-  },
-  {
-   "op": "add",
-   "path": "/paths/~1workspaces~1{workspaceId}~1time-off~1policies/get/parameters/1/schema/format",
-   "value": "int32"
   },
   {
    "op": "order",
@@ -40947,7 +40947,7 @@
      "required": false,
      "schema": {
       "items": {
-       "type": "string"
+       "$ref": "#/components/schemas/CustomFieldEntityType"
       },
       "type": "array"
      },
@@ -41594,34 +41594,6 @@
    }
   },
   {
-   "op": "replace",
-   "path": "/components/parameters/CustomFieldEntityTypeQuery/schema/items",
-   "was": "00404e686415370f",
-   "value": {
-    "$ref": "#/components/schemas/CustomFieldEntityType"
-   },
-   "overrides": [
-    "of-workspace-entity-type-list"
-   ],
-   "reason": "The correction turns entity-type into a list of strings and leaves the values open. The SDK keeps the list and narrows each item to the two entity types Clockify documents for custom fields, TIMEENTRY and USER: the parameter's own example lists exactly these, and the custom field request schema declares the same enum. A request filter narrowed to documented values contradicts no recorded reply.",
-   "evidence": [
-    {
-     "kind": "document",
-     "source": "rest-2026-12-18",
-     "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1custom-fields/get/parameters/3/example",
-     "quote": "[\"TIMEENTRY\",\"USER\"]",
-     "reason": "The parameter's example lists the two values the SDK enumerates."
-    },
-    {
-     "kind": "document",
-     "source": "rest-2026-12-18",
-     "pointer": "/components/schemas/CustomFieldRequestV1/properties/entityType/enum",
-     "quote": "[\"TIMEENTRY\",\"USER\"]",
-     "reason": "The custom field's own entity type is declared with this enum."
-    }
-   ]
-  },
-  {
    "op": "add",
    "path": "/components/requestBodies",
    "value": {
@@ -42198,26 +42170,6 @@
    "was": "8edaa20dd9b21fd4"
   },
   {
-   "op": "replace",
-   "path": "/components/schemas/AuthorizationSourceDtoV1",
-   "was": "8d6f95d545fdd708",
-   "value": {
-    "properties": {
-     "id": {
-      "description": "ID of the user group that the grant named.",
-      "type": "string"
-     },
-     "type": {
-      "enum": [
-       "USER_GROUP"
-      ],
-      "type": "string"
-     }
-    },
-    "type": "object"
-   }
-  },
-  {
    "op": "remove",
    "path": "/components/schemas/AutoImportHolidaySettingDto",
    "was": "83a87a6ba74256e1"
@@ -42391,29 +42343,6 @@
    "op": "remove",
    "path": "/components/schemas/RecurringFrequency",
    "was": "eca8f8a5126cc4cd"
-  },
-  {
-   "op": "replace",
-   "path": "/components/schemas/RoleDtoV1",
-   "was": "070bdfba5324f8ac",
-   "value": {
-    "properties": {
-     "id": {
-      "description": "The entityId of the grant. Recorded: a project for PROJECT_MANAGER, and a user group for TEAM_MANAGER with sourceType USER_GROUP.",
-      "type": "string"
-     },
-     "name": {
-      "description": "Role code, such as TEAM_MANAGER.",
-      "type": "string"
-     },
-     "source": {
-      "$ref": "#/components/schemas/AuthorizationSourceDtoV1",
-      "description": "The user group of a grant with sourceType USER_GROUP. Recorded as null on a project manager grant.",
-      "nullable": true
-     }
-    },
-    "type": "object"
-   }
   },
   {
    "op": "remove",
@@ -43639,10 +43568,16 @@
    "value": "Represents an approval request note."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ApprovalRequestStatusDtoV1/properties/note/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ApprovalRequestStatusDtoV1/properties/note",
    "keys": [
     "description",
+    "nullable",
     "type"
    ]
   },
@@ -43914,10 +43849,16 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/AssignmentListItem/properties/note/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/AssignmentListItem/properties/note",
    "keys": [
     "description",
+    "nullable",
     "type"
    ]
   },
@@ -43999,11 +43940,17 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/AssignmentListItem/properties/startTime/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/AssignmentListItem/properties/startTime",
    "keys": [
     "description",
     "example",
+    "nullable",
     "type"
    ]
   },
@@ -44037,10 +43984,16 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/AssignmentListItem/properties/taskName/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/AssignmentListItem/properties/taskName",
    "keys": [
     "description",
+    "nullable",
     "type"
    ]
   },
@@ -45367,6 +45320,71 @@
    "path": "/components/schemas/AuditLogResponse",
    "keys": [
     "items",
+    "type"
+   ]
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/AuthorizationSourceDtoV1/description",
+   "was": "fdda5069c45ff637"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/AuthorizationSourceDtoV1/default",
+   "was": "74234e98afe7498f"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/AuthorizationSourceDtoV1/properties/id/example",
+   "was": "32e55029b3cd67b2"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/AuthorizationSourceDtoV1/properties/id/default",
+   "was": "12ae32cb1ec02d01"
+  },
+  {
+   "op": "replace",
+   "path": "/components/schemas/AuthorizationSourceDtoV1/properties/id/description",
+   "was": "6f1295393309dbfb",
+   "value": "ID of the user group that the grant named."
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/AuthorizationSourceDtoV1/properties/id",
+   "keys": [
+    "description",
+    "type"
+   ]
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/AuthorizationSourceDtoV1/properties/type/description",
+   "was": "5a0066463f21b9d0"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/AuthorizationSourceDtoV1/properties/type/example",
+   "was": "840a979091a4893f"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/AuthorizationSourceDtoV1/properties/type/default",
+   "was": "12ae32cb1ec02d01"
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/AuthorizationSourceDtoV1/properties/type",
+   "keys": [
+    "enum",
+    "type"
+   ]
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/AuthorizationSourceDtoV1",
+   "keys": [
+    "properties",
     "type"
    ]
   },
@@ -49206,7 +49224,7 @@
    "op": "replace",
    "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/timeUnit/description",
    "was": "d37b3beaff3f1ef3",
-   "value": "Time unit of the policy. Clockify requires it: a create without it gets 400, and there is no default."
+   "value": "Indicates time unit of the policy."
   },
   {
    "op": "order",
@@ -49228,16 +49246,6 @@
    "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/users/$ref",
    "was": "53ecf3b79d0d8225",
    "value": "#/components/schemas/PoliciesUserIdsSchema"
-  },
-  {
-   "op": "replace",
-   "path": "/components/schemas/CreateTimeOffPolicyRequest/required",
-   "was": "9633891de1a21d81",
-   "value": [
-    "approve",
-    "name",
-    "timeUnit"
-   ]
   },
   {
    "op": "order",
@@ -49545,7 +49553,8 @@
       "type": "string"
      },
      "status": {
-      "$ref": "#/components/schemas/CustomFieldStatus"
+      "$ref": "#/components/schemas/CustomFieldStatus",
+      "nullable": true
      },
      "value": {
       "$ref": "#/components/schemas/CustomFieldValue"
@@ -50576,6 +50585,32 @@
     ],
     "type": "string"
    }
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/DefaultEntitiesDto/properties/projectId/nullable",
+   "value": true
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/DefaultEntitiesDto/properties/projectId",
+   "keys": [
+    "nullable",
+    "type"
+   ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/DefaultEntitiesDto/properties/taskId/nullable",
+   "value": true
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/DefaultEntitiesDto/properties/taskId",
+   "keys": [
+    "nullable",
+    "type"
+   ]
   },
   {
    "op": "order",
@@ -52626,11 +52661,17 @@
    "value": "##default"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ExpenseDtoV1/properties/notes/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ExpenseDtoV1/properties/notes",
    "keys": [
     "default",
     "description",
+    "nullable",
     "type"
    ]
   },
@@ -52807,6 +52848,19 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ExpenseHydratedDto/properties/approvalRequestId/nullable",
+   "value": true
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/ExpenseHydratedDto/properties/approvalRequestId",
+   "keys": [
+    "nullable",
+    "type"
+   ]
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/ExpenseHydratedDto/properties/approvalStatus/description",
    "was": "4414bc55a2a61455"
@@ -52850,6 +52904,19 @@
    "op": "remove",
    "path": "/components/schemas/ExpenseHydratedDto/properties/currency/default",
    "was": "12ae32cb1ec02d01"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ExpenseHydratedDto/properties/currency/nullable",
+   "value": true
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/ExpenseHydratedDto/properties/currency",
+   "keys": [
+    "nullable",
+    "type"
+   ]
   },
   {
    "op": "remove",
@@ -52900,6 +52967,19 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ExpenseHydratedDto/properties/detailedApprovalStatus/nullable",
+   "value": true
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/ExpenseHydratedDto/properties/detailedApprovalStatus",
+   "keys": [
+    "nullable",
+    "type"
+   ]
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/ExpenseHydratedDto/properties/fileId/description",
    "was": "b1844e51b854581a"
@@ -52915,6 +52995,19 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ExpenseHydratedDto/properties/fileId/nullable",
+   "value": true
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/ExpenseHydratedDto/properties/fileId",
+   "keys": [
+    "nullable",
+    "type"
+   ]
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/ExpenseHydratedDto/properties/fileName/description",
    "was": "385be3b1c35e3f26"
@@ -52928,6 +53021,19 @@
    "op": "remove",
    "path": "/components/schemas/ExpenseHydratedDto/properties/fileName/default",
    "was": "12ae32cb1ec02d01"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ExpenseHydratedDto/properties/fileName/nullable",
+   "value": true
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/ExpenseHydratedDto/properties/fileName",
+   "keys": [
+    "nullable",
+    "type"
+   ]
   },
   {
    "op": "remove",
@@ -52981,6 +53087,11 @@
     "format",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ExpenseHydratedDto/properties/task/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -53065,6 +53176,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ExpenseHydratedDtoV1/properties/category/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/ExpenseHydratedDtoV1/properties/date/default",
    "was": "12ae32cb1ec02d01"
@@ -53101,10 +53217,16 @@
    "value": "Represents file identifier across the system. Usually an empty string when the expense has no receipt (2816 of 2845 sandbox rows); 22 rows carried null instead, so consumers must treat both as \"no receipt\"."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ExpenseHydratedDtoV1/properties/fileId/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ExpenseHydratedDtoV1/properties/fileId",
    "keys": [
     "description",
+    "nullable",
     "type"
    ]
   },
@@ -53125,10 +53247,16 @@
    "value": "Represents the uploaded receipt file name. Null when the expense has no receipt."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ExpenseHydratedDtoV1/properties/fileName/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ExpenseHydratedDtoV1/properties/fileName",
    "keys": [
     "description",
+    "nullable",
     "type"
    ]
   },
@@ -53174,12 +53302,23 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ExpenseHydratedDtoV1/properties/notes/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ExpenseHydratedDtoV1/properties/notes",
    "keys": [
     "description",
+    "nullable",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ExpenseHydratedDtoV1/properties/project/nullable",
+   "value": true
   },
   {
    "op": "order",
@@ -53189,6 +53328,11 @@
     "format",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ExpenseHydratedDtoV1/properties/task/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -53259,11 +53403,17 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportDtoV1/properties/approvalRequestId/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ExpenseReportDtoV1/properties/approvalRequestId",
    "keys": [
     "description",
     "example",
+    "nullable",
     "type"
    ]
   },
@@ -53475,11 +53625,17 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportDtoV1/properties/projectId/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ExpenseReportDtoV1/properties/projectId",
    "keys": [
     "description",
     "example",
+    "nullable",
     "type"
    ]
   },
@@ -54245,10 +54401,16 @@
    "value": "Client name."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/GroupOneDto/properties/clientName/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/GroupOneDto/properties/clientName",
    "keys": [
     "description",
+    "nullable",
     "type"
    ]
   },
@@ -54403,6 +54565,11 @@
   },
   {
    "op": "add",
+   "path": "/components/schemas/HolidayDetailsDto/properties/color/nullable",
+   "value": true
+  },
+  {
+   "op": "add",
    "path": "/components/schemas/HolidayDetailsDto/properties/color/pattern",
    "value": "^#(?:[0-9a-fA-F]{6}){1}$"
   },
@@ -54411,6 +54578,7 @@
    "path": "/components/schemas/HolidayDetailsDto/properties/color",
    "keys": [
     "description",
+    "nullable",
     "pattern",
     "type"
    ]
@@ -55536,6 +55704,7 @@
      "billFrom": {
       "default": "##default",
       "description": "Represents to whom the invoice should be billed from.",
+      "nullable": true,
       "type": "string"
      },
      "calculationType": {
@@ -55544,21 +55713,25 @@
      "clientAddress": {
       "default": "##default",
       "description": "Represents client address.",
+      "nullable": true,
       "type": "string"
      },
      "clientId": {
       "default": "##default",
       "description": "Represents client identifier across the system.",
+      "nullable": true,
       "type": "string"
      },
      "clientName": {
       "default": "##default",
       "description": "Represents client name for an invoice.",
+      "nullable": true,
       "type": "string"
      },
      "companyId": {
       "default": "##default",
       "description": "Represents company identifier across the system.",
+      "nullable": true,
       "type": "string"
      },
      "containsImportedExpenses": {
@@ -55612,6 +55785,7 @@
      "note": {
       "default": "##default",
       "description": "Represents an invoice note.",
+      "nullable": true,
       "type": "string"
      },
      "number": {
@@ -55631,6 +55805,7 @@
      "subject": {
       "default": "##default",
       "description": "Represents an invoice subject.",
+      "nullable": true,
       "type": "string"
      },
      "subtotal": {
@@ -55850,11 +56025,17 @@
    "was": "1a6562590ef19d10"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/InvoiceDtoV1/properties/paid/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/InvoiceDtoV1/properties/paid",
    "keys": [
     "description",
     "format",
+    "nullable",
     "type"
    ]
   },
@@ -56564,11 +56745,17 @@
    "was": "1a6562590ef19d10"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/InvoiceInfoV1/properties/paid/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/InvoiceInfoV1/properties/paid",
    "keys": [
     "description",
     "format",
+    "nullable",
     "type"
    ]
   },
@@ -56890,6 +57077,7 @@
      "amount": {
       "description": "Represents an invoice payment amount as long.",
       "format": "int64",
+      "nullable": true,
       "type": "integer"
      },
      "author": {
@@ -56910,6 +57098,7 @@
      "note": {
       "default": "##default",
       "description": "Represents an invoice payment note.",
+      "nullable": true,
       "type": "string"
      }
     },
@@ -57989,6 +58178,11 @@
    "value": "#/components/schemas/UsersDayOfWeek"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/MemberProfileDtoV1/properties/weekStart/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/MemberProfileDtoV1/properties/workCapacity/example",
    "was": "578f85bce0e9787b"
@@ -57999,10 +58193,16 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/MemberProfileDtoV1/properties/workCapacity/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/MemberProfileDtoV1/properties/workCapacity",
    "keys": [
     "description",
+    "nullable",
     "type"
    ]
   },
@@ -59154,9 +59354,11 @@
     "description": "Default project and task for automatically created time entries.",
     "properties": {
      "projectId": {
+      "nullable": true,
       "type": "string"
      },
      "taskId": {
+      "nullable": true,
       "type": "string"
      }
     },
@@ -59335,6 +59537,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/Policy/properties/approve/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/Policy/properties/archived/example",
    "was": "b5bea41b6c623f7c"
@@ -59347,6 +59554,11 @@
     "description",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/Policy/properties/automaticAccrual/nullable",
+   "value": true
   },
   {
    "op": "replace",
@@ -59372,6 +59584,11 @@
   },
   {
    "op": "add",
+   "path": "/components/schemas/Policy/properties/color/nullable",
+   "value": true
+  },
+  {
+   "op": "add",
    "path": "/components/schemas/Policy/properties/color/pattern",
    "value": "^#(?:[0-9a-fA-F]{6}){1}$"
   },
@@ -59380,6 +59597,7 @@
    "path": "/components/schemas/Policy/properties/color",
    "keys": [
     "description",
+    "nullable",
     "pattern",
     "type"
    ]
@@ -59415,11 +59633,17 @@
    "value": "Policy icon."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/Policy/properties/icon/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/Policy/properties/icon",
    "keys": [
     "description",
     "enum",
+    "nullable",
     "type"
    ]
   },
@@ -59458,6 +59682,11 @@
     "description",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/Policy/properties/negativeBalance/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -59524,11 +59753,17 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/Policy/properties/userGroupIds/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/Policy/properties/userGroupIds",
    "keys": [
     "description",
     "items",
+    "nullable",
     "type",
     "uniqueItems"
    ]
@@ -59941,6 +60176,7 @@
      },
      "clientName": {
       "description": "Represents project name.",
+      "nullable": true,
       "type": "string"
      },
      "milestones": {
@@ -59980,6 +60216,7 @@
      },
      "taskName": {
       "description": "Represents task name.",
+      "nullable": true,
       "type": "string"
      },
      "totalHours": {
@@ -61132,6 +61369,82 @@
   },
   {
    "op": "remove",
+   "path": "/components/schemas/RoleDtoV1/description",
+   "was": "dca6f6d5bc825634"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/RoleDtoV1/default",
+   "was": "74234e98afe7498f"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/RoleDtoV1/properties/id/example",
+   "was": "7dcee21f03b126c5"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/RoleDtoV1/properties/id/default",
+   "was": "12ae32cb1ec02d01"
+  },
+  {
+   "op": "replace",
+   "path": "/components/schemas/RoleDtoV1/properties/id/description",
+   "was": "15cdee66c1eb1d2b",
+   "value": "The entityId of the grant. Recorded: a project for PROJECT_MANAGER, and a user group for TEAM_MANAGER with sourceType USER_GROUP."
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/RoleDtoV1/properties/id",
+   "keys": [
+    "description",
+    "type"
+   ]
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/RoleDtoV1/properties/name/example",
+   "was": "cbc554f70533b281"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/RoleDtoV1/properties/name/default",
+   "was": "12ae32cb1ec02d01"
+  },
+  {
+   "op": "replace",
+   "path": "/components/schemas/RoleDtoV1/properties/name/description",
+   "was": "3bfb267cc48ba8b3",
+   "value": "Role code, such as TEAM_MANAGER."
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/RoleDtoV1/properties/name",
+   "keys": [
+    "description",
+    "type"
+   ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/RoleDtoV1/properties/source/description",
+   "value": "The user group of a grant with sourceType USER_GROUP. Recorded as null on a project manager grant."
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/RoleDtoV1/properties/source/nullable",
+   "value": true
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/RoleDtoV1",
+   "keys": [
+    "properties",
+    "type"
+   ]
+  },
+  {
+   "op": "remove",
    "path": "/components/schemas/RoundDto/default",
    "was": "74234e98afe7498f"
   },
@@ -61216,11 +61529,17 @@
    "was": "c4495da75095c64b"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SchedulingAssignment/properties/hoursPerDay/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/SchedulingAssignment/properties/hoursPerDay",
    "keys": [
     "description",
     "format",
+    "nullable",
     "type"
    ]
   },
@@ -61262,10 +61581,16 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SchedulingAssignment/properties/note/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/SchedulingAssignment/properties/note",
    "keys": [
     "description",
+    "nullable",
     "type"
    ]
   },
@@ -61308,11 +61633,17 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SchedulingAssignment/properties/startTime/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/SchedulingAssignment/properties/startTime",
    "keys": [
     "description",
     "example",
+    "nullable",
     "type"
    ]
   },
@@ -61522,6 +61853,19 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SchedulingProjectsTotalsDtoV1/properties/clientName/nullable",
+   "value": true
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/SchedulingProjectsTotalsDtoV1/properties/clientName",
+   "keys": [
+    "nullable",
+    "type"
+   ]
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/SchedulingProjectsTotalsDtoV1/properties/milestones/description",
    "was": "b394a0626f9aa885"
@@ -61641,6 +61985,19 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SchedulingProjectsTotalsDtoV1/properties/taskName/nullable",
+   "value": true
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/SchedulingProjectsTotalsDtoV1/properties/taskName",
+   "keys": [
+    "nullable",
+    "type"
+   ]
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/SchedulingProjectsTotalsDtoV1/properties/totalHours/description",
    "was": "0844a8fc5ec068e6"
@@ -61711,7 +62068,7 @@
    "value": {
     "properties": {
      "filter": {
-      "$ref": "#/components/schemas/SharedReportFilter"
+      "$ref": "#/components/schemas/SharedReportStoredFilter"
      },
      "fixedDate": {
       "nullable": true,
@@ -61728,6 +62085,7 @@
       "type": "string"
      },
      "name": {
+      "nullable": true,
       "type": "string"
      },
      "reportAuthor": {
@@ -62136,6 +62494,7 @@
     "additionalProperties": true,
     "properties": {
      "_id": {
+      "nullable": true,
       "type": "string"
      },
      "amount": {
@@ -64975,10 +65334,16 @@
    "value": "Approval request identifier."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/TimeEntryDto/properties/approvalRequestId/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/TimeEntryDto/properties/approvalRequestId",
    "keys": [
     "description",
+    "nullable",
     "type"
    ]
   },
@@ -65124,10 +65489,16 @@
    "value": "Project identifier."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/TimeEntryDto/properties/projectId/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/TimeEntryDto/properties/projectId",
    "keys": [
     "description",
+    "nullable",
     "type"
    ]
   },
@@ -65177,10 +65548,16 @@
    "value": "Task identifier."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/TimeEntryDto/properties/taskId/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/TimeEntryDto/properties/taskId",
    "keys": [
     "description",
+    "nullable",
     "type"
    ]
   },
@@ -65196,10 +65573,16 @@
    "value": "Task name."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/TimeEntryDto/properties/taskName/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/TimeEntryDto/properties/taskName",
    "keys": [
     "description",
+    "nullable",
     "type"
    ]
   },
@@ -65375,11 +65758,17 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/TimeEntryDtoImplV1/properties/kioskId/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/TimeEntryDtoImplV1/properties/kioskId",
    "keys": [
     "description",
     "example",
+    "nullable",
     "type"
    ]
   },
@@ -65444,17 +65833,39 @@
    ]
   },
   {
+   "op": "remove",
+   "path": "/components/schemas/TimeEntryDtoImplV1/properties/type/type",
+   "was": "e9e5c1c9e4f62773"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/TimeEntryDtoImplV1/properties/type/example",
+   "was": "ed8f4d916bb54240"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/TimeEntryDtoImplV1/properties/type/enum",
+   "was": "23a383cba4cb2e04"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/TimeEntryDtoImplV1/properties/type/default",
+   "was": "12ae32cb1ec02d01"
+  },
+  {
    "op": "replace",
-   "path": "/components/schemas/TimeEntryDtoImplV1/properties/type",
-   "was": "10c1f5fcce7cd579",
-   "value": {
-    "description": "Type of the time entry. Clockify writes HOLIDAY and TIME_OFF entries itself, for a holiday and for an approved day off.",
-    "allOf": [
-     {
-      "$ref": "#/components/schemas/TimeEntryType"
-     }
-    ]
-   }
+   "path": "/components/schemas/TimeEntryDtoImplV1/properties/type/description",
+   "was": "5efb5bcf2933cef1",
+   "value": "Type of the time entry. Clockify writes HOLIDAY and TIME_OFF entries itself, for a holiday and for an approved day off."
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/TimeEntryDtoImplV1/properties/type/allOf",
+   "value": [
+    {
+     "$ref": "#/components/schemas/TimeEntryType"
+    }
+   ]
   },
   {
    "op": "remove",
@@ -65546,10 +65957,16 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/TimeEntryInfoDto/properties/approvalRequestId/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/TimeEntryInfoDto/properties/approvalRequestId",
    "keys": [
     "description",
+    "nullable",
     "type"
    ]
   },
@@ -65644,17 +66061,44 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/TimeEntryInfoDto/properties/task/nullable",
+   "value": true
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/TimeEntryInfoDto/properties/type/type",
+   "was": "e9e5c1c9e4f62773"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/TimeEntryInfoDto/properties/type/example",
+   "was": "598bd3903e5c69e3"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/TimeEntryInfoDto/properties/type/enum",
+   "was": "23a383cba4cb2e04"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/TimeEntryInfoDto/properties/type/default",
+   "was": "12ae32cb1ec02d01"
+  },
+  {
    "op": "replace",
-   "path": "/components/schemas/TimeEntryInfoDto/properties/type",
-   "was": "4b5b19fdd7a9fbb0",
-   "value": {
-    "description": "Type of the time entry. Clockify writes HOLIDAY and TIME_OFF entries itself, for a holiday and for an approved day off.",
-    "allOf": [
-     {
-      "$ref": "#/components/schemas/TimeEntryType"
-     }
-    ]
-   }
+   "path": "/components/schemas/TimeEntryInfoDto/properties/type/description",
+   "was": "5efb5bcf2933cef1",
+   "value": "Type of the time entry. Clockify writes HOLIDAY and TIME_OFF entries itself, for a holiday and for an approved day off."
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/TimeEntryInfoDto/properties/type/allOf",
+   "value": [
+    {
+     "$ref": "#/components/schemas/TimeEntryType"
+    }
+   ]
   },
   {
    "op": "order",
@@ -65940,11 +66384,17 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/TimeEntryWithRatesDtoV1/properties/kioskId/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/TimeEntryWithRatesDtoV1/properties/kioskId",
    "keys": [
     "description",
     "example",
+    "nullable",
     "type"
    ]
   },
@@ -66041,17 +66491,39 @@
    ]
   },
   {
+   "op": "remove",
+   "path": "/components/schemas/TimeEntryWithRatesDtoV1/properties/type/type",
+   "was": "e9e5c1c9e4f62773"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/TimeEntryWithRatesDtoV1/properties/type/example",
+   "was": "ed8f4d916bb54240"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/TimeEntryWithRatesDtoV1/properties/type/enum",
+   "was": "23a383cba4cb2e04"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/TimeEntryWithRatesDtoV1/properties/type/default",
+   "was": "12ae32cb1ec02d01"
+  },
+  {
    "op": "replace",
-   "path": "/components/schemas/TimeEntryWithRatesDtoV1/properties/type",
-   "was": "10c1f5fcce7cd579",
-   "value": {
-    "description": "Type of the time entry. Clockify writes HOLIDAY and TIME_OFF entries itself, for a holiday and for an approved day off.",
-    "allOf": [
-     {
-      "$ref": "#/components/schemas/TimeEntryType"
-     }
-    ]
-   }
+   "path": "/components/schemas/TimeEntryWithRatesDtoV1/properties/type/description",
+   "was": "5efb5bcf2933cef1",
+   "value": "Type of the time entry. Clockify writes HOLIDAY and TIME_OFF entries itself, for a holiday and for an approved day off."
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/TimeEntryWithRatesDtoV1/properties/type/allOf",
+   "value": [
+    {
+     "$ref": "#/components/schemas/TimeEntryType"
+    }
+   ]
   },
   {
    "op": "add",
@@ -66782,6 +67254,11 @@
   },
   {
    "op": "add",
+   "path": "/components/schemas/TimeOffRequestFullV1Dto/properties/note/nullable",
+   "value": true
+  },
+  {
+   "op": "add",
    "path": "/components/schemas/TimeOffRequestFullV1Dto/properties/note/x-clockify-default",
    "value": "##default"
   },
@@ -66790,6 +67267,7 @@
    "path": "/components/schemas/TimeOffRequestFullV1Dto/properties/note",
    "keys": [
     "description",
+    "nullable",
     "type",
     "x-clockify-default"
    ]
@@ -67059,6 +67537,11 @@
    "op": "remove",
    "path": "/components/schemas/TimeOffRequestPeriodDto/default",
    "was": "74234e98afe7498f"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/TimeOffRequestPeriodDto/properties/halfDayHours/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -67438,10 +67921,42 @@
    "was": "00404e686415370f"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/TimeOffRequestStatus/properties/changedAt/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/TimeOffRequestStatus/properties/changedAt",
    "keys": [
     "format",
+    "nullable",
+    "type"
+   ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/TimeOffRequestStatus/properties/changedByUserId/nullable",
+   "value": true
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/TimeOffRequestStatus/properties/changedByUserId",
+   "keys": [
+    "nullable",
+    "type"
+   ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/TimeOffRequestStatus/properties/note/nullable",
+   "value": true
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/TimeOffRequestStatus/properties/note",
+   "keys": [
+    "nullable",
     "type"
    ]
   },
@@ -69409,11 +69924,17 @@
    "was": "b8f77066618dafac"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/UserCapacityTotal/properties/capacityPerDay/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/UserCapacityTotal/properties/capacityPerDay",
    "keys": [
     "description",
     "format",
+    "nullable",
     "type"
    ]
   },
@@ -69530,6 +70051,11 @@
     "THURSDAY",
     "FRIDAY"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/UserCapacityTotal/properties/workingDays/nullable",
+   "value": true
   },
   {
    "op": "add",
@@ -70064,29 +70590,6 @@
     "properties",
     "type"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/UserRoleDtoV1",
-   "value": {
-    "additionalProperties": true,
-    "properties": {
-     "role": {
-      "description": "Role code. The recordings hold these four.",
-      "enum": [
-       "WORKSPACE_OWN",
-       "WORKSPACE_ADMIN",
-       "TEAM_MANAGER",
-       "PROJECT_MANAGER"
-      ],
-      "type": "string"
-     }
-    },
-    "required": [
-     "role"
-    ],
-    "type": "object"
-   }
   },
   {
    "op": "add",
@@ -71168,6 +71671,29 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/UserRoleDtoV1",
+   "value": {
+    "additionalProperties": true,
+    "properties": {
+     "role": {
+      "description": "Role code. The recordings hold these four.",
+      "enum": [
+       "WORKSPACE_OWN",
+       "WORKSPACE_ADMIN",
+       "TEAM_MANAGER",
+       "PROJECT_MANAGER"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "role"
+    ],
+    "type": "object"
+   }
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/UserSettingsDtoV1/default",
    "was": "74234e98afe7498f"
@@ -71824,6 +72350,7 @@
      },
      "name": {
       "description": "Represents webhook name.",
+      "nullable": true,
       "type": "string",
       "x-sourceDefault": "##default"
      },
@@ -71987,11 +72514,17 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WebhookEventStatusWithLatestLogDtoV1/properties/responseBody/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/WebhookEventStatusWithLatestLogDtoV1/properties/responseBody",
    "keys": [
     "description",
     "example",
+    "nullable",
     "type"
    ]
   },
@@ -72291,6 +72824,11 @@
   },
   {
    "op": "add",
+   "path": "/components/schemas/WebhookLogDtoV1/properties/responseBody/nullable",
+   "value": true
+  },
+  {
+   "op": "add",
    "path": "/components/schemas/WebhookLogDtoV1/properties/responseBody/x-sourceDefault",
    "value": "##default"
   },
@@ -72299,6 +72837,7 @@
    "path": "/components/schemas/WebhookLogDtoV1/properties/responseBody",
    "keys": [
     "description",
+    "nullable",
     "type",
     "x-sourceDefault"
    ]
@@ -73404,10 +73943,16 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/Workspace/properties/cakeOrganizationId/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/Workspace/properties/cakeOrganizationId",
    "keys": [
     "description",
+    "nullable",
     "type"
    ]
   },
@@ -74303,10 +74848,16 @@
    "value": "Represents subdomain name."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WorkspaceSubdomainDtoV1/properties/name/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/WorkspaceSubdomainDtoV1/properties/name",
    "keys": [
     "description",
+    "nullable",
     "type"
    ]
   },
@@ -74485,6 +75036,19 @@
     },
     "type": "object"
    }
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/invoicingInfo/properties/invoiceId/nullable",
+   "value": true
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/invoicingInfo/properties/invoiceId",
+   "keys": [
+    "nullable",
+    "type"
+   ]
   },
   {
    "op": "order",
@@ -74793,6 +75357,92 @@
      "group",
      "subgroup"
     ],
+    "type": "object"
+   }
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/SharedReportStoredFilter",
+   "value": {
+    "description": "The filter of a stored shared report, as Clockify returns it. The part of another report type is null.",
+    "properties": {
+     "attendanceFilter": {
+      "$ref": "#/components/schemas/SharedAttendanceFilter",
+      "nullable": true
+     },
+     "dateRangeEnd": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "dateRangeStart": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "detailedFilter": {
+      "$ref": "#/components/schemas/SharedDetailedStoredFilter",
+      "nullable": true
+     },
+     "exportType": {
+      "enum": [
+       "JSON_V1",
+       "JSON",
+       "CSV",
+       "XLSX",
+       "PDF"
+      ],
+      "type": "string"
+     },
+     "summaryFilter": {
+      "$ref": "#/components/schemas/SharedSummaryFilter",
+      "nullable": true
+     },
+     "weeklyFilter": {
+      "$ref": "#/components/schemas/SharedWeeklyFilter",
+      "nullable": true
+     }
+    },
+    "required": [
+     "exportType",
+     "dateRangeStart",
+     "dateRangeEnd"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/SharedDetailedStoredFilter",
+   "value": {
+    "description": "The detailed part of the filter of a stored shared report.",
+    "properties": {
+     "auditFilter": {
+      "additionalProperties": true,
+      "nullable": true,
+      "type": "object"
+     },
+     "options": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "page": {
+      "default": 1,
+      "type": "integer"
+     },
+     "pageSize": {
+      "default": 50,
+      "type": "integer"
+     },
+     "sortColumn": {
+      "type": "string"
+     },
+     "sortOrder": {
+      "enum": [
+       "ASCENDING",
+       "DESCENDING"
+      ],
+      "type": "string"
+     }
+    },
     "type": "object"
    }
   },
@@ -75156,7 +75806,9 @@
     "SharedAttendanceFilter",
     "SharedDetailedFilter",
     "SharedSummaryFilter",
-    "SharedWeeklyFilter"
+    "SharedWeeklyFilter",
+    "SharedReportStoredFilter",
+    "SharedDetailedStoredFilter"
    ]
   },
   {
