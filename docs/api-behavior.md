@@ -686,9 +686,9 @@ PUT accepts, and applies only your change. A record without a field that the liv
   the day before in UTC. `approvalPeriod(day, { timeZone, weekStart }, period)` from `@apet97/clockify115-sdk/dates` gives
   this `periodStart` and the two instants between which the request covers the entries. For SEMI_MONTHLY and MONTHLY it
   takes the days 1 to 15, 16 to the last, and the whole month. That is inferred: no recording has these periods, and
-  Clockify's settings page contradicts it for one day. It says "Semi-monthly repeats on the 1st and 15th day of every
-  month", which speaks for a second period from the 15th. So compare a semi-monthly request with your workspace before you
-  rely on the period of the 15th.
+  Clockify's settings page contradicts it for one day. It says that the semi-monthly period repeats "on the 1st and 15th
+  day of every month", which speaks for a second period from the 15th. So compare a semi-monthly request with your
+  workspace before you rely on the period of the 15th.
 - Read a person's week start from `GET /user` or `GET /workspaces/{workspaceId}/member-profile/{userId}`. The two lists of
   people, `GET /workspaces/{workspaceId}/users` and `POST /workspaces/{workspaceId}/users/info`, showed MONDAY for a person
   whose week starts on WEDNESDAY, to every role and with every credential (`live-addon-week-starts.json` rows 0 to 44).
