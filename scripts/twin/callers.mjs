@@ -20,22 +20,24 @@ export function twinOfCallers(create, options) {
     return twin;
 }
 
-const rowsOf = name => JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + name + ".json", import.meta.url), "utf8")).rows;
-const [{ response: memberships }] = rowsOf("live-inactive-members");
+const recording = name => JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + name + ".json", import.meta.url), "utf8"));
+const { context: { callers }, rows: { 8: { response: people } } } = recording("live-roles"), [{ response: memberships }] = recording("live-inactive-members").rows;
 /**
  * The ten people of the workspace by name: who administers it (live-roles.json row 8) and who has left it. The second recording has no names. It lists
  * the same people in the same order: the four callers stand at the same places, and so does the person who has left it in the first recording too.
  */
-const roster = new Map(rowsOf("live-roles")[8].response.map(({ name, roles }, place) => [name, {
+const roster = new Map(people.map(({ name, roles }, place) => [name, {
     administers: roles.some(({ role }) => role === "WORKSPACE_ADMIN"),
     left: memberships[place].memberships.some(({ membershipStatus }) => membershipStatus === "INACTIVE") }]));
+/**
+ * The six who are not callers, in the order of that list. A session asks for their managers in this order, in its rows managers.of-person-1 to 6. In
+ * 48 recordings the names that they show for 6 of these people, and the places of 30 of their IDs in a Java HashSet, all agree with it.
+ */
+const others = people.filter(({ id }) => !Object.values(callers).includes(id)).map(({ name }) => name);
 /** The third administrator. The ID has the place of the real one, and stands between those of the two others as the real one does. */
 const administratorId = "6a0000000000000000000007";
 
-/**
- * What a recording says about the people who are not its callers. A person has one name in every recording. When a recording names everybody who has
- * not left the workspace, a person without a name in it is one of those who have.
- */
+/** What the recordings say about the people of a session who are not its callers. A person has one name in every recording. */
 export function colleagues(rows) {
     const names = new Map(), note = (id, name) => id && /^Person \d+$/.test(name) && names.set(id, name);
     const walk = value => {
@@ -44,10 +46,13 @@ export function colleagues(rows) {
         note(value.id ?? value._id, value.name);
         Object.values(value).forEach(walk);
     };
-    rows.forEach(({ response }) => walk(response));
-    const named = new Set(names.values()), everybody = [...roster].every(([name, { left }]) => left || named.has(name));
+    for (const { case: title, request, response } of rows) {
+        const [, place] = /^managers\.of-person-(\d)$/.exec(title) ?? [];
+        if (place) note(request.path.split("/").at(-2), others[place - 1]);
+        walk(response);
+    }
     return id => {
-        const name = names.get(id), { administers = false, left = name === undefined && everybody } = roster.get(name) ?? {};
+        const name = names.get(id), { administers = false, left = false } = roster.get(name) ?? {};
         return { name, roles: administers ? [{ role: "WORKSPACE_ADMIN" }] : [], membershipStatus: left ? "INACTIVE" : "ACTIVE", ...(administers && { id: administratorId }) };
     };
 }

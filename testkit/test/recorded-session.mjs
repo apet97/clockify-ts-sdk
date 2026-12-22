@@ -39,16 +39,14 @@ function peopleOf(rows) {
 export function recordedSession(name, { scopes } = {}) {
     const { context, environment, recordedAt, rows } = read(name), scope = grants[environment];
     const workspaceId = rows.find(({ request }) => request.path.startsWith("/workspaces/")).request.path.split("/")[2], { callers, rates, timeZones, plan, workspaceSettings } = context, people = peopleOf(rows);
-    // The people whom the team manager manages, when the session asks for each person's managers and names them (live-manager-attendance.json rows 0 to 9).
-    const managed = rows.filter(({ path, response }) => /\/managers$/.test(path) && response.some(({ id: manager }) => manager === callers.team_manager))
-        .map(({ request }) => request.path.split("/").at(-2)).filter((userId) => people.has(userId));
-    // The other people whom the session names, or whose managers it asks for.
-    const others = [...new Set([...rows.filter(({ path }) => /\/managers$/.test(path)).map(({ request }) => request.path.split("/").at(-2)), ...people.keys()])]
-        .filter((userId) => !Object.values(callers).includes(userId));
+    // A session asks for each person's managers, and so it shows whom the team manager manages (live-manager-attendance.json rows 0 to 9).
+    const asked = rows.filter(({ path }) => /\/managers$/.test(path)).map(({ request, response }) => ({ userId: request.path.split("/").at(-2), managers: response.map(({ id: manager }) => manager) }));
+    const managed = asked.filter(({ managers }) => managers.includes(callers.team_manager)).map(({ userId }) => userId);
+    const others = [...new Set([...asked.map(({ userId }) => userId), ...people.keys()])].filter((userId) => !Object.values(callers).includes(userId));
     const worker = (userId, membershipStatus = "ACTIVE") => ({ userId, targetId: workspaceId, membershipType: "WORKSPACE", membershipStatus }), who = colleagues(rows);
     const colleague = (userId) => {
         const { name = "A person without a name", roles, membershipStatus } = who(userId);
-        return { id: userId, name, ...people.get(userId), status: "ACTIVE", settings: { timeZone: "Etc/UTC" }, roles, memberships: [worker(userId, membershipStatus)] };
+        return { id: userId, ...people.get(userId), name, status: "ACTIVE", settings: { timeZone: "Etc/UTC" }, roles, memberships: [worker(userId, membershipStatus)] };
     };
     const create = scopes ? options => emulateAddon({ ...options, developer: true, manifest: { key: "example.recorded", scopes }, handler: () => new Response() }) : createClockifyEmulator;
     const twin = create({ role: "owner", userId: callers.owner, workspaceId, plan, decisions: "model", now: recordedAt, settings: workspaceSettings, rateLimit: false, seed: {
@@ -56,7 +54,7 @@ export function recordedSession(name, { scopes } = {}) {
             // The settings say MONDAY for everybody, also beside a profile with another day (live-addon-week-starts.json rows 0 to 4).
             settings: { timeZone: timeZones[role], weekStart: "MONDAY" },
             // The team manager of the workspace manages two people, and neither of them is a caller (live-roles.json row 8).
-            roles: roleBindings(role).map((binding) => binding.role === "TEAM_MANAGER" ? { ...binding, entities: managed.map((item) => ({ id: item, name: people.get(item).name, membershipStatus: "ACTIVE" })) } : binding),
+            roles: roleBindings(role).map((binding) => binding.role === "TEAM_MANAGER" ? { ...binding, entities: managed.map((item) => ({ id: item, name: who(item).name, membershipStatus: "ACTIVE" })) } : binding),
             memberships: [{ ...worker(userId), ...rates[role] }] }))],
         memberProfiles: Object.entries(callers).map(([role, userId]) => ({ id: userId, weekStart: profiles[role].weekStart, workCapacity: profiles[role].workCapacity, workingDays: profiles[role].workingDays })) } });
     // Without the member and the two time entries that a twin starts with.

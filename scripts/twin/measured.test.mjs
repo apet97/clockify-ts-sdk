@@ -6,6 +6,7 @@ import test from "node:test";
 
 import { missingIdFiles, missingIdTable } from "../live/write-errors-claims.mjs";
 import { MISSING_ID_REFUSALS } from "../../testkit/emulator-write-refusals.mjs";
+import { colleagues } from "./callers.mjs";
 import { measuredFiles, measuredPattern, measureRecorded, replaySession, summarize } from "./measured.mjs";
 import { splitOf } from "./split.mjs";
 
@@ -346,6 +347,13 @@ test("the replay knows the names of the other people, who of them administers th
     assert.deepEqual([twinList, list.length], [list, 3]);
     const [link, twinLink, recordedId] = replies.get("live-group-shared-report 32");
     assert.deepEqual(twinLink.filters.visibleToUsers.map(recordedId), link.filters.visibleToUsers);
+});
+
+test("a session that names nobody else still shows who the six others are: it asks for their managers in the order of the workspace's list", () => {
+    const { rows } = JSON.parse(readFileSync(new URL("spec/evidence/recordings/live-settings-overtime.json", root), "utf8")), who = colleagues(rows);
+    const others = rows.filter(({ case: name }) => /^managers\.of-person-\d$/.test(name)).map(({ request }) => who(request.path.split("/").at(-2)));
+    assert.deepEqual(others.map(({ name, membershipStatus, roles }) => [name, membershipStatus, ...roles.map(({ role }) => role)]), [["Person 07", "INACTIVE"], ["Person 03", "ACTIVE"],
+        ["Person 08", "INACTIVE"], ["Person 02", "ACTIVE"], ["Person 10", "ACTIVE", "WORKSPACE_ADMIN"], ["Person 09", "ACTIVE"]]);
 });
 
 test("lists by a value that several people share have the recorded order, and the rows after the holidays of a person know the order of the IDs", async () => {
