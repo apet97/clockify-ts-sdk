@@ -230,8 +230,34 @@ test("a holiday needs default entities in its part for automatic time entries, a
             return [status, parameter];
         };
         assert.deepEqual(await unknown("member", { enabled: false }), [501, "body.automaticTimeEntryCreation.defaultEntities"]);
-        assert.deepEqual(await unknown("owner", false), [501, "body.automaticTimeEntryCreation"]);
+        assert.deepEqual(await unknown("owner", "yes"), [501, "body.automaticTimeEntryCreation"]);
+        // A part that is true or false, and a part without a project.
+        await session("live-time-off-more", options).same(...between(76, 79));
     }
+});
+
+test("a holiday is made, changed and deleted with Clockify's replies and refusals for each role", async () => {
+    for (const options of [{}, { addon: true }]) {
+        const { state, rows, users, same } = session("live-holidays", options);
+        state.holidays.length = 0;
+        state.groups.push({ ...rows[1].response, userIds: [users.team_manager] });
+        // Row 11: February 29 of a yearly holiday. Row 30: the body {} lacks a name and a date, and Clockify names the one or the other.
+        await same(...between(2, 29));
+        await same(...between(72, 93), ...between(95, 111));
+        // The same name in other letters is another name.
+        await session("live-small-refusals", options).same(...between(23, 28));
+    }
+    const run = session("live-holidays"), { state, rows } = run, { path, body } = rows[2].request, holidays = path.slice(path.indexOf("/holidays"));
+    state.holidays = [rows[2].response];
+    const own = holidays + "/" + rows[2].response.id, dates = (startDate, endDate) => ({ ...body, name: "Other", datePeriod: { startDate, endDate } });
+    await unanswered(run, [
+        ["body.datePeriod", "owner", "POST", holidays, dates("2099-02-27", "2099-02-30")], ["body.datePeriod", "owner", "POST", holidays, { ...body, datePeriod: {} }],
+        ["body.datePeriod", "owner", "PUT", own, dates("2099-02-30", "2099-02-30")], ["body.datePeriod", "owner", "PUT", own, { ...dates("2099-02-27", "2099-02-26"), occursAnnually: true }], ["body.datePeriod", "member", "POST", holidays, dates("zz", "zz")],
+        ["path.holidayId", "member", "PUT", holidays + "/zz", body], ["path.holidayId", "member", "DELETE", holidays + "/zz"],
+        ["body.automaticTimeEntryCreation", "owner", "PUT", own, { ...body, automaticTimeEntryCreation: false }],
+        // Two reasons to refuse, and no recording that shows which one Clockify names.
+        ["body", "owner", "POST", holidays, { ...body, users: undefined }], ["body", "owner", "PUT", holidays + "/" + "7".repeat(24), { ...body, users: undefined }],
+    ]);
 });
 
 test("the lists of holidays have Clockify's order, years, people and refusals for each role", async () => {
