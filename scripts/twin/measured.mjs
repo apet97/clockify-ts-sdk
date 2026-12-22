@@ -291,10 +291,12 @@ export async function replaySession(file, run, messages, accept) {
             const answer = Array.isArray(row.response) && row.response.length === 1 ? row.response[0] : row.response;
             const [made, recorded] = [body, row.response].map(reply => Array.isArray(reply) ? reply : [reply]);
             const writes = row.method === "POST" ? made.length === 1 || !searches.has(operationOf(row)) : row.method !== "GET" && Array.isArray(row.response);
-            if (row.status < 300 && status < 300 && made.length === recorded.length && row.method !== "GET") {
+            // The creation of a payment answers with its invoice, so only the list shows the payment's ID.
+            const payments = row.method === "GET" && /\/payments$/.test(row.path);
+            if (row.status < 300 && status < 300 && made.length === recorded.length && (row.method !== "GET" || payments)) {
                 for (const [i, item] of recorded.entries()) {
                     // An update of an expense can bring a new receipt.
-                    for (const key of writes ? ["id", "fileId"] : ["fileId"]) {
+                    for (const key of writes || payments ? ["id", "fileId"] : ["fileId"]) {
                         if (typeof made[i]?.[key] === "string" && typeof item?.[key] === "string" && !known.has(item[key])) known.set(item[key], made[i][key]);
                     }
                 }
