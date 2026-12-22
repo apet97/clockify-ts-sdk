@@ -16,7 +16,7 @@ const tables = { CLIENTS: "clients", CUSTOM_FIELDS: "customFields", HOLIDAYS: "h
     TIME_ENTRY: "entries", USER_GROUPS: "groups", SCHEDULED_ASSIGNMENT: "assignments" };
 /**
  * The order of the types in one list. The types of one place stand in the order of the request, and the others do not follow it
- * (live-change-types.json rows 8, 9 and 25, live-change-order.json rows 16 to 21 and 40 to 44).
+ * (live-change-types.json rows 8, 9 and 25, live-change-order.json rows 16 to 21 and 40 to 44). Only these two held-out recordings show it.
  */
 const places = [["CUSTOM_FIELDS"], ["USER_GROUPS", "HOLIDAYS"], ["TIME_ENTRY"], ["TASKS"], ["CLIENTS", "PROJECTS"], ["TAGS"]];
 const place = type => places.findIndex(types => types.includes(type));
@@ -29,7 +29,8 @@ export const money = rate => amountOf(rate) === null ? null : { amount: amountOf
 export function projectDocument(stored, local) {
     const { state, workspaceId } = local, row = projectFields(stored, local);
     const { clientId, color, estimate, clientName, timeEstimate, budgetEstimate, estimateReset, note } = row;
-    // The time of a project whose estimate leaves out the entries that are not billable (live-change-order.json rows 64 and 66).
+    // The time of a project whose estimate leaves out the entries that are not billable (live-change-order.json rows 64
+    // and 66). Only this held-out recording shows it.
     const counted = timeEstimate.includeNonBillable === false ? state.entries.filter(entry => entry.billable) : state.entries;
     return {
         id: row.id, workspaceId, name: row.name, clientId, costRate: money(row.costRate), hourlyRate: money(row.hourlyRate),
@@ -92,7 +93,7 @@ const documents = {
             approvalStatus: row.approvalStatus ?? "UNSUBMITTED", detailedApprovalStatus: row.detailedApprovalStatus ?? "UNSUBMITTED",
             currentApprovalLevel: row.currentApprovalLevel ?? null };
     },
-    // The document does not show the values that projects have for the field (live-change-order.json row 51).
+    // The document does not show the values that projects have for the field. Only a held-out recording shows it (live-change-order.json row 51).
     CUSTOM_FIELDS: (row, { workspaceId }) => ({ id: row.id, name: row.name, workspaceId, type: row.type, description: row.description ?? null,
         allowedValues: row.allowedValues ?? [], placeholder: row.placeholder ?? null, onlyAdminCanEdit: row.onlyAdminCanEdit ?? false,
         workspaceDefaultValue: row.workspaceDefaultValue ?? null, status: row.status, required: row.required ?? false, projectDefaultValues: null,
@@ -149,13 +150,13 @@ export function changes(kind, query, ctx) {
     }
     const found = types.filter(type => tables[type]).map(type => ({ type, rows: state[tables[type]].filter(({ id, timeInterval }) => {
         const created = createdAt(tables[type], id);
-        // A running entry is in no list, also after a change (live-change-order.json row 23, live-change-types.json row 12).
+        // A running entry is in no list, also after a change. Only two held-out recordings show it (live-change-order.json row 23, live-change-types.json row 12).
         if (timeInterval && !timeInterval.end) return false;
         return kind === "created" ? inside(created) : created < from && inside(written(tables[type], id, "updated"));
     }) })).filter(({ rows }) => rows.length);
     found.sort((a, b) => place(a.type) - place(b.type));
-    // Of two entries of one person, the one that starts later comes first (live-entity-changes.json row 55, live-change-order.json rows 10
-    // and 30). The entries of two people stood person by person (live-change-types.json row 15); that the ID orders the people is inferred.
+    // Of two entries of one person, the one that starts later comes first (live-entity-changes.json row 55). The entries of two people stood person
+    // by person, which only a held-out recording shows (live-change-types.json row 15); that the ID orders the people is inferred.
     // Other records stand in the order of their creation.
     for (const { type, rows } of found) {
         if (type === "TIME_ENTRY") rows.sort((a, b) => (a.userId < b.userId ? -1 : a.userId > b.userId ? 1 : 0) || Date.parse(b.timeInterval.start) - Date.parse(a.timeInterval.start));

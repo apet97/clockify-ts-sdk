@@ -211,8 +211,22 @@ test("a task keeps to the members of a private project", async () => {
     assert.deepEqual(facts((await put({})).data), [[], null, [], "PT1H30M", 700]);
     assert.deepEqual(await put({ assigneeIds: [id(999)] }), outsider);
     assert.deepEqual(facts((await put({ assigneeId: other, userGroupIds: [group], budgetEstimate: 900 })).data), [[other], null, [group], "PT1H30M", 900]);
-    await send(local, "PATCH", path + "/memberships", { memberships: [{ userId }] });
+    // The twin says so where no recording shows the task afterwards: for a group that leaves, and for a removal with POST.
+    const leave = async (method, body, at = path) => {
+        const reply = await local.fetch(`/workspaces/${local.workspaceId}${at}/memberships`, { method, body: JSON.stringify(body) });
+        return [reply.status, reply.headers.get("X-Clockify-Emulator-Evidence")];
+    };
+    assert.deepEqual(await leave("PATCH", { memberships: [{ userId }], userGroups: { contains: "CONTAINS", ids: [group], status: "ACTIVE" } }), [200, null]);
+    assert.deepEqual(facts((await send(local, "GET", path + "/tasks/" + created.id)).data), [[], null, [group], "PT1H30M", 900]);
+    assert.deepEqual(await leave("PATCH", { memberships: [{ userId }] }), [200, "inferred"]);
     assert.deepEqual(facts((await send(local, "GET", path + "/tasks/" + created.id)).data), [[], null, [], "PT1H30M", 900]);
+    // In a public project the assignee stays (live-change-links.json rows 25 and 30).
+    const open = "/projects/" + id(25), both = { memberships: [{ userId }, { userId: other }] };
+    for (const [method, body, evidence] of [["PATCH", { memberships: [{ userId }] }, null], ["PATCH", { memberships: [{ userId }], userGroups: { contains: "CONTAINS", ids: [group], status: "ACTIVE" } }, "inferred"], ["POST", { userIds: [other], remove: true }, "inferred"]]) {
+        assert.deepEqual(await leave("PATCH", both, open), [200, null]);
+        assert.deepEqual(await leave(method, body, open), [200, evidence], method);
+        assert.deepEqual((await send(local, "GET", open + "/tasks")).data.map(row => row.assigneeIds), [[other]], method);
+    }
 });
 
 test("a new project takes an estimate, members and tasks", async () => {

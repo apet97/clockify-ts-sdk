@@ -309,8 +309,8 @@ function prepared({ verb, params, query, body, page, headers }, { state, workspa
             return updated.map(row => ({ ...row, hoursPerDay: body.hoursPerDay ?? null }));
         };
     }
-    // The copies of a part of a series are drafts and a series of their own, which counts them, also with one row (live-assignment-filters.json rows 207 to 214,
-    // live-plan-forms.json rows 161 and 162).
+    // The copies of a part of a series are drafts and a series of their own, which counts them (live-plan-forms.json rows 161 and 162, one row each). Only a
+    // held-out recording shows it for several rows (live-assignment-filters.json rows 207 to 214).
     if (verb === "copy") {
         if (!datable(body.userId, ...chosen.map(row => row.includeNonWorkingDays))) return undefined;
         return () => {

@@ -302,8 +302,9 @@ export function entityRequest({ verb, params, body, query, page }, resource, ctx
         if (orphans && !administrators.length) return outside("A shared report of this group goes to the administrators, and the seeded roster has none.", "seed.users");
         return () => {
             view.write(table, id, null);
-            // Clockify takes the deleted record out of the records that name it, and that is no update of them (live-change-order.json
-            // rows 76, 83 and 86).
+            // Clockify takes the deleted record out of the records that name it, and that is no update of them
+            // (live-change-links.json rows 34 and 35, a tag and a client). For a group of a project only a held-out recording shows it
+            // (live-change-order.json).
             if (clients) {
                 // A project of the seed can hold the name of its client too (directory-clients.json row 81).
                 relink("projects", row => row.clientId === id, row => ({ clientId: "", ...(row.clientName && { clientName: "" }) }));

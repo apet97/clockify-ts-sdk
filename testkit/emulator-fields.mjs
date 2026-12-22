@@ -459,7 +459,7 @@ export function fieldResult(verb, params, request, ctx) {
         const links = removed ? [] : [{ projectId: project.id, value: body?.defaultValue ?? null, status }];
         return () => {
             const kept = settings.filter(row => row !== current), stored = links.map(row => ({ ...row, status: status ?? "INVISIBLE" }));
-            // A value for one project is no update of the field (live-change-order.json row 50).
+            // A value for one project is no update of the field (live-change-links.json row 22).
             view.writeUnlisted("customFields", field.id, { ...field, projectDefaultValues: [...kept, ...stored] });
             return { ...field, projectDefaultValues: links };
         };

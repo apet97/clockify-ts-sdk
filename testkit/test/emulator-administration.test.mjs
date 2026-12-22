@@ -1035,7 +1035,7 @@ test("what no recording shows of planning below administrator is unanswered, wit
 });
 
 test("the days of a person's hours stand in no order, as Clockify gives them", async () => {
-    // Two recorded reads of one schedule give two orders (live-schedule-days.json rows 32 and 33).
+    // Two recorded reads of one schedule give two orders (live-capacity.json rows 17 and 26).
     const e = createClockifyEmulator(quiet), { otherUserId: id } = e.fixtures;
     await assigned(e, { userId: id });
     const { data: [people] } = await send(e, schedule(e) + "user-filter/totals", "POST", span);
