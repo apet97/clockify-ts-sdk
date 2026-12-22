@@ -115,7 +115,7 @@ function weekOf(date, weekStart) {
     return [first, shift(first, 6)];
 }
 
-/** An entry without a description, and a user without a group, sort after every name: they come first in the default order. */
+/** A user without a group sorts after every name: he comes first in the default, descending order. */
 const highest = "\uffff";
 
 const groupKinds = {
@@ -157,7 +157,8 @@ const groupKinds = {
         const name = longDay(start) + " - " + longDay(end) + ", " + month.slice(0, 4);
         return { key: name, sort: month, fields: { name, monthSortValue: month, color: colorOf(name) } };
     },
-    TIMEENTRY: (row) => ({ key: row.entry.description ?? "", sort: row.entry.description || highest, fields: { name: row.entry.description ?? "",
+    // The order counts an end mark after the text: in live-break-reports.json row 8 "work" comes before "work-free", and no text at all comes first.
+    TIMEENTRY: (row) => ({ key: row.entry.description ?? "", sort: (row.entry.description ?? "") + highest, fields: { name: row.entry.description ?? "",
         color: row.entry.description ? colorOf(row.entry.description) : noColor } }),
 };
 

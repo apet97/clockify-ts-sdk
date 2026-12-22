@@ -5,7 +5,7 @@ import test from "node:test";
 import { comparable, recordedSession } from "./recorded-session.mjs";
 
 /** The sessions, each with the cases that a twin cannot repeat or that another test covers. */
-const sessions = { "live-break-reports": /^report\.(attendance|summary)$|in-detailed-filter/ };
+const sessions = { "live-break-reports": /^report\.attendance$|in-detailed-filter/ };
 
 for (const [name, left] of Object.entries(sessions)) {
     test(name, async (t) => {
