@@ -114,7 +114,8 @@ test("owner-stated: owner and admin stand for each other where only one was meas
     assert.deepEqual(t.ownerStated.conflicts.map(c=>[c.operation,c.owner,c.admin]),
         // deleteTimeOffRequest is not here: owner (reads-r13-owner) and admin (effects-r13-effect) each deleted their own
         // request and were each refused on one they do not own, so both answer "varies".
-        [["createApprovalForOtherWithType","allow","varies"],["createUserRole","varies","allow"]]);
+        // downloadFile: only the owner asked for a file that the expense does not have (money-expenses.json), which is a 403 too.
+        [["createApprovalForOtherWithType","allow","varies"],["createUserRole","varies","allow"],["downloadFile","varies","allow"]]);
 });
 
 test("m-repeat first-call refusals answer per role: webhook create 403/501 for team manager, project manager and member", () => {
