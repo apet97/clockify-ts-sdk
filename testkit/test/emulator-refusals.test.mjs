@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 
 import { createClockifyEmulator } from "../emulator.mjs";
+import { recordedSession } from "./recorded-session.mjs";
 
 // The three sentences that said nothing about the request. No refusal may use them again.
 const generic = [
@@ -141,10 +142,17 @@ test("an update does not get a refusal that only the create is known to have", a
     assert.deepEqual(listed.datePeriod, rows[100].response.find(row => row.id === rows[91].response.id).datePeriod);
     const yearly = await send("/holidays/" + holiday, { ...reversed, occursAnnually: true }, "PUT");
     assert.equal((await refusal(local, yearly.response, "yearly")).parameter, "body.datePeriod");
+});
 
-    const { reply: tag } = await send("/tags", { name: "plain" });
-    assert.equal((await send("/tags", { name: "a<b>" })).response.status, 400);
-    assert.equal((await refusal(local, (await send("/tags/" + tag.id, { name: "a<b>" }, "PUT")).response, "tag")).parameter, "body.name");
+test("nine kinds of records take and refuse names with < and > as recorded, before the role is checked", async (t) => {
+    const { rows, twin, send } = recordedSession("live-renamed-tags");
+    t.after(() => twin.close());
+    for (const [i, row] of rows.entries()) {
+        const { status, body } = await send(row);
+        if (row.method === "GET") continue;
+        const refused = row.status >= 400;
+        assert.deepEqual([status, refused ? body : body.name], [row.status, refused ? row.response : row.response.name], `row ${i} ${row.case} ${row.role}`);
+    }
 });
 
 test("the refusals that return before the operation is decided are in the request log", async (t) => {

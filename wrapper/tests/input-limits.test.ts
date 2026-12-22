@@ -127,6 +127,17 @@ describe("measured input limits", () => {
         expect(unproven.map(({ name, refusal }) => `${name} ${refusal!.at}: ${refusal!.message}`)).toEqual([]);
     });
 
+    it("refuses a name with < and > where Clockify did, with its code, in nine kinds of records", () => {
+        // The renames that got 403 are left out: Clockify reads the name before it looks at the role.
+        const named = [...writes].flatMap(([name, all]) => all.filter(({ row, label }) => label.startsWith("live-renamed-tags") && row.status !== 403)
+            .map(({ row, label }) => ({ name, row, label })));
+        expect(new Set(named.filter(({ row }) => row.status === 400).map(({ name }) => name)).size).toBe(18);
+        for (const { name, row, label } of named) {
+            const expected = row.status === 400 ? { status: 400, ...row.response, at: "body.name" } : undefined;
+            expect(inputLimitRefusal(name, row.request.body), label).toEqual(expected);
+        }
+    });
+
     it("lets a balance go down only with an update", () => {
         const refusal = (name: string, key: string) => [-1, 0, 0.5].map((amount) => inputLimitRefusal(name, { [key]: amount })?.message);
         const positive = "Balance has to be a positive value";

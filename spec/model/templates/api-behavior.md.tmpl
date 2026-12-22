@@ -196,7 +196,9 @@ Five operations are `unverified`. Their answers left the scope requirement open.
   [more](../spec/evidence/recordings/input-limits-more.json)); refusals are 400 with code 501 and the message is exact.
   Names: tag and client 100 (`Tag name cannot be longer than 100.`), project 2 to 250, task 1 to 1000, custom field 2
   to 250, expense category 250, time-off policy 2 to 100, holiday 2 to 100 on create but 2 to 50 on update (`length
-  must be between 2 and 50`). Names are trimmed; a blank one is `... is required`; `<` or `>` in a tag name is refused.
+  must be between 2 and 50`). Names are trimmed; a blank one is `... is required`. A name with `<`, other characters and then
+  `>`, such as `a<b>`, is refused with 400 in every one of these records and in a user group, on create and update. `a<b`,
+  `a>b` and `a<>b` are stored (`live-renamed-tags.json`).
   A duplicate (padded or archived too) of a tag, client, project, task, custom field, category or policy is refused,
   another case is accepted, and invoice numbers may repeat. Text: client note and address 3000, project note 16384,
   entry description 3000 (kept untrimmed), expense notes 3000, payment note 1000. Numbers: rates and budgets at least

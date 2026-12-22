@@ -198,9 +198,6 @@ export function entityAnswer({ action, params }, { query, body }, ctx, recorded)
     if (writes) {
         const limit = inputLimitRefusal(action, body);
         if (limit) return refused(limit.message, limit.code, limit.status);
-        if (action === "tags.update" && /[<>]/.test(body.name)) {
-            return unseen('Clockify refuses "<" and ">" in the name of a new tag. No recording gives a tag such a name later.', "body.name");
-        }
         if (!body.name?.trim()) return refused(`${label} name is required`);
         if (table === "groups" && body.name.trim().length > 100) return refused("User group name cannot be longer than 100");
     }
