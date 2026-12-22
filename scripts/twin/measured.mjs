@@ -158,11 +158,13 @@ function ownRecord(table, record, twin, known) {
  * Bind the IDs of a row that no earlier create bound, from what earlier rows showed (seen, and `caller` for the user
  * who sends the row) or the probe named as missing (absent). Returns how each was bound.
  */
-// The answer to a role grant shows no more of the project or the group than its ID, and the answer to the write of a person's value shows of the
-// field its name and its type. The success says that the record was there before the recording began, so the replay takes a plain one for it.
+// The answer to a role grant shows no more of the project or the group than its ID, a new entry no more of its project, and the answer to the write of a
+// person's value shows of the field its name and its type. The success says that the record was there before the recording began, so the replay takes a
+// plain one for it.
+const plainProject = { name: "Local project", public: true, archived: false, template: false, memberships: [] };
 const plainRecords = {
-    "users.giveRole": { projects: { name: "Local project", public: true, archived: false, template: false, memberships: [] },
-        groups: { name: "Local group", userIds: [], teamManagers: [] } },
+    "users.giveRole": { projects: plainProject, groups: { name: "Local group", userIds: [], teamManagers: [] } },
+    "timeEntries.create": { projects: plainProject },
     "users.updateUserCustomFieldValue": { customFields: { name: "Local field", type: "TXT", entityType: "USER", status: "VISIBLE", required: false,
         onlyAdminCanEdit: false, description: null, placeholder: null, allowedValues: [], workspaceDefaultValue: null, projectDefaultValues: [] } },
 };
@@ -176,7 +178,8 @@ function bindIds(row, known, seen, absent, twin, fresh, origin, caller) {
         const keep = (local, name) => { known.set(id, local); origin.set(id, name); how.add(name); };
         if (table === "users") {
             if (caller.recorded === id) return keep(caller.local, "caller");
-            if (!caller.administers) return;
+            // Clockify adds only people of the workspace to a project, so the success of a lower role shows that these are.
+            if (!caller.administers && !(route.action === "projects.setMembers" && row.status < 300)) return;
             const local = fresh("5eed");
             const membership = () => activeMembership(workspaceId, local, "WORKSPACE");
             twin.state.users.push({ id: local, name: "Local member", email: local + "@example.invalid", status: "ACTIVE", roles: [],
@@ -220,12 +223,28 @@ function bindIds(row, known, seen, absent, twin, fresh, origin, caller) {
     return [...how];
 }
 
-// The workspace settings the recording ran under, when it states them: directly, or as the first settings snapshot.
+// The workspace settings the recording ran under, when it states them: directly, or as the first settings snapshot, which stands after
+// the results of two checks in the recordings of repeated requests.
 function settingsOf(context) {
     const plain = value => value && typeof value === "object" && !Array.isArray(value) ? value : undefined;
-    const first = plain(context.settings) && plain(Object.values(context.settings)[0]);
+    const first = plain(context.settings) && Object.values(context.settings).find(plain);
     const settings = plain(context.workspaceSettings) ?? plain(first?.workspaceSettings) ?? first;
     return settings && Object.hasOwn(settings, "onlyAdminsCreateProject") ? settings : undefined;
+}
+
+/**
+ * The people whose keys sent the rows, by role. The head of a recording names them. The recordings of repeated requests do not: there each caller asks
+ * for no entries but its own (scripts/live/repeat-batches.mjs), and a project manager is the person who gets the role.
+ */
+function callersOf(file, { rows, context = {} }) {
+    if (context.callers || !/(?:^|\/)repeats-/.test(file)) return context.callers ?? {};
+    const own = rows.flatMap(({ request, ...row }) => {
+        const [, id, part] = /\/users?\/([0-9a-f]{24})\/(time-entries|roles)$/.exec(request?.path) ?? [];
+        if (part === "roles") return context.role === "project_manager" && request.body?.role === "PROJECT_MANAGER" ? [[context.role, id]] : [];
+        return part ? [[roleOf(row, context), id]] : [];
+    });
+    const people = Map.groupBy(own, ([role]) => role);
+    return Object.fromEntries([...people].filter(([, found]) => new Set(found.map(([, id]) => id)).size === 1).map(([, [pair]]) => pair));
 }
 
 /**
@@ -255,7 +274,7 @@ export async function replaySession(file, run, messages, accept) {
         return actors.get(role);
     };
     Object.assign(twin.workspace, structuredClone(context.rates?.workspace));
-    for (const [role, id] of Object.entries(context.callers ?? {})) {
+    for (const [role, id] of Object.entries(callersOf(file, run))) {
         const local = actor(role).userId, person = twin.state.users.find(user => user.id === local);
         if (run.environment === "developer" && choices[role] && !file.endsWith(choicesFile)) Object.assign(person.settings, structuredClone(choices[role]));
         if (context.timeZones?.[role]) person.settings.timeZone = context.timeZones[role];
@@ -318,6 +337,7 @@ export async function replaySession(file, run, messages, accept) {
                 status = "throws";
                 body = { message: String(error.message) };
             }
+            if (/\/users\/[0-9a-f]{24}\/roles$/.test(row.request?.path ?? "") && status < 300) actors.clear(); // Each caller holds a copy of its roles.
             // The rows after a list of managers know whom the team manager manages. The list itself is compared without it.
             const person = known.get(/\/users\/([0-9a-f]{24})\/managers$/.exec(row.request?.path ?? "")?.[1]);
             let learned = false;
@@ -332,7 +352,8 @@ export async function replaySession(file, run, messages, accept) {
             // Bind a record the recording created to the one the twin created. A write can answer with several records in one order, such as
             // a series of assignments. A search creates none, so the place in its list says nothing.
             const answer = Array.isArray(row.response) && row.response.length === 1 ? row.response[0] : row.response;
-            const [made, recorded] = [body, row.response].map(reply => Array.isArray(reply) ? reply : [reply]);
+            // The recordings of repeated requests keep only the IDs of a list.
+            const [made, recorded] = [body, Array.isArray(body) && row.response?.ids?.map(id => ({ id })) || row.response].map(reply => Array.isArray(reply) ? reply : [reply]);
             const writes = row.method === "POST" ? made.length === 1 || !searches.has(operationOf(row)) : row.method !== "GET" && Array.isArray(row.response);
             // The creation of a payment answers with its invoice, so only the list shows the payment's ID.
             const payments = row.method === "GET" && /\/payments$/.test(row.path);
