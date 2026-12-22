@@ -53,7 +53,7 @@ function session(file, { addon = false } = {}) {
             assert.deepEqual([reply.status, reply.lastPage], [row.status, row.headers?.["last-page"] ?? null], at + " " + JSON.stringify(reply.body));
             // The recorder kept no text of one refusal.
             if (row.response?.message === "text") reply.body.message = "text";
-            assert.deepEqual(reply.body, row.response, at);
+            assert.deepEqual(reply.body ?? null, row.response, at);
         }
     }
     return { local, state: local.state, rows, users, same, send };
@@ -167,10 +167,13 @@ test("a time-off request, a decision or a withdrawal that no recording shows get
 
 test("a policy and the list of policies show each role what Clockify shows it", async () => {
     for (const options of [{}, { addon: true }]) {
-        const { state, rows, same } = session("live-policy-readers", options);
-        state.policies.splice(0, Infinity, ...made(rows, "createTimeOffPolicy"));
+        const { state, rows, same } = session("live-policy-readers", options), { userIds, userGroupIds } = rows[0].response;
+        // The workspace has ten people and three groups. The policy for everyone lists them all.
+        state.users.splice(0, Infinity, ...userIds.map(id => state.users.find(user => user.id === id) ?? { id, name: "Another person", status: "ACTIVE" }));
+        state.groups.splice(0, Infinity, ...userGroupIds.map(id => ({ id, name: "Group " + id, userIds: [] })));
+        state.policies.length = 0;
         // The policies hold everyone, one member and the owner. The last read of each role names a policy that does not exist.
-        await same(...between(3, 22));
+        await same(...between(0, 22));
     }
 });
 
@@ -183,6 +186,21 @@ test("the list of policies has Clockify's filters, pages and refusals", async ()
         await unanswered(run, [["query.page", "?page=-1"], ["query.page", "?page=1&page=2"], ["query.name", "?name="], ["query.page-size", "?page-size=0"],
             ["query.sort-column", "?sort-column=NAME"], ["query", "?status=ZZ&page=zz"]].map(([parameter, query]) => [parameter, "owner", "GET", path + query]));
     }
+});
+
+test("a policy is created, updated, archived and deleted with Clockify's replies and refusals for each role", async () => {
+    for (const options of [{}, { addon: true }]) {
+        const { state, rows, same } = session("live-policies", options);
+        state.policies.splice(0, Infinity, ...made(rows.slice(0, 2), "createTimeOffPolicy"));
+        // Row 52: an update leaves out a person that the workspace does not have. Rows 59 and 60: a create needs a time unit.
+        await same(...between(33, 90));
+    }
+    // The project of the automatic entries stands in the policy too. Clockify gives the people of a new policy an order of its own.
+    const entries = session("live-time-off-entries");
+    for (const { request, response } of entries.rows.slice(21, 23)) request.body.users.ids = response.userIds;
+    await entries.same(21, 22);
+    const run = session("live-policies"), path = "/time-off/policies", { users, everyoneIncludingNew, ...complete } = run.rows[1].request.body;
+    await unanswered(run, [["body.users.ids", "owner", "POST", path, { ...complete, users: { ...users, ids: ["7".repeat(24)] } }]]);
 });
 
 test("a holiday needs default entities in its part for automatic time entries, also when the part is off", async () => {

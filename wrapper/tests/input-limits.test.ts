@@ -149,6 +149,11 @@ describe("measured input limits", () => {
             .toEqual(["body.ccEmails: Number of additional emails must be less than 3 (Clockify 400, code 501)"]);
     });
 
+    it("asks for a name when the update of a policy sends an empty one", () => {
+        const row = read("live-policies.json")[47]!;
+        expect(inputLimitRefusal("timeOffPolicies.update", row.request.body)).toEqual({ status: row.status, ...row.response, at: "body.name" });
+    });
+
     it("stops the request before it is sent", () => {
         const sent: string[] = [];
         const client = createClockifyClient({ apiKey: "k", fetch: async (input) => { sent.push(String(input)); return new Response("{}"); } });

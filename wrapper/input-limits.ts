@@ -156,7 +156,7 @@ const RULES: Readonly<Record<string, readonly Rule[]>> = {
     ],
     "holidays.update": holiday(2, 50, "length must be between 2 and 50"),
     "timeOffPolicies.create": policy,
-    "timeOffPolicies.update": policy,
+    "timeOffPolicies.update": [{ kind: "length", at: "name", min: 1, message: "Name is required" }, ...policy],
     "balances.update": [users, balance("value")],
     "balanceAssignment.createBalanceAssignment": [users, balance("balance")],
     "balanceAssignment.updateBalanceAssignment": [balance("balanceChange")],
