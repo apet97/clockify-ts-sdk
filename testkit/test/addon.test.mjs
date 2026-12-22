@@ -1181,3 +1181,23 @@ test("currency and time zone switches change the workspace, the caller profile a
     assert.throws(() => emulateAddon({ manifest, currency: "euro" }), /three-letter/);
     assert.throws(() => emulateAddon({ manifest, timeZone: "Mars/Olympus" }), /IANA/);
 });
+
+test("act submits the week of the person's own time zone, and the person can withdraw it while it is pending", async () => {
+    // The week of a person two hours east of UTC, as Clockify answered it.
+    const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/reads-role-admin-nulls.json", import.meta.url), "utf8"));
+    const { dateRange } = rows[7].response.find(item => item.approvalRequest.dateRange.start.endsWith("T22:00:00Z")).approvalRequest;
+    const local = emulateAddon({ manifest: { key }, timeZone: "Europe/Berlin", handler: () => new Response() });
+    try {
+        for (const start of ["2026-08-16T22:30:00Z", "2026-08-23T21:30:00Z"]) {
+            const { record } = await local.act("approvals.submit", { start });
+            assert.deepEqual(record.dateRange, dateRange);
+            const withdraw = () => local.act("approvals.updateStatus", { approvalRequestId: record.id, state: "WITHDRAWN_SUBMISSION" });
+            assert.equal((await withdraw()).record.status.state, "WITHDRAWN_SUBMISSION");
+            await assert.rejects(withdraw(), /Only the owner withdraws a submission, while it is pending/);
+        }
+        local.state.users.find(user => user.id === local.userId).settings.weekStart = "SUNDAY";
+        await assert.rejects(local.act("approvals.submit"), /week that starts on a Monday/);
+    } finally {
+        await local.close?.();
+    }
+});
