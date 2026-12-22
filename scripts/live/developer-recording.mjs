@@ -66,8 +66,8 @@ export function createSession({ key, feature, quiet = false }) {
         rows.push(row);
         await wait(350);
         const response = await fetch(url, { method, redirect: "error",
-            headers: { "X-Api-Key": key, ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
-            body: body === undefined ? undefined : JSON.stringify(body) });
+            headers: { "X-Api-Key": key, ...(body === undefined || body instanceof FormData ? {} : { "Content-Type": "application/json" }) },
+            body: body === undefined || body instanceof FormData ? body : JSON.stringify(body) });
         const text = await response.text();
         let data = null;
         try { data = text ? JSON.parse(text) : null; } catch { data = null; }
@@ -86,12 +86,12 @@ export function createSession({ key, feature, quiet = false }) {
         else if (Number.isSafeInteger(data?.code)) row.response = { code: row.code = data.code };
         if (!quiet) console.info(op.operationId, row.status, row.code ?? "");
         if ([401, 402, 429].includes(response.status)) throw new Error("live_run_stopped " + response.status);
-        return { status: response.status, data };
+        return { status: response.status, data, headers: response.headers };
     }
     const api = "https://developer.clockify.me/api/v1", reports = "https://developer.clockify.me/report/v1";
     const as = (role, key) => ({
         get: (tail, extra) => call(role, key, "GET", api, tail, undefined, extra),
-        send: (method, tail, body, extra) => call(role, key, method, api, tail, body, extra),
+        send: (method, tail, body, extra) => call(role, key, method, /^\/(shared-)?reports\b/.test(tail) ? reports : api, tail, body, extra),
         report: (tail, body, extra) => call(role, key, "POST", reports, tail, body, extra),
     });
     return {

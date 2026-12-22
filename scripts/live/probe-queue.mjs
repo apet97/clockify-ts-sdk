@@ -1,0 +1,279 @@
+#!/usr/bin/env node
+// Asks Clockify the questions of a file and records the answers. You write questions, not code.
+//
+//   ~/clockify-platform/.local/live.sh node scripts/live/probe-queue.mjs scripts/live/questions/<topic>.jsonl
+//       Sends each question to the developer workspace, writes spec/evidence/recordings/probe-<topic>.json and removes
+//       every record it made. --replace writes over an earlier recording of the topic. --dry-run checks the file only.
+//   node scripts/live/probe-queue.mjs scripts/live/questions/<topic>.jsonl --twin
+//       Sends the same questions to the twin and compares its answers with the recording. Offline. It asks two twins:
+//       "recorded" is the default twin, "model" has the recording's workspace settings and decisions "model".
+//   node scripts/live/probe-queue.mjs --register
+//       Adds every probe-*.json to the ledger and to the twin's pinned inputs. The maintainer runs it on the merged tree.
+//
+// A question is one line of JSON. Blank lines and lines that start with // are skipped.
+//   {"id":"member-lists-other","operation":"timeEntries.listForUser","role":"member",
+//    "needs":{"e1":{"kind":"entry","role":"owner"}},
+//    "params":{"userId":{"user":"owner"}},"query":{"start":"2024-03-04T00:00:00Z","end":"2024-03-05T00:00:00Z"}}
+//
+//   id         names the question. The recorded row has it as "case".
+//   operation  an action ID of spec/surface/operation-parity.json. Or give method and path: "GET", "/tags/{tagId}".
+//   role       owner (default), admin, team_manager, project_manager or member: whose key sends the request.
+//   params     the IDs of the path. query: a list sends the parameter once for each item. body: JSON. form: the text
+//              fields of an expense write (multipart; "file":"zz-receipt.png" attaches a small image).
+//   needs      records to make first: name -> kind, or name -> {"kind","role","params","body"}. The body fields replace
+//              the default ones. Kinds: client project task tag entry group category invoice holiday policy field.
+//              A task and an entry use the record bound to "project", and an invoice the one bound to "client". The
+//              script makes it when the file has not bound it yet.
+//   before     steps to send before the question: [{"operation","role","params","query","body","bind":"name"}].
+//   after      steps to send after it, also when it failed. Use them to undo a change that a delete does not undo.
+//   answer     "page" keeps the number of rows and their IDs, not the rows. Use it for long lists.
+//   entity     facts about the request that a claim needs, copied to the row.
+//   undecided  why the twin cannot give this answer. --twin then expects the twin to refuse the question.
+//   about      a note for the reader.
+//
+// References, at any place in params, query, body and form:
+//   {"ref":"e1"}          the ID of the record that a need or a step bound to e1. {"ref":"e1.projectId"} gives a field.
+//   {"user":"owner"}      the user ID of that role's key.
+//   {"name":"alpha"}      a name for this run, zz-probe-<run>-alpha. Every record needs such a name.
+//   {"missing":1}         a well-formed ID that names nothing.
+// A name stays bound until the end of the file, so later questions can use it. Declare it again to get a new record.
+//
+// The script refuses a write that invites or changes a person, touches an approval or the workspace itself, and a
+// change or delete of a record that the run did not make. Free text of the answers is stored as "redacted".
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { setTimeout as wait } from "node:timers/promises";
+import { isDeepStrictEqual, parseArgs } from "node:util";
+
+import { createClockifyEmulator } from "../../testkit/emulator.mjs";
+import { roleKeys } from "../sealed/live-walk.mjs";
+import { DEVELOPER_WORKSPACE, createSession, evidenceText } from "./developer-recording.mjs";
+import { verifyActorRole } from "./elevation.mjs";
+import { redactor } from "./invoice-units-probe.mjs";
+import { parseQuestions, patient, rolesOf, runQuestions } from "./probe-run.mjs";
+import { mask, orderedSettings } from "./reads-probe.mjs";
+
+const root = new URL("../../", import.meta.url);
+const RECORDINGS = "spec/evidence/recordings/";
+const LOCK = homedir() + "/clockify-platform/mission/runs/R12/settings.lock";
+const PREFIX = "zz-probe-";
+const PAGE_HEADERS = ["last-page", "total-count"];
+const maxItems = 25;
+const ok = (status) => status >= 200 && status < 300;
+const recordingOf = (file) => RECORDINGS + "probe-" + file.split("/").at(-1).replace(/\.jsonl$/, "") + ".json";
+
+/** One request as a recording row. `people` holds the names and addresses that must not stay in a message. */
+export function recordedRow({ question, part, step, query, body, path, answer: { status, data, headers } }, people = []) {
+    const hide = (text) => people.reduce((all, name) => all.replaceAll(name, "redacted"), text);
+    const text = (value) => typeof value === "string" ? value.startsWith(PREFIX) ? value : hide(value) === value ? mask(value) : "redacted" :
+        Array.isArray(value) ? value.map(text) : value && typeof value === "object" ?
+            Object.fromEntries(Object.entries(value).map(([key, item]) => [key, text(item)])) : value;
+    const list = Array.isArray(data) ? data : undefined;
+    const page = step.answer === "page" && list;
+    const response = !ok(status) ? { code: data?.code ?? null, message: typeof data?.message === "string" ? hide(data.message) : null } :
+        page ? { count: list.length, ids: list.map((item) => item?.id ?? null) } : text(list ? list.slice(0, maxItems) : data);
+    return { case: part === "ask" ? question : question + "." + part + (step.bind ? "." + step.bind : ""), role: step.role, operationId: step.operationId,
+        method: step.method, path: "/workspaces/{workspaceId}" + step.path, status,
+        request: { path: "/workspaces/" + DEVELOPER_WORKSPACE + path, ...(Object.keys(query).length && { query }), ...(body !== undefined && { body }) },
+        headers: Object.fromEntries(PAGE_HEADERS.filter((name) => headers.has(name)).map((name) => [name, headers.get(name)])),
+        response, ...(step.bind && { bind: step.bind }), ...(!page && list?.length > maxItems && { rowsLeftOut: list.length - maxItems }),
+        ...(step.entity && { entity: step.entity }) };
+}
+
+/** The rows of a run as a recording keeps them: IDs as ordinals in first-seen order, the workspace first. */
+function recordedRows(run, people) {
+    const redact = redactor();
+    redact(DEVELOPER_WORKSPACE);
+    return { redact, rows: run.rows.map((row) => redact(recordedRow(row, people))) };
+}
+
+/**
+ * The user behind each role's key. The API names the caller only outside the workspace, so an entry of each role shows
+ * it. A role whose user does not hold exactly that role in the roster is left out: its rows would carry a wrong label.
+ */
+async function callers({ send, roles, roster, prefix }) {
+    const users = {};
+    const made = async (role, method, tail, body) => {
+        const { status, data } = await send(role, method, tail, body);
+        if (!ok(status)) throw new Error("finding the callers: " + method + " as " + role + " answered " + status + " " + (data?.message ?? ""));
+        return data;
+    };
+    const project = await made("owner", "POST", "/projects", { name: prefix + "callers", isPublic: true });
+    try {
+        for (const role of roles) {
+            const entry = await made(role, "POST", "/time-entries",
+                { start: "2024-01-01T00:00:00Z", end: "2024-01-01T00:01:00Z", description: prefix + "caller", projectId: project.id });
+            await made(role, "DELETE", "/time-entries/" + entry.id);
+            try {
+                verifyActorRole(roster, entry.userId, role);
+                users[role] = entry.userId;
+            } catch {
+                console.log("the key of " + role + " belongs to a user without exactly that role: its questions are not asked");
+            }
+        }
+    } finally {
+        await made("owner", "PUT", "/projects/" + project.id, { archived: true });
+        await made("owner", "DELETE", "/projects/" + project.id);
+    }
+    return users;
+}
+
+async function live(file, questions) {
+    const keys = roleKeys(), roles = rolesOf(questions);
+    const absent = roles.find((role) => !keys[role]);
+    if (absent) throw new Error("no key for the role " + absent);
+    const session = createSession({ key: keys.owner, feature: "probe", quiet: true });
+    const actors = Object.fromEntries(roles.map((role) => [role, session.as(role, keys[role])]));
+    const send = patient(async (role, method, tail, body) => {
+        while (method !== "GET" && existsSync(LOCK)) await wait(5_000);
+        try {
+            return await actors[role].send(method, tail, body);
+        } catch (error) {
+            if (/^live_run_stopped 429/.test(error?.message)) return { status: 429, data: null };
+            throw error;
+        }
+    });
+    const workspace = async () => {
+        const { data } = await send("owner", "GET", "");
+        if (data?.id !== DEVELOPER_WORKSPACE) throw new Error("the owner's key does not open the developer workspace");
+        return data;
+    };
+    const before = await workspace();
+    const roster = (await send("owner", "GET", "/users?include-roles=true&page-size=200")).data;
+    const prefix = PREFIX + Date.now().toString(36) + "-";
+    const users = await callers({ send, roles, roster, prefix });
+    const run = await runQuestions({ questions, send, users, prefix,
+        onRow: ({ question, part, step, answer }) => console.log([question, part, step.role, step.operation, answer.status, answer.data?.code ?? ""].join(" ")) });
+    const after = await workspace();
+    console.log(run.left.length ? "cleanup INCOMPLETE: " + run.left.map((item) => item.kind + " " + item.id).join(", ") : "cleanup complete: " + run.removed + " records removed, 0 left");
+    for (const { question, reason } of run.failed) console.log("NOT ASKED " + question + ": " + reason);
+    if (!isDeepStrictEqual(orderedSettings(before.workspaceSettings), orderedSettings(after.workspaceSettings))) {
+        throw new Error("the workspace settings changed during the run: run it again");
+    }
+    const people = [before.name, ...roster.flatMap((user) => [user.name, user.email])].filter((text) => typeof text === "string" && text.length > 2);
+    const { redact, rows } = recordedRows(run, people);
+    const recording = { description: "Answers of developer.clockify.me to the questions of " + file + ", sent by scripts/live/probe-queue.mjs with one API key " +
+        "for each role. The case of a row is the question; .need, .before and .after rows are the requests around it. Free text is stored as redacted. Every record was removed.",
+    environment: "developer", recordedAt: new Date().toISOString(), producer: "scripts/live/probe-queue.mjs",
+    context: { plan: String(before.featureSubscriptionType).split("_")[0], tokenType: "apiKey", workspaceSettings: redact(before.workspaceSettings) }, rows };
+    // One key could also be part of a longer text, and an address could sit in a field that the mask keeps.
+    const text = evidenceText(recording, [...Object.values(keys), ...people.filter((name) => name.includes("@"))]);
+    writeFileSync(new URL(recordingOf(file), root), text.replace(/\n {2,}/g, (indent) => "\n" + " ".repeat((indent.length - 1) / 2)));
+    console.log(recordingOf(file) + ": " + rows.length + " rows");
+    if (run.left.length || run.failed.length) process.exitCode = 1;
+}
+
+/** The questions sent to a new twin with these options. */
+export async function askTwin(questions, options = {}) {
+    const twin = createClockifyEmulator({ role: "owner", plan: "ENTERPRISE", rateLimit: false, ...options });
+    try {
+        const actors = Object.fromEntries(rolesOf(questions).map((role) => [role, twin.asRole(role)]));
+        const send = async (role, method, tail, body) => {
+            const response = await actors[role].fetch("/workspaces/" + twin.workspaceId + tail, { method,
+                ...(body !== undefined && (body instanceof FormData ? { body } : { body: JSON.stringify(body), headers: { "Content-Type": "application/json" } })) });
+            const text = await response.text();
+            let data = null;
+            try { data = text ? JSON.parse(text) : null; } catch { data = null; }
+            // A record is visible to the next question at once: the read lag is not the question.
+            if (method !== "GET") twin.advance(60_000);
+            return { status: response.status, data, headers: response.headers };
+        };
+        const users = Object.fromEntries(Object.entries(actors).map(([role, actor]) => [role, actor.userId]));
+        return await runQuestions({ questions, send, users, prefix: PREFIX + "twin-" });
+    } finally {
+        await twin.close();
+    }
+}
+
+const listed = (response) => Array.isArray(response) ? response.map((item) => item?.id) : Array.isArray(response?.ids) ? response.ids : undefined;
+/** The bound names of the records in a list answer, in the order of the answer. */
+function boundIn(rows, response) {
+    const names = new Map(rows.filter((row) => row.bind).map((row) => [row.response?.id, row.bind]));
+    return listed(response)?.map((id) => names.get(id)).filter(Boolean);
+}
+
+/**
+ * What differs between the recorded answers and the twin's: the status, the body code, the message of a refusal, and in
+ * a list which of the run's records it holds and in which order. One item per question.
+ */
+export function compared(questions, recorded, run) {
+    const own = recordedRows(run).rows;
+    return questions.map((question) => {
+        const [theirs, ours] = [recorded, own].map((rows) => rows.find((row) => row.case === question.id));
+        if (!theirs) return { id: question.id, differs: ["not recorded"] };
+        if (!ours) return { id: question.id, differs: ["the twin was not asked: " + run.failed.find((item) => item.question === question.id)?.reason] };
+        const twin = run.rows.find((row) => row.question === question.id && row.part === "ask").answer;
+        if (twin.status === 501) return { id: question.id, clockify: theirs.status, refused: twin.data.message, differs: ["the twin refuses"] };
+        const differs = [];
+        if (theirs.status !== ours.status) differs.push("status " + theirs.status + ", twin " + ours.status);
+        else if (!ok(theirs.status)) {
+            for (const key of ["code", "message"]) {
+                if (theirs.response?.[key] !== ours.response?.[key] && !theirs.response?.[key]?.includes?.("redacted")) {
+                    differs.push(key + " " + JSON.stringify(theirs.response?.[key]) + ", twin " + JSON.stringify(ours.response?.[key]));
+                }
+            }
+        } else {
+            const [a, b] = [boundIn(recorded, theirs.response), boundIn(own, ours.response)];
+            if (!isDeepStrictEqual(a, b)) differs.push("lists " + JSON.stringify(a) + ", twin " + JSON.stringify(b));
+        }
+        return { id: question.id, clockify: theirs.status, differs };
+    });
+}
+
+/**
+ * Compares the recording of a file with two twins: `recorded`, the default twin on the recording's plan, and `model`, the
+ * twin with the recording's workspace settings and model decisions. Both must give Clockify's answer.
+ */
+export async function twinResults(file, input = new URL(file, root)) {
+    const questions = parseQuestions(readFileSync(input, "utf8"));
+    const { context: { plan, workspaceSettings: settings }, recordedAt: now, rows } = JSON.parse(readFileSync(new URL(recordingOf(file), root), "utf8"));
+    const [recorded, model] = [compared(questions, rows, await askTwin(questions, { plan, now })),
+        compared(questions, rows, await askTwin(questions, { plan, now, settings, decisions: "model" }))];
+    return questions.map(({ id, undecided }, index) => ({ id, ...(undecided && { undecided }), clockify: recorded[index].clockify,
+        recorded: recorded[index], model: model[index],
+        open: [recorded[index], model[index]].some((result) => undecided ? !result.refused : result.differs.length > 0) }));
+}
+
+function register() {
+    const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
+    const ledgerPath = "spec/evidence/live-probe-ledger.json", pinnedPath = "scripts/twin/baseline-inputs.json";
+    const [ledger, pinned] = [ledgerPath, pinnedPath].map((path) => JSON.parse(readFileSync(new URL(path, root), "utf8")));
+    const files = readdirSync(new URL(RECORDINGS, root)).filter((name) => /^probe-.*\.json$/.test(name)).sort().map((name) => RECORDINGS + name);
+    const entries = files.map((cassette) => {
+        const bytes = readFileSync(new URL(cassette, root));
+        pinned[cassette] = sha(bytes);
+        return { cassette, sha256: sha(bytes), feature: "outcomes", pool: "measured", calls: JSON.parse(bytes).rows.length };
+    });
+    ledger.additional = [...ledger.additional.filter((item) => !item.cassette.startsWith(RECORDINGS + "probe-")), ...entries];
+    const text = JSON.stringify(ledger, null, 2) + "\n";
+    pinned[ledgerPath] = sha(text);
+    writeFileSync(new URL(ledgerPath, root), text);
+    writeFileSync(new URL(pinnedPath, root), JSON.stringify(Object.fromEntries(Object.entries(pinned).sort(([a], [b]) => a.localeCompare(b))), null, 2) + "\n");
+    console.log(files.length + " probe recordings registered");
+}
+
+async function main() {
+    const { values, positionals: [input] } = parseArgs({ allowPositionals: true, options: { twin: { type: "boolean" }, register: { type: "boolean" },
+        replace: { type: "boolean" }, "dry-run": { type: "boolean" } } });
+    if (values.register) return register();
+    if (!input?.endsWith(".jsonl")) throw new Error("usage: probe-queue.mjs <topic>.jsonl [--twin | --dry-run | --replace], or --register. The top of the file explains it.");
+    const file = input.replace(/^.*(?=scripts\/live\/questions\/)/, "");
+    const questions = parseQuestions(readFileSync(input, "utf8"));
+    if (values["dry-run"]) return console.log(questions.length + " questions, roles " + rolesOf(questions).join(", "));
+    const output = new URL(recordingOf(file), root), recorded = existsSync(output);
+    if (values.twin) {
+        if (!recorded) throw new Error(recordingOf(file) + " does not exist yet. Ask Clockify first.");
+        const results = await twinResults(file, input);
+        for (const { id, undecided, clockify, open, ...twins } of results) {
+            console.log((open ? "OPEN " : undecided ? "undecided " : "same ") + id + " " + (clockify ?? "") + (undecided ? " (" + undecided + ")" : ""));
+            if (open) for (const mode of ["recorded", "model"]) console.log("    " + mode + ": " + (twins[mode].refused ?? (twins[mode].differs.join("; ") || "same")));
+        }
+        console.log(results.filter((item) => !item.open).length + " of " + results.length + " settled");
+        return;
+    }
+    if (recorded && !values.replace) throw new Error(recordingOf(file) + " exists. Use another topic, or --replace.");
+    return live(file, questions);
+}
+
+if (process.argv[1] && import.meta.filename === process.argv[1]) await main().catch((error) => { console.error(error.message); process.exitCode = 1; });
