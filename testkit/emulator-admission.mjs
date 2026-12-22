@@ -185,7 +185,9 @@ function measuredForRole(action, role, { settings = {}, entity }) {
     // The table does not know whose record a request names. With canManagerEditUsersTime off, a manager is refused the records of other people only
     // (repeats-team-manager-entries.json rows 13 and 15).
     const own = entity?.subject === "self" && { canManagerEditUsersTime: undefined };
-    const answer = measuredRoleAnswer(operationId, role, { ...nested, ...settings, ...own });
+    // Settings that do not say who plans work have ADMINS, as in emulator-administration.mjs.
+    const schedulingSettings = { whoCanCreateAssignments: "ADMINS", ...settings.schedulingSettings };
+    const answer = measuredRoleAnswer(operationId, role, { ...nested, ...settings, ...own, schedulingSettings });
     if (!answer.denial) return undefined;
     const { status: http, code = null, message, source } = answer.denial;
     // The table knows only that the workspace has a lock. It holds the refusal of an entry before the date, also where it says "varies". The date decides.

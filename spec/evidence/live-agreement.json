@@ -898,6 +898,13 @@
       "notScored": 9,
       "wrong": []
     },
+    "live-own-group.json": {
+      "equal": 18,
+      "unanswered": 0,
+      "different": 0,
+      "notScored": 2,
+      "wrong": []
+    },
     "live-own-reports.json": {
       "equal": 57,
       "unanswered": 0,
@@ -1157,6 +1164,13 @@
       "notScored": 2,
       "wrong": []
     },
+    "live-settings-everyone-plans.json": {
+      "equal": 101,
+      "unanswered": 1,
+      "different": 0,
+      "notScored": 2,
+      "wrong": [98]
+    },
     "live-settings-lock.json": {
       "equal": 232,
       "unanswered": 0,
@@ -1201,6 +1215,13 @@
     },
     "live-settings-time-off.json": {
       "equal": 132,
+      "unanswered": 0,
+      "different": 0,
+      "notScored": 2,
+      "wrong": []
+    },
+    "live-settings-who-plans.json": {
+      "equal": 109,
       "unanswered": 0,
       "different": 0,
       "notScored": 2,
@@ -3133,6 +3154,16 @@
       "count": 12,
       "evidence": "spec/evidence/recordings/live-assignments-order.json#rows/34",
       "reason": "Before the last page, Clockify gives equal assignments (of one person, or of one project with sort-column=PROJECT) in another order on each page. Its pages then repeat one assignment and leave out another: in pages of two, rows 39 to 42 have one of them twice and another never. The rows show no rule for this order, so the twin answers 501 and names sort-column=ID, with which each assignment comes once (rows 66 to 73)."
+    },
+    {
+      "match": {
+        "action": "scheduling.publish",
+        "kind": "unanswered",
+        "field": "body.userFilter"
+      },
+      "count": 1,
+      "evidence": "spec/evidence/recordings/live-settings-everyone-plans.json#rows/98",
+      "reason": "With whoCanCreateAssignments ANYONE, a team manager publishes a period that also has drafts of other people, and gets 200. The team manager's publication before it, of the own drafts alone, got 200 too and left them unpublished (rows 96, 97 and 99). The owner publishes the whole period in row 100, before anybody reads the assignments of the others again. So no row shows whether row 98 published their drafts, and the twin answers 501 and names body.userFilter."
     },
     {
       "match": {

@@ -251,16 +251,19 @@ describe("the write guard on the plan and the role", () => {
         expect(admin.writes).toEqual([`POST /api/v1/workspaces/${workspaceId}/invoices`]);
     });
 
+    const planners = (whoCanCreateAssignments: string) => ({ settings: { ...dev, schedulingSettings: { whoCanCreateAssignments } } });
+
     it.each([
         ["a team manager", "scheduling.publish", [{ role: "TEAM_MANAGER" }]],
-        ["a member", "scheduling.createRecurring", []],
-    ] as const)("refuses %s %s only while none but admins create assignments, and reads nothing more to find out", async (_who, name, roles) => {
+        ["a member", "scheduling.deleteRecurring", []],
+    ] as const)("refuses %s %s only while neither may create assignments, and reads nothing more to find out", async (_who, name, roles) => {
         const { workspaceId: _sample, ...input } = inputFor(operations().get(name)!, false);
-        const planners = (whoCanCreateAssignments: string) => ({ settings: { ...dev, schedulingSettings: { whoCanCreateAssignments } } });
         const refused = workspace({ roles: [...roles], ...planners("ADMINS") });
-        await expect(refused.call(name, input)).rejects.toBeInstanceOf(RoleDeniedError);
-        expect(refused.writes).toEqual([]);
-        for (const world of [planners("ADMINS_AND_PROJECT_MANAGERS"), planners("EVERYONE"), { settings: dev }]) {
+        for (const { world, call, writes } of [refused, workspace({ roles: [...roles], ...planners("ADMINS_AND_PROJECT_MANAGERS") })]) {
+            await expect(call(name, input), JSON.stringify(world.settings)).rejects.toBeInstanceOf(RoleDeniedError);
+            expect(writes).toEqual([]);
+        }
+        for (const world of [planners("ANYONE"), { settings: dev }]) {
             const { call, writes, reads } = workspace({ roles: [...roles], ...world });
             await call(name, input);
             expect(writes, JSON.stringify(world)).toHaveLength(1);
@@ -271,6 +274,27 @@ describe("the write guard on the plan and the role", () => {
         await unread.call(name, input);
         await other.call("tags.create", { body: { name: "Tag" } });
         expect([unread.writes.length, unread.reads.sort()]).toEqual([1, other.reads.sort()]);
+    });
+
+    it("refuses a member's assignment for another person while everybody plans, and sends the own one", async () => {
+        // recordings/live-settings-everyone-plans.json rows 27, 41 and 80. Nobody in the rows of a team manager is in the manager's team.
+        const body = (person: string) => ({ body: { userId: person, projectId: "p".repeat(24), start: LOCK, end: LOCK, hoursPerDay: 2 } }), stranger = "d".repeat(24);
+        const member = workspace(planners("ANYONE")), manager = workspace({ roles: [{ role: "TEAM_MANAGER" }], ...planners("ANYONE") });
+        const refusal = await member.call("scheduling.createRecurring", body(stranger)).catch((error: unknown) => error);
+        expect(refusal).toBeInstanceOf(RoleDeniedError);
+        expect(refusal).toMatchObject({ ownOnly: true, denial: { status: 403, code: 501 }, source: "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/41" });
+        expect(String(refusal)).toContain("The member role cannot call createRecurring for another person in this workspace's settings");
+        expect(member.writes).toEqual([]);
+        await member.call("scheduling.createRecurring", body(userId));
+        await manager.call("scheduling.createRecurring", body(stranger));
+        // An assignment in the path can be the own one.
+        await member.call("scheduling.updateRecurring", { path: { assignmentId: "f".repeat(24) }, body: { start: LOCK, end: LOCK, hoursPerDay: 2 } });
+        expect([member.writes.length, manager.writes.length]).toEqual([2, 1]);
+        expect([...member.warnings, ...manager.warnings]).toEqual([]);
+        // Without the caller's ID nobody is another person.
+        const facts = { plan: undefined, customFields: [], storedStart: undefined, now: 0 }, caller = { role: "member", ...planners("ANYONE") };
+        expect(decideWrite("scheduling.createRecurring", body(stranger), { ...facts, caller })).toEqual({ kind: "allow", warnings: [] });
+        expect(decideWrite("scheduling.createRecurring", body(stranger), { ...facts, caller: { ...caller, userId } })).toMatchObject({ kind: "refuse" });
     });
 
     it("refuses no creation that Clockify accepted from the same role under the same policy", async () => {

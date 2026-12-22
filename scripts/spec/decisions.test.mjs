@@ -80,6 +80,17 @@ test("key names and changes of constraint need the right direction",()=>{
     assert.equal(possiblyNarrower({...gone,wire:"/schema/additionalProperties",from:{absent:true},to:{value:{type:"string"}}}),true);
     assert.equal(possiblyNarrower({...gone,wire:"/requestBody/required",from:{value:false},to:{value:true}}),true);
 });
+test("more values in the only branch of a composition make it wider, any other change of a branch may make it narrower",()=>{
+    const branch=(values,more)=>[{type:"string",enum:values,...more}],two=branch(["A","B"]),three=branch(["A","B","C"]);
+    for(const key of ["oneOf","anyOf","allOf"]) {
+        const narrower=(a,b)=>possiblyNarrower({wire:"/schema/properties/who/"+key,from:{value:a},to:{value:b}});
+        assert.equal(narrower(two,three),false,key);
+        for(const [a,b] of [[three,two],[two,branch(["A","B","C"],{maxLength:1})],[two,[...three,{type:"integer"}]],[two,[{type:"string"}]]]) {
+            assert.equal(narrower(a,b),true,key);
+        }
+        assert.equal(possiblyNarrower({wire:"/schema/"+key,from:{absent:true},to:{value:three}}),true,key);
+    }
+});
 test("an item constraint needs support and nested properties can literally be named properties",()=>{
     const item={wire:"/schema/items",from:{absent:true},to:{value:{type:"object"}},counts:{}};
     assert.equal(decide(item,{document:{}}),"provisional-drop");

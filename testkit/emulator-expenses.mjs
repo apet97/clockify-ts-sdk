@@ -1,5 +1,5 @@
 import { inApprovedWeek, recordedChange } from "./emulator-approval-records.mjs";
-import { administers, coversPerson, holdsRole, rosterAssignment } from "./emulator-controls.mjs";
+import { administers, holdsRole, mayManage, rosterAssignment } from "./emulator-controls.mjs";
 import { categoryView } from "./emulator-categories.mjs";
 import { seesProject } from "./emulator-entities.mjs";
 import { absent, cents, dated, decimal, denied, first, heldByInvoice, invalidChoice, pageRefusal, refusal, required } from "./emulator-money.mjs";
@@ -209,10 +209,6 @@ function visible(project, state, userId) {
     if (!project || seesProject(project, state, userId)) return Boolean(project);
     return project.public === false && Array.isArray(project.memberships) && !project.userGroups?.length ? false : undefined;
 }
-
-/** Whether a team manager may manage the user: the role in the seed covers the user, or does not say whom it covers. */
-const mayManage = (userId, target, { users, groups }) =>
-    (find(users, userId)?.roles ?? []).some(binding => binding.role === "TEAM_MANAGER" && (!binding.entities || coversPerson(binding.entities, target, groups) !== false));
 
 /**
  * The refusal of an expense request. Undefined admits it, unless the check gave a reason through `outside`. Every role reads

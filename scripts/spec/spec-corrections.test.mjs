@@ -6,7 +6,8 @@ import { join, resolve } from "node:path";
 import { ROOT } from "../official-openapi-report.mjs";
 import { loadProposal } from "./corrections.mjs";
 import { checkRecordings, checkNames, compareCommitted, checkDeterminism, writeHandover } from "./spec-corrections.mjs";
-import { evidenceFindings } from "./offer.mjs";
+import { evidenceFindings, purposeOf } from "./offer.mjs";
+import { checkPurpose } from "../model/recordings.mjs";
 
 const loaded=loadProposal();
 const {proposal,proposalText,input}=loaded;
@@ -50,6 +51,18 @@ test("S5: a response tightening is refused as a correction", ()=>{
     const real={...deviation,deviations:[input.corrections.deviations[0]]};
     assert.deepEqual(evidenceFindings({input:real,captureDoc:loaded.capture.doc,proposalDoc:proposal,byEntry:new Map(),claims:new Map(),audit:{},
         exists:file=>existsSync(resolve(ROOT,file)),read:file=>readFileSync(resolve(ROOT,file),"utf8")}),[]);
+});
+
+test("S5: a live recording is a witness for a value and for a status, and not for a missing field", ()=>{
+    const at="/responses/200/content/application~1json/schema/properties/x/",live={pool:"measured",feature:"outcomes"};
+    for (const wire of [at+"enum",at+"oneOf","/responses/404"]) {
+        assert.doesNotThrow(()=>checkPurpose(live,purposeOf({purpose:"outcomes",wire})));
+        assert.throws(()=>checkPurpose(live,purposeOf({wire})),/Invalid measured purpose/);
+        assert.throws(()=>checkPurpose({pool:"derive"},purposeOf({purpose:"outcomes",wire})),/Invalid REST citation purpose/);
+    }
+    assert.throws(()=>checkPurpose(live,purposeOf({purpose:"outcomes",wire:at+"required"})),/Invalid measured purpose/);
+    assert.equal(purposeOf({wire:at+"enum"}),"presence");
+    assert.equal(purposeOf({wire:"/responses/404"}),"outcome");
 });
 
 test("S5: a regularity is narrower than the capture", ()=>{

@@ -350,13 +350,43 @@ test("a refusal with another cause, or with none on record, is no rule for the S
     }
 });
 
-test("each recorded refusal to plan has ADMINS as those who create assignments, as far as its recording shows the setting", () => {
-    // A recording with another value gives the answer for that value. Then the SDK's table needs a state for it, and not the limit of `PLANNING`.
-    const refusals=table().rows.filter(r=>PLANNING.includes(r.operation)&&staff.includes(r.role)).flatMap(r=>(r.answers??[]).filter(a=>a.gate==="denied"));
-    const values=[...new Set(refusals.map(a=>a.source.split("#")[0]))].flatMap(file=>
-        [...readFileSync(new URL("../../"+file,import.meta.url),"utf8").matchAll(/"whoCanCreateAssignments":\s*"(\w+)"/g)].map(m=>m[1]));
-    assert.ok(refusals.length>150&&values.length>10,refusals.length+" "+values.length);
-    assert.deepEqual([...new Set(values)],["ADMINS"]);
+const planners="schedulingSettings.whoCanCreateAssignments";
+test("each recorded refusal to plan counts for the value of the setting that its recording has", () => {
+    // Only two recordings have another value than ADMINS. They name it in the header, and mark each row from before the change.
+    const docs=new Map(),read=file=>docs.get(file)??docs.set(file,readFileSync(new URL("../../"+file,import.meta.url),"utf8")).get(file),counts={};
+    for(const {operation,role,when,answers} of table().rows)for(const {gate,source} of answers??[]) {
+        if(gate!=="denied"||!PLANNING.includes(operation)||!staff.includes(role))continue;
+        const [file,row]=source.split("#/rows/"),values=[...read(file).matchAll(/"whoCanCreateAssignments":\s*"(\w+)"/g)].map(m=>m[1]).filter(value=>value!=="ADMINS"),value=when[planners]??"ADMINS";
+        if(values.length) {
+            const {context,rows}=JSON.parse(read(file));
+            assert.equal(value,rows[row].settings==="baseline"?context.baseline[planners]:context.workspaceSettings.schedulingSettings.whoCanCreateAssignments,source);
+        } else assert.equal(value,"ADMINS",source);
+        counts[value]=(counts[value]??0)+1;
+    }
+    // recordings/live-settings-who-plans.json and live-settings-everyone-plans.json: each refused request of the two roles.
+    assert.ok(counts.ADMINS>150,JSON.stringify(counts));
+    assert.deepEqual([counts.ADMINS_AND_PROJECT_MANAGERS,counts.ANYONE],[38,24]);
+    // The role-test workspace has ADMINS. A request that Clockify accepts with another value does not undo the refusals there.
+    for(const operation of ["createRecurring","editRecurringPeriod","copyAssignment","publishAssignments"])for(const role of ["team_manager","member"]) {
+        assert.equal(cellOf(table().rows,operation,role,{roleProfile:"a"}).decision,"deny",operation+"/"+role);
+    }
+});
+
+test("while everyone plans, a member's requests settle the own work and nobody else's, and a team manager's refusals settle the person", () => {
+    const {rows}=table(),anyone={...dev,[planners]:"ANYONE"},admins={...dev,[planners]:"ADMINS_AND_PROJECT_MANAGERS"},settings=value=>({...dev,schedulingSettings:{whoCanCreateAssignments:value}});
+    for(const [operation,member,manager] of [["createRecurring","varies","varies"],["editRecurring","varies","varies"],["deleteRRecurringAssignment","varies","varies"],["editRecurringPeriod","varies","varies"],
+        ["copyAssignment","deny","varies"],["publishAssignments","deny","allow"],["getAllAssignments","allow","allow"]]) {
+        assert.deepEqual(["member","team_manager"].map(role=>cellOf(rows,operation,role,anyone).decision),[member,manager],operation);
+        assert.deepEqual(["member","team_manager"].map(role=>cellOf(rows,operation,role,admins).decision),["deny","deny"],operation);
+        // The twin keeps the refusal of a copy, and refuses nothing of a project manager for a value that no recording shows.
+        for(const value of ["ANYONE","ADMINS_AND_PROJECT_MANAGERS"])assert.notEqual(measuredRoleAnswer(operation,"project_manager",settings(value)).decision,"deny",operation+" "+value);
+        assert.notEqual(measuredRoleAnswer(operation,"team_manager+project_manager",settings("ADMINS_AND_PROJECT_MANAGERS")).decision,"deny",operation);
+        assert.equal(measuredRoleAnswer(operation,"team_manager",settings("ADMINS_AND_PROJECT_MANAGERS")).decision,"deny",operation);
+    }
+    // Rows 27 to 98 of recordings/live-settings-everyone-plans.json: the reason why a team manager's refusals are no rule for the SDK.
+    assert.deepEqual([...new Set(cellOf(rows,"createRecurring","team_manager",anyone).answers.filter(a=>a.gate==="denied").map(a=>a.refused))],["target"]);
+    const data=compact(table()),own=data.rows.filter(([,,,decision])=>decision===3).map(([o,role,state])=>[data.operations[o],ROLES[role],data.states[state][planners]].join(" "));
+    assert.deepEqual(own,["createRecurring member ANYONE"]);
 });
 
 test("a refusal that a setting explains names that setting, also one that the recorded state does not show", () => {

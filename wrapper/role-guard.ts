@@ -16,6 +16,8 @@ export interface RoleCheck {
     readonly fields?: MeasuredRoleAnswer["fields"];
     /** The recording row behind the decision. */
     readonly source?: string;
+    /** With `varies`: Clockify accepts this request about the caller and refused each recorded one that names another person. `denial` is one of these. */
+    readonly ownOnly?: boolean;
     /** Set when no measured row decides: the SDK lets the request through. */
     readonly warning?: string;
 }
@@ -42,5 +44,6 @@ export function checkRole(operation: string, role: string, settings?: Readonly<R
         ...(answer.denial ? { denial: answer.denial } : {}),
         ...(answer.fields ? { fields: answer.fields } : {}),
         ...(answer.source ? { source: answer.source } : {}),
+        ...(answer.ownOnly ? { ownOnly: true } : {}),
     };
 }

@@ -30971,7 +30971,8 @@
             "enum": [
               "ADMINS",
               "ADMINS_AND_PROJECT_MANAGERS",
-              "EVERYONE"
+              "EVERYONE",
+              "ANYONE"
             ]
           }
         ],
