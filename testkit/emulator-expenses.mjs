@@ -146,6 +146,13 @@ function contentType(bytes) {
     return bytes.length && bytes.every(byte => byte === 9 || byte === 10 || byte === 13 || (byte >= 32 && byte < 127)) ? "text/plain" : undefined;
 }
 
+/**
+ * What a download gives. Clockify writes each receipt again: a PNG came back with its length and other bytes, a PDF with more bytes, and a PDF without
+ * an object with none (live-expense-receipts.json rows 17, 20 and 47). The twin does not know the new bytes and gives the uploaded ones, but for that
+ * last case.
+ */
+const written = ({ bytes }) => contentType(bytes) === "application/pdf" && !Buffer.from(bytes).includes(" obj") ? [] : [bytes];
+
 // Both the declared type and the content must be a type that Clockify takes; the refusal names the content.
 function receiptRefusal(file) {
     if (!file) return;
@@ -388,7 +395,7 @@ export function expense({ verb, params, query, body, page, headers }, ctx) {
         case "get": return shown(current);
         case "downloadReceipt": {
             const receipt = state.receipts?.get(params.fileId);
-            return receipt ? new Blob([receipt.bytes], { type: "application/octet-stream" }) :
+            return receipt ? new Blob(written(receipt), { type: "application/octet-stream" }) :
                 outside("The twin holds only the receipts that were uploaded to it, not the file of a seed expense.", "path.fileId");
         }
         case "update": return () => {

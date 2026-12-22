@@ -78,7 +78,7 @@ function addCurrencies(mock, own) {
         const start = Date.UTC(2026, 11, 14, 12 + index);
         entries.push({
             ...structuredClone(own), id: id("120" + (7 + index)), description: "Currency " + currency.code,
-            projectId, taskId: null, billable: true, hourlyRate: { ...hourlyRate },
+            projectId, taskId: null, billable: true, hourlyRate: { ...hourlyRate }, costRate: { amount: 0, currency: currency.code },
             timeInterval: { start: iso(start), end: iso(start + 3_600_000), duration: "PT1H" },
         });
     }

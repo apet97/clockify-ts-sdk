@@ -21,7 +21,7 @@ import { queueProbe } from "./emulator-probe-queue.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
 import { assigneeRefusal, estimateRefusal, ownProjectAnswer, recordConflict } from "./emulator-projects.mjs";
 import { deletedAssignment } from "./emulator-timeoff.mjs";
-import { administers, assignedTask, creationRefused, namedOwner, rosterAssignment, tasksReserved } from "./emulator-controls.mjs";
+import { administers, creationRefused, namedOwner, rosterAssignment, tasksReserved } from "./emulator-controls.mjs";
 import { explained, find, malformedId, nameTaken, notInSet, unseen, weekStartOf } from "./emulator-values.mjs";
 import { createClock, limiter, measuredVisibilityMs, modeledQuota, quotaBody, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
@@ -323,10 +323,6 @@ function writeRefusal(route, body, seed, role, { settings, userId, scope }) {
             if (!elevated) return task ? undefined : denied();
             return !task ? refused("Task doesn't belong to Project") : task.status === "ACTIVE" ? refused("Cannot delete an active task") : undefined;
         }
-        // Omit `assigneeIds`, and a PUT empties the list. A team manager or a member may not do that (omit-defaults-roles.json rows 78 and 108,
-        // live-project-writes.json rows 204 and 205), while a project manager may (row 96).
-        if (task && verb === "update" && ["team_manager", "member"].includes(role) && input && assignedTask(task) && !assignedTask(input) &&
-            seesProject(project, seed, userId)) return json(403, { code: 403, message: "You don't have permission to perform this action." }, {}, "observed");
         // A taken name is refused after the role: only a caller who may write tasks in this project sees it.
         const writes = elevated || (settings.onlyAdminsCreateTask === false && !tasksReserved(settings) && seesProject(project, seed, userId));
         return writes && input ? conflict() : undefined;

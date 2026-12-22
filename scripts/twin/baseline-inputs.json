@@ -9,7 +9,7 @@
   "spec/evidence/fixtures/projects.list.json": "b5f3ae269e1190214c949e6039493479465527a1de265d767d2fa8109439e23d",
   "spec/evidence/fixtures/shared-report.data.json": "2f7ce8e213703fb55bd6418d81ba3ae1c146f1d1875d3e363863f3fa97ed4c50",
   "spec/evidence/fixtures/timeoff.requests.search.json": "5462b2ec5385a44c0eb6a5484c5b52767563cc9553cfc5ce09ef27b9e2648518",
-  "spec/evidence/live-probe-ledger.json": "360141376e485333823e3c4e9ba9e88545b97fd735ba6732ff2246ef3c264721",
+  "spec/evidence/live-probe-ledger.json": "93f7f0d6908114364249849f5a8a4745ab7a3affd474bb44adc412d592791aff",
   "spec/evidence/recordings/addon-installation-token.json": "0e743287d6f5a7fee9ea222ad08fbda8066fdb3c6a3a92baf69ba934211e3b27",
   "spec/evidence/recordings/addon-scopes-partial.json": "9bc62b39db4ea1d10e14826de928ae48c7c6b122745edd58b3cd945f2b61df6f",
   "spec/evidence/recordings/addon-scopes.json": "645f6f4200315be54afc6a5869aa70cbd0032ab914942bbf59147a463bf25f45",

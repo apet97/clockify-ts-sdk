@@ -36,8 +36,11 @@ ReadbackPhases == {"settle", "readback1", "confirmWait", "readback2"}
 ReadResults == {"found", "absent", "unreadable"}
 
 \* Wire evidence is independent of the SDK's inspection. Only the first two
-\* samples carry Clockify's own message within the 429 read limit. Since AM-4
-\* the message only names the cause: no 429 proves that a write was ignored.
+\* samples carry Clockify's own message within the 429 read limit. The
+\* transports do not send a write again after any 429, so this model takes
+\* each of them as an answer to a write that may have applied (A2). runWrite
+\* takes Clockify's own message as the proof that it did not, and sends the
+\* write again: that is in AmbiguousWrite.
 \* Keep boundary values literal so changing the reader limit cannot move the
 \* expected result along with it.
 RefusalLimit == 65536
@@ -129,8 +132,9 @@ Settled == final # "pending"
 PassthroughRejectsFollow == path = "passthrough" /\ redirectMode = "follow" /\ ~MUT_FollowRedirects
 HostRejected == host = "untrusted" /\ ~MUT_NoHostCheck
 
-\* Marked inputs come from older clients. Neither current retry loop
-\* generates them. Promotion and add-on remapping preserve this evidence.
+\* A marked error comes from a retry loop, when an earlier attempt of a
+\* repeated harmless write may have applied it (AmbiguousWrite), or from an
+\* older client. Promotion and add-on remapping preserve this evidence.
 Mappings == {"raw", "promote", "addon"}
 Marked == {"marked", "marked-promote", "marked-addon"}
 Classify(mapping) ==
@@ -147,6 +151,9 @@ Classify(mapping) ==
       [] final \in {"ok", "pending"} -> "none"
       [] OTHER -> "possibly-committed"
 
+\* What runWrite says about one call that ended with an unmarked error. Two
+\* cases are in AmbiguousWrite and not here: the resends after Clockify's own
+\* 429, which end as refused, and the marked calls of the harmless class.
 WriteOutcome ==
     CASE final = "ok" -> "created"
       [] Classify("promote") = "definitely-failed" -> "refused"
@@ -207,9 +214,11 @@ WrapCause(cause) ==
       [] cause = "redirect" /\ REVERT_F1 -> "io"
       [] OTHER -> cause
 
-\* Transport exceptions repeat only a repeatable call. The broken variants
-\* send a write class again. The two timeout locations are separate so a hook
-\* race and a cut body have distinct tests.
+\* Transport exceptions repeat only a repeatable call. A write that was
+\* answered 2xx before its timeout was applied, so it does not repeat, the
+\* harmless class included. The broken variants send a write class again. The
+\* two timeout locations are separate so a hook race and a cut body have
+\* distinct tests.
 FaultyCatch(cause) ==
     \/ MUT_GRetryIO /\ cause = "io"
     \/ MUT_RetryConnect /\ cause = "connect"
@@ -222,7 +231,8 @@ GCatch(cause) ==
     ELSE IF cause = "redirect" /\ ~REVERT_F1 THEN GSettle("redirect", "3xx", "none")
     ELSE IF cause = "abort" \/ (userAborted /\ cause # "timeout") THEN GSettle("abort", "none", "none")
     ELSE IF ~userAborted /\ cause # "oversized"
-              /\ (GenMayRetry \/ (WriteMutantGate /\ FaultyCatch(cause)))
+              /\ \/ GenMayRetry /\ ~(cause = "timeout" /\ LostAnswer)
+                 \/ WriteMutantGate /\ FaultyCatch(cause)
       THEN GRetry
       ELSE GSettle(WrapCause(cause), IF cause = "timeout" /\ LostAnswer THEN "2xx" ELSE "none", "none")
 
