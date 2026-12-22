@@ -16,8 +16,9 @@ import { assertNever, isoDuration, personSettings, projectDuration, zonedInterva
 
 const permissions = new Map(scopeMap.operations.map(({ operation, addonScope, service }) => [operation, { ...addonScope, service }]));
 /**
- * The reads that were recorded with a user token and without the scope (addon-installation-token.json, `scopes`). That recording is held out. The
- * answers stay because an add-on that calls without a declared scope is a normal case, and its author needs to see the refusal offline.
+ * The reads that were recorded with a user token and without the scope (addon-installation-token.json, `scopes`). That recording is held out, and
+ * no readable one shows these answers. They stay because an add-on that calls without a declared scope is a normal case, and its author needs to see
+ * the refusal offline.
  */
 const scopedReads = ["projects.list", "clients.list", "tags.list", "users.list", "timeEntries.listInProgress", "customFields.listForWorkspace", "holidays.list",
     "invoices.list", "expenses.list"];
@@ -176,6 +177,8 @@ const elevated = role => role === "owner" || role === "admin";
 const plain = role => role === "team_manager" || role === "member";
 const answer = (status, code, message) => ({ status, body: { code, message } });
 const denied = answer(403, 501, "Access Denied");
+// Recorded for the token of a removed installation (addon-token.json, `reinstall`). No recording that a builder may read shows it for an unknown or
+// expired token, or in the two states that `closed` names. It stays there too, because add-ons read code 4017 as "get another token, or wait".
 const invalidToken = answer(401, 4017, "Token is not valid");
 const exchangePath = /^\/(api\/)?addon\/user\/([^/]+)\/token$/;
 
@@ -815,7 +818,8 @@ export function emulateAddon(options) {
      * The answer to a token that does not work now. Its own installation decides, and not the current one. A removal ends the
      * installation token for good, and the next installation gets another one (addon-token.json, `reinstall`). Clockify activates the token when the
      * add-on has answered INSTALLED, and ends it before it sends STATUS_CHANGED to INACTIVE or DELETED (addon-installation-token.json, `lifecycle`).
-     * That recording is held out. The answer stays because add-ons depend on it: a job that starts on INSTALLED waits while it gets code 4017.
+     * That recording is held out, and no readable one shows the answer before the answer to INSTALLED or while the add-on is inactive. It stays because
+     * add-ons depend on it: a job that starts on INSTALLED waits while it gets code 4017.
      */
     function closed({ kind, installation: own }) {
         const when = unusual(own);

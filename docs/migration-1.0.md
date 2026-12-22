@@ -76,7 +76,7 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | `sendComponent` with `role` that reused the emulator's user <!-- `sendComponent` and `sendFromComponent` with `ro --> | Expect the person who holds the role. Give seeded viewers `name`, `status: "ACTIVE"` and `roles`. |
 | `workspaceRole` `MEMBER` or `TEAM_MANAGER` in a user token <!-- A user token's `workspaceRole` is `OWNER`, `ADMI --> | `OWNER`, `ADMIN` or `REGULAR_USER`; read a manager's role from the API. |
 | `backendUrl`, `reportsUrl`, `apiUrl` with `/v1` <!-- All tokens and the `INSTALLED` body name `backen --> | Append `/v1`, or resolve the URL with the add-on SDK. |
-| 401 for a user token without the scope <!-- A user token gets 501 when the manifest lacks th --> | 501 with the scope name. Add the scope, or test 401 with the installation token. |
+| 401 for a user token without the scope <!-- A user token gets 501 when the manifest lacks th --> | The recorded refusal for the owner and a member on nine list reads, else 501 with the scope name. Add the scope, or test 401 with the installation token. |
 | Shared reports read with the installation token <!-- `sharedReports.list` answers 403 to the installa --> | Use a user token: the installation token gets 403. |
 | `approvals.list` as bare requests of all states <!-- `approvals.list` answers Clockify's items: `{ ap --> | Read `item.approvalRequest`; send `status` for approved requests. |
 | Holidays in seed order, oldest first <!-- `holidays.list` and `holidays.listInPeriod` answ --> | Expect Clockify's order; do not assert it above 16 holidays. |

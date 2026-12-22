@@ -81,7 +81,7 @@ token as plain text.
 | No credential, or an add-on token and an API key together | 401, code 1000, `Multiple or none auth tokens present` |
 
 Not measured: whether the exchange needs a scope, what a user token allows after its person's role changes or the
-person leaves, a user token without the scope of an operation, a user token on the operations other than
+person leaves, a user token without the scope of an operation (except nine list reads, for the owner and a member), a user token on the operations other than
 `webhooks.list` that Clockify closes to add-ons, and the user token of a project manager.
 
 ### Scope refusals
