@@ -949,7 +949,8 @@ export function createClockifyEmulator(options = {}, addon) {
             return finish(refuse("The roster no longer gives this caller the role that it was bound with. Bind the caller again with asUser or asRole.", "role"));
         }
         const installed = token === null ? tokenType === "addonToken" : addon?.installation(token);
-        const unread = method !== "GET" && bodyAnswer(route.action, request.body, installed ? "installation" : token === null && role);
+        const unread = method !== "GET" && bodyAnswer(route.action, request.body, installed ? "installation" : token === null && role,
+            environment.decisions === "model");
         if (unread?.why) return measured(unread);
         if (unread) {
             const { status, code, message, assumed, source } = unread, body = { code, message };

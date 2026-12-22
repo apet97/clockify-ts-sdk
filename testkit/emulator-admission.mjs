@@ -259,11 +259,14 @@ const bodiless = {
  * The answer to a request whose body is missing or is no JSON object, before a rule reads a field of it: Clockify's recorded refusal, or the reason that
  * there is none. Undefined when the operation can read the body: it takes a list and got one, or the SDK's catalogue does not require a body.
  * `caller` is the role of an API key, "installation" for the token of an installation, or false. The refusal is `assumed` when no row shows that caller.
+ * `modeled` is true with decisions "model".
  */
-export function bodyAnswer(action, body, caller) {
+export function bodyAnswer(action, body, caller, modeled) {
     if (plain(body)) return;
     const { properties, required = [] } = catalogued(action)?.input ?? {}, type = properties?.body?.type;
     if (!type || (Array.isArray(body) ? type === "array" : body === undefined && !required.includes("body"))) return;
+    // The behaviour model reads a missing list of templates as an empty one, and its refusal is marked as synthetic.
+    if (modeled && body === undefined && action === "templateDeprecated.createMany") return;
     if (body === undefined && Object.hasOwn(bodiless, action)) {
         const rows = bodiless[action], own = rows[caller];
         return { status: 400, code: 3002, message: "Required request body is missing.", assumed: !own,

@@ -94,3 +94,11 @@ test("an error that quotes a value of the request names it in the answer and not
     assert.match(line, /"operation":"tags\.create".+The twin raised an error while it answered/);
     assert.doesNotMatch(line, /Secret/);
 });
+
+test("with model decisions, new templates without a body keep the refusal that the behaviour model predicts", async () => {
+    for (const role of ["owner", "admin", "team_manager", "project_manager", "member"]) {
+        const local = createClockifyEmulator({ role, decisions: "model" });
+        const answer = await local.fetch(`/workspaces/${local.workspaceId}/templates`, { method: "POST" });
+        assert.deepEqual([answer.status, answer.headers.get("X-Clockify-Emulator")], [400, "synthetic"], role);
+    }
+});
