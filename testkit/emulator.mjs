@@ -19,7 +19,7 @@ import { queueProbe } from "./emulator-probe-queue.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
 import { assigneeRefusal } from "./emulator-projects.mjs";
 import { deletedAssignment } from "./emulator-timeoff.mjs";
-import { administers, rosterAssignment } from "./emulator-controls.mjs";
+import { administers, namedOwner, rosterAssignment } from "./emulator-controls.mjs";
 import { explained } from "./emulator-values.mjs";
 import { createClock, limiter, measuredVisibilityMs, modeledQuota, quotaBody, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
@@ -1060,7 +1060,7 @@ export function createClockifyEmulator(options = {}, addon) {
     }
 
     const usable = wanted => state.users.find(user => user.id !== userId && assignment(user.id)?.role === wanted && assignment(user.id).named);
-    const ownerNamed = () => state.users.some(user => user.roles?.some(binding => ["OWNER", "WORKSPACE_OWN"].includes(binding?.role)));
+    const ownerNamed = () => state.users.some(namedOwner);
 
     /** The ID of a roster member that holds one role, adding one when the roster has none. */
     function holder(wanted) {

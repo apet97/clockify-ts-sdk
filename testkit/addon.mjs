@@ -298,7 +298,7 @@ function timeOffPayload(local, event, row) {
     // Recorded: each administrator receives the request with a count of 1. After the decision the requester stands
     // before them and each count is 0. A withdrawn request has no recipient, and its status is still PENDING.
     const administrators = local.state.users.filter(item => item.status === "ACTIVE" &&
-        item.roles?.some(binding => ["OWNER", "WORKSPACE_ADMIN"].includes(binding?.role))).map(item => item.id);
+        item.roles?.some(binding => binding?.role === "WORKSPACE_ADMIN")).map(item => item.id);
     const recipients = withdrawn ? [] : decider ? [...new Set([row.userId, ...administrators])] : administrators;
     const changedAt = decider ? status.changedAt ?? new Date(local.now()).toISOString() : null;
     return {
