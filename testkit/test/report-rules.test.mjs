@@ -271,6 +271,31 @@ test("a report row of a person who has a custom field value is a 501, because ev
     }
 });
 
+test("a shared report keeps the people of its filter in Clockify's order of a set, and its link shows their entries only", async () => {
+    // live-user-field-values.json row 15, whose order recorded-reports.test.mjs compares. The order of the request does not count.
+    const filter = { ...week, exportType: "JSON", detailedFilter: { page: 1, pageSize: 50 } }, of = (ids) => ({ contains: "CONTAINS", ids, status: "ALL" });
+    const caller = twin({ entries: [entry(), entry({ id: hex(17), userId: other })] }), kept = [];
+    for (const [index, ids] of [[self, other], [other, self]].entries()) {
+        const { status, body } = await share(caller, "", { name: "People " + index, type: "DETAILED", filter: { ...filter, users: of(ids) } });
+        assert.equal(status, 200, JSON.stringify(body));
+        kept.push(body.filter.users);
+    }
+    assert.deepEqual(kept[0], kept[1]);
+    assert.deepEqual({ ...kept[0], ids: kept[0].ids.toSorted() }, of([self, other].toSorted()));
+    const own = await share(caller, "", { name: "Own", type: "DETAILED", filter: { ...filter, users: of([other]) } }), { body } = await send(caller, "GET", "/shared-reports/" + own.body.id);
+    assert.deepEqual([body.timeentries.map(({ userId }) => userId), body.filters.filter.users], [[other], of([other])]);
+    // Only the three keys together are recorded.
+    for (const [key, short] of [["users", { ids: [other] }], ["users", { ids: [other], contains: "CONTAINS" }], ["users", of([8])], ["projects", { ids: [project], status: "ALL" }]]) {
+        const { status, body: { parameter } } = await share(caller, "", { name: "Short", type: "DETAILED", filter: { ...filter, [key]: short } });
+        assert.deepEqual([status, parameter], [501, "body.filter." + key]);
+    }
+    // No recording has two projects: their order is that of the people.
+    for (const [key, ids, evidence] of [["users", [self, other], null], ["projects", [project], null], ["projects", [project, hex(5)], "inferred"]]) {
+        const reply = await caller.fetch("/workspaces/" + caller.workspaceId + "/shared-reports", { method: "POST", body: JSON.stringify({ name: "Filter by " + ids.length + " " + key, type: "DETAILED", filter: { ...filter, [key]: of(ids) } }) });
+        assert.deepEqual([reply.status, reply.headers.get("X-Clockify-Emulator-Evidence")], [200, evidence], key + " " + ids.length);
+    }
+});
+
 test("only administrators see the column BILLABLE of the expense report while only they change it", async () => {
     // live-settings-billable-expense.json row 22 is the owner's report and row 24 the member's. recorded-reports.test.mjs compares both.
     const columns = async (role) => (await ask(twin({ role, settings: { onlyAdminsCanChangeBillableStatus: true }, expenses: [expense()] }), "expenses/detailed")).body;
