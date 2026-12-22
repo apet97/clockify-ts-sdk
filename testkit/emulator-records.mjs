@@ -606,6 +606,12 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         if (rows?.some(row => on(row).some(field => (field.value ?? field.workspaceDefaultValue ?? null) !== null))) {
             return outside("No recording shows an entry whose project has a default for a field that is inactive in the workspace.", "seed.customFields");
         }
+        // The read of one entry shows the name that a field has now, also when nobody wrote the entry since the field got it (live-change-links.json
+        // rows 17, 23 and 44). No recording that a rule may use lists entries after such a change, so a list keeps the stored name and says so.
+        const nameNow = item => item.name === undefined ? undefined : find(state.customFields ?? [], item.customFieldId)?.name ?? item.name;
+        const renamed = row => row.customFieldValues?.some(item => nameNow(item) !== item.name);
+        if (verb === "get") rows = rows?.map(row => renamed(row) ? { ...row, customFieldValues: row.customFieldValues.map(item => ({ ...item, name: nameNow(item) })) } : row);
+        else if (rows?.some(renamed)) headers["X-Clockify-Emulator-Evidence"] = "inferred";
         return rows?.map(row => entryReply(read({ ...row, ...(masked && { hourlyRate: null, costRate: null }), ...(on(row).length && { customFieldValues: [
             ...row.customFieldValues ?? [], ...on(row).map(({ id: customFieldId, name, type }) => ({ customFieldId, timeEntryId: row.id, value: null, name, type }))] }) })));
     };
