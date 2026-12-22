@@ -1,13 +1,19 @@
 // Value checks and a row lookup shared by the emulator modules.
 export const text = value => typeof value === "string" && value.trim() !== "";
 export const instant = value => typeof value === "string" && Number.isFinite(Date.parse(value));
+/** The text without each `part` at its end. A regular expression such as / +$/ takes quadratic time for a long run that is not at the end. */
+function withoutEnd(text, part) {
+    let end = text.length;
+    while (text.endsWith(part, end)) end -= part.length;
+    return text.slice(0, end);
+}
 /**
  * A time as Clockify writes it, `by` milliseconds later: in UTC, and with three, six or nine digits after the second when there are any. A text keeps the
  * digits after the millisecond, which a Date drops (live-time-forms.json rows 94 to 120, live-edges-of-a-period.json rows 63 to 71).
  */
 export function stamp(time, by = 0) {
     const [second, parts] = new Date(new Date(time).getTime() + by).toISOString().slice(0, -1).split(".");
-    const digits = (parts + (/:\d\d\.\d{3}(\d+)/.exec(time)?.[1] ?? "")).padEnd(9, "0").replace(/(?:000)+$/, "");
+    const digits = withoutEnd((parts + (/:\d\d\.\d{3}(\d+)/.exec(time)?.[1] ?? "")).padEnd(9, "0"), "000");
     return second + (digits && "." + digits) + "Z";
 }
 export const plain = value => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -27,7 +33,7 @@ export const automatic = entry => ["TIME_OFF", "HOLIDAY"].includes(entry?.type);
  * stays at an end (input-limits.json rows 4 to 36, live-tag-spaces.json rows 10 to 18, live-tag-spaces-at-the-end.json rows 10 to 37). A narrow no-break
  * space stays as it is (row 30 of the last one). No recording has a figure space or a byte order mark in a name, and they stay too.
  */
-export const storedName = name => name.replace(/[^\S\u00a0\u2007\u202f\ufeff]+/gu, " ").replace(/\u00a0/gu, " ").replace(/^ +| +$/gu, "");
+export const storedName = name => withoutEnd(name.replace(/[^\S\u00a0\u2007\u202f\ufeff]+/gu, " ").replace(/\u00a0/gu, " ").replace(/^ +/u, ""), " ");
 /** Whether another record has the name. Clockify compares the whole name in the same letter case (input-limits.json). */
 export const nameTaken = (rows, name, current) =>
     typeof name === "string" && Boolean(rows?.some(row => row.id !== current?.id && row.name === name));

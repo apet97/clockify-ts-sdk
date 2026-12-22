@@ -4,6 +4,7 @@ import { inputLimitProblems } from "./input-limits.js";
 import type { CurrentRecord } from "./internal/current-record.js";
 import { formBesideNull } from "./internal/form-beside-null.js";
 import { isRecord } from "./internal/is-record.js";
+import { withoutEnd } from "./internal/name-key.js";
 import type { ClockifyService } from "./internal/routing.js";
 import { OPERATION_ROWS, type OPERATION_NAMES } from "./operations-data.js";
 import type { ClockifyRequestOptions } from "./request-options.js";
@@ -138,7 +139,7 @@ export function findOperation(reference: string): Operation | undefined {
  * fewest parameters is the call.
  */
 export function matchOperation(method: string, path: string): { operation: Operation; path: Record<string, string> } | undefined {
-    const segments = path.replace(/\/+$/, "").split("/");
+    const segments = withoutEnd(path, "/").split("/");
     let best: { operation: Operation; path: Record<string, string> }[] = [];
     for (const operation of operations().values()) {
         const template = operation.path.split("/");

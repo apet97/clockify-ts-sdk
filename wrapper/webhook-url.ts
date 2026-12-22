@@ -1,3 +1,5 @@
+import { withoutEnd } from "./internal/name-key.js";
+
 export type WebhookUrlValidation = { ok: true; url: URL } | { ok: false; reason: string };
 
 const PARSER_REWRITTEN = /[\\\t\n\r]|^[\u0000-\u0020]|[\u0000-\u0020]$/;
@@ -46,7 +48,7 @@ export function assertSafeWebhookUrl(candidate: string): URL {
 }
 
 function classifyHost(host: string): string | null {
-    const normalized = host.replace(/\.+$/, "");
+    const normalized = withoutEnd(host, ".");
     if (normalized.length === 0) return "empty host";
 
     const ipv4Reason = classifyIpv4(normalized);
