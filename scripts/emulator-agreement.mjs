@@ -9,6 +9,7 @@ import { checkLedger } from "./model/recordings.mjs";
 import { verifyPools } from "./model/pools.mjs";
 import { registeredCapabilities } from "./generate-capabilities.mjs";
 import { MEASURED_FOLDERS, measuredAnswers } from "./model/measured-refusals.mjs";
+import { outcomeClaims } from "./emulator-agreement-claims.mjs";
 import { compareRecording, metrics, operationIndex, partition } from "./emulator-agreement-recordings.mjs";
 import { recordTotalVisibility, recordVisibility, totalVisibilityTrial, visibilityTrial } from "./emulator-agreement-timing.mjs";
 
@@ -48,6 +49,9 @@ function requireThat(condition, message) {
  * `answers(file)` gives the operation and HTTP status of each row of a recording, or undefined for a file without rows.
  * A row of the historical matrix also has its `scenario`, the name that a citation may use.
  */
+/** The behaviour model derives its claims from these pools and from measured recordings, never from a held-out one. */
+const claimable = (records, file) => !records.has(file) || ["training", "historical", "interrupted"].includes(partition(records.get(file)));
+
 export function checkProvenance(records, evidence, policyFiles = [], settingSources = [], answers = () => undefined) {
     for (const source of settingSources) {
         const recording = records.get(source);
@@ -102,12 +106,17 @@ export function checkProvenance(records, evidence, policyFiles = [], settingSour
             item.derivedFrom.every(anchor => derivedFrom.includes(anchor)));
         return derivedFrom.every(anchor => matching.some(item => item.derivedFrom.includes(anchor)));
     };
-    return (prediction, action = prediction?.action, role = prediction?.role) => {
+    return (prediction, action = prediction?.action, role = prediction?.role, claimed = false) => {
         if (!prediction) return;
         const { status, http, code, source, httpSource, entryReceiptSource } = prediction;
         const answered = Number.isInteger(http) && http >= 100 && http < 600;
         requireThat((answered || http === null) && ((answered && Number.isSafeInteger(code)) || code === null) &&
             (status !== "unknown" || (!answered && code === null)), "invalid emulator prediction");
+        if (claimed) {
+            requireThat(source && claimable(records, source.split("#")[0]) && shows(source, prediction, action),
+                "an answer of the behaviour model needs a recorded row that shows it");
+            return;
+        }
         if (prediction.evidence === "derived") {
             const { derivedFrom } = prediction;
             requireThat(status === "restricted" && !answered && Array.isArray(derivedFrom) &&
@@ -301,6 +310,7 @@ export function recordingInventory(readInput = read) {
     const settingSources = existsSync(new URL(settings, root)) ? index(settings).sources : [];
     return { records, additional: new Map(registry.additional.map(entry => [entry.cassette, entry])),
         legacy, policyFiles, settingSources, actionFor: operationIndex(catalog.operations),
+        operationIds: new Map(catalog.operations.map(({ sdk, operationId }) => [sdk.slice("client.".length), operationId])),
         deliveries: recordedDeliveries(index), supplemental: auxiliary(index, registry.rows), inputSha256: inputs.digest("hex") };
 }
 
@@ -342,7 +352,8 @@ export function scorecard() {
     const byAction = Object.create(null), byInput = {}, byRole = {}, holdoutProfiles = {}, recordings = [], disagreements = [];
     const transient = Object.fromEntries(Object.keys(transientKinds).map(kind => [kind, []]));
     const groups = new Map();
-    const result = { totals, cohorts, holdoutProfiles, byAction, byInput, byRole, omitted, differences, transient, disagreements, columns, recordings };
+    const decisions = Object.fromEntries(Object.keys(decisionKinds).map(name => [name, { compared: 0, matched: 0 }]));
+    const result = { totals, decisions, cohorts, holdoutProfiles, byAction, byInput, byRole, omitted, differences, transient, disagreements, columns, recordings };
     return {
         result,
         recording(record) {
@@ -373,6 +384,10 @@ export function scorecard() {
                         const fields = actions[row.action] ??= { compared: 0, matched: 0 };
                         fields.compared++;
                         if (row.results.fields) fields.matched++;
+                    }
+                    if (typeof row.results.http === "boolean") {
+                        decisions[row.decision].compared++;
+                        if (row.results.http) decisions[row.decision].matched++;
                     }
                     if (row.results.http === false) {
                         const { kind = "unexplained", retry } = row.transient ?? {};
@@ -437,15 +452,18 @@ function recordedAnswers({ records, additional, legacy, actionFor }) {
 /** Replays one registered recording at a time: `replay(file)` gives its scored rows, each checked for a valid citation. */
 export function recordingReplay(model) {
     const inventory = recordingInventory();
-    const { records, legacy, policyFiles, settingSources, actionFor } = inventory;
-    const validate = checkProvenance(records, model.emulatorEvidence(), policyFiles, settingSources, recordedAnswers(inventory));
+    const { records, legacy, policyFiles, settingSources, actionFor, operationIds } = inventory;
+    const answers = recordedAnswers(inventory);
+    const validate = checkProvenance(records, model.emulatorEvidence(), policyFiles, settingSources, answers);
+    const claims = outcomeClaims((action) => JSON.parse(read("spec/model/derived/" + operationIds.get(action) + ".json")).claims,
+        (file) => claimable(records, file) && answers(file) !== undefined);
     return async (file) => {
         const run = loadRecording(records.get(file), legacy), rows = [];
-        for await (const row of compareRecording({ run, historical: file === matrix, actionFor, model })) {
-            validate(row.predicted, row.action, row.role);
+        for await (const row of compareRecording({ run, historical: file === matrix, actionFor, model, claims })) {
+            validate(row.predicted, row.action, row.role, ["model", "claims"].includes(row.decision));
             if (row.permission) validate({ ...row.permission, http: null, code: null }, row.action, row.role);
             if (row.transport != null) validate({ source: row.transportSource, http: row.transport, code: null,
-                httpSource: row.transportHttpSource, entryReceiptSource: row.transportEntryReceiptSource }, row.action, row.role);
+                httpSource: row.transportHttpSource, entryReceiptSource: row.transportEntryReceiptSource }, row.action, row.role, row.transportModeled);
             rows.push(row);
         }
         return rows;
@@ -535,15 +553,21 @@ const last = "<!-- emulator-agreement:end -->";
 const missingHttp = {
     "no-prior-workspace-snapshot": "No earlier workspace read",
     "no-historical-rule": "Historical case without a measured outcome",
-    "no-matching-context": "No matching role, settings and target",
-    "unmodeled-request-or-target": "Request or target outside the model",
     "missing-or-conflicting-request-facts": "Missing or contradictory request facts",
-    "unconfirmed-owner-delete": "Owner deletion without a current owner read or edit of the entry",
-    "weekly-actor-not-established": "Weekly report without a verified caller",
-    "weekly-request-not-modeled": "Unmeasured weekly report request",
-    "no-http-prediction": "No established HTTP status",
+    "actor-not-established": "Caller that no row identifies",
+    "transport-abstained": "The emulator gives no answer",
+    "unrecorded-state": "Currency, roster, client or expense that no earlier row shows",
+    "synthetic-transport": "The emulator's answer is inferred, not recorded",
+    "uncited-answer": "No recorded row shows the emulator's answer to this role",
+    "request-body-withheld": "Request body that the recorder withheld",
+    "expense-form-redacted": "Expense form that the recorder redacted",
     "prerequisite-missing": "Missing prerequisite",
     "no-response": "No HTTP reply",
+};
+const decisionKinds = {
+    recorded: "A recorded decision covers the request, its settings and its target",
+    model: "The behaviour model decides from the replayed state (`decisions: \"model\"`)",
+    claims: "A read whose every recorded outcome for the role has one status",
 };
 const transientKinds = {
     "transient-visibility": "400/501 or 404 on an object created earlier in the run",
@@ -552,7 +576,7 @@ const transientKinds = {
     unexplained: "No proven retry",
 };
 
-export function updateDocumentation(text, { totals, cohorts, supplemental, holdoutProfiles, byAction = {}, omitted, visibility = {},
+export function updateDocumentation(text, { totals, decisions, cohorts, supplemental, holdoutProfiles, byAction = {}, omitted, visibility = {},
     visibilitySources = [], totalVisibility = {}, totalSources = [], incompleteTotals = [], disagreements = [], transient, reportFields, tagDelivery, timeEntryDelivery }) {
     const start = text.indexOf(first), end = text.indexOf(last);
     requireThat(start >= 0 && end > start && start === text.lastIndexOf(first) && end === text.lastIndexOf(last),
@@ -573,6 +597,10 @@ export function updateDocumentation(text, { totals, cohorts, supplemental, holdo
         "", "Of " + totals.responses.toLocaleString("en-US") + " recorded HTTP replies, " +
         unknown.toLocaleString("en-US") + " had no HTTP prediction. A further " +
         countLabel(totals.rows - totals.responses, "row") + " had no reply or a missing prerequisite.");
+    if (decisions) {
+        table.push("", "| What decided the HTTP status | Exact HTTP |", "|---|---:|",
+            ...Object.entries(decisionKinds).map(([name, label]) => "| " + label + " | " + agreement(decisions[name]) + " |"));
+    }
     if (Object.keys(omitted.http).length) {
         table.push("", "The table includes every unscored HTTP row. It identifies one gap per request. More evidence may still be needed after that gap is filled.", "",
             "| Missing evidence or response | Rows | Example |",

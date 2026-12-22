@@ -4,7 +4,8 @@ import { OUTCOMES } from "./emulator-behavior.generated.mjs";
 import { administers, holdsRole } from "./emulator-controls.mjs";
 import { find } from "./emulator-values.mjs";
 
-const fallbackRoles = { admin: ["admin", "owner"], "team_manager+project_manager": ["team_manager+project_manager", "team_manager"] };
+/** The roles whose recorded outcomes answer for a role, in order. */
+export const fallbackRoles = { admin: ["admin", "owner"], "team_manager+project_manager": ["team_manager+project_manager", "team_manager"] };
 
 /** Compatible claims agree on every fact both sides know. The most specific set must agree on its status. */
 export function modelDecision(action, { role, plan, facts = {} }) {
