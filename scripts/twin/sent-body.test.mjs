@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { projection, unretained } from "./projection.mjs";
-import { sentBody, withheldBody } from "./sent-body.mjs";
+import { sentBody, sentForm, withheldBody } from "./sent-body.mjs";
 import { baselineSources } from "./sources.mjs";
 
 const root = "/workspaces/000000000000000000000001", id = "000000000000000000000035";
@@ -34,6 +34,13 @@ test("a needed field that the recorder dropped or masked gets a valid value, als
     }
     // Each invoice has a number of its own.
     assert.notEqual(sentBody(row("/invoices", invoice), {}, 1).body.number, sentBody(row("/invoices", invoice), {}, 2).body.number);
+});
+
+test("the part for automatic entries gets the default entities that the recorder dropped", () => {
+    const part = (automaticTimeEntryCreation, status) => sentBody(row("/holidays", { name: "Example", automaticTimeEntryCreation }, status)).body.automaticTimeEntryCreation;
+    for (const status of [201, 403]) assert.deepEqual(part({ enabled: false }, status), { enabled: false, defaultEntities: {} });
+    assert.deepEqual(part({ enabled: false }, 400), { enabled: false });
+    assert.equal(part(null, 201), null);
 });
 
 test("only a dropdown gets choices", () => {
@@ -99,8 +106,17 @@ test("the recordings hold exactly these completed bodies", () => {
         "invoicePayments.create paymentDate": 8, "invoiceSettings.update labels": 3,
         "customFields.createForWorkspace allowedValues": 22, "customFields.updateForWorkspace allowedValues": 38,
         "sharedReports.create filter type": 2, "sharedReports.update type": 1, "reports.attendance attendanceFilter": 1,
-        "holidays.create datePeriod": 7, "holidays.update datePeriod": 4,
+        "holidays.create automaticTimeEntryCreation datePeriod": 7, "holidays.update automaticTimeEntryCreation datePeriod": 4,
         "balanceAssignment.createBalanceAssignment balance": 15,
         "webhooks.create triggerSource url": 633, "webhooks.update triggerSource url": 234,
     });
+});
+
+test("an expense is sent as a form with the recorded receipt, and a PNG stands in for one of which only the name is known", async () => {
+    const recorded = { amount: 10, changeFields: ["NOTES", "FILE"], file: { name: "zz-receipt.txt", type: "text/plain", base64: Buffer.from("zz-text").toString("base64") } };
+    const form = sentForm(recorded, "Withheld note"), file = form.get("file"), empty = sentForm({ file: { ...recorded.file, base64: "" } }, "").get("file");
+    assert.deepEqual([form.get("amount"), form.get("changeFields"), form.get("notes")], ["10", "NOTES,FILE", "Withheld note"]);
+    assert.deepEqual([file.name, file.type, await file.text(), empty.size], ["zz-receipt.txt", "text/plain", "zz-text", 0]);
+    const named = sentForm({ notes: "Bus", file: "zz-sdk-test.png" }, "Withheld note"), stand = new Uint8Array(await named.get("file").arrayBuffer());
+    assert.deepEqual([named.get("notes"), named.get("file").name, named.get("file").type, Buffer.from(stand).toString("latin1").slice(1, 4)], ["Bus", "zz-sdk-test.png", "image/png", "PNG"]);
 });

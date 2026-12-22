@@ -411,7 +411,7 @@ function wholeDays(from: string, next: string, timeZone: string): LocalPeriod {
 /**
  * The person that an approval request belongs to, with that person's own settings. The workspace's week start and time
  * zone do not count. Read them from `settings` of `users.getCurrentUser` (the caller), or, as an owner, an admin or an
- * add-on, `weekStart` from `memberProfiles.get`. `users.list` and `users.filter` show MONDAY for everybody.
+ * add-on, `weekStart` from `memberProfiles.get`. `users.list` and `users.filterWorkspaceUsers` show MONDAY for everybody.
  */
 export interface ApprovalPerson {
     readonly timeZone: string;
@@ -424,15 +424,22 @@ export interface ApprovalWindow extends LocalPeriod {
     readonly periodStart: string;
 }
 
+const APPROVAL_PERIODS: readonly string[] = ["WEEKLY", "SEMI_MONTHLY", "MONTHLY"] satisfies ClockifyApi.ApprovalPeriod[];
+
 /**
  * The approval period that holds `day` (YYYY-MM-DD, in the person's time zone): send its `periodStart`. WEEKLY is a week
  * from the person's `weekStart`, SEMI_MONTHLY the days 1 to 15 or 16 to the end of the month, MONTHLY the month.
- * Only WEEKLY is recorded (live-approval-weeks.json and live-approval-week-edges.json); the other two are inferred.
+ * Only WEEKLY is recorded (live-approval-weeks.json and live-approval-week-edges.json); the other two are inferred. The
+ * 15th is in doubt: Clockify's settings page says that the semi-monthly period repeats "on the 1st and 15th day of every
+ * month", which speaks for a second period from the 15th. Compare a semi-monthly request with your workspace before you
+ * rely on that day.
  * Throws a RangeError for a day, a time zone, a period or a week start that does not exist.
  */
 export function approvalPeriod(day: string, person: ApprovalPerson, period: ClockifyApi.ApprovalPeriod = "WEEKLY"): ApprovalWindow {
     const { timeZone } = person;
     const month = localPeriod(day, { timeZone, period: "month" });
+    // The type rules another value out; a JavaScript caller can still pass anything.
+    if (!APPROVAL_PERIODS.includes(period)) throw new RangeError(`approvalPeriod: ${JSON.stringify(period)} is not ${APPROVAL_PERIODS.join(", ")}`);
     const second = `${month.from.slice(0, 8)}16`;
     const next = addDays(month.through, 1);
     let window: LocalPeriod;
@@ -440,8 +447,7 @@ export function approvalPeriod(day: string, person: ApprovalPerson, period: Cloc
         const from = addDays(day, -((daysAfterSunday(day) - weekStartAfterSunday(person.weekStart, "approvalPeriod") + 7) % 7));
         window = wholeDays(from, addDays(from, 7), timeZone);
     } else if (period === "SEMI_MONTHLY") window = day < second ? wholeDays(month.from, second, timeZone) : wholeDays(second, next, timeZone);
-    else if (period === "MONTHLY") window = month;
-    else throw new RangeError(`approvalPeriod: ${JSON.stringify(period)} is not WEEKLY, SEMI_MONTHLY or MONTHLY`);
+    else window = month;
     return { ...window, periodStart: `${window.from}T00:00:00Z` };
 }
 
@@ -464,6 +470,7 @@ export function coveredApprovalPeriod(startDay: string, person: ApprovalPerson, 
  * `timeInterval.end` is null). It lists `timeEntries.listForUser` with {@link entryListBounds} page by page and keeps
  * the rows {@link entryStartsIn} accepts, so the answer is exact however Clockify reads the bounds. Pass a scoped
  * client's or an add-on handler's `timeEntries`; an add-on handler declares `timeEntries.listForUser` in `uses`.
+ * A page that may have lost rows ends the walk with an error, unless `onPartialPage` is given.
  */
 export async function* entriesStartingIn(
     timeEntries: Pick<Workspace["timeEntries"], "listForUser">,
@@ -472,13 +479,19 @@ export async function* entriesStartingIn(
     options?: IterOptions,
 ): AsyncGenerator<ClockifyApi.TimeEntry, void, void> {
     const bounds = entryListBounds(window);
+    let partial: number | undefined;
+    const complete = () => {
+        if (partial !== undefined) throw new Error(`Page ${partial} of the time entries of user ${userId} is incomplete.`);
+    };
     for await (const entry of iterAll(
         (request: Parameters<typeof timeEntries.listForUser>[0]) => timeEntries.listForUser(request),
         { userId, ...bounds },
-        options,
+        { ...options, onPartialPage: options?.onPartialPage ?? (({ page }) => { partial ??= page; }) },
     )) {
+        complete();
         if (entryStartsIn(entry, window)) yield entry;
     }
+    complete();
 }
 
 /** What {@link entriesInPeriod} reads: whose entries, and of which period. */
@@ -497,7 +510,8 @@ export interface EntriesInPeriodRequest {
  * entries of this day, week or month": on a scoped client it is `workspace.entries.inPeriod(...)`. Clockify reads the
  * `start` and `end` of `timeEntries.listForUser` as wall-clock time in the caller's time zone, so a window sent to that
  * list directly is shifted by the caller's UTC offset; this reads each user with {@link entriesStartingIn}, which is
- * exact in every zone. Entries come user by user, newest first within a user, each once.
+ * exact in every zone. Entries come user by user, newest first within a user, each once. A page that may have lost
+ * rows ends the walk with an error, unless `onPartialPage` is given.
  */
 export async function* entriesInPeriod(
     timeEntries: Pick<Workspace["timeEntries"], "listForUser">,

@@ -1,16 +1,33 @@
 import {
-    PlanUnavailableError, RoleDeniedError, SettingsConflictError, writeGuard, type ClockifyApiClient, type WritePolicy,
+    PlanUnavailableError, RoleDeniedError, SettingsConflictError, writeGuard, type ClockifyApiClient, type TimerWarning, type WritePolicy,
 } from "@apet97/clockify115-sdk";
 
-import { GuidedError, RoleRestrictedError } from "./workspace-diagnostics.js";
+import { noteTimer } from "./result.js";
+import { GuidedError, isRequiredField, RoleRestrictedError, setOnEntryHint } from "./workspace-diagnostics.js";
+
+const TIMER_CODES = { "required-fields": "required_field_missing", "lock-date": "timer_before_lock_date" } as const;
+
+/** The tools that set what a timer lacks. clockify_fix_entry has no argument for a custom field. */
+function timerRepair({ missing }: TimerWarning): string {
+    const fields = missing.filter(isRequiredField);
+    return [
+        ...(fields.length > 0 ? [setOnEntryHint(fields)] : []),
+        ...(fields.length < missing.length ? ["Set a custom field with clockify_api_time_entries_update: send the whole entry, because the update replaces it."] : []),
+    ].map((hint) => " " + hint).join("");
+}
 
 /**
  * The write policy every client of the server is created with: the SDK's write guard (plan, settings, measured role
- * table), which runs before each write a tool sends. A refusal is thrown as a guided error and nothing is sent.
- * `reader` gives the client that reads the workspace and the caller.
+ * table), which runs before each write a tool sends. A refusal is thrown as a guided error and nothing is sent. A
+ * warning about a timer goes into the answer of the tool that starts it. `reader` gives the client that reads the
+ * workspace and the caller.
  */
 export function guidedWriteGuard(reader: () => ClockifyApiClient): WritePolicy {
-    const guard = writeGuard(reader);
+    const guard = writeGuard(reader, {
+        onWarning: (text, timer) => {
+            if (timer) noteTimer(timer.reason, { warning: { code: TIMER_CODES[timer.reason], message: text + timerRepair(timer) }, missing: timer.missing });
+        },
+    });
     return async (write) => {
         try {
             await guard(write);

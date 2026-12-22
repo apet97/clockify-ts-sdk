@@ -4,13 +4,19 @@
 // record of each type and read the three lists after every write.
 import { holidayDocument } from "./emulator-holidays.mjs";
 import { projectFields } from "./emulator-project-controls.mjs";
-import { wholeTask } from "./emulator-projects.mjs";
+import { seconds, wholeTask } from "./emulator-projects.mjs";
 import { find, outside } from "./emulator-values.mjs";
 import { projectDuration, zonedInterval } from "./entry-shapes.mjs";
 
 /** The types that the twin follows, with the table of each. */
 const tables = { CLIENTS: "clients", CUSTOM_FIELDS: "customFields", HOLIDAYS: "holidays", PROJECTS: "projects", TAGS: "tags", TASKS: "tasks",
     TIME_ENTRY: "entries", USER_GROUPS: "groups" };
+/**
+ * The order of the types in one list. The types of one place stand in the order of the request, and the others do not follow it
+ * (live-change-types.json rows 8, 9 and 25, live-change-order.json rows 16 to 21 and 40 to 44).
+ */
+const places = [["CUSTOM_FIELDS"], ["USER_GROUPS", "HOLIDAYS"], ["TIME_ENTRY"], ["TASKS"], ["CLIENTS", "PROJECTS"], ["TAGS"]];
+const place = type => places.findIndex(types => types.includes(type));
 
 export const amountOf = rate => typeof rate === "number" ? rate : rate?.amount ?? null;
 /** A rate in a document has no currency. */
@@ -20,9 +26,11 @@ export const money = rate => amountOf(rate) === null ? null : { amount: amountOf
 export function projectDocument(stored, local) {
     const { state, workspaceId } = local, row = projectFields(stored, local);
     const { clientId, color, estimate, clientName, timeEstimate, budgetEstimate, estimateReset, note } = row;
+    // The time of a project whose estimate leaves out the entries that are not billable (live-change-order.json rows 64 and 66).
+    const counted = timeEstimate.includeNonBillable === false ? state.entries.filter(entry => entry.billable) : state.entries;
     return {
         id: row.id, workspaceId, name: row.name, clientId, costRate: money(row.costRate), hourlyRate: money(row.hourlyRate),
-        billable: row.billable ?? false, duration: projectDuration(row.id, state.entries),
+        billable: row.billable ?? false, duration: projectDuration(row.id, counted),
         memberships: row.memberships.map(({ userId, hourlyRate, costRate, targetId, membershipType, membershipStatus }) => ({ userId,
             hourlyRate: money(hourlyRate), costRate: money(costRate), targetId, membershipType, membershipStatus,
             sourceType: "PRODUCTION", membershipTypeOrDefault: "PROJECT" })),
@@ -47,13 +55,11 @@ export function taskDocument(stored, ctx) {
 const documents = {
     PROJECTS: projectDocument,
     CLIENTS: clientDocument,
-    TASKS: (row, ctx) => (row.estimate ?? "PT0S") === "PT0S" ? { ...taskDocument(row, ctx), estimate: 0 } :
-        outside("The lists of changes are recorded only with tasks that have no estimate.", "seed.tasks"),
+    TASKS: (row, ctx) => ({ ...taskDocument(row, ctx), estimate: seconds(row.estimate) }),
     TAGS: ({ id, name, archived = false }, { workspaceId }) => ({ id, workspaceId, name, archived }),
     USER_GROUPS: ({ id, name, userIds = [] }, { workspaceId }) => ({ id, name, workspaceId, userIds }),
     TIME_ENTRY(row, { state, workspaceId }) {
         const { start, end, duration } = row.timeInterval;
-        if (!end) return outside("The lists of changes are recorded only with entries that have an end.", "seed.entries");
         const timeZone = row.timeInterval.timeZone ?? find(state.users, row.userId)?.settings?.timeZone ?? "UTC";
         return { id: row.id, description: row.description ?? "", tagIds: row.tagIds ?? [], userId: row.userId, billable: row.billable ?? false,
             taskId: row.taskId ?? null, projectId: row.projectId ?? null, workspaceId,
@@ -61,14 +67,11 @@ const documents = {
             approvalStatus: row.approvalStatus ?? "UNSUBMITTED", detailedApprovalStatus: row.detailedApprovalStatus ?? "UNSUBMITTED",
             currentApprovalLevel: row.currentApprovalLevel ?? null };
     },
-    CUSTOM_FIELDS(row, { workspaceId }) {
-        if (row.projectDefaultValues?.length) {
-            return outside("The lists of changes are recorded only with custom fields that no project sets.", "seed.customFields");
-        }
-        return { id: row.id, name: row.name, workspaceId, type: row.type, description: row.description ?? null, allowedValues: row.allowedValues ?? [],
-            placeholder: row.placeholder ?? null, onlyAdminCanEdit: row.onlyAdminCanEdit ?? false, workspaceDefaultValue: row.workspaceDefaultValue ?? null,
-            status: row.status, required: row.required ?? false, projectDefaultValues: null, entityType: row.entityType ?? "TIMEENTRY" };
-    },
+    // The document does not show the values that projects have for the field (live-change-order.json row 51).
+    CUSTOM_FIELDS: (row, { workspaceId }) => ({ id: row.id, name: row.name, workspaceId, type: row.type, description: row.description ?? null,
+        allowedValues: row.allowedValues ?? [], placeholder: row.placeholder ?? null, onlyAdminCanEdit: row.onlyAdminCanEdit ?? false,
+        workspaceDefaultValue: row.workspaceDefaultValue ?? null, status: row.status, required: row.required ?? false, projectDefaultValues: null,
+        entityType: row.entityType ?? "TIMEENTRY" }),
     HOLIDAYS: holidayDocument,
 };
 /** Clockify gives these the ID as _id. So it does with a deleted project, of which it keeps only the name. */
@@ -115,15 +118,20 @@ export function changes(kind, query, ctx) {
                 document: { ...audited(table, id), ...(type === "PROJECTS" || underscored.includes(type) ? renamed(whole) : whole) } };
         }));
     }
-    const found = types.filter(type => tables[type]).map(type => ({ type, rows: state[tables[type]].filter(({ id }) => {
+    const found = types.filter(type => tables[type]).map(type => ({ type, rows: state[tables[type]].filter(({ id, timeInterval }) => {
         const created = createdAt(tables[type], id);
+        // A running entry is in no list, also after a change (live-change-order.json row 23, live-change-types.json row 12).
+        if (timeInterval && !timeInterval.end) return false;
         return kind === "created" ? inside(created) : created < from && inside(written(tables[type], id, "updated"));
     }) })).filter(({ rows }) => rows.length);
-    if (found.length > 1) return outside("No recording lists created or updated records of more than one type.", "query.type");
-    const [{ type, rows = [] } = {}] = found;
-    // Of two entries, the one that starts later comes first (row 55). Other records stand in the order of their creation.
-    if (type === "TIME_ENTRY") rows.sort((a, b) => Date.parse(b.timeInterval.start) - Date.parse(a.timeInterval.start));
-    return complete(paged(rows).map(row => {
+    found.sort((a, b) => place(a.type) - place(b.type));
+    // Of two entries of one person, the one that starts later comes first (live-entity-changes.json row 55, live-change-order.json rows 10
+    // and 30). The entries of two people stood person by person (live-change-types.json row 15); that the ID orders the people is inferred.
+    // Other records stand in the order of their creation.
+    for (const { type, rows } of found) {
+        if (type === "TIME_ENTRY") rows.sort((a, b) => (a.userId < b.userId ? -1 : a.userId > b.userId ? 1 : 0) || Date.parse(b.timeInterval.start) - Date.parse(a.timeInterval.start));
+    }
+    return complete(paged(found.flatMap(({ type, rows }) => rows.map(row => ({ type, row })))).map(({ type, row }) => {
         const whole = documents[type](row, ctx);
         return whole && { ...audited(tables[type], row.id), documentCode: type, ...(underscored.includes(type) ? renamed(whole) : whole) };
     }));

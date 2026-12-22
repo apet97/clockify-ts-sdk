@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { recordedSession } from "./recorded-session.mjs";
+import { recordedSession, sameAnswers } from "./recorded-session.mjs";
 
 /** What a report says about invoiced work: its rows with their invoice, or the time of a summary, and the totals of the list. */
 const invoicing = body => ({ totals: [body.totals].flat().map(total => total && [total.entriesCount ?? total.expensesCount, total.totalTime ?? total.totalAmount]),
@@ -15,28 +15,26 @@ test("reports show marked time, and the time and expenses of an invoice, until t
             const { status, body } = await send(row), at = index + " " + row.case;
             assert.equal(status, row.status, at + " " + JSON.stringify(body)?.slice(0, 300));
             if (status === 200 && row.request.path.includes("/reports/")) assert.deepEqual(invoicing(body), invoicing(row.response), at);
-            // Only a report tells whether an entry is invoiced.
-            if (row.request.path.includes("/time-entries")) assert.doesNotMatch(JSON.stringify(body), /"invoic/, at);
+            // Only a report tells whether an entry is invoiced. A hydrated entry has a person with the setting invoiceReminders.
+            if (row.request.path.includes("/time-entries")) assert.doesNotMatch(JSON.stringify(body), /"invoic(?!eReminders")/, at);
         }
     } finally {
         await twin.close();
     }
 });
 
-test("an invoice keeps its lines and its amount when its imported entry and expense change and are deleted", async () => {
-    const { rows, send, twin } = recordedSession("live-invoiced-records");
-    const shown = ({ items, amount, containsImportedTimes, containsImportedExpenses }) => ({ items, amount, containsImportedTimes, containsImportedExpenses });
-    try {
-        for (const [index, row] of rows.entries()) {
-            const { status, body } = await send(row), at = index + " " + row.case;
-            assert.equal(status, row.status, at + " " + JSON.stringify(body)?.slice(0, 300));
-            if (row.method === "GET" && row.request.path.includes("/invoices/")) assert.deepEqual(shown(body), shown(row.response), at);
-        }
-        // No recording writes a line after that. The twin leaves the flag alone.
-        const invoice = rows[7], line = { description: "Extra", itemType: "Service", quantity: 100, unitPrice: 100, applyTaxes: "NONE" };
-        const added = await send({ ...invoice, method: "POST", request: { path: invoice.request.path + "/items", body: line } });
-        assert.deepEqual([added.status, added.body.containsImportedExpenses], [200, false], JSON.stringify(added.body).slice(0, 300));
-    } finally {
-        await twin.close();
-    }
-});
+/**
+ * What a reply shows of an invoice: its lines, its amounts, its status and whether it holds imported records. In these recordings the later
+ * entry of a line comes first. Clockify keeps no such order (money-imports.json rows 72 and 75), but gives it most often.
+ */
+const invoiceOf = ({ items, amount, subtotal, paid, balance, status, containsImportedTimes, containsImportedExpenses } = {}) => items &&
+    { items, amount, subtotal, paid, balance, status, containsImportedTimes, containsImportedExpenses };
+const invoiceReply = (body, { request }) => request.path.includes("/invoices/") ? invoiceOf(body ?? undefined) : undefined;
+
+test("an invoice keeps its lines and its amount when its imported entry and expense change and are deleted", () => sameAnswers("live-invoiced-records", invoiceReply));
+test("an invoice holds imported expenses until the last one is deleted, and imported time also after that", () => sameAnswers("live-imported-expenses", invoiceReply));
+test("no write to an entry changes the invoice that holds it, and an entry that is not invoiced any more is imported again", () =>
+    sameAnswers("live-invoice-entry-writes", invoiceReply));
+test("a read counts the lines anew after the delete of one, and a void invoice lets go of its time", () =>
+    // Clockify names either missing field of an empty line.
+    sameAnswers("live-invoice-parts", invoiceReply, /^line\.empty/));

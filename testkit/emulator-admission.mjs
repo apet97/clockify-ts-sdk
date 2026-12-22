@@ -1,13 +1,14 @@
 import { isDeepStrictEqual } from "node:util";
 import { entrySecond, fixtureFieldValue, utcInstant } from "./entry-shapes.mjs";
 import {
-    administers, assignedTask, conflictingCaller, creationRefused, emulatorRoles, holdsRole, managesWork, outsideTaskControls, rosterAssignment, tasksReserved, timerStartAt,
+    administers, assignedTask, conflictingCaller, creationRefused, emulatorRoles, holdsRole, managesProject, managesWork, rosterAssignment, timerStartAt,
 } from "./emulator-controls.mjs";
-import { compactSettingsKeys, completeManualControl, completeManualPost, entrySettings, isApproved, manualPostShape, ownerDeleteShape } from "./emulator-entry-controls.mjs";
+import { inApprovedWeek, isApproved } from "./emulator-approval-records.mjs";
+import { compactSettingsKeys, completeManualControl, completeManualPost, entrySettings, manualPostShape, ownerDeleteShape } from "./emulator-entry-controls.mjs";
 import { calendarAction, calendarFacts } from "./emulator-calendar.mjs";
 import { storedInput } from "./emulator-input-limits.mjs";
 import { projectControlFacts } from "./emulator-project-controls.mjs";
-import { recordConflict } from "./emulator-projects.mjs";
+import { assigneeRefusal, fullRequestRow, isManager, keepsAssignees, managerAnswer, partsOf, recordConflict, shownToManagers } from "./emulator-projects.mjs";
 import { seesProject } from "./emulator-entities.mjs";
 import { profileFacts } from "./emulator-member-profiles.mjs";
 import { fieldRequest } from "./emulator-fields.mjs";
@@ -19,7 +20,7 @@ import { categoryFacts } from "./emulator-categories.mjs";
 import { invoiceFacts } from "./emulator-invoices.mjs";
 import { expenseFacts } from "./emulator-expenses.mjs";
 import { measuredRefusal } from "./emulator-measured-refusals.generated.mjs";
-import { answeredReport, reportKind, reportRefusal } from "./emulator-report-rules.mjs";
+import { answeredReport, answeredShare, reportKind, reportRefusal } from "./emulator-report-rules.mjs";
 import { sharedReportRefusal } from "./emulator-shared-reports.mjs";
 import { loadEmulatorModel } from "./emulator-model.mjs";
 import { enabledWebhook, modeledWebhookInput } from "./emulator-webhooks.mjs";
@@ -160,11 +161,23 @@ function measuredForRole(action, role, { settings = {}, entity }) {
             source: "spec/evidence/capability-roles.json#/admin", httpSource: ownerTaskRates + rate.row, http: 200, code: null,
             reason: "An administrator has the owner's rights." };
     }
-    const answer = measuredRoleAnswer(operationId, role, { ...nested, ...settings });
-    if (answer.decision !== "deny" || !answer.denial) return undefined;
-    return { action, status: "restricted", evidence: "observed", source: answer.denial.source,
-        http: answer.denial.status, code: answer.denial.code ?? null, reason: "Measured role answer." };
+    // The table does not know whose record a request names. With canManagerEditUsersTime off, a manager is refused the records of other people only
+    // (repeats-team-manager-entries.json rows 13 and 15).
+    const own = entity?.subject === "self" && { canManagerEditUsersTime: undefined };
+    const answer = measuredRoleAnswer(operationId, role, { ...nested, ...settings, ...own });
+    if (!answer.denial) return undefined;
+    const { status: http, code = null, message, source } = answer.denial;
+    // The table knows only that the workspace has a lock. It holds the refusal of an entry before the date, also where it says "varies". The date decides.
+    if (code === lockedCode ? entity?.locked !== true : answer.decision !== "deny") return undefined;
+    const text = ownText(message);
+    return { action, status: "restricted", evidence: "observed", source, http, code, reason: text ?? untoldRefusal, ...(text && { text }) };
 }
+
+/** Clockify's code for a write to an entry before the lock date. */
+const lockedCode = 1003;
+export const untoldRefusal = "unknown: Clockify's refusal text is not recorded.";
+/** A recorded refusal text, unless the recorder masked it or it names a record or the workspace of the recording. */
+const ownText = (message) => message && message !== "redacted" && !/\b[\da-f]{24}\b|'[^']+' workspace/i.test(message) ? message : undefined;
 
 function inferredReceipt(role, { status, match }, outcomes) {
     if (role === "admin" && !match.creationControls && outcomes.has(match.corroboratingCase)) return match.corroboratingCase;
@@ -185,6 +198,9 @@ function parsePath(path) {
         return;
     }
 }
+
+/** The operation with this name, given as the SDK's method (timeEntries.create) or as Clockify's operationId (createTimeEntry). */
+export const operationNamed = name => model().routes.find(({ action }) => action === name || roleOperationId(action) === name)?.action;
 
 export function matchRoute(request) {
     const parts = parsePath(request?.path);
@@ -226,19 +242,13 @@ function projectFacts(project, { userId, role, seed }, management = true) {
     }
     const facts = { visibility: project.public ? "public" : "private", archived: project.archived };
     if (management) {
-        if (administers(role)) facts.managed = true;
-        else if (holdsRole(role, "project_manager")) {
-            const roles = byId(seed, "users", userId)?.roles;
-            const manager = Array.isArray(roles) && roles.find((r) => r?.role === "PROJECT_MANAGER");
-            if (!Array.isArray(manager?.entities) || !manager.entities.every(item => nonempty(item?.id) &&
-                (item.type === undefined || item.type === "PROJECT") &&
-                (item.entityType === undefined || item.entityType === "PROJECT"))) {
-                return outside("The caller's PROJECT_MANAGER role in the seed must list its projects as entities with an id.", "seed.users");
-            }
-            facts.managed = manager.entities.some(item => item.id === project.id);
-        } else facts.managed = false;
+        facts.managed = managesProject({ role, users: seed.users, userId }, project.id);
+        if (facts.managed === undefined) return outside("The caller's PROJECT_MANAGER role in the seed must list its projects as entities with an id.", "seed.users");
     }
-    if (!project.public) {
+    // Membership changes nothing for an administrator (developer-walk-001-20261221210901542.json rows 454 to 459, 488 and 569,
+    // directory-clients.json rows 84 to 87): it gets the answers of an owner who is a member.
+    if (!project.public && administers(role)) facts.projectMember = true;
+    else if (!project.public) {
         if (!userId || !Array.isArray(project.memberships) || project.userGroups?.length ||
             !project.memberships.every(item => nonempty(item?.userId) && item.membershipStatus === "ACTIVE")) {
             return outside("A private project is recorded only with a memberships list of ACTIVE users and no user groups.", "seed.projects");
@@ -439,7 +449,8 @@ function entryFacts(action, entry, body, ctx) {
     }
     const owner = create ? "self" : subject(userId, entry.userId);
     if (!owner) return noIdentity(at + "userId");
-    const locked = entry.isLocked === true || Date.parse(interval.start) < Date.parse(settings.lockTimeEntries);
+    // A new timer is not locked, whatever its start (capabilities-sweep-locks-fixed-20261215210326909.json rows 112, 182 and 252). Its stop is refused.
+    const locked = !(create && !interval.end) && (entry.isLocked === true || Date.parse(interval.start) < Date.parse(settings.lockTimeEntries));
     const facts = { subject: owner, approved: isApproved(entry, seed), locked, project: Boolean(entry.projectId) };
     if (facts.approved) {
         if (update) {
@@ -457,7 +468,7 @@ function entryFacts(action, entry, body, ctx) {
     if (stop) facts.running = true;
     if (update || bulk) {
         if ((Date.parse(body.start) < Date.parse(settings.lockTimeEntries)) !== locked ||
-            isApproved({ ...body, userId: entry.userId }, seed)) {
+            inApprovedWeek({ ...body, userId: entry.userId }, seed)) {
             return outside("No recording moves an entry across the lock date, or into an approved period.", "body.start");
         }
     }
@@ -691,7 +702,17 @@ const listBound = value => value === "" || utcInstant(value) || (typeof value ==
     utcInstant(value.slice(0, -6) + "Z") && Number.isFinite(Date.parse(value)));
 export const membershipStates = ["PENDING", "ACTIVE", "DECLINED", "INACTIVE"];
 export const defaultAccounts = ["ACTIVE", "PENDING_EMAIL_VERIFICATION", "NOT_REGISTERED"];
-export const accountStates = [...defaultAccounts, "LIMITED", "DELETED", "LIMITED_DELETED"];
+/** What the lists of people join and sort by, as recorded (live-people-filters.json rows 10 to 29 and 59 to 76). */
+export const joinedKinds = ["ALL", "NONE", "WORKSPACE", "PROJECT", "USERGROUP"];
+export const peopleColumns = ["ID", "EMAIL", "NAME", "ACCESS", "HOURLYRATE", "COSTRATE"];
+/** The account statuses that the list and the filter of people take. A person in the seed can also have that of a deleted account. */
+export const listedAccounts = [...defaultAccounts, "LIMITED"];
+const accountStates = [...listedAccounts, "DELETED", "LIMITED_DELETED"];
+/** Why the status of a person in the seed is none, or undefined. A deactivated member is the usual mistake, so the text shows that form. */
+export const accountRefusal = ({ id, status }, workspaceId) => accountStates.includes(status) ? undefined :
+    `The user ${id} has the status ${JSON.stringify(status)}. The status of a user is the one of the account: ${accountStates.join(", ")}. ` +
+    `A workspace deactivates the membership and not the account: give the user the status "ACTIVE" and ` +
+    `memberships: [{ membershipType: "WORKSPACE", targetId: "${workspaceId}", membershipStatus: "INACTIVE" }].`;
 /** One ID, or a list of them when the request sends the parameter more than once. */
 const singleIds = value => [].concat(value).every(singleId);
 const listQueries = {
@@ -700,18 +721,18 @@ const listQueries = {
     "users.list": { ...named, page: value => /^-?\d+$/.test(value) && Number.isSafeInteger(Number(value)),
         "page-size": value => positive(value) && Number(value) <= PAGING.operations["users.list"].maxPageSize, email: nonempty, "include-roles": flag,
         status: value => value === "ALL" || membershipStates.includes(value),
-        memberships: oneOf("NONE", "WORKSPACE", "PROJECT"),
-        "account-statuses": value => accountStates.includes(value) },
+        memberships: oneOf(...joinedKinds), "sort-column": oneOf(...peopleColumns), "sort-order": direction,
+        "account-statuses": value => listedAccounts.includes(value) },
     "tasks.list": { ...searchable, page: fromMinusOne, "page-size": positive, "is-active": flag, "sort-column": oneOf("ID", "NAME"), "sort-order": direction },
     "projects.list": { ...searchable, page: fromMinusOne, "page-size": positive, archived: value => value === "" || flag(value), "is-template": flag, billable: flag,
         access: oneOf("PUBLIC", "PRIVATE"), hydrated: flag, "sort-column": oneOf("ID", "NAME", "CLIENT_NAME", "DURATION", "BUDGET", "PROGRESS"), "sort-order": direction,
         clients: singleIds, "contains-client": flag, users: value => [].concat(value).every(id => /^[0-9a-f]{24}$/.test(id)), "contains-user": flag,
-        "client-status": oneOf("ACTIVE", "ARCHIVED", "ALL"), "user-status": oneOf("ACTIVE", "INACTIVE"), "user-groups": singleIds, "contains-group": flag },
+        "client-status": oneOf("ACTIVE", "ARCHIVED", "ALL"), "user-status": oneOf("ACTIVE", "INACTIVE"), userGroups: singleIds, "user-groups": singleIds, "contains-group": flag },
     "clients.list": { ...named, archived: flag },
     "tags.list": { ...searchable, archived: flag, "excluded-ids": singleId },
     "userGroups.list": { ...named, includeTeamManagers: flag },
     "timeEntries.listInProgress": page,
-    "timeEntries.listForUser": { ...page, page: value => value === "0" || positive(value), description: nonempty, start: listBound, end: listBound,
+    "timeEntries.listForUser": { ...page, page: fromMinusOne, description: nonempty, start: listBound, end: listBound,
         "get-week-before": listBound, project: singleId, task: singleId, tags: singleIds, "project-required": flag, "task-required": flag,
         "in-progress": flag, hydrated: flag,
         timeViewMode: value => value === "TIME_SENSITIVE_VIEW" },
@@ -793,10 +814,10 @@ function requestFacts({ action, params }, request, ctx) {
     if (!plain(query) || (!plain(body) && !(["timeEntries.startTimer", "templateDeprecated.createMany"].includes(action) && Array.isArray(body)))) {
         return outside("The twin reads the body of this operation as a JSON object.", "body");
     }
-    if (outsideTaskControls(action, params, request, seed)) {
-        return action.startsWith("projects.") ? outside("No recording writes a project with tasks in the body.", "body.tasks") :
-            outside("No recording covers a task that has assignees or user groups, or an entry on such a task.", "seed.tasks");
-    }
+    // A caller who may create no such record is refused whatever else the body holds (write-errors-member.json rows 62 and 63).
+    const reserved = { "tasks.create": "onlyAdminsCreateTask", "projects.create": "onlyAdminsCreateProject" }[action];
+    const refused = reserved && creationRefused(ctx.role, settings, scope, reserved, managesProject({ role: ctx.role, users: seed.users, userId }, params.projectId));
+    if (!refused && fullRequestRow(action, params, request, ctx) === undefined) return;
     const filters = listQueries[action];
     if (filters) {
         for (const [key, value] of Object.entries(query)) {
@@ -846,10 +867,9 @@ function requestFacts({ action, params }, request, ctx) {
         if (!nonempty(body.name)) return outside("A create is recorded only with a nonempty name.", "body.name");
         const grant = creationGrant(action, settings, scope);
         const project = action === "projects.create";
-        // A caller who may create no project is refused whatever else the body holds.
-        if (project && creationRefused(ctx.role, settings, scope, "onlyAdminsCreateProject")) return grant;
+        if (refused) return grant;
         const unrecorded = ["hourlyRate", "costRate", "memberships", "userGroups", "currencyId", "tasks"].find(key => body[key] &&
-            !(project && administers(ctx.role) && ["hourlyRate", "costRate"].includes(key)));
+            !(project && (partsOf(action).includes(key) || (administers(ctx.role) && ["hourlyRate", "costRate"].includes(key)))));
         if (unrecorded) return outside("No recording creates this record with " + unrecorded + " in the body.", "body." + unrecorded);
         if (!project) return grant;
         if (body.billable !== undefined && (!administers(ctx.role) || typeof body.billable !== "boolean")) {
@@ -881,10 +901,6 @@ function requestFacts({ action, params }, request, ctx) {
             if (verb === "create") {
                 const grant = creationGrant(action, settings, scope);
                 if (!nonempty(body.name) || !grant) return outside("A task is recorded only with a nonempty name.", "body.name");
-                if (ctx.role === "project_manager" && facts.managed && tasksReserved(settings)) {
-                    return outside("No recording shows a project manager who creates a task in a project that it manages while whoCanCreateTasks is not EVERYONE.",
-                        "settings.entityCreationPermissions");
-                }
                 return { ...facts, ...grant };
             }
             if (verb === "list") return facts;
@@ -899,11 +915,12 @@ function requestFacts({ action, params }, request, ctx) {
                 if (body.name !== undefined && !nonempty(body.name)) return outside("An update is recorded only without a name or with a nonempty one.", "body.name");
                 if (body.memberships) return outside("No recording updates a project with memberships in the body.", "body.memberships");
             }
-            if (["updateTemplate", "setMembers", "updateMemberships"].includes(verb)) {
+            const recorded = shownToManagers(action) && isManager(ctx.role, seed, userId, project.id);
+            if (["updateTemplate", "setMembers", "updateMemberships"].includes(verb) && !recorded) {
                 return projectControlFacts(action, params, request, ctx, facts);
             }
             if (params.userId) return { ...facts, subject: subject(userId, params.userId) };
-            if (!["get", "update", "delete", "updateEstimate"].includes(verb)) {
+            if (!["get", "update", "delete", "updateEstimate"].includes(verb) && !recorded) {
                 return outside("Of the project operations, the twin holds recorded cases of get, update, delete, updateEstimate, updateTemplate, setMembers and updateMemberships.");
             }
         }
@@ -949,9 +966,9 @@ function reportDecision(action, body, { role, plan, settings }) {
     if (refusal) {
         const { status: http, code, message: reason, source = measuredRefusal(action, http, code) } = refusal;
         if (!source) return unknown("Clockify refuses this request in another report, and no recording shows it for this one: " + reason, action, "body");
-        return { action, status: "restricted", evidence: "observed", source, http, code, reason };
+        return { action, status: "restricted", evidence: "observed", source, http, code, reason, text: reason };
     }
-    const { decision } = measuredRoleAnswer(roleOperationId(action), role, settings), source = answeredReport(kind, role, body);
+    const { decision } = measuredRoleAnswer(roleOperationId(action), role, settings), source = answeredReport(kind, role, body, settings);
     if (["deny", "unknown"].includes(decision) || !source) return unknown("No recording shows this report for this role in these settings.", action, "role");
     return { action, status: "supported", evidence: "observed", source, http: 200, code: null };
 }
@@ -964,14 +981,14 @@ function sharedReportDecision(action, params, request, options) {
     if (refusal === null) return unexplained(action, why);
     if (refusal) {
         const { http, code, message: reason } = refusal;
-        return { action, status: "restricted", evidence: "observed", source: measuredRefusal(action, http, code), http, code, reason };
+        return { action, status: "restricted", evidence: "observed", source: measuredRefusal(action, http, code), http, code, reason, text: reason };
     }
     const target = byId(seed, "sharedReports", params.sharedReportId);
     const { isPublic = false } = target ?? (action === "sharedReports.create" ? request.body : { isPublic: true });
     const entity = { ...(!isPublic && { visibility: "private" }), ...(target && { subject: subject(userId, target.userId) }) };
     const modeled = predictClockifyResponse(action, { ...options, entity });
     if (modeled.status === "supported") return { ...modeled, entity };
-    const { source, decision } = measuredRoleAnswer(roleOperationId(action), role, settings);
+    const { source: decisive, decision } = measuredRoleAnswer(roleOperationId(action), role, settings), source = decision === "varies" ? answeredShare(action, role) : decisive;
     if (decision === "deny" || !source) return unknown("No recording shows this shared-report request for this role in these settings.", action, "role");
     return { action, entity, status: "supported", evidence: "observed", source, http: action === "sharedReports.delete" ? 204 : 200, code: null };
 }
@@ -1050,6 +1067,10 @@ export function predictClockifyRequest(request, options) {
         }
         return unknown("No matching owner control for this field, operation and workspace.", action);
     }
+    if (action === "tasks.update" && plain(request.body) && explained(() => keepsAssignees(params, request.body, { role, userId, settings, seed }))[0]) {
+        const reason = "You don't have permission to perform this action.";
+        return { action, status: "restricted", evidence: "observed", source: measuredRefusal(action, 403, 403), http: 403, code: 403, reason, text: reason };
+    }
     const [entity, why] = explained(() => requestFacts(route, request, { role, userId, workspaceId, settings, recordedSettings, seed, scope,
         now: options.now, decisions: options.decisions }));
     if (!entity) {
@@ -1065,12 +1086,22 @@ export function predictClockifyRequest(request, options) {
         settings.onlyAdminsCanChangeBillableStatus && typeof scope.managerBillableEdit === "boolean") {
         entity.managerBillableEdit = scope.managerBillableEdit;
     }
-    const decision = predictClockifyResponse(action, { role, plan, settings, recordedSettings, userId, region, tokenType, entity });
-    // The recorded success is that of a free name and an open client.
-    const conflict = decision.status === "supported" && plain(request.body) && recordConflict(action, params, storedInput(action, request.body), seed);
+    const decide = entity => predictClockifyResponse(action, { role, plan, settings, recordedSettings, userId, region, tokenType, entity });
+    let decision = decide(entity);
+    if (decision.status !== "supported" && !decision.requiredPlan && shownToManagers(action) && isManager(role, seed, userId, params.projectId)) {
+        const [answer, unshown] = explained(() => managerAnswer(action, entity, { params, body: request.body }, { settings, seed }, decide({ ...entity, managed: false }).status === "supported"));
+        if (!answer) return unexplained(action, unshown);
+        decision = { action, ...answer };
+    }
+    // The recorded success is that of a free name, an open client and known assignees.
+    const writes = decision.status === "supported" && plain(request.body);
+    const stranger = writes && ["tasks.create", "tasks.update"].includes(action) &&
+        assigneeRefusal(request.body, byId(seed, "projects", params.projectId) ?? {}, seed, action === "tasks.create");
+    if (stranger?.why) return unexplained(action, stranger.why);
+    const conflict = stranger?.message ?? (writes && recordConflict(action, params, storedInput(action, request.body), seed));
     if (conflict) {
-        if (action.startsWith("projects.") && !administers(role)) return unknown("Only administrators have a recording of this refusal: " + conflict, action, "role");
-        return { action, entity, status: "restricted", evidence: "observed", source: measuredRefusal(action, 400, 501), http: 400, code: 501, reason: conflict };
+        if ((stranger || action.startsWith("projects.")) && !administers(role)) return unknown("Only administrators have a recording of this refusal: " + conflict, action, "role");
+        return { action, entity, status: "restricted", evidence: "observed", source: measuredRefusal(action, 400, 501), http: 400, code: 501, reason: conflict, text: conflict };
     }
     if (action === "timeEntries.create" && decision.http !== null && completeManualControl(entity)) {
         const shape = manualPostShape(request, { seed, settings, workspaceId, userId });
@@ -1103,5 +1134,7 @@ export function predictClockifyRequest(request, options) {
             }
         }
     }
-    return { ...decision, entity };
+    // The decision says that the role may do this, and this row shows it for a request with assignees, an estimate or another part of its own.
+    const source = decision.status === "supported" && fullRequestRow(action, params, request, { role, userId, seed });
+    return { ...decision, entity, ...(source && { source, evidence: "observed", httpSource: undefined }) };
 }

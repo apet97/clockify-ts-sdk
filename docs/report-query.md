@@ -67,7 +67,7 @@ console.log(rounded.differences);
 
 `time` and `money` are each `matched`, `different` or `unknown`:
 
-- Time compares the entry count, elapsed seconds and billable seconds.
+- Time compares the entry count, elapsed seconds and billable seconds. A report with `COST`, `PROFIT` or `HIDE_AMOUNT` gives 0 billable seconds whatever the time is, so the SDK leaves this 0 out: `time` is `unknown`, with the warning `missing-report-time`.
 - Money compares the chosen measure per currency. `EARNED` is the hourly rate over billable time. `COST` is the cost rate over all time, nonbillable entries included. `PROFIT` is earnings minus costs.
 - The SDK sums exact products of rate and seconds, then divides by 3,600. It keeps fractions and converts no currency. A billable entry whose hourly and cost rates differ in currency leaves profit unknown.
 - A running timer, a missing rate, a hidden amount or an ambiguous total can leave a result unknown. A weekly total of null is unknown. A result that would lose the distinction between adjacent rate-second products is unknown, with the warning `unsafe-amount`.
@@ -79,7 +79,7 @@ Each difference has the reported value, the computed value and the signed delta.
 | `matches-without-rounding` | Rounding was on. The SDK asked again with rounding off, and that read agrees. |
 | [`matches-rounded-minor-units`](./domain.md#money) | TOTAL per currency equals the computation, and EARNED equals it rounded to whole minor units. The delta stays visible. |
 | `matches-time-and-minor-rounding` | Explicit `EARNED` only, with one currency and one hourly rate on fully billable entries. Both reports agree with the entry count, price their own seconds exactly in TOTAL and return it rounded in EARNED. With rounding off, the seconds agree with the entries. |
-| `matches-earned-billable-time` | With `reconcile(kind, { compareEarned: true })` on an explicit `COST` or `PROFIT`. The difference records `earnedBillableSeconds`; the zero, the delta and `time: "different"` stay. |
+| `matches-earned-billable-time` | With `reconcile(kind, { compareEarned: true })` on an explicit `COST` or `PROFIT`, when an `EARNED` read agrees with the entries. Only then does the result show the zero and the delta, with `earnedBillableSeconds` and `time: "different"`. |
 
 The SDK infers no rounding rule of the workspace. An unexplained difference stays `unknown`. `compareEarned` sends one extra `EARNED` report only if an unrounded report has comparable money, the entry count and total time match, and the entries have billable time; its refusal reaches you.
 

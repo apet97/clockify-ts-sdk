@@ -4,7 +4,7 @@ import type { Command } from "commander";
 
 import { PartialDeleteError, UsageError } from "../failure.js";
 import { printObject, printRecords } from "../output.js";
-import { dispatchedWrite } from "../write-outcome.js";
+import { dispatchedWrite, replacingWrite } from "../write-outcome.js";
 
 import { clampPageSize, DEFAULT_PAGE_LIMIT, PAGE_LIMIT_HELP, parseIntArg, printDeleted, printWrote, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
@@ -147,18 +147,18 @@ export const registerTasksCommand: Registrar = (program, services) => {
                 ...(opts.status === undefined ? {} : { status: taskStatus(opts.status) }),
             };
             const { client, workspaceId, output } = await resolveContext(this, services);
-            const current = await client.tasks.get({ workspaceId, projectId, taskId: id });
+            const target = { workspaceId, projectId, taskId: id };
+            const current = await client.tasks.get(target);
             const body = taskUpdate.body(current, patch);
             if (taskUpdate.changed(current, patch).length === 0) {
                 throw new Error("tasks.update values are unchanged; provide a different value.");
             }
-            const req: ClockifyApi.UpdateTasksRequest = {
-                workspaceId,
-                projectId,
-                taskId: id,
+            const updated: { id?: string; name?: string } = await replacingWrite(
+                this,
+                async () => taskUpdate.body(await client.tasks.get(target), patch),
+                (body) => client.tasks.update({ ...target, body }),
                 body,
-            };
-            const updated: { id?: string; name?: string } = await dispatchedWrite(this, () => client.tasks.update(req));
+            );
             const data = { id: updated.id ?? id, name: updated.name ?? body.name };
             printWrote(output, {
                 action: "tasks.update",
@@ -185,14 +185,20 @@ export const registerTasksCommand: Registrar = (program, services) => {
         .addHelpText("after", "\nExamples:\n" + "  $ clk115 tasks delete project_123 task_456\n")
         .action(async function (this: Command, projectId: string, id: string) {
             const { client, workspaceId, output } = await resolveContext(this, services);
-            const current = await client.tasks.get({ workspaceId, projectId, taskId: id });
+            const target = { workspaceId, projectId, taskId: id };
+            const current = await client.tasks.get(target);
             const changedStatus = taskUpdate.changed(current, { status: "DONE" }).length > 0;
             const body = taskUpdate.body(current, { status: "DONE" });
             if (changedStatus) {
-                await dispatchedWrite(this, () => client.tasks.update({ workspaceId, projectId, taskId: id, body }));
+                await replacingWrite(
+                    this,
+                    async () => taskUpdate.body(await client.tasks.get(target), { status: "DONE" }),
+                    (body) => client.tasks.update({ ...target, body }),
+                    body,
+                );
             }
             try {
-                await dispatchedWrite(this, () => client.tasks.delete({ workspaceId, projectId, taskId: id }));
+                await dispatchedWrite(this, () => client.tasks.delete(target));
             } catch (error) {
                 if (changedStatus) {
                     throw new PartialDeleteError(error, "marked_done", `clk115 tasks get ${projectId} ${id} --json`);

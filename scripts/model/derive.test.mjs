@@ -40,6 +40,25 @@ test("all routes have data files, even without observations, and refusing a requ
     compareDerived(files,files);
     assert.throws(()=>derive(routes.slice(1),fixture()),/Unknown recorded operation list/);
 });
+test("a null in one reply leaves the field unresolved in every other reply with the same documented record",()=>{
+    const data={pool:"derive",cassette:"spec/evidence/c.json",feature:"testkit"},rows=[
+        {operationId:"list",role:"admin",status:200,response:[{id:"Example",name:null}]},
+        {operationId:"remove",role:"admin",status:200,response:{id:"Example",name:"Example"}},
+        {operationId:"other",role:"admin",status:200,response:{name:"Example"}},
+    ];
+    const run={rows,recordedAt:"2026-12-16T00:00:00Z"},corpus={*runs(pools){if(!pools || pools.includes("derive"))yield {record:data,run};},
+        cite:location=>({record:data,run,row:rows[+location.split("#rows/")[1]],location})};
+    const records={"list response[]":"Project","remove response":"Project","other response":"Client"};
+    const {facts}=derive(["list","remove","other"].map(operationId=>({operationId})),corpus,(operation,path)=>records[operation+" "+path]);
+    const claim=id=>facts.get(id).claim;
+    assert.equal(claim("list.nullable.response:item.name").value.nullable,"yes");
+    const {label,value,statement,wanted}=claim("remove.nullable.response.name");
+    assert.deepEqual([label,value],["unknown",undefined]);
+    assert.match(statement,/^Whether response\.name can be null is unresolved: list returned null in response\[\]\.name/);
+    assert.match(wanted,/list/);
+    // Another field of the record, and the field of another record, keep their inference.
+    for(const id of ["remove.nullable.response.id","other.nullable.response.name"])assert.equal(claim(id).value.nullable,"no",id);
+});
 test("a missing nested field, fabricated evidence, context, value, conflict or file must fail against a new derivation",()=>{
     const {files}=derive(routes,fixture());
     const key="list.presence.response:item.data.name";

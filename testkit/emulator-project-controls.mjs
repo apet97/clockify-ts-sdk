@@ -13,7 +13,7 @@ const only = (record, keys) => record !== null && typeof record === "object" && 
     Object.keys(record).every(key => keys.includes(key));
 const zeroRate = rate => only(rate, ["amount", "currency"]) && rate.amount === 0 && rate.currency === "USD";
 const table = "seed.projects", setting = "settings.onlyAdminsSeeBillableRates";
-const emptyList = field => outside("The request is recorded only with an empty " + field + " list.", "body." + field);
+const emptyList = field => outside("Recorded decisions know this request only with an empty " + field + " list.", "body." + field);
 function one(rows, id) {
     if (!Array.isArray(rows) || !text(id)) return;
     const matches = rows.filter(row => row?.id === id);
@@ -42,21 +42,21 @@ export function projectFields(row, { state, workspace }) {
  * A project as a reply shows it to the caller, or undefined where no recording shows its amounts to this role. The setting
  * onlyAdminsSeeBillableRates decides for every role below admin. On, the rates and the amount of the budget are null
  * (capabilities-sweep-baseline-20261213213822215.json rows 23, 37, 51 and 65, live-task-rates.json rows 20, 25 and 30,
- * reads-role-member-nulls.json row 2). Off, each role reads the hourly rates of the administrator
- * (capabilities-sweep-member-rates-on-20261214044552030.json rows 28, 42, 56 and 70).
+ * reads-role-member-nulls.json row 2, live-settings-task-rates.json rows 69 to 77). Off, each role reads every amount as the administrator does
+ * (capabilities-sweep-member-rates-on-20261214044552030.json rows 28, 42, 56 and 70, live-settings-rates.json rows 69 to 77 and 102 to 110).
  */
 export function projectReply(row, ctx) {
     const full = projectFields(row, ctx), { memberships, budgetEstimate } = full;
-    if (administers(ctx.role)) return full;
-    const hides = ctx.workspace?.workspaceSettings?.onlyAdminsSeeBillableRates, memberCosts = memberships.some(member => member.costRate);
-    if (hides === false) {
-        return row.public === true && row.archived === false && !full.costRate && !memberCosts && !budgetEstimate?.estimate ? full :
-            outside("With onlyAdminsSeeBillableRates off, a role below admin is recorded only with public, active projects without a cost rate and a budget.", setting);
+    // An active estimate of the type AUTO comes from the tasks. It is recorded with a task that has none (live-project-writes.json rows 19 to 24).
+    const summed = estimate => estimate?.active && estimate.type === "AUTO", tasks = ctx.state.tasks?.filter(task => task.projectId === row.id) ?? [];
+    if (tasks.some(task => (summed(full.timeEstimate) && (task.estimate ?? "PT0S") !== "PT0S") || (summed(budgetEstimate) && task.budgetEstimate))) {
+        return outside("A project whose estimate comes from its tasks is recorded only with tasks that have no estimate.", "seed.tasks");
     }
-    if (hides === undefined && (budgetEstimate || memberCosts || [row, ...memberships].some(item => item.hourlyRate || item.costRate))) {
+    const hides = ctx.workspace?.workspaceSettings?.onlyAdminsSeeBillableRates;
+    if (administers(ctx.role) || hides === false) return full;
+    if (hides === undefined && (budgetEstimate || [row, ...memberships].some(item => item.hourlyRate || item.costRate))) {
         return outside("The twin shows a project with rates or a budget to a role below admin only when onlyAdminsSeeBillableRates is true or false.", setting);
     }
-    if (memberCosts && ctx.environment?.decisions !== "model") return outside("No recording shows this role a project with the cost rate of a member.", table);
     return { ...full, ...noRates, budgetEstimate: budgetEstimate && { ...budgetEstimate, estimate: null },
         memberships: memberships.map(member => ({ ...member, ...noRates })) };
 }
@@ -96,13 +96,13 @@ function emptyGroup(action, body, seed, workspaceId) {
     const keys = action === set ? ["remove", "userIds", "userGroups"] : ["memberships", "userGroups"];
     if (!only(body, keys)) return unaccepted("body", body, keys);
     if (action === set) {
-        if (body.remove !== false) return outside("The request is recorded only with remove false.", "body.remove");
+        if (body.remove !== false) return outside("Recorded decisions know this request only with remove false.", "body.remove");
         if (!empty(body.userIds)) return emptyList("userIds");
     } else if (!empty(body.memberships)) return emptyList("memberships");
     const target = body.userGroups;
     if (!only(target, ["contains", "status", "ids"]) || target.contains !== "CONTAINS" ||
         target.status !== "ACTIVE" || !Array.isArray(target.ids) || target.ids.length !== 1) {
-        return outside("The request is recorded only with userGroups that CONTAINS one ID and has the status ACTIVE.", "body.userGroups");
+        return outside("Recorded decisions know this request only with userGroups that CONTAINS one ID and has the status ACTIVE.", "body.userGroups");
     }
     const [id] = target.ids;
     const group = one(seed.groups, id);
@@ -145,7 +145,7 @@ function control(action, params, request, { workspaceId, userId, role, seed }) {
     if (!project) return;
     if (action === toggle) {
         if (only(body, ["isTemplate"]) && body.isTemplate === !project.template) return { project };
-        return outside("The template mark is recorded only as a change to the opposite of the mark of the seed project.", "body.isTemplate");
+        return outside("Recorded decisions know the template mark only as a change to the opposite of the mark of the seed project.", "body.isTemplate");
     }
     if (project.template) return outside("No recording changes the members of a template project.", table);
     const group = emptyGroup(action, body, seed, workspace);
@@ -157,8 +157,11 @@ function control(action, params, request, { workspaceId, userId, role, seed }) {
 const recorded = (probe, decide) => probe ? explained(decide)[0] : decide();
 
 export function projectControlFacts(action, params, request, ctx, facts) {
-    const result = recorded(action === list && ctx.decisions === "model", () => control(action, params, request, ctx));
-    if (!result) return;
+    const modeled = ctx.decisions === "model", [result, why] = explained(() => control(action, params, request, ctx));
+    if (!result && modeled && action === list) return;
+    // The other projects, groups and people are recorded too (reads-effect-e1-admin.json rows 5 to 62), and only model decisions answer them.
+    const hint = modeled ? "" : " With configure({ decisions: \"model\" }) the twin answers from its state.";
+    if (!result) return outside(why.reason + hint, why.parameter, why.closest);
     if (action === list) return {};
     if (facts?.visibility !== "public" || facts.archived !== false || facts.managed !== administers(ctx.role)) {
         return outside("The recorded caller is an administrator who manages the public, active project, or another role who does not.", "role");

@@ -127,7 +127,7 @@ test("a report outside the recordings names the fact that is missing", async () 
         [{}, [copy(paid, { isLocked: true })], /locked/],
         [{}, [copy(paid, { projectId: "f".repeat(24) })], /project that the seed does not hold/],
         [{ attendanceFilter: {}, billable: true }, [], /attendance report by billable/],
-        [{ attendanceFilter: { groups: ["DATE", "TASK"] } }, [], /by USER, by DATE, or by both/],
+        [{ attendanceFilter: { groups: ["DATE", "TASK"] } }, [], /one or two different ones of USER, DATE/],
         [{ attendanceFilter: { workFilters: [{ filtrationType: "LARGER_THAN", value: "1" }, { filtrationType: "SMALLER_THAN", value: "9" }] } }, [], /one comparison/],
     ];
     for (const [changes, extra, reason] of cases) {
@@ -149,11 +149,26 @@ test("an attendance report counts its days in the time zone of the request, else
     for (const [timeZone, expected] of [["UTC", utc], ["Europe/Belgrade", belgrade], [undefined, belgrade]]) assert.deepEqual(await worked(timeZone), [expected], timeZone);
 });
 
-test("an attendance report abstains only when a person of the report has approved time off in its range", async () => {
-    const local = seeded();
-    local.state.timeOffRequests.push({ id: "b".repeat(24), userId: other, status: { statusType: "APPROVED" },
-        timeOffPeriod: { period: { start: "2026-12-01T00:00:00Z", end: "2026-12-01T23:59:59Z" } } });
-    assert.match((await report(local, { attendanceFilter: {} }, 501)).body.message, /time off/);
-    const { body } = await report(local, { attendanceFilter: {}, users: { ids: [paid.userId ?? local.userId], contains: "CONTAINS" } });
-    assert.equal(body.totals.entriesCount, 7);
+test("a day off belongs to the days of its person, and a holiday to everyone, to its people or to its groups", async () => {
+    // recorded-reports.test.mjs has every kind of day off that live-attendance-days.json records.
+    const local = seeded(), { state, userId } = local, person = state.users.find((user) => user.id === other);
+    person.settings = { ...person.settings, timeZone: "Europe/Belgrade" };
+    state.timeOffRequests.push({ id: "b".repeat(24), userId: other, status: { statusType: "APPROVED" },
+        timeOffPeriod: { period: { start: "2026-11-30T23:00:00Z", end: "2026-12-01T22:59:59Z" } } });
+    const holiday = (id, date, whose) => ({ id: id.repeat(24), name: id, datePeriod: { startDate: date, endDate: date }, occursAnnually: false, ...whose });
+    state.groups.push({ id: "c".repeat(24), name: "Holiday group", userIds: [other] });
+    state.holidays.push(holiday("d", "2026-12-02", { userGroupIds: ["c".repeat(24)] }), holiday("e", "2026-12-03", { userIds: [userId] }), holiday("f", "2026-12-04", { everyoneIncludingNew: true }));
+    const off = async (timeZone, id, dates) => (await report(local, { attendanceFilter: {}, timeZone, users: { ids: [id], contains: "CONTAINS" }, ...dates })).body.entities
+        .filter((row) => row.timeOff).map((row) => [row.date.slice(8, 10), row.timeOff, row.capacity]).toReversed();
+    assert.deepEqual(await off("Europe/Belgrade", other), [["01", 28800, 0], ["02", 28800, 0], ["04", 28800, 0]]);
+    assert.deepEqual(await off("UTC", userId), [["03", 28800, 0], ["04", 28800, 0]]);
+    // live-attendance-more.json rows 19 to 35: a whole day keeps the date of its person in every report, and hours stand on the day of the person who asks.
+    const caller = state.users.find((user) => user.id === userId), next = { dateRangeStart: "2026-12-06T00:00:00.000Z", dateRangeEnd: "2026-12-12T23:59:59.999Z" };
+    state.timeOffRequests.push({ id: "a".repeat(24), userId: other, status: { statusType: "APPROVED" }, timeUnit: "HOURS",
+        timeOffPeriod: { period: { start: "2026-12-07T23:00:00Z", end: "2026-12-08T01:00:00Z" } } });
+    for (const [asker, date] of [["UTC", "07"], ["Europe/Belgrade", "08"]]) for (const timeZone of ["UTC", "Europe/Belgrade", "America/New_York"]) {
+        caller.settings = { ...caller.settings, timeZone: asker };
+        assert.deepEqual(await off(timeZone, other), [["01", 28800, 0], ["02", 28800, 0], ["04", 28800, 0]], asker + " " + timeZone);
+        assert.deepEqual(await off(timeZone, other, next), [[date, 7200, 21600]], asker + " " + timeZone);
+    }
 });

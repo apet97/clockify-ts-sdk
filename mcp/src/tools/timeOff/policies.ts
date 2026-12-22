@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import { DEFAULT_PAGE_SIZE, zNumberLike, zPageSize, zStringList } from "../../arg-shapes.js";
 import type { Context } from "../../client.js";
-import { dispatchedWrite, defineGuardedTool, defineTool, entityId, replacedFields, successResult, unchangedSincePreview, writeReceipt } from "../../result.js";
+import { checkedWrite, dispatchedWrite, defineGuardedTool, defineTool, entityId, replacedFields, successResult, unchangedSincePreview, writeReceipt } from "../../result.js";
 import { resolveAssignees } from "../user-refs.js";
 
 function policyScope(ids: string[]): ClockifyApi.PoliciesUserIdsSchema {
@@ -70,7 +70,7 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
                 "Create a new time-off policy with optional approval and balance settings.",
             inputSchema: {
                 name: z.string().min(1),
-                timeUnit: z.enum(["DAYS", "HOURS"]).optional(),
+                timeUnit: z.enum(["DAYS", "HOURS"]),
                 negativeBalanceAllowed: z.boolean().optional(),
                 requiresApproval: z
                     .boolean()
@@ -96,9 +96,9 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
                 const request: ClockifyApi.CreateTimeOffPolicyRequest = {
                     name: args.name,
                     workspaceId: ctx.workspaceId,
+                    timeUnit: args.timeUnit,
                     approve: { requiresApproval: args.requiresApproval },
                 };
-                if (args.timeUnit !== undefined) request.timeUnit = args.timeUnit;
                 if (args.negativeBalanceAllowed !== undefined)
                     request.allowNegativeBalance = args.negativeBalanceAllowed;
                 if (assignees.userIds !== undefined) request.users = policyScope(assignees.userIds);
@@ -186,10 +186,11 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
                 };
             },
             execute: async (preview) => {
-                await unchangedSincePreview("time-off policy", preview.id, preview.baseline, async () =>
-                    replacedFields(timeOffPolicyUpdate.body, await ctx.client.timeOffPolicies.get({ workspaceId: ctx.workspaceId, policyId: preview.id }), preview.patch),
+                const updated = await checkedWrite(
+                    () => unchangedSincePreview("time-off policy", preview.id, preview.baseline, async () =>
+                        replacedFields(timeOffPolicyUpdate.body, await ctx.client.timeOffPolicies.get({ workspaceId: ctx.workspaceId, policyId: preview.id }), preview.patch)),
+                    () => ctx.client.timeOffPolicies.update(preview.request),
                 );
-                const updated = await dispatchedWrite(() => ctx.client.timeOffPolicies.update(preview.request));
                 return successResult(
                     "clockify_time_off_policies_update",
                     updated,

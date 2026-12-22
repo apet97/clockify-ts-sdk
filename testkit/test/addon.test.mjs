@@ -353,9 +353,11 @@ test("every recorded add-on read of a missing ID answers 400 with code 501 once 
     assert.equal(recorded.length, 12);
     const granted = emulateAddon({ manifest: { key, scopes: recorded.map(({ finding }) => finding.scope) } });
     const bare = emulateAddon({ manifest: { key } });
+    // The recording keeps no query. Its code 501 shows that the period was sent: without one Clockify answers 3001 (live-capacity.json row 57).
+    const needed = { "invoices.export": "?userLocale=en-US", "scheduling.listOnProject": "?start=2026-12-01T00:00:00Z&end=2026-12-31T23:59:59Z" };
     for (const { operation, path } of recorded) {
         const read = local => local.fetch(local.backendUrl + path.replace("{workspaceId}", local.workspaceId)
-            .replace(/\{\w+\}/g, "64b7f0c0000000000000dead") + (path.endsWith("/export") ? "?userLocale=en-US" : ""), { headers: auth(local.authToken) });
+            .replace(/\{\w+\}/g, "64b7f0c0000000000000dead") + (needed[operation] ?? ""), { headers: auth(local.authToken) });
         assert.equal((await read(bare)).status, 401, operation);
         const answer = await read(granted);
         assert.equal(answer.status, 400, operation);
@@ -366,7 +368,7 @@ test("every recorded add-on read of a missing ID answers 400 with code 501 once 
 test("all catalog operations enforce their recorded scope status before body decoding or mutation", async () => {
     const local = emulateAddon({ manifest: { key }, rateLimit: false });
     const before = structuredClone(local.state);
-    for (const { operation, method, path, addonScope } of scopeMap.operations) {
+    for (const { operation, method, path, service, addonScope } of scopeMap.operations) {
         const route = path.replace("{workspaceId}", local.workspaceId).replace(/\{\w+\}/g, "local-id");
         const result = await local.fetch(route, { method, headers: auth(local.authToken) });
         if (addonScope.status === "unverified") {
@@ -374,8 +376,9 @@ test("all catalog operations enforce their recorded scope status before body dec
             assert.equal(result.status, (await local.fetch(route, { method })).status, operation);
         } else {
             assert.equal(result.status, 401, operation);
-            const message = addonScope.status === "unreachable" ? "API is not accessible." :
-                `Addon with id ${local.addonId} does not have permission ${addonScope.scope}.`;
+            // The recorded sentence is in quotation marks, except on the reports service (addon-scopes.json).
+            const sentence = `Addon with id ${local.addonId} does not have permission ${addonScope.scope}.`;
+            const message = addonScope.status === "unreachable" ? "API is not accessible." : service === "reports" ? sentence : JSON.stringify(sentence);
             assert.deepEqual(await result.json(), { code: 401, message }, operation);
         }
     }
@@ -403,6 +406,45 @@ test("unknown, altered, expired, lifecycle and webhook tokens are distinct from 
     await badToken(local.authToken);
     assert.equal((await local.fetch(root(local) + "/tags")).status, 200);
     assert.doesNotMatch(JSON.stringify(local.requests), /auth_token|eyJ/);
+});
+
+test("the token of a webhook does not expire: a receiver that checks it accepts an event 31 minutes after the installation", async () => {
+    const seen = [], local = emulateAddon({ manifest, handler(request) {
+        // The emulator signs with the real clock plus what `advance` added, and its own clock starts at a fixed time.
+        const now = Date.now() + local.now() - began, token = request.headers.get("clockify-signature");
+        seen.push(request.url);
+        return new Response(null, { status: token && claims(local, token).exp * 1_000 <= now ? 401 : 204 });
+    } }), began = local.now();
+    await local.sendLifecycle("INSTALLED");
+    await local.advance(31 * 60_000);
+    assert.equal((await local.sendWebhook("NEW_TAG", { name: "Backlog" })).status, 204);
+    // The token of a component does end: 30 minutes after the page was opened.
+    await local.sendComponent();
+    const component = claims(local, new URL(seen.at(-1)).searchParams.get("auth_token"));
+    assert.equal(component.exp - component.iat, 1_800);
+});
+
+test("the emulators of a process sign with one key pair, and one with its own pair signs as a stranger", async () => {
+    const { local } = capture(), { local: second } = capture(), { local: stranger } = capture({ ownKeyPair: true });
+    const keysOf = async emulator => (await (await emulator.fetch(emulator.jwksUrl)).json()).keys;
+    assert.equal(second.publicKeyPem, local.publicKeyPem);
+    assert.deepEqual(await keysOf(second), await keysOf(local));
+    assert.notEqual(stranger.publicKeyPem, local.publicKeyPem);
+    assert.notDeepEqual(await keysOf(stranger), await keysOf(local));
+    // Each token holds with the key of its emulator; the stranger's does not hold with the shared one.
+    const holds = (token, pem) => {
+        const [header, body, signature] = token.split(".");
+        return verify("RSA-SHA256", Buffer.from(header + "." + body), pem, Buffer.from(signature, "base64url"));
+    };
+    assert.equal(holds(second.authToken, local.publicKeyPem), true);
+    assert.equal(holds(stranger.authToken, stranger.publicKeyPem), true);
+    assert.equal(holds(stranger.authToken, local.publicKeyPem), false);
+    // An emulator accepts only the tokens that it issued, also when the same key signed them.
+    for (const { authToken } of [second, stranger]) {
+        assert.equal((await call(local, "/tags", { headers: auth(authToken) })).status, 401);
+    }
+    assert.equal((await call(second, "/tags")).status, 200);
+    assert.equal((await call(stranger, "/tags")).status, 200);
 });
 
 test("a committed event uses the installation's RS256 path token and can be replayed byte for byte", async () => {
@@ -752,6 +794,17 @@ test("invalid or unbounded controls and non-loopback destinations fail before di
         { kind: "not-visible", resource: "tags", status: 403 }, { kind: "not-visible", resource: "unknown" },
         { kind: "repeat-page", page: 1 }, { kind: "skip-page", page: 0 },
     ]) assert.throws(() => local.inject({ ...bad, remaining: 1 }));
+    // A fault that names no operation of Clockify hits nothing, and one with a misspelt key hits every request.
+    for (const [bad, text] of [
+        [{ kind: "server-error", operation: "createTimeEntry" }, /Unknown operation "createTimeEntry"\. Use "timeEntries\.create"\./],
+        [{ kind: "server-error", operation: "entries.create" }, /Unknown operation "entries\.create"\..*X-Clockify-Emulator-Operation/],
+        [{ kind: "server-error", operations: "timeEntries.create" }, /no "operations".*operation/], [{ kind: "clockify-429", retryafter: 5 }, /no "retryafter".*retryAfter/],
+        [{ kind: "stale-rates", operation: "projects.get" }, /no "operation"/], [{ kind: "server-eror" }, /Unknown fault kind "server-eror".*server-error/],
+    ]) {
+        assert.throws(() => local.inject({ ...bad, remaining: 1 }), text);
+        assert.throws(() => createClockifyEmulator({ faults: [{ ...bad, remaining: 1 }] }), text);
+    }
+    assert.equal(local.clearFaults(), 0);
     assert.throws(() => createClockifyEmulator({ faults: new Array(101) }), RangeError);
     for (const addonUrl of ["https://example.invalid", "http://127.0.0.1.invalid", "http://user@localhost"]) {
         assert.throws(() => emulateAddon({ manifest, addonUrl }), /loopback/);
@@ -842,6 +895,21 @@ test("dispatch aborts the handler and loopback fetch with TimeoutError before re
         assert.equal(signal.aborted, true);
         assert.equal(signal.reason?.name, "TimeoutError");
     }
+});
+
+test("a timeout names the request, the wait and the Retry-After of Clockify's last answer", async () => {
+    const local = emulateAddon({ manifest, dispatchTimeoutMs: 20, async handler({ method }) {
+        if (method === "POST") await call(local, "/tags");
+        return Promise.withResolvers().promise;
+    } });
+    const failed = sent => sent.then(() => assert.fail("The add-on answered."), error => error);
+    const page = await failed(local.sendComponent());
+    assert.deepEqual([page.name, page.message], ["TimeoutError", "GET /addon/viewer did not answer in 0.02 s."]);
+    local.inject({ kind: "clockify-429", retryAfter: 30, remaining: 1 });
+    const action = await failed(local.sendFromComponent("/actions/save", { method: "POST", body: {} }));
+    assert.equal(action.message, "POST /addon/actions/save did not answer in 0.02 s. The last answer of Clockify was 429 with Retry-After 30.");
+    assert.match(action.stack, /^TimeoutError: POST .+ with Retry-After 30\.\n(?: .+\n)*? .+addon\.test\.mjs/);
+    assert.deepEqual(local.requests.map(({ status, retryAfter }) => [status, retryAfter]), [[429, 30]]);
 });
 
 test("an unresponsive handler times out and late and immediate automatic response bodies are released", async () => {
@@ -1147,6 +1215,8 @@ test("app-only changes and time-off writes deliver decodable payloads in the rec
         const { record: [invited] } = await local.act("workspaces.addUser", { emails: ["new@example.com"] });
         await local.act("workspaces.joinUser", { userId: invited.id });
         await local.act("workspaces.updateUserStatus", { userId: invited.id, status: "INACTIVE" });
+        const people = await rest("/users?status=INACTIVE&memberships=WORKSPACE");
+        assert.deepEqual(people.map(row => [row.id, row.status, row.memberships[0].membershipStatus]), [[invited.id, "ACTIVE", "INACTIVE"]]);
         await local.act("workspaces.updateUserStatus", { userId: invited.id, status: "ACTIVE" });
         await local.act("workspaces.changeUserEmail", { userId: invited.id, email: "renamed@example.com" });
         await local.act("workspaces.removeMember", { userId: invited.id });
@@ -1211,6 +1281,8 @@ test("act submits the week of the person's own time zone, and the person can wit
     const { dateRange } = rows[7].response.find(item => item.approvalRequest.dateRange.start.endsWith("T22:00:00Z")).approvalRequest;
     const local = emulateAddon({ manifest: { key }, timeZone: "Europe/Berlin", handler: () => new Response() });
     try {
+        await assert.rejects(local.act("approvals.submit", { start: "2026-08-20T10:00:00Z" }), /No time or expenses in this period/);
+        assert.equal((await local.fetch(root(local) + "/time-entries", write({ ...minute, start: "2026-08-20T10:00:00Z", end: "2026-08-20T11:00:00Z" }))).status, 201);
         for (const start of ["2026-08-16T22:30:00Z", "2026-08-23T21:30:00Z"]) {
             const { record } = await local.act("approvals.submit", { start });
             assert.deepEqual(record.dateRange, dateRange);
@@ -1218,8 +1290,16 @@ test("act submits the week of the person's own time zone, and the person can wit
             assert.equal((await withdraw()).record.status.state, "WITHDRAWN_SUBMISSION");
             await assert.rejects(withdraw(), /Only the owner withdraws a submission, while it is pending/);
         }
-        local.state.users.find(user => user.id === local.userId).settings.weekStart = "SUNDAY";
-        await assert.rejects(local.act("approvals.submit"), /week that starts on a Monday/);
+        const { settings } = local.state.users.find(user => user.id === local.userId);
+        // The week from Wednesday that holds Tuesday, 25 August, in Berlin.
+        settings.weekStart = "WEDNESDAY";
+        const { record } = await local.act("approvals.submit", { start: "2026-08-24T22:30:00Z" });
+        assert.deepEqual([record.dateRange, record.owner.startOfWeek], [{ start: "2026-08-18T22:00:00Z", end: "2026-08-25T21:59:59Z" }, "WEDNESDAY"]);
+        settings.weekStart = "SUNDAY";
+        await assert.rejects(local.act("approvals.submit"), /whose week starts on SUNDAY/);
+        settings.weekStart = "MONDAY";
+        local.workspace.workspaceSettings.approvalSettings.approvalPeriod = "MONTHLY";
+        await assert.rejects(local.act("approvals.submit"), /recorded only in a workspace with weekly approval/);
     } finally {
         await local.close?.();
     }

@@ -10,7 +10,7 @@ import { createClockifyEmulator } from "../emulator.mjs";
 const recorded = file => JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + file, import.meta.url), "utf8"));
 const ids = { invoice: "6".repeat(24), other: "7".repeat(24), user: "4".repeat(24), manager: "5".repeat(24), project: "a1".repeat(12), task: "a2".repeat(12),
     category: "a3".repeat(12), entry: "a4".repeat(12), expense: "a5".repeat(12), unknown: "9".repeat(24) };
-const { userId, state: { clients: [{ id: clientId }] } } = createClockifyEmulator();
+const { userId, workspaceId, state: { clients: [{ id: clientId }] } } = createClockifyEmulator();
 const dates = { issuedDate: "2026-12-16T00:00:00Z", dueDate: "2099-12-31T00:00:00Z" };
 const header = { clientId, currency: "USD", number: "A-1", ...dates };
 const invoice = { ...header, id: ids.invoice, userId };
@@ -219,47 +219,45 @@ test("an import that no recording decides is not answered and adds no line", asy
     }
 });
 
-test("only the recorded writes to a time entry or an expense are answered while an invoice line holds it", async () => {
-    const work = { start: workday.start, end: workday.end, projectId: ids.project, description: "Other", billable: true };
-    const spent = { amount: "3", billable: "true", userId, categoryId: ids.category, date: "2026-12-10T00:00:00Z", notes: "Other", changeFields: "NOTES" };
-    const entry = "/time-entries/" + ids.entry, own = "/user/" + userId + "/time-entries", expense = "/expenses/" + ids.expense;
-    // live-invoiced.json has the updates (rows 96 to 99) and `invoiced: false` (row 100), live-invoiced-records.json the deletion of the entry.
-    const mark = invoiced => ["PATCH", "/time-entries/invoiced", { timeEntryIds: [ids.entry], invoiced }], held = importable();
-    assert.equal((await send(held, held, "POST", item + "/items/import", { ...importBody, ...withExpenses })).body.items.length, 2);
-    for (const write of [["PUT", expense, form(spent)], ["PUT", entry, work], mark(false)]) assert.equal((await send(held, held, ...write)).status, 200, write[1]);
-    // An entry that was taken off an invoice, or marked by hand, is neither imported again nor copied.
-    assert.equal(await parameter(held, held, "POST", item + "/items/import", { ...importBody, ...withExpenses }), "seed.entries");
-    const marked = importable();
-    assert.equal((await send(marked, marked, ...mark(true))).status, 200);
-    assert.equal(await parameter(marked, marked, "POST", item + "/items/import", { ...importBody, ...withExpenses }), "seed.entries");
-    assert.equal(await parameter(marked, marked, "POST", own + "/" + ids.entry + "/duplicate"), "seed.entries");
-    // The delete of the only imported expense is recorded (live-invoiced-records.json row 18). With a second one, the invoice may say something else.
-    const withTwo = () => {
+test("an invoice and its imported records are not answered where no recording shows what is left of them", async () => {
+    const own = "/user/" + userId + "/time-entries", other = "e".repeat(24), lines = { ...importBody, ...withExpenses }, voided = ["PATCH", item + "/status", { invoiceStatus: "VOID" }];
+    const mark = (invoiced, ...timeEntryIds) => ["PATCH", "/time-entries/invoiced", { timeEntryIds, invoiced }], report = { dateRangeStart: "2026-12-01T00:00:00Z",
+        dateRangeEnd: "2026-12-31T23:59:59Z", exportType: "JSON", detailedFilter: { page: 1, pageSize: 50 } };
+    const imported = async () => {
         const local = importable();
-        local.state.expenses.push({ ...local.state.expenses.find(row => row.id === ids.expense), id: "e".repeat(24) });
+        local.state.entries.push({ ...local.state.entries.find(row => row.id === ids.entry), id: other });
+        assert.equal((await send(local, local, "POST", item + "/items/import", lines)).body.items.length, 3);
         return local;
     };
-    for (const [make, lines, ...write] of [[withTwo, 3, "DELETE", expense], ...[
-        ["PUT", own, [{ ...work, id: ids.entry }]], ["DELETE", own + "?time-entry-ids=" + ids.entry], mark(true),
-    ].map(write => [importable, 2, ...write])]) {
-        const name = write.slice(0, 2).join(" "), free = make(), local = make();
-        assert.ok((await send(free, free, ...write)).status < 300, name);
-        assert.equal((await send(local, local, "POST", item + "/items/import", { ...importBody, ...withExpenses })).body.items.length, lines);
-        const before = structuredClone([local.state.entries, local.state.expenses, local.state.invoices]);
-        assert.equal(await parameter(local, local, ...write), "seed.invoices", name);
-        assert.deepEqual([local.state.entries, local.state.expenses, local.state.invoices], before, name);
-        assert.equal((await send(local, local, "DELETE", item)).status, 200);
-        assert.ok((await send(local, local, ...write)).status < 300, name);
-    }
+    // An entry that was marked by hand is neither imported nor copied.
+    const marked = importable();
+    assert.equal((await send(marked, marked, ...mark(true, ids.entry))).status, 200);
+    assert.equal(await parameter(marked, marked, "POST", item + "/items/import", lines), "seed.entries");
+    assert.equal(await parameter(marked, marked, "POST", own + "/" + ids.entry + "/duplicate"), "seed.entries");
+    // An invoice loses all of its entries at once, but not one of two. A void one lets go of time, and nobody saw one with an expense.
+    const local = await imported(), before = structuredClone(local.state.invoices);
+    assert.equal(await parameter(local, local, ...mark(false, ids.entry)), "seed.invoices");
+    assert.equal(await parameter(local, local, ...voided), "seed.invoices");
+    assert.deepEqual(local.state.invoices, before);
+    assert.equal((await send(local, local, ...mark(false, ids.entry, other))).status, 200);
+    assert.equal((await send(local, local, "GET", item)).body.containsImportedTimes, false);
+    // No recording writes a line after the delete of the last expense. The twin leaves the flag alone.
+    assert.equal((await send(local, local, "DELETE", "/expenses/" + ids.expense)).status, 200);
+    const line = { description: "Extra", itemType: "Service", quantity: 100, unitPrice: 100, applyTaxes: "NONE" };
+    assert.equal((await send(local, local, "POST", item + "/items", line)).body.containsImportedExpenses, false);
+    // A report does not say what it shows of an entry that is on an invoice and marked too.
+    const both = await imported();
+    assert.equal((await send(both, both, ...mark(true, ids.entry))).status, 200);
+    assert.equal(await parameter(both, both, "POST", "/reports/detailed", report), "seed.entries");
 });
 
 test("an expense request that no recording decides for the caller is not answered", async () => {
     const category = { id: ids.category, name: "Trips", archived: false };
     const fields = { amount: "1", billable: "false", userId: ids.user, categoryId: ids.category, date: "2026-12-16T00:00:00Z", notes: "Bus" };
     const saved = { ...fields, id: ids.expense, amount: undefined, quantity: 1, total: 100, billable: false, fileId: ids.entry, projectId: ids.project, taskId: null, locked: false };
-    const as = (id, { project = {}, expense = {}, status = "ACTIVE", role, entities } = {}) => {
+    const as = (id, { project = {}, expense = {}, membershipStatus = "ACTIVE", role, entities } = {}) => {
         const local = twin({ expenseCategories: [category], projects: [{ id: ids.project, name: "Bridge", clientId: "", archived: false, public: true, ...project }], expenses: [{ ...saved, ...expense }],
-            users: [{ id: ids.user, name: "Member", status, roles: role ? [{ role, entities: [] }] : [] }, { id: ids.manager, name: "Manager", status: "ACTIVE", roles: [{ role: "TEAM_MANAGER", entities }] }] });
+            users: [{ id: ids.user, name: "Member", status: "ACTIVE", memberships: [{ membershipType: "WORKSPACE", targetId: workspaceId, membershipStatus }], roles: role ? [{ role, entities: [] }] : [] }, { id: ids.manager, name: "Manager", status: "ACTIVE", roles: [{ role: "TEAM_MANAGER", entities }] }] });
         // A new twin gives each seeded project a visibility.
         if ("public" in project) Object.assign(local.state.projects.find(row => row.id === ids.project), { public: project.public });
         return [local, id === userId ? local : local.asUser(id, { settings: local.settings })];
@@ -271,7 +269,7 @@ test("an expense request that no recording decides for the caller is not answere
         ["the list of a managed user", as(ids.manager, managed), "GET", "/expenses?user-id=" + ids.user, undefined, "scope.managedUser"],
         ["the list for a manager whose role names nobody", as(ids.manager), "GET", "/expenses?user-id=" + ids.user, undefined, "scope.managedUser"],
         ["the receipt of a managed user", as(ids.manager, managed), "GET", own + "/files/" + ids.entry, undefined, "scope.managedUser"],
-        ["the list of an inactive user", as(userId, { status: "INACTIVE" }), "GET", "/expenses?user-id=" + ids.user, undefined, "seed.users"],
+        ["the list of an inactive user", as(userId, { membershipStatus: "INACTIVE" }), "GET", "/expenses?user-id=" + ids.user, undefined, "seed.users"],
         ["a project that does not say who sees it", as(ids.user, { project: { public: undefined } }), "POST", "/expenses", form(create), "seed.projects"],
         ["a private project with user groups", as(ids.user, { project: { ...secret, userGroups: [{ id: ids.unknown }] } }), "POST", "/expenses", form(create), "seed.projects"],
         ["an update with another user", as(ids.user), "PUT", own, form({ ...fields, userId, changeFields: "NOTES" }), "body.userId"],

@@ -12098,6 +12098,7 @@ paths:
       tags:
         - Users
       summary: Find all users on a workspace
+      description: "`settings.weekStart` is MONDAY here also for a person whose week starts on another day. `GET /user` and `GET /workspaces/{workspaceId}/member-profile/{userId}` give the person's own week start."
       operationId: findWorkspaceUsers
       security:
         - ApiKeyAuth: []
@@ -12387,6 +12388,7 @@ paths:
       tags:
         - Users
       summary: Filter workspace users
+      description: "`settings.weekStart` is MONDAY here also for a person whose week starts on another day. `GET /user` and `GET /workspaces/{workspaceId}/member-profile/{userId}` give the person's own week start."
       operationId: filterWorkspaceUsers
       security:
         - ApiKeyAuth: []
@@ -14961,6 +14963,7 @@ components:
       properties:
         note:
           description: Represents an approval request note.
+          nullable: true
           type: string
         state:
           $ref: "#/components/schemas/ApprovalRequestState"
@@ -15019,6 +15022,7 @@ components:
           type: string
         note:
           description: Represents assignment note.
+          nullable: true
           type: string
         period:
           $ref: "#/components/schemas/SchedulingDateRangeDto"
@@ -15039,6 +15043,7 @@ components:
         startTime:
           description: Represents start time in hh:mm:ss format.
           example: 10:00:00
+          nullable: true
           type: string
         taskId:
           description: Represents task identifier across the system.
@@ -15046,6 +15051,7 @@ components:
           type: string
         taskName:
           description: Represents task name.
+          nullable: true
           type: string
         userId:
           description: Represents user identifier across the system.
@@ -15156,7 +15162,7 @@ components:
           minimum: 1
           type: integer
         pageSize:
-          description: Specifies page size.
+          description: At most 201.
           format: int32
           minimum: 1
           type: integer
@@ -15232,12 +15238,12 @@ components:
           example: 2018-11-01
           type: string
         dateRangeEnd:
-          description: Strict RFC3339 UTC timestamp with milliseconds, for example 2018-11-01T00:00:00.000Z.
+          description: "Last millisecond of a day in UTC: 2018-11-30T23:59:59.999Z."
           example: 2018-11-30T23:59:59.999Z
           minLength: 1
           type: string
         dateRangeStart:
-          description: Strict RFC3339 UTC timestamp with milliseconds, for example 2018-11-01T00:00:00.000Z.
+          description: "First millisecond of a day in UTC: 2018-11-01T00:00:00.000Z."
           example: 2018-11-01T00:00:00.000Z
           minLength: 1
           type: string
@@ -16224,7 +16230,7 @@ components:
           example: MONTHLY
           type: string
         periodStart:
-          description: Specifies an approval period start date in yyyy-MM-ddThh:mm:ssZ format.
+          description: First day of the period at 00:00 UTC, in yyyy-MM-ddThh:mm:ssZ format. Clockify reads only its UTC date. A week begins on the person's own week start, and a later day of a week can name the next week.
           example: 2020-01-01T00:00:00.000Z
           minLength: 1
           type: string
@@ -16559,7 +16565,7 @@ components:
         negativeBalance:
           $ref: "#/components/schemas/NegativeBalanceRequest"
         timeUnit:
-          description: Indicates time unit of the policy.
+          description: "Time unit of the policy. Clockify requires it and has no default: it refuses a create without it with 400 code 501, \"You entered invalid value for field : 'timeUnit'. Value must be from the following set: [DAYS, HOURS]\". An update does not change it."
           enum:
             - DAYS
             - HOURS
@@ -16571,6 +16577,7 @@ components:
       required:
         - approve
         - name
+        - timeUnit
       type: object
     CreateTimeOffRequest:
       example:
@@ -16671,6 +16678,7 @@ components:
           type: boolean
         placeholder:
           description: Represents custom field placeholder value.
+          nullable: true
           type: string
         projectDefaultValues:
           description: Represents custom field default values for projects.
@@ -16699,6 +16707,7 @@ components:
           type: string
         status:
           $ref: "#/components/schemas/CustomFieldStatus"
+          nullable: true
         value:
           $ref: "#/components/schemas/CustomFieldValue"
       type: object
@@ -16741,6 +16750,7 @@ components:
           type: boolean
         placeholder:
           description: Represents custom field placeholder value.
+          nullable: true
           type: string
         projectDefaultValues:
           items:
@@ -16982,8 +16992,10 @@ components:
     DefaultEntitiesDto:
       properties:
         projectId:
+          nullable: true
           type: string
         taskId:
+          nullable: true
           type: string
       type: object
     DeleteBalanceAssignmentV1Request:
@@ -17406,6 +17418,7 @@ components:
         estimate:
           description: Represents an estimate as long.
           format: int64
+          nullable: true
           type: integer
         includeExpenses:
           default: false
@@ -17417,6 +17430,7 @@ components:
             - WEEKLY
             - MONTHLY
             - YEARLY
+          nullable: true
           type: string
         type:
           description: Represents an estimate type enum.
@@ -17729,6 +17743,7 @@ components:
         notes:
           default: "##default"
           description: Represents notes for an expense.
+          nullable: true
           type: string
         projectId:
           default: "##default"
@@ -17772,6 +17787,7 @@ components:
       description: Represents an expense hydrated data transfer object.
       properties:
         approvalRequestId:
+          nullable: true
           type: string
         approvalStatus:
           type: string
@@ -17780,15 +17796,19 @@ components:
         category:
           $ref: "#/components/schemas/ExpenseCategoryDto"
         currency:
+          nullable: true
           type: string
         date:
           format: date
           type: string
         detailedApprovalStatus:
+          nullable: true
           type: string
         fileId:
+          nullable: true
           type: string
         fileName:
+          nullable: true
           type: string
         fileUrl:
           type: string
@@ -17805,6 +17825,7 @@ components:
           type: number
         task:
           $ref: "#/components/schemas/TaskInfoDto"
+          nullable: true
         total:
           format: double
           type: number
@@ -17823,15 +17844,18 @@ components:
           type: boolean
         category:
           $ref: "#/components/schemas/ExpenseCategoryDto"
+          nullable: true
         date:
           description: Represents a date in yyyy-MM-dd format.
           example: 2020-01-01
           type: string
         fileId:
           description: Represents file identifier across the system. Usually an empty string when the expense has no receipt (2816 of 2845 sandbox rows); 22 rows carried null instead, so consumers must treat both as "no receipt".
+          nullable: true
           type: string
         fileName:
           description: Represents the uploaded receipt file name. Null when the expense has no receipt.
+          nullable: true
           type: string
         id:
           description: Represents expense identifier across the system.
@@ -17841,15 +17865,18 @@ components:
           type: boolean
         notes:
           description: Represents notes for an expense.
+          nullable: true
           type: string
         project:
           $ref: "#/components/schemas/ProjectInfoDto"
+          nullable: true
         quantity:
           description: Represents expense quantity as double data type.
           format: double
           type: number
         task:
           $ref: "#/components/schemas/TaskInfoDto"
+          nullable: true
         total:
           description: Represents expense total as double data type.
           format: double
@@ -17870,6 +17897,7 @@ components:
         approvalRequestId:
           description: Represents approval request identifier across the system.
           example: 5b715612b079875110791336
+          nullable: true
           type: string
         billable:
           description: Indicates whether the expenses is billable.
@@ -18005,6 +18033,7 @@ components:
         projectId:
           description: Represents project identifier across the system.
           example: 5b715612b079875110791333
+          nullable: true
           type: string
         projectName:
           description: Represents project's name.
@@ -18424,6 +18453,7 @@ components:
       properties:
         amount:
           description: Group amount.
+          nullable: true
           type: number
         children:
           description: Nested child groups.
@@ -18432,6 +18462,7 @@ components:
           type: array
         clientName:
           description: Client name.
+          nullable: true
           type: string
         days:
           description: Daily totals for the group.
@@ -18465,6 +18496,7 @@ components:
           $ref: "#/components/schemas/AutomaticTimeEntryCreationDto"
         color:
           description: Color value in standard RGB hexadecimal format.
+          nullable: true
           pattern: ^#(?:[0-9a-fA-F]{6}){1}$
           type: string
         datePeriod:
@@ -18815,24 +18847,29 @@ components:
         billFrom:
           default: "##default"
           description: Represents to whom the invoice should be billed from.
+          nullable: true
           type: string
         calculationType:
           $ref: "#/components/schemas/CalculationType"
         clientAddress:
           default: "##default"
           description: Represents client address.
+          nullable: true
           type: string
         clientId:
           default: "##default"
           description: Represents client identifier across the system.
+          nullable: true
           type: string
         clientName:
           default: "##default"
           description: Represents client name for an invoice.
+          nullable: true
           type: string
         companyId:
           default: "##default"
           description: Represents company identifier across the system.
+          nullable: true
           type: string
         containsImportedExpenses:
           default: false
@@ -18875,6 +18912,7 @@ components:
         note:
           default: "##default"
           description: Represents an invoice note.
+          nullable: true
           type: string
         number:
           default: "##default"
@@ -18890,6 +18928,7 @@ components:
         subject:
           default: "##default"
           description: Represents an invoice subject.
+          nullable: true
           type: string
         subtotal:
           description: Represents an invoice subtotal as long.
@@ -18965,6 +19004,7 @@ components:
         paid:
           description: Represents an invoice paid amount as long.
           format: int64
+          nullable: true
           type: integer
         status:
           $ref: "#/components/schemas/InvoiceStatus"
@@ -19157,6 +19197,7 @@ components:
         paid:
           description: Represents an invoice paid amount as long.
           format: int64
+          nullable: true
           type: integer
         status:
           $ref: "#/components/schemas/InvoiceStatus"
@@ -19227,6 +19268,7 @@ components:
         amount:
           description: Represents an invoice payment amount as long.
           format: int64
+          nullable: true
           type: integer
         author:
           default: "##default"
@@ -19243,6 +19285,7 @@ components:
         note:
           default: "##default"
           description: Represents an invoice payment note.
+          nullable: true
           type: string
       type: object
     InvoiceSettingsRequest:
@@ -19558,8 +19601,10 @@ components:
           type: array
         weekStart:
           $ref: "#/components/schemas/UsersDayOfWeek"
+          nullable: true
         workCapacity:
           description: Represents work capacity as a time duration in the ISO-8601 format.
+          nullable: true
           type: string
         workingDays:
           description: Live Clockify serializes working days as an array of day enum strings; JSON-encoded strings are rejected.
@@ -19969,8 +20014,10 @@ components:
       description: Default project and task for automatically created time entries.
       properties:
         projectId:
+          nullable: true
           type: string
         taskId:
+          nullable: true
           type: string
       type: object
     PoliciesDefaultEntitiesRequest:
@@ -20040,16 +20087,19 @@ components:
           type: boolean
         approve:
           $ref: "#/components/schemas/PolicyApprovalDto"
+          nullable: true
         archived:
           default: false
           description: Indicates whether the policy is archived.
           type: boolean
         automaticAccrual:
           $ref: "#/components/schemas/AutomaticAccrualDto"
+          nullable: true
         automaticTimeEntryCreation:
           $ref: "#/components/schemas/PoliciesAutomaticTimeEntryCreationDto"
         color:
           description: Policy color as a hex RGB value.
+          nullable: true
           pattern: ^#(?:[0-9a-fA-F]{6}){1}$
           type: string
         everyoneIncludingNew:
@@ -20069,6 +20119,7 @@ components:
             - LUGGAGE
             - MONETIZATION
             - CALENDAR
+          nullable: true
           type: string
         id:
           description: Represents policy identifier across the system.
@@ -20078,6 +20129,7 @@ components:
           type: string
         negativeBalance:
           $ref: "#/components/schemas/NegativeBalanceDto"
+          nullable: true
         projectId:
           description: Represents project identifier across the system.
           nullable: true
@@ -20092,6 +20144,7 @@ components:
           description: User group identifiers included in the policy.
           items:
             type: string
+          nullable: true
           type: array
           uniqueItems: true
         userIds:
@@ -20159,6 +20212,7 @@ components:
           type: boolean
         budgetEstimate:
           $ref: "#/components/schemas/EstimateWithOptionsDto"
+          nullable: true
         client:
           additionalProperties: true
           description: Hydrated client object, returned by GET /projects/{projectId} with hydrated=true.
@@ -20194,6 +20248,7 @@ components:
           $ref: "#/components/schemas/EstimateDtoV1"
         estimateReset:
           $ref: "#/components/schemas/EstimateResetDto"
+          nullable: true
         expenses:
           description: Hydrated project expenses, returned with hydrated=true.
           items:
@@ -20259,6 +20314,7 @@ components:
           type: array
         clientName:
           description: Represents project name.
+          nullable: true
           type: string
         milestones:
           description: Represents a list of milestone objects.
@@ -20289,6 +20345,7 @@ components:
           type: string
         taskName:
           description: Represents task name.
+          nullable: true
           type: string
         totalHours:
           description: Represents project total hours as double.
@@ -20567,7 +20624,7 @@ components:
         period:
           $ref: "#/components/schemas/ApprovalPeriod"
         periodStart:
-          description: Approval period start date in yyyy-MM-ddThh:mm:ssZ format.
+          description: First day of the period at 00:00 UTC, in yyyy-MM-ddThh:mm:ssZ format. Clockify reads only its UTC date. A week begins on the person's own week start, and a later day of a week can name the next week.
           example: 2020-01-01T00:00:00.000Z
           minLength: 1
           type: string
@@ -20632,6 +20689,7 @@ components:
         hoursPerDay:
           description: Represents assignment total hours per day.
           format: double
+          nullable: true
           type: number
         id:
           description: Represents assignment identifier across the system.
@@ -20642,6 +20700,7 @@ components:
           type: boolean
         note:
           description: Represents assignment note.
+          nullable: true
           type: string
         period:
           $ref: "#/components/schemas/SchedulingDateRangeDto"
@@ -20657,6 +20716,7 @@ components:
         startTime:
           description: Represents start time in hh:mm:ss format.
           example: 10:00:00
+          nullable: true
           type: string
         taskId:
           description: Represents task identifier across the system.
@@ -20704,6 +20764,7 @@ components:
             $ref: "#/components/schemas/AssignmentPerDayDto"
           type: array
         clientName:
+          nullable: true
           type: string
         milestones:
           items:
@@ -20725,6 +20786,7 @@ components:
           type: string
           nullable: true
         taskName:
+          nullable: true
           type: string
         totalHours:
           format: double
@@ -20747,7 +20809,7 @@ components:
     SharedReport:
       properties:
         filter:
-          $ref: "#/components/schemas/SharedReportFilter"
+          $ref: "#/components/schemas/SharedReportStoredFilter"
         fixedDate:
           nullable: true
           type: boolean
@@ -20759,6 +20821,7 @@ components:
           nullable: true
           type: string
         name:
+          nullable: true
           type: string
         reportAuthor:
           nullable: true
@@ -20901,6 +20964,7 @@ components:
       additionalProperties: true
       properties:
         _id:
+          nullable: true
           type: string
         amount:
           type: number
@@ -20981,7 +21045,7 @@ components:
         period:
           $ref: "#/components/schemas/ApprovalPeriod"
         periodStart:
-          description: Approval period start date in yyyy-MM-ddThh:mm:ssZ format.
+          description: First day of the period at 00:00 UTC, in yyyy-MM-ddThh:mm:ssZ format. Clockify reads only its UTC date. A week begins on the person's own week start, and a later day of a week can name the next week.
           example: 2020-01-01T00:00:00.000Z
           minLength: 1
           type: string
@@ -21336,6 +21400,7 @@ components:
         assigneeId:
           deprecated: true
           description: Deprecated task assignee identifier.
+          nullable: true
           type: string
         assigneeIds:
           description: Represents list of assignee ids for the task.
@@ -21350,6 +21415,7 @@ components:
         budgetEstimate:
           description: Represents a task budget estimate as long.
           format: int64
+          nullable: true
           type: integer
         costRate:
           $ref: "#/components/schemas/TasksRateDtoV1"
@@ -21774,7 +21840,7 @@ components:
         timeInterval:
           $ref: "#/components/schemas/TimeEntriesTimeIntervalDto"
         type:
-          description: Type of the time entry. The recordings hold REGULAR and BREAK. HOLIDAY and TIME_OFF are documented by Clockify; no recording shows them.
+          description: Type of the time entry. Clockify writes HOLIDAY and TIME_OFF entries itself, for a holiday and for an approved day off.
           allOf:
             - $ref: "#/components/schemas/TimeEntryType"
         userId:
@@ -21896,7 +21962,7 @@ components:
         timeInterval:
           $ref: "#/components/schemas/DateTimeInterval"
         type:
-          description: Type of the time entry. The recordings hold REGULAR and BREAK. HOLIDAY and TIME_OFF are documented by Clockify; no recording shows them.
+          description: Type of the time entry. Clockify writes HOLIDAY and TIME_OFF entries itself, for a holiday and for an approved day off.
           allOf:
             - $ref: "#/components/schemas/TimeEntryType"
         user:
@@ -21966,6 +22032,7 @@ components:
       properties:
         approvalRequestId:
           description: Approval request identifier.
+          nullable: true
           type: string
         billable:
           description: Indicates whether the time entry is billable.
@@ -21993,6 +22060,7 @@ components:
           type: string
         projectId:
           description: Project identifier.
+          nullable: true
           type: string
         projectName:
           description: Project name.
@@ -22004,12 +22072,18 @@ components:
           type: array
         taskId:
           description: Task identifier.
+          nullable: true
           type: string
         taskName:
           description: Task name.
+          nullable: true
           type: string
         timeInterval:
           $ref: "#/components/schemas/ReportTimeIntervalDto"
+        type:
+          description: Type of the time entry. Clockify writes HOLIDAY and TIME_OFF entries itself, for a holiday and for an approved day off.
+          allOf:
+            - $ref: "#/components/schemas/TimeEntryType"
         userEmail:
           description: User email.
           type: string
@@ -22047,6 +22121,7 @@ components:
         kioskId:
           description: Represents kiosk identifier across the system.
           example: 94c777ddd3fcab07cfbb210d
+          nullable: true
           type: string
         projectId:
           description: Represents project identifier across the system.
@@ -22072,7 +22147,7 @@ components:
         timeInterval:
           $ref: "#/components/schemas/TimeIntervalDtoV1"
         type:
-          description: Type of the time entry. The recordings hold REGULAR and BREAK. HOLIDAY and TIME_OFF are documented by Clockify; no recording shows them.
+          description: Type of the time entry. Clockify writes HOLIDAY and TIME_OFF entries itself, for a holiday and for an approved day off.
           allOf:
             - $ref: "#/components/schemas/TimeEntryType"
         userId:
@@ -22104,6 +22179,7 @@ components:
       properties:
         approvalRequestId:
           description: Represents approval identifier across the system.
+          nullable: true
           type: string
         billable:
           default: false
@@ -22135,10 +22211,11 @@ components:
           type: array
         task:
           $ref: "#/components/schemas/TaskInfoDto"
+          nullable: true
         timeInterval:
           $ref: "#/components/schemas/TimeIntervalDto"
         type:
-          description: Type of the time entry. The recordings hold REGULAR and BREAK. HOLIDAY and TIME_OFF are documented by Clockify; no recording shows them.
+          description: Type of the time entry. Clockify writes HOLIDAY and TIME_OFF entries itself, for a holiday and for an approved day off.
           allOf:
             - $ref: "#/components/schemas/TimeEntryType"
       type: object
@@ -22181,7 +22258,7 @@ components:
         - NONE
       type: string
     TimeEntryType:
-      description: Type of a time entry. The recordings hold REGULAR and BREAK. HOLIDAY and TIME_OFF are documented by Clockify; no recording shows them.
+      description: Type of a time entry. Clockify writes HOLIDAY and TIME_OFF entries itself, for a holiday and for an approved day off.
       enum:
         - REGULAR
         - BREAK
@@ -22234,6 +22311,7 @@ components:
         kioskId:
           description: Represents kiosk identifier across the system.
           example: 94c777ddd3fcab07cfbb210d
+          nullable: true
           type: string
         project:
           additionalProperties: true
@@ -22275,7 +22353,7 @@ components:
         timeInterval:
           $ref: "#/components/schemas/TimeIntervalDtoV1"
         type:
-          description: Type of the time entry. The recordings hold REGULAR and BREAK. HOLIDAY and TIME_OFF are documented by Clockify; no recording shows them.
+          description: Type of the time entry. Clockify writes HOLIDAY and TIME_OFF entries itself, for a holiday and for an approved day off.
           allOf:
             - $ref: "#/components/schemas/TimeEntryType"
         user:
@@ -22308,6 +22386,7 @@ components:
             - WEEKLY
             - MONTHLY
             - YEARLY
+          nullable: true
           type: string
         type:
           enum:
@@ -22484,6 +22563,7 @@ components:
           x-clockify-default: "##default"
         note:
           description: Represents the note of the time off request.
+          nullable: true
           type: string
           x-clockify-default: "##default"
         policyId:
@@ -22536,6 +22616,7 @@ components:
           type: boolean
         halfDayHours:
           $ref: "#/components/schemas/Period"
+          nullable: true
         halfDayPeriod:
           $ref: "#/components/schemas/HalfDayPeriod"
         period:
@@ -22625,14 +22706,17 @@ components:
       properties:
         changedAt:
           format: date-time
+          nullable: true
           type: string
         changedByUserId:
+          nullable: true
           type: string
         changedByUserName:
           type: string
         changedForUserName:
           type: string
         note:
+          nullable: true
           type: string
         statusType:
           $ref: "#/components/schemas/RequestStatusType"
@@ -23197,6 +23281,7 @@ components:
         capacityPerDay:
           description: Represents capacity per day in seconds. For a 7hr work day, value is 25200.
           format: double
+          nullable: true
           type: number
         totalHoursPerDay:
           description: Represents total hours per day object.
@@ -23223,6 +23308,7 @@ components:
             - WEDNESDAY
             - THURSDAY
             - FRIDAY
+          nullable: true
           oneOf:
             - items:
                 $ref: "#/components/schemas/DayOfWeek"
@@ -23823,6 +23909,7 @@ components:
           x-sourceDefault: "##default"
         name:
           description: Represents webhook name.
+          nullable: true
           type: string
           x-sourceDefault: "##default"
         planEnabled:
@@ -23931,6 +24018,7 @@ components:
         responseBody:
           description: Represents response body.
           example: '{"id":"h73210f5d2dd8f23685374e","response":"Webhook response"}'
+          nullable: true
           type: string
         retryCount:
           description: Represents how many times we tried to deliver the webhook event.
@@ -24036,6 +24124,7 @@ components:
           x-sourceDefault: "##default"
         responseBody:
           description: Represents response body.
+          nullable: true
           type: string
           x-sourceDefault: "##default"
         statusCode:
@@ -24058,8 +24147,8 @@ components:
           format: date-time
           type: string
         sortByNewest:
-          default: false
-          description: If set to true, logs will be sorted with most recent first.
+          default: true
+          description: true lists the newest attempt first, false the oldest. Without it the newest comes first.
           nullable: true
           type: boolean
         status:
@@ -24411,6 +24500,7 @@ components:
       properties:
         cakeOrganizationId:
           description: Represents the Cake organization identifier across the system.
+          nullable: true
           type: string
         costRate:
           $ref: "#/components/schemas/WorkspacesRateDtoV1"
@@ -24661,6 +24751,7 @@ components:
           type: boolean
         name:
           description: Represents subdomain name.
+          nullable: true
           type: string
       type: object
     WorkspacesFeature:
@@ -24805,6 +24896,7 @@ components:
       description: Expense's invoicing info.
       properties:
         invoiceId:
+          nullable: true
           type: string
         manuallyInvoiced:
           type: boolean
@@ -24965,6 +25057,64 @@ components:
       required:
         - group
         - subgroup
+      type: object
+    SharedReportStoredFilter:
+      description: The filter of a stored shared report, as Clockify returns it. The part of another report type is null.
+      properties:
+        attendanceFilter:
+          $ref: "#/components/schemas/SharedAttendanceFilter"
+          nullable: true
+        dateRangeEnd:
+          format: date-time
+          type: string
+        dateRangeStart:
+          format: date-time
+          type: string
+        detailedFilter:
+          $ref: "#/components/schemas/SharedDetailedStoredFilter"
+          nullable: true
+        exportType:
+          enum:
+            - JSON_V1
+            - JSON
+            - CSV
+            - XLSX
+            - PDF
+          type: string
+        summaryFilter:
+          $ref: "#/components/schemas/SharedSummaryFilter"
+          nullable: true
+        weeklyFilter:
+          $ref: "#/components/schemas/SharedWeeklyFilter"
+          nullable: true
+      required:
+        - exportType
+        - dateRangeStart
+        - dateRangeEnd
+      type: object
+    SharedDetailedStoredFilter:
+      description: The detailed part of the filter of a stored shared report.
+      properties:
+        auditFilter:
+          additionalProperties: true
+          nullable: true
+          type: object
+        options:
+          additionalProperties: true
+          type: object
+        page:
+          default: 1
+          type: integer
+        pageSize:
+          default: 50
+          type: integer
+        sortColumn:
+          type: string
+        sortOrder:
+          enum:
+            - ASCENDING
+            - DESCENDING
+          type: string
       type: object
 x-clockify-generation:
   generator: scripts/gen-clockify-openapi

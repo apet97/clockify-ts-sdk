@@ -264,6 +264,19 @@ function entityUpdate<Ref, Body extends object, Entity, Patch extends object = U
     };
 }
 
+/** Reads a record back after its update was applied, so a read that fails is never taken for an update that was refused. */
+async function readBack<Entity>(entity: string, id: string, read: () => PromiseLike<Entity>): Promise<Entity> {
+    try {
+        return await read();
+    } catch (cause) {
+        throw new PartialOperationError(
+            `The ${entity} was updated. Reading it back failed.`,
+            { entity, id, applied: ["update"], failed: "read-back", failedOutcome: "not-applied" },
+            { cause },
+        );
+    }
+}
+
 interface InWorkspace {
     workspaceId: string;
 }
@@ -480,7 +493,8 @@ export const projectCustomFieldUpdate = entityUpdate<
         read: async (client, ref, options) => (await findProjectCustomField(client, ref, options)) ?? { projectId: ref.projectId },
         write: async (client, ref, body, options) => {
             await client.customFields.updateForProject({ ...ref, body }, options);
-            return (await findProjectCustomField(client, ref, options)) ?? { projectId: ref.projectId };
+            return readBack("project custom field", ref.customFieldId, async () =>
+                (await findProjectCustomField(client, ref, options)) ?? { projectId: ref.projectId });
         },
     },
 );
@@ -751,15 +765,7 @@ export const invoiceUpdate = entityUpdate<
         read: (client, ref, options) => client.invoices.get(ref, options),
         async write(client, ref, body, options) {
             await client.invoices.update({ ...ref, body }, options);
-            try {
-                return await client.invoices.get(ref, options);
-            } catch (cause) {
-                throw new PartialOperationError(
-                    "The invoice was updated. Reading it back failed.",
-                    { entity: "invoice", id: ref.invoiceId, applied: ["update"], failed: "read-back", failedOutcome: "not-applied" },
-                    { cause },
-                );
-            }
+            return readBack("invoice", ref.invoiceId, () => client.invoices.get(ref, options));
         },
         finish: keepTaxes,
     },
@@ -846,9 +852,11 @@ export const recurringAssignmentUpdate = entityUpdate<
         // The PATCH answers with the series' assignments; read this one back so apply returns it.
         write: async (client, ref, body, options) => {
             await client.scheduling.updateRecurring({ workspaceId: ref.workspaceId, assignmentId: ref.assignmentId, body }, options);
-            const updated = await findAssignment(client, ref, options);
-            if (updated === undefined) throw new Error("The recurring assignment was not found after the update.");
-            return updated;
+            return readBack("recurring assignment", ref.assignmentId, async () => {
+                const updated = await findAssignment(client, ref, options);
+                if (updated === undefined) throw new Error("The recurring assignment was not found after the update.");
+                return updated;
+            });
         },
     },
 );

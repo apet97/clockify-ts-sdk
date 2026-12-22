@@ -1,11 +1,14 @@
 // Shared reports: who may save, see, change and open them, what Clockify stores, and the report that a link opens.
 // Every rule was measured in spec/evidence/recordings/report-surface-attendance-expenses-shared.json (row.case shared.*)
-// unless a comment names another file.
+// unless a comment names another file. "live" is live-shared-reports.json.
+import { isDeepStrictEqual } from "node:util";
 import { administers } from "./emulator-controls.mjs";
+import { isoSeconds } from "./emulator-member-profiles.mjs";
+import { inSetOrder } from "./emulator-people-rules.mjs";
 import { reportRefusal } from "./emulator-report-rules.mjs";
 import { profile } from "./emulator-report-entries.mjs";
 import { report } from "./emulator-reports.mjs";
-import { nameTaken, outside, plain, refused, text } from "./emulator-values.mjs";
+import { find, nameTaken, outside, plain, refused, text, weekStartOf } from "./emulator-values.mjs";
 
 /** The report that a type of shared report opens. */
 const kinds = { SUMMARY: "summary", DETAILED: "detailed", WEEKLY: "weekly", EXPENSE_DETAILED: "expenses" };
@@ -18,6 +21,10 @@ const failed = refuse(500, "Error occurred while generating report", 500);
 const audiences = ["visibleToUsers", "visibleToUserGroups"];
 const listFilters = ["ALL", "ALL_ADMIN", "CREATED_BY_ME", "SHARED_WITH_ME"];
 const wholePage = (value) => value === undefined || /^\d+$/.test(value);
+const exportTypes = ["JSON", "JSON_V1", "PDF", "CSV", "XLSX", "ZIP"], bounds = ["dateRangeStart", "dateRangeEnd"], order = ["sortColumn", "sortOrder"];
+
+/** Whether a report names this person, or a user group that has the person at this moment (live-group-shared-report.json rows 15 to 30). */
+const names = (row, userId, groups) => Boolean(row.visibleToUsers?.includes(userId) || row.visibleToUserGroups?.some((id) => find(groups, id)?.userIds?.includes(userId)));
 
 /** Whether a query has a key that no recording covers, with the reason noted. */
 function strayQuery(query, keys) {
@@ -34,10 +41,12 @@ function writeProblem(body, creating) {
     const list = audiences.find((key) => body[key] != null && !(Array.isArray(body[key]) && body[key].every(text)));
     if (list) return [list + " is a list of IDs.", "body." + list];
     if (!creating) return;
+    if (bounds.some((key) => body.filter[key] == null)) return ["No recording saves a shared report with one bound of its range.", "body.filter"];
     const { filter, type } = body, own = { SUMMARY: "summaryFilter", DETAILED: "detailedFilter", WEEKLY: "weeklyFilter" }[type];
     const known = { summaryFilter: ["groups"], detailedFilter: ["page", "pageSize"], weeklyFilter: ["group", "subgroup"] };
-    const accepted = ["dateRangeStart", "dateRangeEnd", "timeZone", "exportType", "amountShown", ...(own ? [own] : ["page", "pageSize"])];
-    const other = Object.keys(filter).find((key) => !accepted.includes(key)) ?? (own && Object.keys(filter[own]).find((key) => !known[own].includes(key)));
+    const accepted = [...bounds, "timeZone", "exportType", "amountShown", "projects", ...(own ? [own] : ["page", "pageSize"])];
+    const other = Object.keys(filter).find((key) => !accepted.includes(key)) ?? (own && Object.keys(filter[own]).find((key) => !known[own].includes(key))) ??
+        (filter.projects != null && Object.keys(filter.projects).toSorted().join() !== "contains,ids,status" ? "projects without ids, contains and status" : undefined);
     if (other) return ["No recording shows how Clockify stores " + other + " of a shared report.", "body.filter." + other];
 }
 
@@ -63,6 +72,10 @@ export function sharedReportRefusal(verb, params, { query = {}, body }, { role, 
         if (filter == null) return refuse(400, 'Cannot invoke "com.clockify.adapter.http.requests.v1.ReportFilterV1.getExportType()" because "this.filter" is null');
         if (name === "") return refuse(400, "saveSharedReportV1.arg0.name: Name must contain more than 2 characters");
         if (type === undefined || (text(type) && !reportTypes.split(", ").includes(type))) return refuse(400, typeRefusal);
+        // live row 24, which has the two sentences in the other order in its first recording
+        if (plain(filter) && bounds.every((key) => filter[key] == null)) {
+            return refuse(400, bounds.toReversed().map((key) => "saveSharedReportV1.arg0.filter." + key + ": Field " + key + " is required").join(", "));
+        }
         if (type === "ATTENDANCE" && administers(role)) return failed;
         if (!Object.hasOwn(kinds, type) || !plain(filter)) return unknown("Shared reports are recorded for " + Object.keys(kinds).join(", ") + ".", "body.type");
         if (name != null && (!text(name) || name.length < 3)) return unknown("Recorded names have three or more characters.", "body.name");
@@ -79,15 +92,24 @@ export function sharedReportRefusal(verb, params, { query = {}, body }, { role, 
         return problem && unknown(...problem);
     }
     if (verb === "update" && (body.name === undefined || body.name === "")) return refuse(400, "updateSharedReportV1.arg0.name: Name can't be empty.");
+    if (verb === "view" && query.exportType !== undefined && !exportTypes.includes(query.exportType)) {
+        return refuse(400, "generateSharedReportV1.arg5: You entered invalid value for field : 'exportType'. Value must be from the following set: [" + exportTypes.join(", ") + "]");
+    }
     if (!target) return missing;
     if (verb === "view") {
-        if (strayQuery(query, ["exportType", "page", "pageSize"])) return null;
-        if (query.exportType !== "JSON") {
-            return unknown("Opening a shared report is recorded with exportType JSON, page and pageSize.", "query.exportType");
+        if (strayQuery(query, ["exportType", "page", "pageSize", ...bounds, ...order])) return null;
+        // Without exportType the reply is JSON too (live row 58).
+        if (!["JSON", undefined].includes(query.exportType)) return unknown("Opening a shared report is recorded only as JSON.", "query.exportType");
+        // A public report opens for everybody (reads-uncalled-*.json), a private one for its author and those whom it names, and for no one else, the
+        // owner of the workspace included (live rows 27 to 45).
+        if (target.isPublic !== true && !own && !names(target, userId, seed.groups)) {
+            const stranger = target.visibleToUserGroups?.find((id) => !find(seed.groups, id));
+            if (stranger) return unknown("The shared report names user group " + stranger + ", whose members the twin does not know.", "seed.groups");
+            return role === "project_manager" ? unknown("No recording shows a project manager who opens a private shared report.", "role") : forbidden;
         }
-        if (role === "project_manager") return unknown("No recording shows a project manager who opens a shared report.", "role");
-        // reports.json rows 137 to 140, reads-uncalled-*.json: a public report opens for the other roles, a private one for its author.
-        return target.isPublic === true || own ? undefined : unknown("No recording opens a private shared report of another user.", "seed.sharedReports");
+        if (bounds.every((key) => query[key] === undefined)) return undefined;
+        if (target.fixedDate === true) return refuse(501, "Can't edit range when dates are locked.");
+        return bounds.some((key) => query[key] === undefined) ? unknown("No recording opens a shared report with one bound of a range.", "query.dateRangeStart") : undefined;
     }
     if (!text(target.userId)) return unknown("The seeded shared report needs the user who made it.", "seed.sharedReports");
     if (!own && (verb === "delete" || !administers(role))) return forbidden;
@@ -98,69 +120,156 @@ export function sharedReportRefusal(verb, params, { query = {}, body }, { role, 
     return problem && unknown(...problem);
 }
 
-/** The saved filter: every field, with Clockify's defaults and the time zone and formats of the author. */
+/**
+ * The saved filter: every field, with Clockify's defaults and the time zone and formats of the author. The week starts on MONDAY (live row 13), which the
+ * lists of people show in the settings of every recorded author, also of the one whose own week starts on WEDNESDAY (live-addon-week-starts.json rows 0 to 4).
+ */
 function storedFilter(body, ctx) {
-    const { filter, type } = body, { timeZone, timeFormat = "HOUR24", dateFormat = "DD/MM/YYYY", weekStart = "MONDAY" } = profile(ctx);
+    const { filter, type } = body, { timeZone, timeFormat = "HOUR24", dateFormat = "DD/MM/YYYY" } = profile(ctx);
     const amountShown = filter.amountShown ?? "EARNED", part = (name, wanted, extra) => type === wanted ? { ...filter[name], ...extra } : null;
     return {
-        dateRangeStart: filter.dateRangeStart, dateRangeEnd: filter.dateRangeEnd, dateRangeType: null, users: null, userGroups: null, clients: null, projects: null,
+        dateRangeStart: filter.dateRangeStart, dateRangeEnd: filter.dateRangeEnd, dateRangeType: null, users: null, userGroups: null, clients: null, projects: filter.projects ?? null,
         currency: null, tasks: null, tags: null, billable: null, archived: null, description: null, withoutDescription: false,
         detailedFilter: part("detailedFilter", "DETAILED", { sortColumn: "DATE", auditFilter: null, options: { totals: "CALCULATE" } }),
         summaryFilter: part("summaryFilter", "SUMMARY", { sortColumn: "GROUP", summaryChartType: "BILLABILITY" }), weeklyFilter: part("weeklyFilter", "WEEKLY"),
         attendanceFilter: null, sortOrder: "DESCENDING", exportType: "JSON_V1", zoomLevel: "WEEK", rounding: false, amounts: [amountShown], amountShown,
-        customFields: null, approvalState: "ALL", invoicingState: "ALL", userLocale: null, timeZone: filter.timeZone ?? timeZone ?? null, timeFormat, dateFormat, weekStart,
+        customFields: null, approvalState: "ALL", invoicingState: "ALL", userLocale: null, timeZone: filter.timeZone ?? timeZone ?? null, timeFormat, dateFormat, weekStart: "MONDAY",
     };
 }
 
+const given = (query, keys) => Object.fromEntries(keys.filter((key) => query[key] !== undefined).map((key) => [key, query[key]]));
 /** A filter that Clockify has read back from its store: whole seconds lose their milliseconds, and the range has a type. */
 const readBack = (filter) => filter && { ...filter, dateRangeStart: filter.dateRangeStart.replace(".000Z", "Z"), dateRangeEnd: filter.dateRangeEnd.replace(".000Z", "Z"), dateRangeType: "ABSOLUTE" };
+/**
+ * What a write and an opened link show of the report itself. Clockify keeps the people in a Java HashSet: an update answers with another order than it got
+ * (reads-effect-e2-admin.json row 67), and the link of live-group-shared-report.json rows 32 and 35 has the order of their places (context.idBuckets).
+ */
 const envelope = (body) => ({ name: body.name ?? null, isPublic: body.isPublic ?? false, visibleToUserGroups: body.visibleToUserGroups ?? null,
-    visibleToUsers: body.visibleToUsers ?? null, fixedDate: body.fixedDate ?? false });
+    visibleToUsers: body.visibleToUsers ? inSetOrder(body.visibleToUsers) : null, fixedDate: body.fixedDate ?? false });
 
 /** Administrators get public reports in every list but their own; other roles get them only from ALL_ADMIN. */
 function listed(row, { role, userId, state }, filter) {
-    const own = row.userId === userId, named = row.visibleToUsers?.includes(userId) ||
-        row.visibleToUserGroups?.some((id) => state.groups.some((group) => group.id === id && group.userIds?.includes(userId)));
+    const own = row.userId === userId;
     if (filter === "CREATED_BY_ME" || own) return own && filter !== "SHARED_WITH_ME";
-    return Boolean(named) || (row.isPublic === true && (administers(role) || filter === "ALL_ADMIN"));
+    return names(row, userId, state.groups) || (row.isPublic === true && (administers(role) || filter === "ALL_ADMIN"));
 }
 
 function listReports({ query, page }, ctx) {
     const { state } = ctx, filter = query.sharedReportsFilter ?? "ALL";
+    // An ID that names nobody is left out (live row 26).
+    const viewers = (ids, table) => (ids ?? []).filter((id) => find(table, id)).map((id) => ({ id, name: nameOf(table, id) }));
     const nameOf = (rows, id) => rows.find((row) => row.id === id)?.name;
+    // The people stand by ID: live-group-shared-report.json rows 33, 34 and 36 have the order of live-people-filters.json row 65.
+    const byId = (a, b) => (a.id > b.id) - (a.id < b.id);
     const rows = state.sharedReports.filter((row) => listed(row, ctx, filter));
     if (rows.some((row) => !text(row.userId))) return refused("A list needs the author of each seeded shared report.", "seed.sharedReports");
+    if (state.sharedReports.some((row) => row.visibleToUserGroups?.some((id) => !find(state.groups, id)))) {
+        return refused("A list needs each user group that a seeded shared report names.", "seed.groups");
+    }
     const key = (row) => row.name == null ? "" : row.name.toLowerCase();
     rows.sort((a, b) => (key(a) > key(b)) - (key(a) < key(b)));
     const items = page(rows, false, { page: Number(query.page) || 1, pageSize: Number(query.pageSize ?? 50) }, Infinity);
     return { reports: items.map((row) => ({
         reportAuthor: nameOf(state.users, row.userId) ?? null, name: row.name ?? null, link: "https://developer.clockify.me/shared/" + row.id, id: row.id,
-        visibleToUsers: (row.visibleToUsers ?? []).map((id) => ({ id, name: nameOf(state.users, id) })), fixedDate: row.fixedDate ?? false, type: row.type,
-        visibleToUserGroups: (row.visibleToUserGroups ?? []).map((id) => ({ id, name: nameOf(state.groups, id) })), isPublic: row.isPublic })), count: rows.length };
+        visibleToUsers: viewers(row.visibleToUsers, state.users).toSorted(byId), fixedDate: row.fixedDate ?? false, type: row.type,
+        visibleToUserGroups: viewers(row.visibleToUserGroups, state.groups), isPublic: row.isPublic })), count: rows.length };
+}
+
+/** What Clockify adds to the saved filter of an opened link, the same in all 27 recorded links (live rows 27 to 79, reads-uncalled-*.json). */
+const opened = { schedulingFilter: null, userCustomFields: null, showEstimate: false, kioskIds: [], timeEntryType: [], includeUsersWithoutTime: false, sortUsersWithoutTime: false,
+    colors: {}, timeViewMode: "TIME_SENSITIVE_VIEW" };
+/**
+ * The columns and charts that a link shows: one set for each type in every recorded link, here in the order of live-shared-reports.json rows 27, 29 and
+ * 33. A set of Java stands in the order of its hashes. Elements with one hash place, such as KIOSK and DECIMAL_DURATION, have an order that each link
+ * keeps, and two links of one request have different ones (live-inactive-field-link.json rows 14, 15, 18 and 20).
+ */
+const visibleElements = { SUMMARY: "NOTES, DECIMAL_DURATION, PIE_CHART_3, BAR_CHART, PIE_CHART_2, PIE_CHART_1, DURATION", WEEKLY: "TOTAL, NOTES, SUBGROUP",
+    DETAILED: "START_TIME, BILLABLE_AMOUNT, APPROVAL, END_DATE, KIOSK, DECIMAL_DURATION, APPROVAL_SUBMISSION_TIME, EMAIL, INVOICED, " +
+        "COST_RATE, GROUP, NOTES, INVOICE_ID, BILLABLE, END_TIME, DESCRIPTION, BREAK, APPROVAL_TIME, TYPE, APPROVED_BY, " +
+        "COST_AMOUNT, PROJECT, TASK, APPROVAL_DATE, APPROVAL_SUBMISSION_DATE, PROFIT, START_DATE, USER, CLIENT, BILLABLE_RATE, " +
+        "TAGS, DURATION" };
+/**
+ * A custom field of the time entries, as the link of a detailed report lists it, in the order of the list of fields. It never has the defaults of the
+ * projects: the list shows one in the same workspace, before and after reads-uncalled-admin.json row 4 (reads-worker-r1-admin.json row 34,
+ * probe-project-records.json row 32). An inactive field is not in this list, but its ID stands in the filters, and an entry shows its value
+ * (live-inactive-field-link.json rows 15 to 24). The fields of people are not in the link, although the entries of that row have eight of them.
+ */
+const definitionOf = ({ id, name, description = null, placeholder = null, allowedValues = [], type, workspaceDefaultValue = null, status }) =>
+    ({ id, name, description, placeholder, allowedValues, type, workspaceDefaultValue, status, projectDefaultValues: [] });
+const openedParts = { summaryFilter: { page: 1, pageSize: 0 }, detailedFilter: { options: null, quickbooksSelectType: "ALL", addonKey: null, addonTimeEntriesSentStatus: null } };
+
+/** The settings that the copy of the workspace in a link has under the same name. The overtime period changed in both (live-settings-overtime.json rows 50 and 51). */
+const copied = ["timeRoundingInReports", "activeBillableHours", "onlyAdminsSeeAllTimeEntries", "onlyAdminsSeeBillableRates", "isCostRateActive", "projectLabel", "taskLabel",
+    "invoicingEnabled", "decimalFormat", "numberFormat", "currencyFormat", "workingDays", "expensesEnabled", "adminOnlyPages", "kioskAuthType", "kioskAutologinEnabled", "timeViewMode",
+    "overtimeCalculationPeriod", "multiFactorEnabled", "lockTimeEntries"];
+/**
+ * Settings that the copy has under another name, with the value of the workspace in all 33 recorded links. For another value the twin does not know what
+ * the copy says: with onlyAdminsCanChangeBillableStatus on, a link still says false in both places (live-settings-billable-expense.json rows 28 and 29).
+ */
+const renamed = { kioskEnabled: false, onlyAdminsSeePublicProjectsEntries: false, trackTimeDownToSecond: true, automaticLock: null, lockTimeEntries: null };
+
+/**
+ * What all recorded links say about the settings that the copy takes from the workspace. Only the overtime period is recorded before and after a change
+ * (DAILY and WEEKLY), and the recorder masked the three labels. With another value here the answer is inferred.
+ */
+const recordedCopy = { activeBillableHours: true, monthlyOTCalculationPeriod: false, timeRoundingInReports: false, onlyAdminsSeeAllTimeEntries: false, onlyAdminsSeeBillableRates: true, isCostRateActive: true, costRateActive: true,
+    rounding: { roundingType: "NEAREST", minutes: 15 }, approvalEnabled: true, invoicingEnabled: true, decimalFormat: false, breaksEnabled: true,
+    schedulingSettings: { enabled: true, everyoneCanSeeAllAssignments: false, canSeeBillableAndCostAmount: false }, numberFormat: "PERIOD_COMMA", currencyFormat: "VALUE_SPACE_CURRENCY",
+    workingDays: ["FRIDAY", "MONDAY", "THURSDAY", "TUESDAY", "WEDNESDAY"], expensesEnabled: true, adminOnlyPages: [], kioskAuthType: null, kioskAutologinEnabled: false,
+    timeViewMode: "TIME_SENSITIVE_VIEW", workCapacity: 28800, multiFactorEnabled: false, timeOffEnabled: true, expenseApprovalEnabled: true, approvalRoles: ["ADMIN", "TEAM_MANAGER"] };
+const inOrder = (value) => Array.isArray(value) ? value.toSorted() : value;
+
+/** The copy of the workspace in the link of a shared report, or a reason. What stands here as a value is the same in all recorded links. */
+function workspaceCopy({ id, name, imageUrl, currencies, workspaceSettings: settings }) {
+    const { round: { round = "Round to nearest", minutes = "15" } = {}, overtimeCalculationPeriod: period = "DAILY", workCapacity = "PT8H", isCostRateActive, activeBillableHours } = settings;
+    const other = Object.keys(renamed).find((key) => (settings[key] ?? renamed[key]) !== renamed[key]) ?? (round === "Round to nearest" ? undefined : "round");
+    if (other) return refused("No recording opens the link of a shared report with this value of " + other + ", and the copy of the workspace in it has another name for that setting.", "settings." + other);
+    const { approvalEnabled, approvalRoles = [] } = settings.expenseApprovalSettings ?? {}, timeOffEnabled = settings.timeOff?.active, currency = currencies.find((row) => row.isDefault);
+    const workspaceSettings = { ...given(settings, copied), projectGroupingLabel: settings.customLabels?.projectGroupingLabel, workCapacity: isoSeconds(workCapacity),
+        approvalEnabled: settings.approvalSettings?.approvalEnabled, breaksEnabled: settings.breakSettings?.breaksEnabled, costRateActive: isCostRateActive, timeOffEnabled, isTimeOffEnabled: timeOffEnabled,
+        schedulingSettings: given(settings.schedulingSettings ?? {}, ["enabled", "everyoneCanSeeAllAssignments", "canSeeBillableAndCostAmount"]),
+        expenseApprovalEnabled: approvalEnabled, expenseApprovalSettings: { approvalEnabled, approvalRoles, levels: [{ level: 1, roles: approvalRoles }] },
+        rounding: { roundingType: "NEAREST", minutes: Number(minutes) }, trackTimeDownToSeconds: true, onlyAdminsCanSeeAndChangeBillableStatus: false, onlyAdminsSeePublicProjectEntries: false,
+        kiosksEnabled: false, lockDate: null, legacyDecimalDuration: false, whitelistedForLegacyDecimalDuration: false };
+    return { id, name, imageUrl, workspaceSettings, currencyId: currency.id, currency: currency.code, activeBillableHours, trackTimeDownToSeconds: true, organizationLink: null,
+        aggregateTimeViewEnabled: false, dailyOTCalculationPeriod: period === "DAILY", weeklyOTCalculationPeriod: period === "WEEKLY", monthlyOTCalculationPeriod: period === "MONTHLY" };
 }
 
 /**
  * The report behind a link, computed as its author sees it: reads-uncalled-member.json row 5 shows amounts to a role that may not see them itself.
- * filters holds what the twin stores of the report; Clockify adds the export columns and a copy of the workspace settings.
+ * A range, a page and an order in the query replace the saved ones for this reply (live rows 60 to 64). In filters the first day of the week and the time
+ * zone are those of the author, whoever opens the link (live rows 27, 33, 34, 39 and 44).
  */
-function openReport(row, { query, page }, ctx) {
+function openReport(row, { query, page, headers }, ctx) {
     if (!plain(row.filter)) return refused("Opening a shared report needs its saved filter: create it in the twin, or seed it with filter.", "seed.sharedReports");
-    if (!["SUMMARY", "DETAILED"].includes(row.type)) return refused("Recorded links open SUMMARY and DETAILED reports.", "seed.sharedReports");
-    if (row.type === "DETAILED" && ctx.state.customFields.length) return refused("A detailed link lists the definitions of the custom fields, which the twin does not hold in full.", "seed.customFields");
+    if (!["SUMMARY", "DETAILED", "WEEKLY"].includes(row.type)) return refused("Recorded links open SUMMARY, DETAILED and WEEKLY reports.", "seed.sharedReports");
+    const fields = row.type === "DETAILED" ? ctx.state.customFields.filter((field) => field.entityType === "TIMEENTRY") : [];
+    const copy = workspaceCopy(ctx.workspace);
+    if (typeof copy === "string") return copy;
+    const said = { ...copy, ...copy.workspaceSettings, ...copy.workspaceSettings.expenseApprovalSettings };
+    if (Object.entries(recordedCopy).some(([key, value]) => !isDeepStrictEqual(inOrder(said[key]), value))) headers["X-Clockify-Emulator-Evidence"] = "inferred";
     // The formats are for exported files. A JSON report has none of them.
-    const { timeFormat: _time, dateFormat: _date, ...body } = structuredClone(row.filter), paged = Object.fromEntries(["page", "pageSize"].filter((key) => query[key] !== undefined).map((key) => [key, Number(query[key])]));
+    const { timeFormat, dateFormat, ...body } = structuredClone({ ...row.filter, ...given(query, bounds) }), paged = Object.fromEntries(["page", "pageSize"].filter((key) => query[key] !== undefined).map((key) => [key, Number(query[key])]));
     if (Object.keys(paged).length && (row.type !== "DETAILED" || Object.values(paged).some((value) => !(value > 0)))) {
         return refused("Pages of a shared report are recorded for DETAILED, from page 1.", "query.page");
     }
-    if (body.detailedFilter) Object.assign(body.detailedFilter, paged);
+    if (body.detailedFilter) Object.assign(body.detailedFilter, paged, given(query, ["sortColumn"]));
+    Object.assign(body, given(query, ["sortOrder"]));
+    if (order.some((key) => query[key] !== undefined) && (row.type !== "DETAILED" || reportRefusal("detailed", body, { role: "owner", settings: ctx.workspace.workspaceSettings }) !== undefined)) {
+        return refused("Recorded links take the order of a DETAILED report.", "query.sortColumn");
+    }
     const author = ctx.state.users.find((user) => user.id === row.userId);
     if (!author) return refused("Opening a shared report needs its author in the seeded roster.", "seed.users");
     const role = author.roles?.some((item) => ["WORKSPACE_OWN", "WORKSPACE_ADMIN"].includes(item?.role)) || (row.userId === ctx.userId && administers(ctx.role)) ? "admin" : undefined;
     if (!role) return refused("Recorded links open reports of an administrator.", "seed.users");
-    const result = report({ kind: kinds[row.type], query: {}, body, page }, { ...ctx, userId: row.userId, role });
+    const result = report({ kind: kinds[row.type], query: {}, body, page, headers }, { ...ctx, userId: row.userId, role });
     if (typeof result === "string") return result;
-    const { workspaceId } = ctx, { id, userId, type } = row;
-    return { ...result, ...(row.type === "DETAILED" && { customFields: [] }), filters: { id, workspaceId, userId, ...envelope(row), type, filter: readBack(row.filter) } };
+    const { workspaceId } = ctx, { id, userId, type } = row, parts = Object.entries(openedParts).filter(([part]) => body[part]).map(([part, extra]) => [part, { ...body[part], ...extra }]);
+    return { ...result, ...(row.type === "DETAILED" && { customFields: fields.filter(({ status }) => status !== "INACTIVE").map(definitionOf) }),
+        filters: { id, workspaceId, userId, ...envelope(row), type, exportVisibleCustomFieldIds: inSetOrder(fields.map((field) => field.id)), exportVisibleUserCustomFieldIds: [], exportVisibleElements: visibleElements[type].split(", "),
+            filter: readBack({ ...body, ...Object.fromEntries(parts), ...opened, timeFormat, dateFormat }), activeBillableHours: copy.activeBillableHours, onlyAdminsCanChangeBillableStatus: false, notes: null, originalLang: "EN",
+            subscriptionPlan: ctx.workspace.featureSubscriptionType, workspace: copy,
+            timezone: author.settings?.timeZone ?? "UTC", dateFormat, timeFormat, weekStart: weekStartOf(userId, ctx.state), isAdminOrOwner: true } };
 }
 
 /** The answer to a request that sharedReportRefusal accepts. A write is a function that makes the change. */
@@ -169,6 +278,11 @@ export function sharedReport(input, ctx) {
     if (verb === "list") return listReports(input, ctx);
     const index = reports.findIndex((row) => row.id === params.sharedReportId);
     if (verb === "view") return openReport(reports[index], input, ctx);
+    const problem = ["create", "update"].includes(verb) ? writeProblem(body, verb === "create") : undefined;
+    if (problem) return refused(...problem);
+    if (["create", "update"].includes(verb) && !["MONDAY", undefined].includes(profile(ctx).weekStart)) {
+        return refused("No recording saves a report of an author whose settings name another first day of the week than MONDAY.", "seed.users");
+    }
     if (verb === "create") return () => {
         const { type } = body, row = { id: nextId(), workspaceId, userId, ...envelope(body), type, filter: storedFilter(body, ctx) };
         reports.push(row);

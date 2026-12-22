@@ -2,10 +2,11 @@ import { replayPools } from "./model/pools.mjs";
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 
-import { administers, assignedTask, conflictingCaller, emulatorRoles, holdsRole, outsideTaskControls, rosterAssignment, timerStartAt } from "../testkit/emulator-controls.mjs";
+import { administers, conflictingCaller, emulatorRoles, holdsRole, rosterAssignment, timerStartAt } from "../testkit/emulator-controls.mjs";
 import { changedEntries, entrySettings, manualPostShape, ownerDeleteShape, rememberEntryReceipt } from "../testkit/emulator-entry-controls.mjs";
 import { expenseFacts, expenseInput } from "../testkit/emulator-expenses.mjs";
 import { fieldDefaults, fieldRequest } from "../testkit/emulator-fields.mjs";
+import { fullRequestRow } from "../testkit/emulator-projects.mjs";
 import { fieldInstant } from "../testkit/entry-shapes.mjs";
 import { lockProfile } from "../testkit/fixtures.mjs";
 import { asRecorded, projection, unretained } from "./twin/projection.mjs";
@@ -17,6 +18,7 @@ const id = (x) => typeof x === "string" && /^0{20}\d{4}$/.test(x);
 const reports = new Set(["reports.summary", "reports.detailed", "reports.weekly"]);
 const drafts = new Set(["invoices.create", "invoices.get", "invoices.update", "invoices.updateStatus",
     "invoices.delete", "invoices.filter", "invoicePayments.list"]);
+const copy = "invoices.duplicate";
 const compactKeys = Object.keys(lockProfile);
 const compact = (settings) => record(settings) && Object.keys(settings).length === compactKeys.length &&
     compactKeys.every(key => Object.hasOwn(settings, key));
@@ -115,7 +117,7 @@ function callers(run, actionFor) {
 function memory() {
     return {
         actor: new Map(), zones: new Map(), callerSettings: new Map(), entryInputs: new Map(), switches: new Map(), deleted: new Set(),
-        workspace: undefined, shown: new Set(), unverifiedTasks: new Set(), entryReceipts: new Map(), invoiceLines: new Map(),
+        workspace: undefined, shown: new Set(), entryReceipts: new Map(), invoiceLines: new Map(),
         seed: Object.fromEntries([...collections.values()].map((name) => [name, new Map()])),
     };
 }
@@ -264,6 +266,14 @@ function collectShown(shown, value) {
     for (const item of Object.values(value)) collectShown(shown, item);
 }
 
+/**
+ * Whether a listed report is private and names nobody. Such a report stands in the list of the person who made it and in no other, the list of the
+ * workspace owner included (live-shared-reports.json rows 26 to 57, report-surface-attendance-expenses-shared.json rows 187 to 214). A recorder that
+ * left out both lists of people notes that they were empty.
+ */
+const onlyForMaker = (item, note) => item.isPublic === false && (/\.emptyUsers-true\.emptyGroups-true(?:\.|$)/.test(note) ||
+    ["visibleToUsers", "visibleToUserGroups"].every(key => Object.hasOwn(item, key) && !item[key]?.length));
+
 function remember(state, action, row, run, index) {
     const { response, role, status, entity, request } = row;
     if (holdsRole(role, "team_manager") && typeof entity?.teamManagerCreation === "boolean" &&
@@ -384,10 +394,13 @@ function remember(state, action, row, run, index) {
         return;
     }
     if (action === "workspaces.updateUserStatus") {
-        // The recordings hold no person in the reply. Clockify accepted the write, so the person has the status that it names.
-        const { userId } = routeParams(row.path, request.path);
-        const person = state.seed.users.get(userId);
-        if (person) state.seed.users.set(userId, { ...person, status: request.body.status });
+        // The recordings hold no person in the reply. Clockify accepted the write, so the membership of the person has the status that it names.
+        // The account stays active (live-inactive-members.json rows 0 to 31).
+        const { userId, workspaceId: targetId } = routeParams(row.path, request.path), person = state.seed.users.get(userId);
+        if (!person) return;
+        const own = item => item.membershipType === "WORKSPACE" && item.targetId === targetId, memberships = person.memberships ?? [];
+        const membership = { userId, targetId, membershipType: "WORKSPACE", ...memberships.find(own), membershipStatus: request.body.status };
+        state.seed.users.set(userId, { ...person, memberships: [...memberships.filter(item => !own(item)), membership] });
         return;
     }
     const objects = state.seed[collections.get(family)];
@@ -418,7 +431,8 @@ function remember(state, action, row, run, index) {
     const data = action === "expenseCategories.list" ? response?.categories :
         action === "webhooks.list" ? response?.webhooks :
         action === "sharedReports.list" ? response?.reports : response;
-    for (const item of Array.isArray(data) ? data : [data]) {
+    for (const shown of Array.isArray(data) ? data : [data]) {
+        const item = family === "users" ? withoutMaskedStatus(shown) : shown;
         if (!id(item?.id) || state.deleted.has(family + "/" + item.id)) continue;
         if (family === "expenses") {
             if (!["create", "get", "update"].includes(verb)) continue;
@@ -449,9 +463,9 @@ function remember(state, action, row, run, index) {
         if (action === "sharedReports.list") {
             const prior = objects.get(item.id), workspaceId = request.path.split("/")[2];
             if (!prior) {
-                // The list shows that the report exists. Its creator stays unknown.
-                const { userId, ...shown } = item;
-                objects.set(item.id, { ...shown, workspaceId });
+                // The list shows that the report exists, and not who made it.
+                const { userId, ...shown } = item, maker = onlyForMaker(item, data.length === 1 && row.observed) ? { userId: state.actor.get(role) } : {};
+                objects.set(item.id, { ...shown, workspaceId, ...maker });
                 continue;
             }
             if (prior.workspaceId !== workspaceId ||
@@ -486,13 +500,17 @@ function remember(state, action, row, run, index) {
                 item.projectId === prior.projectId) {
                 objects.set(item.id, { ...item, duration: prior.duration });
             } else objects.set(item.id, item);
-            if (assignedTask(request.body) || assignedTask(item)) state.unverifiedTasks.add(item.id);
-            else if (item.assigneeId === null && [item.assigneeIds, item.userGroupIds].every(ids =>
-                Array.isArray(ids) && !ids.length)) state.unverifiedTasks.delete(item.id);
             continue;
         }
         objects.set(item.id, action === "timeEntries.listForUser" ? timerRead(state, row, item) : item);
     }
+}
+
+/** The recorder masks the status of a person in some replies. The status is unknown then, and the emulator takes no person with one that no account has. */
+function withoutMaskedStatus(person) {
+    if (person?.status !== "redacted") return person;
+    const { status, ...shown } = person;
+    return shown;
 }
 
 function entryInput(state, action, request) {
@@ -566,7 +584,6 @@ function entryControl(state, action, row, index) {
     if (action === "timeEntries.delete" && !entryReceipt) return;
     const request = { ...row.request, method: row.method };
     const seed = snapshot(state);
-    if (outsideTaskControls(action, params, request, seed, state.unverifiedTasks)) return;
     const { role, status } = row;
     const settings = state.callerSettings.get(role) ?? workspace.settings;
     const context = { ...workspace, role, settings, userId: state.actor.get(role), entryReceipt, seed };
@@ -742,6 +759,18 @@ function unshown({ seed, shown, deleted }, { method, status }, params) {
     });
 }
 
+/**
+ * What the twin needs for an answer and no recording has: the numbers of the invoices, and the files of the receipts. A comparison never
+ * sees them, because the recorders left both out of the replies. An invoice without a number stays so where another one has its recorded number.
+ * Returns whether the invoices got such numbers: a filtered list, which stands in the order of the numbers, is then compared without its order.
+ */
+function addStandIns(state) {
+    const unnumbered = !state.invoices.some(row => row.number !== undefined);
+    if (unnumbered) state.invoices.forEach((row, index) => { row.number = "stand-in-" + (index + 1); });
+    state.receipts = new Map(state.expenses.filter(row => row.fileId).map(row => [row.fileId, { name: "stand-in.png", bytes: new Uint8Array(1) }]));
+    return unnumbered;
+}
+
 async function transport({ model, claims }, action, request, context, workspace, pathParams, unknownTarget) {
     if (action === "expenses.create" || action === "expenses.update") return { reason: "expense-form-redacted" };
     if (pathParams.expenseId && action.startsWith("expenses.")) {
@@ -761,6 +790,7 @@ async function transport({ model, claims }, action, request, context, workspace,
     if (action === "invoices.filter" && request.body?.clients &&
         !workspace.createdClients.has(request.body.clients.ids?.[0])) return { reason: "unrecorded-state" };
     const emulator = model.createClockifyEmulator({ ...context, rateLimit: false });
+    const unnumbered = addStandIns(emulator.state);
     if (workspace.currencies && (drafts.has(action) || request.body?.currencyId)) {
         emulator.workspace.currencies.splice(0, Infinity, ...workspace.currencies);
     }
@@ -800,7 +830,7 @@ async function transport({ model, claims }, action, request, context, workspace,
         action === "expenses.get" || action === "memberProfiles.get" || action.startsWith("scheduling.") || drafts.has(action);
     const text = !ok(response.status) || compareBody ? await response.text() : "";
     const body = text ? JSON.parse(text) : null;
-    return { http: response.status, source, modeled, totalTarget, body, code: ok(response.status) ? null : body?.code ?? null,
+    return { http: response.status, source, modeled, totalTarget, unnumbered, body, code: ok(response.status) ? null : body?.code ?? null,
         httpSource: requestLog.httpSource, entryReceiptSource: requestLog.entryReceiptSource,
         lastPage: response.headers.get("Last-Page") };
 }
@@ -822,8 +852,15 @@ function invoiceDifferences(action, trial, row, kept) {
         const items = filtered ? response?.invoices : response;
         if (!Array.isArray(items)) return;
         const predicted = filtered ? kept(trial.body)?.invoices : kept(trial.body);
+        // The inventory of a probe has only the ID of each invoice (capabilities-sweep-targets-invoicing-20261213235709808.json row 100).
+        const bare = filtered && items.every(item => record(item) && Object.keys(item).join() === "id");
+        const comparable = list => {
+            if (!filtered || !Array.isArray(list)) return list;
+            const shown = bare ? list.map(({ id }) => ({ id })) : list;
+            return trial.unnumbered ? shown.toSorted((a, b) => a.id < b.id ? -1 : 1) : shown;
+        };
         const differences = [];
-        if (!isDeepStrictEqual(items, predicted)) differences.push(filtered ? "invoices" : "payments");
+        if (!isDeepStrictEqual(comparable(items), comparable(predicted))) differences.push(filtered ? "invoices" : "payments");
         if (filtered && response.total !== trial.body?.total) differences.push("total");
         if (row.lastPage !== undefined && String(row.lastPage) !== trial.lastPage) differences.push("Last-Page");
         return differences;
@@ -831,7 +868,8 @@ function invoiceDifferences(action, trial, row, kept) {
     if (!record(response)) return;
     const keys = ["clientId", "currency", "userId", "status", "amount", "paid", "items",
         "containsImportedTimes", "containsImportedExpenses"];
-    if (action !== "invoices.create") keys.push("id");
+    // A new invoice has an ID that no twin can repeat.
+    if (action !== "invoices.create" && action !== copy) keys.push("id");
     const retained = keys.filter(key => Object.hasOwn(response, key) && response[key] !== "redacted");
     const body = kept(trial.body);
     if (retained.length) return retained.filter(key => !isDeepStrictEqual(response[key], body?.[key]));
@@ -1088,9 +1126,7 @@ async function answered({ model, claims }, state, action, row, run, { body, with
         });
     }
     const now = dispatchClock(action, request, row.entity, row.observed?.startOffsetMs, run.recordedAt, settings);
-    if (now === false || outsideTaskControls(action, params, request, seed, state.unverifiedTasks)) {
-        return unanswered("missing-or-conflicting-request-facts");
-    }
+    if (now === false) return unanswered("missing-or-conflicting-request-facts");
     const context = { role, plan, settings, region, tokenType,
         ...(workspace.recordedSettings && compact(settings) && { recordedSettings: workspace.recordedSettings }) };
     const creation = holdsRole(role, "team_manager") && /^(?:clients|projects)\./.test(action) ?
@@ -1100,7 +1136,8 @@ async function answered({ model, claims }, state, action, row, run, { body, with
     if (role === "owner" && action === "timeEntries.delete" && state.entryReceipts.has(params.timeEntryId)) {
         wire.entryReceipt = state.entryReceipts.get(params.timeEntryId);
     }
-    if (labeled !== undefined) {
+    // An annotation names the facts of a plain request. Whether a task has assignees, or a new project has tasks, only the request says.
+    if (labeled !== undefined && fullRequestRow(action, params, request, { role, userId, seed }) === false) {
         const entity = entityFor(state, action, row, settings, request);
         if (!entity) {
             return unanswered("missing-or-conflicting-request-facts");
@@ -1209,7 +1246,7 @@ export async function* compareRecording({ run, source, historical = false, actio
         const kept = source && !historical ? asRecorded(source, row, run) : data => data;
         if (trial.totalTarget && ok(row.status) && ok(trial.http)) trial.differences = durationDifferences(trial, row);
         else if (ok(row.status) && trial.http && !trial.uncompared) trial.differences = reports.has(action) ?
-            reportDifferences(action, trial, row, kept) : drafts.has(action) ?
+            reportDifferences(action, trial, row, kept) : drafts.has(action) || action === copy ?
                 invoiceDifferences(action, trial, row, kept) : fieldDifferences(action, trial.body, row.response, kept);
         const results = outcomes(action, row, run.rows[index - 1], prediction, trial, permission, historical);
         yield {

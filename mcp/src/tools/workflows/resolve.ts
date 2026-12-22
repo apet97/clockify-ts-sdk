@@ -1,6 +1,6 @@
 import { policy } from "@apet97/clockify115-sdk/behavior";
 import { leftBehindNote, runComposition, type CompositionStep } from "@apet97/clockify115-sdk/compose";
-import { entryListBounds, entryStartsIn, resolveRelativeDay, startOfDayIn } from "@apet97/clockify115-sdk/dates";
+import { entryListBounds, entryStartsIn, localPeriod, resolveRelativeDay, startOfDayIn } from "@apet97/clockify115-sdk/dates";
 import { classifyWriteOutcome, type WriteOutcomeClassification } from "@apet97/clockify115-sdk/errors";
 import { IntentResolutionError, readProjectTasks, resolveIntentRef, type IntentLookup, type ResolvedIntentRef } from "@apet97/clockify115-sdk/intents";
 import { iterAll, RepeatedPageError } from "@apet97/clockify115-sdk/iter";
@@ -8,8 +8,8 @@ import { type ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import { matchByName } from "@apet97/clockify115-sdk/resolve";
 import { clientUpdate, projectUpdate, taskUpdate } from "@apet97/clockify115-sdk/updates";
 
-import { accountNow, dayIn, daysIntoWeek, type CalendarContext } from "../../calendar.js";
-import { dispatchedWrite, PartialWorkflowError, successResult } from "../../result.js";
+import { accountNow, dayIn, type CalendarContext } from "../../calendar.js";
+import { dispatchedWrite, PartialWorkflowError, replacingWrite, successResult } from "../../result.js";
 import {
     GuidedError,
     isForbidden,
@@ -71,22 +71,13 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                     kind: "done",
                     created: [r],
                     undo: async () => {
-                        const current = await ctx.client.clients.get({
-                            workspaceId: ctx.workspaceId,
-                            clientId: cid,
-                        });
-                        const body = clientUpdate.body(current, { archived: true });
-                        const request: ClockifyApi.UpdateClientsRequest = {
-                            workspaceId: ctx.workspaceId,
-                            clientId: cid,
-                            body,
-                        };
-                        await dispatchedWrite(() => ctx.client.clients.update(request));
+                        const target = { workspaceId: ctx.workspaceId, clientId: cid };
+                        await replacingWrite(
+                            async () => clientUpdate.body(await ctx.client.clients.get(target), { archived: true }),
+                            (body) => ctx.client.clients.update({ ...target, body }),
+                        );
                         pushChanged(changed, "updated", { ...r, state: "archived" });
-                        await dispatchedWrite(() => ctx.client.clients.delete({
-                            workspaceId: ctx.workspaceId,
-                            clientId: cid,
-                        }));
+                        await dispatchedWrite(() => ctx.client.clients.delete(target));
                     },
                 };
             },
@@ -133,21 +124,16 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                 kind: "done",
                 created: [r],
                 undo: async () => {
+                    const target = { workspaceId: ctx.workspaceId, projectId: pid };
                     // A project PUT replaces the record, and on Free it must send isPublic: true
                     // (updateProject.free-plan-public), so the builder carries the read and fills the plan rule.
-                    const current = await ctx.client.projects.get({ workspaceId: ctx.workspaceId, projectId: pid });
-                    const request: ClockifyApi.UpdateProjectsRequest = {
-                        workspaceId: ctx.workspaceId,
-                        projectId: pid,
-                        body: projectUpdate.body(current, { name: projectName, archived: true },
+                    await replacingWrite(
+                        async () => projectUpdate.body(await ctx.client.projects.get(target), { name: projectName, archived: true },
                             { plan: await workspacePlan(ctx.workspaceAccess, ctx.workspaceId) }),
-                    };
-                    await dispatchedWrite(() => ctx.client.projects.update(request));
+                        (body) => ctx.client.projects.update({ ...target, body }),
+                    );
                     pushChanged(changed, "updated", { ...r, state: "archived" });
-                    await dispatchedWrite(() => ctx.client.projects.delete({
-                        workspaceId: ctx.workspaceId,
-                        projectId: pid,
-                    }));
+                    await dispatchedWrite(() => ctx.client.projects.delete(target));
                 },
             };
         },
@@ -186,25 +172,13 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                     kind: "done",
                     created: [r],
                     undo: async () => {
-                        const current = await ctx.client.tasks.get({
-                            workspaceId: ctx.workspaceId,
-                            projectId: pid,
-                            taskId: tid,
-                        });
-                        const body = taskUpdate.body(current, { status: "DONE" });
-                        const request: ClockifyApi.UpdateTasksRequest = {
-                            workspaceId: ctx.workspaceId,
-                            projectId: pid,
-                            taskId: tid,
-                            body,
-                        };
-                        await dispatchedWrite(() => ctx.client.tasks.update(request));
+                        const target = { workspaceId: ctx.workspaceId, projectId: pid, taskId: tid };
+                        await replacingWrite(
+                            async () => taskUpdate.body(await ctx.client.tasks.get(target), { status: "DONE" }),
+                            (body) => ctx.client.tasks.update({ ...target, body }),
+                        );
                         pushChanged(changed, "updated", { ...r, state: "DONE" });
-                        await dispatchedWrite(() => ctx.client.tasks.delete({
-                            workspaceId: ctx.workspaceId,
-                            projectId: pid,
-                            taskId: tid,
-                        }));
+                        await dispatchedWrite(() => ctx.client.tasks.delete(target));
                     },
                 };
             },
@@ -402,7 +376,10 @@ export async function findEntryForFix(
     >(
         (pageRequest) => ctx.client.timeEntries.listForUser(pageRequest),
         request,
-        { pageSize: policy.paging.fixSize },
+        {
+            pageSize: policy.paging.fixSize,
+            onPartialPage() { throw new Error("The time entry list is incomplete, so a match may not be unique; retry, or provide entry_id"); },
+        },
     )) {
         if (scanned >= MAX_FIX_ENTRIES) {
             throw new Error(
@@ -534,8 +511,7 @@ export function summarizeEntries(
 
 /**
  * The days a review covers, as UTC midnights of the account's calendar days; reviewWindow turns them into instants.
- * Which day is "today" and which day a week starts on come from the calendar (the account's time zone and the
- * workspace's week start).
+ * Which day is "today" and which day a week starts on come from the calendar (the account's time zone and week start).
  */
 export function dateRange(
     action: string,
@@ -571,11 +547,8 @@ export function dateRange(
     const source = str(args.date) ? "date" : str(args.week_start) ? "week_start" : calendar && calendar.timeZone !== "UTC" ? "account_today" : "utc_default";
     const day = new Date(`${raw}T00:00:00.000Z`);
     if (action === "clockify_review_week") {
-        const start = new Date(day);
-        start.setUTCDate(day.getUTCDate() - daysIntoWeek(day.getUTCDay(), calendar?.weekStart ?? "MONDAY"));
-        const end = new Date(start);
-        end.setUTCDate(start.getUTCDate() + 7);
-        return { start: start.toISOString(), end: end.toISOString(), source };
+        const { start, end } = localPeriod(raw, { timeZone: "UTC", period: "week", ...(calendar && { weekStart: calendar.weekStart }) });
+        return { start, end, source };
     }
     const end = new Date(day);
     end.setUTCDate(day.getUTCDate() + 1);

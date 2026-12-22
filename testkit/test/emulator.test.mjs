@@ -30,7 +30,7 @@ test("a new task has a zero duration on create and detail, but null in the list"
     assert.equal(detail.duration, "PT0S");
 });
 
-test("assigned tasks cannot borrow an unassigned request or nested project control", async () => {
+test("assigned tasks cannot borrow an unassigned request, also not inside a new project", async () => {
     const e = createClockifyEmulator();
     const projectId = e.fixtures.projects.public.id;
     const taskId = e.fixtures.tasks.public.id;
@@ -43,26 +43,37 @@ test("assigned tasks cannot borrow an unassigned request or nested project contr
     const project = { name: "Project", isPublic: true };
     assert.equal(decision(tasks, create).http, 201);
     assert.equal(decision("/projects", project).http, 201);
-    const nested = { ...project, tasks: [create] };
-    assert.equal(decision("/projects", nested).http, null);
-    assert.equal((await submit(e, "/projects", nested)).status, 501);
+    // A task inside a new project is recorded with a name only: probe-project-writes.json row 23.
+    const nested = decision("/projects", { ...project, tasks: [create] });
+    assert.deepEqual([nested.http, nested.source], [201, "spec/evidence/recordings/probe-project-writes.json#/rows/23"]);
+    const assigned = { ...project, tasks: [{ ...create, assigneeIds: [e.userId] }] };
+    assert.equal(decision("/projects", assigned).http, null);
+    assert.equal((await submit(e, "/projects", assigned)).status, 501);
     const linked = { ...minute, description: "Linked", projectId, taskId };
     assert.equal(decision("/time-entries", linked).http, 201);
-    const counts = () => [e.state.tasks.length, e.state.projects.length, e.state.entries.length];
-    const before = counts();
-    // An unknown group is refused as recorded: probe-project-writes.json row 5. No recording has a group ID that is no ID.
-    for (const [assignment, status] of [[{ assigneeId: e.userId }, 501], [{ assigneeIds: [e.userId] }, 501],
-        [{ userGroupIds: ["f".repeat(24)] }, 400], [{ userGroupIds: ["group"] }, 501]]) {
+    // The answer to an unassigned request proves nothing about an assigned task: each of these cites a row of its own.
+    const plain = [decision(tasks, create), decision(tasks + "/" + taskId, create, "PUT"), decision(tasks + "/" + taskId, undefined, "GET"), decision("/time-entries", linked)].map(({ source }) => source);
+    const cited = (reply) => { assert.ok(reply.source && !plain.includes(reply.source), JSON.stringify(reply)); return reply.http; };
+    for (const assignment of [{ assigneeId: e.userId }, { assigneeIds: [e.userId] }]) {
         const body = { ...create, ...assignment };
-        assert.equal(decision(tasks, body).http, null);
+        assert.equal(cited(decision(tasks, body)), 201);
+        assert.equal(cited(decision(tasks + "/" + task.id, body, "PUT")), 200);
+        Object.assign(task, { assigneeIds: [e.userId] });
+        assert.equal(cited(decision(tasks + "/" + task.id, create, "PUT")), 200);
+        assert.equal(cited(decision(tasks + "/" + task.id, undefined, "GET")), 200);
+        assert.equal(cited(decision("/time-entries", linked)), 201);
+        Object.assign(task, { assigneeIds: [] });
+    }
+    // No recording has an entry on a task of a group, or a group ID that is no ID. An unknown group is refused: probe-project-writes.json row 5.
+    const counts = () => [e.state.tasks.length, e.state.projects.length, e.state.entries.length], before = counts();
+    for (const [userGroupIds, status] of [[["f".repeat(24)], 400], [["group"], 501]]) {
+        const body = { ...create, userGroupIds };
+        assert.equal(decision(tasks, body).http, status === 400 ? 400 : null);
         assert.equal((await submit(e, tasks, body)).status, status);
-        assert.equal(decision(tasks + "/" + task.id, body, "PUT").http, null);
-        Object.assign(task, assignment);
-        assert.equal(decision(tasks + "/" + task.id, create, "PUT").http, null);
-        assert.equal((await get(e, tasks + "/" + task.id)).status, 501);
+        Object.assign(task, { userGroupIds });
         assert.equal(decision("/time-entries", linked).http, null);
         assert.equal((await submit(e, "/time-entries", linked)).status, 501);
-        Object.assign(task, { assigneeId: null, assigneeIds: [], userGroupIds: [] });
+        Object.assign(task, { userGroupIds: [] });
     }
     assert.deepEqual(counts(), before);
 });
@@ -320,7 +331,16 @@ test("an owner's API-key read of a missing or malformed ID answers the measured 
     const member = createClockifyEmulator({ role: "member" });
     assert.equal((await json(get(member, "/time-entries/64b7f0c0000000000000dead"), 400)).message, "Time entry doesn't belong to Workspace");
     assert.deepEqual(await json(get(member, "/projects/64b7f0c0000000000000dead"), 403), { code: 501, message: "Access Denied" });
-    assert.equal((await json(get(member, "/projects/64b7f0c0000000000000dead/tasks"), 501)).code, "emulator_unknown");
+    assert.deepEqual(await json(get(member, "/projects/64b7f0c0000000000000dead/tasks"), 403), { code: 501, message: "Access Denied" });
+    // Below administrator the form of the ID decides: rows 35 to 37 and 62 to 64.
+    const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/live-mixed-entries.json", import.meta.url), "utf8"));
+    const malformed = rows.filter(row => row.case.startsWith("no-id."));
+    assert.equal(malformed.length, 6);
+    for (const { role, request, status, response } of malformed) {
+        assert.deepEqual(await json(e.asRole(role).fetch(request.path.replace(/^\/workspaces\/\w+/, "/workspaces/" + e.workspaceId)), status), response, role + request.path);
+    }
+    // For the task list Clockify changes between this answer and a 404, from one request to the next (live-absent-projects.json rows 6 and 22).
+    assert.deepEqual(await json(get(e, "/projects/not-an-id/tasks"), 400), { code: 501, message: "Project doesn't belong to Workspace" });
 });
 
 test("an owner's replace update without its needed field answers the measured 400 and changes nothing", async () => {
@@ -669,7 +689,7 @@ test("unmodeled detail options never consume the caller's allowance for plain re
     const e = createClockifyEmulator({ rateLimit: { limit: 2, windowMs: 1000 } });
     const entry = "/time-entries/" + e.fixtures.entries.own.id;
     const project = "/projects/" + e.fixtures.projects.public.id;
-    for (const query of [entry + "?hydrated=true", entry + "?consider-duration-format=true",
+    for (const query of [entry + "?hydrated=yes", entry + "?consider-duration-format=true",
         project + "?expense-limit=many"]) assert.equal((await get(e, query)).status, 501);
     assert.equal((await get(e, entry)).status, 200);
     assert.equal((await get(e, project)).status, 200);

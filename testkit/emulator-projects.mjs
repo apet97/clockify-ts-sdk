@@ -1,33 +1,33 @@
-import { administers, rosterAssignment } from "./emulator-controls.mjs";
+import { administers, assignedTask, managesProject, rosterAssignment, tasksReserved } from "./emulator-controls.mjs";
 import { seesProject } from "./emulator-entities.mjs";
 import { noTimeEstimate } from "./emulator-project-controls.mjs";
 import { formatDuration, projectColor, projectDuration } from "./entry-shapes.mjs";
-import { find, malformedId, nameTaken, outside, text as filled } from "./emulator-values.mjs";
+import { find, malformedId, nameTaken, notInSet, outside, plain, text as filled, unseen } from "./emulator-values.mjs";
 
 const text = (a, b) => a < b ? -1 : a > b ? 1 : 0;
-const seconds = duration => {
+export const seconds = duration => {
     const [, hours = 0, minutes = 0, rest = 0] = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(duration ?? "PT0S") ?? [];
     return Number(hours) * 3600 + Number(minutes) * 60 + Number(rest);
 };
 const columns = { NAME: (a, b) => text(a.name.toLowerCase(), b.name.toLowerCase()), ID: (a, b) => text(a.id, b.id),
-    DURATION: (a, b) => seconds(a.duration) - seconds(b.duration), PROGRESS: (a, b) => progress(a) - progress(b) };
+    DURATION: (a, b) => seconds(a.duration) - seconds(b.duration) };
 
 /**
  * The part of its estimate that a project used, or undefined where no recording shows it: a budget is measured only without
- * entries. A project without an active estimate comes before one that used nothing (probe-project-lists.json rows 22 and 23,
- * probe-project-records.json rows 16 and 17).
+ * entries and expenses. A project without an active estimate comes before one that used nothing (probe-project-lists.json rows 22 and 23,
+ * probe-project-records.json rows 16 and 17, live-project-writes.json row 197).
  */
-function progress({ timeEstimate: time, budgetEstimate: budget, duration }) {
+function progress({ id, timeEstimate: time, budgetEstimate: budget, duration }, expenses = []) {
     if (!time?.active && !budget?.active) return -1;
     if ((time?.active && budget?.active) || (time?.active ? time : budget).resetOption) return undefined;
-    if (budget?.active) return budget.includeExpenses !== true && seconds(duration) === 0 ? 0 : undefined;
+    if (budget?.active) return seconds(duration) === 0 && (budget.includeExpenses !== true || !expenses.some(row => row.projectId === id)) ? 0 : undefined;
     return time.type === "MANUAL" && time.includeNonBillable !== false && seconds(time.estimate) > 0 ? seconds(duration) / seconds(time.estimate) : undefined;
 }
 
-/** Sort one list. Rows that compare equal stay in the order of their IDs in both directions. */
-function ordered(rows, column, order, compare = columns[column]) {
+/** Sort one list. Rows that compare equal stay in the order of `ties`, or else of their IDs, in both directions. */
+function ordered(rows, column, order, compare = columns[column], ties = () => 0) {
     const sign = order === "DESCENDING" ? -1 : 1;
-    return [...rows].sort((a, b) => sign * compare(a, b) || text(a.id, b.id));
+    return [...rows].sort((a, b) => sign * compare(a, b) || ties(a, b) || text(a.id, b.id));
 }
 
 /** A task with every field of the recorded replies (live-task-rates.json rows 11 to 29) but its total, as an administrator reads it. */
@@ -41,16 +41,17 @@ export function taskFields(row, ctx, inList = false) {
 }
 
 /**
- * A task as a reply shows it to the caller. Below admin the budget is null, also without one, while onlyAdminsSeeBillableRates is on.
- * Undefined where no recording shows the amounts of the task to this role.
+ * A task as a reply shows it to the caller. Below admin the setting onlyAdminsSeeBillableRates decides: on, the rates and the budget are
+ * null, also without one, and off, they are the administrator's (rows 67, 68 and 78 of live-settings-task-rates.json and
+ * live-settings-rates.json). Undefined for a rate without the setting.
  */
 export function taskReply(row, ctx, inList = false) {
-    const full = taskFields(row, ctx, inList);
-    if (administers(ctx.role)) return full;
-    if (full.hourlyRate || full.costRate) return outside("No recording shows a task with a rate to a role below admin.", "seed.tasks");
-    if (ctx.workspace?.workspaceSettings?.onlyAdminsSeeBillableRates !== false) return { ...full, budgetEstimate: null };
-    return full.budgetEstimate ? outside("With onlyAdminsSeeBillableRates off, no recording shows a task with a budget to a role below admin.",
-        "settings.onlyAdminsSeeBillableRates") : full;
+    const full = taskFields(row, ctx, inList), hides = ctx.workspace?.workspaceSettings?.onlyAdminsSeeBillableRates;
+    if (administers(ctx.role) || hides === false) return full;
+    if (hides === undefined && (full.hourlyRate || full.costRate)) {
+        return outside("The twin shows a task with a rate to a role below admin only when onlyAdminsSeeBillableRates is true or false.", "settings.onlyAdminsSeeBillableRates");
+    }
+    return { ...full, hourlyRate: null, costRate: null, budgetEstimate: null };
 }
 
 /** The tasks of one project as a list shows them, the newest first unless the request sorts them, or undefined as for `taskReply`. */
@@ -66,8 +67,9 @@ export const taskNameTaken = ({ tasks }, name, projectId, current) => nameTaken(
 
 /**
  * Clockify's refusal of a write because of another record, or undefined: a client that is unknown or archived, and a taken name
- * (write-errors-*.json, input-limits.json rows 43 to 61, input-limits-admin.json row 9, probe-project-records.json rows 27 to 30). An
- * update and a copy to a name that another project of a client has are not recorded: emulator-records.mjs answers neither.
+ * (write-errors-*.json, input-limits.json rows 43 to 61, input-limits-admin.json row 9, probe-project-records.json rows 27 to 30,
+ * live-project-writes.json rows 165 and 166). Two cases are not recorded, and emulator-records.mjs answers neither: an update to a name that
+ * another project of a client has, and a copy for an archived client.
  */
 export function recordConflict(action, params, body, seed) {
     const { name } = body;
@@ -75,14 +77,180 @@ export function recordConflict(action, params, body, seed) {
         return filled(name) && taskNameTaken(seed, name, params.projectId, find(seed.tasks, params.taskId)) ? `Task with name '${name}' already exists` : undefined;
     }
     if (!["projects.create", "projects.update", "projects.createFromTemplate"].includes(action)) return undefined;
-    const create = action === "projects.create", current = action === "projects.update" ? find(seed.projects, params.projectId) : undefined;
+    const create = action === "projects.create", copy = action === "projects.createFromTemplate", current = action === "projects.update" ? find(seed.projects, params.projectId) : undefined;
     const client = filled(body.clientId) ? find(seed.clients, body.clientId) ?? null : undefined;
-    if (action !== "projects.createFromTemplate" && client !== undefined) {
+    if (client !== undefined) {
         if (!client) return "Client doesn't belong to Workspace";
+        if (copy && client.archived !== false) return undefined;
         if (client.archived === true) return create ? "You can not create entities for archived client." : "Can't set archived client.";
     }
-    if (!filled(name) || (!create && (client !== undefined || current?.clientId))) return undefined;
+    if (!filled(name) || (!create && !copy && (client !== undefined || current?.clientId))) return undefined;
     return projectNameTaken(seed, name, body.clientId, current) ? `${name} project for client ${client?.name ?? ""} already exists.` : undefined;
+}
+
+const probe = "probe-project-writes.json#/rows/", writes = "live-project-writes.json#/rows/", omitted = "omit-defaults-roles.json#/rows/", effects = "effects-w-e1.json#/rows/";
+const nulls = "reads-nulls.json#/rows/", manager = "reads-role-project-manager-nulls.json#/rows/", assigned = "has assignees", grouped = "has user groups";
+/**
+ * The first recording of an accepted request for each part beyond the plain fields of a task or a new project, by operation and role: a field of the body,
+ * or that the task has assignees or user groups. For a time entry the task of the entry counts.
+ */
+const fullRequests = {
+    "projects.create": { owner: { estimate: probe + 21, memberships: probe + 22, tasks: probe + 23 } },
+    "tasks.create": { owner: { assigneeIds: probe + 6, assigneeId: probe + 18, userGroupIds: probe + 12, estimate: probe + 7, budgetEstimate: probe + 8 } },
+    "tasks.update": {
+        owner: { [assigned]: omitted + 36, [grouped]: probe + 14, assigneeIds: writes + 203, assigneeId: probe + 17, userGroupIds: probe + 16, estimate: omitted + 26, budgetEstimate: probe + 16 },
+        admin: { [assigned]: omitted + 55, assigneeIds: "reads-effect-e1-admin.json#/rows/11", estimate: effects + 16 },
+        project_manager: { [assigned]: omitted + 96, assigneeIds: "reads-effect-e1-project-manager.json#/rows/11", estimate: effects + 76 },
+        // An update of a task with assignees that does not name them: see keepsAssignees.
+        team_manager: { assigneeIds: "reads-effect-e1-team-manager.json#/rows/9", estimate: effects + 51 },
+        member: { assigneeIds: "reads-effect-e1-member.json#/rows/10", estimate: effects + 94 },
+    },
+    "tasks.get": { owner: { [assigned]: omitted + 30, [grouped]: probe + 13 }, project_manager: { [assigned]: manager + 23 } },
+    "tasks.list": { owner: { [assigned]: writes + 212 }, admin: { [assigned]: writes + 220 }, project_manager: { [assigned]: manager + 21 },
+        team_manager: { [assigned]: writes + 228 }, member: { [assigned]: writes + 236 } },
+    "timeEntries.create": { owner: { [assigned]: nulls + 22 } },
+    "timeEntries.get": { owner: { [assigned]: nulls + 24 }, project_manager: { [assigned]: manager + 29 } },
+};
+const bodyParts = { tasks: ["assigneeIds", "assigneeId", "userGroupIds", "estimate", "budgetEstimate"], projects: ["estimate", "memberships", "tasks"] };
+/** The parts that the body of this write can have beyond the plain fields. */
+export const partsOf = action => ["tasks.create", "tasks.update", "projects.create", "projects.update"].includes(action) ? bodyParts[action.split(".")[0]] : [];
+
+/** Those of them that a recording shows for the role. A model decision takes an admin for the owner. */
+export const shownParts = (action, role, modeled) => partsOf(action).filter(key => fullRequests[action]?.[modeled && administers(role) ? "owner" : role]?.[key]);
+
+/** Gives the reason why no recording shows this part of a request: from nobody, or only from the roles in `closest`. */
+export function unshownPart(action, part) {
+    const roles = Object.entries(fullRequests[action] ?? {}).filter(([, parts]) => parts[part]).map(([role]) => role), field = partsOf(action).includes(part);
+    const what = field ? "with " + part + " in the body" : (action.startsWith("tasks.") ? "for a task that " : "for an entry on a task that ") + part;
+    return roles.length ? outside("No recording of this role has an accepted request of this operation " + what + ".", "role", roles) :
+        outside("No recording has an accepted request of this operation " + what + ".", field ? "body." + part : "seed.tasks");
+}
+
+/**
+ * The recording of a request with one of these parts: its row, false for a request without them, or undefined with the reason. The answer to a plain
+ * request says nothing about one with, for example, assignees.
+ */
+export function fullRequestRow(action, params, { body, query }, { role, userId, seed: { tasks = [], entries = [] } }) {
+    const inputs = [body].flat().filter(plain), ofTasks = action.startsWith("tasks."), parts = partsOf(action).filter(key => body?.[key] !== undefined);
+    const ids = new Set([params.timeEntryId, ...inputs.map(item => item.id), ...[body?.timeEntryIds, query?.["time-entry-ids"]].flat()].filter(Boolean));
+    const linked = !action.startsWith("timeEntries.") ? [] : [...inputs, ...entries.filter(entry => ids.has(entry.id) ||
+        (action === "timeEntries.updateForUser" && entry.userId === params.userId && entry.timeInterval?.end === null))].map(item => item.taskId);
+    const concerned = tasks.filter(task => !ofTasks ? linked.includes(task.id) : action === "tasks.list" ? task.projectId === params.projectId : task.id === params.taskId);
+    if (concerned.some(task => assignedTask({ ...task, userGroupIds: null }))) parts.push(assigned);
+    if (concerned.some(task => assignedTask({ userGroupIds: task.userGroupIds }))) parts.push(grouped);
+    if (!parts.length) return false;
+    const rows = fullRequests[action]?.[role] ?? {}, missing = parts.find(part => !rows[part]), empty = parts.find(key => body?.[key] === null || body?.[key]?.length === 0);
+    if (missing) return unshownPart(action, missing);
+    if (empty) return outside("No recording sends " + empty + " empty or as null.", "body." + empty);
+    if (action === "timeEntries.create" && !concerned.every(task => task.assigneeIds?.includes(userId))) {
+        return outside("No recording creates an entry on a task that only other people are assigned to.", "body.taskId");
+    }
+    if (action === "projects.create") {
+        const more = [body.tasks ?? []].flat().some(task => Object.keys(task ?? {}).some(key => key !== "name"));
+        if (more) return outside("No recording creates a project with a task that has more than a name.", "body.tasks");
+        const unlike = [body.memberships ?? []].flat().some(member => member?.userId === userId || member?.membershipStatus !== "ACTIVE" || member?.membershipType !== "PROJECT");
+        if (unlike) return outside("No recording creates a project with a membership of the caller, or with one that is not ACTIVE and PROJECT.", "body.memberships");
+    }
+    return "spec/evidence/recordings/" + rows[parts[0]];
+}
+
+const granted = "recordings/repeats-project-manager-r13.json#/rows/", kept = "recordings/clears-project-manager.json#/rows/", matrix = "role-access-matrix.json#/rows/";
+const denied = "Access Denied", hiddenRates = "Action not allowed. Enable rates in your workspace settings.";
+/**
+ * What recordings show of a project manager in a project that it manages: the row for a public project, and for a private one that it is a member of.
+ * The person got the role in row 2 of the first recording, in rows 14 and 17 of omit-defaults-roles.json, and before the first row of the others.
+ * A refusal has its text, and `fields` are the only ones of the body that such a row sends. The project is active but in `inArchive`, and the task is
+ * ACTIVE where nothing else stands. `reserved` is the refusal while whoCanCreateTasks is ADMINS.
+ */
+const managerRows = {
+    "projects.get": { public: granted + 56, private: kept + 15 },
+    "projects.update": { public: granted + 55, private: "recordings/" + omitted + 92, fields: ["name", "note", "billable", "isPublic", "color", "archived"] },
+    "projects.updateEstimate": { public: granted + 59, private: kept + 0, fields: ["timeEstimate", "budgetEstimate"] },
+    "projects.updateTemplate": { private: kept + 16, refusal: denied },
+    "projects.setMembers": { public: granted + 63, private: matrix + 365, fields: ["userIds", "remove"] },
+    "projects.updateMemberships": { public: granted + 67, private: kept + 17, refusal: hiddenRates },
+    "projects.updateUserHourlyRate": { public: granted + 71, refusal: hiddenRates },
+    "projects.updateUserCostRate": { public: granted + 75, refusal: hiddenRates },
+    "projects.delete": { private: granted + 88, refusal: denied },
+    "tasks.list": { public: granted + 4, private: matrix + 366 },
+    "tasks.get": { public: granted + 8, private: matrix + 369 },
+    "tasks.create": { public: granted + 3, private: matrix + 370, reserved: matrix + 904 },
+    "tasks.update": { public: granted + 7, private: matrix + 374, reserved: matrix + 908 },
+    "tasks.delete": { public: granted + 20, taskStatus: "DONE" },
+    "tasks.updateBillableRate": { public: granted + 11, refusal: denied },
+    "tasks.updateCostRate": { public: granted + 15, refusal: denied },
+};
+/** The update of row 87 archived the project and made it private, because it names no `isPublic`. */
+const inArchive = new Set([granted + 88]);
+/** Whether the caller is a project manager who manages this project, by its role in the roster. */
+export const isManager = (role, seed, userId, projectId) => role === "project_manager" && managesProject({ role, users: seed.users, userId }, projectId) === true;
+/** Whether recordings show this operation from a project manager in a project that it manages. */
+export const shownToManagers = action => Object.hasOwn(managerRows, action);
+
+/**
+ * The recorded answer to a project manager in a project that it manages, or undefined with the reason. `free` says that a project manager may do the
+ * same in a project that it does not manage. The role takes no right away, so an archived project or another status of the task changes nothing then.
+ * Neither changes a read for any role.
+ */
+export function managerAnswer(action, { visibility, archived, projectMember, taskStatus = "ACTIVE" }, { params, body }, { settings, seed }, free) {
+    const shown = managerRows[action], row = shown[visibility], [table, verb] = action.split("."), who = "a project manager who manages the project";
+    const answer = (source, text, evidence = "observed") => ({ evidence, source: "spec/evidence/" + source, ...(text === undefined ?
+        { status: "supported", http: verb === "create" ? 201 : 200, code: null } : { status: "restricted", http: 403, code: 501, reason: text, text }) });
+    if (!row || projectMember === false) {
+        const other = ["public", "private"].find(key => key !== visibility && shown[key]);
+        return outside(`No recording shows this request from a project manager for a ${visibility} project that it manages${row ? " and is no member of" : ""}.`, "seed.projects",
+            row ? undefined : ["a " + other + " project"]);
+    }
+    if (table === "tasks" && /^(?:create|update|delete)$/.test(verb) && tasksReserved(settings)) {
+        // The rows give the status and the code, and every other refusal of a task write by role has this text.
+        if (shown.reserved && visibility === "private" && settings.entityCreationPermissions?.whoCanCreateTasks === "ADMINS") return answer(shown.reserved, denied);
+        return outside(`No recording shows ${who} and writes a task in this ${visibility} project while whoCanCreateTasks is not EVERYONE.`, "settings.entityCreationPermissions");
+    }
+    if (/^(?:delete|updateTemplate)$/.test(verb) && table === "projects" && settings?.onlyAdminsCreateProject !== true) {
+        return outside("This refusal of " + who + " is recorded only while onlyAdminsCreateProject is true. Where everyone creates projects, a project manager may do it in a project of its own (role-access-matrix.json rows 462 and 466).",
+            "settings.onlyAdminsCreateProject");
+    }
+    if (shown.refusal === hiddenRates || /^tasks\..*Rate$/.test(action)) {
+        if (settings?.onlyAdminsSeeBillableRates === false) return outside("No recording shows " + who + " and writes a rate while onlyAdminsSeeBillableRates is false.", "settings.onlyAdminsSeeBillableRates");
+    }
+    const state = archived === inArchive.has(row), needed = shown.taskStatus ?? "ACTIVE", status = table !== "tasks" || /^(?:list|create)$/.test(verb) || taskStatus === needed;
+    if (!free && verb !== "get" && !(state && status)) {
+        return state ? outside("This request of " + who + " is recorded only for a task that is " + needed + ".", "seed.tasks") :
+            outside("This request of " + who + " is recorded only for an " + (inArchive.has(row) ? "archived" : "active") + " project.", "seed.projects");
+    }
+    const other = shown.fields && Object.keys(body ?? {}).find(key => !shown.fields.includes(key));
+    if (other) return outside("No recording shows " + who + " and sends " + other + " in the body of this request.", "body." + other);
+    if (/^updateUser/.test(verb) && !find(seed.projects, params.projectId).memberships?.some(member => member.userId === params.userId)) {
+        return outside("This refusal of " + who + " is recorded only for the rate of a member of the project.", "path.userId");
+    }
+    if (verb === "setMembers") {
+        if (body.remove === true) return outside("No recording shows " + who + " and takes members out of it.", "body.remove");
+        if (!Array.isArray(body.userIds) || !body.userIds.length || !body.userIds.every(id => find(seed.users, id))) {
+            return outside("This request of " + who + " is recorded only with userIds that name people of the workspace.", "body.userIds");
+        }
+    }
+    if (verb === "updateMemberships" && ![body.memberships ?? []].flat().some(member => member?.hourlyRate || member?.costRate)) {
+        return outside("Without a rate this request of a project manager is recorded only for a project that it made itself (role-access-matrix.json row 467).", "body.memberships");
+    }
+    return answer(row, shown.refusal, state && status ? "observed" : "inferred");
+}
+
+/**
+ * Whether the assignees of a task forbid this update of it. An update without `assigneeIds` takes them away (omit-defaults-roles.json rows
+ * 36, 55 and 96: the owner, an admin and the project's manager), and a team manager and a member may not do that, not even the assignee: 403,
+ * and the task stays as it was (rows 78, 83, 108 and 112; live-project-writes.json rows 204, 205 and 212). Undefined for what no recording shows.
+ */
+export function keepsAssignees({ projectId, taskId }, body, { role, userId, settings, seed }) {
+    const project = find(seed.projects, projectId), task = find(seed.tasks, taskId);
+    if (!project || !assignedTask(task) || !seesProject(project, seed, userId) || tasksReserved(settings) ||
+        managesProject({ role, users: seed.users, userId }, projectId) !== false) return false;
+    const named = ["assigneeIds", "assigneeId", "userGroupIds"].find(key => body[key] !== undefined);
+    if (named) return outside("No recording shows whether this role may name the assignees of a task that has some.", "body." + named);
+    if (!["team_manager", "member"].includes(role)) return outside("No recording shows this update of a task with assignees by a project manager of other projects.", "role");
+    if (!project.public || project.archived || task.status !== "ACTIVE" || !task.assigneeIds?.length || task.userGroupIds?.length) {
+        return outside("A task with assignees is recorded for this role only while it is active, in a public project, and without user groups.", "seed.tasks");
+    }
+    return true;
 }
 
 const many = value => value === undefined ? undefined : [].concat(value);
@@ -93,20 +261,21 @@ function projectField({ id, name, type, status, workspaceDefaultValue, projectDe
     return { customFieldId: id, name, type, value: own?.value ?? workspaceDefaultValue ?? null, status: own?.status ?? status };
 }
 
-/** Whether the twin has no answer for a hydrated project: no recording shows a caller who is no administrator a task's rate or an expense. */
+/** Whether the twin has no answer for a hydrated project: no recording shows a caller who is no administrator an expense. */
 export function hydrationUnseen(rows, { role, workspace }) {
     if (!rows.every(Boolean)) return true;
     if (administers(role)) return false;
     const hides = role === "member" && workspace.workspaceSettings.onlyAdminsSeeProjectStatus !== false;
-    if (!rows.some(row => row.expenses.length || row.tasks.some(task => task.hourlyRate || task.costRate || (hides && task.duration)))) return false;
-    outside("No recording shows this role a hydrated project with expenses, task rates or a hidden task total.", "query.hydrated");
+    if (!rows.some(row => row.expenses.length || (hides && row.tasks.some(task => task.duration)))) return false;
+    outside("No recording shows this role a hydrated project with expenses or a hidden task total.", "query.hydrated");
     return true;
 }
 
 /**
  * One project as a request with hydrated=true shows it (spec/evidence/recordings/probe-project-lists.json, rows 31, 48 and 50,
  * probe-project-records.json, rows 9 to 11 and 33). A read shows the time-entry fields unless it asks for the user fields; a
- * list shows both. A task without a budget shows null here, and 0 in a read of the task. Undefined as for `taskReply`.
+ * list shows both. Only a workspace with task rates shows the budget of the tasks here (live-settings-rates.json row 136), the others null,
+ * also to the owner (live-project-amounts.json rows 51 and 65). Undefined as for `taskReply`.
  */
 export function hydratedProject({ clientName, estimateReset, ...row }, ctx, entityType) {
     const { state, workspace } = ctx;
@@ -116,8 +285,8 @@ export function hydratedProject({ clientName, estimateReset, ...row }, ctx, enti
         workspaceId: expense.workspaceId, userId: expense.userId, date: expense.date, projectId: row.id, taskId: expense.taskId ?? null,
         categoryId: expense.categoryId, notes: expense.notes ?? null, quantity: expense.quantity, billable: expense.billable,
         fileId: expense.fileId ?? null, fileUrl: expense.fileUrl ?? "", total: expense.total, locked: expense.locked ?? false }));
-    const tasks = taskRows(row.id, ctx);
-    return tasks && { ...row, client, tasks: ordered(tasks, "ID").map(task => ({ ...task, budgetEstimate: task.budgetEstimate || null, favorite: false })),
+    const tasks = taskRows(row.id, ctx), budgets = workspace.workspaceSettings?.taskRateEnabled === true;
+    return tasks && { ...row, client, tasks: ordered(tasks, "ID").map(task => ({ ...task, budgetEstimate: budgets ? task.budgetEstimate : null, favorite: false })),
         customFields: state.customFields.filter(field => entityType === undefined || field.entityType === entityType).map(field => projectField(field, row.id)),
         ...(currency && { currency: { id: currency.id, code: currency.code } }), expenses, favorite: false };
 }
@@ -152,24 +321,32 @@ export function projectRows(rows, query, ctx) {
         return outside("user-status is recorded only with users that are active members of the workspace, and without contains-user=false.", "query.user-status");
     }
     if (query["user-status"] === "INACTIVE") rows = [];
-    const groups = many(query["user-groups"]);
-    if ((groups || query["contains-group"]) && !groups?.every(id => find(state.groups, id)?.userIds?.length === 0)) {
-        return outside("user-groups is recorded only with a group that has no members. Record the list for a group with a member in one of the projects.",
-            "query.user-groups");
+    // The filter by groups is `userGroups`, always together with contains-group. `user-groups` filters nothing, whatever the group has
+    // (live-project-writes.json rows 189 to 194).
+    const groups = many(query.userGroups), ignored = many(query["user-groups"]);
+    if ([...groups ?? [], ...ignored ?? []].some(id => !find(state.groups, id))) {
+        return outside("The filter by groups is recorded only with groups that exist.", groups ? "query.userGroups" : "query.user-groups");
     }
+    if (groups ? !query["contains-group"] || ignored : query["contains-group"] && !ignored) {
+        return outside("contains-group and userGroups are recorded only together, and without user-groups.", "query." + (groups ? "userGroups" : "contains-group"));
+    }
+    if (groups) rows = rows.filter(row => Boolean(row.memberships?.some(item => groups.includes(item.userId))) === (query["contains-group"] !== "false"));
     const column = query["sort-column"] ?? "NAME", clientName = row => state.clients.find(client => client.id === row.clientId)?.name ?? "";
-    if (["NAME", "BUDGET"].includes(column) && rows.some(row => typeof row.name !== "string")) return outside(
+    if (["NAME", "BUDGET", "DURATION", "PROGRESS"].includes(column) && rows.some(row => typeof row.name !== "string")) return outside(
         "The twin orders projects by name only when each seeded project holds its name.", "seed.projects");
-    if (column === "PROGRESS" && rows.some(row => progress(row) === undefined)) return outside("The order by PROGRESS is recorded only for a time estimate " +
-        "and for a budget without entries, both without a reset. Record it for a budget with a billable entry.", "query.sort-column");
-    if (column === "BUDGET") rows = ordered(rows, "NAME"); // Clockify accepts BUDGET and lists by name, in both directions.
-    else rows = ordered(rows, column, query["sort-order"], column === "CLIENT_NAME" ? (a, b) => text(clientName(a), clientName(b)) : undefined);
-    return rows;
+    const used = new Map(column === "PROGRESS" ? rows.map(row => [row, progress(row, state.expenses)]) : []);
+    if ([...used.values()].includes(undefined)) return outside("The order by PROGRESS is recorded only for a time estimate and for a budget " +
+        "without entries and expenses, both without a reset. Record it for a budget with a billable entry.", "query.sort-column");
+    if (column === "BUDGET") return ordered(rows, "NAME"); // Clockify accepts BUDGET and lists by name, in both directions.
+    // Projects with the same total or progress come in the order of their names (live-project-writes.json rows 197 to 200).
+    const by = { CLIENT_NAME: (a, b) => text(clientName(a), clientName(b)), PROGRESS: (a, b) => used.get(a) - used.get(b) };
+    return ordered(rows, column, query["sort-order"], by[column], ["DURATION", "PROGRESS"].includes(column) ? columns.NAME : undefined);
 }
 
 /**
- * A new project from a template (probe-project-records.json, rows 23 to 30): it has the template's budget, tasks, all of them
- * ACTIVE, and field values, and only the client and color of the request. `present` makes the reply to the caller.
+ * A new project from a template (probe-project-records.json, rows 23 to 30, live-project-writes.json rows 157 to 159): it has the template's
+ * rates, note, estimates, members with their rates, tasks, all of them ACTIVE, and field values, and only the client and color of the
+ * request. Its budget counts no expenses, also where that of the template does. `present` makes the reply to the caller.
  */
 export function copiedProject(template, body, ctx, present) {
     const { state, workspace, workspaceId, userId, nextId, view } = ctx;
@@ -179,11 +356,13 @@ export function copiedProject(template, body, ctx, present) {
     const currency = workspace.currencies?.find(row => row.isDefault)?.code;
     if (!currency) return outside("The workspace has no default currency.");
     const blank = { hourlyRate: null, costRate: null };
-    const memberships = template.memberships.map(({ userId: member, membershipStatus }) => ({ userId: member, membershipStatus, ...blank }));
+    const memberships = template.memberships.map(({ userId: member, membershipStatus, hourlyRate = null, costRate = null }) =>
+        ({ userId: member, membershipStatus, hourlyRate, costRate }));
     if (!memberships.some(row => row.userId === userId)) memberships.push({ userId, membershipStatus: "ACTIVE", ...blank });
     const project = { name: body.name, workspaceId, archived: false, public: isPublic, memberships,
-        hourlyRate: { amount: 0, currency }, costRate: null, template: false, billable: template.billable, clientId: body.clientId ?? "",
-        ...(template.budgetEstimate && { budgetEstimate: template.budgetEstimate }), duration: "PT0S" };
+        hourlyRate: template.hourlyRate ?? { amount: 0, currency }, costRate: template.costRate ?? null, template: false, billable: template.billable,
+        clientId: body.clientId ?? "", ...(template.note && { note: template.note }), ...(template.timeEstimate && { timeEstimate: template.timeEstimate }),
+        ...(template.budgetEstimate && { budgetEstimate: { ...template.budgetEstimate, includeExpenses: false } }), duration: "PT0S" };
     return present(project) && (() => {
         project.id = nextId();
         project.color = projectColor({ ...body, id: project.id });
@@ -242,27 +421,42 @@ export const projectEstimate = ({ estimate }) => {
     return { estimate: stored, timeEstimate: { ...noTimeEstimate, ...stored } };
 };
 
+const estimateWords = { type: ["AUTO", "MANUAL"], resetOption: ["WEEKLY", "MONTHLY", "YEARLY"] };
+
 /**
- * The two estimates of a project after a write (clears-owner.json rows 54 to 81, reads-effect-e3-admin.json rows 108 to 110).
- * The active one takes the values of the request, an amount without its fraction (input-limits.json row 53). The other one turns
- * inactive with the values it has, and loses its reset unless the active one comes with a reset. An inactive budget in the
- * request makes none on a project without a budget.
+ * Why Clockify refuses the estimates of an administrator's request, `{ message }`, `{ why }` when no recording shows it, or undefined
+ * (live-project-writes.json rows 25 and 35, live-project-details.json rows 17 and 25).
+ */
+export function estimateRefusal({ timeEstimate, budgetEstimate }) {
+    const faults = Object.entries(estimateWords).filter(([field, words]) =>
+        [timeEstimate, budgetEstimate].some(row => row?.[field] != null && !words.includes(row[field]))).map(([field, words]) => notInSet(field, words, "can't"));
+    if (timeEstimate?.active && budgetEstimate?.active) faults.push("Only one type of estimate can be active at a time.");
+    if (faults.length > 1) return unseen("No recording shows which of the two faults of these estimates Clockify names.", "body");
+    return faults.length ? { message: faults[0] } : undefined;
+}
+
+/**
+ * The two estimates of a project after a write (live-project-writes.json rows 15 to 33, live-project-details.json rows 11 to 28,
+ * clears-owner.json rows 54 to 81). The active one takes the values of the request, an amount without its fraction (input-limits.json
+ * row 53). The other one turns inactive and keeps its values, whatever the request says about them, and its reset too. Without an
+ * active one both lose their reset. An inactive budget in the request makes none on a project without a budget.
  */
 export function estimatesAfter(project, body) {
     const held = { timeEstimate: { ...noTimeEstimate, ...project.estimate, ...project.timeEstimate }, budgetEstimate: project.budgetEstimate ?? null };
-    const [on, second] = Object.keys(held).filter(key => body[key]?.active);
-    if (second) return outside("No recorded request has two active estimates.", "body." + second);
-    const { estimate, type, resetOption = null, includeNonBillable = held.timeEstimate.includeNonBillable, includeExpenses = false } = body[on] ?? {};
-    if (on && (type !== "MANUAL" || estimate == null)) return outside("An active estimate is recorded only with an amount and the type MANUAL.", "body." + on);
-    const next = on === "timeEstimate" ? { [on]: { estimate: formatDuration(seconds(estimate)), type, resetOption, active: true, includeNonBillable } } :
-        on ? { [on]: { estimate: Math.trunc(estimate), type, resetOption, active: true, includeExpenses } } : {};
-    for (const [key, old] of Object.entries(held).filter(([name, row]) => name !== on && row)) {
-        const { active, ...given } = body[key] ?? {}, stays = Boolean(resetOption && body[key]);
-        if (Object.entries(given).some(([name, value]) => (value ?? null) !== (old[name] ?? null)) ||
-            (old.resetOption && !stays && (resetOption || given.resetOption))) {
-            return outside("No recording shows whether an inactive estimate takes other values or keeps its reset.", "body." + key);
+    const on = Object.keys(held).find(key => body[key]?.active), next = {};
+    if (on) {
+        const { estimate, type, resetOption = null, includeNonBillable = held.timeEstimate.includeNonBillable, includeExpenses = false } = body[on];
+        if (type === "AUTO" ? Object.keys(body[on]).some(key => !["active", "type"].includes(key)) : type !== "MANUAL" || estimate == null) {
+            return outside("An active estimate is recorded only with the type MANUAL and an amount, or with the type AUTO alone.", "body." + on);
         }
-        next[key] = { ...old, active: false, resetOption: stays ? old.resetOption ?? null : null };
+        next[on] = on === "timeEstimate" ? { estimate: formatDuration(seconds(estimate)), type, resetOption, active: true, includeNonBillable } :
+            { estimate: Math.trunc(estimate ?? 0), type, resetOption, active: true, includeExpenses };
+    }
+    for (const [key, old] of Object.entries(held).filter(([name, row]) => name !== on && row)) {
+        if (on && old.resetOption && !body[key]) {
+            return outside("No recording shows whether an estimate that the request leaves out keeps its reset beside an active one.", "body." + key);
+        }
+        next[key] = { ...old, active: false, resetOption: on ? old.resetOption ?? null : null };
     }
     return next;
 }

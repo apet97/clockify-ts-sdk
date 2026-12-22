@@ -110,9 +110,6 @@ These requests also return the local unknown result:
   manager or a member.
 - The task list of a private project for a team manager, project manager or member who joined it. A member who did
   not join the `hidden` fixture project gets the recorded 403.
-- A detailed report whose `projects` filter has a `status` key. The
-  [report rules](../testkit/README.md#detailed-reports) take `status` only in the `users` filter. The message names
-  the `status` key.
 - A request with a user token whose person has lost the role that the token was signed for, the exchange included, and
   every request with a user token after the roster gives the emulator's own user another role. Also every request but
   `GET /user` with the user token of the add-on's own user.
@@ -150,7 +147,9 @@ The [list tests](../testkit/test/emulator-list.test.mjs) exercise the emulator t
   `hydrated=true` returns the project, task, tags and user as records; a caller who
   is no administrator sees less of them in another user's entry. A project manager gets
   the 501, because no recording shows such an entry to that role. Of two entries with the
-  same start, the one created later comes first.
+  same start, the one created later comes first, and with `hydrated=true` it comes last. Clockify
+  gives two entries that were created within the same second in either order, so a test must not
+  rely on their order.
 - Other supported filters include task activity, project visibility, template status,
   billable projects, archived records, a single excluded tag ID and time-off policy status.
 
@@ -218,9 +217,9 @@ An update changes only the fields that `changeFields` names, but `userId`, `amou
 
 A list holds the expenses of one user, the caller without `user-id`, with the newest date first. With an add-on token, a list without `user-id` holds everybody's, as [recorded](../spec/evidence/recordings/addon-user-tokens-expenses.json); the user token of a team manager or a member gets 403 for it. Its `dailyTotals` and `weeklyTotals` cover each week that the page touches, from the caller's `weekStart`. In the list, `quantity` is the total in cents when the category has no unit price.
 
-Receipts can be PNG or PDF files. Clockify checks the declared type and the content, and refuses plain text with code 4015. A download answers the same bytes as `application/octet-stream`. The recordings are [money-expenses.json](../spec/evidence/recordings/money-expenses.json), [money-expense-lists.json](../spec/evidence/recordings/money-expense-lists.json) and [money-roles.json](../spec/evidence/recordings/money-roles.json).
+Receipts can be PNG or PDF files. Clockify checks the declared type and the content, and refuses plain text with code 4015. A download has the type `application/octet-stream`. Do not compare its bytes with the upload in a test: Clockify writes each file again. In [live-expense-receipts.json](../spec/evidence/recordings/live-expense-receipts.json) a PNG kept its length and got other bytes, a PDF of 327 bytes came back with 473, and a PDF without any object came back empty. The twin gives that empty file too, and for every other receipt the uploaded bytes. The other recordings are [money-expenses.json](../spec/evidence/recordings/money-expenses.json), [money-expense-lists.json](../spec/evidence/recordings/money-expense-lists.json) and [money-roles.json](../spec/evidence/recordings/money-roles.json).
 
-These requests return the local unknown result: a write while `lockTimeEntries` or `automaticLock` is set, a write to an expense that is locked or submitted, a delete of an expense or a time entry that an invoice holds, a receipt of another type, and a write for a user without an active role.
+These requests return the local unknown result: a write while `lockTimeEntries` or `automaticLock` is set, a write to an expense that is locked or submitted, a receipt of another type, and a write for a user without an active role.
 
 ### Invoices
 
@@ -257,6 +256,7 @@ The recordings show some behavior that an add-on must expect:
 - **Copies.** A copy takes the next number after the newest invoice of the workspace, not after the invoice that it copies. Two invoices can have the same number.
 - **Lists.** Both lists order by the number of the invoice, as text and in any letter case. That is also the order of the column `ID`.
 - **Import.** The bounds are wall-clock times in the caller's time zone. The `Z` is ignored and the upper bound is exclusive. An empty `ids` list filters nothing.
+- **Imported records.** A later change or deletion of an imported time entry or expense changes no line and no amount of the invoice. `timeEntries.markInvoiced` with `invoiced: false` takes an entry off its invoice, but the line stays, so a second import adds the same time again. An invoice that becomes `VOID` lets go of its time entries.
 - **Taxes.** The answer keeps the percentages, but every tax amount is 0.
 - **Settings.** The settings of the workspace give a new invoice its subject, note, taxes and company. A settings PUT with only `labels` puts the defaults and the export fields back to their first values. A PUT accepts the body of a settings read, which names the total label `totalAmount`. To change that label, send it as `totalAmountDue`.
 
@@ -268,6 +268,7 @@ Seeded invoices can leave fields out. The payments of a seeded invoice that has 
 - a value of another JSON type than the recordings have, for example `"false"` for a flag
 - a percentage such as 8.2, whose hundredths have no exact binary value
 - a copy when the newest invoice has no number, or a number that ends in more than three digits
+- `invoiced: false` for one of several time entries of an invoice, and the status `VOID` for an invoice with an imported expense
 - an import that groups or rounds in a way that no recording shows, that mixes currencies, or that takes an expense whose category has another unit price now
 
 The recordings are the `money-*.json` files in [the recordings folder](../spec/evidence/recordings), and the [replay test](../testkit/test/money-recordings.test.mjs) compares every answer with them.
@@ -351,13 +352,9 @@ All four roles received those results. Under `DEFAULT`, both starts succeeded. T
 
 ### One-minute time reports
 
-With the settings sweep in the bundled evidence, the [report example in the tests](../testkit/test/emulator-reports.test.mjs) exercises summary, detailed and weekly POSTs through `local.fetch`. Each response requires a matching recorded permission and a verified report shape. Earlier models can predict some permissions without returning a report body.
+The settings sweep in the bundled evidence holds reports over single one-minute entries, for each role and report setting. The emulator [computes the same replies](../testkit/README.md#detailed-reports) from its records, so a test needs no special fixture: seed an entry with `hourlyRate` and `costRate`, and ask for the report.
 
-Seed one unlocked, non-billable `REGULAR` entry from 10:00 to 10:01 UTC on December 1, 2026. Include `duration: "PT1M"`, its recorded entry time zone (`America/Los_Angeles` or `Europe/Belgrade`), an exact unique description, and explicit project, task and tag IDs or nulls. Supply active users and their roles. Project filters require a public active project. For the tagged project case include the active task and the tag.
-
-Request JSON, UTC and `rounding: false`. Use the full UTC day for summary and detailed reports. Group summary by project and user for a project entry, or project and task for a projectless entry. Detailed requests use page 1 and page size 5. Weekly reports group by user and time over November 29 through December 5. Each request selects a single user and the entry description.
-
-`HIDE_AMOUNT` preserves masked fields. In a weekly report, a caller with hidden rates sees a null currency on the populated day and no group amount. `EARNED`, `COST` and `PROFIT` require permission and **both** entry rates explicitly set to zero USD. For these three measures, the weekly total and child day retain the minute while the top-level and parent daily durations are zero. This control does no financial calculation. Missing rate controls, nonzero rates and multiple matching entries receive the local unknown response unless the request fits a [computed detailed](../testkit/README.md#detailed-reports) or [summary report](../testkit/README.md#summary-reports).
+In a weekly report with `HIDE_AMOUNT`, a caller who may not see rates gets a null currency on the day with time and no amount in the groups. With `EARNED`, `COST` or `PROFIT` and rates of zero, the total and the child's day keep the minute, while the days of the totals and of the parent group show zero.
 
 ### Empty groups and private reports
 
@@ -375,7 +372,7 @@ The [private report controls](../scripts/live/elevation-calendar.mjs) cover seve
 
 The caller’s role, billable rate visibility and whether they own the report matter. Use the caller’s own workspace settings because a manager may receive a different value for `onlyAdminsSeeBillableRates` than the owner. For tests against another user’s report, supply `seed.sharedReports` with its creator’s `userId`, private status and both empty audience lists. The model never shares a report, retrieves a public link or contacts a recipient. See the [four-role tests](../testkit/test/emulator-sharing.test.mjs) for complete request bodies and the recorded permissions available in this version.
 
-Read the `X-Clockify-Emulator` response header. Recognized operations with a valid caller also record the marker in `local.requests`. An `observed` result uses a recorded HTTP outcome. A `synthetic` result comes from a clock control or the local caller identity. An `unknown` result is a local HTTP 501 with code `emulator_unknown`. Its body names the `operation`, the `parameter` that decided the refusal (such as `query.status`, `body.memberships`, `path.projectId`, `settings.timeTrackingMode`, `seed.users` or `role`), the `reason`, and `closest` when the emulator knows what it answers instead. The `message` repeats them, and the `X-Clockify-Emulator-Operation` header holds the operation. Each refusal is in `local.requests` with the same fields as `refusal`. The [package README](../testkit/README.md#emulate-a-workspace) shows the body. In particular, the unknown marker differs from a recorded HTTP 400 with numeric Clockify code 501. Unsupported requests never fall through to a permissive mock or live transport.
+Read the `X-Clockify-Emulator` response header. Recognized operations with a valid caller also record the marker in `local.requests`. An `observed` result uses a recorded HTTP outcome. When it also has `X-Clockify-Emulator-Evidence: inferred`, the status is recorded and a part of the body is not. One reply has this: a list of people with a project manager (the `formatterRoleName` and the `entities` of that role). A `synthetic` result comes from a clock control or the local caller identity. An `unknown` result is a local HTTP 501 with code `emulator_unknown`. Its body names the `operation`, the `parameter` that decided the refusal (such as `query.status`, `body.memberships`, `path.projectId`, `settings.timeTrackingMode`, `seed.users` or `role`), the `reason`, and `closest` when the emulator knows what it answers instead. The `message` repeats them, and the `X-Clockify-Emulator-Operation` header holds the operation. Each refusal is in `local.requests` with the same fields as `refusal`. The [package README](../testkit/README.md#emulate-a-workspace) shows the body. In particular, the unknown marker differs from a recorded HTTP 400 with numeric Clockify code 501. Unsupported requests never fall through to a permissive mock or live transport.
 
 A plain `GET /user` returns the bound local caller’s ID and any seeded name and email.
 This synthetic reply consumes one request. The workspace roster supplies roles separately.

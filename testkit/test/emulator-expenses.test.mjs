@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import test from "node:test";
 
 import { createClockifyEmulator, predictClockifyRequest } from "../emulator.mjs";
+import { comparable, recordedSession, sameAnswers } from "./recorded-session.mjs";
 
 const full = existsSync(new URL("../../spec/evidence/cassettes/elevation/" +
     "capabilities-sweep-full-baseline-20261214001756817.json", import.meta.url));
@@ -134,7 +135,7 @@ test("an expense write outside the recordings stays unknown without consuming qu
     assert.equal((await local.fetch(path, { method: "DELETE" })).status, 200);
 });
 
-test("an expense that is locked, submitted or invoiced, or in a workspace with a lock date, is read but not written", async () => {
+test("an expense that is locked without a lock date, submitted or invoiced is read but not written, and an administrator deletes one before the lock date", async () => {
     const local = createClockifyEmulator({ rateLimit: false });
     const fields = input(local), item = await create(local, fields), path = route(local) + "/" + item.id;
     for (const patch of [{ locked: true }, { approvalStatus: "APPROVED" }, { invoiced: true }]) {
@@ -152,9 +153,11 @@ test("an expense that is locked, submitted or invoiced, or in a workspace with a
     assert.equal(predictClockifyRequest({ method: "DELETE", path }, {
         ...context, settings: { ...local.settings, lockTimeEntries: "2026-12-17T00:00:00Z" },
     }).http, null);
+    // The other roles and writes are in recorded-entries.test.mjs, with the rows of live-settings-lock.json.
     local.settings.lockTimeEntries = "2026-12-17T00:00:00Z";
-    assert.equal((await local.fetch(path, { method: "DELETE" })).status, 501);
-    assert.deepEqual(local.state.expenses, [item]);
+    assert.equal((await (await local.fetch(path)).json()).locked, true);
+    assert.equal((await local.fetch(path, { method: "DELETE" })).status, 200);
+    assert.deepEqual(local.state.expenses, []);
 });
 
 test("a team manager's assignment applies only to the saved user and must agree with the roster", async () => {
@@ -224,9 +227,9 @@ test("a receipt denial binds the file to the expense without simulating a succes
 });
 
 test("a receipt uploaded with an expense gets its own file ID and downloads as the uploaded bytes", async () => {
-    const local = createClockifyEmulator({ rateLimit: false });
+    const local = createClockifyEmulator({ rateLimit: false }), content = "%PDF-1.4\n1 0 obj\n<< >>\nendobj\n";
     const body = form(input(local));
-    body.append("file", new globalThis.Blob(["%PDF-1.4 receipt"], { type: "application/pdf" }), "receipt.pdf");
+    body.append("file", new globalThis.Blob([content], { type: "application/pdf" }), "receipt.pdf");
     const response = await local.fetch(route(local), { method: "POST", body });
     assert.equal(response.status, 201);
     const item = await response.json();
@@ -237,6 +240,100 @@ test("a receipt uploaded with an expense gets its own file ID and downloads as t
     const download = await local.fetch(path + "/files/" + item.fileId);
     assert.equal(download.status, 200);
     assert.equal(download.headers.get("Content-Type"), "application/octet-stream");
-    assert.equal(await download.text(), "%PDF-1.4 receipt");
+    assert.equal(await download.text(), content);
     assert.equal((await local.fetch(path + "/files/" + "b".repeat(24))).status, 403);
+});
+
+test("a receipt is replaced, added and removed by a change of FILE, and only its person and the administrators download it", () =>
+    sameAnswers("live-expense-receipts", (body, { request }) => /\/expenses(\/[0-9a-f]{24})?$/.test(request.path) ? body : undefined));
+
+test("a downloaded receipt has the recorded type, first bytes and size, except for the PDF that Clockify makes longer", async () => {
+    const { rows, send, twin } = recordedSession("live-expense-receipts"), longer = [];
+    try {
+        for (const [index, row] of rows.entries()) {
+            const { file } = await send(row);
+            if (!row.download) continue;
+            // Clockify writes each file again, so none is the one that was sent.
+            const { sent, sameAsSent, ...recorded } = row.download;
+            assert.equal(sameAsSent, false);
+            if (recorded.bytes > sent) longer.push([index, file.bytes, recorded.bytes]);
+            assert.deepEqual(recorded.bytes > sent ? { ...file, bytes: recorded.bytes } : file, recorded, index + " " + row.case);
+        }
+        assert.deepEqual(longer, [20, 27, 41, 57].map((index) => [index, 327, 473]));
+    } finally {
+        await twin.close();
+    }
+});
+
+test("an empty receipt is known only as a PNG", async () => {
+    const local = createClockifyEmulator({ role: "owner", decisions: "model" }), before = local.state.expenses.length;
+    const empty = type => send(local, route(local), { ...input(local), file: new globalThis.File([], "zz-empty", { type }) });
+    assert.equal((await (await empty("image/png")).json()).fileId, null);
+    assert.equal((await (await empty("application/pdf")).json()).parameter, "body.file");
+    assert.equal(local.state.expenses.length, before + 1);
+});
+
+test("while only administrators change the billable flag, a member neither changes it in an expense nor sees it", async () => {
+    const { rows, send, twin } = recordedSession("live-settings-billable");
+    try {
+        for (const [index, row] of rows.entries()) {
+            twin.settings.onlyAdminsCanChangeBillableStatus = row.settings !== "baseline";
+            const { status, body } = await send(row), at = index + " " + row.role + " " + row.case;
+            if (row.path.includes("/expenses")) assert.deepEqual([status, comparable(body, row.response)], [row.status, row.response], at);
+        }
+        // The reads of the sweep hide the flag from a member too, and from no other role (capabilities-sweep-member-billable-off-20261214032900249.json).
+        const caller = rows[44].request.body.userId, member = twin.asUser(caller, { settings: twin.settings }), base = "/workspaces/" + twin.workspaceId + "/expenses";
+        const own = twin.state.expenses.find(({ userId }) => userId === caller);
+        const label = ({ headers }) => ["X-Clockify-Emulator", "X-Clockify-Emulator-Evidence"].map((name) => headers.get(name));
+        const flags = async (actor) => {
+            const reply = await actor.fetch(base + "?user-id=" + caller), { expenses } = await reply.json();
+            return [expenses.expenses.map((row) => row.billable), label(reply)];
+        };
+        // The member sent false for the second one, and it has the flag of its project.
+        assert.deepEqual([await flags(twin), await flags(member)], [[[true, true], ["observed", null]], [[undefined, undefined], ["observed", null]]]);
+        assert.deepEqual(label(await member.fetch(base + "/" + own.id)), ["observed", null]);
+        // A change of another field keeps the flag, and its reply hides it.
+        const change = { ...rows[45].request.body, categoryId: own.categoryId, projectId: own.projectId, notes: "Return trip", changeFields: "NOTES" };
+        const reply = await member.fetch(base + "/" + own.id, { method: "PUT", body: form(change) });
+        assert.deepEqual([label(reply), reply.status, "billable" in await reply.json(), own.billable, twin.state.expenses.find(({ id }) => id === own.id).billable], [["observed", null], 200, false, true, true]);
+    } finally {
+        await twin.close();
+    }
+});
+
+test("while only administrators change the billable flag, a member's expense has the flag of its project", async () => {
+    const { rows, send, twin } = recordedSession("live-settings-billable-expense");
+    // The four expenses were made within two seconds. IDs from one second have no order, so the rows of a list are compared by ID.
+    const flags = ({ expenses }) => (expenses.expenses ?? expenses).map((row) => [row.id ?? row._id, "billable" in row, row.billable]).sort();
+    try {
+        for (const [index, row] of rows.entries()) {
+            const { status, body } = await send(row), at = index + " " + row.role + " " + row.case;
+            assert.equal(status, row.status, at);
+            if (/^(?:list|report\.expenses)/.test(row.case)) assert.deepEqual(flags(body), flags(row.response), at);
+            else if (row.path.includes("/expenses")) assert.deepEqual(comparable(body, row.response), row.response, at);
+        }
+        // Row 25 changes an expense that has the flag of its project. No recording changes one with another flag, so the twin does not say which it keeps.
+        const sent = rows[25].request.body, member = twin.asUser(sent.userId, { settings: twin.settings }), own = twin.state.expenses[0], base = "/workspaces/" + twin.workspaceId + "/expenses";
+        const change = async (more) => {
+            const reply = await member.fetch(base + "/" + own.id, { method: "PUT", body: form({ ...sent, categoryId: own.categoryId, projectId: own.projectId, ...more }) });
+            return [reply.status, (await reply.json()).parameter];
+        };
+        const other = twin.state.expenses.find(({ projectId }) => projectId !== own.projectId).projectId;
+        assert.deepEqual(await change({ changeFields: "PROJECT", projectId: other }), [501, "body.projectId"]);
+        own.billable = !own.billable;
+        assert.deepEqual(await change({}), [501, "seed.expenses"]);
+        assert.deepEqual(await change({ changeFields: "PROJECT", projectId: other }), [200, undefined]);
+    } finally {
+        await twin.close();
+    }
+});
+
+test("while only administrators change the billable flag, a project manager's expense is known only with the flag of its project", async () => {
+    const local = createClockifyEmulator({ role: "project_manager", decisions: "model" }), [project] = local.state.projects;
+    local.settings.onlyAdminsCanChangeBillableStatus = true;
+    const answer = async (billable) => {
+        const reply = await send(local, route(local), { ...input(local), projectId: project.id, billable });
+        return [reply.status, (await reply.json()).parameter];
+    };
+    assert.deepEqual([await answer(!project.billable), await answer(project.billable)], [[501, "role"], [201, undefined]]);
 });

@@ -1,10 +1,12 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
 import { expect, it, onTestFinished } from "vitest";
 
 import { createSQLiteChangeStore } from "../changes.js";
 import { createClockifyClient } from "../create-client.js";
+import { validateChangeData } from "../internal/change-value.js";
+import type { SyncKind } from "../sync.js";
 
 import { collect, message, token } from "./changes-fixtures.js";
 
@@ -266,6 +268,38 @@ it.each([
     await expect(feed.reconcile()).rejects.toThrow(/change data/);
     expect(await feed.snapshot()).toEqual({ revision: 0, records: [], cursor: null });
     await feed.close();
+});
+
+it("accepts every whole record of the recorded lists", () => {
+    const folder = new URL("../../spec/evidence/recordings/", import.meta.url), workspace = "/workspaces/{workspaceId}";
+    // These files hold no list of clients or tags.
+    const kinds: Record<string, SyncKind> = {
+        [workspace + "/custom-fields"]: "customFields", [workspace + "/projects"]: "projects",
+        [workspace + "/projects/{projectId}/tasks"]: "tasks", [workspace + "/users"]: "users",
+        [workspace + "/user/{userId}/time-entries"]: "timeEntries",
+    };
+    const checked = new Map<SyncKind, number>(), refused: string[] = [];
+    // Only these files keep replies whole. A few of their lists show some fields only, and those records have no name or no interval.
+    for (const file of readdirSync(folder).filter((name) => /^live-(?!.*validation).*\.json$/.test(name))) {
+        const { rows } = JSON.parse(readFileSync(new URL(file, folder), "utf8")) as { rows: {
+            method: string; path: string; status: number; request?: { query?: Record<string, string> }; response: Record<string, unknown>[];
+        }[] };
+        for (const [index, { method, path, status, request, response }] of rows.entries()) {
+            const kind = method === "GET" && status === 200 ? kinds[path] : undefined;
+            if (!kind || !Array.isArray(response) || request?.query?.hydrated === "true") continue;
+            for (const record of response.filter((item) => (kind === "timeEntries" ? item.timeInterval : item.name) !== undefined)) {
+                const { activeWorkspace: _active, defaultWorkspace: _default, ...data } = record;
+                checked.set(kind, (checked.get(kind) ?? 0) + 1);
+                try {
+                    validateChangeData(kind, data);
+                } catch {
+                    refused.push(`${file} row ${index}: ${JSON.stringify(data)}`);
+                }
+            }
+        }
+    }
+    expect(refused).toEqual([]);
+    for (const kind of Object.values(kinds)) expect(checked.get(kind), kind).toBeGreaterThan(20);
 });
 
 it("retains sparse list observations and rejects account preferences returned by storage", async () => {

@@ -1,6 +1,6 @@
 import { administers, rosterAssignment } from "./emulator-controls.mjs";
 import { fieldRequest } from "./emulator-fields.mjs";
-import { denied, objectId, onlyQuery, refusal, success } from "./emulator-people-rules.mjs";
+import { denied, membershipState, objectId, onlyQuery, refusal, success } from "./emulator-people-rules.mjs";
 import { explained, find, outside, refused, unaccepted } from "./emulator-values.mjs";
 
 const get = "memberProfiles.get";
@@ -32,7 +32,7 @@ function savedValues(profiles, field, users, workspaceId) {
     const saved = new Map();
     for (const row of profiles) {
         const { weekStart, workCapacity, workingDays, ...own } = row;
-        if (own.customFieldId === undefined && only(own, ["id", "workspaceId"])) continue;
+        if ((own.customFieldId === undefined && only(own, ["id", "workspaceId"])) || own.value === null) continue;
         if (!field || !only(own, ["id", "workspaceId", "customFieldId", "value"]) ||
             (row.workspaceId !== undefined && row.workspaceId !== workspaceId) ||
             row.customFieldId !== field.id || !text(row.value) || saved.has(row.id) ||
@@ -120,7 +120,7 @@ const days = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"
 export const workweek = days.slice(0, 5);
 
 /** Seconds of an ISO duration such as PT8H or PT7H30M. */
-function isoSeconds(value) {
+export function isoSeconds(value) {
     const parts = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(value ?? "");
     return parts ? Number(parts[1] ?? 0) * 3600 + Number(parts[2] ?? 0) * 60 + Number(parts[3] ?? 0) : undefined;
 }
@@ -152,13 +152,25 @@ const personField = (field, userId, own) => ({ customFieldId: field.id, userId,
     ...(own ? { value: own.value } : { value: field.workspaceDefaultValue ?? null, sourceType: "WORKSPACE" }),
     name: field.name, type: field.type, customField: field });
 
+/** The value of a person for each field of the kind USER. */
+function personFields(userId, state) {
+    const { customFieldId, value } = find(state.memberProfiles, userId) ?? {};
+    return state.customFields.filter(field => field.entityType === "USER").map(field => personField(field, userId, field.id === customFieldId && { value }));
+}
+
+/**
+ * The same values in the form of a list of people, for every role, also of a field that is hidden or inactive (live-user-field-defaults.json rows 15,
+ * 21 and 26, live-roles.json rows 8 to 15). Clockify gives the fields of a person in an order that changes with each request.
+ */
+export const listedFields = (userId, state) => personFields(userId, state)
+    .map(({ customFieldId, value, name, type }) => ({ customFieldId, userId, value, customFieldName: name, customFieldType: type }));
+
 /** The whole profile (reads-r13-admin.json row 0, reads-role-owner-nulls.json row 17). */
 function profile(user, state) {
-    const { weekStart = null, workCapacity = null, workingDays = workweek, customFieldId, value } = find(state.memberProfiles, user.id) ?? {};
+    const { weekStart = null, workCapacity = null, workingDays = workweek } = find(state.memberProfiles, user.id) ?? {};
     return { name: user.name ?? "", email: user.email ?? "", weekStart, workCapacity, workingDays, workspaceNumber: 1, imageUrl: user.profilePicture ?? "",
         hasPassword: false, hasPendingApprovalRequest: state.approvals.some(row => row.owner?.userId === user.id && row.status?.state === "PENDING"),
-        userCustomFieldValues: state.customFields.filter(field => field.entityType === "USER")
-            .map(field => personField(field, user.id, field.id === customFieldId && { value })) };
+        userCustomFieldValues: personFields(user.id, state) };
 }
 
 /**
@@ -168,7 +180,8 @@ function profile(user, state) {
  * manager who also manages a project comes here as a team manager and reads what `shown`, the recorded decision, admits.
  * Undefined without a reason leaves the request to the recorded decisions.
  */
-export function profileAnswer(action, { params, query, body }, { state, role, shown }) {
+export function profileAnswer(action, { params, query, body }, ctx) {
+    const { state, role, shown } = ctx;
     if (!administers(role)) return action === patch || (role !== "project_manager" && shown !== 200) ? denied : undefined;
     const user = find(state.users, params.userId);
     if (!user && action === get && onlyQuery(query)) {
@@ -181,6 +194,10 @@ export function profileAnswer(action, { params, query, body }, { state, role, sh
         return refusal(400, 501, "User doesn't belong to Workspace");
     }
     if (!user || user.status !== "ACTIVE" || !onlyQuery(query)) return;
+    // The profile of a deactivated person is read as any other (report-surface-people.json rows 2 and 5).
+    if (!(action === get ? ["ACTIVE", "INACTIVE"] : ["ACTIVE"]).includes(membershipState(user.id, ctx))) {
+        return outside(`No recording ${action === get ? "reads" : "changes"} the profile of a person who is not active in the workspace.`, "path.userId");
+    }
     if (action === get) return success(200, "reads-r13-admin.json#/rows/0", profile(user, state));
     const unknown = Object.keys(body).find(key => !Object.hasOwn(schedule, key) && key !== "userCustomFields");
     if (unknown) return outside("No recording changes a profile with " + unknown + ".", "body." + unknown);
@@ -205,6 +222,34 @@ export function profileAnswer(action, { params, query, body }, { state, role, sh
 
 export function profileFacts(action, params, request, ctx) {
     return control(action, params, request, ctx)?.facts;
+}
+
+/**
+ * The value that one person has for a field of the workspace (reads-effect-e1-admin.json rows 63 and 64). An administrator writes it, also the value
+ * that is there (repeats-projects.json rows 73 and 75), and a body without a value clears it (clears-admin.json rows 37 to 40, with a dropdown field).
+ * Clockify refuses each other role before it reads the body, also for the own value (effects-w-e1.json rows 188 to 190, 192 and 193).
+ */
+export function fieldValueAnswer(action, { params, query, body }, ctx) {
+    const { state, role } = ctx;
+    if (!administers(role)) return denied;
+    if (!onlyQuery(query)) return;
+    const user = find(state.users, params.userId), field = find(state.customFields, params.customFieldId), { value = null } = body;
+    if (user?.status !== "ACTIVE" || membershipState(params.userId, ctx) !== "ACTIVE") return outside("No recording writes a field of a person who is not active in the workspace.", "path.userId");
+    if (field?.entityType !== "USER" || !["TXT", "DROPDOWN_SINGLE"].includes(field.type) || field.status !== "VISIBLE" || field.required) {
+        return outside("The value of a person is recorded only for a visible field of the kind USER with the type TXT or DROPDOWN_SINGLE that is not required.", "path.customFieldId");
+    }
+    if (!only(body, ["value"])) return unaccepted("body", body, ["value"]);
+    if (value !== null && (field.type === "TXT" ? !text(value) : !field.allowedValues?.includes(value))) {
+        return outside("The value is recorded only as " + (field.type === "TXT" ? "one line of text with no space at either end" : "a choice of the field") + ", or absent.", "body.value");
+    }
+    const saved = find(state.memberProfiles, user.id);
+    if (saved?.customFieldId !== undefined && saved.customFieldId !== field.id) return outside("The twin keeps one custom field value for each member.", "seed.memberProfiles");
+    return success(201, "reads-effect-e1-admin.json#/rows/63", () => {
+        const own = { customFieldId: field.id, value };
+        if (saved) Object.assign(saved, own);
+        else (state.memberProfiles ??= []).push({ id: user.id, ...own });
+        return { ...own, userId: user.id, customFieldName: field.name, customFieldType: field.type };
+    });
 }
 
 export function memberProfile(action, params, request, ctx) {

@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {table,citationFindings,checkRoleMatrix,normalPath,recordingState,stateApplies,stateOf,decide,ROLES} from "./role-matrix.mjs";
-import {measuredRoleAnswer} from "../../testkit/emulator-roles.generated.mjs";
+import {compact,table,citationFindings,checkRoleMatrix,normalPath,recordingState,stateApplies,stateOf,decide,gateOf,ROLES} from "./role-matrix.mjs";
+import {measuredRoleAnswer,roleOperationId} from "../../testkit/emulator-roles.generated.mjs";
 
 const official=JSON.parse(readFileSync(new URL("../../spec/official/clockify.official.2026-12-18.openapi.json",import.meta.url),"utf8"));
 const officialIds=Object.values(official.paths).flatMap(item=>Object.values(item).map(op=>op?.operationId).filter(Boolean));
@@ -34,29 +34,97 @@ test("recorded path spellings normalise to the catalog's", () => {
     assert.deepEqual(stateOf("baseline features"),{});
     assert.equal(decide([{gate:"not-reached"}]),"unknown");
     assert.equal(decide([{gate:"denied"},{gate:"not-reached"}]),"deny");
+    assert.equal(decide([{gate:"denied",refused:"unproven"},{gate:"not-reached"}]),"varies");
 });
 
-test("onlyAdminsCreateProject governs project and client creation even when the UI lets project managers create", () => {
-    const s={...dev,whoCanCreateProjectsAndClients:"ADMINS_AND_PROJECT_MANAGERS"};
-    for(const op of ["createNewProject","createClient"])for(const role of staff) {
-        const a=measuredRoleAnswer(op,role,s);
-        assert.equal(a.decision,"deny",`${op}/${role}`);
-        assert.deepEqual([a.denial.status,a.denial.code],[403,501]);
-        assert.match(a.denial.source,/settings-one\.json#\/rows\/\d+$/);
+test("a 403 with another cause than the role does not settle the role", () => {
+    const locked={message:"Can't edit locked time entry.",code:1003},timer={message:"Manual time tracking disabled on 'x' workspace.",code:4030};
+    assert.equal(gateOf(403,{message:"Access Denied",code:501},dev),"denied");
+    assert.equal(gateOf(403,undefined,dev),"denied");
+    for(const other of [locked,timer,{message:"Can't edit approved time entry.",code:4005},{message:"Wrong subscription plan",code:403}])
+        assert.equal(gateOf(403,other,dev),"not-reached",other.message);
+    // The two recorded role grants that named a project the owner cannot see.
+    const {rows}=JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/repeats-fixes2.json",import.meta.url),"utf8"));
+    for(const row of [rows[1],rows[3]]) {
+        assert.match(row.response.message,/^You are not allowed to see the project with ID /);
+        assert.equal(gateOf(row.status,row.response,dev),"not-reached");
     }
-    for(const role of ["owner","admin"])assert.equal(measuredRoleAnswer("createNewProject",role,s).decision,"allow");
+    assert.equal(gateOf(403,locked,{...dev,lockTimeEntries:"set"}),"denied");
+    assert.equal(gateOf(403,timer,{...dev,timeTrackingMode:"STOPWATCH_ONLY"}),"denied");
 });
 
-test("a locked period refuses member, team manager and project manager with 403 code 1003; admin and owner pass", () => {
+test("a refusal recorded with a setting changed belongs to that setting, not to the start settings", () => {
+    const {rows}=table();
+    const base=r=>r.when.lockTimeEntries===null&&r.when.timeTrackingMode==="DEFAULT"&&Object.keys(r.when).length===6;
+    const sources=rows.filter(base).flatMap(r=>(r.answers??[]).filter(a=>a.gate==="denied").map(a=>a.source));
+    assert.ok(sources.length>100);
+    // Rows 15 to 19 have approvals off, 34 to 45 the timer-only mode or a lock, 46 to 73 a module off.
+    assert.deepEqual(sources.filter(s=>/settings-variation\.json#\/rows\/(1[5-9]|3[4-9]|[4-6]\d|7[0-3])$/.test(s)),[]);
+    const decision=(operation,role)=>rows.find(r=>base(r)&&r.operation===operation&&r.role===role).decision;
+    for(const operation of ["createTimeEntry","getInvoices","getApprovalRequests"])for(const role of ["owner","admin"])
+        assert.equal(decision(operation,role),"allow",operation+"/"+role);
+    // The owner also asked for the expenses of a user who does not exist (money-expense-lists.json row 36), and got a 403.
+    assert.deepEqual(["admin","owner"].map(role=>decision("getExpenses",role)),["allow","varies"]);
+});
+
+test("the twin's lookup reads a nested setting under its dotted name", () => {
+    assert.equal(measuredRoleAnswer("findPoliciesForWorkspace","owner",dev).decision,"allow");
+    assert.equal(measuredRoleAnswer("findPoliciesForWorkspace","owner",{...dev,timeOff:{active:false}}).decision,"deny");
+    assert.equal(measuredRoleAnswer("getAllAssignments","owner",{...dev,schedulingEnabled:false,schedulingSettings:{enabled:false}}).decision,"deny");
+    // A caller that knows nothing of the module gets the answer of the start settings.
+    assert.equal(measuredRoleAnswer("findPoliciesForWorkspace","owner",{...dev,timeOff:null}).decision,"allow");
+});
+
+test("a grant that no request shows leaves a team manager's creations open, and a project manager's where the policy lets project managers create", () => {
+    const cassette=(name)=>JSON.parse(readFileSync(new URL(`../../spec/evidence/cassettes/elevation/capabilities-creation-20261213${name}.json`,import.meta.url),"utf8")).rows;
+    const statuses=(name,rows,role)=>rows.map(i=>{const row=cassette(name)[i];assert.equal(row.role,role);return row.status;});
+    // The same settings, first with the policy ADMINS_AND_PROJECT_MANAGERS and then with ADMINS.
+    assert.deepEqual(statuses("062936918",[15,29,32,45],"team_manager"),[201,201,201,201]);
+    assert.deepEqual(statuses("063057786",[15,27,28,40],"team_manager"),[403,403,403,403]);
+    assert.deepEqual(statuses("063328538",[15,29,32,42],"team_manager"),[201,201,201,201]);
+    assert.deepEqual(statuses("063218389",[15,27,28,37],"team_manager"),[403,403,403,403]);
+    assert.deepEqual(statuses("062936918",[34,37,49],"project_manager"),[201,201,201]);
+    assert.deepEqual(statuses("063218389",[29,30,38],"project_manager"),[403,403,403]);
+    const open={...dev,whoCanCreateProjectsAndClients:"ADMINS_AND_PROJECT_MANAGERS"};
+    // A task: a team manager with and without the grant, and never a project manager (rows 18, 16, 16 and 18).
+    assert.deepEqual(["062936918","063057786","063218389","063328538"].map((name,i)=>statuses(name,[[18],[16],[16],[18]][i],"project_manager")[0]),[403,403,403,403]);
+    const tasks={...dev,onlyAdminsCreateTask:true,whoCanCreateTasks:"ADMINS_AND_PROJECT_MANAGERS"};
+    assert.deepEqual(staff.map(role=>measuredRoleAnswer("createTask",role,tasks).decision),["deny","varies","deny"]);
+    // settings-variation.json row 21, recorded while everybody sees the billable rates.
+    const tags={...dev,onlyAdminsSeeBillableRates:false,onlyAdminsCreateTag:true,whoCanCreateTags:"ADMINS_AND_PROJECT_MANAGERS"};
+    assert.equal(measuredRoleAnswer("createNewTag","project_manager",tags).decision,"varies");
+    for(const op of ["createNewProject","createClient"]) {
+        const answers=(s)=>["owner","admin",...staff].map(role=>measuredRoleAnswer(op,role,s).decision);
+        assert.deepEqual(answers(dev),["allow","allow","deny","varies","deny"],op);
+        assert.deepEqual(answers(open),["allow","allow","varies","varies","deny"],op);
+        const {denial}=measuredRoleAnswer(op,"project_manager",open);
+        assert.deepEqual([denial.status,denial.code],[403,501]);
+        assert.match(denial.source,/settings-one\.json#\/rows\/14[79]$/);
+    }
+});
+
+test("each refusal in the generated tables cites a request that Clockify refused with it", () => {
+    const t=table(),data=compact(t),answers=new Map(t.rows.flatMap(r=>(r.answers??[]).map(a=>[[r.operation,r.role,a.source].join(" "),a])));
+    let refusals=0;
+    for(const [operation,role,,,denial,file,row] of data.rows) {
+        const a=answers.get([data.operations[operation],ROLES[role],data.files[file]+"#/rows/"+row].join(" "));
+        assert.equal(a.gate,denial<0?"passed":"denied",a.source);
+        if(denial<0)continue;
+        refusals++;
+        assert.deepEqual([a.status,a.code??null,a.message??null],data.denials[denial],a.source);
+    }
+    assert.ok(refusals>500);
+});
+
+test("a lock date refuses the entries before it with 403 code 1003 and settles no role below administrator; admin and owner pass", () => {
     const s={...dev,lockTimeEntries:"2026-12-20T00:00:00Z"};
-    for(const role of staff) {
-        const a=measuredRoleAnswer("createTimeEntry",role,s);
-        assert.equal(a.decision,"deny",role);
-        assert.deepEqual([a.denial.status,a.denial.code],[403,1003]);
-    }
-    for(const role of ["owner","admin"])assert.equal(measuredRoleAnswer("createTimeEntry",role,s).decision,"allow");
-    for(const op of ["updateTimeEntry","deleteTimeEntry"])
-        assert.equal(measuredRoleAnswer(op,"member",s).denial.code,1003);
+    const answer=(action,role)=>{const {decision,denial}=measuredRoleAnswer(roleOperationId(action),role,s);return [decision,denial?.status,denial?.code];};
+    // live-settings-lock.json: rows 50 to 58 and 224 and 225 of a member, one entry before the date and one after it.
+    for(const role of staff)assert.deepEqual(answer("timeEntries.create",role),["varies",403,1003],role);
+    for(const role of ["owner","admin"])assert.equal(answer("timeEntries.create",role)[0],"allow");
+    // Only locked entries were stopped, duplicated or changed in bulk (rows 61, 64, 65 and 68). That refuses no later entry.
+    for(const action of ["update","delete","createForUser","updateForUser","startTimer","deleteMany","duplicate"])
+        for(const role of ["member","team_manager"])assert.deepEqual(answer("timeEntries."+action,role),["varies",403,1003],action+"/"+role);
 });
 
 test("force timer refuses manual entries with 403 code 4030 for every measured role, owner included", () => {
@@ -118,11 +186,12 @@ test("owner-stated: owner and admin stand for each other where only one was meas
         // createProjectFromTemplate: only the owner was measured on a project that is no template (probe-project-records row 27).
         // editRecurringPeriod: the owner was refused with 403 on an assignment that does not exist (admin-domain-scheduling
         // row 32). The admin was measured on existing assignments only.
-        // getHolidays and getHolidaysInPeriod: only the owner asked for a user who does not exist (live-holidays rows 43 and 67).
+        // getExpenses, getHolidays and getHolidaysInPeriod: only the owner asked for a user who does not exist (money-expense-lists
+        // row 36, live-holidays rows 43 and 67).
         // createTimeOffRequestForOther: only the owner asked for a person whom the policy does not name (live-time-off row 51).
-        [["getHolidays","varies","allow"],["deleteSharedReportV1","allow","varies"],["getHolidaysInPeriod","varies","allow"],
+        [["getExpenses","varies","allow"],["getHolidays","varies","allow"],["deleteSharedReportV1","allow","varies"],["getHolidaysInPeriod","varies","allow"],
             ["createTimeOffRequestForOther","varies","allow"],
-            ["editRecurringPeriod","varies","allow"],["createUserRole","varies","allow"],["createProjectFromTemplate","varies","allow"]]);
+            ["editRecurringPeriod","varies","allow"],["createProjectFromTemplate","varies","allow"]]);
 });
 
 test("m-repeat first-call refusals answer per role: webhook create 403/501 for team manager, project manager and member", () => {
@@ -161,13 +230,32 @@ test("a row that was sent while a setting was changed answers only for that sett
     assert.deepEqual(recordingState(undefined,dev),{before:dev,now:dev});
 });
 
+test("where only administrators change the billable flag, one refused request settles neither a member's expense update nor a team manager's entry for others", () => {
+    const flag={...dev,onlyAdminsCanChangeBillableStatus:true};
+    const {rows}=table(),cell=(op,role,when)=>rows.find(r=>r.operation===op&&r.role===role&&JSON.stringify(Object.entries(r.when).sort())===JSON.stringify(Object.entries(when).sort()));
+    for(const [op,role,row] of [["updateExpense","member",45],["createForOthers","team_manager",61]]) {
+        const refused=cell(op,role,flag).answers.filter(a=>a.gate==="denied");
+        assert.deepEqual(refused.map(a=>a.source.split("/").pop()),[String(row)],op);
+        // The default settings give the same refusal for some requests and accept others.
+        const usual=cell(op,role,dev).answers;
+        assert.ok(usual.some(a=>a.gate==="passed")&&usual.some(a=>a.status===refused[0].status&&a.code===refused[0].code),op);
+        assert.equal(measuredRoleAnswer(op,role,flag).decision,"varies",op);
+    }
+});
+
 test("a record that the owner prepared for a role recording is no answer of that role", () => {
     // repeats-member-finance.json rows 9 and 22: the owner (actor) creates and deletes the client that the member tries to change.
     const rows=table().rows.filter(r=>["createClient","deleteClient"].includes(r.operation)&&JSON.stringify(r.when)===JSON.stringify(dev));
     const cited=(role)=>rows.filter(r=>r.role===role).flatMap(r=>r.answers.map(a=>a.source)).filter(s=>/repeats-member-finance\.json#\/rows\/(?:9|22)$/.test(s));
     assert.equal(cited("owner").length,2);
     assert.equal(cited("member").length,0);
-    for(const role of staff)assert.deepEqual(rows.filter(r=>r.role===role).map(r=>r.decision),["deny","deny"],role);
+    for(const role of staff) {
+        const own=rows.filter(r=>r.role===role);
+        assert.deepEqual(own.map(r=>r.operation),["createClient","deleteClient"],role);
+        assert.ok(own.every(r=>r.answers.length>0&&r.answers.every(a=>a.gate!=="passed")),role+": no accepted answer");
+        // A team manager's right to create a client can be a grant that no request shows.
+        assert.deepEqual(own.map(r=>r.decision),[role==="team_manager"?"varies":"deny","deny"],role);
+    }
 });
 
 test("the reads that an administrator sent around a write are no answers of the role that wrote", () => {
@@ -177,4 +265,56 @@ test("the reads that an administrator sent around a write are no answers of the 
     assert.equal(cited("member").length,0);
     assert.ok(cited("admin").length>0);
     for(const role of staff)assert.deepEqual(rows.filter(r=>r.role===role).map(r=>r.decision),["deny"],role);
+});
+
+const cellOf=(rows,operation,role,when)=>rows.find(r=>r.operation===operation&&r.role===role&&JSON.stringify(Object.entries(r.when).sort())===JSON.stringify(Object.entries(when).sort()));
+
+test("a refusal is a rule only with a recording that shows its cause: the role, or the value of a setting", () => {
+    const docs=new Map(),at=source=>{
+        const [file,row]=source.split("#/rows/");
+        if(!docs.has(file))docs.set(file,JSON.parse(readFileSync(new URL("../../"+file,import.meta.url),"utf8")));
+        const doc=docs.get(file),r=doc.rows[row],reads=/an admin read, the write, an admin read/.test(doc.description??"")&&r.method==="GET";
+        return {status:r.status,role:reads?"admin":r.role??r.actor??doc.context?.role,file,day:(r.at??doc.recordedAt)?.slice(0,10)};
+    };
+    for(const r of table().rows) {
+        const cell=[r.operation,r.role,JSON.stringify(r.when)].join(" ");
+        assert.equal(r.proof!==undefined,r.decision==="deny",cell);
+        if(!r.proof)continue;
+        const {by,settings,refused,accepted}=r.proof,refusal=at(refused),passed=accepted&&at(accepted);
+        assert.ok([401,403].includes(refusal.status),cell);
+        assert.ok(!passed||passed.status<300,cell);
+        // The same request of the owner or an administrator passed, in the same recording or on the same day.
+        if(by==="role")assert.ok(["owner","admin"].includes(passed.role)&&(passed.file===refusal.file||passed.day!==undefined&&passed.day===refusal.day),cell);
+        // It passed with another value of the setting, or the refusal names the timer-only mode.
+        else assert.ok(Object.keys(settings).length>0&&(passed||r.answers.some(a=>a.code===4030)),cell);
+    }
+});
+
+test("a refusal with another cause, or with none on record, is no rule for the SDK and stays the answer of the twin", () => {
+    const {rows}=table();
+    for(const [operation,roles,when,cause] of [
+        // role-access-matrix.json rows 1168 and 1176: the expense of another person.
+        ["createExpense",["member","project_manager"],{roleProfile:"g"},"target"],
+        // role-access-matrix.json row 401: a project manager gets 200 (profile i) after a switch in the web app that no setting shows.
+        ["getApprovalRequests",["project_manager"],{roleProfile:"a"},"switch"],
+        // recordings/effects-w-e3.json rows 54 to 56: no recording has the removal of a member accepted for the owner or an administrator.
+        ["removeMember",staff,dev,"unproven"],
+        // recordings/effects-w-e1.json rows 7, 37 and 62: the owner can give a role, but the rows do not say to whom the refused person gave one.
+        ["createUserRole",staff,dev,"unproven"],
+    ])for(const role of roles) {
+        const cell=cellOf(rows,operation,role,when),name=operation+"/"+role;
+        assert.deepEqual([cell.decision,cell.answers.some(a=>a.gate==="passed"),[...new Set(cell.answers.filter(a=>a.gate==="denied").map(a=>a.refused))]],["varies",false,[cause]],name);
+        assert.equal(measuredRoleAnswer(operation,role,when).decision,"deny",name);
+    }
+});
+
+test("a refusal that a setting explains names that setting, also one that the recorded state does not show", () => {
+    // recordings/live-settings-task-rates.json: with task rates off everybody is refused, and the owner's request passes with them on.
+    const {rows}=table();
+    for(const operation of ["setTaskCostRate","setTaskHourlyRate"])for(const role of ["owner","project_manager"]) {
+        const cell=cellOf(rows,operation,role,dev);
+        assert.deepEqual([cell.decision,cell.proof.by,cell.proof.settings],["deny","setting",{taskRateEnabled:false}],operation+"/"+role);
+    }
+    const data=compact(table()),off=data.states.findIndex(s=>s.taskRateEnabled===false&&s.onlyAdminsCreateProject===true);
+    assert.ok(data.rows.some(([o,,state])=>data.operations[o]==="setTaskCostRate"&&state===off));
 });

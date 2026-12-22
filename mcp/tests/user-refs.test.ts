@@ -104,7 +104,7 @@ describe("userRefHelpers", () => {
         expect(calls.every((call) => call["include-roles"] === false)).toBe(true);
     });
 
-    it("continues on Last-Page:false even when a page is short", async () => {
+    it.each([200, 1])("reads on after Last-Page:false when the page is full, and refuses a short one (%i rows)", async (rows) => {
         const calls: ListCall[] = [];
         const ctx = {
             workspaceId: "ws-1",
@@ -113,7 +113,9 @@ describe("userRefHelpers", () => {
                     list: (req: ListCall) => {
                         calls.push(req);
                         if (req.page === 1) {
-                            return responseAware([{ id: "u-1", name: "Ada" }], { "Last-Page": "false" });
+                            return responseAware(
+                                Array.from({ length: rows }, (_, i) => ({ id: `a-${i}`, name: `Ada ${i}` })), { "Last-Page": "false" },
+                            );
                         }
                         return responseAware([{ id: "u-2", name: "Grace" }], { "Last-Page": "true" });
                     },
@@ -122,6 +124,10 @@ describe("userRefHelpers", () => {
         } as unknown as Context;
 
         const { listUsers } = userRefHelpers(ctx);
+        if (rows < 200) {
+            await expect(listUsers()).rejects.toThrow("incomplete");
+            return;
+        }
         await expect(listUsers()).resolves.toContainEqual({ id: "u-2", name: "Grace" });
         expect(calls.map((call) => call.page)).toEqual([1, 2]);
     });

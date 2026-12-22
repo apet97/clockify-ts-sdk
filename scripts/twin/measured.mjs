@@ -19,23 +19,39 @@
 // A row with `existing` shows records that the workspace had before the recording. It is replayed and not scored.
 // A row with `settings: "baseline"` ran before the setting was changed that the recording is about (context.baseline).
 // Nothing reads the row's own answer or a later row to bind it. Every file is one session. Files whose name hashes
-// into the held-out split are reported apart. They are unseen by the binding rules and MISSING_ID_REFUSALS only:
-// EMPTY_BODY_REFUSALS and the behaviour-model claims were built from every recording, held-out included.
+// into the held-out split are reported apart, in two lines: those that a hand-written rule of the emulator cites, and
+// the others. split.mjs says what each line proves.
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { isDirectInvocation, writeFileAtomic } from "../live/live-evidence-attestation.mjs";
 import { matchRoute } from "../../testkit/emulator-admission.mjs";
+import { inSetOrder } from "../../testkit/emulator-people-rules.mjs";
 import { activeMembership } from "../../testkit/entry-shapes.mjs";
-import { splitOf } from "./split.mjs";
+import { citedByHand, splitOf } from "./split.mjs";
 import { createClockifyEmulator } from "../../testkit/emulator.mjs";
+import { colleagues, twinOfCallers } from "./callers.mjs";
 import { grants } from "./replay.mjs";
-import { sentBody } from "./sent-body.mjs";
+import { sentBody, sentForm } from "./sent-body.mjs";
 
 const root = new URL("../../", import.meta.url);
 const read = path => JSON.parse(readFileSync(new URL(path, root), "utf8"));
 const workspaceId = "000000000000000000000001";
 const objectId = /^[0-9a-f]{24}$/;
 const unboundId = "<unbound ID>";
+/**
+ * What the people behind the four keys of the developer workspace had before each recording began. The same four send every live session, whose head
+ * names only their IDs, time zones and rates. Their profiles give the name, the address and the own working time (rows 1 to 4 of the first
+ * recording). Their own reads give what each chose for its pages, such as the dashboard (rows 0 to 3 of the second one). The first day of the week
+ * in these reads is the one of the profile.
+ * The third recording has the same values. The first two take theirs from it, because their rows would else be compared with themselves. It has the
+ * profiles of the owner and the member only.
+ */
+const [profileFile, choicesFile, thirdFile] = ["live-member-profiles.json", "live-roles.json", "live-addon-week-starts.json"];
+const rowsOf = name => read("spec/evidence/recordings/" + name).rows;
+const profilesOf = rows => Object.fromEntries(rows.map(row => [row.case.replace(/^(?:profile\.)?of-/, ""), row.response]));
+const choicesOf = rows => Object.fromEntries(rows.map(({ role, response: { settings: { weekStart: _day, ...settings } } }) => [role, settings]));
+const people = { profiles: profilesOf(rowsOf(profileFile).slice(1, 5)), choices: choicesOf(rowsOf(choicesFile).slice(0, 4)) };
+const third = { profiles: profilesOf(rowsOf(thirdFile).slice(0, 2)), choices: choicesOf(rowsOf(thirdFile).filter(row => row.case === "own")) };
 export const measuredPattern = /^(?:write-errors|reads|repeats|lag|omissions|effects|input-limits|settings|clears-roles|probe|directory|money|live)-?.*\.json$|^write-errors\.json$/;
 
 export function measuredFiles() {
@@ -57,13 +73,15 @@ const paramTables = { timeEntryId: "entries", id: undefined, expenseId: "expense
     balanceAssignmentId: "balanceAssignments", userId: "users" };
 // The same for a key of a query or a body: an ID, a list of IDs, or a filter that holds a list of `ids`.
 const referenceTables = { ...paramTables, id: undefined, assignee: "users", users: "users", clients: "clients", projects: "projects",
-    tasks: "tasks", tags: "tags", tagIds: "tags", userIds: "users", userGroups: "groups", userGroupIds: "groups", timeEntryIds: "entries",
+    tasks: "tasks", tags: "tags", tagIds: "tags", userIds: "users", userGroups: "groups", userGroupIds: "groups", timeEntryIds: "entries", "time-entry-ids": "entries",
     templateProjectId: "projects", "assigned-to": "users", "project-id": "projects", "user-id": "users" };
 
+/** What `entityId` names in the grant or the removal of a role: a project, or for a team manager a group or a person. */
+const managed = ({ role, sourceType }) => role === "PROJECT_MANAGER" ? "projectId" : sourceType === "USER_GROUP" ? "groupId" : "userId";
 /** Each ID that a query or a body names, with the twin table of the key above it. */
 function references(value, key = "", out = []) {
     if (Array.isArray(value)) value.forEach(item => references(item, key, out));
-    else if (value && typeof value === "object") for (const [k, item] of Object.entries(value)) references(item, k === "ids" ? key : k, out);
+    else if (value && typeof value === "object") for (const [k, item] of Object.entries(value)) references(item, k === "ids" ? key : k === "entityId" && value.role ? managed(value) : k, out);
     else if (typeof value === "string" && objectId.test(value)) out.push([referenceTables[key], value]);
     return out;
 }
@@ -95,6 +113,27 @@ const keyOf = (file, row, context) => [operationOf(row), row.case ?? "", roleOf(
 // The recorder replaced some messages with "redacted"; those rows compare status and code only.
 const messageOf = body => body && typeof body === "object" && !Array.isArray(body) && typeof body.message === "string" &&
     body.message !== "redacted" ? body.message : null;
+/** The texts of each request with an empty body in the repeats. */
+let repeated;
+/**
+ * Clockify checks an empty body in no fixed order, and its text names any one of the missing fields. The repeats sent each such request several
+ * times. This gives all texts of the requests that got `message` too, whoever sent them. It reads no held-out repeat.
+ */
+function textsBeside(row, message) {
+    const empty = ({ request }) => JSON.stringify(request?.body) === "{}";
+    if (!empty(row)) return [];
+    if (!repeated) {
+        repeated = new Map();
+        for (const file of measuredFiles().filter(name => name.includes("/samples/") && splitOf(name) !== "held-out")) {
+            const run = read(file);
+            for (const sample of run.rows.filter(item => empty(item) && messageOf(item.response) !== null)) {
+                const key = keyOf(file, { ...sample, case: sample.case.replace(/\.sample\d+$/, "") }, run.context);
+                repeated.set(key, (repeated.get(key) ?? new Set()).add(messageOf(sample.response)));
+            }
+        }
+    }
+    return [...repeated].filter(([key, texts]) => key.startsWith(operationOf(row) + "|") && key.endsWith("|" + row.status) && texts.has(message)).flatMap(([, texts]) => [...texts]);
+}
 const codeOf = body => body && typeof body === "object" && !Array.isArray(body) && Number.isInteger(body.code) ? body.code : null;
 
 function translate(value, known, key = "") {
@@ -114,19 +153,8 @@ function requestFor(row, known) {
     const body = row.request && Object.hasOwn(row.request, "body") ? translate(row.request.body, known) : undefined;
     const init = { method: row.method };
     if (body !== undefined) {
-        // Clockify's expense create and update take multipart/form-data (the API's own content type for them), so the
-        // recorded form fields are sent as a form, as replay.mjs does for the elevation recordings.
-        if (["createExpense", "updateExpense"].includes(operationOf(row)) && body && typeof body === "object") {
-            const form = new FormData();
-            for (const [key, value] of Object.entries(body)) {
-                // A whole-reply recording keeps the file as { name, type, base64 }, an older one only its name.
-                if (key === "file" && value?.base64 !== undefined) form.append(key, new Blob([Buffer.from(value.base64, "base64")], { type: value.type }), value.name);
-                else if (key === "file") form.append(key, new Blob(["receipt"], { type: "image/png" }), String(value));
-                else form.append(key, String(value));
-            }
-            if (!form.has("notes")) form.append("notes", "Withheld note");
-            init.body = form;
-        } else {
+        if (["createExpense", "updateExpense"].includes(operationOf(row)) && body && typeof body === "object") init.body = sentForm(body, "Withheld note");
+        else {
             init.body = JSON.stringify(body);
             init.headers = { "Content-Type": "application/json" };
         }
@@ -135,32 +163,59 @@ function requestFor(row, known) {
 }
 
 // The whole-reply probes send one ID that no workspace has, and name each such case after it: never, update.never, never.read,
-// add.never-user (UNKNOWN in scripts/live/whole-reply-helpers.mjs). Every other ID of the row was shown or accepted before.
-const namedNever = /(?:^|[.-])never(?:-(?:user|group|policy|field|project|template))?(?:\.|$)/;
+// add.never-user (UNKNOWN in scripts/live/whole-reply-helpers.mjs), entries-of-nobody, and for the schedule unknown-group, not-unknown,
+// known-and-unknown and copy.person-unknown. Every other ID of the row was shown or accepted before.
+const namedNever = /(?:^|[.-])(?:of-nobody|never(?:-(?:user|group|policy|field|project|template))?|known-and-unknown|not-unknown|unknown-(?:person|group)|(?:person|task)-unknown)(?:\.|$)/;
+
+/**
+ * The record that the twin made by itself for a recorded one, whose ID only a later answer shows: a person has one balance assignment for a policy, and
+ * one entry that Clockify made for a day off or a holiday from the same start. The IDs in `record` are those of the twin.
+ */
+function ownRecord(table, record, twin, known) {
+    const bound = new Set(known.values()), alike = {
+        balanceAssignments: item => item.userId === record.userId && item.policyId === record.policyId,
+        entries: item => ["TIME_OFF", "HOLIDAY"].includes(record.type) && item.type === record.type && item.userId === record.userId &&
+            item.timeInterval.start === record.timeInterval.start && !bound.has(item.id),
+    }[table];
+    return alike && twin.state[table].find(alike);
+}
 
 /**
  * Bind the IDs of a row that no earlier create bound, from what earlier rows showed (seen, and `caller` for the user
  * who sends the row) or the probe named as missing (absent). Returns how each was bound.
  */
+// The answer to a role grant shows no more of the project or the group than its ID, a new entry no more of its project, and the answer to the write of a
+// person's value shows of the field its name and its type. The success says that the record was there before the recording began, so the replay takes a
+// plain one for it.
+const plainProject = { name: "Local project", public: true, archived: false, template: false, memberships: [] };
+const plainRecords = {
+    "users.giveRole": { projects: plainProject, groups: { name: "Local group", userIds: [], teamManagers: [] } },
+    "timeEntries.create": { projects: plainProject },
+    "users.updateUserCustomFieldValue": { customFields: { name: "Local field", type: "TXT", entityType: "USER", status: "VISIBLE", required: false,
+        onlyAdminCanEdit: false, description: null, placeholder: null, allowedValues: [], workspaceDefaultValue: null, projectDefaultValues: [] } },
+};
+
 function bindIds(row, known, seen, absent, twin, fresh, origin, caller) {
     const raw = (row.request?.path ?? row.path).replaceAll("{workspaceId}", workspaceId).split("?")[0];
     const route = matchRoute({ method: row.method, path: raw });
     const how = new Set(raw.split("/").map(part => origin.get(part)).filter(Boolean));
     const bind = (table, id) => {
-        const record = seen.get(id);
+        const record = seen.get(id) ?? (row.status < 300 ? plainRecords[route.action]?.[table] : undefined);
         const keep = (local, name) => { known.set(id, local); origin.set(id, name); how.add(name); };
         if (table === "users") {
             if (caller.recorded === id) return keep(caller.local, "caller");
-            if (!caller.administers) return;
-            const local = fresh("5eed");
-            const membership = () => activeMembership(workspaceId, local, "WORKSPACE");
-            twin.state.users.push({ id: local, name: "Local member", email: local + "@example.invalid", status: "ACTIVE", roles: [],
-                settings: { timeZone: "UTC" }, memberships: [membership()] });
+            // Clockify adds only people of the workspace to a project, so the success of a lower role shows that these are.
+            if (!caller.administers && !(route.action === "projects.setMembers" && row.status < 300)) return;
+            const { id: local = fresh("5eed"), name = "Local member", roles = [], membershipStatus = "ACTIVE" } = caller.others?.(id) ?? {};
+            const membership = () => ({ ...activeMembership(workspaceId, local, "WORKSPACE"), membershipStatus });
+            twin.state.users.push({ id: local, name, email: local + "@example.invalid", status: "ACTIVE", roles, settings: { timeZone: "UTC" }, memberships: [membership()] });
             twin.workspace.memberships.push(membership());
             return keep(local, "member");
         }
         if (!table || !record || !Array.isArray(twin.state[table])) return;
         const local = { ...translate(structuredClone(record), known), id: fresh("5eed"), workspaceId };
+        const own = ownRecord(table, local, twin, known);
+        if (own) return keep(own.id, "created");
         twin.state[table].push(local);
         keep(local.id, "seeded");
     };
@@ -193,25 +248,47 @@ function bindIds(row, known, seen, absent, twin, fresh, origin, caller) {
     return [...how];
 }
 
-// The workspace settings the recording ran under, when it states them: directly, or as the first settings snapshot.
+// The workspace settings the recording ran under, when it states them: directly, or as the first settings snapshot, which stands after
+// the results of two checks in the recordings of repeated requests.
 function settingsOf(context) {
     const plain = value => value && typeof value === "object" && !Array.isArray(value) ? value : undefined;
-    const first = plain(context.settings) && plain(Object.values(context.settings)[0]);
+    const first = plain(context.settings) && Object.values(context.settings).find(plain);
     const settings = plain(context.workspaceSettings) ?? plain(first?.workspaceSettings) ?? first;
     return settings && Object.hasOwn(settings, "onlyAdminsCreateProject") ? settings : undefined;
 }
 
 /**
+ * The people whose keys sent the rows, by role. The head of a recording names them. The recordings of repeated requests do not: there each caller asks
+ * for no entries but its own (scripts/live/repeat-batches.mjs), and a project manager is the person who gets the role.
+ */
+function callersOf(file, { rows, context = {} }) {
+    if (context.callers || !/(?:^|\/)repeats-/.test(file)) return context.callers ?? {};
+    const own = rows.flatMap(({ request, ...row }) => {
+        const [, id, part] = /\/users?\/([0-9a-f]{24})\/(time-entries|roles)$/.exec(request?.path) ?? [];
+        if (part === "roles") return context.role === "project_manager" && request.body?.role === "PROJECT_MANAGER" ? [[context.role, id]] : [];
+        return part ? [[roleOf(row, context), id]] : [];
+    });
+    const people = Map.groupBy(own, ([role]) => role);
+    return Object.fromEntries([...people].filter(([, found]) => new Set(found.map(([, id]) => id)).size === 1).map(([, [pair]]) => pair));
+}
+
+/**
  * Replays one session. `accept` gets the score of each row, the recorded row, and the twin's reply. `unshown` tells that
- * the query or the body names a record that no earlier row showed.
+ * the query or the body names a record that no earlier row showed. `recordedIds` gives the recorded ID for an ID of the twin.
+ * `learned` tells that the replay takes a state from before the recording out of this row, so the twin's reply does not show it.
  */
 export async function replaySession(file, run, messages, accept) {
     if (!Array.isArray(run.rows)) return;
-    const context = run.context ?? {};
-    const options = { role: "owner", plan: context.plan ?? "ENTERPRISE", workspaceId, rateLimit: false, decisions: "model",
+    const context = run.context ?? {}, { plan = "ENTERPRISE" } = context;
+    // The recorder leaves the billing period out of the plan. The developer workspace shows ENTERPRISE_YEAR_2021 (plan-workspace-20261220.json).
+    const planName = run.environment === "developer" && plan === "ENTERPRISE" ? "ENTERPRISE_YEAR_2021" : plan;
+    const options = { role: "owner", plan: planName, workspaceId, rateLimit: false, decisions: "model",
         now: run.recordedAt ?? "2026-12-20T12:00:00Z",
         ...(settingsOf(context) && { settings: settingsOf(context) }) };
-    const twin = createClockifyEmulator(options);
+    const twin = run.environment === "developer" && context.callers ? twinOfCallers(createClockifyEmulator, options) : createClockifyEmulator(options);
+    // The twin starts with records of its own: a tag, three projects, a policy and more. No recorded workspace has them, and each list and
+    // each total would show them. Its people stay, because the callers of the recording take their places.
+    for (const table of new Set(Object.values(paramTables))) if (table !== "users" && twin.state[table]) twin.state[table].length = 0;
     const known = new Map([[workspaceId, workspaceId]]);
     const seen = new Map(), absent = new Set(), origin = new Map();
     let counter = 0;
@@ -224,10 +301,17 @@ export async function replaySession(file, run, messages, accept) {
         return actors.get(role);
     };
     Object.assign(twin.workspace, structuredClone(context.rates?.workspace));
-    for (const [role, id] of Object.entries(context.callers ?? {})) {
+    for (const [role, id] of Object.entries(callersOf(file, run))) {
         const local = actor(role).userId, person = twin.state.users.find(user => user.id === local);
+        const choices = (file.endsWith(choicesFile) ? third : people).choices[role], profile = (file.endsWith(profileFile) ? third : people).profiles[role];
+        if (run.environment === "developer") Object.assign(person.settings, structuredClone(choices));
         if (context.timeZones?.[role]) person.settings.timeZone = context.timeZones[role];
         Object.assign(person.memberships.find(({ membershipType }) => membershipType === "WORKSPACE"), structuredClone(context.rates?.[role]));
+        if (run.environment === "developer" && profile) {
+            const { name, email, workCapacity, workingDays, weekStart } = profile;
+            Object.assign(person, { name, email });
+            twin.state.memberProfiles.push({ id: local, workCapacity, workingDays, weekStart });
+        }
         known.set(id, local);
         origin.set(id, "caller");
         callers.set(role, id);
@@ -248,18 +332,33 @@ export async function replaySession(file, run, messages, accept) {
         }
         actors.clear(); // Each caller holds a copy of the settings.
     };
+    // The two recordings that say who the others are do not get it, because their rows would then be compared with themselves.
+    const others = run.environment === "developer" && !/live-(?:roles|inactive-members)\.json$/.test(file) ? colleagues(run.rows) : undefined;
     try {
         for (const [index, row] of run.rows.entries()) {
             if (!Number.isInteger(row.status) || !row.method) continue;
             settle(row.settings === "baseline");
             const role = roleOf(row, context);
             const binding = bindIds(row, known, seen, absent, twin, fresh, origin,
-                { recorded: callers.get(role), local: actor(role).userId, administers: role === "owner" || role === "admin" });
+                { recorded: callers.get(role), local: actor(role).userId, administers: role === "owner" || role === "admin", others });
             const named = { ...row, request: { ...row.request, path: (row.request?.path ?? row.path).replaceAll("{workspaceId}", workspaceId) } };
             const { body: sent, withheld } = sentBody(named, {}, index);
             const { target, init, unbound } = requestFor({ ...named, request: { ...named.request, body: sent } }, known);
+            // The recorder archives this project with a request that it does not record (`gone` in scripts/live/whole-reply-areas.mjs and
+            // scripts/live/whole-reply-lists.mjs).
+            if (row.case === "gone.delete" && operationOf(row) === "deleteProject") {
+                await twin.fetch(target, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ archived: true }) });
+            }
+            // The same for the webhook of this log (`webhooks` in scripts/live/whole-reply-areas.mjs).
+            if (row.case === "logs.after-delete") await twin.fetch(target.replace(/\/logs$/, ""), { method: "DELETE" });
+            // The recorder removes each series before it makes the next one, with requests that it does not record (`clear` of seriesUpdate in
+            // scripts/live/whole-reply-states.mjs).
+            if (/ series-update$/.test(run.producer) && row.case.endsWith(".create")) twin.state.assignments.length = 0;
             // The clock follows the recording, because a period can lie between two of its writes. A row without a time does not move it.
-            const time = Date.parse(run.recordedAt) + row.observed?.sentMs;
+            // Clockify stamps a change of an approval in whole seconds. A stamp after the request was sent means that the change fell into the next second,
+            // which a report shows (live-approval-columns.json rows 45 and 46).
+            const asked = Date.parse(run.recordedAt) + row.observed?.sentMs, stamped = Date.parse(row.response?.status?.updatedAt);
+            const time = stamped > asked && stamped - asked < 1000 ? stamped : asked;
             if (time > twin.now()) await twin.advance(time - twin.now());
             let status, body;
             try {
@@ -271,17 +370,22 @@ export async function replaySession(file, run, messages, accept) {
                 status = "throws";
                 body = { message: String(error.message) };
             }
+            if (/\/users\/[0-9a-f]{24}\/roles$/.test(row.request?.path ?? "") && status < 300) actors.clear(); // Each caller holds a copy of its roles.
             // The rows after a list of managers know whom the team manager manages. The list itself is compared without it.
-            const person = known.get(/\/users\/([0-9a-f]{24})\/managers$/.exec(row.request?.path ?? "")?.[1]);
+            const [, managed] = /\/users\/([0-9a-f]{24})\/managers$/.exec(row.request?.path ?? "") ?? [], person = known.get(managed);
+            let learned = false;
             if (person && Array.isArray(row.response) && row.response.some(({ id }) => id === callers.get("team_manager"))) {
                 const { entities } = twin.state.users.find(({ id }) => id === known.get(callers.get("team_manager"))).roles.find((binding) => binding.role === "TEAM_MANAGER");
-                if (!entities.some(({ id }) => id === person)) entities.push({ id: person, name: "", source: null });
+                learned = !entities.some(({ id }) => id === person);
+                // One of the two managed people has left the workspace (live-roles.json row 8).
+                if (learned) entities.push({ id: person, name: "", source: null, membershipStatus: others?.(managed).membershipStatus ?? "ACTIVE" });
                 actors.delete("team_manager"); // A caller holds a copy of its roles.
             }
             // Bind a record the recording created to the one the twin created. A write can answer with several records in one order, such as
             // a series of assignments. A search creates none, so the place in its list says nothing.
             const answer = Array.isArray(row.response) && row.response.length === 1 ? row.response[0] : row.response;
-            const [made, recorded] = [body, row.response].map(reply => Array.isArray(reply) ? reply : [reply]);
+            // The recordings of repeated requests keep only the IDs of a list.
+            const [made, recorded] = [body, Array.isArray(body) && row.response?.ids?.map(id => ({ id })) || row.response].map(reply => Array.isArray(reply) ? reply : [reply]);
             const writes = row.method === "POST" ? made.length === 1 || !searches.has(operationOf(row)) : row.method !== "GET" && Array.isArray(row.response);
             // The creation of a payment answers with its invoice, so only the list shows the payment's ID.
             const payments = row.method === "GET" && /\/payments$/.test(row.path);
@@ -293,8 +397,47 @@ export async function replaySession(file, run, messages, accept) {
                     }
                 }
             }
+            // The company and the item types of the invoice settings are the workspace's own: only a read of the settings shows them.
+            if (row.method === "GET" && status === 200 && /\/invoices\/settings$/.test(row.path)) {
+                for (const [key, id] of Object.entries(row.response?.defaults ?? {})) if (objectId.test(id) && !known.has(id)) known.set(id, body.defaults[key]);
+            }
+            // A profile shows the custom fields that the workspace has for its people.
+            for (const { customField } of row.method === "GET" && row.status === 200 && row.response?.userCustomFieldValues || []) {
+                if (!customField || known.has(customField.id)) continue;
+                known.set(customField.id, fresh("5eed"));
+                twin.state.customFields.push({ ...customField, id: known.get(customField.id), workspaceId });
+            }
+            // The link of a detailed report lists the custom fields that the workspace has for its time entries, and their IDs in the order of a Java
+            // HashSet. The rows after the first link know those of earlier sessions too. Their IDs in the twin get places around those of the fields that
+            // this session made, in the same order, and no two get the same place.
+            const { customFields: fields = [], filters } = row.method === "GET" && row.status === 200 && row.response?.filters ? row.response : {};
+            const older = fields.filter(({ id }) => !known.has(id));
+            if (older.length) {
+                const all = filters.exportVisibleCustomFieldIds, made = all.map(id => known.get(id));
+                let ids, tries = 1000;
+                do ids = inSetOrder([...made.filter(Boolean), ...older.map(() => fresh("5eed"))]);
+                while (--tries && (made.some((id, place) => id && ids[place] !== id) || inSetOrder(ids.toReversed()).join() !== ids.join()));
+                const added = ids.filter(id => !made.includes(id));
+                for (const id of all.filter(id => older.some(field => field.id === id))) known.set(id, added.shift());
+                twin.state.customFields.unshift(...older.map(field => ({ ...field, id: known.get(field.id), workspaceId, entityType: "TIMEENTRY", required: false, onlyAdminCanEdit: false })));
+                learned = true;
+            }
+            // The holidays of a person stand by ID, and IDs of one second do not follow the order of creation. The rows after the first list know it.
+            if (row.request?.query?.["assigned-to"] && status === 200 && Array.isArray(row.response) && /\/holidays/.test(row.path)) {
+                const order = new Set([undefined, ...row.response.map(({ id }) => known.get(id))]);
+                let last;
+                const after = Map.groupBy(twin.state.holidays, ({ id }) => last = order.has(id) ? id : last);
+                twin.state.holidays = [...order].flatMap(id => after.get(id) ?? []);
+            }
             // Only now, after the row ran, does its answer become something later rows may be seeded from.
-            if (row.status < 300) for (const record of shownRecords(row.response)) seen.set(record.id, record);
+            if (row.status < 300) for (const record of shownRecords(row.response)) {
+                seen.set(record.id, record);
+                // Now and not when a row names the entry, because it can be gone by then with its day off (live-time-off-entries.json rows 96 to 99).
+                const own = record.timeInterval && !known.has(record.id) && ownRecord("entries", translate(record, known), twin, known);
+                if (!own) continue;
+                known.set(record.id, own.id);
+                origin.set(record.id, "created");
+            }
             // An entry that a caller creates without naming a user belongs to the caller.
             if (row.status === 201 && /\/workspaces\/[^/]+\/time-entries$/.test(row.path) && objectId.test(answer?.userId)) callers.set(role, answer.userId);
             const recordedCode = codeOf(row.response), recordedMessage = messageOf(row.response);
@@ -306,11 +449,11 @@ export async function replaySession(file, run, messages, accept) {
             const same = { status: status === row.status,
                 code: row.status < 400 || recordedCode === null || codeOf(body) === recordedCode,
                 message: row.status < 400 || recordedMessage === null ||
-                    [...messages.get(keyOf(file, row, context)) ?? [recordedMessage]].some(message => comparable(message) === twinMessage) };
+                    [...messages.get(keyOf(file, row, context)) ?? [recordedMessage], ...textsBeside(row, recordedMessage)].some(message => comparable(message) === twinMessage) };
             accept({ file, split, index, operationId: operationOf(row), role, case: row.case ?? null, unbound: row.existing === true || unbound.length > 0 || withheld.length > 0, binding,
                 recorded: { status: row.status, code: recordedCode, message: recordedMessage },
                 twin: { status, code: codeOf(body), message: twinMessage }, same,
-                matched: same.status && same.code && same.message }, row, { status, body,
+                matched: same.status && same.code && same.message }, row, { status, body, recordedIds, learned,
                     unshown: references([row.request?.query, row.request?.body]).some(([table, id]) => table && !known.has(id)) });
         }
     } finally {
@@ -318,7 +461,8 @@ export async function replaySession(file, run, messages, accept) {
     }
 }
 
-export async function measureRecorded(files = measuredFiles()) {
+/** Replays the files and gives the score of each row. `accept` also gets the recorded row, the twin's reply and the recording. */
+export async function measureRecorded(files = measuredFiles(), accept = () => {}) {
     // Every message Clockify gave for the same request (operation, case, role, status) across all the files.
     const messages = new Map();
     for (const file of files) {
@@ -332,7 +476,13 @@ export async function measureRecorded(files = measuredFiles()) {
         }
     }
     const results = [];
-    for (const file of files) await replaySession(file, read(file), messages, item => results.push(item));
+    for (const file of files) {
+        const run = read(file);
+        await replaySession(file, run, messages, (item, row, reply) => {
+            results.push(item);
+            accept(item, row, reply, run);
+        });
+    }
     return results;
 }
 
@@ -340,14 +490,19 @@ const tally = results => {
     const scored = results.filter(r => !r.unbound);
     const matched = scored.filter(r => r.matched).length;
     const bound = how => scored.filter(r => r.binding?.includes(how));
-    return { rows: results.length, unbound: results.length - scored.length, scored: scored.length, matched,
+    return { recordings: new Set(results.map(r => r.file)).size, rows: results.length, unbound: results.length - scored.length, scored: scored.length, matched,
         score: scored.length ? matched / scored.length : null, status: scored.filter(r => r.same.status).length,
         seeded: { scored: bound("seeded").length, matched: bound("seeded").filter(r => r.matched).length },
         absent: { scored: bound("absent").length, matched: bound("absent").filter(r => r.matched).length } };
 };
 
-/** Totals, the same per split, and the largest mismatch groups. Groups come from the tuning split only. */
-export function summarize(results, top = 25) {
+/**
+ * Totals, the same per split, and the largest mismatch groups. Groups come from the tuning split only. `cited` has the
+ * recordings that a hand-written rule of the emulator names: a held-out one among them has a line of its own.
+ */
+export function summarize(results, top = 25, cited = citedByHand([...new Set(results.map(r => r.file))])) {
+    const lines = { tuning: [], "held-out, cited": [], "held-out, not cited": [] };
+    for (const r of results) lines[r.split !== "held-out" ? "tuning" : cited.has(r.file) ? "held-out, cited" : "held-out, not cited"].push(r);
     const scored = results.filter(r => !r.unbound);
     const byFile = {};
     for (const r of scored) {
@@ -364,7 +519,7 @@ export function summarize(results, top = 25) {
     }
     return {
         ...tally(results),
-        splits: { tuning: tally(results.filter(r => r.split !== "held-out")), "held-out": tally(results.filter(r => r.split === "held-out")) },
+        splits: Object.fromEntries(Object.entries(lines).map(([name, rows]) => [name, tally(rows)])),
         byFile,
         groups: [...groups].sort(([, a], [, b]) => b - a).slice(0, top).map(([key, count]) => {
             const [operationId, role, what, rs, rc, rm, ts, tc, tm] = JSON.parse(key);
@@ -380,11 +535,11 @@ if (isDirectInvocation(process.argv[1], import.meta.filename)) {
     console.log(`Measured recordings: ${result.matched} of ${result.scored} scored rows give Clockify's answer ` +
         `(${(100 * result.score).toFixed(2)}%); status alone ${result.status}. ${result.unbound} rows name a record no earlier row showed (unscored).`);
     for (const [name, t] of Object.entries(result.splits)) {
-        console.log(`  ${name}: ${t.matched} of ${t.scored} (${(100 * t.score).toFixed(2)}%), ${t.unbound} unbound; ` +
+        console.log(`  ${name}: ${t.matched} of ${t.scored} (${(100 * t.score).toFixed(2)}%) in ${t.recordings} recordings, ${t.unbound} unbound; ` +
             `seeded rows ${t.seeded.matched}/${t.seeded.scored}, probe-named absent rows ${t.absent.matched}/${t.absent.scored}`);
     }
-    console.log("  (Held-out sessions are unseen by the binding rules and MISSING_ID_REFUSALS only; EMPTY_BODY_REFUSALS and the " +
-        "behaviour-model claims were built from every recording, held-out included.)");
+    console.log("  (Cited: a hand-written rule of the emulator names the recording, so it was written with the recording in view. No such rule " +
+        "names the others. Generated tables and the behaviour model read every recording. The check on unseen requests is the sealed walk, scripts/sealed/score.mjs.)");
     console.log("Largest mismatch groups (tuning split):");
     for (const g of result.groups) {
         console.log(`  ${g.count}× ${g.operationId} [${g.role}] ${g.what}: Clockify ${g.clockify.status}/${g.clockify.code} ${JSON.stringify(g.clockify.message)} — twin ${g.twin.status}/${g.twin.code} ${JSON.stringify(g.twin.message)}`);

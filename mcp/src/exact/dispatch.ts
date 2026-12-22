@@ -5,9 +5,10 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { cancelReaderWithoutWaiting, readStreamChunk, releaseReaderLock } from "../bounded-stream.js";
 import type { Context } from "../client.js";
 import { DEFAULT_BODY_LIMIT } from "../http-limits.js";
+import { confirmLine, lineToDelete, type LineRef } from "../invoice-line.js";
 import { isRecord } from "../is-record.js";
 import { currentRequestSignal, throwIfRequestAborted } from "../request-cancellation.js";
-import { AcknowledgedWriteError, defineGuardedTool, defineTool, dispatchedWrite, successResult } from "../result.js";
+import { AcknowledgedWriteError, checkedWrite, defineGuardedTool, defineTool, dispatchedWrite, successResult, unchangedSincePreview } from "../result.js";
 import { redactWebhook } from "../tools/webhooks.js";
 import { GuidedError } from "../workspace-diagnostics.js";
 
@@ -90,11 +91,20 @@ async function validateBody(op: ExactOperation, body: unknown): Promise<void> {
     }
 }
 
+function lineRef(args: Fields): LineRef {
+    const { invoiceId, order } = fields(args.path);
+    return { invoiceId: String(invoiceId), order: Number(order) };
+}
+
+function requestBody(ctx: Context, op: ExactOperation, args: Fields) {
+    const ref = { ...fields(args.path), workspaceId: ctx.workspaceId } as { workspaceId: string } & Record<string, string>;
+    return exactBody(ctx, op.replacedBy, ref, args.body);
+}
+
 async function requestPreview(ctx: Context, op: ExactOperation, args: Fields) {
     const base = new URL(transport(ctx, op).baseUrl);
     const path = validateRequest(ctx, op, args);
-    const ref = { ...fields(args.path), workspaceId: ctx.workspaceId } as { workspaceId: string } & Record<string, string>;
-    const { body, carried } = await exactBody(ctx, op.replacedBy, ref, args.body);
+    const { body, carried } = await requestBody(ctx, op, args);
     // The body sent can differ from the caller's: a replacing update carries fields from the current record.
     await validateBody(op, body);
     return {
@@ -285,8 +295,19 @@ export function registerExactOperation(server: McpServer, ctx: Context, op: Exac
                 validateRequest(ctx, op, args);
                 await validateBody(op, fields(args).body);
             },
-            preview: (args) => requestPreview(ctx, op, args),
-            execute: (stored) => dispatchedWrite(() => execute(ctx, op, stored)),
+            preview: async (args) => ({
+                ...(operationId === "deleteInvoiceItem" && { line: await lineToDelete(ctx, lineRef(args)) }),
+                ...(await requestPreview(ctx, op, args)),
+            }),
+            execute: (stored, _extra, args) => {
+                const send = () => execute(ctx, op, stored);
+                if ("line" in stored) return checkedWrite(() => confirmLine(ctx, lineRef(args), stored.line), send);
+                // The fields carried from the record must still hold: the body is built again before each send.
+                return op.replacedBy === undefined ? dispatchedWrite(send) : checkedWrite(
+                    () => unchangedSincePreview("record", stored.path, stored.body, async () => (await requestBody(ctx, op, args)).body),
+                    send,
+                );
+            },
         });
     }
 }

@@ -1,16 +1,18 @@
+import { DAYS_OF_WEEK, type ClockifyApi } from "@apet97/clockify115-sdk/requests";
+
 import type { WorkspaceAccess } from "./workspace-diagnostics.js";
 
 /** The time zone and the first day of the week that the account's days and weeks are counted in. */
 export interface CalendarContext {
     /** The account's time zone (user settings), or UTC when it is not known. */
     timeZone: string;
-    /** The workspace's week start, else the account's, else MONDAY. */
-    weekStart: string;
+    /** The account's own week start, from which Clockify counts its approval weeks. Else the workspace's, else MONDAY. */
+    weekStart: ClockifyApi.DayOfWeek;
+    /** Set when the account's own time zone or week start is not known. A review may use the fallback, a write must not. */
+    fallback?: true;
 }
 
-export const DEFAULT_CALENDAR: CalendarContext = { timeZone: "UTC", weekStart: "MONDAY" };
-
-const WEEK_DAYS = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
+const DEFAULT_CALENDAR: CalendarContext = { timeZone: "UTC", weekStart: "MONDAY" };
 
 function knownZone(value: unknown): string | undefined {
     if (typeof value !== "string" || value === "") return undefined;
@@ -22,11 +24,15 @@ function knownZone(value: unknown): string | undefined {
     }
 }
 
-const weekDay = (value: unknown): string | undefined => (typeof value === "string" && WEEK_DAYS.includes(value) ? value : undefined);
+const weekDay = (value: unknown): ClockifyApi.DayOfWeek | undefined => DAYS_OF_WEEK.find((day) => day === value);
+
+/** The calendar of a server that cannot read the account's settings: UTC and the workspace's week start. */
+export const workspaceCalendar = (access?: Pick<WorkspaceAccess, "weekStart">): CalendarContext =>
+    ({ ...DEFAULT_CALENDAR, weekStart: weekDay(access?.weekStart) ?? DEFAULT_CALENDAR.weekStart, fallback: true });
 
 /**
- * The session's calendar. The user's settings are read once (again after a failure); the workspace's week start comes
- * from the workspace settings memo on every call, so it follows the memo's refreshes and recovers from a failed read.
+ * The session's calendar. The user's settings are read once (again after a failure). For an account without a week
+ * start, the workspace's comes from the workspace settings memo on every call, so it follows the memo's refreshes.
  */
 export function createCalendarMemo(
     readUser: () => Promise<unknown>,
@@ -38,10 +44,9 @@ export function createCalendarMemo(
         const [user, access] = await Promise.all([pending, readAccess?.().catch(() => undefined)]);
         if (!user.ok && userRead === pending) userRead = undefined;
         const settings = user.ok ? (user.value as { settings?: { timeZone?: unknown; weekStart?: unknown } } | null)?.settings : undefined;
-        return {
-            timeZone: knownZone(settings?.timeZone) ?? DEFAULT_CALENDAR.timeZone,
-            weekStart: weekDay(access?.weekStart) ?? weekDay(settings?.weekStart) ?? DEFAULT_CALENDAR.weekStart,
-        };
+        const timeZone = knownZone(settings?.timeZone), weekStart = weekDay(settings?.weekStart);
+        if (timeZone && weekStart) return { timeZone, weekStart };
+        return { ...workspaceCalendar(access), ...(timeZone && { timeZone }), ...(weekStart && { weekStart }) };
     };
 }
 
@@ -55,9 +60,4 @@ export function dayIn(instant: string | Date, timeZone: string): string {
 /** Noon UTC of today in the time zone: a clock that the UTC-based relative-day rules read as the account's today. */
 export function accountNow(calendar: CalendarContext, now = new Date()): Date {
     return new Date(`${dayIn(now, calendar.timeZone)}T12:00:00.000Z`);
-}
-
-/** How many days after the week's first day a weekday (0 = Sunday) falls. */
-export function daysIntoWeek(utcDay: number, weekStart: string): number {
-    return (utcDay - Math.max(WEEK_DAYS.indexOf(weekStart), 0) + 7) % 7;
 }

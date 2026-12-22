@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { dayIn, entriesStartingIn, localPeriod } from "../dates.js";
+import { dayIn, entriesInPeriod, entriesStartingIn, localPeriod } from "../dates.js";
+import { IncompletePagesError, type IterOptions } from "../iter.js";
 
 describe("localPeriod", () => {
     it("is one local day, as a report range and as an entry window", () => {
@@ -118,6 +119,32 @@ describe("entriesStartingIn", () => {
         expect(found.sort()).toEqual(["after-midnight", "late", "morning", "running"]);
         expect(calls[0]).toMatchObject({ userId: "user-1", start: "2026-11-09T15:00:00.000Z", end: "2026-11-11T19:00:00.000Z" });
         expect(calls.length).toBeGreaterThan(1);
+    });
+
+    it("refuses a page that lost rows, unless the caller takes the report of it", async () => {
+        const lists: Record<number, Row[]> = { 1: [rows[1]!], 2: [rows[2]!] };
+        const timeEntries = { listForUser: ({ page = 1 }: { page?: number }) => Object.assign(Promise.resolve(lists[page]!), {
+            withRawResponse: async () => ({ data: lists[page]!, rawResponse: new Response(null, { headers: { "Last-Page": String(page === 2) } }) }),
+        }) } as unknown as Parameters<typeof entriesStartingIn>[0];
+        const day = localPeriod("2026-11-10", { timeZone: "America/New_York" });
+        const read = async (walk: AsyncIterable<{ id: string }>) => {
+            const found: string[] = [];
+            for await (const { id } of walk) found.push(id);
+            return found;
+        };
+        for (const options of [undefined, { pageSize: 50 }, { pageSize: 50, onPartialPage: undefined }] as IterOptions[]) {
+            await expect(read(entriesStartingIn(timeEntries, "user-1", day, options))).rejects.toThrow("Page 1 of the time entries of user user-1 is incomplete.");
+            await expect(read(entriesInPeriod(timeEntries, { users: ["user-1"], period: day }, options))).rejects.toThrow("Page 1");
+        }
+        // A partial page without a row, and an empty page that is not the last, which keeps its typed error.
+        const empty = (status: number, last: boolean) => ({ listForUser: () => Object.assign(Promise.resolve([]), {
+            withRawResponse: async () => ({ data: [], rawResponse: new Response(null, { status, headers: { "Last-Page": String(last) } }) }),
+        }) }) as unknown as Parameters<typeof entriesStartingIn>[0];
+        await expect(read(entriesStartingIn(empty(206, true), "user-1", day))).rejects.toThrow("Page 1");
+        await expect(read(entriesStartingIn(empty(200, false), "user-1", day))).rejects.toBeInstanceOf(IncompletePagesError);
+        const onPartialPage = vi.fn();
+        expect(await read(entriesInPeriod(timeEntries, { users: ["user-1"], period: day }, { onPartialPage }))).toEqual(["after-midnight", "morning"]);
+        expect(onPartialPage).toHaveBeenCalledExactlyOnceWith({ page: 1, count: 1 });
     });
 
     it("finds what a list with the window's own instants as bounds misses", async () => {

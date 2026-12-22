@@ -345,7 +345,7 @@ async function reportsAppPage<T>(
 const AMOUNTS_HIDDEN: NonNullable<SuccessOptions["warnings"]> = [
     {
         code: "amounts_hidden",
-        message: `This role may not see amounts ("${ROLE_SETTINGS.rates.name}", ${ROLE_SETTINGS.rates.where}), so the report was run without them. The time totals cover the time entries this user is allowed to see, with the amounts left out.`,
+        message: `This role may not see amounts ("${ROLE_SETTINGS.rates.name}", ${ROLE_SETTINGS.rates.where}), so the report was run without them. The time totals cover the time entries this user is allowed to see, with the amounts left out. The billable time of such a report is 0 whatever was tracked.`,
     },
 ];
 
@@ -403,7 +403,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
                 ...fields,
                 workspaceId: ctx.workspaceId,
             });
-            const { data, warnings } = await timeReport(ctx, request, (sent) => ctx.client.reports.summary(sent));
+            const { data, request: sent, warnings } = await timeReport(ctx, request, (body) => ctx.client.reports.summary(body));
             const { summaryFilter: _groups, ...window } = args;
             const result = moneyReportResult(
                 "clockify_reports_summary",
@@ -420,7 +420,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
             return withReportsAppModel(
                 result,
                 () =>
-                    normalizeSummaryReport(data, { ...reportWindow(args), groups: args.summaryFilter.groups }),
+                    normalizeSummaryReport(data, { ...reportWindow(args), amountShown: sent.amountShown, groups: args.summaryFilter.groups }),
             );
         },
         "Confirm the date range and that summaryFilter.groups is set.",
@@ -464,7 +464,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
             return withReportsAppModel(
                 result,
                 () =>
-                    normalizeDetailedReport(appPage.data, { ...reportWindow(args), ...appPage.paging }),
+                    normalizeDetailedReport(appPage.data, { ...reportWindow(args), amountShown: request.amountShown, ...appPage.paging }),
             );
         },
         "Confirm the date range and that detailedFilter is set.",
@@ -494,13 +494,14 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
                 ...weeklyRange,
                 workspaceId: ctx.workspaceId,
             });
-            const { data, warnings } = await timeReport(ctx, request, (sent) => ctx.client.reports.weekly(sent));
+            const { data, request: sent, warnings } = await timeReport(ctx, request, (body) => ctx.client.reports.weekly(body));
             const result = moneyReportResult("clockify_reports_weekly", data, undefined, warnings);
             return withReportsAppModel(
                 result,
                 () =>
                     normalizeWeeklyReport(data, {
                         ...reportWindow({ ...args, ...weeklyRange }),
+                        amountShown: sent.amountShown,
                         group: args.weeklyFilter.group,
                     }),
             );

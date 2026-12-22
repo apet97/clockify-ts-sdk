@@ -76,9 +76,10 @@ test("a well-formed path ID that names no record gets the missing-id probe's ans
     }
 });
 
-test("a malformed ID gets the text that quotes it only as it was recorded, for 24 times z", async () => {
-    const z = "z".repeat(24), others = ["y".repeat(24), "not-an-id"], quotes = /invalid hexadecimal character|Invalid ObjectId/;
-    const no = "No recording of this request has an ID that is not 24 hexadecimal digits";
+test("a malformed ID gets the recorded text for its form, in each request that was recorded with one", async () => {
+    const z = "z".repeat(24), quotes = /invalid hexadecimal character|Invalid ObjectId/, no = "No recording of this request has an ID that is not 24 hexadecimal digits.";
+    // The two texts of a person's ID (live-small-refusals.json rows 29 and 37). "Invalid ObjectId" quotes the whole ID (live-timers.json row 22).
+    const others = { ["y".repeat(24)]: "invalid hexadecimal character: [y]", "not-an-id": "state should be: hexString has 24 characters" };
     for (const role of ["owner", "admin", "team_manager", "project_manager", "member"]) {
         const file = "write-errors" + (role === "owner" ? "" : "-" + role.replace("_", "-")) + ".json";
         const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + file, import.meta.url), "utf8"));
@@ -95,11 +96,9 @@ test("a malformed ID gets the text that quotes it only as it was recorded, for 2
         assert.equal(cases.length, { owner: 5, admin: 5, team_manager: 9, project_manager: 8, member: 8 }[role]);
         for (const recorded of cases) {
             assert.deepEqual(await ask(recorded, z), { status: recorded.status, body: recorded.response }, role + " " + recorded.case);
-            for (const id of others) {
-                const { status, body: { parameter, reason } } = await ask(recorded, id);
-                assert.equal(status, 501, role + " " + recorded.case + " " + id);
-                assert.match(parameter, /^(?:path\.(?:projectId|userId)|body\.(?:userIds|assigneeIds|timeEntryIds))$/);
-                assert.equal(reason, no + ", except 24 times z.");
+            for (const [id, text] of Object.entries(others)) {
+                const { status, body: { code, message } } = await ask(recorded, id);
+                assert.deepEqual([status, code, message], [400, 501, recorded.response.message.startsWith("Invalid") ? `Invalid ObjectId: '${id}'` : text], role + " " + recorded.case);
             }
         }
         if (role !== "owner") continue;
@@ -111,12 +110,65 @@ test("a malformed ID gets the text that quotes it only as it was recorded, for 2
             ["PUT", "/user/" + z + "/time-entries", [{ id: held, ...entry }], "path.userId"],
             ["DELETE", "/user/" + z + "/time-entries?time-entry-ids=" + held, undefined, "path.userId"],
             ["POST", "/user/" + z + "/time-entries/" + held + "/duplicate", undefined, "path.userId"],
-            ["PATCH", "/time-entries/invoiced", { timeEntryIds: [z], invoiced: true }, "body.timeEntryIds"],
         ]) {
             const reply = await send(e, e.workspaceId, method, path, body), answered = await reply.json();
-            assert.deepEqual([reply.status, answered.parameter, answered.reason], [501, parameter, no + "."], method + " " + path);
+            assert.deepEqual([reply.status, answered.parameter, answered.reason], [501, parameter, no], method + " " + path);
         }
     }
+});
+
+test("a task rate is refused for its amount, then for the role, then for the task, and last for the setting, as recorded", async () => {
+    const files = { owner: "write-errors", admin: "write-errors-admin", team_manager: "write-errors-team-manager", project_manager: "write-errors-project-manager", member: "write-errors-member" };
+    const e = createClockifyEmulator({ plan: "ENTERPRISE", rateLimit: false }), missing = "f".repeat(24);
+    const made = async (path, body) => (await (await send(e, e.workspaceId, "POST", path, body)).json()).id;
+    const project = await made("/projects", { name: "Task rates", isPublic: true }), task = await made(`/projects/${project}/tasks`, { name: "Rated" });
+    const other = await made("/projects", { name: "Other", isPublic: true }), foreign = await made(`/projects/${other}/tasks`, { name: "Elsewhere" });
+    e.configure({ settings: { taskRateEnabled: false } });
+    for (const [role, file] of Object.entries(files)) {
+        const { rows, context } = JSON.parse(readFileSync(new URL(`../../spec/evidence/recordings/${file}.json`, import.meta.url), "utf8"));
+        assert.equal(context.workspaceSettings.taskRateEnabled, false, file);
+        for (const [index, row] of rows.entries()) {
+            const [, kind, state] = /^task\.(cost|hourly)\.(empty|missing|malformed)$/.exec(row.case ?? "") ?? [];
+            if (!kind) continue;
+            for (const id of state === "empty" ? [task] : state === "missing" ? [missing, foreign] : [row.request.path.split("/").at(-2)]) {
+                const reply = await send(e.asRole(role), e.workspaceId, row.method, `/projects/${project}/tasks/${id}/${kind}-rate`, row.request.body);
+                assert.deepEqual(await answer(reply), { status: row.status, ...row.response }, `${file} row ${index}`);
+            }
+        }
+        // A body with a date and no amount has the same refusal (clears-*.json rows 102 and 105, clears-roles-*.json rows 13 and 14). A valid write
+        // of an existing task is refused last, because the workspace has no task rates (reads-writes*.json rows 10 and 11).
+        for (const [kind, message] of [["cost", "Amount is required"], ["hourly", "must not be null"]]) {
+            const write = body => send(e.asRole(role), e.workspaceId, "PUT", `/projects/${project}/tasks/${task}/${kind}-rate`, body);
+            assert.deepEqual(await answer(await write({ since: "2020-01-01T00:00:00Z" })), { status: 400, code: 501, message }, role);
+            assert.deepEqual(await answer(await write({ amount: 500 })), { status: 403, code: 501, message: "Access Denied" }, role);
+        }
+    }
+});
+
+test("a team manager and a member change the members of no project, and a PATCH without members is refused before the role, as recorded", async () => {
+    const files = { admin: "write-errors-admin", team_manager: "write-errors-team-manager", project_manager: "write-errors-project-manager", member: "write-errors-member" };
+    const e = createClockifyEmulator({ plan: "ENTERPRISE", rateLimit: false }), missing = "f".repeat(24), project = { ...e.fixtures.projects.public };
+    // A project with a client, a rate and several members: the recorded projects have each of them (live-project-writes.json rows 67, 68, 88 and 89).
+    Object.assign(e.state.projects.find(({ id }) => id === project.id), { clientId: e.state.clients[0].id, hourlyRate: { amount: 700, currency: "USD" },
+        memberships: [e.userId, e.fixtures.otherUserId].map(userId => ({ userId, targetId: project.id, membershipType: "PROJECT", membershipStatus: "ACTIVE", hourlyRate: null, costRate: null })) });
+    const before = structuredClone(e.state.projects);
+    for (const [role, file] of Object.entries(files)) {
+        const { rows } = JSON.parse(readFileSync(new URL(`../../spec/evidence/recordings/${file}.json`, import.meta.url), "utf8"));
+        for (const [index, row] of rows.entries()) {
+            const [, set, state] = /^project\.members(hips)?\.(empty|user-missing|user-malformed|missing|malformed)$/.exec(row.case ?? "") ?? [];
+            // A project manager's own projects are not known here, and an administrator's empty POST is a success.
+            if (!state || (role === "project_manager" && !(set && state === "empty")) || row.status < 400) continue;
+            const id = state === "missing" ? missing : state === "malformed" ? "z".repeat(24) : project.id;
+            const body = JSON.parse(JSON.stringify(row.request.body).replaceAll(/0{23}2/g, missing).replaceAll(/0{23}9/g, e.userId));
+            const reply = await send(e.asRole(role), e.workspaceId, row.method, `/projects/${id}/memberships`, body);
+            assert.deepEqual(await answer(reply), { status: row.status, ...row.response }, `${file} row ${index}`);
+        }
+    }
+    for (const role of ["team_manager", "member"]) for (const [method, body] of [["POST", { userIds: [e.userId], remove: false }], ["POST", {}], ["PATCH", { memberships: [{ userId: e.userId }] }]]) {
+        const reply = await send(e.asRole(role), e.workspaceId, method, `/projects/${project.id}/memberships`, body);
+        assert.deepEqual(await answer(reply), { status: 403, code: 501, message: "Access Denied" }, role + " " + method);
+    }
+    assert.deepEqual(e.state.projects, before);
 });
 
 test("a project PUT of archived alone archives it, so the cleanup delete that follows succeeds", async () => {

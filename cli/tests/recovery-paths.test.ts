@@ -47,19 +47,14 @@ function argvOf(command: string): string[] {
     return [...command.matchAll(/'((?:[^']|'"'"')*)'|(\S+)/g)].map((match) => (match[1] !== undefined ? match[1].replaceAll("'\"'\"'", "'") : match[2]!));
 }
 
-/**
- * Under profile f (tag and description required) `start`, and a raw `api` POST, without them are refused before they
- * are sent, so the stranded timer these tests stop is put in the mock's state, as another client could have started it.
- */
-async function strandedTimer() {
-    const refused = await clk("--json", "start", "--project", FX.projects.joined.name, "--task", FX.tasks.joined.name);
-    expect(refused.code).toBe(1);
-    expect(JSON.parse(refused.err.split("\n").at(-1)!)).toMatchObject({ code: "invalid_request", stage: "before_dispatch" });
-    expect(mock!.requests.filter((request) => request.method === "POST")).toEqual([]);
-    const entries = mock!.state.entries as unknown as Array<Record<string, unknown>>;
-    const own = entries.find((entry) => entry.id === FX.entries.own.id)!;
-    entries.push({ ...own, id: "aaaaaaaaaaaaaaaaaaaaaa77", description: "", tagIds: [],
-        projectId: FX.projects.joined.id, taskId: FX.tasks.joined.id, timeInterval: { start: new Date().toISOString(), end: null } });
+/** Under profile f (tag and description required) Clockify starts a timer without them, which it then refuses to stop. Returns what `start` warned. */
+async function strandedTimer(): Promise<string> {
+    const warned: string[] = [];
+    const stderr = vi.spyOn(process.stderr, "write").mockImplementation((text) => warned.push(String(text)) > 0);
+    const started = await clk("--json", "start", "--project", FX.projects.joined.name, "--task", FX.tasks.joined.name);
+    stderr.mockRestore();
+    expect(started.code).toBe(0);
+    return warned.join("");
 }
 
 const served = () => mock!.requests.map((request) => `${request.method} ${request.status} ${request.case ?? "-"}`);
@@ -79,6 +74,17 @@ describe("a report for a role that may not see amounts", () => {
 });
 
 describe("a timer that lacks the fields the workspace requires", () => {
+    it("is started with a warning whose command sets them and stops it, and that command works", async () => {
+        await asRole("member", "f");
+        const warning = await strandedTimer();
+        expect(warning).toMatch(/^warning: This workspace requires tagIds \(forceTags\) and description \(forceDescription\), and this timer starts without them\./);
+        const command = /`(clk115 [^`]+)`/.exec(warning)?.[1] ?? "";
+        const stopped = await clk(...argvOf(command).slice(1).map((word) => (word === "<tag>" ? FX.tag.name : word === "<description>" ? "Role test" : word)));
+        expect(stopped.err).toBe("");
+        expect(stopped.code).toBe(0);
+        expect(served().filter((line) => line.startsWith("PATCH"))).toEqual(["PATCH 200 timer.stop_with_task"]);
+    });
+
     it("is refused with the exact command that sets them and stops it, and that command works", async () => {
         await asRole("member", "f");
         await strandedTimer();

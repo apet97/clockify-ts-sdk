@@ -9,6 +9,7 @@ import { zStringList } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import { canonicalJson } from "../orchestration/confirmation.js";
 import {
+    checkedWrite,
     dispatchedWrite,
     defineGuardedTool,
     defineTool,
@@ -255,11 +256,13 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
                 return { action: "update", entity: "holiday", id: args.holidayId, request, patch, assigned, baseline: holidayBaseline(existing, assigned, patch) };
             },
             execute: async (preview) => {
-                await unchangedSincePreview("holiday", preview.id, preview.baseline, async () => {
-                    const now = await findHoliday(ctx.client, { workspaceId: ctx.workspaceId, holidayId: preview.id });
-                    return now === undefined ? undefined : holidayBaseline(now, preview.assigned, preview.patch);
-                });
-                const updated = await dispatchedWrite(() => ctx.client.holidays.update(preview.request));
+                const updated = await checkedWrite(
+                    () => unchangedSincePreview("holiday", preview.id, preview.baseline, async () => {
+                        const now = await findHoliday(ctx.client, { workspaceId: ctx.workspaceId, holidayId: preview.id });
+                        return now === undefined ? undefined : holidayBaseline(now, preview.assigned, preview.patch);
+                    }),
+                    () => ctx.client.holidays.update(preview.request),
+                );
                 return successResult(
                     "clockify_holidays_update",
                     updated,

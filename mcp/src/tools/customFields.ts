@@ -6,7 +6,7 @@ import { z } from "zod";
 
 import { DEFAULT_PAGE_SIZE, zNumberLike, zPageSize, zStringList } from "../arg-shapes.js";
 import type { Context } from "../client.js";
-import { dispatchedWrite, defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../result.js";
+import { dispatchedWrite, defineGuardedTool, defineTool, entityId, replacingWrite, successResult, writeReceipt } from "../result.js";
 
 const CUSTOM_FIELD_TYPES = [
     "TXT",
@@ -104,13 +104,13 @@ export function registerCustomFieldsTools(server: McpServer, ctx: Context): void
             idempotent: true,
         },
         async (args) => {
-            const current = await findCustomField(ctx.client, {
-                workspaceId: ctx.workspaceId,
-                customFieldId: args.customFieldId,
-            });
-            if (current === undefined) {
-                throw new TypeError("Cannot update custom field: current field was not found.");
-            }
+            const target = { workspaceId: ctx.workspaceId, customFieldId: args.customFieldId };
+            const read = async () => {
+                const field = await findCustomField(ctx.client, target);
+                if (field === undefined) throw new TypeError("Cannot update custom field: current field was not found.");
+                return field;
+            };
+            const current = await read();
             const patch = {
                 name: args.name,
                 allowedValues: args.allowedValues,
@@ -123,12 +123,11 @@ export function registerCustomFieldsTools(server: McpServer, ctx: Context): void
             if (customFieldUpdate.changed(current, patch).length === 0) {
                 throw new TypeError("Custom field update is a no-op; provide a changed field.");
             }
-            const request: ClockifyApi.UpdateForWorkspaceCustomFieldsRequest = {
+            const updated = await replacingWrite(
+                async () => customFieldUpdate.body(await read(), patch),
+                (body) => ctx.client.customFields.updateForWorkspace({ ...target, body }),
                 body,
-                workspaceId: ctx.workspaceId,
-                customFieldId: args.customFieldId,
-            };
-            const updated = await dispatchedWrite(() => ctx.client.customFields.updateForWorkspace(request));
+            );
             return successResult(
                 "clockify_custom_fields_update",
                 updated,
@@ -178,7 +177,7 @@ export function registerCustomFieldsTools(server: McpServer, ctx: Context): void
         "clockify_project_custom_fields_list",
         {
             title: "List project custom fields",
-            description: "List custom field associations on a project.",
+            description: "List custom field associations on a project. Clockify answers with all of them, whatever `page` and `pageSize` say.",
             inputSchema: {
                 projectId: z.string().min(1),
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
@@ -225,9 +224,13 @@ export function registerCustomFieldsTools(server: McpServer, ctx: Context): void
             const ref = { workspaceId: ctx.workspaceId, projectId: args.projectId, customFieldId: args.customFieldId };
             // Leaving out defaultValue clears the project's default (updateProjectCustomField.omit.defaultValue), so the
             // builder carries it from the field's entry for the project.
-            const current = (await findProjectCustomField(ctx.client, ref)) ?? { projectId: args.projectId };
-            const body = projectCustomFieldUpdate.body(current, { status: args.status, defaultValue: args.defaultValue });
-            const updated = await dispatchedWrite(() => ctx.client.customFields.updateForProject({ ...ref, body }));
+            const updated = await replacingWrite(
+                async () => projectCustomFieldUpdate.body(
+                    (await findProjectCustomField(ctx.client, ref)) ?? { projectId: args.projectId },
+                    { status: args.status, defaultValue: args.defaultValue },
+                ),
+                (body) => ctx.client.customFields.updateForProject({ ...ref, body }),
+            );
             return successResult(
                 "clockify_project_custom_fields_update",
                 updated,

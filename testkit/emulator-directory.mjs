@@ -1,10 +1,13 @@
 // Reads and small writes that need only local state: user directories, holidays in a period,
 // scheduling capacity, deprecated templates.
 // Admission and the behaviour model decide the status; these handlers compute the body.
-import { managesProjects } from "./emulator-administration.mjs";
+import { alphabetical, contains, reachedPeople } from "./emulator-assignments.mjs";
 import { changes } from "./emulator-changes.mjs";
-import { administers, holdsRole } from "./emulator-controls.mjs";
-import { workingTime, workweek } from "./emulator-member-profiles.mjs";
+import { administers, holdsRole, managesProject, managesWork, sharesSchedule } from "./emulator-controls.mjs";
+import { listedFields, workingTime, workweek } from "./emulator-member-profiles.mjs";
+import { membershipState, workspaceMembers } from "./emulator-people-rules.mjs";
+import { projectFields } from "./emulator-project-controls.mjs";
+import { wholeTask } from "./emulator-projects.mjs";
 import { find, instant, outside, refused, text, unaccepted } from "./emulator-values.mjs";
 import { personSettings } from "./entry-shapes.mjs";
 
@@ -14,41 +17,42 @@ const only = (record, keys) => Object.keys(record).every(key => keys.includes(ke
 // Reasons for a request that state cannot answer. Each returns undefined, as `outside` does.
 const absent = (table) => outside("The seed holds no record in " + table + " with this ID.", "seed." + table);
 const noTemplate = () => outside("The twin holds no template with this ID.", "path.templateId");
-const whole = "a whole number from 1";
 const wants = (parameter, form) => outside("The twin answers this request only when " + parameter + " is " + form + ".", parameter);
 const period = (input, at) => wants(at + (instant(input.start) ? ".end" : ".start"), "an instant");
 
-/** A person as each read shows one: the caller, a row of a list, a team manager (live-roles.json, rows 0 to 28). */
-export function personView({ id, email, name, profilePicture = "", activeWorkspace, defaultWorkspace, settings, status, customFields = [] }, workspaceId) {
+/**
+ * A person as each read shows one: the caller, a row of a list, a team manager (live-roles.json, rows 0 to 28). The first day of the week is the
+ * one of the person's settings. The day of the member profile is only in the caller's own read (weekStartOf, live-addon-week-starts.json rows 0 to 4).
+ * That read has no custom fields (live-user-field-defaults.json rows 16, 22 and 27), and it gives no `state` here.
+ */
+export function personView({ id, email, name, profilePicture = "", activeWorkspace, defaultWorkspace, settings, status, customFields }, workspaceId, state) {
     return { id, email, name, memberships: [], profilePicture, activeWorkspace: activeWorkspace ?? workspaceId,
-        defaultWorkspace: defaultWorkspace ?? workspaceId, settings: { ...personSettings("UTC"), ...settings }, status, customFields };
+        defaultWorkspace: defaultWorkspace ?? workspaceId, settings: { ...personSettings("UTC"), ...settings }, status,
+        customFields: customFields?.length ? customFields : state ? listedFields(id, state) : [] };
 }
 
+/** The recorder counted the custom fields of a person in a time entry and in a list of managers, and left them out. Their form is the one of the lists of people. */
+export const markFields = (headers, person) => {
+    if (person?.customFields.length) headers["X-Clockify-Emulator-Evidence"] = "inferred";
+    return person;
+};
+
 /** The workspace in the list of the caller's workspaces: every role reads it without the rates of its members (live-roles.json, rows 4 to 7). */
-export const listedWorkspace = workspace => ({ ...workspace,
-    memberships: (workspace.memberships ?? []).map(row => ({ ...row, hourlyRate: null, costRate: null })) });
+export const listedWorkspace = (workspace, state) => ({ ...workspace,
+    memberships: workspaceMembers({ workspace, state }).map(row => ({ ...row, hourlyRate: null, costRate: null })) });
 
 /**
  * The roles of a person as a list shows them (live-roles.json, rows 8 to 15). An administrator's role names the workspace.
- * No recording lists a project manager with its projects: that form follows the one of a team manager.
+ * No recording lists a project manager with its projects: that form follows the one of a team manager, and the reply has the label "inferred".
  */
-export function rolesView({ roles }, { state, workspaceId }) {
+export function rolesView({ roles }, ctx) {
+    const { state, workspaceId } = ctx;
     return roles.map(({ role, entities = [] }) => role === "TEAM_MANAGER" || role === "PROJECT_MANAGER" ?
         { formatterRoleName: role === "TEAM_MANAGER" ? "Team manager" : "Project manager", role,
-            entities: entities.map(({ id, name = "", source = null }) => {
-                const person = role === "TEAM_MANAGER" ? find(state.users, id) : undefined;
-                return { id, name, membershipStatus: person ? membershipStatus(person, workspaceId) : "", source };
-            }) } :
+            entities: entities.map(({ id, name = "", source = null }) => ({ id, name,
+                membershipStatus: role === "TEAM_MANAGER" && find(state.users, id) ? membershipState(id, ctx) : "", source })) } :
         { formatterRoleName: "Admin", role: role === "OWNER" ? "WORKSPACE_OWN" : role,
             entities: [{ id: workspaceId, name: "", membershipStatus: "", source: null }] });
-}
-
-/** One page of rows, or undefined when the page or its size is not valid. `at` is query or body, where the request holds them. */
-function sized(rows, page, size, at) {
-    const number = Number(page ?? 1), limit = Number(size ?? 50);
-    if (!Number.isSafeInteger(number) || number < 1) return wants(at + ".page", whole);
-    if (!Number.isSafeInteger(limit) || limit < 1) return wants(at + (at === "body" ? ".pageSize" : ".page-size"), whole);
-    return rows.slice((number - 1) * limit, number * limit);
 }
 
 function days(start, end) {
@@ -57,9 +61,6 @@ function days(start, end) {
     for (let at = from; at <= to && rows.length < 366; at += day) rows.push(new Date(at).toISOString().slice(0, 10));
     return rows;
 }
-
-const membershipStatus = (user, workspaceId) =>
-    user.memberships?.find(row => row.membershipType === "WORKSPACE" && row.targetId === workspaceId)?.membershipStatus ?? user.status;
 
 /** Each date of the assignments inside a period with its hours, in order. A day that an assignment leaves out counts no hours. */
 function assignedHours(assignments, { start, end }) {
@@ -77,8 +78,9 @@ function assignedHours(assignments, { start, end }) {
 
 /**
  * The working time of a person in the totals, or a reason as text. In a workspace with 8 hours a day, a person without an own capacity has
- * 7 here (reads-role-admin-nulls.json rows 0, 17 and 38; reads-r13-admin.json rows 0, 26 and 35), so the totals do not take the
- * workspace's value. Every recorded workspace works 8 hours from Monday to Friday.
+ * 7 here with an assigned day (reads-role-admin-nulls.json rows 0, 17 and 38; live-plan-order.json row 10) and null without one
+ * (live-capacity.json row 35), so the totals do not take the workspace's value. An own capacity stands there always (row 44). Every
+ * recorded workspace works 8 hours from Monday to Friday.
  */
 function totalsTime(userId, { state, workspace }) {
     const own = find(state.memberProfiles, userId), { workCapacity, workingDays } = workspace.workspaceSettings;
@@ -88,12 +90,16 @@ function totalsTime(userId, { state, workspace }) {
         refused("The totals of a person without an own working time are recorded only in a workspace that works 8 hours from Monday to Friday.", "settings.workCapacity");
 }
 
-/** The hours of one person on each assigned day of a period, as the two capacity reads answer them. */
+/**
+ * The hours of one person on each assigned day of a period, as the two capacity reads answer them. Clockify gives the days in another order
+ * from call to call (live-schedule-days.json rows 32 and 33), so the first day is the last one here: code that takes the first one for the
+ * earliest fails as it does there.
+ */
 function capacity(user, hours, ctx) {
-    const { workspaceId } = ctx, userStatus = membershipStatus(user, workspaceId), time = totalsTime(user.id, ctx);
-    return typeof time === "string" ? undefined : { userId: user.id, workspaceId, userName: user.name ?? "", userImage: "", userStatus,
-        capacityPerDay: hours.length ? time.seconds : null, workingDays: userStatus === "ACTIVE" ? time.days : null,
-        totalHoursPerDay: hours.map(({ date, total }) => ({ date: date + "T00:00:00Z", totalHours: total })) };
+    const { workspaceId, state } = ctx, userStatus = membershipState(user.id, ctx), time = totalsTime(user.id, ctx);
+    return typeof time === "string" ? undefined : { userId: user.id, workspaceId, userName: user.name ?? "", userImage: user.profilePicture ?? "", userStatus,
+        capacityPerDay: hours.length || find(state.memberProfiles, user.id)?.workCapacity ? time.seconds : null, workingDays: userStatus === "ACTIVE" ? time.days : null,
+        totalHoursPerDay: [...hours.slice(1), ...hours.slice(0, 1)].map(({ date, total }) => ({ date: date + "T00:00:00Z", totalHours: total })) };
 }
 
 /** One project's schedule: first each date of an assignment, then the dates between them. */
@@ -111,11 +117,38 @@ function projectTotals(project, assignments, input, state, workspaceId) {
     };
 }
 
+/** A new template. Clockify stores neither its `weekStart` nor its `timeEntryIds` (live-templates.json rows 18 and 19). */
 function template(body, userId, workspaceId, nextId) {
     const links = Array.isArray(body?.projectsAndTasks) ? body.projectsAndTasks : [];
     return { id: nextId(), name: body.name, userId, workspaceId,
         projectsAndTasks: links.map(link => ({ projectId: link.projectId, taskId: link.taskId ?? null })),
-        weekStart: body.weekStart ?? null, entries: [] };
+        weekStart: null, entries: [] };
+}
+
+/**
+ * A template of the list with hydrated=true: its projects and tasks as records, in a form that no other reply has (live-templates.json row 35). It is
+ * recorded for a project without a client, rates and an estimate, and for a task without assignees, rates and an estimate. The project had an entry
+ * of one hour, and its duration is PT0S.
+ */
+function hydratedTemplate(row, ctx) {
+    const { state, workspaceId } = ctx, sourceType = "PRODUCTION";
+    const projectsAndTasks = row.projectsAndTasks.map(({ projectId, taskId }) => {
+        const stored = find(state.projects, projectId), task = taskId ? find(state.tasks, taskId) : null;
+        if (!stored || task === undefined) return absent(stored ? "tasks" : "projects");
+        const project = projectFields(stored, ctx), { hourlyRate, costRate, clientId, timeEstimate, budgetEstimate, estimateReset, memberships } = project;
+        const priced = item => Boolean(item.hourlyRate || item.costRate);
+        if (hourlyRate?.amount || costRate || clientId || timeEstimate.active || timeEstimate.type !== "AUTO" || budgetEstimate || estimateReset || memberships.some(priced)) {
+            return outside("The hydrated list of templates is recorded only for a project without a client, rates and an estimate.", "seed.projects");
+        }
+        const shown = task && wholeTask(task, ctx);
+        if (task && (priced(shown) || shown.assigneeIds.length || shown.userGroupIds.length || shown.estimate !== "PT0S" || shown.budgetEstimate)) {
+            return outside("The hydrated list of templates is recorded only for a task without assignees, rates and an estimate.", "seed.tasks");
+        }
+        return { type: "REGULAR", project: { ...project, hourlyRate: { amount: 0 }, duration: "PT0S", currency: null, sourceType,
+            memberships: memberships.map(member => ({ ...member, sourceType, membershipTypeOrDefault: "PROJECT" })) },
+        task: task && { ...shown, workspaceId, assigneeId: "", progress: null, sourceType } };
+    });
+    return projectsAndTasks.every(Boolean) ? { ...row, projectsAndTasks } : undefined;
 }
 
 /** Compute a reply from local state. Undefined means the request is outside what state can answer. */
@@ -123,35 +156,39 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
     const { state, workspaceId, userId, role, nextId, view, page } = ctx;
     if (action.startsWith("templateDeprecated.")) state.templates ??= [];
     const overlaps = (row, start, end) => Date.parse(row.period.end) >= Date.parse(start) && Date.parse(row.period.start) <= Date.parse(end);
-    const hoursOf = (user, input) => assignedHours(state.assignments.filter(row => row.userId === user.id), input);
+    /**
+     * The assignments of a period in the state that a statusFilter names (live-scheduling-publish.json rows 8 and 9,
+     * live-assignment-filters.json rows 95 to 100). A member sees no draft, also not an own one (live-capacity.json rows 44 and 45).
+     */
+    const planned = ({ start, end, statusFilter: filter = "ALL" }) => state.assignments.filter(row => overlaps(row, start, end) &&
+        (filter === "ALL" || row.published === (filter === "PUBLISHED")) && (administers(role) || row.published !== false));
+    /** Whether a draft of this person would decide the answer to a team manager or a project manager. No recording shows them one. */
+    const draftOf = (user, { start, end }) => managesWork(role) && state.assignments.some(row => row.userId === user.id && row.published === false && overlaps(row, start, end));
+    const drafts = () => outside("No recording shows whether a team manager or a project manager sees a draft in the hours of a person.", "seed.assignments");
     switch (action) {
         case "entityChangesExperimental.listCreated": return changes("created", query, ctx);
         case "entityChangesExperimental.listUpdated": return changes("updated", query, ctx);
         case "entityChangesExperimental.listDeleted": return changes("deleted", query, ctx);
         case "users.findUserTeamManagers": {
-            const rows = state.users.filter(user => user.id !== params.userId && user.status === "ACTIVE" &&
-                user.roles?.some(binding => binding?.role === "TEAM_MANAGER" &&
-                    (!Array.isArray(binding.entities) || binding.entities.some(item => item?.id === params.userId))));
-            return page(rows)?.map(user => personView(user, workspaceId));
-        }
-        case "holidays.listInPeriod": {
-            const target = query["assigned-to"] ?? userId;
-            if (!instant(query.start) || !instant(query.end)) return period(query, "query");
-            const groups = state.groups.filter(group => group.userIds?.includes(target)).map(group => group.id);
-            const years = [query.start, query.end].map(time => time.slice(0, 4));
-            if (state.holidays.some(row => row.occursAnnually && !years.every(year => row.datePeriod?.startDate.startsWith(year)))) {
-                return outside("No recording lists the holidays of a period when a yearly holiday began in another year.", "seed.holidays");
+            const managers = state.users.filter(user => user.id !== params.userId && user.roles?.some(binding => binding?.role === "TEAM_MANAGER" &&
+                (!Array.isArray(binding.entities) || binding.entities.some(item => item?.id === params.userId))));
+            if (managers.some(user => user.status !== "ACTIVE" || membershipState(user.id, ctx) !== "ACTIVE")) {
+                return outside("No recording lists the team managers of a person when one of them is not active in the workspace.", "seed.users");
             }
-            return state.holidays.filter(row => (row.everyoneIncludingNew || row.userIds?.includes(target) ||
-                row.userGroupIds?.some(id => groups.includes(id))) &&
-                (!row.datePeriod || (row.datePeriod.endDate >= query.start.slice(0, 10) &&
-                    row.datePeriod.startDate <= query.end.slice(0, 10))));
+            return page(managers)?.map(user => markFields(ctx.headers, personView(user, workspaceId, state)));
         }
         case "scheduling.getUserCapacity": {
             const user = find(state.users, params.userId);
             if (!user) return absent("users");
             if (!instant(query.start) || !instant(query.end)) return period(query, "query");
-            const hours = hoursOf(user, query);
+            if (draftOf(user, query)) return drafts();
+            // An administrator gets the days from the start of the period to the end of each assignment, and a member all days of each
+            // (live-schedule-days.json rows 50 to 52, live-capacity.json row 74). The list of people shows the days of the period alone.
+            const own = planned(query).filter(row => row.userId === user.id), dates = own.flatMap(({ period: { start, end } }) => [start, end]).map(date => new Date(date).toISOString()).sort();
+            if (managesWork(role) && own.some(row => Date.parse(row.period.start) < Date.parse(query.start) || Date.parse(row.period.end) > Date.parse(query.end))) {
+                return outside("The totals of a person who is a manager are recorded only for a period that holds the whole assignments.", "query.start");
+            }
+            const hours = own.length ? assignedHours(own, { start: administers(role) ? query.start : dates[0], end: dates.at(-1) }) : [];
             // Without an assigned day in the period the recorded reply is null, not an empty list of days.
             if (!hours.length) return page([]) && null;
             const rows = page(hours);
@@ -159,18 +196,16 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             return rows && capacity(user, rows, ctx);
         }
         case "scheduling.getUsersCapacityFiltered": {
-            const known = ["start", "end", "page", "pageSize", "userFilter", "statusFilter"];
+            const known = ["start", "end", "page", "pageSize", "userFilter", "userGroupFilter", "statusFilter", "search"], { search = "" } = body;
             if (!only(body, known)) return unaccepted("body", body, known);
             if (!instant(body.start) || !instant(body.end)) return period(body, "body");
-            const { userFilter: filter, statusFilter = "ALL" } = body;
-            if (statusFilter !== "ALL" || (filter && (filter.contains !== "CONTAINS" || !Array.isArray(filter.ids) || ![undefined, "ALL", "ACTIVE"].includes(filter.status)))) {
-                return outside("The twin filters this list only by user IDs, with userFilter.contains CONTAINS, userFilter.status ALL or ACTIVE and statusFilter ALL.",
-                    statusFilter === "ALL" ? "body.userFilter" : "body.statusFilter");
-            }
+            if (typeof search !== "string") return outside("The search of this list is recorded only as text.", "body.search");
+            const reached = reachedPeople(body, ctx);
+            if (!reached) return undefined;
             // A project manager who manages a project reads the schedule of others, and gets no own row without an assigned day
             // (capabilities-access-20261213044300889.json rows 71 and 74, with a roster that names no project). One who manages no
             // project gets the own row, as a member does (reads-role-project-manager-nulls.json rows 34 and 44).
-            if (holdsRole(role, "project_manager") && managesProjects({ role, seed: state, userId }) !== false) {
+            if (holdsRole(role, "project_manager") && managesProject({ role, users: state.users, userId }) !== false) {
                 return state.assignments.some(row => overlaps(row, body.start, body.end)) ?
                     outside("The hours of all people are recorded for a manager of a project only when nobody is assigned in the period.", "role") :
                     page([], false, body);
@@ -180,9 +215,13 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             const managed = holdsRole(role, "team_manager") ? find(state.users, userId)?.roles?.filter(row => row?.role === "TEAM_MANAGER")
                 .flatMap(row => row.entities?.map(entity => entity.id) ?? []) ?? [] : [];
             const own = id => !administers(role) && id === userId;
-            const people = state.users.filter(user => (administers(role) || own(user.id) || managed.includes(user.id)) &&
-                (!filter || (filter.ids.includes(user.id) && (filter.status !== "ACTIVE" || membershipStatus(user, workspaceId) === "ACTIVE"))));
-            const rows = people.map(user => [user, hoursOf(user, body)]).filter(([user, hours]) => own(user.id) || hours.length)
+            // With the setting on, a member and a team manager get the published assignments of everybody (live-settings-all-assignments.json rows 19 and 25).
+            const shared = sharesSchedule(role, ctx.workspace.workspaceSettings);
+            const people = state.users.filter(user => (administers(role) || shared || own(user.id) || managed.includes(user.id)) &&
+                reached(user.id) && contains(user.name, search)).sort((a, b) => alphabetical(a.name ?? "", b.name ?? ""));
+            if (!shared && people.some(user => draftOf(user, body))) return drafts();
+            const assignments = planned(body), hoursOf = user => assignedHours(assignments.filter(row => row.userId === user.id), body);
+            const rows = people.map(user => [user, hoursOf(user)]).filter(([user, hours]) => own(user.id) || hours.length)
                 .map(([user, hours]) => capacity(user, hours, ctx));
             return rows.every(Boolean) ? page(rows, false, body) : undefined;
         }
@@ -190,23 +229,12 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
         case "schedulingDeprecated.getProjectTotals": {
             const [input, at] = action === "scheduling.listPerProject" ? [body, "body"] : [query, "query"];
             if (!instant(input.start) || !instant(input.end)) return period(input, at);
-            const known = ["start", "end", "page", ...at === "body" ? ["pageSize", "search", "statusFilter"] : ["page-size"]];
+            const known = ["start", "end", "page", "search", ...at === "body" ? ["pageSize", "statusFilter"] : ["page-size"]], { search = "" } = input;
             if (!only(input, known)) return unaccepted(at, input, known);
-            const { search, statusFilter = "ALL" } = input;
-            if (!["ALL", "PUBLISHED", "UNPUBLISHED"].includes(statusFilter)) {
-                return outside("The statusFilter of this list is recorded only as ALL, PUBLISHED or UNPUBLISHED.", "body.statusFilter");
-            }
-            const named = search === undefined ? view.read("projects") : view.read("projects").filter(project => project.name.includes(search));
-            if (search !== undefined && !named.some(project => project.name === search)) {
-                return outside("The search of this list is recorded only with the whole name of a project.", "body.search");
-            }
-            // live-scheduling-publish.json rows 8 and 9: a project is listed for its assignments in the state that the filter names.
-            const planned = state.assignments.filter(row => overlaps(row, input.start, input.end));
-            const assignments = statusFilter === "ALL" ? planned : planned.filter(row => row.published === (statusFilter === "PUBLISHED"));
-            const projects = named.filter(project => assignments.some(row => row.projectId === project.id));
-            if (projects.some(project => planned.some(row => row.projectId === project.id && !assignments.includes(row)))) {
-                return outside("No recording filters by status when a project has a draft and a published assignment in the period.", "body.statusFilter");
-            }
+            if (typeof search !== "string") return outside("The search of this list is recorded only as text.", at + ".search");
+            const assignments = planned(input);
+            const projects = view.read("projects").filter(project => contains(project.name, search) && assignments.some(row => row.projectId === project.id))
+                .sort((a, b) => alphabetical(a.name, b.name));
             return page(projects.map(project => projectTotals(project, assignments, input, state, workspaceId)), false, input);
         }
         case "scheduling.listOnProject": {
@@ -217,9 +245,14 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             return assignments.length ? projectTotals(project, assignments, query, state, workspaceId) : null;
         }
         case "templateDeprecated.getTemplates": {
+            // The newest template comes first, in a hydrated list the oldest, and page 0 is the first page (live-templates.json rows 29 to 37).
+            const hydrated = query.hydrated === "true";
             let rows = state.templates.filter(row => row.userId === userId);
+            if (!hydrated) rows.reverse();
             if (text(query.name)) rows = rows.filter(row => row.name.toLowerCase().includes(query.name.toLowerCase()));
-            return sized(rows, query.page, query["page-size"], "query");
+            rows = page(rows);
+            if (hydrated) rows = rows.map(row => hydratedTemplate(row, ctx));
+            return rows.every(Boolean) ? rows : undefined;
         }
         case "templateDeprecated.createMany": {
             if (!Array.isArray(body) || !body.length || body.some(item => !text(item?.name))) {

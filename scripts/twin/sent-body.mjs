@@ -35,7 +35,14 @@ const needed = {
     "timeEntries.getMultipleTimeEntries": () => ({ timeEntryIds: undefined }),
     "timeOff.submit": period, "timeOff.submitForUser": period,
     "users.giveRole": managed, "users.removeRole": managed,
+    "users.updateUserCustomFieldValue": ({ value }) => value === "redacted" ? { value: "Withheld value" } : {},
 };
+
+/**
+ * The same for a field inside a part of the body. The part for automatic entries needs its default entities, also when it switches the
+ * entries off (live-holiday-parts.json rows 1, 3, 6 and 8). The recorders dropped the empty object that the probes sent.
+ */
+const neededInside = { automaticTimeEntryCreation: { defaultEntities: {} } };
 
 /**
  * The body to replay for a recorded request. Where the recorder dropped or masked a needed field, `body` has a valid value in its
@@ -56,8 +63,30 @@ export function sentBody(row, mode = {}, index = 0) {
     const lost = Object.entries(needed[action]?.(body, index) ?? {}).filter(([key, value]) =>
         (!Object.hasOwn(body, key) || body[key] === "redacted") && !keeps(key, value));
     sent.withheld = lost.filter(([, value]) => value === undefined).map(([key]) => key);
+    for (const [part, fields] of Object.entries(neededInside)) {
+        const inside = Object.entries(fields).filter(([key, value]) =>
+            body[part] && typeof body[part] === "object" && !Object.hasOwn(body[part], key) && !Object.hasOwn(clean({ [part]: { [key]: value } })[part] ?? {}, key));
+        if (inside.length) lost.push([part, { ...body[part], ...Object.fromEntries(inside) }]);
+    }
     if (lost.length && !sent.withheld.length) sent.body = { ...body, ...Object.fromEntries(lost) };
     return sent;
+}
+
+const pngSignature = Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
+
+/**
+ * The form of a recorded expense write. Clockify takes no JSON there. `note` stands in for notes that the recorder left out. The recorder of the
+ * cassettes kept only the name of a receipt. Clockify reads the type of a file from its content, so a PNG stands in for that file.
+ */
+export function sentForm(body, note) {
+    const form = new FormData();
+    for (const [key, value] of Object.entries(body)) {
+        if (key !== "file") form.append(key, String(value));
+        else if (value?.base64 !== undefined) form.append(key, new File([Buffer.from(value.base64, "base64")], value.name, { type: value.type }));
+        else form.append(key, new File([pngSignature], String(value), { type: "image/png" }));
+    }
+    if (!form.has("notes")) form.append("notes", note);
+    return form;
 }
 
 /** Whether the recorder lost a field of the body that no valid value can stand in for. */

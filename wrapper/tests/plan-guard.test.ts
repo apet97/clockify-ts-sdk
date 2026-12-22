@@ -1,18 +1,19 @@
 import { readFileSync } from "node:fs";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { createClockifyClient } from "../create-client.js";
 import {
     PlanUnavailableError, SettingsConflictError, checkPlan, checkSetting, checkSettings, featureAvailable, normalizePlan,
-    planGuard, workspacePlanFacts,
+    planFeatureFlags, planGuard, workspacePlanFacts, type RequiredFieldFacts,
 } from "../index.js";
 import { PLAN_FEATURE_FLAGS, PLAN_REQUIREMENTS, PLAN_SETTINGS } from "../internal/capability-data.js";
+import { runWrite } from "../write-outcome.js";
 
 const json = (file: string) => JSON.parse(readFileSync(new URL("../../" + file, import.meta.url), "utf8"));
 const official = json("spec/official/clockify.official.2026-12-18.openapi.json");
 const observed = json("spec/evidence/plan-workspace-20261220.json") as { featureSubscriptionType: string; features: string[] };
-const recorded = json("spec/evidence/plan-free-20261222.json") as { rows: { case: string; when?: Record<string, unknown>;
+const recorded = json("spec/evidence/plan-free-20261222.json") as { features: string[]; rows: { case: string; when?: Record<string, unknown>;
     request: { body?: Record<string, unknown> }; status: number; response?: Record<string, unknown>; outcome: string }[] };
 const caught = (run: () => void): unknown => {
     try {
@@ -51,6 +52,14 @@ describe("plan matrix", () => {
         expect(normalizePlan("TRIAL")).toBe("PRO");
         expect(normalizePlan("PROFESSIONAL")).toBeNull();
         expect(normalizePlan(undefined)).toBeNull();
+    });
+
+    it("gives the recorded flags of a plan, and the documented ones of a plan without a recording", () => {
+        expect(planFeatureFlags("FREE")).toEqual(recorded.features);
+        // No page names a plan for eleven of these, such as TOIL. The workspace has no ONE_YEAR_RANGE_REPORTS: it has UNLIMITED_REPORTS.
+        expect(planFeatureFlags("ENTERPRISE")).toEqual(observed.features);
+        expect(planFeatureFlags("STANDARD")).toEqual(expect.arrayContaining(["APPROVAL", "INVOICING"]));
+        expect(planFeatureFlags("STANDARD")).not.toEqual(expect.arrayContaining(["SCHEDULING"]));
     });
 
     it("lets the observed Enterprise feature list carry every flag the matrix places at or below Enterprise", () => {
@@ -278,43 +287,35 @@ describe("settings by plan", () => {
         expect(() => checkSetting(facts("FREE"), "weekStart", "SUNDAY")).not.toThrow();
     });
 
-    it("refuses a timer start that required fields would strand", () => {
-        const settings = { forceTags: true, forceTasks: true };
-        const start = { body: { start: "2026-12-20T10:00:00Z", projectId: "p", taskId: "t" } };
-        expect(() => checkSettings("timeEntries.create", settings, start)).toThrow(SettingsConflictError);
-        expect(() => checkSettings("timeEntries.create", settings, { body: { ...start.body, tagIds: ["x"] } })).not.toThrow();
-        try {
-            checkSettings("timeEntries.create", settings, start);
-        } catch (error) {
-            expect((error as SettingsConflictError).reason).toBe("required-tags");
-            expect((error as SettingsConflictError).recovery).toContain("stop a timer");
-        }
+    it("warns about a timer that starts without its required fields, and refuses a finished entry without them", () => {
+        const settings = { forceTags: true, forceTasks: true, forceDescription: false };
+        const start = { start: "2026-12-20T10:00:00Z", projectId: "p" }, end = "2026-12-20T11:00:00Z";
+        const check = (body: Record<string, unknown>) => checkSettings("timeEntries.create", settings, { body });
+        expect(check(start)).toEqual({ reason: "required-fields", missing: ["task", "tag"], text: "This workspace requires taskId (forceTasks) and tagIds (forceTags), and this timer starts without them. " +
+            "Clockify accepts the start and then refuses to stop the timer (400 code 501) until timeEntries.update sets them." });
+        expect(check({ ...start, taskId: "t" })?.text).toMatch(/requires tagIds \(forceTags\), and this timer starts without it\./);
+        expect(check({ ...start, taskId: "t", tagIds: ["x"] })).toBeUndefined();
+        expect(caught(() => check({ ...start, end, taskId: "t" }))).toMatchObject({ reason: "required-tags", setting: "forceTags", recovery: "Supply tagIds." });
     });
 
-    it("refuses a timer start that a required custom field would strand", () => {
+    it("treats a required custom field in the same way", () => {
         // m-settings: with "QA required field" required, the timer start answered 201 and its stop 400 code 501.
         const field = { id: "cf1", name: "QA required field", required: true, status: "VISIBLE", entityType: "TIMEENTRY" };
-        const start = { body: { start: "2026-12-20T10:00:00Z", projectId: "p", description: "d" } };
-        const error = caught(() => checkSettings("timeEntries.create", {}, start, [field])) as SettingsConflictError;
+        const start = { start: "2026-12-20T10:00:00Z", projectId: "p", description: "d" };
+        const check = (body: Record<string, unknown>, facts: RequiredFieldFacts = field) => checkSettings("timeEntries.create", {}, { body }, [facts]);
+        expect(check(start)).toMatchObject({ reason: "required-fields", missing: ["cf1"], text: expect.stringContaining('a value for custom field "QA required field" (customFieldId cf1)') as unknown });
+        const error = caught(() => check({ ...start, end: "2026-12-20T11:00:00Z" })) as SettingsConflictError;
         expect(error).toBeInstanceOf(SettingsConflictError);
-        expect(error.reason).toBe("required-custom-field");
-        expect(error.setting).toBe("customFields.cf1.required");
-        expect(error.recovery).toContain("QA required field");
-        expect(error.recovery).toContain("stop a timer");
-        const manual = { body: { ...start.body, end: "2026-12-20T11:00:00Z" } };
-        expect(caught(() => checkSettings("timeEntries.create", {}, manual, [field]))).toBeInstanceOf(SettingsConflictError);
-        const valued = { body: { ...start.body, customFields: [{ customFieldId: "cf1", value: "x" }] } };
-        expect(() => checkSettings("timeEntries.create", {}, valued, [field])).not.toThrow();
-        const empty = { body: { ...start.body, customFields: [{ customFieldId: "cf1", value: "" }] } };
-        expect(() => checkSettings("timeEntries.create", {}, empty, [field])).toThrow(SettingsConflictError);
-        expect(() => checkSettings("timeEntries.create", {}, start, [{ ...field, required: false }])).not.toThrow();
-        expect(() => checkSettings("timeEntries.create", {}, start, [{ ...field, status: "INACTIVE" }])).not.toThrow();
-        expect(() => checkSettings("timeEntries.create", {}, start, [{ ...field, entityType: "USER" }])).not.toThrow();
-        expect(() => checkSettings("timeEntries.create", {}, start,
-            [{ ...field, projectDefaultValues: [{ projectId: "p", status: "INACTIVE", value: null }] }])).not.toThrow();
-        expect(() => checkSettings("timeEntries.create", {}, start,
-            [{ ...field, projectDefaultValues: [{ projectId: "other", status: "INACTIVE", value: null }] }])).toThrow(SettingsConflictError);
-        expect(() => checkSettings("timeEntries.update", {}, start, [field])).not.toThrow();
+        expect([error.reason, error.setting]).toEqual(["required-custom-field", "customFields.cf1.required"]);
+        expect(error.recovery).toBe('Supply a value for custom field "QA required field" (customFieldId cf1) in customFields.');
+        expect(check({ ...start, customFields: [{ customFieldId: "cf1", value: "x" }] })).toBeUndefined();
+        expect(check({ ...start, customFields: [{ customFieldId: "cf1", value: "" }] })).toBeDefined();
+        expect(check(start, { ...field, required: false })).toBeUndefined();
+        expect(check(start, { ...field, status: "INACTIVE" })).toBeUndefined();
+        expect(check(start, { ...field, entityType: "USER" })).toBeUndefined();
+        expect(check(start, { ...field, projectDefaultValues: [{ projectId: "p", status: "INACTIVE", value: null }] })).toBeUndefined();
+        expect(check(start, { ...field, projectDefaultValues: [{ projectId: "other", status: "INACTIVE", value: null }] })).toBeDefined();
+        expect(checkSettings("timeEntries.update", {}, { body: start }, [field])).toBeUndefined();
     });
 
     it("refuses an end time under Force timer and a call to a switched-off feature", () => {
@@ -349,7 +350,18 @@ describe("planGuard", () => {
         expect(sent).toBe(0);
     });
 
-    it("reads the workspace custom fields once for a timer start and refuses a missing required one", async () => {
+    it("sends an entry that keeps a custom field value or a break on a plan without them, because no recording shows a refusal", async () => {
+        const fetch = async (url: string | URL | Request) => new URL(String(url instanceof Request ? url.url : url)).pathname.endsWith("/workspaces/aaaaaaaaaaaaaaaaaaaaaaaa")
+            ? Response.json({ id: "aaaaaaaaaaaaaaaaaaaaaaaa", featureSubscriptionType: "FREE", workspaceSettings: {} }) : Response.json({ id: "e1" });
+        const guard = planGuard(createClockifyClient({ apiKey: "offline", fetch: fetch as typeof globalThis.fetch }), "aaaaaaaaaaaaaaaaaaaaaaaa");
+        const kept = { start: "2026-12-20T10:00:00Z", end: "2026-12-20T11:00:00Z", customFields: [{ customFieldId: "cf1", value: "kept" }], type: "BREAK" };
+        const change = (body: Record<string, unknown>) => ({ path: { timeEntryId: "e1" }, body });
+        await expect(guard.check("timeEntries.update", change(kept))).resolves.toBeUndefined();
+        await expect(guard.check("timeEntries.create", { body: kept })).resolves.toBeUndefined();
+        expect(() => checkPlan("timeEntries.update", facts("FREE"), change(kept))).toThrow(PlanUnavailableError);
+    });
+
+    it("reads the workspace custom fields once and warns about a timer without a required one, which is sent", async () => {
         let fieldReads = 0, sent = 0;
         const fetch = async (url: string | URL | Request) => {
             const path = new URL(String(url instanceof Request ? url.url : url)).pathname;
@@ -366,12 +378,27 @@ describe("planGuard", () => {
         const client = createClockifyClient({ apiKey: "offline", fetch: fetch as typeof globalThis.fetch });
         const guard = planGuard(client, "aaaaaaaaaaaaaaaaaaaaaaaa");
         const start = { body: { start: "2026-12-20T10:00:00Z", projectId: "p" } };
-        await expect(guard.check("timeEntries.create", start)).rejects.toMatchObject({ reason: "required-custom-field" });
-        await expect(guard.call("timeEntries.create", start)).rejects.toBeInstanceOf(SettingsConflictError);
-        await guard.check("timeEntries.create", { body: { ...start.body, customFields: [{ customFieldId: "cf1", value: "x" }] } });
+        await expect(guard.check("timeEntries.create", start)).resolves.toMatchObject({ reason: "required-fields" });
+        await expect(guard.check("timeEntries.create", { body: { ...start.body, customFields: [{ customFieldId: "cf1", value: "x" }] } })).resolves.toBeUndefined();
+        const finished = { body: { ...start.body, end: "2026-12-20T11:00:00Z" } };
+        await expect(guard.call("timeEntries.create", finished)).rejects.toMatchObject({ reason: "required-custom-field" });
         await guard.check("projects.list");
-        expect(fieldReads).toBe(1);
         expect(sent).toBe(0);
+        await guard.call("timeEntries.create", start);
+        expect(fieldReads).toBe(1);
+        expect(sent).toBe(1);
+    });
+
+    it.each([
+        ["the plan does not include it", () => Response.json({ id: "aaaaaaaaaaaaaaaaaaaaaaaa", featureSubscriptionType: "BASIC_2021", features: [], workspaceSettings: {} })],
+        ["the workspace cannot be read", () => Response.json({ message: "Service unavailable." }, { status: 503 })],
+    ])("calls a write refused, because it sends nothing when %s", async (_why, workspace) => {
+        const fetch = vi.fn<typeof globalThis.fetch>(async () => workspace());
+        const client = createClockifyClient({ apiKey: "offline", fetch, maxRetries: 0 });
+        const guard = planGuard(client, "aaaaaaaaaaaaaaaaaaaaaaaa");
+        const outcome = await runWrite(() => guard.call("approvals.submit", { body: { period: "WEEKLY", periodStart: "2026-12-14T00:00:00Z" } }), { extractId: false });
+        expect(outcome).toMatchObject({ status: "refused", reason: { kind: "not-sent" }, statusCode: 0 });
+        expect(fetch).toHaveBeenCalledOnce();
     });
 
     for (const status of [401, 403]) {
@@ -396,7 +423,7 @@ describe("planGuard", () => {
             await guard.check("timeEntries.create", start);
             await guard.call("timeEntries.create", start);
             await expect(guard.check("timeEntries.create", { body: { start: "2026-12-20T10:00:00Z", projectId: "p" } }))
-                .rejects.toMatchObject({ reason: "required-tags" });
+                .resolves.toMatchObject({ reason: "required-fields", text: expect.stringContaining("tagIds") as unknown });
             expect(fieldReads).toBe(1);
             expect(sent).toBe(1);
         });

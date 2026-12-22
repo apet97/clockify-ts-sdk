@@ -3,7 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import { createClockifyClient } from "../create-client.js";
 import { classifyWriteOutcome } from "../errors.js";
 import { callOperation, operations, type OperationName } from "../operations.js";
+import { ClockifyApiError } from "../src/errors/index.js";
 import type { WriteRequest } from "../write-guard.js";
+import { runWrite } from "../write-outcome.js";
 
 import { inputFor } from "./operation-samples.js";
 
@@ -91,6 +93,14 @@ describe("the write-policy stage", () => {
         expect(classifyWriteOutcome(refusal)).toBe("definitely-failed");
     });
 
+    it("makes a write refused when the policy passes on the error reply to its own read", async () => {
+        const reply = new ClockifyApiError({ statusCode: 503, body: { message: "Service unavailable." } });
+        const { client, sent } = spied(() => { throw reply; });
+        const outcome = await runWrite(() => client.tags.create({ workspaceId: "w1", name: "x" }));
+        expect(outcome).toMatchObject({ status: "refused", reason: { kind: "not-sent" }, statusCode: 0 });
+        expect(sent).toEqual([]);
+    });
+
     it.each([
         ["the refusal comes first", true],
         ["the sent call fails first", false],
@@ -119,6 +129,29 @@ describe("the write-policy stage", () => {
         expect(sent).toEqual(["POST"]);
         if (!refusedFirst) await refuse();
         expect(classifyWriteOutcome(shared)).not.toBe("definitely-failed");
+    });
+
+    it("does not call a sent write unsent when a policy's refusal aborts the pause before its repeat", async () => {
+        const shared = new Error("stop everything");
+        const refusing = spied(() => { throw shared; });
+        await expect(refusing.client.tags.create({ workspaceId: "w1", name: "x" })).rejects.toBe(shared);
+        expect(classifyWriteOutcome(shared)).toBe("definitely-failed");
+        vi.useFakeTimers();
+        try {
+            const { client, sent, answers } = spied(undefined, { maxRetries: 1, retryMutationMethods: true });
+            answers.push(new Response(null, { status: 503 }));
+            const controller = new AbortController();
+            const updated = client.tags.update({ workspaceId: "w1", tagId: "t1", name: "x" }, { abortSignal: controller.signal });
+            const rejected = expect(updated).rejects.toBe(shared);
+            await vi.advanceTimersByTimeAsync(1);
+            expect(sent).toHaveLength(1);
+            controller.abort(shared);
+            await rejected;
+            expect(sent).toHaveLength(1);
+            expect(classifyWriteOutcome(shared)).toBe("possibly-committed");
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it("runs after the call's own path check, so a call the client refuses never reaches the policy", async () => {

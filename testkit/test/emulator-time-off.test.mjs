@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
+import { callerIds as people, twinOfCallers } from "../../scripts/twin/callers.mjs";
 import { emulateAddon } from "../addon.mjs";
 import { createClockifyEmulator } from "../emulator.mjs";
+import { inSetOrder } from "../emulator-people-rules.mjs";
 import { instant } from "../emulator-values.mjs";
 
 // Time off, balances and holidays: the twin holds the workspace of a live recording and gets its requests. Whole replies are compared.
@@ -11,25 +13,25 @@ import { instant } from "../emulator-values.mjs";
 /**
  * The rows of a recording with the callers of the twin in place of the recorded ones, and a twin whose people have the recorded names.
  * `same` sends the request of each named row as its caller, and expects the recorded status, reply and Last-Page header. With `addon`
- * the requests of the owner have the installation token of an add-on.
+ * the requests of the owner have the installation token of an add-on. `others` gives the IDs of the twin for other people of the rows.
  */
-function session(file, { addon = false } = {}) {
+function session(file, { addon = false, others = {} } = {}) {
     const run = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + file + ".json", import.meta.url), "utf8"));
     const { callers, timeZones, workspaceSettings: settings, plan } = run.context;
     const options = { workspaceId: "000000000000000000000001", plan, settings, now: run.recordedAt, rateLimit: false };
-    const local = addon ? emulateAddon({ ...options, manifest: { key: "example.time-off", scopes: ["TIME_OFF_READ", "TIME_OFF_WRITE"] },
-        developer: true, handler: () => new Response() }) : createClockifyEmulator(options);
+    const local = twinOfCallers(addon ? all => emulateAddon({ ...all, manifest: { key: "example.time-off", scopes: ["TIME_OFF_READ", "TIME_OFF_WRITE"] },
+        developer: true, handler: () => new Response() }) : createClockifyEmulator, options);
     const senders = Object.fromEntries(Object.keys(callers).map(role => [role, role === "owner" ? local : local.asRole(role)]));
     let text = JSON.stringify(run.rows);
-    for (const [role, id] of Object.entries(callers)) text = text.replaceAll(id, senders[role].userId);
-    const rows = JSON.parse(text), users = Object.fromEntries(Object.entries(senders).map(([role, { userId }]) => [role, userId]));
-    for (const [role, id] of Object.entries(users)) {
+    for (const [recorded, id] of [...Object.entries(callers).map(([role, id]) => [id, people[role]]), ...Object.entries(others)]) text = text.replaceAll(recorded, id);
+    const rows = JSON.parse(text);
+    for (const [role, id] of Object.entries(people)) {
         const person = local.state.users.find(user => user.id === id), shown = rows.flatMap(({ response }) => response?.requests ?? response?.balances ?? response ?? [])
-            .find(item => item?.userId === id && item.userName);
+            .filter(item => item?.userId === id && item.userName);
         person.settings = { ...person.settings, timeZone: timeZones[role] };
-        if (shown) Object.assign(person, { name: shown.userName, email: shown.userEmail ?? person.email });
+        for (const { userName: name, userEmail: email = person.email } of shown) Object.assign(person, { name, email });
     }
-    const lead = local.state.users.find(user => user.id === users.team_manager);
+    const lead = local.state.users.find(user => user.id === people.team_manager);
     // This team manager manages nobody of the recording (live-roles.json row 8 names the two people).
     lead.roles = [{ role: "TEAM_MANAGER", entities: [] }];
     senders.team_manager = local.asUser(lead.id, { settings: local.settings });
@@ -44,19 +46,33 @@ function session(file, { addon = false } = {}) {
     /** The recorded times of a record, for the times that the twin gave it. */
     const timed = (item, recorded) => ({ ...(instant(item.createdAt) && { createdAt: recorded.createdAt }),
         ...(instant(item.status?.changedAt) && { status: { ...item.status, changedAt: recorded.status.changedAt } }) });
+    // A balance has no record in the twin. Its ID stays the same for a policy and a person, as in the recording.
+    const balanceIds = new Map();
     async function same(...indexes) {
         for (const index of indexes) {
-            const row = rows[index], reply = await send(row), at = [file, index, row.role, row.case].join(" ");
+            const row = rows[index], at = [file, index, row.role, row.case].join(" ");
+            // The create of a balance assignment answers without the ID. The first read shows it.
+            for (const { id, userId, policyId } of row.operationId === "getBalanceAssignmentsForUserAndPolicy" && row.status < 300 ? row.response : []) {
+                Object.assign(local.state.balanceAssignments.find(item => item.userId === userId && item.policyId === policyId) ?? {}, { id });
+            }
+            const reply = await send(row);
+            if (reply.body?.balances) {
+                // The recording leaves out the rows of the policies that the workspace had before.
+                reply.body.balances = reply.body.balances.filter(({ policyName }) => policyName !== "Before");
+                for (const [place, balance] of reply.body.balances.entries()) {
+                    const recorded = row.response.balances?.[place]?.id;
+                    if (!balanceIds.has(balance.id) && ![...balanceIds.values()].includes(recorded)) balanceIds.set(balance.id, recorded);
+                    balance.id = balanceIds.get(balance.id);
+                }
+            }
             // The twin makes the ID of a new record and reads its own clock. Both get the recorded values here, which the later rows use.
             const record = row.method !== "GET" && row.status < 300 && records().find(item => item.id === reply.body?.id);
             if (record) for (const item of [record, reply.body]) Object.assign(item, timed(item, row.response), row.method === "POST" && { id: row.response.id });
             assert.deepEqual([reply.status, reply.lastPage], [row.status, row.headers?.["last-page"] ?? null], at + " " + JSON.stringify(reply.body));
-            // The recorder kept no text of one refusal.
-            if (row.response?.message === "text") reply.body.message = "text";
-            assert.deepEqual(reply.body, row.response, at);
+            assert.deepEqual(reply.body ?? null, row.response, at);
         }
     }
-    return { local, state: local.state, rows, users, same, send };
+    return { local, state: local.state, rows, users: people, senders, same, send };
 }
 const made = (rows, operationId) => rows.filter(row => row.operationId === operationId && row.status < 300).map(({ response }) => response);
 const between = (first, last) => Array.from({ length: last - first + 1 }, (_, index) => first + index);
@@ -88,20 +104,47 @@ test("a time-off request is sent, decided, listed and withdrawn with Clockify's 
         state.policies.splice(0, Infinity, ...made(rows.slice(0, 6), "createTimeOffPolicy"));
         state.policies.at(-1).archived = true;
         state.timeOffRequests.length = 0;
-        // live-member-profiles.json row 4: this member works 7 hours a day, and the half day of row 14 has 3.5.
-        state.memberProfiles.push({ id: users.member, workCapacity: "PT7H" });
-        await same(...between(7, 15));
-        // Row 16 lasts from one day to the next. One row does not show how Clockify counts such hours.
-        state.timeOffRequests.push(rows[16].response);
-        await same(...between(17, 142));
+        state.memberProfiles.push(worksSeven(users));
+        await same(...between(7, 142));
     }
 });
+
+test("a time-off request leaves out weekends and holidays, and takes hours and halves of a day in the time zone of the person", async () => {
+    for (const options of [{}, { addon: true }]) {
+        const { state, rows, users, same } = session("live-time-off-details", options);
+        state.policies.splice(0, Infinity, ...made(rows.slice(0, 7), "createTimeOffPolicy"));
+        state.timeOffRequests.length = 0;
+        state.memberProfiles.push(worksSeven(users));
+        // The archived policy in each list, the holiday, and the requests around it.
+        await same(...between(7, 81));
+        // The filter by group, and the requests of another person.
+        state.groups.push(rows[83].response);
+        await same(...between(84, 107));
+    }
+    // The end of a request at the weekend, times with an offset, a half hour, a request that has passed.
+    const { state, rows, users, same } = session("live-time-off-more");
+    state.policies.splice(0, Infinity, ...made(rows.slice(0, 12), "createTimeOffPolicy"));
+    state.timeOffRequests.length = 0;
+    state.memberProfiles.push(worksSeven(users));
+    await same(...between(12, 75));
+    // Friday 21:30 to 22:30 in UTC is Saturday in Belgrade, where the owner is (row 18), and not for the member (row 28). Row 51 is a Saturday.
+    const attendance = session("live-attendance-more");
+    attendance.state.memberProfiles.push(worksSeven(attendance.users));
+    await attendance.same(...between(12, 15), 17, 18, 24, 25, 27, 28, ...between(46, 52));
+    // From 09:57 to 10:57: the length counts, not the minute (row 16). The policy names a project for its automatic entries.
+    const now = session("live-automatic-now");
+    now.state.projects.push(now.rows[10].response);
+    await now.same(11, 12, 14, 16, 17);
+});
+
+/** The member of these recordings works 7 hours a day (live-member-profiles.json row 4), the others work the 8 hours of the workspace. */
+const worksSeven = users => ({ id: users.member, workCapacity: "PT7H" });
 
 /** Checks that the twin has no answer for each of these requests, and names the parameter that decides. */
 async function unanswered({ local, send }, cases) {
     for (const [parameter, role, method, path, sent] of cases) {
         const { status, body } = await send({ role, method, request: { path: "/workspaces/" + local.workspaceId + path, body: sent } });
-        assert.deepEqual([status, body.parameter], [501, parameter], [role, path, JSON.stringify(sent), JSON.stringify(body)].join(" "));
+        assert.deepEqual([status, body?.parameter], [501, parameter], [role, path, JSON.stringify(sent), JSON.stringify(body)].join(" "));
     }
 }
 
@@ -112,56 +155,90 @@ test("a time-off request, a decision or a withdrawal that no recording shows get
     state.policies.at(-1).archived = true;
     // 2027-06-18 is a Friday.
     const inDays = (start, more = {}, half = {}) => ({ timeOffPeriod: { period: { start, days: 1, ...more }, ...half } });
-    const inHours = (start, end, more) => ({ timeOffPeriod: { period: { start: "2027-06-" + start, end: "2027-06-" + end, ...more } } });
+    const inHours = (start, end) => ({ timeOffPeriod: { period: { start: "2027-06-" + start, end: "2027-06-" + end } } });
     const first = { isHalfDay: true, halfDayPeriod: "FIRST_HALF" };
-    state.holidays.push({ id: "1".repeat(24), name: "Closed", userIds: [], userGroupIds: [], everyoneIncludingNew: true, occursAnnually: true,
-        datePeriod: { startDate: "2020-06-23", endDate: "2020-06-23" } });
     await unanswered(run, [
         ...["2", -1, 1.5, 400].map(count => [period + ".days", "member", "POST", days, inDays("2027-06-16", { days: count })]),
         [period + ".end", "member", "POST", days, inDays("2027-06-16", { end: "2027-06-16T23:59:59Z" })],
-        [period, "member", "POST", days, inDays("2027-06-18", { days: 2 })], [period, "member", "POST", days, inDays("2027-06-19", { days: 3 })],
-        ["seed.holidays", "member", "POST", days, inDays("2027-06-21", { days: 4 })], ["seed.holidays", "member", "POST", hours, inHours("23T08:00:00Z", "23T10:00:00Z")],
-        ["body.timeOffPeriod.halfDayPeriod", "member", "POST", days, inDays("2027-06-16", {}, { ...first, halfDayPeriod: "SECOND_HALF" })],
-        ["body.timeOffPeriod.halfDayPeriod", "member", "POST", days, inDays("2027-06-16", {}, { halfDayPeriod: "FIRST_HALF" })],
+        ["body.timeOffPeriod.halfDayPeriod", "member", "POST", days, inDays("2027-06-16", {}, { halfDayPeriod: "NOT_DEFINED" })],
         ["body.timeOffPeriod.isHalfDay", "member", "POST", days, inDays("2027-06-16", {}, { isHalfDay: "yes" })],
         ["body.timeOffPeriod.halfDayHours", "member", "POST", days, inDays("2027-06-16", {}, { halfDayHours: {} })],
-        [period + ".days", "member", "POST", days, inDays("2027-06-16", { days: 2 }, first)],
-        ["seed.users", "owner", "POST", days, inDays("2027-06-16", {}, first)], ["seed.memberProfiles", "admin", "POST", days, inDays("2027-06-16", {}, first)],
-        [period, "member", "POST", hours, inHours("16T08:00:00Z", "16T10:00:00Z", { days: 1 })], [period, "member", "POST", hours, inHours("16T08:00:00.000Z", "16T10:00:00.000Z")],
-        [period, "member", "POST", hours, inHours("16T08:00:00Z", "17T10:00:00Z")], [period, "member", "POST", hours, inHours("16T10:00:00Z", "16T08:00:00Z")],
-        [period, "member", "POST", hours, inHours("19T08:00:00Z", "19T10:00:00Z")], [period, "member", "POST", hours, inHours("16T08:00:00Z", "16T08:20:00Z")],
-        // 22:00 to 01:00 in Belgrade, on one day in UTC.
-        [period, "owner", "POST", hours, inHours("16T20:00:00Z", "16T23:00:00Z")],
+        [period, "member", "POST", hours, inHours("16T08:00:00", "16T10:00:00")], [period, "member", "POST", hours, inHours("16T08:15:30Z", "16T09:15:30Z")],
+        [period, "member", "POST", hours, inHours("17T08:00:00Z", "16T10:00:00Z")],
+        [period, "member", "POST", hours, inHours("18T08:00:00Z", "19T10:20:00Z")], [period, "member", "POST", hours, inHours("21T08:00:00Z", "19T10:00:00Z")],
         // Two reasons to refuse, and no recording that shows which one Clockify names.
         ["body", "member", "POST", archived, inDays("2027-06-19")], ["body", "member", "POST", limited, inDays("2027-06-14", { days: 5 }, first)],
+        ["body", "member", "POST", days, inDays("2027-06-19", {}, { isHalfDay: true })],
         ["body.note", "member", "POST", days, { ...inDays("2027-06-16"), note: 5 }], ["body.timeOffPeriod", "member", "POST", days, { timeOffPeriod: { period: "2027-06-16" } }],
         ["path.policyId", "member", "POST", "/time-off/policies/zz/requests", inDays("2027-06-16")],
         ["path.userId", "team_manager", "POST", days.replace("/requests", "/users/" + users.team_manager + "/requests"), inDays("2027-06-16")],
+        ["body.userGroups", "owner", "POST", "/time-off/requests", { userGroups: ["7".repeat(24)] }],
     ]);
-    // The clock stands at 2026-12-22. The time off of the first request has begun, and the second one has passed.
+    // The clock stands at 2026-12-22, a day of the first request. The second one has passed.
     const [now, passed] = [["2026-12-21T00:00:00Z", "2026-12-23T23:59:59Z"], ["2026-12-01T00:00:00Z", "2026-12-01T23:59:59Z"]].map(([start, end], index) => {
         const id = String(index + 1).repeat(24), status = { ...rows[7].response.status, statusType: "APPROVED" };
-        state.timeOffRequests.push({ ...rows[10].response, id, status, timeOffPeriod: { ...rows[10].response.timeOffPeriod, period: { start, end } } });
+        const { timeOffPeriod, ...request } = index ? rows[9].response : rows[10].response;
+        state.timeOffRequests.push({ ...request, id, status, timeOffPeriod: { ...timeOffPeriod, period: { start, end } } });
         return days + "/" + id;
     });
     state.timeOffRequests.push({ ...rows[10].response, id: "3".repeat(24), status: { ...rows[7].response.status, statusType: "REJECTED" } });
-    await unanswered(run, [["seed.timeOffRequests", "member", "DELETE", now], ["seed.timeOffRequests", "member", "DELETE", passed],
+    // The request of the team manager is not in a group that does not hold the team manager.
+    state.groups.push({ id: "7".repeat(24), name: "Others", userIds: [users.member] });
+    await unanswered(run, [["seed.timeOffRequests", "member", "DELETE", now], ["seed.timeOffRequests", "team_manager", "DELETE", passed],
+        ["body.userGroups", "team_manager", "POST", "/time-off/requests", { statuses: ["ALL"], userGroups: ["7".repeat(24)] }],
         ["seed.timeOffRequests", "owner", "PATCH", days + "/" + "3".repeat(24), { status: "REJECTED" }], ["body.note", "owner", "PATCH", now, { status: "REJECTED", note: 5 }],
         ["path.requestId", "member", "PATCH", days + "/zz", { status: "APPROVED" }]]);
-    // live-time-off-entries.json row 71: the member is refused like a stranger when the past days made time entries.
-    state.policies[0].automaticTimeEntryCreation = { enabled: true, defaultEntities: { projectId: null, taskId: null } };
-    for (const [role, status] of [["member", 403], ["owner", 400]]) {
-        assert.equal((await run.send({ role, method: "DELETE", request: { path: "/workspaces/" + run.local.workspaceId + passed } })).status, status);
-    }
+});
+
+test("a person whom the policy names decides about its requests, also a plain member", async () => {
+    const run = session("live-other-roles"), { local, state, users, same } = run;
+    state.policies.length = state.timeOffRequests.length = 0;
+    await same(...between(46, 61));
+    // The second policy names the member. Here the member asks for time off too.
+    const [, policy] = state.policies, [, , approved] = state.timeOffRequests, own = { ...structuredClone(approved), id: "7".repeat(24), userId: users.member };
+    state.timeOffRequests.push(own);
+    const rejection = ({ id }) => ["PATCH", "/time-off/policies/" + policy.id + "/requests/" + id, { status: "REJECTED" }];
+    await unanswered(run, [["seed.timeOffRequests", "member", ...rejection(own)]]);
+    policy.approve.specificMembers = false;
+    await unanswered(run, [["seed.policies", "member", ...rejection(approved)]]);
+    const lead = local.asRole("project_manager"), [method, path, body] = rejection(approved);
+    Object.assign(policy.approve, { specificMembers: true, userIds: [lead.userId] });
+    const reply = await lead.fetch("/workspaces/" + local.workspaceId + path, { method, body: JSON.stringify(body) });
+    assert.deepEqual([reply.status, (await reply.json()).parameter], [501, "seed.policies"]);
 });
 
 test("a policy and the list of policies show each role what Clockify shows it", async () => {
     for (const options of [{}, { addon: true }]) {
-        const { state, rows, same } = session("live-policy-readers", options);
-        state.policies.splice(0, Infinity, ...made(rows, "createTimeOffPolicy"));
+        // The workspace has ten people and three groups, and the policy for everyone lists them all. The recorder replaced their IDs. Java 21 chose an ID
+        // with the place of the real one for each of the six others too. Here the ten stand in the order of the list of people (context.idBuckets), and
+        // Java's own HashSet gives the six others the places that they have in `others`.
+        const id = end => end.padStart(24, "6a0000000000000000000000"), list = [id("160"), people.admin, id("1a6"), id("1b0"), people.member, people.team_manager, id("207"), id("20e"), people.owner, id("270")];
+        const others = Object.fromEntries([["005", "207"], ["006", "160"], ["007", "270"], ["009", "1a6"], ["010", "20e"], ["012", "1b0"]].map(([recorded, end]) => [recorded.padStart(24, "0"), id(end)]));
+        const { state, rows, same } = session("live-policy-readers", { ...options, others }), { userGroupIds } = rows[0].response;
+        state.users.splice(0, Infinity, ...list.map((userId, index) => ({ name: "Another person", status: "ACTIVE", ...state.users.find(user => user.id === userId), id: userId, email: "person-" + index + "@example.invalid" })));
+        state.groups.splice(0, Infinity, ...userGroupIds.map(id => ({ id, name: "Group " + id, userIds: [] })));
+        state.policies.length = 0;
         // The policies hold everyone, one member and the owner. The last read of each role names a policy that does not exist.
-        await same(...between(3, 22));
+        await same(...between(0, 22));
     }
+});
+
+test("the people of a policy and of a holiday come back in the order of a Java HashSet, whatever the order of the request", async () => {
+    for (const options of [{}, { addon: true }]) {
+        const { rows, state, users, same } = session("live-rare-days", options);
+        state.policies.length = state.holidays.length = state.timeOffRequests.length = 0;
+        state.memberProfiles.push(worksSeven(users));
+        // Rows 10 and 11, and 13 and 14, send the same four people in two orders. The team manager and the member have the same place.
+        assert.deepEqual([10, 11, 13, 14].map(row => rows[row].request.body.users.ids.map(id => Object.keys(users).find(role => users[role] === id)).join()),
+            ["owner,admin,team_manager,member", "member,team_manager,admin,owner", "owner,admin,team_manager,member", "member,team_manager,admin,owner"]);
+        await same(...between(10, 16));
+    }
+    // Printed by Java 21 for a HashSet with these IDs. A set for more than twelve people has 32 places, one for more than 24 has 64.
+    const id = number => "6a" + number.toString(16).padStart(22, "0"), order = count => inSetOrder(Array.from({ length: count }, (_, index) => id(index + 1))).map(item => parseInt(item.slice(2), 16));
+    assert.deepEqual(order(12), [9, 5, 6, 7, 8, 1, 10, 2, 11, 3, 12, 4]);
+    assert.deepEqual(order(13), [9, 5, 6, 7, 8, 10, 11, 12, 13, 1, 2, 3, 4]);
+    assert.deepEqual(order(25), [22, 23, 24, 25, 10, 11, 12, 13, 18, 19, 20, 21, 16, 17, 9, 5, 6, 7, 8, 14, 15, 1, 2, 3, 4]);
+    assert.deepEqual(inSetOrder([id(2), id(1), id(2)]), [id(1), id(2)], "a set has nobody twice");
 });
 
 test("the list of policies has Clockify's filters, pages and refusals", async () => {
@@ -172,12 +249,38 @@ test("the list of policies has Clockify's filters, pages and refusals", async ()
         await same(...between(2, 25), ...between(28, 32));
         await unanswered(run, [["query.page", "?page=-1"], ["query.page", "?page=1&page=2"], ["query.name", "?name="], ["query.page-size", "?page-size=0"],
             ["query.sort-column", "?sort-column=NAME"], ["query", "?status=ZZ&page=zz"]].map(([parameter, query]) => [parameter, "owner", "GET", path + query]));
-        // No recorded workspace with an archived policy was asked for a list without a status.
-        state.policies[0].archived = true;
-        await unanswered(run, [["query.status", "owner", "GET", path]]);
-        const names = async status => (await run.send({ role: "member", method: "GET", request: { path: "/workspaces/" + run.local.workspaceId + path, query: { status } } })).body.length;
-        assert.deepEqual([await names("ALL"), await names("ARCHIVED"), await names("ACTIVE")], [2, 1, 1]);
     }
+});
+
+test("a policy is created, updated, archived and deleted with Clockify's replies and refusals for each role", async () => {
+    for (const options of [{}, { addon: true }]) {
+        const { state, rows, same } = session("live-policies", options);
+        state.policies.splice(0, Infinity, ...made(rows.slice(0, 2), "createTimeOffPolicy"));
+        // Row 52: an update leaves out a person that the workspace does not have. Rows 59 and 60: a create needs a time unit.
+        await same(...between(33, 90));
+    }
+    // The project of the automatic entries stands in the policy too.
+    const entries = session("live-time-off-entries");
+    await entries.same(21, 22);
+    const run = session("live-policies"), path = "/time-off/policies", { users, everyoneIncludingNew, ...complete } = run.rows[1].request.body;
+    await unanswered(run, [["body.users.ids", "owner", "POST", path, { ...complete, users: { ...users, ids: ["7".repeat(24)] } }]]);
+});
+
+test("a policy keeps its unit, and a list has the active policies by name, then the archived ones", async () => {
+    const run = session("live-policy-writes"), { state, rows, same, send, local } = run, path = "/time-off/policies";
+    state.policies.length = 0;
+    // Row 32 lists the second policy first. Rows 33 to 36 are creates with a wrong unit.
+    await same(...between(10, 36));
+    const { timeUnit: _, ...complete } = rows[35].request.body;
+    await unanswered(run, [["body.timeUnit", "owner", "POST", path, { ...complete, timeUnit: 5 }], ["body", "owner", "POST", path, { ...complete, timeUnit: "days", name: state.policies[0].name }]]);
+    const cassette = "capabilities-sweep-targets-time-off-20261214050522978.json";
+    const { response: listed } = JSON.parse(readFileSync(new URL("../../spec/evidence/cassettes/elevation/" + cassette, import.meta.url), "utf8")).rows[67];
+    assert.deepEqual(listed.map(({ archived }) => archived), [...Array(8).fill(false), ...Array(4).fill(true)]);
+    state.policies.splice(0, Infinity, ...listed.toSorted((a, b) => a.id < b.id ? -1 : 1));
+    const { body } = await send({ role: "owner", method: "GET", request: { path: "/workspaces/" + local.workspaceId + path, query: { status: "ALL", "page-size": 200 } } });
+    assert.deepEqual(body.map(({ name }) => name), listed.map(({ name }) => name));
+    state.policies[0].name = "ZZ" + state.policies[0].name.slice(2);
+    await unanswered(run, [["seed.policies", "owner", "GET", path + "?status=ALL"]]);
 });
 
 test("a holiday needs default entities in its part for automatic time entries, also when the part is off", async () => {
@@ -191,6 +294,183 @@ test("a holiday needs default entities in its part for automatic time entries, a
             return [status, parameter];
         };
         assert.deepEqual(await unknown("member", { enabled: false }), [501, "body.automaticTimeEntryCreation.defaultEntities"]);
-        assert.deepEqual(await unknown("owner", false), [501, "body.automaticTimeEntryCreation"]);
+        assert.deepEqual(await unknown("owner", "yes"), [501, "body.automaticTimeEntryCreation"]);
+        // A part that is true or false, and a part without a project.
+        await session("live-time-off-more", options).same(...between(76, 79));
+    }
+});
+
+test("a holiday is made, changed and deleted with Clockify's replies and refusals for each role", async () => {
+    for (const options of [{}, { addon: true }]) {
+        const { state, rows, users, same } = session("live-holidays", options);
+        state.holidays.length = 0;
+        state.groups.push({ ...rows[1].response, userIds: [users.team_manager] });
+        // Row 11: February 29 of a yearly holiday. Row 30: the body {} lacks a name and a date, and Clockify names the one or the other.
+        await same(...between(2, 29));
+        await same(...between(72, 93), ...between(95, 111));
+        // The same name in other letters is another name.
+        await session("live-small-refusals", options).same(...between(23, 28));
+    }
+    const run = session("live-holidays"), { state, rows } = run, { path, body } = rows[2].request, holidays = path.slice(path.indexOf("/holidays"));
+    state.holidays = [rows[2].response];
+    const own = holidays + "/" + rows[2].response.id, dates = (startDate, endDate) => ({ ...body, name: "Other", datePeriod: { startDate, endDate } });
+    await unanswered(run, [
+        ["body.datePeriod", "owner", "POST", holidays, dates("2099-02-27", "2099-02-30")], ["body.datePeriod", "owner", "POST", holidays, { ...body, datePeriod: {} }],
+        ["body.datePeriod", "owner", "PUT", own, dates("2099-02-30", "2099-02-30")], ["body.datePeriod", "owner", "PUT", own, { ...dates("2099-02-27", "2099-02-26"), occursAnnually: true }], ["body.datePeriod", "member", "POST", holidays, dates("zz", "zz")],
+        ["path.holidayId", "member", "PUT", holidays + "/zz", body], ["path.holidayId", "member", "DELETE", holidays + "/zz"],
+        ["body.automaticTimeEntryCreation", "owner", "PUT", own, { ...body, automaticTimeEntryCreation: false }],
+        // Two reasons to refuse, and no recording that shows which one Clockify names.
+        ["body", "owner", "POST", holidays, { ...body, users: undefined }], ["body", "owner", "PUT", holidays + "/" + "7".repeat(24), { ...body, users: undefined }],
+    ]);
+});
+
+test("the lists of holidays have Clockify's order, years, people and refusals for each role", async () => {
+    for (const options of [{}, { addon: true }]) {
+        const { state, rows, users, same } = session("live-holidays", options), [everything, ofMember, ofLead] = [31, 32, 33].map(row => rows[row].response);
+        state.groups.push({ ...rows[1].response, userIds: [users.team_manager] });
+        // Clockify made these holidays within a few seconds. The list of one person shows the order that its own IDs give them.
+        state.holidays = [...ofMember, ofLead.at(-1)];
+        assert.deepEqual(new Set(state.holidays), new Set(everything));
+        await same(...between(31, 71));
+    }
+    // One date: the names decide.
+    const parts = session("live-holiday-parts");
+    parts.state.holidays = parts.rows[11].response.toReversed();
+    await parts.same(11);
+    // A capital letter would decide the order of these names. On two dates the names do not matter.
+    const [first, second] = parts.state.holidays, path = parts.rows[11].request.path, list = path.slice(path.indexOf("/holidays"));
+    parts.state.holidays = [{ ...first, name: "alpha" }, { ...second, name: "Beta" }];
+    await unanswered(parts, [["seed.holidays", "owner", "GET", list], ["seed.holidays", "member", "GET", list]]);
+    second.datePeriod = { startDate: "2098-01-01", endDate: "2098-01-01" };
+    parts.state.holidays[1].datePeriod = second.datePeriod;
+    assert.deepEqual((await parts.send({ role: "owner", method: "GET", request: { path } })).body.map(({ name }) => name), ["alpha", "Beta"]);
+});
+
+test("the holidays in a period are found by the days in the time zone of the caller", async () => {
+    const days = session("live-holiday-days");
+    days.state.holidays = [days.rows[4].response];
+    await days.same(...between(5, 84));
+    // One holiday from 30 December to 2 January, each year.
+    const details = session("live-time-off-details");
+    details.state.holidays = [details.rows[108].response];
+    await details.same(...between(109, 120));
+    details.state.holidays = [details.rows[20].response, details.rows[108].response, details.rows[122].response.at(-1)];
+    await details.same(...between(122, 128));
+});
+
+test("a list of holidays that no recording shows gets a 501 that names what decides", async () => {
+    const run = session("live-holidays"), person = "assigned-to=" + run.users.member, month = "start=2099-03-01T00:00:00Z&end=2099-03-31T23:59:59Z";
+    await unanswered(run, [
+        ["query.page", "?page=zz"], ["query.page-size", "?page-size=-1"], ["query.name", "?name=zz"], ["query.assigned-to", "?" + person + "&" + person],
+        ["query.start", "/in-period?" + person + "&start=2099-03-01T00:00:00%2B02:00&end=2099-03-31T23:59:59Z"],
+        ["query.end", "/in-period?" + person + "&start=2099-03-01T00:00:00Z&end=2099-03-31T23:59:59"], ["query.page", "/in-period?page=1&" + person + "&" + month],
+        // Two wrong values.
+        ["query", "/in-period?assigned-to=zz&start=2099-03-01&end=2099-03-31"], ["query", "/in-period"],
+    ].map(([parameter, query]) => [parameter, "owner", "GET", "/holidays" + query]));
+});
+
+/** The recorded policies with balances. The other three of the workspace hold everyone, and a fourth one holds the owner. */
+function withBalances(options) {
+    const run = session("live-balances", options), { state, rows, users } = run;
+    const [yearly, ...others] = made(rows, "createTimeOffPolicy"), before = (index, userIds) => ({ ...yearly, id: String(index).repeat(24), name: "Before", userIds });
+    state.policies.splice(0, Infinity, ...[1, 2, 3].map(index => before(index, Object.values(users))), before(4, [users.owner]), yearly, ...others);
+    // No reply shows that the balances of a policy expire.
+    state.policies.at(-1).hasExpiration = rows[3].request.body.hasExpiration;
+    return run;
+}
+
+test("the balances of a policy and of a person have Clockify's order, pages and refusals for each role", async () => {
+    // The updates of rows 8 to 29 add to a balance. Rows 36 to 50 are the other roles, rows 53 to 68 the pages, rows 69 to 88 the sorts.
+    for (const options of [{}, { addon: true }]) await withBalances(options).same(...between(4, 88));
+    const run = withBalances(), { local, state, rows, users, same } = run, [policy, person] = [31, 34].map(row => rows[row].request.path.split("/workspaces/" + local.workspaceId)[1]);
+    for (const decisions of ["model", "recorded"]) {
+        local.configure({ decisions });
+        await same(32, 35, 42, 44, 47, 50);
+        assert.match(local.requests.at(-1).source, /^spec\/evidence\/recordings\/[a-z-]+\.json#\/rows\/\d+$/);
+    }
+    await unanswered(run, [["query.sort-order", policy + "?sort=USED"], ["query.sort-order", person + "?sort-order=ASCENDING"], ["query.sort-order", policy + "?sort=USED&sort-order=ZZ"],
+        ["query", policy + "?sort=ZZ&page-size=0"], ["query.name", policy + "?name=zz"], ["path.policyId", policy.slice(0, -24) + "zz"], ["path.userId", person.slice(0, -24) + "zz"],
+    ].map(([parameter, path]) => [parameter, "owner", "GET", path]));
+    // A capital letter would decide the order of these names.
+    state.users.find(user => user.id === users.owner).name = "person 01";
+    state.policies[0].name = "before";
+    await unanswered(run, [["seed.users", "owner", "GET", policy], ["seed.policies", "owner", "GET", person]]);
+    state.policies.at(-1).archived = true;
+    await unanswered(run, [["seed.policies", "member", "GET", person]]);
+});
+
+test("a balance is granted, changed and removed with Clockify's replies and refusals for each role", async () => {
+    const run = withBalances(), { state, rows, users, same } = run, grants = "/time-off/balance/assignment";
+    await same(...between(8, 178));
+    const [limited, expiring] = [90, 124].map(row => rows[row].request.body), { id } = state.balanceAssignments.find(row => row.policyId === expiring.policyId);
+    const other = { ...expiring, userIds: [users.admin] }, dates = (start, end) => ({ dateRange: { start, end } });
+    const own = (item, assignment = item.id) => [grants, assignment, "user", item.userId, "policy", item.policyId].join("/"), held = { id, userId: users.member, policyId: expiring.policyId };
+    await unanswered(run, [
+        ["body.userIds", "owner", "POST", grants, expiring], ["body.dateRange", "owner", "POST", grants, { ...other, ...dates("2027-01-01", "2027-01-01") }],
+        ["body.dateRange.end", "owner", "POST", grants, { ...other, ...dates("2027-01-01", "zz") }], ["body.balance", "owner", "POST", grants, { ...limited, balance: "2" }],
+        // The owner is in another time zone than the others.
+        ["body.dateRange", "owner", "POST", grants, { ...other, userIds: [users.owner] }], ["body.dateRange", "admin", "PUT", own(held), dates("2027-02-01", "2027-11-30")],
+        ["body.dateRange", "owner", "PUT", own(held), { balanceChange: 1 }], ["body.balanceChange", "owner", "PUT", own(held), { balanceChange: -4, ...dates("2027-02-01", "2027-11-30") }],
+        ["body.note", "member", "DELETE", own(held), {}], ["path.balanceAssignmentId", "member", "DELETE", own(held, "zz"), { note: "zz" }], ["body.note", "owner", "DELETE", own(held), { note: 5 }],
+    ]);
+    const policy = "/time-off/balance/policy/";
+    await unanswered(run, [["seed.policies", "owner", "PATCH", policy + expiring.policyId, { userIds: [users.owner], value: 1 }]]);
+    // The last day of the balance has passed.
+    state.balanceAssignments.find(row => row.id === id).dateRange.end = "2026-12-01T22:59:59.999Z";
+    await unanswered(run, [["seed.balanceAssignments", "owner", "GET", policy + expiring.policyId]]);
+});
+
+test("a value below 0 lowers a balance to 0 at the least, and no list shows an assignment of 0", async () => {
+    const run = session("live-balance-changes"), { state, rows, same } = run;
+    // Three policies: one lets a balance go below 0, one does not, and one has a limit.
+    await same(...between(10, 129));
+    const { path, body: { userIds } } = rows[124].request, policyId = path.split("/").at(-1);
+    const own = "/time-off/balance/assignment/" + state.balanceAssignments.find(row => row.policyId === policyId).id + "/user/" + userIds[0] + "/policy/" + policyId;
+    await unanswered(run, [["path.balanceAssignmentId", "owner", "PUT", own, { balanceChange: 1 }], ["path.balanceAssignmentId", "owner", "DELETE", own, { note: "zz" }]]);
+});
+
+test("a value may take time that a request uses: the balance is 0 then, and the request stays", async () => {
+    const { state, same } = session("live-used-balances");
+    state.policies.length = 0;
+    // Six policies in days: with and without a negative balance, and a pending or an approved request for one day.
+    await same(...between(10, 108));
+});
+
+test("a balance assignment shows what the requests of its user leave of it", async () => {
+    const run = withBalances(), { local, state, users, send } = run, [{ id: policyId }] = state.policies, userId = users.member;
+    const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/reads-role-team-manager-nulls.json", import.meta.url), "utf8"));
+    // The same person and policy: 2 of 14 days are used.
+    const [recorded] = rows[27].response, { used } = rows[37].response.balances.find(row => row.policyId === recorded.policyId);
+    state.balanceAssignments.splice(0, Infinity, { ...recorded, balance: recorded.accrued, userId, policyId });
+    state.timeOffRequests.push({ id: "9".repeat(24), policyId, userId, balanceDiff: used, status: { statusType: "APPROVED" } });
+    const path = "/time-off/balance/assignment/user/" + userId + "/policy/" + policyId;
+    const { body } = await send({ role: "owner", method: "GET", request: { path: "/workspaces/" + local.workspaceId + path } });
+    assert.deepEqual(body, [{ ...recorded, userId, policyId }]);
+    state.balanceAssignments[0].dateRange = { start: "2027-01-01T00:00:00Z", end: "2027-12-31T23:59:59.999Z" };
+    await unanswered(run, [["seed.timeOffRequests", "owner", "GET", path]]);
+});
+
+test("with time off switched off, each role gets Clockify's refusals, and the lists of holidays stay", async () => {
+    const run = session("live-settings-time-off"), { local, state, rows, users, senders, same, send } = run;
+    const switched = active => {
+        local.configure({ settings: { ...local.settings, timeOff: { ...local.settings.timeOff, active } } });
+        for (const role of ["admin", "team_manager", "member"]) senders[role] = local.asUser(users[role], { settings: local.settings });
+    };
+    state.policies.length = state.holidays.length = state.timeOffRequests.length = 0;
+    switched(true);
+    // Row 26: the balance is 0 after a grant of 2 to a person who asked for 5 days.
+    await same(...between(10, 26));
+    switched(false);
+    // Clockify names any one of the missing fields of an empty create.
+    const empty = [119, 121, 122, 128, 130, 131];
+    for (const decisions of ["recorded", "model"]) {
+        local.configure({ decisions });
+        await same(...between(27, 133).filter(row => !empty.includes(row)));
+        for (const row of empty) {
+            const { status, body } = await send(rows[row]);
+            assert.deepEqual([status, body.code], [rows[row].status, rows[row].response.code], row + " " + JSON.stringify(body));
+        }
+        await unanswered(run, [["body", "owner", "PUT", "/time-off/policies/" + state.policies[0].id, { ...rows[96].request.body, approve: null }],
+            ["body", "owner", "POST", "/holidays", { ...rows[112].request.body, automaticTimeEntryCreation: true }]]);
     }
 });

@@ -273,7 +273,7 @@
           "statuses": [
             400
           ],
-          "pattern": "original time view is disabled|break feature is not enabled|not supported on current plan",
+          "pattern": "original time view is disabled|break feature is not enabled|not supported on current plan|is not available on your current plan|to access [^\\n]* upgrade to [a-z]+ plan|don't have a permission for attendance reports|don't have permission to update time entry billability|subscription plan doesn't support the selected date range",
           "flags": "i",
           "sample": "Break feature is not enabled",
           "claim": "text.feature",
@@ -668,7 +668,7 @@
         {
           "repo": "C",
           "file": "wrapper/errors.ts",
-          "hash": "61cbf4ef9b1e4f28df5f7c9fb052270b7fbd51f38e80298c406c113c648e7415"
+          "hash": "9548968d517624daab75171df07f9c980b601502f4f6480abb638a9571f573a9"
         }
       ],
       "value": "reads-only",
@@ -1840,7 +1840,7 @@
         {
           "repo": "C",
           "file": "wrapper/internal/report-entries.ts",
-          "hash": "45f657d2701e1799708b1c388ca1c7eca7098fa90a95677213481fe75b85a5ed"
+          "hash": "8cd45fedbbc431489163d0f308229f80a6c250989404892345c9d8dc74419266"
         },
         {
           "repo": "C",
@@ -2832,7 +2832,7 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/define/context.ts",
-          "hash": "f91b73165932b1ba0a58fc3c476af31a2ed7484e7f5dd0aeffc9c85f0ca38702"
+          "hash": "9035cc5fd86c2d35d45f20e730c82d488fa61681c1736b01d0d09aa64bc132f2"
         },
         {
           "repo": "A",
@@ -3117,7 +3117,7 @@
       "respondsTo": [
         "rest.deadline"
       ],
-      "reason": "Renew an active job when automatic renewal is enabled. D1 defaults to manual renewal."
+      "reason": "Renew the lease of a running job on every database, D1 included, unless autoRenew is false."
     },
     {
       "id": "addon.shutdown",
@@ -3336,16 +3336,6 @@
         },
         {
           "repo": "A",
-          "file": "examples/budget-alerts/src/handlers/jobs.recompute.ts",
-          "hash": "5971fa8450fb106e3e65f083c2315a18468ec855f5ab7b16af2698ad161e0011"
-        },
-        {
-          "repo": "A",
-          "file": "examples/retainer-pace/src/handlers/jobs.reconcile.ts",
-          "hash": "5971fa8450fb106e3e65f083c2315a18468ec855f5ab7b16af2698ad161e0011"
-        },
-        {
-          "repo": "A",
           "file": "examples/required-fields-audit/src/handlers/jobs.backfill.ts",
           "hash": "5971fa8450fb106e3e65f083c2315a18468ec855f5ab7b16af2698ad161e0011"
         },
@@ -3364,8 +3354,6 @@
       "unit": "rows",
       "usedBy": [
         "CSV import",
-        "budget alerts",
-        "retainer pace",
         "field audits",
         "weekly report"
       ],
@@ -3381,16 +3369,6 @@
           "repo": "A",
           "file": "examples/csv-time-import/src/lib/clockify.ts",
           "hash": "20580f56a2dfdb7484f03c125a969738ad090ab419c5e941170fabdf20acb88a"
-        },
-        {
-          "repo": "A",
-          "file": "examples/budget-alerts/src/handlers/jobs.recompute.ts",
-          "hash": "2e3bf55b0d3dca7cc64a461c4380b22d01bc3a2c7836daea2ceade64b8a8b174"
-        },
-        {
-          "repo": "A",
-          "file": "examples/retainer-pace/src/handlers/jobs.reconcile.ts",
-          "hash": "2e3bf55b0d3dca7cc64a461c4380b22d01bc3a2c7836daea2ceade64b8a8b174"
         },
         {
           "repo": "A",
@@ -3412,8 +3390,6 @@
       "unit": "pages",
       "usedBy": [
         "CSV import",
-        "budget alerts",
-        "retainer pace",
         "field audits",
         "weekly report"
       ],
@@ -3528,19 +3504,13 @@
       "source": [
         {
           "repo": "A",
-          "file": "examples/budget-alerts/src/handlers/jobs.recompute.ts",
-          "hash": "cf69bff358715f18230e2028e9bfe093c6dc811a6833d56d191b6e9166c89b8f"
-        },
-        {
-          "repo": "A",
-          "file": "examples/retainer-pace/src/handlers/jobs.reconcile.ts",
-          "hash": "cf69bff358715f18230e2028e9bfe093c6dc811a6833d56d191b6e9166c89b8f"
+          "file": "examples/retainer-pace/src/handlers/projections.time_entries.reconciled.ts",
+          "hash": "9b1045e6a2a12ee5868cd7117af60c91ca9934751387678fddf071f3e253ebe6"
         }
       ],
       "value": 900000,
       "unit": "milliseconds",
       "usedBy": [
-        "budget alerts",
         "retainer pace"
       ],
       "respondsTo": [
@@ -3608,7 +3578,7 @@
         "rate.apiKey.applied",
         "rate.addon.applied"
       ],
-      "reason": "With a retry budget and retryMutationMethods enabled, the typed client may repeat a PUT or DELETE only when the model has observed evidence, for that operation and the caller's token type, that repeating it is harmless (AM-4). No operation has such evidence, so no write repeats today; raw fetch never repeats a write. Composed fetch also checks its configured method list.",
+      "reason": "With a retry budget and retryMutationMethods enabled, the typed client may repeat a PUT or DELETE only when the model has observed evidence, for that operation and the caller's token type, that repeating it is harmless (AM-4). Raw fetch never repeats a write. Composed fetch also checks its configured method list.",
       "source": [
         {
           "repo": "C",
@@ -4127,7 +4097,7 @@
         {
           "repo": "C",
           "file": "mcp/src/tools/workflows/resolve.ts",
-          "hash": "c5ff11f09724f75670a00b0feff043695aac3bbcdd5104f6b4144ff3995688d6"
+          "hash": "dbfcb2578fc8b977c61578a552780c94dc2e81152e27411aa22901d29eed965f"
         }
       ]
     },
@@ -4318,7 +4288,7 @@
       "respondsTo": [
         "rest.visibility"
       ],
-      "reason": "Recheck up to this many distinct decided approval requests for one owner after an entry event. Each recheck can read several API pages.",
+      "reason": "Read again at most this many approval requests of one owner after an entry event, the newest first: those with a decision, and those without one whose period holds the entry. One walk over the pending requests looks all of them up.",
       "source": [
         {
           "repo": "A",

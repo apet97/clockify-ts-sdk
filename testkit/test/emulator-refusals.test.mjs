@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 
 import { createClockifyEmulator } from "../emulator.mjs";
+import { recordedSession } from "./recorded-session.mjs";
 
 // The three sentences that said nothing about the request. No refusal may use them again.
 const generic = [
@@ -75,10 +76,10 @@ test("a refusal from each part of the twin names its operation and the parameter
         ["admission", local, own + "?consider-duration-format=true", undefined, "timeEntries.listForUser",
             "query.consider-duration-format", /does not answer this list with the query parameter consider-duration-format/],
         ["admission", local, ws + "/projects?archived=maybe", undefined, "projects.list", "query.archived", /archived=maybe/],
-        ["admission", member, ws + "/projects/" + absent + "/tasks", undefined, "tasks.list", "path.projectId", /seed holds no single record in projects/],
+        ["admission", member, own + "?project=" + absent, undefined, "timeEntries.listForUser", "query.project", /seed holds no single record in projects/],
         ["admission", local, ws + "/time-entries", json({ ...entry, zzExtra: 1 }), "timeEntries.create", "body.zzExtra", /body key zzExtra/],
         ["admission", local, ws + "/projects", json({ name: "zz-refusal", memberships: [{ userId: local.userId }] }),
-            "projects.create", "body.memberships", /memberships in the body/],
+            "projects.create", "body.memberships", /a membership of the caller/],
         // The capability model: the role has recordings, none with this workspace setting.
         ["capabilities", manager, "/workspaces/" + manager.workspaceId + "/time-entries", json({ ...entry, description: "x", projectId: manager.fixtures.projects.public.id }),
             "timeEntries.create", "settings.timeTrackingMode", /settings prevent a match.*timeTrackingMode/],
@@ -87,7 +88,7 @@ test("a refusal from each part of the twin names its operation and the parameter
         ["records", local, ws + "/projects/" + local.fixtures.projects.public.id + "/tasks/" + local.fixtures.tasks.public.id + "?hydrated=true", undefined, "tasks.get",
             "query.hydrated", /without query parameters/],
         // The recorded controls of one family: a sort column and a body that no recording has.
-        ["controls", local, ws + "/expenses/categories?sort-column=UNIT", undefined, "expenseCategories.list", "query.sort-column", /only sorted by NAME/],
+        ["controls", local, ws + "/expenses/categories?sort-column=UNIT", undefined, "expenseCategories.list", "query.sort-column", /only without a sort, and sorted by NAME/],
         ["controls", local, ws + "/expenses/categories", json({ name: "zz-refusal", hasUnitPrice: true }), "expenseCategories.create",
             "body.unit", /without a unit price/],
         ["controls", local, ws + "/webhooks", json({ name: null, url: "https://example.invalid/h", webhookEvent: "NEW_TAG",
@@ -118,6 +119,39 @@ test("a refusal from each part of the twin names its operation and the parameter
             "project-required": "true", "task-required": "true", timeViewMode: "TIME_SENSITIVE_VIEW" }[name] ?? "x";
         const response = await local.fetch(own + "?" + name + "=" + encodeURIComponent(value));
         if (response.status === 501) assert.doesNotMatch((await response.json()).reason, /does not answer this list with the query parameter/, parameter);
+    }
+});
+
+test("an update does not get a refusal that only the create is known to have", async (t) => {
+    const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/live-holidays.json", import.meta.url), "utf8"));
+    const local = createClockifyEmulator({ rateLimit: false, plan: "ENTERPRISE", now: "2026-12-21T12:00:00Z" });
+    t.after(() => local.close());
+    const ws = "/workspaces/" + local.workspaceId, period = rows[91].request.body.datePeriod;
+    const body = { name: "Closed", everyoneIncludingNew: true, occursAnnually: false, datePeriod: { ...period, endDate: period.startDate } };
+    const send = async (path, value, method) => {
+        const response = await local.fetch(ws + path, json(value, method));
+        return { response, reply: response.status === 501 ? undefined : await response.clone().json() };
+    };
+    const { reply: { id: holiday } } = await send("/holidays", body);
+    const reversed = { ...body, name: "Reversed", datePeriod: period };
+    const created = await send("/holidays", reversed);
+    assert.deepEqual([created.response.status, created.reply], [rows[27].status, rows[27].response]);
+    const updated = await send("/holidays/" + holiday, reversed, "PUT");
+    assert.deepEqual([updated.response.status, updated.reply.datePeriod], [rows[91].status, rows[91].response.datePeriod]);
+    const [listed] = await (await local.fetch(ws + "/holidays")).json();
+    assert.deepEqual(listed.datePeriod, rows[100].response.find(row => row.id === rows[91].response.id).datePeriod);
+    const yearly = await send("/holidays/" + holiday, { ...reversed, occursAnnually: true }, "PUT");
+    assert.equal((await refusal(local, yearly.response, "yearly")).parameter, "body.datePeriod");
+});
+
+test("nine kinds of records take and refuse names with < and > as recorded, before the role is checked", async (t) => {
+    const { rows, twin, send } = recordedSession("live-renamed-tags");
+    t.after(() => twin.close());
+    for (const [i, row] of rows.entries()) {
+        const { status, body } = await send(row);
+        if (row.method === "GET") continue;
+        const refused = row.status >= 400;
+        assert.deepEqual([status, refused ? body : body.name], [row.status, refused ? row.response : row.response.name], `row ${i} ${row.case} ${row.role}`);
     }
 });
 

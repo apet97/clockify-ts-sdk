@@ -1,8 +1,9 @@
+import { inApprovedWeek, recordedChange } from "./emulator-approval-records.mjs";
 import { administers, holdsRole, rosterAssignment } from "./emulator-controls.mjs";
 import { categoryView } from "./emulator-categories.mjs";
 import { seesProject } from "./emulator-entities.mjs";
-import { absent, cents, dated, decimal, denied, first, firstPage, heldByInvoice, invalidChoice, moment, pageRefusal, refusal, required, stamp } from "./emulator-money.mjs";
-import { find, outside } from "./emulator-values.mjs";
+import { absent, cents, dated, decimal, denied, first, heldByInvoice, invalidChoice, moment, pageRefusal, refusal, required, stamp } from "./emulator-money.mjs";
+import { find, outside, weekStartOf } from "./emulator-values.mjs";
 
 const nonempty = value => typeof value === "string" && value.trim() !== "";
 const only = (record, keys) => Object.keys(record).every(key => keys.includes(key));
@@ -145,11 +146,19 @@ function contentType(bytes) {
     return bytes.length && bytes.every(byte => byte === 9 || byte === 10 || byte === 13 || (byte >= 32 && byte < 127)) ? "text/plain" : undefined;
 }
 
+/**
+ * What a download gives. Clockify writes each receipt again: a PNG came back with its length and other bytes, a PDF with more bytes, and a PDF without
+ * an object with none (live-expense-receipts.json rows 17, 20 and 47). The twin does not know the new bytes and gives the uploaded ones, but for that
+ * last case.
+ */
+const written = ({ bytes }) => contentType(bytes) === "application/pdf" && !Buffer.from(bytes).includes(" obj") ? [] : [bytes];
+
 // Both the declared type and the content must be a type that Clockify takes; the refusal names the content.
 function receiptRefusal(file) {
     if (!file) return;
     const found = contentType(file.bytes);
     const declared = file.type.split(";")[0];
+    if (!file.bytes.length) return declared === "image/png" ? undefined : outside("An empty receipt is recorded only as a PNG.", "body.file");
     if (!found || ![...receipts, "text/plain"].includes(declared)) {
         return outside("Receipts are recorded only as PNG, PDF and plain text files.", "body.file");
     }
@@ -241,25 +250,31 @@ export function expenseRefusal(verb, params, { query = {}, body = {} }, { state,
         if (own(current.userId) || (recorded === 200 && scope?.managedUser)) return current.fileId === params.fileId ? undefined : forbidden;
         return refused(current.userId, forbidden);
     }
-    if (settings.lockTimeEntries != null || settings.automaticLock != null) {
-        return outside(unlocked, settings.lockTimeEntries != null ? "settings.lockTimeEntries" : "settings.automaticLock");
-    }
-    if (current && (current.locked || current.isLocked || current.invoiced || ![undefined, null, "UNSUBMITTED"].includes(current.approvalStatus))) {
+    if (settings.automaticLock != null) return outside("This request is recorded only when automaticLock is null in the settings.", "settings.automaticLock");
+    const early = [...(current ? [current] : []), ...(write ? [body] : [])].map(item => lockedOn(item.date, settings));
+    if (current && (((current.locked || current.isLocked) && !early[0]) || current.invoiced || ![undefined, null, "UNSUBMITTED"].includes(current.approvalStatus))) {
         return outside("No recording writes to an expense that is locked, submitted or invoiced.", table);
     }
-    // An update of such an expense is recorded for the owner and a member (live-invoiced.json rows 97 and 99), and the delete of the only one.
-    if (verb === "delete" && heldByInvoice(state, params.expenseId)?.items.some(line => line.expenseIds?.some(id => id !== params.expenseId))) {
-        return outside("No recording deletes one of several expenses that an invoice holds.", "seed.invoices");
-    }
+    if (inApprovedWeek(current ?? body, state)) return outside("No recording writes to an expense in an approved week.", "seed.approvals");
+    const named = listOf(body.changeFields), changed = { ...current, ...(named.includes("USER") && { userId: body.userId }), ...(named.includes("DATE") && { date: body.date }) };
+    if (current && !recordedChange([[current, verb === "delete" ? undefined : changed]], state)) return;
     const holder = (current ?? body).userId;
     if (!own(holder)) {
         return recorded === 200 ? undefined : refused(holder, denied);
     }
     if (inactive(holder)) return noRole();
+    if (!administers(role) && early.includes(true)) {
+        if (unmeasured()) return;
+        if (verb === "update" && !early[1]) return outside("No recording moves an expense out of the locked time below administrator.", "body.date");
+        if (verb === "update" && !early[0] && !named.includes("DATE")) return outside("No recording sends a locked date that the update does not change.", "body.date");
+        const rows = { create: [182, 190], update: [184, 192], delete: [226, 230] }[verb];
+        return { ...refusal(verb === "update" ? "Can't set expense to locked date." : "Can't edit locked expense.", 403, 1006),
+            source: "spec/evidence/recordings/live-settings-lock.json#/rows/" + rows[Number(holdsRole(role, "team_manager"))] };
+    }
     if (!write) return;
     const problem = referenceRefusal(verb, body, state, inactive);
     if (problem) return problem;
-    const named = listOf(body.changeFields), moves = verb === "create" || named.includes("PROJECT");
+    const moves = verb === "create" || named.includes("PROJECT");
     if (verb === "update" && moves && !body.projectId) return refusal("ProjectId cannot be null or empty.", 400, 404);
     if (administers(role)) return;
     if (body.userId !== userId) {
@@ -274,7 +289,28 @@ export function expenseRefusal(verb, params, { query = {}, body = {} }, { state,
         return verb === "create" ? refusal("User assigned to expense does not have permissions to view the expense's project", 403, 403) :
             outside("The refusal text is not recorded for a member or manager who changes an expense without a project that they see.", "body.projectId");
     }
+    // While only administrators change the billable flag, a team manager still does and a member does not (live-settings-billable.json rows 45 and 63).
+    if (settings.onlyAdminsCanChangeBillableStatus !== true) return;
+    if (named.includes("BILLABLE")) return unmeasured() || role !== "member" ? undefined : forbidden;
+    const flag = find(state.projects, moves ? body.projectId : current.projectId)?.billable === true;
+    if (verb === "create") {
+        // A member's new expense gets the flag of the project. For a project manager no recording shows which flag counts.
+        if ((body.billable === true) !== flag) unmeasured();
+        return;
+    }
+    if (role === "member" && (current.billable === true) !== flag) {
+        return outside("While only administrators change the billable flag, a member's change is recorded only for an expense that has the flag of its project. " +
+            "No recording shows whether another flag stays.", named.includes("PROJECT") ? "body.projectId" : table);
+    }
 }
+
+/**
+ * While only administrators change the billable flag, a member's new expense has the flag of its project, whatever the member sends, and no reply
+ * about an expense shows the flag to the member. The expense report does (live-settings-billable-expense.json rows 13 to 26). A team manager and
+ * the administrators set the flag and see it (live-settings-billable.json rows 62 to 100).
+ */
+const flagFromProject = ({ role, workspace }) => role === "member" && workspace.workspaceSettings?.onlyAdminsCanChangeBillableStatus === true;
+const seenBy = ctx => flagFromProject(ctx) ? ({ billable: _hidden, ...row }) => row : row => row;
 
 /** An amount is a count of units for a category with a unit price, and money otherwise. The total is in cents. */
 function priced({ categoryId, amount }, state) {
@@ -298,15 +334,16 @@ const dayText = time => new Date(time).toISOString().slice(0, 10);
  * The list of one user's expenses, the newest date first. The totals cover each week of the caller's calendar that the page touches.
  * Without a user, an API key lists the caller's expenses and an add-on token lists everybody's (addon-user-tokens-expenses.json).
  */
-function listed({ query, page }, { state, userId, addonToken }) {
+function listed({ query, page }, ctx) {
+    const { state, userId, addonToken } = ctx;
     const wanted = query["user-id"] ?? (addonToken ? undefined : userId);
     const rows = state.expenses.map((row, order) => ({ row, order, time: Date.parse(row.date) }))
         .filter(({ row }) => wanted === undefined || row.userId === wanted).sort((a, b) => b.time - a.time || b.order - a.order);
     const unknown = rows.find(({ row, time }) => !Number.isFinite(row.total) || !Number.isFinite(time));
     if (unknown) return outside("The list needs a date and a total in cents for each seed expense. Expense " + unknown.row.id + " has none.", table);
-    const shown = page(rows, false, firstPage(query));
+    const shown = page(rows);
     if (!shown) return;
-    const start = Math.max(0, weekdays.indexOf(find(state.users, userId)?.settings?.weekStart ?? "MONDAY"));
+    const start = Math.max(0, weekdays.indexOf(weekStartOf(userId, state)));
     const weekOf = time => dayOf(time) - (new Date(time).getUTCDay() - start + 7) % 7 * dayMs;
     const weeks = new Set(shown.map(({ time }) => weekOf(time)));
     const sums = key => {
@@ -315,14 +352,20 @@ function listed({ query, page }, { state, userId, addonToken }) {
         return [...totals].sort(([a], [b]) => a - b);
     };
     return {
-        expenses: { expenses: shown.map(({ row }) => expenseRow(row, state)), count: rows.length },
+        expenses: { expenses: shown.map(({ row }) => expenseRow(row, ctx)).map(seenBy(ctx)), count: rows.length },
         weeklyTotals: sums(weekOf).map(([time, total]) => ({ date: dayText(time), total })),
         dailyTotals: sums(dayOf).map(([time, total]) => ({ date: dayText(time), total, dateAsInstant: stamp(time) })),
     };
 }
 
+/**
+ * Whether the lock date holds a date (live-settings-lock.json rows 180 to 211, for every role), or undefined for a workspace without one. The answer
+ * to a create says false also for an administrator's expense before that date (rows 198 and 206).
+ */
+export const lockedOn = (date, { lockTimeEntries }) => lockTimeEntries == null ? undefined : Date.parse(date) < Date.parse(lockTimeEntries);
+
 /** An expense as the list of expenses and a list of approval requests show it. */
-export function expenseRow({ projectId, taskId, categoryId, ...row }, state) {
+export function expenseRow({ projectId, taskId, categoryId, ...row }, { state, workspace }) {
     const project = find(state.projects, projectId), task = find(state.tasks, taskId), category = find(state.expenseCategories, categoryId);
     return { id: row.id, workspaceId: row.workspaceId, userId: row.userId, date: row.date,
         project: project ? { id: project.id, name: project.name, color: project.color, clientId: project.clientId || "",
@@ -331,12 +374,15 @@ export function expenseRow({ projectId, taskId, categoryId, ...row }, state) {
         notes: row.notes ?? null,
         // Without a unit price the list shows the total as the quantity; a read of the expense shows 1.
         quantity: category?.hasUnitPrice ? row.quantity : row.total,
-        billable: row.billable, fileId: row.fileId ?? null, fileName: state.receipts?.get(row.fileId)?.name ?? null, total: row.total, locked: row.locked ?? false };
+        billable: row.billable, fileId: row.fileId ?? null, fileName: state.receipts?.get(row.fileId)?.name ?? null, total: row.total,
+        locked: lockedOn(row.date, workspace.workspaceSettings) ?? row.locked ?? false };
 }
 
 export function expense({ verb, params, query, body, page }, ctx) {
     const { state, workspaceId, nextId } = ctx;
+    // Clockify stores no file for an empty one, and a change of FILE without a file removes the receipt (live-expense-receipts.json rows 50 and 58).
     const keep = file => {
+        if (!file?.bytes.length) return null;
         const fileId = nextId();
         (state.receipts ??= new Map()).set(fileId, file);
         return fileId;
@@ -344,29 +390,32 @@ export function expense({ verb, params, query, body, page }, ctx) {
     if (verb === "list") return listed({ query, page }, ctx);
     if (verb === "create") return () => {
         const item = { id: nextId(), workspaceId, userId: body.userId, ...taken.DATE(body), projectId: body.projectId || null, ...taken.TASK(body), categoryId: body.categoryId,
-            ...taken.NOTES(body), ...priced(body, state), ...taken.BILLABLE(body), fileId: body.file ? keep(body.file) : null, locked: false };
+            ...taken.NOTES(body), ...priced(body, state),
+            billable: (flagFromProject(ctx) ? find(state.projects, body.projectId) : body)?.billable === true, fileId: keep(body.file), locked: false };
         state.expenses.push(item);
-        return item;
+        return seenBy(ctx)(item);
     };
     const index = state.expenses.findIndex(item => item.id === params.expenseId), current = state.expenses[index];
+    const shown = item => seenBy(ctx)({ ...item, locked: lockedOn(item.date, ctx.workspace.workspaceSettings) ?? item.locked });
     switch (verb) {
-        case "get": return current;
+        case "get": return shown(current);
         case "downloadReceipt": {
             const receipt = state.receipts?.get(params.fileId);
-            return receipt ? new Blob([receipt.bytes], { type: "application/octet-stream" }) :
+            return receipt ? new Blob(written(receipt), { type: "application/octet-stream" }) :
                 outside("The twin holds only the receipts that were uploaded to it, not the file of a seed expense.", "path.fileId");
         }
         case "update": return () => {
             const named = listOf(body.changeFields);
             const next = Object.assign({ ...current }, ...named.map(field => taken[field](body, state)));
-            if (named.includes("FILE") && body.file) next.fileId = keep(body.file);
-            return state.expenses[index] = next;
+            if (named.includes("FILE")) next.fileId = keep(body.file);
+            return shown(state.expenses[index] = next);
         };
         case "delete": return () => {
-            // The invoice keeps the line, with the ID of the expense, and its amount. Only the flag changes (live-invoiced-records.json row 19).
             const invoice = heldByInvoice(state, current.id);
-            if (invoice) invoice.containsImportedExpenses = false;
             state.expenses.splice(index, 1);
+            // The invoice keeps the line, with the ID of the expense, and its amount. The flag changes with the last of its expenses
+            // (live-imported-expenses.json rows 14 to 17).
+            if (invoice && !invoice.items.some(line => line.expenseIds?.some(id => find(state.expenses, id)))) invoice.containsImportedExpenses = false;
             return null;
         };
     }

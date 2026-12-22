@@ -60,19 +60,6 @@ export function unless(refusals, where, answer) {
     return found[0] ?? answer;
 }
 
-/** The page of the rows, or a refusal of the page query (reads-role-owner-paging.json). */
-export function paged(rows, query = {}) {
-    const [page, size] = [query.page ?? "1", query["page-size"] ?? "50"].map(Number);
-    if (!Number.isSafeInteger(page) || !Number.isSafeInteger(size)) {
-        return outside("The page and the page size are recorded only as whole numbers.", "query.page");
-    }
-    if (size > 200) return refusal(400, 501, "Page size cannot be larger than 200");
-    if (size < 1) return withoutText(400, 501);
-    if (page < 0) return outside("No recording asks for a page below 0.", "query.page");
-    // Page 0 gives the same rows as page 1.
-    return { rows: rows.slice(Math.max(page - 1, 0) * size, Math.max(page, 1) * size) };
-}
-
 /**
  * What the workspace says about a member: the row of the workspace's own list, then the row of the person's record. Clockify shows one row
  * in both places: the rates in the context of the live-*.json recordings come from the list, and report-surface-people.json row 1 shows
@@ -80,6 +67,77 @@ export function paged(rows, query = {}) {
  */
 export const workspaceMember = (userId, { workspace, state }) => [workspace.memberships?.find(row => row.userId === userId),
     find(state.users, userId)?.memberships?.find(row => row.membershipType === "WORKSPACE" && row.targetId === workspace.id)].filter(Boolean);
+/**
+ * The state of a person's membership: ACTIVE, INACTIVE, PENDING for an invited person, or DECLINED. A person for whom no row states one is an active
+ * member. Every rule asks here, because the account of a deactivated person stays ACTIVE (live-inactive-members.json row 0).
+ */
+export const membershipState = (userId, context) => workspaceMember(userId, context).map(row => row.membershipStatus).find(Boolean) ?? "ACTIVE";
+/**
+ * The list of members in a reply with the workspace: a copy of one row for each person who has one in either place. While cost rates are off
+ * it shows none, also to the owner. On again, the amounts are back (capabilities-spot-check-sweep-checks-20261216011301508.json rows 0, 53
+ * and 85).
+ */
+export const workspaceMembers = context => [...new Set([...(context.workspace.memberships ?? []).map(row => row.userId), ...context.state.users.map(user => user.id)])]
+    .flatMap(userId => workspaceMember(userId, context).slice(0, 1).map(row => ({ userId, ...row,
+        ...(context.workspace.workspaceSettings?.isCostRateActive === false && { costRate: null }) })));
+
+/** Those of the people who are active in the workspace, without the deactivated ones. Undefined, with the reason, when one was invited or declined. */
+export function activePeople(userIds, context, where) {
+    const states = userIds.map(id => membershipState(id, context)), other = states.find(status => !["ACTIVE", "INACTIVE"].includes(status));
+    if (other) return outside("No recording has a person who was invited or who declined here. The membership of this one is " + other + ".", where);
+    return userIds.filter((_, index) => states[index] === "ACTIVE");
+}
+
+/** Gives the membership a new state in each place that has it, and on the person if neither has it. */
+export function setMembershipStatus(user, membershipStatus, context) {
+    const rows = workspaceMember(user.id, context);
+    if (!rows.length) {
+        rows.push({ userId: user.id, targetId: context.workspace.id, membershipType: "WORKSPACE" });
+        user.memberships = [...user.memberships ?? [], ...rows];
+    }
+    for (const row of rows) row.membershipStatus = membershipStatus;
+}
+
+const rateSet = rate => rate != null && rate.amount !== 0;
+
+/** For each state the date (`since`) of the task rates that requests wrote, null without one. The rate of a seeded task holds for every entry. */
+const rateDates = new WeakMap();
+
+/** Notes the date of a task's new rate, and gives the entries of the task that start later the rate too (live-settings-rates.json rows 59 and 63). */
+export function datedTaskRate(state, task, field, since) {
+    if (!rateDates.has(state)) rateDates.set(state, new Map());
+    rateDates.get(state).set(task.id, { ...rateDates.get(state).get(task.id), [field]: since ?? null });
+    state.entries = state.entries.map(entry => entry.taskId === task.id && Date.parse(since) <= Date.parse(entry.timeInterval.start) &&
+        (field === "costRate" || entry.billable) ? { ...entry, [field]: task[field] } : entry);
+}
+
+/** Where a person's rate for a project can stand, in the order that counts: the member's on the project (entry-rules-2026-12-22.json#rows/380), the project's, the member's in the workspace. */
+export const rateLevels = (userId, project, ctx) => [project?.memberships?.find(row => row.userId === userId), project, ...workspaceMember(userId, ctx)];
+
+/** The amount of the first level that has a rate. A zero rate counts as unset. */
+export const levelAmount = (levels, field) => levels.map(row => row?.[field]).find(rateSet)?.amount ?? 0;
+
+/**
+ * The rates an administrator reads on an entry (developer-walk-001-20261221210901542.json#rows/38, 40 and 138). The hourly rate of an entry
+ * that is not billable is zero. With task rates the rate of the task comes before every other level, from its date on
+ * (live-settings-rates.json rows 38 to 65). No recording shows the rate of an entry that starts before that date, or of one whose task got
+ * its rate without a date.
+ */
+export function entryRates({ userId, projectId, taskId, billable, timeInterval }, { state, workspace }) {
+    const currency = workspace.currencies?.find(row => row.isDefault);
+    const project = find(state.projects, projectId);
+    const client = state.clients.find(row => row.id === project?.clientId);
+    const task = find(state.tasks, taskId);
+    const taskRates = workspace.workspaceSettings.taskRateEnabled === true, dates = rateDates.get(state)?.get(taskId);
+    const holds = field => taskRates && (dates?.[field] === undefined || Date.parse(dates[field]) <= Date.parse(timeInterval?.start));
+    const levels = [...(taskRates ? [task] : []), ...rateLevels(userId, project, { workspace, state })];
+    const unmeasured = field => (rateSet(task?.[field]) && !holds(field)) || (rateSet(workspace[field]) && !levels.some(row => rateSet(row?.[field])));
+    if (!currency || (client?.currencyId && client.currencyId !== currency.id) || unmeasured("hourlyRate") || unmeasured("costRate") ||
+        (levels.some(row => rateSet(row?.costRate)) && workspace.workspaceSettings.isCostRateActive !== true)) return {};
+    const rate = (field, shown = true) => ({
+        amount: shown ? levelAmount(levels, field) : 0, currency: currency.code });
+    return { hourlyRate: rate("hourlyRate", billable), costRate: rate("costRate") };
+}
 
 /** Whether the calling team manager manages the user. Undefined when the roster does not say whom the caller manages. */
 export function manages({ state, userId }, target) {
@@ -116,20 +174,54 @@ export function limitOrRole(action, body, allowed) {
 
 /**
  * The IDs that a user or user-group filter of a write assigns. Undefined, with a reason, for a filter without a
- * recording. A filter with status ACTIVE drops inactive users when `active` is set.
+ * recording. A filter with status ACTIVE keeps only the IDs that `active` gives back, and `drop` leaves out the IDs that
+ * the workspace does not have.
  */
-export function assigned(filter, rows, where, active) {
+export function assigned(filter, rows, where, { active = ids => ids, drop = false } = {}) {
     if (filter === undefined || filter === null) return [];
     if (!plain(filter) || !Array.isArray(filter.ids)) return outside("A " + where + " filter is recorded only as an object with a list of ids.", "body." + where);
     if (filter.ids.length && filter.contains !== "CONTAINS") {
         return outside("A " + where + " filter is recorded only with contains CONTAINS.", "body." + where + ".contains");
     }
-    const found = filter.ids.map(id => find(rows, id));
-    if (found.includes(undefined)) return outside("No recording assigns an ID that the workspace does not have.", "body." + where + ".ids");
+    const found = filter.ids.map(id => find(rows, id)).filter(Boolean), unknown = filter.ids.filter(id => !find(rows, id));
+    if (unknown.length && !drop) return outside("No recording assigns an ID that the workspace does not have.", "body." + where + ".ids");
+    if (!unknown.every(objectId)) return outside("No recording assigns a malformed ID.", "body." + where + ".ids");
     if (filter.ids.length && !["ACTIVE", "ALL"].includes(filter.status)) {
         return outside("A " + where + " filter is recorded only with status ACTIVE or ALL.", "body." + where + ".status");
     }
-    return found.filter(row => !active || filter.status !== "ACTIVE" || row.status !== "INACTIVE").map(row => row.id);
+    const ids = found.map(row => row.id);
+    return filter.status === "ACTIVE" ? active(ids) : ids;
 }
 
-export { nameTaken } from "./emulator-values.mjs";
+/**
+ * The rows by name, or undefined with the reason: no recording of these lists has names of which a capital letter decides the order. `first`
+ * compares two rows before their names do.
+ */
+export function byName(rows, nameOf, parameter, first = () => 0) {
+    const by = value => rows.toSorted((a, b) => first(a, b) || (value(a) < value(b) ? -1 : value(a) > value(b) ? 1 : 0)), sorted = by(nameOf);
+    return by(row => nameOf(row).toLowerCase()).every((row, index) => row === sorted[index]) ? sorted :
+        outside("No recording shows where a name with a capital letter stands in this list.", parameter);
+}
+
+/**
+ * The people of a policy or a holiday as Clockify gives them back. It keeps them in a Java HashSet: the text of an ID decides its place, and IDs
+ * with the same place stand as they came in (live-rare-days.json rows 10 to 14, with the places in context.idBuckets). A set has 16 places for up
+ * to twelve people. Java doubles them when more than three quarters are taken; no recording shows so many people.
+ */
+export function inSetOrder(ids) {
+    const people = [...new Set(ids)];
+    let places = 16;
+    while (people.length > places * 3 / 4) places *= 2;
+    const place = id => {
+        let hash = 0;
+        for (const letter of id) hash = Math.imul(31, hash) + letter.charCodeAt(0) | 0;
+        return (hash ^ (hash >>> 16)) & (places - 1);
+    };
+    return people.toSorted((a, b) => place(a) - place(b));
+}
+
+/**
+ * The same for people whom Clockify reads from its list of people first: those of a holiday (live-rare-days.json rows 13 and 14) and those of a
+ * policy for everyone (live-policy-readers.json row 0). They come in by their address.
+ */
+export const listedInSetOrder = users => inSetOrder(users.toSorted((a, b) => a.email < b.email ? -1 : a.email > b.email ? 1 : 0).map(({ id }) => id));

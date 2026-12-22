@@ -9,7 +9,7 @@ const root = new URL("../../", import.meta.url);
 const read = path => readFileSync(new URL(path, root));
 const scopeFile = "spec/evidence/recordings/addon-scopes.json";
 const partialScopeFile = "spec/evidence/recordings/addon-scopes-partial.json";
-const tokenFiles = ["addon-token", "addon-tokens-approvals", "addon-tokens-expenses", "addon-user-tokens", "addon-user-tokens-closed", "addon-user-tokens-expenses"].map(name => `spec/evidence/recordings/${name}.json`);
+const tokenFiles = ["addon-installation-token", "addon-token", "addon-tokens-approvals", "addon-tokens-expenses", "addon-user-tokens", "addon-user-tokens-closed", "addon-user-tokens-expenses"].map(name => `spec/evidence/recordings/${name}.json`);
 // Measured developer-workspace rows decide model claims (invoice units, outcomes, clears, paging, nulls, repeats, settings, write errors, input limits, reports); the twin does not replay them.
 const measuredFiles = ["spec/evidence/recordings/input-limits.json", "spec/evidence/recordings/input-limits-more.json",
     "spec/evidence/recordings/clears-admin.json", "spec/evidence/recordings/clears-approvals.json",

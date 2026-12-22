@@ -1,7 +1,7 @@
 // The entries of a report: which ones a request selects, and what each one counts and costs. Every rule was measured
 // with known entries in spec/evidence/recordings/report-surface-*.json (row.case names the request) unless a comment
 // names another file. A request or a seed record outside them gets a reason instead of an answer.
-import { administers, holdsRole } from "./emulator-controls.mjs";
+import { administers, holdsRole, managesProject } from "./emulator-controls.mjs";
 import { invoicing } from "./emulator-money.mjs";
 import { approvalOf, inApprovalState } from "./emulator-report-approvals.mjs";
 import { plain, refused, text } from "./emulator-values.mjs";
@@ -124,8 +124,7 @@ function seesEntry(entry, project, { role, userId, state, workspace, scope }) {
     if ((settings.onlyAdminsSeePublicProjectsEntries === false || (manager && scope?.managerEntryVisibility === "public")) &&
         project?.public === true) return true;
     if (!manager || !project) return false;
-    const binding = state.users.find((user) => user.id === userId)?.roles?.find((item) => item?.role === "PROJECT_MANAGER");
-    return Array.isArray(binding?.entities) && binding.entities.some((item) => item?.id === project.id);
+    return managesProject({ role, users: state.users, userId }, project.id) === true;
 }
 
 /** The workspace's currency codes, the default one first. */
@@ -142,6 +141,18 @@ export function reportRange(body, ctx) {
     const timeZone = body.timeZone ?? profile(ctx).timeZone;
     if (!text(timeZone)) return refused("Without timeZone a report uses the time zone of the caller, and the seeded caller has none.", "body.timeZone");
     return { timeZone, from: wallClockInstant(body.dateRangeStart, timeZone), to: wallClockInstant(body.dateRangeEnd, timeZone) };
+}
+
+/**
+ * Whether the lock date of the workspace holds a record that starts at an instant: only the start counts, for every role (live-settings-lock.json
+ * rows 219 to 222). `sealed` is what the record says of itself. A string is the reason that the twin has no answer.
+ */
+export function lockedAt(instant, sealed, name, table, { workspace }) {
+    const { lockTimeEntries, automaticLock } = workspace.workspaceSettings;
+    // An automatic lock writes its date into lockTimeEntries too.
+    if (automaticLock != null && lockTimeEntries == null) return refused("The workspace locks records automatically, and its settings hold no lock date.", "settings.lockTimeEntries");
+    const locked = instant < Date.parse(lockTimeEntries);
+    return sealed && !locked ? refused(name + " is locked, and the lock date of the workspace does not say why; no recording shows its row.", "seed." + table) : locked;
 }
 
 /** Reads what a time report asks for, with the formats that are recorded for it. A string is the reason that the twin has no answer. */
@@ -205,8 +216,10 @@ export function reportRows(body, request, ctx, rates = request.hidden ? [] : bot
         // A running entry is in no report: report-surface-edges.json, detailed.edge-running and the rows after it.
         if (end === null) continue;
         if (!Number.isSafeInteger(elapsed) || elapsed < 0 || start % 1000) return unrecorded(id + " needs whole-second start and end instants.");
-        if (entry.isLocked === true) return unrecorded(id + " is locked; no recording shows its row.");
-        const approval = approvalOf(entry, start, ctx, "TIMESHEET");
+        const locked = lockedAt(start, entry.isLocked === true, id, "entries", ctx);
+        if (typeof locked === "string") return locked;
+        if (entry.invoiced && row.invoicing.invoiceId) return unrecorded(id + " was marked as invoiced while an invoice held it; no recording shows its row.");
+        const approval = approvalOf(entry, ctx);
         if (typeof approval === "string") return approval;
         if (!inApprovalState(body.approvalState, approval)) continue;
         const user = state.users.find((item) => item.id === entry.userId);
@@ -220,7 +233,7 @@ export function reportRows(body, request, ctx, rates = request.hidden ? [] : bot
         const seconds = round ? round(elapsed) : elapsed, hours = seconds / 3600;
         const rate = rates.includes("hourlyRate") && entry.billable ? hourlyRate.amount : 0;
         const cost = rates.includes("costRate") && workspace.workspaceSettings.isCostRateActive !== false ? costRate.amount : 0;
-        rows.push({ ...row, approval, user, start, end, seconds, rate, cost, billable: entry.billable === true,
+        rows.push({ ...row, approval, locked, user, start, end, seconds, rate, cost, billable: entry.billable === true,
             zone: entry.timeInterval.timeZone ?? user.settings?.timeZone, currency: entry[rates[0] ?? "hourlyRate"]?.currency ?? codes[0],
             values: { EARNED: hours * rate, COST: hours * cost, PROFIT: hours * rate - hours * cost, HIDE_AMOUNT: hours * rate } });
     }

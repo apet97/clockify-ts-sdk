@@ -12,6 +12,20 @@ export function holdsRole(actor, role) {
 
 export const managesWork = actor => holdsRole(actor, "team_manager") || holdsRole(actor, "project_manager");
 export const administers = actor => actor === "owner" || actor === "admin";
+/** Whether this caller sees the assignments of everybody only because the workspace shares them. */
+export const sharesSchedule = (actor, settings) => !administers(actor) && settings?.schedulingSettings?.everyoneCanSeeAllAssignments === true;
+
+/**
+ * Whether the caller manages the project, or any project when the call names none: administrators manage all, a project manager those that
+ * its role lists in the roster (`roles[].entities`), and nobody else any. Undefined for a project manager whose role has no such list.
+ */
+export function managesProject({ role, users, userId }, projectId) {
+    if (administers(role)) return true;
+    if (!holdsRole(role, "project_manager")) return false;
+    const entities = users?.find(user => user.id === userId)?.roles?.find(held => held?.role === "PROJECT_MANAGER")?.entities;
+    if (!Array.isArray(entities) || entities.some(item => !item?.id || (item.type ?? item.entityType ?? "PROJECT") !== "PROJECT")) return undefined;
+    return projectId === undefined ? entities.length > 0 : entities.some(item => item.id === projectId);
+}
 
 /**
  * Whether the creation of tasks is not for everyone. A project manager's own workspace read says so in whoCanCreateTasks only: it
@@ -53,24 +67,6 @@ export function timerStartAt(body, facts, now) {
 export function assignedTask(task) {
     return (task?.assigneeId != null && task.assigneeId !== "") ||
         [task?.assigneeIds, task?.userGroupIds].some(ids => ids != null && (!Array.isArray(ids) || ids.length > 0));
-}
-
-export function outsideTaskControls(action, params, { body, query }, { tasks = [], entries = [] }, unverified) {
-    if (action === "projects.create" || action === "projects.update") return body?.tasks != null;
-    const assigned = task => assignedTask(task) || unverified?.has(task.id);
-    if (action.startsWith("tasks.")) {
-        if (assignedTask(body)) return true;
-        return tasks.some(task => assigned(task) && (action === "tasks.list" ?
-            task.projectId === params.projectId : task.id === params.taskId));
-    }
-    if (!action.startsWith("timeEntries.") || !tasks.some(assigned)) return false;
-    const linked = entry => entry?.taskId && tasks.some(task => task.id === entry.taskId && assigned(task));
-    const inputs = Array.isArray(body) ? body : [body];
-    if (inputs.some(linked)) return true;
-    const ids = new Set([params.timeEntryId, ...inputs.map(item => item?.id),
-        ...[body?.timeEntryIds, query?.["time-entry-ids"]].flat()].filter(Boolean));
-    return entries.some(entry => linked(entry) && (ids.has(entry.id) ||
-        (action === "timeEntries.updateForUser" && entry.userId === params.userId && entry.timeInterval?.end === null)));
 }
 
 export const activeRosterUser = user => user?.status === "ACTIVE" && Array.isArray(user.roles) &&

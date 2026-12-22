@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import { checkRole } from "../index.js";
@@ -9,24 +11,66 @@ const dev = {
 };
 
 describe("checkRole", () => {
-    it("blocks project managers creating projects when onlyAdminsCreateProject holds, whatever the UI switch says", () => {
-        const result = checkRole("createNewProject", "project_manager",
-            { ...dev, entityCreationPermissions: { whoCanCreateProjectsAndClients: "ADMINS_AND_PROJECT_MANAGERS" } });
+    it("blocks a project manager's new project where only admins create projects, and no creation that depends on a grant", () => {
+        const policy = (whoCanCreateProjectsAndClients: string) => ({ ...dev, entityCreationPermissions: { whoCanCreateProjectsAndClients } });
+        const result = checkRole("createNewProject", "project_manager", policy("ADMINS"));
         expect(result.ok).toBe(false);
         expect(result.denial).toMatchObject({ status: 403, code: 501 });
-        expect(result.source).toMatch(/^spec\/evidence\/role-rows\/settings-one\.json#\/rows\/\d+$/);
+        expect(result.source).toMatch(/^spec\/evidence\/role-rows\/settings-baseline\.json#\/rows\/\d+$/);
+        // Clockify took and refused these under the same settings.
+        for (const [role, who] of [["project_manager", "ADMINS_AND_PROJECT_MANAGERS"], ["team_manager", "ADMINS_AND_PROJECT_MANAGERS"], ["team_manager", "ADMINS"]] as const) {
+            expect(checkRole("createNewProject", role, policy(who)), role + "/" + who).toMatchObject({ ok: true, decision: "varies", denial: { status: 403, code: 501 } });
+        }
+        expect(checkRole("createNewProject", "member", policy("ADMINS_AND_PROJECT_MANAGERS")).ok).toBe(false);
     });
 
-    it("passes admin and owner in a locked period and refuses a member with code 1003", () => {
+    it("passes admin and owner under a lock date, and gives a member the refusal of a locked entry (code 1003) without refusing every entry", () => {
         const locked = { ...dev, lockTimeEntries: "2026-12-20T00:00:00Z" };
         expect(checkRole("createTimeEntry", "owner", locked).ok).toBe(true);
         expect(checkRole("createTimeEntry", "admin", locked).ok).toBe(true);
-        expect(checkRole("createTimeEntry", "member", locked).denial?.code).toBe(1003);
+        expect(checkRole("createTimeEntry", "member", locked)).toMatchObject({ ok: true, decision: "varies", denial: { code: 1003 } });
     });
 
     it("refuses the owner too under force timer", () => {
         expect(checkRole("createTimeEntry", "owner", { ...dev, timeTrackingMode: "STOPWATCH_ONLY" }).denial)
             .toMatchObject({ status: 403, code: 4030 });
+    });
+
+    it("refuses what Clockify refused under the recorded settings, nested ones included", () => {
+        const recording = JSON.parse(readFileSync(
+            new URL("../../spec/evidence/recordings/settings-variation.json", import.meta.url), "utf8")) as {
+            snapshots: Record<string, Record<string, unknown>>;
+            rows: { snapshot: string; role: string; method: string; path: string; status: number }[];
+        };
+        const off = recording.rows.filter(({ method, status }) => method === "GET" && status === 403);
+        expect(off).toHaveLength(25);
+        const actions: Record<string, string> = {
+            "approval-requests": "approvals.list", expenses: "expenses.list", invoices: "invoices.list",
+            "time-off/policies": "timeOffPolicies.list", "scheduling/assignments/all": "scheduling.list",
+        };
+        for (const { snapshot, role, path } of off) {
+            const action = actions[path.replace("/workspaces/{workspaceId}/", "")]!;
+            expect(checkRole(action, role, recording.snapshots[snapshot]), action + "/" + role)
+                .toMatchObject({ ok: false, denial: { status: 403 } });
+        }
+    });
+
+    it("refuses a task rate only while the workspace has task rates off", () => {
+        for (const role of ["owner", "admin", "project_manager"]) {
+            expect(checkRole("tasks.updateCostRate", role, { ...dev, taskRateEnabled: false }), role).toMatchObject({ ok: false, denial: { status: 403 } });
+            expect(checkRole("tasks.updateCostRate", role, { ...dev, taskRateEnabled: true }).ok, role).toBe(true);
+        }
+    });
+
+    it("lets a request through when no recording shows why it was refused, and gives the refusal", () => {
+        // recordings/effects-w-e3.json rows 54 to 56: nobody got the removal of a member accepted.
+        for (const role of ["project_manager", "team_manager", "member"]) {
+            expect(checkRole("removeMember", role, dev), role).toMatchObject({ ok: true, decision: "varies", denial: { status: 403 } });
+        }
+    });
+
+    it("does not take a project that the caller cannot see for a refusal of the role", () => {
+        expect(checkRole("users.giveRole", "owner", dev).decision).toBe("allow");
     });
 
     it("does not deny a report to a role that is refused only its amounts", () => {

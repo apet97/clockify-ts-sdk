@@ -1,8 +1,11 @@
-// Who a request with an add-on token acts as. Every expected answer comes from the two recordings of
-// scripts/live/addon-user-token-probe.mjs, not from the twin.
+// Who a request with an add-on token acts as, and when a token works. Every expected answer comes from the two recordings of
+// scripts/live/addon-user-token-probe.mjs and from addon-installation-token.json, not from the twin.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 
+import life from "../../spec/evidence/recordings/addon-installation-token.json" with { type: "json" };
+import closed from "../../spec/evidence/recordings/addon-user-tokens-closed.json" with { type: "json" };
 import expenseRecording from "../../spec/evidence/recordings/addon-user-tokens-expenses.json" with { type: "json" };
 import recording from "../../spec/evidence/recordings/addon-user-tokens.json" with { type: "json" };
 import scopeMap from "../../spec/surface/addon-scopes.json" with { type: "json" };
@@ -289,7 +292,8 @@ test("the emulator's own user loses the exchange and every request with the role
 });
 
 test("the installation token gets a reason when the roster has an owner who cannot act", async () => {
-    for (const broken of [{ status: "INACTIVE" }, { name: "redacted" }]) {
+    const targetId = twin().local.workspaceId, left = [{ membershipType: "WORKSPACE", targetId, membershipStatus: "INACTIVE" }];
+    for (const broken of [{ memberships: left }, { name: "redacted" }]) {
         const users = [{ id: "0000000000000000000000aa", name: "Olive", status: "ACTIVE", roles: [{ role: "OWNER" }], ...broken }];
         const { local, call, exchange } = twin({ role: "member", seed: { users } });
         for (const reply of [await call(local.authToken, "/user"), await answered(await exchange(auth(local.authToken), local.userId))]) {
@@ -315,26 +319,244 @@ test("a user token gets no guessed answer for a missing scope or for an operatio
     }
     for (const role of ["owner", "member"]) {
         assert.equal((await all.call(await all.page({ role }), list + "/" + absentId)).status, 501, role);
-        const reply = await none.call(await none.page({ role }), root(none.local) + "/invoices");
+        const reply = await none.call(await none.page({ role }), root(none.local) + "/user-groups");
         assert.equal(reply.status, 501, role);
-        assert.match(reply.data.reason, /INVOICE_READ/);
+        assert.match(reply.data.reason, /GROUP_READ/);
     }
     assert.equal((await none.call(none.local.authToken, root(none.local) + "/invoices")).status, 401);
 });
 
-test("the exchange answers only a recorded kind of malformed ID", async () => {
-    const { local, exchange } = twin();
-    for (const id of ["0000000000000000000000B2", "z".repeat(24)]) {
-        const { status, data } = await answered(await exchange(auth(local.authToken), id));
-        assert.equal(status, 501, id);
-        assert.match(data.reason, /24 characters/);
+test("a read without its scope gets the recorded answer for the installation token and for the user tokens of the owner and a member", async () => {
+    const reads = life.scopes.filter(({ method, path }) => method === "GET" && path !== "/workspaces/{workspaceId}");
+    const { local, page, call } = twin({ manifest: { key: "example.tokens", scopes: ["WORKSPACE_READ"], components: [{ path: "/page" }] } });
+    const tokens = { installation: local.authToken, owner: await page({ role: "owner" }), member: await page({ role: "member" }) };
+    assert.equal(reads.length, 27);
+    for (const { token, path, status, code, message } of reads) {
+        const reply = await call(tokens[token], path.replace("{workspaceId}", local.workspaceId));
+        assert.deepEqual(reply, { status, data: { code, message: message.replace("<id>", local.addonId) } }, token + " " + path);
+    }
+    const other = await call(await page({ role: "admin" }), root(local) + "/tags");
+    assert.deepEqual([other.status, other.data.parameter], [501, "header.X-Addon-Token"]);
+});
+
+test("the installation token works from the answer to INSTALLED until the add-on is switched off or removed, as recorded", async () => {
+    let token, inside;
+    const { local, call } = twin({ manifest: { key: "example.tokens", scopes: ["WORKSPACE_READ"] }, async handler(request) {
+        token = (await request.json()).authToken ?? token;
+        inside = await read();
+        return new Response(null, { status: 204 });
+    } });
+    const read = async () => {
+        const { status, data } = await call(token, root(local));
+        return { status, ...(status === 401 && { code: data.code, message: data.message }) };
+    };
+    for (const { event, newStatus, calls } of life.lifecycle) {
+        await local.sendLifecycle(event, event === "SETTINGS_UPDATED" ? { settings: [] } : { status: newStatus });
+        const after = await read();
+        for (const { when, afterMs: _afterMs, ...expected } of calls) assert.deepEqual(when === "before the answer" ? inside : after, expected, `${event} ${newStatus ?? ""} ${when}`);
     }
 });
 
-test("the exchange answers no request with two credentials", async () => {
-    const { local, exchange } = twin();
-    const { status, data } = await answered(await exchange({ ...auth(local.authToken), "X-Api-Key": "local" }, local.fixtures.otherUserId));
-    assert.deepEqual([status, data.parameter], [501, "header.X-Api-Key"]);
+test("a token has no guessed answer after an INSTALLED that the add-on refused, and a user token has none while the add-on is inactive", async () => {
+    const seen = [];
+    const { local, call, exchange } = twin({ manifest: { key: "example.tokens", scopes: ["WORKSPACE_READ"], components: [{ path: "/page" }] }, handler(request) {
+        seen.push(new URL(request.url).searchParams.get("auth_token"));
+        return new Response(null, { status: 500 });
+    } });
+    const refused = async token => {
+        const { status, data } = await call(token, root(local));
+        return [status, data.parameter];
+    };
+    await local.sendComponent("/page", { role: "owner" });
+    const [user] = seen, unknown = [501, "header.X-Addon-Token"];
+    await local.sendLifecycle("STATUS_CHANGED", { status: "INACTIVE" });
+    assert.deepEqual(await refused(user), unknown);
+    assert.equal((await answered(await exchange(auth(local.authToken), local.userId))).data.code, 4017);
+    await local.sendLifecycle("STATUS_CHANGED", { status: "ACTIVE" });
+    assert.equal((await call(user, root(local))).status, 200);
+    await local.sendLifecycle("INSTALLED");
+    assert.deepEqual([await refused(user), await refused(local.authToken)], [unknown, unknown]);
+});
+
+/** A twin whose add-on answers INSTALLED when the test says so: `sent[n].answer(status)` for the call with the number n. Everything else gets 204. */
+function installing({ webhooks = [], ...options } = {}) {
+    const sent = [], pages = [];
+    const { local, call, exchange } = twin({ manifest: { key: "example.tokens", scopes: ["WORKSPACE_READ", "TAG_WRITE"], components: [{ path: "/page" }], webhooks }, ...options, async handler(request) {
+        const url = new URL(request.url);
+        if (url.pathname.endsWith("/page")) pages.push(url.searchParams.get("auth_token"));
+        if (!url.pathname.endsWith("/lifecycle/installed")) return new Response(null, { status: 204 });
+        return new Response(null, { status: await new Promise(answer => { sent.push({ answer }); }) });
+    } });
+    /** Sends INSTALLED and waits until the add-on has it. `done` answers it with the status. */
+    async function install() {
+        const at = sent.length, sending = local.sendLifecycle("INSTALLED");
+        while (sent.length === at) await setImmediate();
+        return { token: local.authToken, async done(status) { sent[at].answer(status); await sending; } };
+    }
+    const page = async () => { await local.sendComponent("/page", { role: "owner" }); return pages.at(-1); };
+    /** What a read with the token gets: the status, and the code of Clockify or the parameter that the twin names. */
+    const read = async token => { const { status, data } = await call(token, root(local)); return [status, status === 501 ? data.parameter : status === 200 ? undefined : data.code]; };
+    return { local, call, exchange, install, page, read };
+}
+const works = [200, undefined], notValid = [401, 4017], noRecording = [501, "header.X-Addon-Token"];
+
+test("a token belongs to the installation that it was issued for: after a failed INSTALLED it stays without an answer when the next one succeeds", async () => {
+    const { local, call, exchange, install, page, read } = installing();
+    await local.sendLifecycle("DELETED");
+    const first = await install();
+    await first.done(500);
+    const failed = [first.token, await page()], next = await install();
+    await next.done(204);
+    assert.notEqual(first.token, next.token);
+    assert.deepEqual(await read(next.token), works);
+    for (const token of failed) {
+        assert.deepEqual(await read(token), noRecording);
+        const tag = await call(token, root(local) + "/tags", { ...write("POST", { name: "Late" }), headers: auth(token) });
+        assert.deepEqual([tag.status, tag.data.parameter], noRecording);
+        assert.equal((await exchange(auth(token), local.userId)).status, 501);
+    }
+    assert.equal(local.state.tags.some(({ name }) => name === "Late"), false);
+    assert.ok(local.unrecorded().some(({ reason }) => /an INSTALLED that the add-on did not answer with success/.test(reason)));
+});
+
+test("a token waits for the answer to every INSTALLED of its installation, and the last answer decides", async () => {
+    const { local, install, read } = installing();
+    for (const [one, two, end] of [[204, 204, works], [500, 204, works], [204, 500, noRecording]]) {
+        const first = await install(), second = await install();
+        assert.equal(first.token, second.token);
+        assert.deepEqual(await read(local.authToken), notValid);
+        await first.done(one);
+        assert.deepEqual(await read(local.authToken), notValid, `${one}, and the second call is open`);
+        await second.done(two);
+        assert.deepEqual(await read(local.authToken), end, `${one}, then ${two}`);
+    }
+});
+
+test("the answer to INSTALLED does not undo an INACTIVE that went out after the call", async () => {
+    for (const removed of [false, true]) {
+        const { local, install, read } = installing(), change = status => local.sendLifecycle("STATUS_CHANGED", { status });
+        if (removed) await local.sendLifecycle("DELETED");
+        const call = await install();
+        await change("INACTIVE");
+        await call.done(204);
+        assert.deepEqual(await read(local.authToken), notValid, `removed before: ${removed}`);
+        await change("ACTIVE");
+        assert.deepEqual(await read(local.authToken), works);
+        // An ACTIVE that follows the INACTIVE counts, and so does an INSTALLED that was sent after it.
+        const again = await install();
+        await change("INACTIVE");
+        await change("ACTIVE");
+        await again.done(204);
+        assert.deepEqual(await read(local.authToken), works);
+        const older = await install();
+        await change("INACTIVE");
+        const newer = await install();
+        await newer.done(204);
+        await older.done(204);
+        assert.deepEqual(await read(local.authToken), works);
+    }
+});
+
+test("after a removal the installation token gets the recorded refusal, and a user token gets no guessed one", async () => {
+    const { local, install, page, read } = installing(), token = local.authToken, viewer = await page();
+    assert.deepEqual([await read(token), await read(viewer)], [works, works]);
+    await local.sendLifecycle("DELETED");
+    assert.deepEqual([await read(token), await read(viewer)], [notValid, noRecording]);
+    await (await install()).done(204);
+    assert.deepEqual([await read(token), await read(viewer), await read(local.authToken), await read(await page())], [notValid, noRecording, works, works]);
+});
+
+test("a removal ends the token of an installation whose INSTALLED failed", async () => {
+    const { local, install, page, read } = installing(), failed = await install();
+    await failed.done(500);
+    const viewer = await page();
+    await local.sendLifecycle("DELETED");
+    // Whatever the token could do after the failure, it can do nothing now.
+    assert.deepEqual([await read(failed.token), await read(viewer)], [notValid, noRecording]);
+});
+
+test("an add-on whose new installation token expired before the answer to INSTALLED stays removed", async () => {
+    const { local, install, page, read } = installing({ tokenTtlSeconds: 60 });
+    await local.sendLifecycle("DELETED");
+    const next = await install();
+    await local.advance(50_000);
+    const viewer = await page();
+    await local.advance(20_000);
+    await next.done(204);
+    // The page token has 40 seconds left.
+    assert.deepEqual([await read(next.token), await read(viewer)], [notValid, noRecording]);
+});
+
+const newTag = { event: "NEW_TAG", path: "/tags" };
+/** What a person makes in Clockify's app. */
+const post = (host, path, name) => host.fetch(root(host) + path, { ...write("POST", { name }), headers: { "Content-Type": "application/json", "X-Api-Key": "local" } });
+const tag = (host, name) => post(host, "/tags", name);
+/** What unrecorded() says about deliveries. */
+const notes = host => host.unrecorded().map(({ event, change, reason }) => [event, change, reason]);
+
+test("unrecorded() names a delivery that is due when the add-on takes none", async () => {
+    const lost = when => "No recording shows what Clockify does with a delivery that is due " + when + ". The twin cancelled it.";
+    for (const [events, expected] of [
+        [["INACTIVE", "ACTIVE"], []],
+        [["INACTIVE"], [["NEW_TAG", "STATUS_CHANGED", lost("while the add-on is inactive")]]],
+        [["DELETED"], [["NEW_TAG", "DELETED", lost("after the add-on was removed")]]],
+        [["DELETED", "INSTALLED"], [["NEW_TAG", "DELETED", lost("after the add-on was removed")]]],
+    ]) {
+        const { local } = twin({ manifest: { key: "example.tokens", scopes: ["TAG_WRITE"], webhooks: [newTag] },
+            handler: ({ url }) => new Response(null, { status: url.endsWith(newTag.path) ? 503 : 204 }) });
+        await tag(local, "One");
+        for (const event of events) await (event.endsWith("ACTIVE") ? local.sendLifecycle("STATUS_CHANGED", { status: event }) : local.sendLifecycle(event));
+        await local.advance(60_000);
+        assert.deepEqual([local.events[0].status === "CANCELLED", notes(local)], [expected.length > 0, expected], events.join(", "));
+    }
+});
+
+test("unrecorded() names each event of a change while the add-on is not both installed and active", async () => {
+    const { local, install } = installing({ webhooks: [newTag] });
+    /** Makes a tag: the number of events that the twin sent, and what unrecorded() says about it. */
+    async function made(name) {
+        const sent = local.events.length, known = notes(local).length;
+        await tag(local, name);
+        return [local.events.length - sent, notes(local).slice(known)];
+    }
+    const noted = (when, sent) => [sent ? 1 : 0, [["NEW_TAG", "tags.create", `No recording shows an event ${when}. The twin sent ${sent ? "it" : "none"}.`]]];
+    const first = await install();
+    assert.deepEqual(await made("One"), noted("while the add-on handles INSTALLED", true));
+    await first.done(500);
+    assert.deepEqual(await made("Two"), noted("after an INSTALLED that the add-on did not answer with success", true));
+    await (await install()).done(204);
+    assert.deepEqual(await made("Three"), [1, []]);
+    await local.sendLifecycle("STATUS_CHANGED", { status: "INACTIVE" });
+    assert.deepEqual(await made("Four"), noted("while the add-on is inactive", false));
+    await local.sendLifecycle("DELETED");
+    assert.deepEqual(await made("Five"), noted("after the add-on was removed", false));
+    const second = await install();
+    assert.deepEqual(await made("Six"), noted("while the add-on handles INSTALLED", false));
+    await second.done(204);
+    assert.deepEqual(await made("Seven"), [1, []]);
+});
+
+test("unrecorded() names a change whose events no recording shows also while the add-on is inactive, and after it was removed", async () => {
+    for (const [event, payload] of [["STATUS_CHANGED", { status: "INACTIVE" }], ["DELETED"]]) {
+        const { local } = twin({ manifest: { key: "example.tokens", scopes: ["TAG_WRITE"], webhooks: [newTag] }, handler: () => new Response(null, { status: 204 }) });
+        await local.sendLifecycle(event, payload);
+        assert.equal((await post(local, "/expenses/categories", "Travel")).status, 201);
+        assert.deepEqual(notes(local), [[null, "expenseCategories.create", "No recording shows which events this change raises. The twin sent none."]], event);
+    }
+});
+
+test("the exchange gives two credentials and a malformed ID their recorded answers", async () => {
+    const { local, page, exchange } = twin(), member = local.state.users.find(user => user.id === local.fixtures.otherUserId), key = { "X-Api-Key": "local" };
+    const [installationAndKey, userAndKey, upperCase, notHexadecimal] = closed.exchange.slice(4).map(({ status, body }) => ({ status, data: JSON.parse(body) }));
+    const ask = async (token, id, more) => answered(await exchange({ ...auth(token), ...more }, id));
+    assert.deepEqual(await ask(local.authToken, member.id, key), installationAndKey);
+    assert.deepEqual(await ask(await page({ user: member.id }), member.id, key), userAndKey);
+    // An ID with a letter, so that upper case makes another text of it.
+    member.id = "0000000000000000000000b2";
+    assert.deepEqual(await ask(local.authToken, member.id.toUpperCase()), upperCase);
+    assert.deepEqual(await ask(local.authToken, "z".repeat(24)), notHexadecimal);
+    const { status, data } = await ask(local.authToken, "xy".repeat(12));
+    assert.deepEqual([status, data.parameter], [501, "path.userId"]);
 });
 
 test("a viewer whose seed record names no role is refused with the way to name one", async () => {

@@ -2,7 +2,7 @@ import {isDeepStrictEqual as equal} from "node:util";
 import {join} from "node:path";
 import {documents} from "./sources.mjs";
 import {recordings} from "./recordings.mjs";
-import {checkOperation,routes} from "./operations.mjs";
+import {checkOperation,replyRecords,routes} from "./operations.mjs";
 import {modelRoot,readSet,readDocument} from "./files.mjs";
 import {derive,compareDerived} from "./derive.mjs";
 import {graph} from "./graph.mjs";
@@ -49,7 +49,7 @@ export function structure(model,names,options) {
 export function check(model=readModel(),options) {
     const corpus=recordings(),names=new Set();
     for(const obs of observations(corpus))for(const key of Object.keys(settings(obs)))names.add(key);
-    const {files,shared,facts,refusals}=derive([...model.ops.values()],corpus);
+    const {files,shared,facts,refusals}=derive([...model.ops.values()],corpus,replyRecords(model.docs));
     compareDerived(model.derived,files);
     if(!equal(model.shared.claims.find(c=>c.id===shared.id),shared))throw new Error("Shared error shape disagrees with recordings");
     const resolved=structure(model,names,options);
@@ -57,7 +57,7 @@ export function check(model=readModel(),options) {
 }
 
 export function run() {
-    const {ops,resources,derived,index,policies,unknownOnly,moved,changed,handKept}=check();
+    const {ops,resources,derived,index,policies,unknownOnly,moved,changed,handKept,unread}=check();
     console.log(ops.size,"operations,",derived.size,"derived files,",resources.size,"resources,",index.size,"claims");
     console.log(policies.policies.length,"policies,",unknownOnly.length,"linked only to unresolved claims,",
         moved.length,"with callers moved since the inventory,",changed.length,"changed with every caller reading the model");
@@ -65,6 +65,7 @@ export function run() {
     console.log((total-handKept.length)+" of "+total+" policies generated from the model, every caller reading the generated module;",
         handKept.length,"hand-kept"+(handKept.length?" (structural, justified in spec/model/hand-kept.json): "+handKept.join(", "):""));
     if(changed.length)console.log("Changed since the inventory:",changed.join(", "));
+    if(unread)console.log("Not checked:",unread,"cited lines of addon-ts-sdk, because that checkout is not beside this one");
     // The SDK's types follow the corrections unless a refinement says why not.
     const overriding=refinementFindings();
     if(overriding.length)throw new Error("spec/model/sdk-refinements.json: "+overriding.length+" correction override(s) without a reason and evidence. "+

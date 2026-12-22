@@ -20,8 +20,8 @@ A request type with body fields also accepts them nested: the path and query fie
 - `currency` (`ClockifyApi.ContainsArchivedFilter`, optional)
 - `customFields` (`ClockifyApi.CustomFieldFilter[]`, optional) — Time entry custom field filters.
 - `dateFormat` (`string`, optional) — Provide date in format YYYY-MM-DD.
-- `dateRangeEnd` (`string`, required) — Strict RFC3339 UTC timestamp with milliseconds, for example 2018-11-01T00:00:00.000Z.
-- `dateRangeStart` (`string`, required) — Strict RFC3339 UTC timestamp with milliseconds, for example 2018-11-01T00:00:00.000Z.
+- `dateRangeEnd` (`string`, required) — Last millisecond of a day in UTC: 2018-11-30T23:59:59.999Z.
+- `dateRangeStart` (`string`, required) — First millisecond of a day in UTC: 2018-11-01T00:00:00.000Z.
 - `dateRangeType` (`"ABSOLUTE" | "TODAY" | "YESTERDAY" | "THIS_WEEK" | "LAST_WEEK" | "PAST_TWO_WEEKS" | "THIS_MONTH" | "LAST_MONTH" | "THIS_YEAR" | "LAST_YEAR"`, optional) — Date range preset.
 - `description` (`string`, optional) — Search term for filtering report entries by description.
 - `exportType` (`"JSON" | "JSON_V1" | "PDF" | "CSV" | "XLSX" | "ZIP"`, optional) — Export format requested for the report.

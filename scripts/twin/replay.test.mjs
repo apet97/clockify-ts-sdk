@@ -135,6 +135,20 @@ test("an open-pool replay seeds later requests from earlier exchanges; without s
     assert.notEqual(plain[1].reply.status, 200);
 });
 
+test("a request finds a person whom an earlier read of the workspace lists, and no other person", async () => {
+    // capabilities-new-actions-target-restore-20261216035229926.json: the workspace is read, the list of people is withheld, then the owner activates a person.
+    const listed = "000000000000000000000011", other = "000000000000000000000012";
+    const response = { id: workspace.split("/")[2], memberships: [{ userId: listed, membershipStatus: "INACTIVE" }] };
+    const first = { ...owner, operationId: "getWorkspaceOfUser", method: "GET", status: 200, request: { path: workspace, query: {} }, response };
+    const activate = userId => ({ ...owner, operationId: "updateUserStatus", method: "PUT", status: 200, request: { path: workspace + "/users/" + userId, query: {}, body: { status: "ACTIVE" } }, response });
+    const people = { ...owner, operationId: "findWorkspaceUsers", method: "GET", status: 200, request: { path: workspace + "/users", query: {} }, response: [] };
+    const run = { recordedAt: "2026-12-16T12:00:00Z", settings: { before: emulatorSettings() }, rows: [activate(listed), first, activate(listed), activate(other), people] };
+    const actions = { getWorkspaceOfUser: "workspaces.get", updateUserStatus: "workspaces.updateUserStatus", findWorkspaceUsers: "users.list" }, replies = [];
+    await replay(fixture, run, ({ reply }) => replies.push(reply), ({ operationId }) => actions[operationId]);
+    assert.deepEqual(replies.map(({ status }) => status), [400, 200, 200, 400, 200]);
+    assert.deepEqual(replies[2].data.memberships.filter(({ userId }) => userId === listed).map(({ membershipStatus }) => membershipStatus), ["INACTIVE"]);
+});
+
 test("a team manager of the developer workspace creates no client while only managers and admins may, elsewhere the twin does not know", async () => {
     const settings = { ...emulatorSettings(), onlyAdminsCreateProject: true, entityCreationPermissions: {
         whoCanCreateTasks: "EVERYONE", whoCanCreateTags: "EVERYONE", whoCanCreateProjectsAndClients: "ADMINS" } };

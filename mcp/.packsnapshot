@@ -78,6 +78,8 @@ dist/http.d.ts
 dist/http.js
 dist/index.d.ts
 dist/index.js
+dist/invoice-line.d.ts
+dist/invoice-line.js
 dist/is-record.d.ts
 dist/is-record.js
 dist/listed-schema.d.ts

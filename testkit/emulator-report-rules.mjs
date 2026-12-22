@@ -68,6 +68,7 @@ function fieldErrors(kind, body) {
 
 const groupNames = ["PROJECT", "CLIENT", "TAG", "USER", "USER_GROUP", "DATE", "WEEK", "MONTH", "TASK", "TIMEENTRY"];
 
+/** The text of a refusal, undefined for a filter that Clockify takes, and null with a reason when no recording shows the answer. */
 function filterRefusal(kind, body, from, to) {
     if (kind === "summary") {
         const { groups } = body.summaryFilter;
@@ -82,7 +83,13 @@ function filterRefusal(kind, body, from, to) {
         if (subgroup !== "TIME") return "Invalid sub group name";
         if (!groupNames.includes(group)) return "Invalid group name";
         if (!["USER", "PROJECT"].includes(group)) return "Invalid group. Group can be PROJECT or USER.";
-        if (to - from !== 7 * day && to - from !== 7 * day - 1) return "Please select date range of exactly 7 days for weekly report";
+        // live-report-ranges.json rows 8 to 14: a week ends from 23:59:00 of its seventh day to 00:00:01 of the next one. Midnight of the
+        // seventh day and noon of the eighth are refused. No row has an end between these.
+        const length = to - from;
+        if (length <= 6 * day || length >= 7.5 * day) return "Please select date range of exactly 7 days for weekly report";
+        if (length < 7 * day - 60_000 || length > 7 * day + 1000) {
+            return unread("A weekly report is recorded with an end from 23:59:00 of its seventh day to 00:00:01 of the next one.", "body.dateRangeEnd");
+        }
     }
 }
 
@@ -106,8 +113,27 @@ const answeredRows = {
         .map(([kind, [hidden]]) => [kind, [hidden]])),
 };
 
-/** The recorded row that shows this role a report of this kind, with or without amounts, or undefined. */
-export const answeredReport = (kind, role, body) => answeredRows[role]?.[kind]?.[Number(amountReports.includes(kind) && reportMeasures(body)[0] !== "HIDE_AMOUNT")];
+/** The rows of live-settings-overtime.json that show each role an attendance report while overtime is counted by the week. */
+const answeredWeeks = { owner: 17, admin: 26, team_manager: 28, member: 21 };
+
+/** The recorded row that shows this role a report of this kind in these settings, with or without amounts, or undefined. */
+export function answeredReport(kind, role, body, { overtimeCalculationPeriod }) {
+    if (kind === "attendance" && overtimeCalculationPeriod === "WEEKLY") return answeredWeeks[role] && "spec/evidence/recordings/live-settings-overtime.json#/rows/" + answeredWeeks[role];
+    return answeredRows[role]?.[kind]?.[Number(amountReports.includes(kind) && reportMeasures(body)[0] !== "HIDE_AMOUNT")];
+}
+
+/** An accepted shared-report request of each role that Clockify also refuses one. There the table of the roles cites the refusal. */
+const answeredShares = {
+    "sharedReports.view": { owner: "live-shared-reports.json#/rows/27", admin: "live-shared-reports.json#/rows/33", team_manager: "live-shared-reports.json#/rows/39",
+        member: "live-shared-reports.json#/rows/43" },
+    "sharedReports.delete": { admin: "report-surface-attendance-expenses-shared.json#/rows/236" },
+};
+
+/** The recorded row that shows an accepted request of this role, or of one of the roles that a person holds together, or undefined. */
+export function answeredShare(action, role) {
+    const row = role.split("+").map((part) => answeredShares[action]?.[part]).find(Boolean);
+    return row && "spec/evidence/recordings/" + row;
+}
 
 /** Whether a bound names an instant that the calendar and the clock have. */
 const realInstant = (bound) => {
@@ -142,6 +168,7 @@ export function reportRefusal(kind, body, { role, settings = {} }) {
     if (body.users?.status != null && !["ALL", "ACTIVE", "INACTIVE", "PENDING", "ACTIVE_WITH_PENDING"].includes(body.users.status) ||
         body.tasks?.status === "ARCHIVED") return refuse(501, "Status is not valid!");
     const filter = filterRefusal(kind, body, from, to);
+    if (filter === null) return null;
     if (filter) return refuse(501, filter);
     if (kind === "attendance") {
         const stray = Object.entries(body.attendanceFilter).find(([name, value]) => value != null && (name === "groups" ? !Array.isArray(value) :
@@ -150,6 +177,11 @@ export function reportRefusal(kind, body, { role, settings = {} }) {
         if (from % day || (to + 1) % day) {
             return refuse(501, "dateRangeStart must be at the beginning of a day, and dateRangeEnd must be at the end of a day. " +
                 "Example: [2026-02-02T00:00:00.000Z - 2026-02-05T23:59:59.999Z]");
+        }
+        const weekly = settings.overtimeCalculationPeriod === "WEEKLY", [first, second] = body.attendanceFilter.groups ?? [];
+        if (weekly && (to + 1 - from) / day % 7) {
+            return { ...refuse(501, "When overtime calculation period is set to WEEKLY, whole week(s) must be selected for date range. " +
+                "Example: [2026-02-02T00:00:00.000Z - 2026-02-08T23:59:59.999Z]"), source: "spec/evidence/recordings/live-settings-overtime.json#/rows/19" };
         }
         if (body.attendanceFilter.pageSize > maxAttendancePageSize) return refuse(501, "Maximum page size is 201");
         if (settings.adminOnlyPages?.includes?.("REPORTS") && role === "member") {
@@ -161,8 +193,17 @@ export function reportRefusal(kind, body, { role, settings = {} }) {
         if (!body.attendanceFilter.groups?.length && body.attendanceFilter.sortColumn === "GROUP") {
             return refuse(400, "When data is not grouped, sort column value cannot be GROUP");
         }
-        if (["USER_GROUP", "PROJECT"].includes(body.attendanceFilter.groups?.[0])) {
-            return refuse(501, "When overtime calculation period is set to DAILY, first group must be from the following groups USER,DATE");
+        if (first === "DATE" && second === "WEEK") {
+            return { ...refuse(400, "WEEK group cannot be subgroup of DATE group"), source: "spec/evidence/recordings/live-attendance-groups.json#/rows/21" };
+        }
+        if (["USER_GROUP", "PROJECT", weekly ? "DATE" : "WEEK"].includes(first)) {
+            // The one that the request has as its second group stands first in the text (live-attendance-groups.json row 20, live-settings-overtime.json row 31).
+            const allowed = (weekly ? ["WEEK", "USER"] : ["USER", "DATE"]).toSorted((a, b) => (b === second) - (a === second));
+            return { ...refuse(501, "When overtime calculation period is set to " + (weekly ? "WEEKLY" : "DAILY") + ", first group must be from the following groups " + allowed),
+                ...(weekly && { source: "spec/evidence/recordings/live-settings-overtime.json#/rows/29" }) };
+        }
+        if (!weekly && ["USER_GROUP", "PROJECT", "WEEK"].includes(second)) {
+            return { ...refuse(501, "Attendance report supports only following groups: USER,DATE"), source: "spec/evidence/recordings/live-attendance-groups.json#/rows/18" };
         }
     }
     if (!amountReports.includes(kind)) return;

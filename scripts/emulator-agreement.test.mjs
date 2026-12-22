@@ -7,6 +7,7 @@ import { checkFiles, checkProvenance, compareTagDelivery, compareTimeEntryDelive
 import { outcomeClaims } from "./emulator-agreement-claims.mjs";
 import { compareRecording, entryReceipts, fieldReceipts, observedSupport, operationIndex, transientReply } from "./emulator-agreement-recordings.mjs";
 import { recordTotalVisibility, recordVisibility, visibilityTrial } from "./emulator-agreement-timing.mjs";
+import { createClockifyEmulator } from "../testkit/emulator.mjs";
 import { actorTiming } from "../testkit/test/actor-timing-fixture.mjs";
 
 const folder = "spec/evidence/cassettes/elevation/";
@@ -45,6 +46,7 @@ const routes = [
     ["holidays.delete", "DELETE", "/holidays/{holidayId}"],
     ["memberProfiles.get", "GET", "/member-profile/{userId}"],
     ["invoices.create", "POST", "/invoices"],
+    ["invoices.duplicate", "POST", "/invoices/{invoiceId}/duplicate"],
     ["invoiceItems.create", "POST", "/invoices/{invoiceId}/items"],
     ["invoiceItems.delete", "DELETE", "/invoices/{invoiceId}/items/{order}"],
     ["expenseCategories.create", "POST", "/expenses/categories"],
@@ -105,7 +107,8 @@ const updatedSnapshot = call("workspaces.get", { settings: "after",
     response: { id: workspaceId, workspaceSettings: { ...largeProfile, forceDescription: true } } });
 const roster = call("users.list", { response: [{ id: actor, status: "ACTIVE",
     roles: [{ role: "WORKSPACE_OWN" }, { role: "WORKSPACE_ADMIN" }] }] });
-const noTransport = () => ({ configure() {}, fetch: async () =>
+const double = () => ({ configure() {}, state: { invoices: [], expenses: [] } });
+const noTransport = () => ({ ...double(), fetch: async () =>
     new Response(null, { status: 501, headers: { "X-Clockify-Emulator": "unknown" } }) });
 
 async function collect(rows, options = {}) {
@@ -113,7 +116,7 @@ async function collect(rows, options = {}) {
         recordedAt: options.recordedAt, rows };
     const { createClockifyEmulator = () => assert.fail("unexpected transport call"), ...answers } = options.model ?? {};
     const model = { predictClockifyResponse: () => abstain, predictClockifyRequest: () => abstain, ...answers,
-        createClockifyEmulator: (settings) => ({ configure() {}, ...createClockifyEmulator(settings) }) };
+        createClockifyEmulator: (settings) => ({ ...double(), ...createClockifyEmulator(settings) }) };
     return Array.fromAsync(compareRecording({ run, source: options.recording, model, historical: options.historical, actionFor, claims: options.claims, wanted: options.wanted }));
 }
 
@@ -763,18 +766,21 @@ test("an entity annotation cannot admit nested tasks or override an assignment k
     const nested = call("projects.create", { entity: {} });
     nested.request.body = { name: "Parent", isPublic: true, tasks: [{ name: "Nested" }] };
     const assigned = call("tasks.create", { entity: { managed: true }, status: 201,
-        response: { id: task, projectId: project, status: "ACTIVE", userGroupIds: [] } });
+        response: { id: task, projectId: project, status: "ACTIVE", assigneeIds: [actor], userGroupIds: [] } });
     assigned.request.body = { name: "Assigned", assigneeIds: [actor] };
     const linked = call("timeEntries.create", { entity: { mode: "manual", taskStatus: "ACTIVE" } });
     linked.request.body = { start: "2026-12-14T07:00:00Z", end: "2026-12-14T07:01:00Z", projectId: project, taskId: task };
-    const rows = await collect([snapshot, roster, nested, assigned, linked], {
-        model: { predictClockifyResponse: () => assert.fail("unexpected bare permission") },
-    });
-    assert.equal(rows.length, 5);
-    for (const row of rows.slice(2)) {
-        assert.equal(row.results.support, "missing-or-conflicting-request-facts");
-        assert.equal(row.results.transport, "missing-or-conflicting-request-facts");
-    }
+    // The request itself is predicted, with what the replay knows, and not the annotation.
+    const asked = [];
+    await collect([snapshot, roster, nested, assigned, linked], { model: {
+        createClockifyEmulator: noTransport,
+        predictClockifyResponse: () => assert.fail("unexpected bare permission"),
+        predictClockifyRequest({ body }, { seed }) {
+            if (body) asked.push([body.name ?? body.taskId, seed.tasks.map(({ id, assigneeIds }) => [id, assigneeIds])]);
+            return abstain;
+        },
+    } });
+    assert.deepEqual(asked, [["Parent", []], ["Assigned", []], [task, [[task, [actor]]]]]);
 });
 
 test("only verified compact receipts opt in to replay across entity, wire and transport predictions", async () => {
@@ -838,9 +844,9 @@ test("only prior caller settings from this workspace and profile adjust actor-sp
         "prior:true", true, "prior:true", false, true, true]);
 });
 
-test("a sparse report list never supplies ownership and never erases a confirmed creator", async () => {
+test("a list supplies no maker of a report that others can see, and never erases a confirmed creator", async () => {
     const sparse = { id: project, name: "Synthetic", type: "SUMMARY", isPublic: false,
-        visibleToUsers: [], visibleToUserGroups: [] };
+        visibleToUsers: ["4".padStart(24, "0")], visibleToUserGroups: [] };
     const list = call("sharedReports.list", { response: { count: 1, reports: [sparse] } });
     const create = call("sharedReports.create", { response: {
         ...sparse, workspaceId, userId: actor, visibleToUsers: null, visibleToUserGroups: null,
@@ -857,6 +863,30 @@ test("a sparse report list never supplies ownership and never erases a confirmed
     // The saved report names its creator, so it names the caller of every other row, but not of its own. The list shows a report
     // without its creator.
     assert.deepEqual(seen, [[actor, []], [undefined, [undefined]], [actor, [actor]], [actor, [actor]], [actor, []]]);
+});
+
+test("a private report that names nobody belongs to the caller whose list shows it", async () => {
+    const item = { id: project, name: "Synthetic", type: "SUMMARY", isPublic: false, userId: null }, nobody = { visibleToUsers: null, visibleToUserGroups: [] };
+    const note = "isPrivate-true.emptyUsers-true.emptyGroups-true.linkPresent-true";
+    const maker = async (reports, observed) => {
+        let seen;
+        await collect([snapshot, roster, call("sharedReports.list", { response: { count: reports.length, reports }, observed }), call("sharedReports.delete", { status: 204 })], { model: {
+            createClockifyEmulator: noTransport,
+            predictClockifyRequest(request, context) {
+                seen = context.seed.sharedReports.find(report => report.id === project)?.userId;
+                return abstain;
+            },
+        } });
+        return seen;
+    };
+    assert.equal(await maker([{ ...item, ...nobody }]), actor);
+    assert.equal(await maker([item], note), actor);
+    // Somebody else can have made each of these.
+    const other = { ...item, ...nobody, id: "5".padStart(24, "0") };
+    for (const [reports, observed] of [[[{ ...item, ...nobody, isPublic: true }]], [[{ ...item, ...nobody, visibleToUsers: [actor] }]],
+        [[{ ...item, ...nobody, visibleToUserGroups: [actor] }]], [[item]], [[{ ...item, visibleToUsers: [] }]], [[item, other], note], [[item], note.replace("Users-true", "Users-false")]]) {
+        assert.equal(await maker(reports, observed), undefined, JSON.stringify([reports, observed]));
+    }
 });
 
 test("a successful group receipt with an unexpected member fails the field comparison", async () => {
@@ -2179,6 +2209,69 @@ test("item writes, time-off requests and receipts are known to the rows after th
     }
 });
 
+test("a recording that decides a time-off request without its days replays to the end", async () => {
+    // The replay knows no timeOffPeriod for the request of row 38. An exception in the twin stops the whole gate.
+    const rows = await recordingReplay(await import("../testkit/emulator.mjs"))(folder + "capabilities-sweep-time-off-20261215205531714.json");
+    assert.deepEqual(rows.filter(({ action }) => action === "timeOff.changeTimeOffRequestStatus").map(({ http, transport }) => [http, transport]), [[200, 200]]);
+});
+
+test("the replay gives the twin a number for each invoice and a file for each receipt, unless a number is recorded", async () => {
+    const [first, second, expense, receipt, category] = [3, 5, 9, 4, 8].map(digit => String(digit).padStart(24, "0"));
+    const made = (id, number) => call("invoices.create", { status: 201, response: { id, ...(number && { number }) } });
+    const saved = { id: expense, workspaceId, userId: actor, date: "2026-12-14T02:30:28Z", projectId: null, taskId: null, billable: false, locked: false };
+    const kept = call("expenseCategories.create", { status: 201, response: { id: category, workspaceId, archived: false } });
+    const upload = call("expenses.create", { status: 201, response: { ...saved, fileId: receipt }, request: { path: "/workspaces/" + workspaceId + "/expenses",
+        query: {}, body: { amount: 1, billable: false, date: saved.date, userId: actor, categoryId: category, file: "a.png" } } });
+    const asked = async (...rows) => {
+        let state;
+        await collect([snapshot, roster, ...rows, call("projects.list")], { model: { createClockifyEmulator: ({ seed: { invoices, expenses } }) =>
+            ({ ...noTransport(), state: state = { invoices: structuredClone(invoices), expenses } }) } });
+        return state;
+    };
+    const { invoices, receipts } = await asked(made(first), made(second), kept, upload);
+    assert.deepEqual(invoices.map(({ number }) => number), ["stand-in-1", "stand-in-2"]);
+    assert.deepEqual([...receipts.keys()], [receipt]);
+    assert.deepEqual((await asked(made(first, "INV-7"), made(second))).invoices.map(({ number }) => number), ["INV-7", undefined]);
+});
+
+test("a filtered list of invoices is compared in its order only when a recording has a number of them", async () => {
+    const [first, second, third] = [3, 5, 7].map(digit => String(digit).padStart(24, "0")), listed = (...ids) => ({ total: ids.length, invoices: ids.map(id => ({ id })) });
+    const paid = call("workspaces.get", { response: { ...snapshot.response, featureSubscriptionType: "TRIAL", currencies: [{ id: "4".padStart(24, "0"), code: "USD", isDefault: true }] } });
+    const compared = async (number, reply) => {
+        const made = [{ id: first, ...(number && { number }) }, { id: second }].map(response => call("invoices.create", { status: 201, response }));
+        const createClockifyEmulator = ({ seed: { invoices } }) => ({ ...noTransport(), workspace: { currencies: [{}] }, ...(invoices.length === 2 && {
+            state: { invoices: structuredClone(invoices), expenses: [] }, requests: [{ action: "invoices.filter", source }],
+            fetch: async () => Response.json(reply, { headers: { "X-Clockify-Emulator": "observed" } }) }) });
+        return (await collect([paid, roster, ...made, call("invoices.filter", { response: listed(second, first) })], { model: { createClockifyEmulator } })).at(-1).results.fields;
+    };
+    assert.deepEqual([await compared(undefined, listed(first, second)), await compared("INV-7", listed(first, second)), await compared("INV-7", listed(second, first))], [true, false, true]);
+    assert.equal(await compared(undefined, listed(first, third)), false);
+    // The recorded list has only the IDs, so the other fields of the twin's list are no difference.
+    const whole = { total: 2, invoices: [first, second].map(id => ({ id, status: "UNSENT", amount: 0 })) };
+    assert.equal(await compared(undefined, whole), true);
+});
+
+test("the reply to a copied invoice is compared like that of a new one, without its ID", async () => {
+    const [invoice, copied, other] = [3, 5, 7].map(digit => String(digit).padStart(24, "0"));
+    const paid = call("workspaces.get", { response: { ...snapshot.response, featureSubscriptionType: "TRIAL", currencies: [{ id: "4".padStart(24, "0"), code: "USD", isDefault: true }] } });
+    const draft = { userId: actor, status: "UNSENT", amount: 0, paid: null, currency: "USD" };
+    const compared = async (reply) => {
+        const copy = call("invoices.duplicate", { status: 201, response: { id: copied, ...draft } });
+        copy.request.path = copy.request.path.replace(project, invoice);
+        const createClockifyEmulator = () => {
+            const requests = [];
+            return { workspace: { currencies: [{}] }, requests, fetch: async path => {
+                requests.push({ action: path.endsWith("/duplicate") ? "invoices.duplicate" : "invoices.create", source });
+                return Response.json(reply, { status: 201, headers: { "X-Clockify-Emulator": "observed" } });
+            } };
+        };
+        const made = call("invoices.create", { status: 201, response: { id: invoice, ...draft } });
+        return (await collect([paid, roster, made, copy], { model: { createClockifyEmulator } })).at(-1);
+    };
+    assert.equal((await compared({ id: other, ...draft })).results.fields, true);
+    assert.deepEqual((await compared({ id: other, ...draft, amount: 500 })).differingFields, ["amount"]);
+});
+
 test("an answer of the behaviour model may cite any recording its claims come from, but no held-out row", () => {
     const heldOut = folder + "capabilities-validation-1.json", interrupted = folder + "capabilities-sweep-1.json";
     const pools = { [training]: "derive", [interrupted]: "interrupted", [heldOut]: "heldOut" };
@@ -2228,12 +2321,30 @@ test("an accepted status change is in the roster of the next request, also when 
     const seen = [];
     await collect([snapshot, people, change("INACTIVE"), { ...change("ACTIVE"), status: 403 }, change("ACTIVE"), change("INACTIVE")], { model: {
         predictClockifyRequest(request, { seed }) {
-            if (request.method === "PUT") seen.push(seed.users.find(user => user.id === project).status);
+            if (request.method !== "PUT") return abstain;
+            const { status, memberships } = seed.users.find(user => user.id === project);
+            seen.push([status, memberships?.map(({ targetId, membershipType, membershipStatus }) => [targetId, membershipType, membershipStatus])]);
             return abstain;
         },
         createClockifyEmulator: noTransport,
     } });
-    assert.deepEqual(seen, ["ACTIVE", "INACTIVE", "INACTIVE", "ACTIVE"]);
+    // The account of an inactive member stays active, and the membership has the new status (live-inactive-members.json rows 0 to 31).
+    const own = status => ["ACTIVE", [[workspaceId, "WORKSPACE", status]]];
+    assert.deepEqual(seen, [["ACTIVE", undefined], own("INACTIVE"), own("INACTIVE"), own("ACTIVE")]);
+});
+
+test("a person whose status the recorder masked is in the roster without one, and the emulator takes that roster", async () => {
+    const people = { ...roster, response: [...roster.response, { id: project, name: "redacted", status: "redacted", roles: [] }] }, seen = [];
+    await collect([snapshot, people, call("workspaces.updateUserStatus", { request: { path: `/workspaces/${workspaceId}/users/${project}`, query: {}, body: { status: "ACTIVE" } } })], { model: {
+        predictClockifyRequest(request, { seed }) {
+            if (request.method === "PUT") seen.push(seed.users);
+            return abstain;
+        },
+        createClockifyEmulator: noTransport,
+    } });
+    const [users] = seen, person = users.find(user => user.id === project);
+    assert.deepEqual(["status" in person, person.name, users.length], [false, "redacted", roster.response.length + 1]);
+    assert.doesNotThrow(() => createClockifyEmulator({ workspaceId, seed: { users } }));
 });
 
 test("a derived refusal needs its rule and every anchor, and never supplies HTTP", () => {

@@ -48,9 +48,16 @@
       "recorded 400 reply status on 14 operations and 404 on 3 (clients, projects, tasks, tags and time entries): spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json",
       "UpdateBalancesRequest value is the change in the balance, as in the official document: Clockify adds it (spec/evidence/recordings/effects-m-gap2b.json row 12)",
       "page of the three entity-change lists starts at 1 and defaults to 1, where the official document says 0: page 0 and page 1 answered the same first page (spec/evidence/recordings/live-entity-changes.json rows 19 to 30)",
-      "page of the two lists of a webhook's deliveries starts at 1 and defaults to 1, where the official document says 0: page 0 and page 1 answered the same first page (spec/evidence/recordings/live-webhooks.json rows 47, 48, 58 and 59)"
+      "page of the two lists of a webhook's deliveries starts at 1 and defaults to 1, where the official document says 0: page 0 and page 1 answered the same first page (spec/evidence/recordings/live-webhooks.json rows 47, 48, 58 and 59)",
+      "periodStart of an approval request is the first day of the period at 00:00 UTC (CreateApprovalRequestNoType, ResubmitApprovalRequestRequest, SubmitApprovalRequestRequest), and the two lists of people show settings.weekStart MONDAY for everybody (live-approval-weeks.json, live-approval-week-edges.json, live-addon-week-starts.json)",
+      "Attendance report range and page size, and the timeUnit of a time off policy: the descriptions say what the recordings show",
+      "the six descriptions of a time entry's type say that Clockify writes HOLIDAY and TIME_OFF entries itself; they said that no recording shows the two types (spec/evidence/recordings/live-time-off-entries.json rows 7 to 105)",
+      "sortByNewest of WebhookLogsRequest defaults to true, where the official document says false: without it the newest attempt comes first (spec/evidence/recordings/live-webhooks.json rows 41, 42 and 45)",
+      "estimateReset, budgetEstimate, assigneeId and placeholder of projects, tasks and custom fields, and estimate and resetOption of the estimates, can be null, where the official document has no null: every recorded project has estimateReset null, and the change stream refused such a project (spec/evidence/recordings; scripts/spec/sdk-document.test.mjs reads them all)",
+      "81 more response fields can be null, where the official document has no null: rows of the detailed, expense and shared reports, approval requests and their entries, invoices and payments, expenses, time off requests and policies, scheduling, webhooks, member profiles and the workspace. The stored filter of a shared report has its own schema (SharedReportStoredFilter, SharedDetailedStoredFilter), because no recording shows that a request may send null there (spec/evidence/recordings; scripts/spec/sdk-document.test.mjs reads them all)",
+      "a row of the detailed report and of a shared one has type (TimeEntryDto), where the official document names none: each of the 1674 recorded rows that keep all fields has one, REGULAR, BREAK or TIME_OFF (spec/evidence/recordings; scripts/spec/sdk-document.test.mjs reads them all)"
     ],
-    "sha256": "9f6c983e9668b96ab90b400691020a3b93770aa252aaa351e3284dca5b3870bc",
-    "bytes": 852666
+    "sha256": "21d7538f1168ee2d2f39c245aa721a874b84963d066e87488f7a78c9f1e26f5d",
+    "bytes": 857599
   }
 }

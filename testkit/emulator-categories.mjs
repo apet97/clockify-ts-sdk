@@ -1,6 +1,6 @@
 import { administers } from "./emulator-controls.mjs";
-import { denied, firstPage, refusal } from "./emulator-money.mjs";
-import { find, outside, unaccepted } from "./emulator-values.mjs";
+import { denied, refusal } from "./emulator-money.mjs";
+import { find, nameTaken, outside, unaccepted } from "./emulator-values.mjs";
 
 const maxNameLength = 250;
 const name = value => typeof value === "string" && value.trim() !== "";
@@ -77,16 +77,10 @@ export function categoryRefusal(verb, { categoryId }, { query = {}, body = {} },
     const current = find(state.expenseCategories, categoryId);
     if (verb !== "create" && !current) return missing;
     if (verb === "delete" && current.archived !== true) return refusal("Category must be archived to be deleted.");
-    if (verb === "archive" && current.archived === true && body.archived === false) {
-        return outside("An archived category is recorded as made active only by an empty body.", "body.archived");
-    }
     if (!write) return;
     if (current?.archived === true) return refusal("Archived category can not be updated.");
     const wanted = body.name.trim();
-    const alike = state.expenseCategories.filter(row => row !== current && row.name?.toLowerCase() === wanted.toLowerCase());
-    if (alike.some(row => row.name === wanted)) return refusal("Category with name '" + wanted + "' already exists");
-    // Clockify creates a category whose name differs from another one only in letter case (input-limits.json row 112).
-    if (alike.length && verb === "update") return outside("No recording renames a category to the name of another one in other letter case.", "body.name");
+    if (nameTaken(state.expenseCategories, wanted, current)) return refusal("Category with name '" + wanted + "' already exists");
     if (body.unit || !(body.hasUnitPrice || body.priceInCents)) return;
     if (body.hasUnitPrice && body.priceInCents) {
         return refusal(verb === "create" ? "Cannot create category with price without unit" : "Cannot edit category with price without unit.");
@@ -111,7 +105,7 @@ export function expenseCategory({ verb, params, query, body, page }, { state, wo
         const filter = (query.name ?? "").toLowerCase();
         const items = rows.filter(row => row.name.toLowerCase().includes(filter) && (!query.archived || String(row.archived) === query.archived))
             .sort((a, b) => byName(a.name, b.name) * (order === "DESCENDING" ? -1 : 1));
-        const shown = page(items, false, firstPage(query));
+        const shown = page(items);
         return shown && { count: items.length, categories: shown.map(row => categoryView(row, workspaceId)) };
     }
     const index = rows.findIndex(item => item.id === params.categoryId);

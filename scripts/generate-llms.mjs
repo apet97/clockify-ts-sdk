@@ -138,7 +138,7 @@ export function render({read=path=>readFileSync(join(ROOT,path),"utf8"),list=pat
         "  PATCH resets fields it leaves out. `projectMembershipsBody` keeps existing members unless `{ replace: true }`. On the Free plan",
         "  pass `{ plan }`: a project update must send `isPublic: true` (`FreePlanProjectError` otherwise).",
         "- Check the plan, settings and role before a write: `planGuard(client, workspaceId)` throws `PlanUnavailableError` or",
-        "  `SettingsConflictError` (a timer started without a required project, task, tag or description cannot be stopped);",
+        "  `SettingsConflictError`, and returns a warning for a timer without a required field (it starts and cannot be stopped);",
         "  `checkRole(operation, role, settings)` gives the measured role answer. Plans: `spec/model/plans.json`; roles: `spec/model/roles.json`.",
         "- An error claim with `oneOf` lists every answer repeated sends got: Clockify names one violation of several, which varies. Match any.",
         "- A value marked `unknown` in the model is not a server guarantee: check it, don't assume it.",

@@ -27,7 +27,8 @@ function replay(e, { method, path, request }) {
     return { response: e.fetch(url.pathname + url.search, { method, body: form || body }), projectId: project.id };
 }
 
-for (const row of recorded.rows) {
+// The search of the audit log has its own test below: its recording does not show what Clockify refused.
+for (const row of recorded.rows.filter((row) => row.case !== "auditLogReport.search")) {
     const name = row.case + (row.when ? " " + JSON.stringify(row.when) : "");
     test(`${recorded.context.plan} ${row.outcome === "answered" ? "does not refuse" : "answers the recorded " + row.status + " to"} ${name}`, async () => {
         const e = createClockifyEmulator({ plan: recorded.context.plan, rateLimit: false });
@@ -173,8 +174,8 @@ test("a two-month detailed report meets the plan gate on FREE and not on a paid 
         amountShown: "HIDE_AMOUNT", detailedFilter: { page: 1, pageSize: 50 } };
     const free = createClockifyEmulator({ plan: "FREE", rateLimit: false });
     const response = await send(free, "/reports/detailed", "POST", report);
-    assert.equal(response.status, 501);
-    assert.match((await response.json()).message, /no extended-report-range feature \(it needs BASIC\)/);
+    assert.equal(response.status, 400);
+    assert.deepEqual(await response.json(), recorded.rows.find((row) => row.case === "reports.detailed" && row.when?.over31Days).response);
     const month = { ...report, dateRangeStart: "2026-11-01T00:00:00Z" };
     assert.equal((await send(free, "/reports/detailed", "POST", { ...month, dateRangeEnd: "2026-11-30T23:59:59.999Z" })).status, 200);
     assert.equal((await send(createClockifyEmulator({ plan: "BASIC", rateLimit: false }), "/reports/detailed", "POST", report)).status, 200);
@@ -217,6 +218,12 @@ test("a search of the audit log on TRIAL is refused for each role as recorded, a
         assert.equal(status, 501);
         assert.match(text, /no recording shows how Clockify refuses this operation/);
     }
+    // On FREE, a search with an empty `authors` got 400, and the report holds no text. That may be about the body.
+    const row = recorded.rows.find((each) => each.case === "auditLogReport.search");
+    assert.deepEqual([row.status, row.response, row.outcome, row.request.body.authors], [400, {}, "other", {}]);
+    const response = await replay(createClockifyEmulator({ plan: "FREE", rateLimit: false }), row).response;
+    assert.equal(response.status, 501);
+    assert.match(await response.text(), /no recording shows how Clockify refuses this operation/);
 });
 
 test("the workspace carries the plan's Feature flags and a plan switch changes them", () => {
@@ -229,6 +236,24 @@ test("the workspace carries the plan's Feature flags and a plan switch changes t
     assert.ok(standard.features.includes("APPROVAL"));
     assert.ok(!standard.features.includes("DISABLE_MANUAL_MODE"));
     assert.ok(!standard.features.includes("AUDIT_LOG"));
+});
+
+test("a plan name with a suffix, as a real workspace shows it, decides like its plan", async () => {
+    // live-roles.json row 4. Clockify sends the flags in no constant order (reads-role-owner-nulls.json and reads-role-admin-nulls.json row 0,
+    // 24 seconds apart).
+    const [{ features, featureSubscriptionType: name }] = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/live-roles.json", import.meta.url), "utf8")).rows[4].response;
+    const plain = createClockifyEmulator({ plan: "ENTERPRISE" }), created = createClockifyEmulator({ plan: name }), changed = createClockifyEmulator({ plan: "FREE" });
+    changed.configure({ plan: name });
+    assert.deepEqual([plain, created, changed].map(e => e.workspace.featureSubscriptionType), ["ENTERPRISE", "ENTERPRISE_YEAR_2021", name]);
+    for (const e of [plain, created, changed]) {
+        assert.deepEqual([...e.workspace.features].sort(), [...features].sort());
+        assert.deepEqual([e.environment().plan, e.rateLimit], ["ENTERPRISE", plain.rateLimit]);
+    }
+    assert.equal(plain.rateLimit.limit, 50);
+    // A lower plan keeps its gates.
+    const standard = await call(createClockifyEmulator({ plan: "STANDARD_2021" }), "/expenses");
+    assert.deepEqual([standard.status, standard.headers.get("X-Clockify-Emulator-Plan")], [403, "PRO"]);
+    assert.throws(() => changed.configure({ plan: "GOLD_2021" }), /ENTERPRISE_YEAR_2021/);
 });
 
 test("setting an unavailable setting is refused before anything changes", () => {

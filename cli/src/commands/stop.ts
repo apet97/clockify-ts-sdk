@@ -4,20 +4,13 @@ import type { Command } from "commander";
 
 import { GuidedFailure, UsageError } from "../failure.js";
 import type { OutputOptions } from "../output.js";
-import { followUpCommand, printReceipt, shellWord } from "../receipt.js";
-import { dispatchedWrite } from "../write-outcome.js";
+import { followUpCommand, printReceipt, stopCommand } from "../receipt.js";
+import { checkedWrite, dispatchedWrite, replacingWrite } from "../write-outcome.js";
 
 import { requireCurrentUserId, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import { resolveProjectId, resolveTagIds, resolveTaskId } from "./resolve-refs.js";
 import type { Registrar } from "./types.js";
-
-const REPAIR_FLAGS: Record<RequiredEntryField, string> = {
-    project: "--project <project>",
-    task: "--task <task>",
-    tag: "--tag <tag>",
-    description: "--description <description>",
-};
 
 function fieldList(fields: readonly RequiredEntryField[]): string {
     const named = fields.map((field) => `a ${field}`);
@@ -34,8 +27,7 @@ async function refusedStop(
     if (refused.length === 0) return undefined;
     const missing = entryLacks([...refused, ...(await required().catch(() => []))], entry);
     if (missing.length === 0) return undefined;
-    const words = missing.flatMap((field) => REPAIR_FLAGS[field].split(" ")).map(shellWord).join(" ");
-    const command = followUpCommand(`clk115 stop --id ${shellWord(entry.id)} ${words}`, output);
+    const command = followUpCommand(stopCommand(missing, entry.id), output);
     return new GuidedFailure(
         `This workspace requires ${fieldList(missing)} on every time entry, so the timer was not stopped.`,
         `Set ${missing.length > 1 ? "them" : "it"} and stop the timer in one step: \`${command}\`. The rule is "Time entry required fields" (Workspace settings > Time tracking); only a workspace owner or admin can change it.`,
@@ -80,13 +72,18 @@ export const registerStopCommand: Registrar = (program, services) => {
                 return;
             }
 
-            if (opts.id !== undefined && running.id !== opts.id) {
-                throw new GuidedFailure(
-                    `The running timer is not entry ${opts.id}, so nothing was stopped.`,
-                    `See the running timer with \`${followUpCommand("clk115 status --json", output)}\`, then stop it by its own ID.`,
-                    { cause: new Error("another timer is running") },
-                );
-            }
+            const otherTimer = (expected: string) => new GuidedFailure(
+                `The running timer is not entry ${expected}, so nothing was stopped.`,
+                `See the running timer with \`${followUpCommand("clk115 status --json", output)}\`, then stop it by its own ID.`,
+                { cause: new Error("another timer is running") },
+            );
+            if (opts.id !== undefined && running.id !== opts.id) throw otherTimer(opts.id);
+            // Clockify stops whatever timer runs when the request arrives, and the user can start another one during a pause.
+            const stillRunning = async () => {
+                const now = await findRunningEntry(client, { workspaceId, userId });
+                if (now?.id !== running.id) throw otherTimer(running.id);
+                return now;
+            };
 
             let entry: Parameters<typeof entryLacks>[1] & { id: string } = running;
             if ([opts.project, opts.task, opts.tag, opts.description].some((value) => value !== undefined)) {
@@ -97,15 +94,27 @@ export const registerStopCommand: Registrar = (program, services) => {
                 }
                 const taskId = opts.task === undefined || !taskProject ? undefined : await resolveTaskId(client, workspaceId, taskProject, opts.task);
                 const tagIds = opts.tag === undefined ? undefined : await resolveTagIds(client, workspaceId, opts.tag);
-                const body = timeEntryUpdate.body(running, { projectId, taskId, tagIds, description: opts.description });
-                if (projectId !== undefined && projectId !== running.projectId && taskId === undefined) delete body.taskId;
-                const repaired = await dispatchedWrite(this, () => client.timeEntries.update({ workspaceId, timeEntryId: running.id, body }));
-                entry = { ...body, ...repaired, id: running.id };
+                const build = (current: typeof running) => {
+                    const body = timeEntryUpdate.body(current, { projectId, taskId, tagIds, description: opts.description });
+                    if (projectId !== undefined && projectId !== current.projectId && taskId === undefined) delete body.taskId;
+                    return body;
+                };
+                let latest = build(running);
+                const repaired = await replacingWrite(
+                    this,
+                    async () => latest = build(await stillRunning()),
+                    (body) => client.timeEntries.update({ workspaceId, timeEntryId: running.id, body }),
+                    latest,
+                );
+                entry = { ...latest, ...repaired, id: running.id };
             }
 
             const end = new Date().toISOString();
             const required = async () => requiredEntryFields((await client.workspaces.get({ workspaceId })).workspaceSettings);
-            const stopped = await dispatchedWrite(this, () => client.timeEntries.updateForUser({ workspaceId, userId, end })).catch(async (err: unknown) => {
+            const stop = () => client.timeEntries.updateForUser({ workspaceId, userId, end });
+            const check = async () => { await stillRunning(); };
+            // The update of the fields can have waited for the rate limit, so the timer is read again before the stop.
+            const stopped = await (entry === running ? dispatchedWrite(this, stop, check) : checkedWrite(this, check, stop)).catch(async (err: unknown) => {
                 throw (await refusedStop(err, entry, required, output)) ?? err;
             });
             const data = {

@@ -42,6 +42,16 @@ function resolve(x) {
     return x;
 }
 const collapse = (text) => text?.replace(/\s+/g, " ").trim().replace(/^Represents (the |an? )?/, "").replace(/^./, (first) => first.toUpperCase());
+const letters = (text) => text.replace(/[^a-z]/gi, "").toLowerCase();
+function repeats(name, text) {
+    const said = letters(text.replace(" identifier across the system.", " id"));
+    return said === letters(name) || (name === "page" && said === "pagenumber") || (name === "size" && said === "pagesize");
+}
+/** The catalog leaves out a text that only repeats the name of its parameter. */
+function told(name, value) {
+    if (value.description && repeats(name, value.description)) delete value.description;
+    return value;
+}
 function meaning(schema) {
     if (Array.isArray(schema)) return schema.map(meaning);
     if (!schema || typeof schema !== "object") return schema;
@@ -51,7 +61,7 @@ function meaning(schema) {
         const says = { format: !/^(int32|int64|float|double)$/.test(value), minLength: value !== 0 }[key] ?? true;
         if (says && key !== "example" && !key.startsWith("x-")) result[key] = meaning(value);
     }
-    for (const [name, child] of Object.entries(properties ?? {})) (result.properties ??= {})[name] = meaning(child);
+    for (const [name, child] of Object.entries(properties ?? {})) (result.properties ??= {})[name] = told(name, meaning(child));
     for (const { properties: more, required, null: orNull, description: inherited, ...part } of allOf.map(meaning)) {
         assert.deepEqual({ ...part, ...result }, { ...result, ...part });
         Object.assign(result, part);
@@ -306,6 +316,17 @@ test("exactly one listed definition per official and corrected operation", () =>
         assert.equal(tool._meta.description, collapse(op.description));
     }
 });
+test("no text of an exact tool only repeats the name of its parameter", () => {
+    const repeated = [];
+    const visit = (value, tool) => {
+        if (!value || typeof value !== "object") return;
+        for (const [name, child] of Object.entries(value.properties ?? {}))
+            if (child.description && repeats(name, child.description)) repeated.push(tool + " " + name);
+        for (const child of Object.values(value)) visit(child, tool);
+    };
+    for (const tool of tools) visit(tool.inputSchema, tool.name);
+    assert.deepEqual(repeated, []);
+});
 for (const row of corrected) {
     const { op, path, method } = row;
     const read = method === "GET" || (method === "POST" && postReads.has(op.operationId));
@@ -335,7 +356,7 @@ for (const row of corrected) {
             if (params.some((p) => p.required)) required.push(group);
             for (const p of params) {
                 const expected = meaning(p.description === undefined ? p.schema : { ...resolve(p.schema), description: p.description });
-                assert.deepEqual(meaning(schema.properties[group].properties[p.name]), expected);
+                assert.deepEqual(meaning(schema.properties[group].properties[p.name]), told(p.name, expected));
             }
         }
         const keys = [
@@ -756,13 +777,21 @@ test("the upload bound includes multipart headers and delimiters", async () => {
 test("the exact tier preserves the legacy lean and full tool listings byte for byte", async () => {
     const { stdio, rpc, initialize, legacy } = await import("./benchmark-transport.mjs");
     const snapshots = {
-        lean: "a4de947841a20937ff72a86974ac2a8f0fe5723b5e360c82d303d7b21b623b92",
+        // 2026-12-22: periodStart of the approval tools names the instant to send, and the days of the review tools say that
+        // a week starts on the account's own week start. Nothing else differs.
+        lean: "e689a2bea73330bb69b336e8071a454c55bc83e7af950777555a06e5c07472b6",
         // b62b9509d: clockify_reports_attendance.pageSize maximum 1000 became the measured 201.
         // 2026-12-21: clockify_entries_list describes start and end as instants and says a windowed page can hold
         // fewer rows than pageSize. Nothing else differs.
         // 2026-12-22: page and limit of clockify_entity_changes_list are integers with minimum 1, not strings, and its
         // text says that page starts at 1. Nothing else differs.
-        full: "f06550eaa28e8c05c8c1deb1f1c78863ecdf78b3448e4af6fc232c42cc4753d0",
+        // 2026-12-22: the same six texts as in lean, and nothing else.
+        // 2026-12-22: clockify_time_off_balances_update says that value is added, clockify_time_off_balance_assignments_create
+        // that balance is more than 0, and clockify_project_custom_fields_list that there are no pages. Nothing else differs.
+        // 2026-12-22: clockify_time_off_policies_create requires timeUnit. Nothing else differs.
+        // 2026-12-22: shorter texts for periodStart of the four approval tools and for balance of
+        // clockify_time_off_balance_assignments_create. Nothing else differs.
+        full: "15a0add835e6a98e4eaf2818a6424a2168bcd763c967373827cc01925fdabfc6",
     };
     for (const [selector, digest] of Object.entries(snapshots)) {
         const entry = fileURLToPath(new URL("../src/index.ts", import.meta.url));

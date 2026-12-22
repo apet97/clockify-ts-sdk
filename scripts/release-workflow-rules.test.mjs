@@ -99,15 +99,19 @@ test("every gate of make contract-gates, and every later check of the Contracts 
     }
 });
 
-test("one CI job runs make formal-verify on every push and pull request, with the TLC that formal/verify.mjs pins", () => {
+test("one CI job runs make formal-verify in parts that cover every model, on every push and pull request, with the TLC that formal/verify.mjs pins", () => {
     const workflow = load("ci.yml");
     assert.ok("push" in workflow.on && "pull_request" in workflow.on, "ci.yml runs on push and pull_request");
-    const jobs = Object.entries(workflow.jobs).filter(([, job]) => job.steps.some((s) => runs(s, /^make formal-verify\s*$/m)));
+    const command = /^make formal-verify FORMAL_ARGS="\$\{\{ matrix\.part \}\}"\s*$/m;
+    const jobs = Object.entries(workflow.jobs).filter(([, job]) => job.steps.some((s) => runs(s, command)));
     assert.equal(jobs.length, 1, "ci.yml: one job runs make formal-verify");
     const [name, job] = jobs[0];
+    const { part, include, exclude } = job.strategy.matrix;
+    const id = /^--only (\S+)$/.exec(part[0])?.[1];
+    assert.deepEqual([part, include, exclude], [[`--only ${id}`, `--except ${id}`], undefined, undefined], `ci.yml: the parts of ${name} are one model and every other`);
     assert.equal(job.needs ?? job.if, undefined, `ci.yml: ${name} waits for no other job and has no condition`);
     const check = job.steps.findIndex((s) => runs(s, /^\s*echo "\$TLA2TOOLS_SHA256 {2}\$jar" \| sha256sum -c -$/m));
-    const models = job.steps.findIndex((s) => runs(s, /^make formal-verify\s*$/m));
+    const models = job.steps.findIndex((s) => runs(s, command));
     assert.ok(check !== -1 && check < models, `ci.yml: ${name} checks the jar's SHA-256 before it runs the models`);
 
     const runner = readFileSync(new URL("../formal/verify.mjs", import.meta.url), "utf8");

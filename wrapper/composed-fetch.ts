@@ -23,8 +23,9 @@ export interface RetryPolicy {
     retryableStatusCodes?: readonly number[];
     /**
      * PUT and DELETE repeat only for a client call whose operation has observed evidence that a
-     * repeat is harmless for the token type (AM-4). A raw write is never repeated: no status,
-     * rate-limit message or method proves that a write was not applied.
+     * repeat is harmless for the token type (AM-4). A raw write is never repeated, whatever it is
+     * answered. The write helpers, such as `runWrite` and `resendRefusedWrite`, send a write again only
+     * after Clockify's own rate-limit refusal.
      */
     retryableMethods?: readonly string[];
     computeDelay?: (attempt: number, response: Response | undefined) => number;
@@ -245,8 +246,6 @@ function requireResponse(response: Response | undefined): Response {
     return response;
 }
 
-const AMBIGUOUS_WRITE = Symbol.for("@apet97/clockify115-sdk.ambiguousWrite");
-
 async function runWithRetries(
     baseFetch: typeof fetch,
     input: RequestInfo | URL,
@@ -263,7 +262,7 @@ async function runWithRetries(
     // An identified read, such as a report POST, follows the policy's choice for GET.
     const repeatable = policy.retryableMethods.includes(shared && read ? "GET" : template.method) &&
         (read || repeat === "harmless-write");
-    const budget = shared ?? { repeat, fixed: true, limit: repeatable ? policy.maxRetries : 0, spent: 0 };
+    const budget = shared ?? { repeat, fixed: true, limit: repeatable ? policy.maxRetries : 0, spent: 0, mayHaveApplied: false };
     if (repeatable && !budget.fixed) budget.limit = Math.max(budget.limit, policy.maxRetries);
     const readAhead = read && input instanceof Request && Reflect.get(input, transport.READS_WHOLE_BODY) === true;
 
@@ -276,25 +275,23 @@ async function runWithRetries(
         };
         const ctx = { ...base, attempt };
         let cause: RetryContext["cause"];
+        let mayHaveApplied: boolean;
         let response: Response | undefined;
         try {
             response = await dispatch(input, template.redirect, ctx, hooks, send, signal, canRetry && readAhead);
             if (!canRetry || !transport.shouldRetryResponse(response, repeatable, policy.retryableStatusCodes)) {
                 return { kind: "complete", value: response };
             }
-            void transport.discardBody(response);
+            mayHaveApplied = await transport.answerMayHaveApplied(response, read, signal);
             signal.throwIfAborted();
             cause = { response };
         } catch (error) {
             if (error instanceof RedirectNotAllowedError) throw error;
-            // A repeated write whose later attempt failed may still have been applied by an earlier one.
-            if (!read && attempt > 0 && typeof error === "object" && error !== null) {
-                Object.defineProperty(error, AMBIGUOUS_WRITE, { value: true, configurable: true });
-            }
             signal.throwIfAborted();
             if (!canRetry || transport.isTerminalTransportError(error)) {
                 throw error instanceof Error ? error : new Error(String(error), { cause: error });
             }
+            mayHaveApplied = transport.failureMayHaveApplied(error, read);
             cause = { error };
         }
         const delayMs = computeRetryDelay(attempt, response, policy);
@@ -305,7 +302,7 @@ async function runWithRetries(
             value: nextAttempt,
             attributes: { method: base.method, reason: response ? String(response.status) : "network_error" },
         });
-        return { kind: "retry", delayMs };
+        return { kind: "retry", delayMs, mayHaveApplied };
     }));
 }
 

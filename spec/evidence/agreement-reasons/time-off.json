@@ -22,7 +22,7 @@
         "userIds"
       ]
     },
-    "reason": "Clockify returns the users of a policy in an order that is neither the order of the request nor the order of the IDs. The recording holds pseudonyms, so it cannot show the rule of that order.",
+    "reason": "Clockify gives the users of a policy in the order of a Java HashSet of their IDs, and so does the twin (spec/evidence/recordings/live-rare-days.json#/rows/10). This recording holds pseudonyms, and their text gives another order than the real IDs.",
     "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-targeted-admin-pages-project-core8-hooks-20261216062159960.json#rows/129"
   },
   {
@@ -49,5 +49,17 @@
     },
     "reason": "The recorder kept only the name and the archived flag of this body. The same probe sends a time unit and no user or group (capabilities-sweep-baseline-20261213213822215.json#rows/989), which Clockify refuses with code 400, as the twin does. The rest of the body has no time unit, and the twin refuses that with code 501.",
     "evidence": "spec/evidence/cassettes/elevation/capabilities-policy-20261213053538541.json#rows/2"
+  },
+  {
+    "match": {
+      "action": "holidays.listInPeriod",
+      "metrics": [
+        "transport"
+      ],
+      "observed": 200,
+      "transport": 400
+    },
+    "reason": "The recorded query has a start and an end, and no assigned-to. Clockify refuses such a request with 400 and code 3001 (spec/evidence/recordings/live-holidays.json#rows/69), and so does the twin. The other 40 requests of this kind of the same day name a person, so the recorder probably lost the parameter.",
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/23"
   }
 ]

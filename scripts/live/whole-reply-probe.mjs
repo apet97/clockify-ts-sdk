@@ -315,7 +315,7 @@ function session({ send, users, zones, stamp, journal, roster, existing = false,
             redact(ws);
             const text = (value) => typeof value === "string" ? value.replaceAll(workspaceName, "zz-workspace") : Array.isArray(value) ? value.map(text) :
                 value && typeof value === "object" ? Object.fromEntries(Object.entries(value).map(([key, item]) => [key, text(item)])) : value;
-            const [all, unrouted] = [rows, others].map((list) => list.map((row) => redact({ ...row, response: lowerNames.drop(clean(mask(text(lowerNames.hold(row.response))), sent)) })));
+            const [all, unrouted] = [rows, others].map((list) => list.map((row) => redact({ ...row, request: mask(row.request), response: lowerNames.drop(clean(mask(text(lowerNames.hold(row.response))), sent)) })));
             return { redact, recordedAt: new Date(started).toISOString(), rows: all, unrouted };
         },
         made,

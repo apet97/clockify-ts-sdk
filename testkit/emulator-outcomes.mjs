@@ -1,7 +1,8 @@
 // Answer a request the strict admission cannot place, from the observed
 // outcomes in the behaviour model and facts read from local state.
+import { isApproved } from "./emulator-approval-records.mjs";
 import { OUTCOMES } from "./emulator-behavior.generated.mjs";
-import { administers, creationRefused, holdsRole } from "./emulator-controls.mjs";
+import { administers, creationRefused, managesProject } from "./emulator-controls.mjs";
 import { seesProject } from "./emulator-entities.mjs";
 import { entryAdmission } from "./emulator-entry-rules.mjs";
 import { find, templateProjects } from "./emulator-values.mjs";
@@ -47,8 +48,14 @@ export function settledDecision(route, request, local, settings) {
         memberRosterDecision(route, local) ?? taskDecision(route, local) ?? templateDecision(route, request, local);
 }
 
-/** An administrator makes a template of a private project too: 200, as recorded (repeats-misc.json row 47). */
-function templateDecision({ action }, { body }, { state, role }) {
+/**
+ * An administrator makes a template of a private project too: 200, as recorded (repeats-misc.json row 47). Every role reads, renames and deletes its own
+ * template (live-templates.json rows 38 to 62, repeats-project-manager-misc.json and repeats-team-manager-misc.json rows 13 and 17), also one of a private
+ * project (repeats-misc.json rows 51 and 55).
+ */
+function templateDecision({ action, params }, { body }, { state, role, userId }) {
+    const owned = ["getTemplate", "update", "delete1"].some(verb => action === "templateDeprecated." + verb);
+    if (owned && find(state.templates, params.templateId)?.userId === userId) return { status: 200, code: null };
     if (action !== "templateDeprecated.createMany" || !administers(role)) return;
     const projects = templateProjects(body, state.projects);
     if (projects?.length && body.every(item => item.name) && projects.every(project => project.archived === false) &&
@@ -72,7 +79,7 @@ const creationSettings = { "projects.create": "onlyAdminsCreateProject", "client
  * A role that the workspace leaves out creates no project, client, task or tag that is reserved for admins: 403, as recorded.
  */
 function memberCreationDecision({ action, params }, { state, role, scope, userId }, settings) {
-    const project = find(state.projects, params.projectId), { managed } = project ? managedFact({}, project, role, state, userId) : {};
+    const project = find(state.projects, params.projectId), managed = project && managedBy(project, role, state, userId);
     if (creationRefused(role, settings, scope, creationSettings[action], managed)) return { status: 403, code: 501 };
 }
 
@@ -102,23 +109,15 @@ function entryDecision(route, request, local, settings) {
     return admitted && { ...admitted, code: null };
 }
 
-// Visibility, archive state and, for a private project, whether the caller sees it as a member.
-function projectFacts(facts, project, state, userId) {
+// Visibility, archive state and, for a private project, whether the caller sees it as a member, as every administrator does.
+function projectFacts(facts, project, state, userId, role) {
     facts.visibility = project.public ? "public" : "private";
     facts.archived = project.archived === true;
-    if (!project.public) facts.projectMember = seesProject(project, state, userId);
+    if (!project.public) facts.projectMember = administers(role) || seesProject(project, state, userId);
 }
 
-// Whether the caller manages the project: administrators always, a project manager only for the projects
-// its role binding names (a binding that names none manages none), anyone else never.
-function managedFact(facts, project, role, state, userId) {
-    if (administers(role)) facts.managed = true;
-    else if (holdsRole(role, "project_manager")) {
-        const binding = find(state.users, userId)?.roles?.find(item => item?.role === "PROJECT_MANAGER");
-        facts.managed = Array.isArray(binding?.entities) && binding.entities.some(item => item?.id === project.id);
-    } else facts.managed = false;
-    return facts;
-}
+// A project manager whose role lists no projects manages none.
+const managedBy = (project, role, state, userId) => managesProject({ role, users: state.users, userId }, project.id) === true;
 
 /** Facts in the vocabulary of the model's outcome contexts, read from state only. */
 export function stateFacts({ action, params }, { body, query }, { state, userId, role, workspace }) {
@@ -131,7 +130,7 @@ export function stateFacts({ action, params }, { body, query }, { state, userId,
         if (subject) facts.subject = subject;
         const source = entry ?? (body && !Array.isArray(body) ? body : undefined);
         if (entry) {
-            facts.approved = entry.approved === true || entry.approvalStatus === "APPROVED";
+            facts.approved = isApproved(entry, state);
             facts.locked = entry.isLocked === true;
             if (entry.timeInterval?.end === null) facts.running = true;
         } else if (action.endsWith("create") || action === "timeEntries.createForUser") {
@@ -143,7 +142,7 @@ export function stateFacts({ action, params }, { body, query }, { state, userId,
             const projectId = body?.projectId ?? entry?.projectId;
             facts.project = has(projectId);
             const project = find(state.projects, projectId);
-            if (project) projectFacts(facts, project, state, userId);
+            if (project) projectFacts(facts, project, state, userId, role);
             const taskId = body?.taskId ?? entry?.taskId;
             facts.task = has(taskId);
             const task = find(state.tasks, taskId);
@@ -181,8 +180,8 @@ export function stateFacts({ action, params }, { body, query }, { state, userId,
         if (subject) facts.subject = subject;
         const project = find(state.projects, body?.projectId ?? assignment?.projectId);
         if (project) {
-            projectFacts(facts, project, state, userId);
-            managedFact(facts, project, role, state, userId);
+            projectFacts(facts, project, state, userId, role);
+            facts.managed = managedBy(project, role, state, userId);
         }
         if (assignment) {
             facts.published = assignment.published === true;
@@ -196,15 +195,15 @@ export function stateFacts({ action, params }, { body, query }, { state, userId,
         // create projects; with that setting off it does not apply, so claims that carry it do not match.
         const template = find(state.projects, body?.templateProjectId);
         if (template) {
-            projectFacts(facts, template, state, userId);
+            projectFacts(facts, template, state, userId, role);
             facts.template = template.template === true;
         }
         if (workspace?.workspaceSettings?.onlyAdminsCreateProject === false) facts.teamManagerCreation = null;
     } else if (["projects", "tasks"].includes(entity) || action === "customFields.listForProject") {
         const project = find(state.projects, params.projectId);
         if (project) {
-            projectFacts(facts, project, state, userId);
-            managedFact(facts, project, role, state, userId);
+            projectFacts(facts, project, state, userId, role);
+            facts.managed = managedBy(project, role, state, userId);
         }
         // As for projects: teamManagerCreation is recorded only where only admins create tasks.
         if (action === "tasks.create" && workspace?.workspaceSettings?.onlyAdminsCreateTask === false) {

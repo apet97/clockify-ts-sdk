@@ -4,6 +4,7 @@ import test from "node:test";
 
 import { memberProfile, profileFacts } from "../emulator-member-profiles.mjs";
 import { createClockifyEmulator } from "../emulator.mjs";
+import { recordedSession } from "./recorded-session.mjs";
 
 const workspaceId = "a".repeat(24), customFieldId = "b".repeat(24);
 const owner = "1".repeat(24), member = "2".repeat(24), project = "3".repeat(24), team = "4".repeat(24);
@@ -65,7 +66,7 @@ test("local fetch reads back only committed profile values across callers and fo
     const update = value => ({ userCustomFields: [{ customFieldId: field.id, value }] });
     assert.deepEqual((await send(200, "GET", profile)).userCustomFieldValues, [{ ...whole, value: null, sourceType: "WORKSPACE" }]);
     const saved = await send(201, "PUT", "/users/" + caller.userId + "/custom-field/" + field.id + "/value", { value: "West" });
-    assert.deepEqual(saved, { ...ref, value: "West" });
+    assert.deepEqual(saved, { ...ref, value: "West", customFieldName: "Region", customFieldType: "TXT" });
     await send(501, "PATCH", profile, { ...update("North"), name: "Quinn" });
     await send(429, "PATCH", profile, update("North"));
     await local.advance(1000);
@@ -78,6 +79,69 @@ test("local fetch reads back only committed profile values across callers and fo
     await local.advance(1000);
     assert.deepEqual(await send(200, "GET", profile), initial);
     assert.deepEqual(local.state.memberProfiles, []);
+});
+
+test("an administrator writes and clears the value of a person's field, and every other role is refused, as recorded", async () => {
+    const recorded = name => JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + name + ".json", import.meta.url), "utf8")).rows;
+    const local = createClockifyEmulator({ rateLimit: false }), target = local.fixtures.otherUserId, root = "/workspaces/" + local.workspaceId;
+    const send = async (role, method, path, body) => {
+        const response = await local.asRole(role).fetch(root + path, { method, ...(body && { body: JSON.stringify(body) }) });
+        return { status: response.status, body: await response.json() };
+    };
+    const made = async field => (await send("owner", "POST", "/custom-fields", { entityType: "USER", status: "VISIBLE", ...field })).body;
+    const field = await made({ name: "Region", type: "TXT" }), write = (role, body, { id } = field, user = target) => send(role, "PUT", `/users/${user}/custom-field/${id}/value`, body);
+    const shown = async () => (await send("owner", "GET", "/member-profile/" + target)).body.userCustomFieldValues.find(row => row.customFieldId === field.id).value;
+    const [filled, cleared] = recorded("reads-effect-e1-admin").slice(63, 65);
+    assert.deepEqual([filled.status, cleared.status, cleared.request.body], [201, 201, {}]);
+    for (const role of ["owner", "admin"]) {
+        // The same value again is accepted (repeats-projects.json rows 73 and 75), and a body without a value clears it (clears-admin.json rows 37 to 40).
+        for (const [{ response }, body, value] of [[filled, { value: "West" }, "West"], [filled, { value: "West" }, "West"], [cleared, {}, null]]) {
+            const reply = await write(role, body);
+            assert.deepEqual(reply, { status: 201, body: { ...response, customFieldId: field.id, userId: target, value, customFieldName: "Region" } }, role);
+            assert.equal(await shown(), value, role);
+        }
+    }
+    // Refused before the body is read, also for the own value (effects-w-e1.json rows 188 to 190, 192 and 193, clears-roles-member.json row 2).
+    const refused = recorded("effects-w-e1").slice(188, 194).filter(({ status }) => status === 403), roles = ["team_manager", "project_manager", "member"];
+    assert.deepEqual([...new Set(refused.map(({ role }) => role))].sort(), [...roles].sort());
+    for (const role of roles) for (const [user, body] of [[local.userId, { value: "West" }], [local.asRole(role).userId, { value: "West" }], [local.userId, {}]]) {
+        assert.deepEqual(await write(role, body, field, user), { status: 403, body: { code: 501, message: "Access Denied" } }, role);
+    }
+    assert.equal(await shown(), null);
+});
+
+/** The people of the first list in live-inactive-members.json whose membership has this status. */
+const recordedPeople = wanted => JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/live-inactive-members.json", import.meta.url), "utf8")).rows[0]
+    .response.filter(({ memberships }) => memberships.some(({ membershipStatus }) => membershipStatus === wanted));
+
+test("a field value that no recording shows is not written", async () => {
+    const local = createClockifyEmulator({ rateLimit: false }), root = "/workspaces/" + local.workspaceId, target = local.fixtures.otherUserId;
+    const send = async (method, path, body) => {
+        const response = await local.fetch(root + path, { method, body: JSON.stringify(body) });
+        return { status: response.status, body: await response.json() };
+    };
+    const made = async field => (await send("POST", "/custom-fields", { entityType: "USER", status: "VISIBLE", ...field })).body.id;
+    const text = await made({ name: "Region", type: "TXT" }), site = await made({ name: "Site", type: "DROPDOWN_SINGLE", allowedValues: ["North", "South"] });
+    const number = await made({ name: "Level", type: "NUMBER" }), entry = await made({ name: "Ticket", type: "TXT", entityType: "TIMEENTRY" });
+    const write = (id, body, user = target) => send("PUT", `/users/${user}/custom-field/${id}/value`, body);
+    for (const [parameter, ...request] of [["body.value", text, { value: "" }], ["body.value", site, { value: "West" }], ["body.note", text, { value: "West", note: "x" }],
+        ["path.customFieldId", number, { value: 5 }], ["path.customFieldId", entry, { value: "West" }], ["path.userId", text, { value: "West" }, "f".repeat(24)]]) {
+        const { status, body } = await write(...request);
+        assert.deepEqual([status, body.parameter], [501, parameter], JSON.stringify(request));
+    }
+    // An inactive member keeps an active account (live-inactive-members.json row 0). The status stands in the membership. No recording has an invited one.
+    const [account] = recordedPeople("INACTIVE"), away = createClockifyEmulator({ rateLimit: false });
+    const person = away.state.users.find(({ id }) => id === away.fixtures.otherUserId);
+    assert.equal(account.status, "ACTIVE");
+    away.state.customFields.push({ ...definition, workspaceId: away.workspaceId });
+    for (const membershipStatus of ["INACTIVE", "PENDING", "DECLINED"]) {
+        person.memberships = [{ userId: person.id, targetId: away.workspaceId, membershipType: "WORKSPACE", membershipStatus }];
+        const refused = await away.fetch(`/workspaces/${away.workspaceId}/users/${person.id}/custom-field/${customFieldId}/value`, { method: "PUT", body: JSON.stringify({ value: "West" }) });
+        assert.deepEqual([refused.status, (await refused.json()).parameter], [501, "path.userId"], membershipStatus);
+    }
+    assert.deepEqual(local.state.memberProfiles, []);
+    assert.equal((await write(site, { value: "North" })).status, 201);
+    assert.deepEqual(await write(text, { value: "West" }).then(({ status, body }) => [status, body.parameter]), [501, "seed.memberProfiles"]);
 });
 
 test("a deleted field takes its value out of a profile and leaves the working week", async () => {
@@ -230,4 +294,71 @@ test("ambiguous, inactive or foreign seeds never establish a profile", () => {
         assert.equal(actor(state).facts(read(member)), undefined);
         assert.equal(actor(state).prepare(patch(member, "West")), undefined);
     }
+});
+
+test("GET /user shows the first day of the member profile, and the lists of people and a time entry show the one of the settings", async () => {
+    // live-addon-week-starts.json rows 0 to 4: the profile of the owner says WEDNESDAY, and both lists say MONDAY for everybody.
+    const { rows, twin, send } = recordedSession("live-addon-week-starts"), recorded = rows[2].response.map(({ id }) => id);
+    const days = people => Object.fromEntries(people.filter(({ id }) => recorded.includes(id)).map(({ id, settings }) => [id, settings.weekStart]));
+    for (const row of rows.slice(0, 5)) {
+        const { status, body } = await send(row), [now, then] = [body, row.response].map(reply => Array.isArray(reply) ? days(reply) : reply.weekStart ?? reply.settings.weekStart);
+        assert.deepEqual([status, now], [200, then], row.case);
+    }
+    const base = "/workspaces/" + twin.workspaceId, [project] = twin.state.projects, [category] = twin.state.expenseCategories, day = "2026-12-08T", form = new globalThis.FormData();
+    const entry = await (await twin.fetch(base + "/time-entries", { method: "POST", body: JSON.stringify({ start: day + "09:00:00Z", end: day + "10:00:00Z", projectId: project.id }) })).json();
+    // live-other-entries.json row 9.
+    assert.equal((await (await twin.fetch(base + "/time-entries/" + entry.id + "?hydrated=true")).json()).user.settings.weekStart, "MONDAY");
+    // money-expense-lists.json row 14: the weeks of the totals begin on Wednesday. 8 December is a Tuesday.
+    for (const [key, value] of Object.entries({ amount: 5, date: day + "00:00:00Z", userId: twin.userId, categoryId: category.id, projectId: project.id })) form.set(key, String(value));
+    assert.equal((await twin.fetch(base + "/expenses", { method: "POST", body: form })).status, 201);
+    assert.deepEqual((await (await twin.fetch(base + "/expenses")).json()).weeklyTotals.map(({ date }) => date), ["2026-12-02"]);
+});
+
+test("a reply with a whole person shows a value for each field of the kind USER, and only GET /user shows none, as recorded", async () => {
+    const { rows, twin, send } = recordedSession("live-user-field-defaults"), base = "/workspaces/" + twin.workspaceId;
+    // Clockify gives the fields of a person in another order each time (rows 15 and 21), so the test compares them by ID.
+    const byId = fields => fields.toSorted((one, two) => one.customFieldId.localeCompare(two.customFieldId));
+    let lists = 0;
+    for (const row of rows) {
+        if (row.case === "field.past-the-limit") continue; // The visible fields of others count for this limit, and the recording leaves them out.
+        const { status, body } = await send(row);
+        assert.equal(status, row.status, row.case);
+        if (row.path.endsWith("/user")) assert.deepEqual(body.customFields, row.response.customFields, row.case);
+        if (!row.path.endsWith("/users")) continue;
+        // The default of the field, also of one that is hidden or inactive since (rows 23 to 26).
+        const now = Object.fromEntries(body.map(({ id, customFields }) => [id, byId(customFields)]));
+        for (const { id, customFields } of row.response) assert.deepEqual(now[id], byId(customFields), row.case + " " + id);
+        lists++;
+    }
+    assert.equal(lists, 3);
+
+    // The recorder counted the fields of others and left them out: 8 for each person in both lists for each role (live-roles.json rows 8 to 15) and in the
+    // managers of a person (row 5 here), and 8 more for a time entry with its person than without (live-other-entries.json rows 9 and 24).
+    const read = async (caller, path, body) => {
+        const reply = await caller.fetch(base + path, body && { method: "POST", body: JSON.stringify(body) });
+        assert.equal(reply.status, body && path === "/time-entries" ? 201 : 200, path);
+        return { evidence: reply.headers.get("X-Clockify-Emulator-Evidence"), body: await reply.json() };
+    };
+    const names = ({ customFields }) => customFields.map(({ customFieldName }) => customFieldName.split("-").at(-1)).sort();
+    for (const role of ["owner", "admin", "team_manager", "member"]) {
+        for (const [path, body] of [["/users"], ["/users/info", { pageSize: 50 }]]) {
+            const { body: people, evidence } = await read(twin.asRole(role), path, body);
+            assert.deepEqual([...new Set(people.map(person => names(person).join()))], ["none,number,text"], role + " " + path);
+            assert.equal(evidence, null);
+        }
+    }
+    const { body: { id } } = await read(twin, "/time-entries", { start: "2026-12-21T09:00:00Z", end: "2026-12-21T10:00:00Z", projectId: twin.state.projects[0].id });
+    assert.deepEqual(names((await read(twin, `/time-entries/${id}?hydrated=true`)).body.user), ["none", "number", "text"]);
+    const team = twin.state.users.find(({ roles }) => roles.some(({ role }) => role === "TEAM_MANAGER")), led = twin.state.users.find(({ roles }) => !roles.length);
+    team.roles[0].entities = [{ id: led.id }];
+    assert.deepEqual(names((await read(twin, `/users/${led.id}/managers`)).body[0]), ["none", "number", "text"]);
+
+    // No recording lists a person with an own value. The write answers with the same form (reads-effect-e1-admin.json row 63).
+    const field = twin.state.customFields.find(({ name }) => name.endsWith("-number"));
+    Object.assign(field, { type: "TXT" });
+    const own = await (await twin.fetch(`${base}/users/${led.id}/custom-field/${field.id}/value`, { method: "PUT", body: JSON.stringify({ value: "zz-own" }) })).json();
+    const { body: people, evidence } = await read(twin, "/users");
+    assert.deepEqual(people.find(person => person.id === led.id).customFields.find(({ customFieldId: listed }) => listed === field.id), own);
+    assert.equal(people.filter(({ customFields }) => customFields.some(({ value }) => value === "zz-own")).length, 1);
+    assert.equal(evidence, "inferred");
 });

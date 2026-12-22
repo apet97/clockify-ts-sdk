@@ -60,20 +60,20 @@ describe("D3 review findings", () => {
         expect(queried[0]?.start).toBe("2026-03-07T10:00:00.000Z");
         expect(queried[0]?.end).toBe("2026-03-15T14:00:00.000Z");
         expect(submitted[0]?.body.period).toBe("WEEKLY");
-        expect(submitted[0]?.body.periodStart.slice(0, 10)).toBe("2026-03-08");
+        expect(submitted[0]?.body.periodStart).toBe("2026-03-08T00:00:00Z");
     });
 
     it("F3: a range shorter than the period is not called the reviewed week", () => {
-        const offer = approvalOffer({ start: "2026-03-09T00:00:00.000Z", end: "2026-03-10T00:00:00.000Z" }, { approvalPeriod: "WEEKLY", weekStart: "MONDAY" });
+        const offer = approvalOffer({ start: "2026-03-09T00:00:00.000Z", end: "2026-03-10T00:00:00.000Z" }, { approvalPeriod: "WEEKLY" }, { timeZone: "UTC", weekStart: "MONDAY" });
         expect(offer?.reason).not.toMatch(/reviewed week's timesheet/);
         expect(offer?.reason).toMatch(/2026-03-09/);
     });
 
-    it("F4: the calendar follows the workspace's week start after a failed read and after a change", async () => {
+    it("F4: for an account without a week start, the calendar follows the workspace's after a failed read and after a change", async () => {
         let answer: () => Promise<{ weekStart: string }> = async () => {
             throw new Error("down");
         };
-        const calendar = createCalendarMemo(async () => ({ settings: { weekStart: "MONDAY" } }), () => answer() as never);
+        const calendar = createCalendarMemo(async () => ({ settings: {} }), () => answer() as never);
         expect((await calendar()).weekStart).toBe("MONDAY");
         answer = async () => ({ weekStart: "SUNDAY" });
         expect((await calendar()).weekStart).toBe("SUNDAY");

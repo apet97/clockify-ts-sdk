@@ -2,8 +2,13 @@
  * Clockify's measured input limits for the writes add-ons use most, with the exact refusal Clockify sends.
  *
  * Measured live on the developer workspace with an owner API key (spec/evidence/recordings/input-limits.json and
- * input-limits-more.json; the behaviour model's `<operation>.input-<case>` claims cite the rows). The SDK checks these
+ * input-limits-more.json, for user groups directory-user-groups.json, for the number of visible custom fields
+ * directory-custom-field-limit.json; the behaviour model's `<operation>.input-<case>` claims cite the rows). The SDK checks these
  * before sending (`operationInputProblems`, `callOperation`), and the testkit twin answers them as Clockify does.
+ *
+ * A limit is here for a route only when a recording of that route or Clockify's document of it states it. A create and
+ * its update can differ: Clockify refuses a new holiday that ends before it starts, and stores such an update
+ * (live-holidays.json rows 27 and 91). What only the other route shows goes to Clockify.
  *
  * What is not a rule here because Clockify accepts it: padded names (stored trimmed), a padded time-entry description
  * (stored as sent), zero-length and over-24-hour entries, entries across midnight, overlapping or in the future,
@@ -24,7 +29,7 @@ export interface InputLimitRefusal {
 
 type Rule =
     | { readonly kind: "length"; readonly at: string; readonly min?: number; readonly max?: number; readonly trim?: true; readonly message: string }
-    | { readonly kind: "forbid"; readonly at: string; readonly pattern: RegExp; readonly message: string }
+    | { readonly kind: "forbid"; readonly at: string; readonly pattern: RegExp; readonly message: string; readonly code: number }
     | { readonly kind: "match"; readonly at: string; readonly pattern: RegExp; readonly message: string }
     | { readonly kind: "number"; readonly at: string; readonly min?: number; readonly max?: number; readonly message: string }
     | { readonly kind: "int32"; readonly at: string }
@@ -48,7 +53,10 @@ const name = (min: number, max: number, message: string, trim = true): Rule =>
 const tagName: readonly Rule[] = [
     { kind: "length", at: "name", min: 1, trim: true, message: "Tag name is required" },
     { kind: "length", at: "name", max: 100, trim: true, message: "Tag name cannot be longer than 100." },
-    { kind: "forbid", at: "name", pattern: /[<>]/, message: "You entered wrong value. Don't use \"<\" and \">\" characters" },
+];
+const groupName: readonly Rule[] = [
+    { kind: "length", at: "name", min: 1, trim: true, message: "User group name is required" },
+    { kind: "length", at: "name", max: 100, trim: true, message: "User group name cannot be longer than 100" },
 ];
 const client = (update: boolean): readonly Rule[] => [
     { kind: "length", at: "name", min: 1, trim: true, message: "Client name is required" },
@@ -89,7 +97,6 @@ const policy: readonly Rule[] = [
 const holiday = (min: number, max: number, message: string): readonly Rule[] => [
     name(min, max, message),
     { kind: "match", at: "color", pattern: COLOR, message: "Color not valid" },
-    { kind: "order", from: "datePeriod.startDate", to: "datePeriod.endDate" },
 ];
 const customFieldName = name(2, 250, "Custom field name has to be between 2 and 250 characters long");
 const balance = (at: string): Rule => ({ kind: "number", at, max: 10000, message: "Value cannot be larger than 10000" });
@@ -99,6 +106,8 @@ const users: Rule = { kind: "items", at: "userIds", min: 1, message: "must not b
 const RULES: Readonly<Record<string, readonly Rule[]>> = {
     "tags.create": tagName,
     "tags.update": tagName,
+    "userGroups.create": groupName,
+    "userGroups.update": groupName,
     "clients.create": client(false),
     "clients.update": client(true),
     "projects.create": project,
@@ -148,17 +157,44 @@ const RULES: Readonly<Record<string, readonly Rule[]>> = {
         { kind: "number", at: "amount", min: 1, message: "must be greater than or equal to 1" },
         { kind: "length", at: "note", max: 1000, message: "Note length should not exceed 1000 characters" },
     ],
-    "holidays.create": holiday(2, 100, "Holiday name must be between 2 and 100 characters long"),
+    "holidays.create": [
+        { kind: "length", at: "name", min: 1, message: "must not be blank" },
+        ...holiday(2, 100, "Holiday name must be between 2 and 100 characters long"),
+        { kind: "order", from: "datePeriod.startDate", to: "datePeriod.endDate" },
+    ],
     "holidays.update": holiday(2, 50, "length must be between 2 and 50"),
     "timeOffPolicies.create": policy,
-    "timeOffPolicies.update": policy,
+    "timeOffPolicies.update": [{ kind: "length", at: "name", min: 1, message: "Name is required" }, ...policy],
     "balances.update": [users, balance("value")],
-    "balanceAssignment.createBalanceAssignment": [users, balance("balance")],
+    "balanceAssignment.createBalanceAssignment": [
+        users,
+        // Every amount above 0; 0 and -1 are refused (live-balances.json rows 112 and 113).
+        { kind: "number", at: "balance", min: Number.MIN_VALUE, message: "Balance has to be a positive value" },
+        balance("balance"),
+    ],
     "balanceAssignment.updateBalanceAssignment": [balance("balanceChange")],
 };
 
+/**
+ * The operations that refuse a name such as `a<b>`, with the code of the refusal (live-renamed-tags.json): "<", then at least
+ * one character, then ">". Clockify takes a name with one of the two alone, `a<>b` and `a>b<c`.
+ */
+const BRACKETS: Readonly<Record<string, number>> = {
+    "tags.create": 501, "tags.update": 501, "clients.create": 501, "clients.update": 501, "projects.create": 501, "projects.update": 501,
+    "tasks.create": 501, "tasks.update": 400, "userGroups.create": 501, "userGroups.update": 501,
+    "expenseCategories.create": 501, "expenseCategories.update": 501,
+    "customFields.createForWorkspace": 501, "customFields.updateForWorkspace": 501,
+    "holidays.create": 501, "holidays.update": 400, "timeOffPolicies.create": 501, "timeOffPolicies.update": 400,
+};
+
+function rulesOf(operationName: string): readonly Rule[] {
+    const rules = RULES[operationName] ?? [], code = BRACKETS[operationName];
+    if (code === undefined) return rules;
+    return [...rules, { kind: "forbid", at: "name", pattern: /<[^>]+>/, message: "You entered wrong value. Don't use \"<\" and \">\" characters", code }];
+}
+
 /** The SDK operation names that carry measured input limits. */
-export const INPUT_LIMIT_OPERATIONS: readonly string[] = Object.freeze(Object.keys(RULES));
+export const INPUT_LIMIT_OPERATIONS: readonly string[] = Object.freeze([...new Set([...Object.keys(RULES), ...Object.keys(BRACKETS)])]);
 
 const INT32_MAX = 2_147_483_647;
 
@@ -212,7 +248,7 @@ function refusalOf(rule: Rule, body: unknown): InputLimitRefusal | undefined {
                 break;
             }
             case "forbid":
-                if (typeof value === "string" && rule.pattern.test(value)) return refuse(at, rule.message);
+                if (typeof value === "string" && rule.pattern.test(value)) return refuse(at, rule.message, rule.code);
                 break;
             case "match":
                 if (typeof value === "string" && !rule.pattern.test(value)) return refuse(at, rule.message);
@@ -250,7 +286,7 @@ function refusalOf(rule: Rule, body: unknown): InputLimitRefusal | undefined {
  * off policy, archived ones included, are refused; another case is accepted).
  */
 export function inputLimitRefusal(operationName: string, body: unknown): InputLimitRefusal | undefined {
-    for (const rule of RULES[operationName] ?? []) {
+    for (const rule of rulesOf(operationName)) {
         const refusal = refusalOf(rule, body);
         if (refusal) return refusal;
     }
@@ -261,4 +297,27 @@ export function inputLimitRefusal(operationName: string, body: unknown): InputLi
 export function inputLimitProblems(operationName: string, body: unknown): string[] {
     const refusal = inputLimitRefusal(operationName, body);
     return refusal ? [`${refusal.at}: ${refusal.message} (Clockify ${refusal.status}, code ${refusal.code})`] : [];
+}
+
+/** The most custom fields for time entries that a workspace can have with the status VISIBLE. */
+export const VISIBLE_CUSTOM_FIELD_LIMIT = 5;
+
+/**
+ * Clockify's refusal of `customFields.createForWorkspace` or `customFields.updateForWorkspace` when the workspace
+ * already has five visible custom fields for time entries, or undefined. This limit depends on the workspace, so pass its fields
+ * (`customFields.listForWorkspace`), and for an update the ID of the changed field: a field that is visible already keeps
+ * its place. Fields for users (`entityType` USER) and fields with another status do not count.
+ */
+export function visibleCustomFieldRefusal(
+    body: { readonly status?: unknown; readonly entityType?: unknown },
+    fields: readonly { readonly id?: string; readonly status?: unknown; readonly entityType?: unknown }[],
+    customFieldId?: string,
+): InputLimitRefusal | undefined {
+    const counts = (field: typeof body) => field.status === "VISIBLE" && field.entityType !== "USER";
+    const changed = fields.find(({ id }) => customFieldId !== undefined && id === customFieldId);
+    if (!counts({ ...body, entityType: changed?.entityType ?? body.entityType })) return undefined;
+    if (fields.filter((field) => field !== changed && counts(field)).length < VISIBLE_CUSTOM_FIELD_LIMIT) return undefined;
+    return {
+        status: 400, code: 4033, message: `You reached the limit of ${VISIBLE_CUSTOM_FIELD_LIMIT} visible custom fields.`, at: "body.status",
+    };
 }

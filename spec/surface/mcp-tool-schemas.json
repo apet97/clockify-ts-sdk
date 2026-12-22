@@ -99,7 +99,7 @@
           "periodStart": {
             "type": "string",
             "minLength": 1,
-            "description": "Period start (RFC3339)."
+            "description": "First day of the period, as yyyy-MM-ddT00:00:00Z. A week begins on the person's own week start."
           },
           "type": {
             "default": "TIMESHEET",
@@ -145,7 +145,7 @@
             ]
           },
           "periodStart": {
-            "description": "Period start (RFC3339).",
+            "description": "First day of the period, as yyyy-MM-ddT00:00:00Z. A week begins on the person's own week start.",
             "type": "string",
             "minLength": 1
           },
@@ -195,7 +195,7 @@
           "periodStart": {
             "type": "string",
             "minLength": 1,
-            "description": "Period start (RFC3339)."
+            "description": "First day of the period, as yyyy-MM-ddT00:00:00Z. A week begins on the person's own week start."
           },
           "dry_run": {
             "type": "boolean"
@@ -241,7 +241,7 @@
           "periodStart": {
             "type": "string",
             "minLength": 1,
-            "description": "Period start (RFC3339)."
+            "description": "First day of the period, as yyyy-MM-ddT00:00:00Z. A week begins on the person's own week start."
           },
           "dry_run": {
             "type": "boolean"
@@ -6129,7 +6129,7 @@
         "type": "object",
         "properties": {
           "date": {
-            "description": "YYYY-MM-DD or a relative day (\"yesterday\", \"last monday\"); default: today in the account's time zone. Weeks start on the workspace's week start.",
+            "description": "YYYY-MM-DD or a relative day (\"yesterday\", \"last monday\"); default: today in the account's time zone. Weeks start on the account's own week start.",
             "type": "string"
           },
           "start": {
@@ -6157,7 +6157,7 @@
         "type": "object",
         "properties": {
           "week_start": {
-            "description": "YYYY-MM-DD or a relative day (\"yesterday\", \"last monday\"); default: today in the account's time zone. Weeks start on the workspace's week start.",
+            "description": "YYYY-MM-DD or a relative day (\"yesterday\", \"last monday\"); default: today in the account's time zone. Weeks start on the account's own week start.",
             "type": "string"
           },
           "start": {
@@ -7995,7 +7995,7 @@
             }
           },
           "balance": {
-            "description": "Amount to add in the policy's configured unit; this is a delta, not a replacement value. A negative amount withdraws balance.",
+            "description": "Amount to add in the policy's configured unit, more than 0; lower a balance with clockify_time_off_balances_update or clockify_time_off_balance_assignments_update.",
             "type": "number"
           },
           "note": {
@@ -8248,7 +8248,7 @@
             }
           },
           "value": {
-            "description": "Replacement balance value in the selected policy's configured unit; this is not a delta.",
+            "description": "Amount to add to each balance, in the selected policy's configured unit. To reach a target balance, send the difference.",
             "type": "number"
           },
           "note": {
@@ -8309,7 +8309,8 @@
       "name": "clockify_time_off_policies_create",
       "paramCount": 8,
       "required": [
-        "name"
+        "name",
+        "timeUnit"
       ],
       "inputSchema": {
         "type": "object",
@@ -8356,7 +8357,8 @@
           }
         },
         "required": [
-          "name"
+          "name",
+          "timeUnit"
         ],
         "additionalProperties": false
       }

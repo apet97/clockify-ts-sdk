@@ -158,8 +158,9 @@ describe("timeoff balance-assignment create", () => {
         expect(calls.creates).toEqual([]);
     });
 
-    it("rejects a non-numeric --balance at parse time", async () => {
-        const { client } = makeClient();
+    // Clockify refuses 0 and -1 with 400 (live-balances.json rows 112 and 113).
+    it.each(["abc", "0", "-1"])("rejects --balance %s at parse time", async (balance) => {
+        const { client, calls } = makeClient();
         await expect(
             makeProgram(client).parseAsync([
                 ...base,
@@ -169,9 +170,10 @@ describe("timeoff balance-assignment create", () => {
                 "--user",
                 "u-1",
                 "--balance",
-                "abc",
+                balance,
             ]),
         ).rejects.toMatchObject({ code: "commander.invalidArgument" });
+        expect(calls.creates).toEqual([]);
     });
 });
 

@@ -76,7 +76,7 @@ model-gates:
 release-proof: breaking-typecheck operation-coverage-run published-surface-diff
 formal-verify:
 	node --test formal/sync.test.mjs
-	node formal/verify.mjs
+	node formal/verify.mjs $(FORMAL_ARGS)
 formal-anchors:
 	node --test formal/sync.test.mjs
 	node formal/verify.mjs --anchors
@@ -222,6 +222,7 @@ testkit-check: testkit-build
 	node --test scripts/emulator-agreement.test.mjs
 	node scripts/emulator-agreement.mjs --check
 	node scripts/twin/coverage.mjs --check
+	node scripts/twin/live-agreement.mjs --check
 	npm run twin:baseline:test
 
 mock-contract:
