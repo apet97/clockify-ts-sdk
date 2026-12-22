@@ -1,10 +1,11 @@
 import { createHash, generateKeyPairSync, randomBytes, randomUUID, sign } from "node:crypto";
+import { WEBHOOK_PAYLOAD_EVIDENCE } from "@apet97/clockify115-sdk/webhook-codecs";
 import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "@apet97/clockify115-sdk/webhook-events";
 import scopeMap from "../spec/surface/addon-scopes.json" with { type: "json" };
 import { createClockifyEmulator } from "./emulator.mjs";
 import { emulatorRoles, rosterAssignment } from "./emulator-controls.mjs";
 import { releaseDelivery } from "./emulator-webhooks.mjs";
-import { assertNever, isoDuration } from "./entry-shapes.mjs";
+import { assertNever, isoDuration, projectDuration } from "./entry-shapes.mjs";
 
 const permissions = new Map(scopeMap.operations.map(({ operation, addonScope }) => [operation, addonScope]));
 const regions = new Map([["eu", "euc1"], ["us", "use2"], ["uk", "euw2"], ["au", "apse2"]]);
@@ -205,8 +206,8 @@ const events = {
     "clients.create": "NEW_CLIENT", "clients.update": "CLIENT_UPDATED", "clients.delete": "CLIENT_DELETED",
     "projects.create": "NEW_PROJECT", "projects.update": "PROJECT_UPDATED", "projects.delete": "PROJECT_DELETED",
     "projects.updateTemplate": "PROJECT_UPDATED", "projects.setMembers": "PROJECT_UPDATED",
-    "projects.updateMemberships": "PROJECT_UPDATED", "projects.updateUserHourlyRate": "BILLABLE_RATE_UPDATED",
-    "projects.updateUserCostRate": "COST_RATE_UPDATED",
+    "projects.updateMemberships": "PROJECT_UPDATED", "projects.updateEstimate": "PROJECT_UPDATED",
+    "projects.updateUserHourlyRate": "BILLABLE_RATE_UPDATED", "projects.updateUserCostRate": "COST_RATE_UPDATED",
     "tags.create": "NEW_TAG", "tags.update": "TAG_UPDATED", "tags.delete": "TAG_DELETED",
     "tasks.create": "NEW_TASK", "tasks.update": "TASK_UPDATED", "tasks.delete": "TASK_DELETED",
     "timeEntries.create": "NEW_TIME_ENTRY", "timeEntries.createForUser": "NEW_TIME_ENTRY",
@@ -217,7 +218,7 @@ const events = {
     "expenses.create": "EXPENSE_CREATED", "expenses.update": "EXPENSE_UPDATED", "expenses.delete": "EXPENSE_DELETED",
     "scheduling.createRecurring": "ASSIGNMENT_CREATED", "scheduling.copy": "ASSIGNMENT_CREATED",
     "scheduling.updateRecurring": "ASSIGNMENT_UPDATED", "scheduling.deleteRecurring": "ASSIGNMENT_DELETED",
-    "invoices.create": "NEW_INVOICE", "invoices.update": "INVOICE_UPDATED",
+    "invoices.create": "NEW_INVOICE", "invoices.update": "INVOICE_UPDATED", "invoices.updateStatus": "INVOICE_UPDATED",
     "memberProfiles.update": "USER_UPDATED", "users.updateUserCustomFieldValue": "USER_UPDATED",
     "scheduling.publish": "ASSIGNMENT_PUBLISHED", "balances.update": "BALANCE_UPDATED",
     "timeOff.submit": "TIME_OFF_REQUESTED", "timeOff.submitForUser": "TIME_OFF_REQUESTED",
@@ -232,6 +233,19 @@ const events = {
     "timeEntries.restore": "TIME_ENTRY_RESTORED", "timeEntries.split": "TIME_ENTRY_SPLIT", "expenses.restore": "EXPENSE_RESTORED",
 };
 
+// The other events that some changes raise (spec/evidence/webhook-log). raised() decides when.
+const further = {
+    "projects.update": ["BILLABLE_RATE_UPDATED", "COST_RATE_UPDATED"], "projects.delete": ["TASK_DELETED"],
+    "projects.updateUserHourlyRate": ["PROJECT_UPDATED"], "projects.updateUserCostRate": ["PROJECT_UPDATED"],
+    "timeEntries.create": ["NEW_TIMER_STARTED", "TIMER_STOPPED"], "timeEntries.createForUser": ["NEW_TIMER_STARTED", "TIMER_STOPPED"],
+    "timeEntries.update": ["TIMER_STOPPED"], "timeEntries.startTimer": ["TIMER_STOPPED"],
+    "timeOff.changeTimeOffRequestStatus": ["TIME_OFF_REQUEST_REJECTED"], "workspaces.updateUserStatus": ["USER_DEACTIVATED_ON_WORKSPACE"],
+};
+
+/** Each change that raises a webhook event, with every event it can raise. */
+export const ADDON_EMULATOR_EVENTS = Object.freeze(Object.fromEntries(Object.entries(events).map(([change, event]) =>
+    [change, Object.freeze([event, ...further[change] ?? []])])));
+
 /** The changes act() makes, each as a workspace user makes it in Clockify. */
 export const ADDON_EMULATOR_CHANGES = Object.freeze([
     "approvals.submit", "approvals.updateStatus", "timeOff.changeTimeOffRequestStatus", "timeOff.update", "timeOff.start",
@@ -239,8 +253,9 @@ export const ADDON_EMULATOR_CHANGES = Object.freeze([
     "workspaces.removeMember", "workspaces.changeUserEmail", "timeEntries.restore", "timeEntries.split", "expenses.restore",
 ]);
 
-// Payload builders. Shapes follow the live deliveries recorded on 2026-12-20 under
-// spec/evidence/webhook-deliveries where one exists; the rest follow the SDK webhook codecs.
+// Payload builders. Shapes follow the live deliveries under spec/evidence/webhook-deliveries and
+// spec/evidence/webhook-log where one exists; the rest follow the SDK webhook codecs, and unrecorded() names them.
+// testkit/test/addon-deliveries.test.mjs compares every recorded delivery with the twin's.
 // Recorded user and invoice deliveries carry no workspaceId: the signed token names the workspace.
 
 /** A user as recorded for USER_ACTIVATED_ON_WORKSPACE and USER_DEACTIVATED_ON_WORKSPACE. */
@@ -267,43 +282,103 @@ function approvalPayload(local, row) {
 }
 
 /** A time-off request as recorded for TIME_OFF_REQUESTED, _APPROVED, _REJECTED and _WITHDRAWN. */
-function timeOffPayload(local, row) {
+function timeOffPayload(local, event, row) {
     const user = findUser(local, row.userId);
     const requester = findUser(local, row.requesterUserId ?? row.userId);
     const { start, end } = row.timeOffPeriod?.period ?? {};
     const status = row.status ?? {};
-    // Recorded: every administrator receives the request.
-    const recipients = local.state.users.filter(item => item.status === "ACTIVE" &&
+    const withdrawn = event === "TIME_OFF_REQUEST_WITHDRAWN";
+    const decider = status.changedByUserId ? findUser(local, status.changedByUserId) : undefined;
+    // Recorded: each administrator receives the request with a count of 1. After the decision the requester stands
+    // before them and each count is 0. A withdrawn request has no recipient, and its status is still PENDING.
+    const administrators = local.state.users.filter(item => item.status === "ACTIVE" &&
         item.roles?.some(binding => ["OWNER", "WORKSPACE_ADMIN"].includes(binding?.role))).map(item => item.id);
+    const recipients = withdrawn ? [] : decider ? [...new Set([row.userId, ...administrators])] : administrators;
+    const changedAt = decider ? status.changedAt ?? new Date(local.now()).toISOString() : null;
     return {
         id: row.id, workspaceId: local.workspaceId, policyId: row.policyId, userId: row.userId,
         requesterUserId: requester.id, timeZone: zoneOf(user),
         timeOffPeriod: { period: { start, end: end ?? start }, halfDay: row.timeOffPeriod?.halfDay ?? false,
             halfDayPeriod: row.timeOffPeriod?.halfDayPeriod ?? "NOT_DEFINED", halfDayHours: row.timeOffPeriod?.halfDayHours ?? null },
-        status: { statusType: status.statusType ?? "PENDING", changedByUserId: status.changedByUserId ?? null,
-            changedByUserName: status.changedByUserName ?? requester.name ?? null, changedForUserName: user.name ?? null,
-            changedAt: status.changedAt ?? null, changedAtTimeZone: status.changedAt ? zoneOf(requester) : null,
+        status: { statusType: withdrawn ? "PENDING" : status.statusType ?? "PENDING", changedByUserId: decider?.id ?? null,
+            changedByUserName: (decider ?? requester).name ?? null, changedForUserName: user.name ?? null,
+            changedAt, changedAtTimeZone: decider ? zoneOf(decider) : null,
             note: status.note ?? null },
         note: row.note ?? "", createdAt: row.createdAt ?? new Date(local.now()).toISOString(), excludeDays: [],
         balanceDiff: row.balanceDiff ?? 0, negativeBalanceUsed: 0, balanceValueAtRequest: row.balanceValueAtRequest ?? 0,
-        recipientsCount: Object.fromEntries(recipients.map(id => [id, 1])), recipients,
+        recipientsCount: Object.fromEntries(recipients.map(id => [id, decider ? 0 : 1])), recipients,
         updatedAt: row.updatedAt ?? null, updatedBy: row.updatedBy ?? null,
     };
 }
 
-function ratePayload(local, params, project, change) {
-    const member = params.userId && project.memberships.find(row => row.userId === params.userId);
+const byId = (rows, id) => rows.find(row => row.id === id);
+const amountOf = rate => typeof rate === "number" ? rate : rate?.amount ?? null;
+const money = rate => amountOf(rate) === null ? null : { amount: amountOf(rate) };
+/** Recorded: a record inside another record's delivery says when it was last changed, once it was changed. */
+const audited = (local, { id }) => local.changedAt.has(id) ? { auditMetadata: { updatedAt: local.changedAt.get(id) } } : {};
+
+function taskPayload(local, row) {
+    const assigneeIds = row.assigneeIds ?? [];
+    return {
+        id: row.id, name: row.name, projectId: row.projectId, workspaceId: local.workspaceId, assigneeIds,
+        // Recorded: a delivery names no assignee as "", where a read answers null.
+        assigneeId: assigneeIds[0] ?? row.assigneeId ?? "", userGroupIds: row.userGroupIds ?? [], estimate: row.estimate ?? "PT0S",
+        status: row.status ?? "ACTIVE", budgetEstimate: row.budgetEstimate ?? 0, billable: row.billable ?? true,
+        hourlyRate: money(row.hourlyRate), costRate: money(row.costRate), sourceType: "PRODUCTION",
+    };
+}
+const taskTime = (local, row) => projectDuration(row.projectId, local.state.entries, row.id);
+
+function clientPayload(local, row) {
+    const currencyId = row.currencyId ?? local.workspace.currencies?.find(item => item.isDefault)?.id ?? null;
+    return { id: row.id, name: row.name, email: row.email ?? null, ccEmails: row.ccEmails ?? null, address: row.address ?? null,
+        workspaceId: local.workspaceId, archived: row.archived ?? false, note: row.note ?? null, currencyId, sourceType: "PRODUCTION" };
+}
+
+/** The part of a project that its own deliveries and those of its rate share. */
+function projectPayload(local, row) {
+    const timeEstimate = { estimate: "PT0S", type: "AUTO", resetOption: null, active: false, includeNonBillable: true, ...row.timeEstimate };
+    return {
+        id: row.id, name: row.name, hourlyRate: money(row.hourlyRate), costRate: money(row.costRate), clientId: row.clientId ?? "",
+        workspaceId: local.workspaceId, billable: row.billable ?? false,
+        memberships: (row.memberships ?? []).map(member => ({ userId: member.userId, hourlyRate: money(member.hourlyRate),
+            costRate: money(member.costRate), targetId: row.id, membershipType: "PROJECT", membershipStatus: member.membershipStatus ?? "ACTIVE",
+            sourceType: "PRODUCTION", membershipTypeOrDefault: "PROJECT" })),
+        color: row.color ?? "#03A9F4", estimate: { estimate: timeEstimate.estimate, type: timeEstimate.type },
+        archived: row.archived ?? false, duration: "PT0S", clientName: byId(local.state.clients, row.clientId)?.name ?? "",
+        note: row.note ?? "", timeEstimate, budgetEstimate: row.budgetEstimate ?? null, estimateReset: row.estimateReset ?? null,
+        currency: null, sourceType: "PRODUCTION", template: row.template ?? false, public: row.public ?? false,
+    };
+}
+
+function projectEvent(local, event, row) {
+    const client = byId(local.state.clients, row.clientId);
+    // An ID in a nested record has the form of the database: its time, in seconds and in milliseconds.
+    const objectId = id => {
+        const timestamp = Number.parseInt(String(id).slice(0, 8), 16) || 0;
+        return { timestamp, date: timestamp * 1000 };
+    };
+    const shown = client && clientPayload(local, client);
+    const updated = event === "PROJECT_UPDATED";
+    return {
+        ...projectPayload(local, row), ...(updated && { duration: projectDuration(row.id, local.state.entries) }),
+        ...(event === "NEW_PROJECT" && { sourceType: null }),
+        tasks: updated ? local.state.tasks.filter(task => task.projectId === row.id)
+            .map(task => ({ ...taskPayload(local, task), ...audited(local, task) })) : [],
+        client: shown ? { ...shown, currencyId: shown.currencyId && objectId(shown.currencyId), ...audited(local, client) } : null,
+    };
+}
+
+/** Recorded: a member's rate names the membership, and a project's own rate holds the whole project. */
+function ratePayload(local, { userId }, project, key, change) {
+    const member = userId && project.memberships.find(row => row.userId === userId);
     const { id, code } = local.workspace.currencies?.find(currency => currency.isDefault) ?? { id: "", code: "" };
-    const rates = member || project;
     return {
         workspaceId: local.workspaceId, rateChangeSource: member ? "PROJECT_MEMBER" : "PROJECT",
-        currency: { id, code }, amount: change.amount, since: change.since ?? new Date(local.now()).toISOString(),
-        modifiedEntity: {
-            userId: params.userId ?? local.userId, targetId: project.id,
-            membershipType: "PROJECT", membershipStatus: member?.membershipStatus ?? "ACTIVE",
-            sourceType: "PRODUCTION", membershipTypeOrDefault: "PROJECT",
-            hourlyRate: { amount: rates.hourlyRate?.amount ?? 0 }, costRate: { amount: rates.costRate?.amount ?? 0 },
-        },
+        modifiedEntity: member ? projectPayload(local, { ...project, memberships: [member] }).memberships[0] : projectPayload(local, project),
+        currency: { id, code }, amount: amountOf((member || project)[key]) ?? change.amount,
+        // Without a since date the rate counts from the start of the day.
+        since: change.since ?? new Date(local.now()).toISOString().slice(0, 10) + "T00:00:00Z",
     };
 }
 
@@ -321,33 +396,59 @@ function zoned(start, end, timeZone) {
     return { timeZone, offsetStart: from.offset, offsetEnd: to.offset, zonedStart: from.local, zonedEnd: to.local };
 }
 
-function entryPayload(local, row) {
-    const amount = rate => typeof rate === "number" ? rate : rate?.amount ?? null;
+/** The rate of an entry: its own, else the member's on the project, the project's, the member's in the workspace. */
+function entryRate(local, row, project, key) {
+    if (key === "hourlyRate" && !row.billable) return 0;
+    const member = rows => rows?.find(item => item.userId === row.userId);
+    return amountOf(row[key]) ?? ([member(project?.memberships), project, member(local.workspace.memberships)]
+        .map(level => amountOf(level?.[key])).find(Boolean) ?? 0);
+}
+
+/**
+ * Every field is named here, so that a field of a stored entry that Clockify does not send stays out: a delivery has no
+ * tagIds and no taskId, and the tags and the task stand in it as records.
+ */
+function entryPayload(local, event, row) {
+    const { state, workspaceId } = local;
     const { start, end = null, duration = null } = row.timeInterval;
-    const { tagIds, taskId, ...entry } = row;
-    const project = local.state.projects.find(item => item.id === row.projectId);
-    const user = local.state.users.find(item => item.id === row.userId);
+    const project = byId(state.projects, row.projectId), task = byId(state.tasks, row.taskId), user = byId(state.users, row.userId);
     // Approval fields come from the stored entry: an update reply's UNSUBMITTED is not a stored status.
-    const stored = local.state.entries.find(item => item.id === row.id) ?? row;
+    const stored = byId(state.entries, row.id) ?? row;
+    const deleted = event === "TIME_ENTRY_DELETED";
+    const rate = key => deleted ? null : entryRate(local, row, project, key);
+    const own = rows => rows?.find(item => item.userId === row.userId);
+    const userRate = key => money(own(local.workspace.memberships)?.[key]);
+    const { active, estimate, ...timeEstimate } = project ? projectPayload(local, project).timeEstimate : {};
+    const seconds = text => ["H", "M", "S"].reduce((sum, unit, index) => sum + Number(new RegExp("(\\d+)" + unit).exec(text)?.[1] ?? 0) * 60 ** (2 - index), 0);
+    const { currency: _currency, memberships: _memberships, ...shown } = project ? projectPayload(local, project) : {};
     return {
-        ...entry, description: row.description ?? null, projectId: row.projectId ?? null, billable: row.billable ?? false,
-        isLocked: row.isLocked ?? false, timeInterval: { start, end, duration, ...zoned(start, end, zoneOf(user)) },
-        hourlyRate: amount(row.hourlyRate), costRate: amount(row.costRate),
-        customFieldValues: (row.customFieldValues ?? []).map(field => ({ ...field, value: field.value ?? null })),
+        id: row.id, description: row.description ?? null, userId: row.userId, billable: row.billable ?? false, projectId: row.projectId || null,
+        timeInterval: { start, end, duration, ...zoned(start, end, zoneOf(user)) }, workspaceId, isLocked: row.isLocked ?? false,
+        hourlyRate: rate("hourlyRate"), costRate: rate("costRate"),
+        // Recorded: one value for each time-entry field of the workspace, null where the entry has none.
+        customFieldValues: state.customFields.filter(field => field.entityType === "TIMEENTRY" && field.status !== "INACTIVE").map(({ id, name }) =>
+            ({ customFieldId: id, timeEntryId: row.id, value: row.customFieldValues?.find(field => field.customFieldId === id)?.value ?? null, name })),
         type: row.type ?? "REGULAR", kioskId: row.kioskId ?? null, approvalStatus: stored.approvalStatus ?? null,
         detailedApprovalStatus: stored.detailedApprovalStatus ?? null, projectCurrency: null, currentApprovalLevel: null,
-        currentlyRunning: end === null, ...(tagIds?.length && { tagIds }), ...(taskId && { taskId }),
-        project: project ? { ...project, workspaceId: local.workspaceId } : null,
-        task: local.state.tasks.find(item => item.id === taskId) ?? null,
-        user: user ? { id: user.id, name: user.name, status: user.status, hourlyRate: null, costRate: null } : null,
-        tags: local.state.tags.filter(tag => tagIds?.includes(tag.id)),
+        currentlyRunning: end === null,
+        project: project ? {
+            ...shown, duration: projectDuration(project.id, state.entries), sourceType: null, accessOnPaidPlan: null,
+            // Recorded: only the entry's own user, never the other members.
+            memberships: [own(project.memberships)].filter(Boolean).map(member => ({ userId: member.userId, hourlyRate: money(member.hourlyRate),
+                costRate: money(member.costRate), workspaceNickname: null })),
+            activeEstimate: active ? "TIME" : "NONE", timeEstimate: { ...timeEstimate, estimate: seconds(estimate) }, ...audited(local, project),
+        } : null,
+        task: task ? { ...taskPayload(local, task), duration: taskTime(local, task), ...audited(local, task) } : null,
+        user: user ? { id: user.id, name: user.name, status: user.status, hourlyRate: userRate("hourlyRate"), costRate: userRate("costRate") } : null,
+        tags: state.tags.filter(tag => row.tagIds?.includes(tag.id))
+            .map(({ id, name, archived = false }) => ({ id, name, workspaceId, archived, ...audited(local, { id }) })),
     };
 }
 
 function eventPayload(local, event, { action, params }, row, body) {
-    if (action.startsWith("timeEntries.")) return entryPayload(local, row);
+    if (action.startsWith("timeEntries.")) return entryPayload(local, event, row);
     if (action.startsWith("approvals.")) return approvalPayload(local, row);
-    if (action.startsWith("timeOff.")) return timeOffPayload(local, row);
+    if (action.startsWith("timeOff.")) return timeOffPayload(local, event, row);
     if (event === "BALANCE_UPDATED") {
         // Recorded: updatedBy names the user, and value is the signed change with its unit, such as "+5d".
         const policy = local.state.policies.find(item => item.id === params.policyId);
@@ -365,34 +466,19 @@ function eventPayload(local, event, { action, params }, row, body) {
     if (action.startsWith("workspaces.")) {
         return event === "USER_EMAIL_CHANGED" ? { ...userPayload(row), oldEmail: row.oldEmail } : userPayload(row);
     }
-    if (event === "BILLABLE_RATE_UPDATED") return ratePayload(local, params, row, body.hourlyRate ?? body);
-    if (event === "COST_RATE_UPDATED") return ratePayload(local, params, row, body.costRate ?? body);
-    if (action.startsWith("projects.")) {
-        const client = local.state.clients.find(item => item.id === row.clientId);
-        return {
-            color: "#03A9F4", estimate: { estimate: "PT0S", type: "AUTO" }, duration: "PT0S", clientName: client?.name ?? "",
-            note: "", timeEstimate: { estimate: "PT0S", type: "AUTO", resetOption: null, active: false, includeNonBillable: true },
-            budgetEstimate: null, estimateReset: null, currency: null, sourceType: null, template: false, tasks: [],
-            client: client ? { ...client, sourceType: "PRODUCTION" } : null,
-            ...row, hourlyRate: row.hourlyRate ?? undefined,
-            memberships: (row.memberships ?? []).map(member => ({ ...member, targetId: row.id, membershipType: "PROJECT",
-                sourceType: "PRODUCTION", membershipTypeOrDefault: "PROJECT" })),
-        };
-    }
-    // Seen live on 2026-12-20: NEW_TASK, TASK_UPDATED and TASK_DELETED deliveries carry the workspace ID.
-    if (action.startsWith("tasks.")) {
-        return { assigneeIds: [], assigneeId: null, userGroupIds: [], estimate: "PT0S", budgetEstimate: 0, billable: true,
-            hourlyRate: null, costRate: null, progress: null, sourceType: "PRODUCTION", duration: "PT0S",
-            ...row, workspaceId: local.workspaceId };
-    }
+    if (event === "BILLABLE_RATE_UPDATED") return ratePayload(local, params, row, "hourlyRate", body.hourlyRate ?? body);
+    if (event === "COST_RATE_UPDATED") return ratePayload(local, params, row, "costRate", body.costRate ?? body);
+    // Before the project's own events: a deleted project takes its tasks with it.
+    if (/^(?:NEW_TASK$|TASK_)/.test(event)) return { ...taskPayload(local, row), progress: null, duration: taskTime(local, row) };
+    if (action.startsWith("projects.")) return projectEvent(local, event, row);
     if (action.startsWith("clients.")) {
-        const currencyCode = local.workspace.currencies?.find(item => item.id === row.currencyId)?.code ?? null;
-        return { email: null, ccEmails: null, address: null, note: null, sourceType: "PRODUCTION", currencyCode, ...row };
+        const client = clientPayload(local, row);
+        return { ...client, currencyCode: local.workspace.currencies?.find(item => item.id === client.currencyId)?.code ?? null };
     }
     if (action.startsWith("scheduling.")) {
         return { taskId: null, taskName: null, startTime: null, note: null, excludeDays: [], includeNonWorkingDays: false,
             published: false, billable: true, recurring: null, billableAmountPerDay: null, costAmountPerDay: null, publishedBy: null,
-            ...row, workspaceId: local.workspaceId };
+            ...row, ...local.unshown.get(row.id), workspaceId: local.workspaceId };
     }
     if (action.startsWith("expenses.")) {
         const { locked: _locked, isLocked: _isLocked, ...expense } = row;
@@ -404,10 +490,15 @@ function eventPayload(local, event, { action, params }, row, body) {
         const pick = ["id", "number", "status", "issuedDate", "dueDate", "currency", "clientId", "userId", "items"];
         return {
             ...Object.fromEntries(pick.map(key => [key, invoice[key]])), status: invoice.status ?? "UNSENT",
-            items: invoice.items ?? [], subtotal: 0, discount: 0, tax: 0, tax2: 0, discountPercent: 0, taxPercent: 0,
+            items: (invoice.items ?? []).map((item, index) => ({ invoiceItemId: null, order: item.order ?? index + 1, description: item.description ?? "",
+                quantity: item.quantity, unitPrice: item.unitPrice, entityIds: [], invoiceItemEntityType: null, itemType: item.itemType ?? "",
+                applyTaxes: item.applyTaxes ?? "NONE", tax: false, tax2: false, entityType: null, amount: Math.round(item.quantity * item.unitPrice / 100) })),
+            subtotal: invoice.amount ?? 0, discount: 0, tax: 0, tax2: 0, discountPercent: 0, taxPercent: 0,
             tax2Percent: 0, discountAmount: 0, taxAmount: 0, tax2Amount: 0, amount: invoice.amount ?? 0,
-            subject: invoice.subject ?? "", note: invoice.note ?? "", visibleZeroFields: [], companyId: null,
-            recurringSettingsId: null, recurringStatus: null, ccEmails: null, sourceType: null,
+            subject: body.subject ?? "", note: invoice.note ?? "", visibleZeroFields: [],
+            // Recorded: only the delivery of a new invoice names the company. The twin holds none, so the ID is made up.
+            companyId: event === "NEW_INVOICE" ? "0".repeat(22) + "c0" : null,
+            recurringSettingsId: null, recurringStatus: null, ccEmails: null, sourceType: event === "NEW_INVOICE" ? null : "PRODUCTION",
         };
     }
     if (event === "USER_UPDATED" || action === "workspaces.updateUserStatus") return userPayload(findUser(local, params.userId));
@@ -418,25 +509,76 @@ function eventPayload(local, event, { action, params }, row, body) {
 const published = (row, { start, end } = {}) =>
     Date.parse(row.period?.start) <= Date.parse(end) && Date.parse(row.period?.end) >= Date.parse(start);
 
-function notifications(local, hooks, route, response, body) {
-    const { action } = route;
-    if (!hooks.length || !events[action]) return [];
-    const names = [events[action]];
-    if (names[0] === "NEW_TIME_ENTRY" && response?.timeInterval?.end === null) names[0] = "NEW_TIMER_STARTED";
-    if (action === "timeOff.changeTimeOffRequestStatus" && body?.status === "REJECTED") names[0] = "TIME_OFF_REQUEST_REJECTED";
-    if (action === "workspaces.updateUserStatus" && body?.status === "INACTIVE") names[0] = "USER_DEACTIVATED_ON_WORKSPACE";
-    if (action === "projects.update") {
-        if (body.hourlyRate) names.push("BILLABLE_RATE_UPDATED");
-        if (body.costRate) names.push("COST_RATE_UPDATED");
+/** The events of one change in the order Clockify sends them, each with the record it is about. */
+function raised(local, { action, params }, response, body, before) {
+    const event = events[action];
+    const one = [response].flat();
+    switch (action) {
+        case "timeEntries.create":
+        case "timeEntries.createForUser":
+        case "timeEntries.duplicate":
+        case "timeEntries.update":
+        case "timeEntries.updateForUser":
+        case "timeEntries.startTimer": {
+            // The state before the change decides: a timer that has an end now was stopped, by whatever request.
+            const runs = row => row.timeInterval?.end === null;
+            const name = row => {
+                const was = byId(before.entries, row.id);
+                if (!was) return runs(row) ? "NEW_TIMER_STARTED" : "NEW_TIME_ENTRY";
+                return runs(was) && !runs(row) ? "TIMER_STOPPED" : "TIME_ENTRY_UPDATED";
+            };
+            const replaced = before.entries.filter(row => runs(row) && !byId(one, row.id)).map(row => byId(local.state.entries, row.id));
+            return [...replaced.filter(row => row && !runs(row)), ...one].map(row => [name(row), row]);
+        }
+        // A reply to a delete can leave out fields; the delivery has the entry as it was.
+        case "timeEntries.deleteMany": return one.map(row => [event, byId(before.entries, row.id)]);
+        case "projects.update": {
+            const steps = [];
+            let stage = byId(before.projects, params.projectId);
+            for (const [key, rate] of [["hourlyRate", "BILLABLE_RATE_UPDATED"], ["costRate", "COST_RATE_UPDATED"]]) {
+                if (!body[key] || (amountOf(stage[key]) ?? 0) === (amountOf(response[key]) ?? 0)) continue;
+                // Clockify saves and reports each changed rate first, and the other fields last.
+                stage = { ...stage, [key]: response[key] };
+                steps.push([event, stage], [rate, stage]);
+            }
+            return [...steps, [event, response]];
+        }
+        case "projects.updateUserHourlyRate":
+        case "projects.updateUserCostRate": return [["PROJECT_UPDATED", response], [event, response]];
+        case "projects.delete":
+            return [[event, response], ...before.tasks.filter(task => task.projectId === params.projectId).map(task => ["TASK_DELETED", task])];
+        // The reply to a new status is empty.
+        case "invoices.updateStatus": return [[event, { id: params.invoiceId }]];
+        case "balances.update": return (body?.userIds ?? []).map(userId => [event, { userId }]);
+        case "scheduling.publish": return local.state.assignments.filter(row => row.published && published(row, body)).map(row => [event, row]);
+        case "timeOff.changeTimeOffRequestStatus": return [[body?.status === "REJECTED" ? "TIME_OFF_REQUEST_REJECTED" : event, response]];
+        case "workspaces.updateUserStatus": return [[body?.status === "INACTIVE" ? "USER_DEACTIVATED_ON_WORKSPACE" : event, response]];
+        case "workspaces.addUser":
+        case "workspaces.addLimitedUsers": return [[event, response]];
+        default: return one.map(row => [event, row]);
     }
-    const targets = hooks.filter(hook => names.includes(hook.event));
-    if (!targets.length) return [];
-    const rows = action === "balances.update" ? (body?.userIds ?? []).map(userId => ({ userId })) :
-        action === "scheduling.publish" ? local.state.assignments.filter(row => row.published && published(row, body)) :
-        Array.isArray(response) && !action.startsWith("workspaces.add") ? response : [response];
-    return rows.flatMap(row => targets.map(hook => ({
-        hook, payload: JSON.stringify(eventPayload(local, hook.event, route, row, body)),
-    })));
+}
+
+function notifications(local, hooks, route, response, body, before) {
+    const { action } = route;
+    if (/^(?:projects|tasks|tags|clients)\.(?:update|set)/.test(action) && response?.id) {
+        local.changedAt.set(response.id, Math.floor(local.now() / 1000) * 1000);
+    }
+    // A reply shows neither the note of an assignment nor who published it, but a delivery does.
+    if (/^scheduling\.(?:createRecurring|updateRecurring|copy)$/.test(action)) {
+        const note = action === "scheduling.copy" ? local.unshown.get(route.params.assignmentId)?.note : body.note;
+        for (const { id } of response) local.unshown.set(id, { note: note ?? null });
+    }
+    const change = events[action] ? raised(local, route, response, body, before) : [];
+    const deliveries = change.flatMap(([event, row]) => hooks.filter(hook => hook.event === event).map(hook => {
+        if (WEBHOOK_PAYLOAD_EVIDENCE[event] !== "recorded") local.invented.set(event + " " + action, { event, change: action });
+        return { hook, payload: JSON.stringify(eventPayload(local, event, route, row, body)) };
+    }));
+    // Recorded: the publish delivery itself names no publisher yet.
+    if (action === "scheduling.publish") {
+        for (const [, { id }] of change) local.unshown.set(id, { ...local.unshown.get(id), publishedBy: local.userId });
+    }
+    return deliveries;
 }
 
 /** Sign Clockify requests and connect a local add-on to one isolated workspace. */
@@ -461,19 +603,21 @@ export function emulateAddon(options) {
     });
     let urls = services(options.serviceOrigin === undefined ? serviceOrigin(region, developer) : localServices(options));
     let commit;
-    const trash = new Map();
+    const trash = new Map(), changedAt = new Map(), unshown = new Map(), invented = new Map();
     const local = createClockifyEmulator({ ...options, region: "global", tokenType: "apiKey" }, {
         operationPath, refusal, exchange, send,
         installation: token => tokens.read(token)?.kind === "installation",
         bearer: token => tokens.read(token)?.bearer,
-        notifications: (...args) => notifications(local, ...args),
+        notifications: (...args) => notifications({ ...local, changedAt, unshown, invented }, ...args),
         connect: deliver => commit = deliver,
+        /** The state that a write is about to change. A write replaces a stored record and never edits it. */
         snapshot({ action, params }) {
-            const row = action === "timeEntries.delete" ? local.state.entries.find(item => item.id === params.timeEntryId) :
-                action === "expenses.delete" ? local.state.expenses.find(item => item.id === params.expenseId) : undefined;
+            const { entries, expenses, projects, tasks } = local.state;
+            const removed = action === "timeEntries.delete" ? byId(entries, params.timeEntryId) :
+                action === "expenses.delete" ? byId(expenses, params.expenseId) : undefined;
             // Clockify keeps a deleted entry or expense where the user can restore it.
-            if (row) trash.set(row.id, structuredClone(row));
-            return row;
+            if (removed) trash.set(removed.id, structuredClone(removed));
+            return { removed, entries: [...entries], projects: [...projects], tasks: [...tasks] };
         },
         discovery: path => path === jwksPath ? Response.json(tokens.jwks) : undefined,
         get subscriptions() { return status === "ACTIVE" ? installation.hooks : []; },
@@ -784,8 +928,16 @@ export function emulateAddon(options) {
         return { change, record };
     }
 
+    /** What this twin could not base on a recording, each thing once: the requests it refused and the deliveries it made up. */
+    function unrecorded() {
+        const refused = new Map(local.requests.filter(({ refusal }) => refusal).map(({ refusal }) => [JSON.stringify(refusal), refusal]));
+        return [...[...refused.values()].map(refusal => ({ kind: "request", ...refusal })),
+            ...[...invented.values()].map(delivery => ({ kind: "delivery", ...delivery,
+                reason: "No recording holds a body that Clockify sent for " + delivery.event + ". The twin sent one that it made up." }))];
+    }
+
     return {
-        ...local, addonUserId, publicKeyPem: tokens.publicKeyPem, sendLifecycle, sendComponent, sendFromComponent, sendWebhook, act,
+        ...local, unrecorded, addonUserId, publicKeyPem: tokens.publicKeyPem, sendLifecycle, sendComponent, sendFromComponent, sendWebhook, act,
         get addonId() { return ids.addonId; },
         get jwksUrl() { return new URL(jwksPath, urls.backendUrl).href; },
         get authToken() { return installation.authToken; },

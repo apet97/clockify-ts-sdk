@@ -1,5 +1,6 @@
 import { PartialOperationError } from "./errors.js";
 import { money as moneyPolicy } from "./generated/behavior-policy.js";
+import { entryTagIds, entryTaskId } from "./internal/entry-links.js";
 import { keepInvoiceTaxes } from "./internal/invoice-taxes.js";
 import { isRecord } from "./internal/is-record.js";
 import { findAssignment, findCustomField, findExpenseCategory, findHoliday, findProjectCustomField, findSharedReport } from "./lookup.js";
@@ -71,7 +72,8 @@ export class FreePlanProjectError extends Error {
 brandErrorClass(FreePlanProjectError, "FreePlanProjectError");
 
 interface Field {
-    readonly from?: string;
+    /** Where the current record holds the value: a path, or a function that reads it. */
+    readonly from?: string | ((record: Json) => unknown);
     readonly is?: (value: unknown) => boolean;
     readonly fields?: Fields;
     readonly to?: (value: unknown, record: Json) => unknown;
@@ -119,7 +121,8 @@ const rate: Field = {
 const period: Field = { is: oneOf("MONTH", "YEAR") };
 const timeUnit: Field = { is: oneOf("DAYS", "HOURS") };
 
-function valueAt(record: unknown, path: string): unknown {
+function valueAt(record: unknown, path: string | ((record: Json) => unknown)): unknown {
+    if (typeof path === "function") return isRecord(record) ? path(record) : undefined;
     return path.split(".").reduce<unknown>((value, part) => (isRecord(value) ? value[part] : undefined), record);
 }
 
@@ -369,8 +372,9 @@ export const timeEntryUpdate = entityUpdate<
         description: text,
         billable: requiredFlag,
         projectId: text,
-        taskId: text,
-        tagIds: texts,
+        // A webhook delivery holds the task and the tags only as records.
+        taskId: { ...text, from: entryTaskId },
+        tagIds: { ...texts, from: entryTagIds },
         customFields: {
             from: "customFieldValues",
             is: (value) => Array.isArray(value) && value.every(isRecord),

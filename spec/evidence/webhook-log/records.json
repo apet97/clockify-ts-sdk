@@ -1,0 +1,627 @@
+{
+ "topic": "records",
+ "recordedAt": "2026-12-22T01:27:13.686Z",
+ "environment": "developer",
+ "plan": "ENTERPRISE_YEAR_2021",
+ "events": [
+  "EXPENSE_CREATED",
+  "EXPENSE_UPDATED",
+  "EXPENSE_DELETED",
+  "EXPENSE_RESTORED",
+  "NEW_INVOICE",
+  "INVOICE_UPDATED",
+  "ASSIGNMENT_CREATED",
+  "ASSIGNMENT_UPDATED",
+  "ASSIGNMENT_DELETED",
+  "ASSIGNMENT_PUBLISHED",
+  "USER_GROUP_CREATED",
+  "USER_GROUP_UPDATED",
+  "USER_GROUP_DELETED"
+ ],
+ "workspaceSettings": {
+  "onlyAdminsCreateProject": true,
+  "onlyAdminsSeeAllTimeEntries": false,
+  "trackTimeDownToSecond": true,
+  "approvalSettings": {
+   "approvalEnabled": true,
+   "approvalPeriod": "WEEKLY",
+   "approvalRoles": [
+    "TEAM_MANAGER",
+    "ADMIN"
+   ]
+  },
+  "timeTrackingMode": "DEFAULT",
+  "weekStart": "MONDAY",
+  "isProjectPublicByDefault": true,
+  "lockTimeEntries": null,
+  "forceProjects": true,
+  "forceTasks": false,
+  "forceTags": false,
+  "forceDescription": false
+ },
+ "settingsUnchanged": false,
+ "settingsNote": "This run compared the settings with the order of approvalRoles, which Clockify changes from read to read. It kept no copy of the second read. The run of the topic entries started some minutes later and read the same values, apart from that order.",
+ "steps": [
+  {
+   "action": "expenses.create",
+   "label": "",
+   "role": "owner",
+   "method": "POST",
+   "status": 201,
+   "path": "/expenses",
+   "deliveries": [
+    {
+     "event": "EXPENSE_CREATED",
+     "afterMs": 124,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002001",
+      "workspaceId": "0123456789abcdef01234567",
+      "userId": "65f7c3a4b8e8a30000002002",
+      "date": "2023-10-11T00:00:00Z",
+      "projectId": "65f7c3a4b8e8a30000002003",
+      "taskId": null,
+      "categoryId": "65f7c3a4b8e8a30000002004",
+      "notes": "zz-expense",
+      "quantity": 1,
+      "billable": true,
+      "fileId": "",
+      "fileUrl": "",
+      "total": 1250
+     }
+    }
+   ]
+  },
+  {
+   "action": "expenses.update",
+   "label": "the amount",
+   "role": "owner",
+   "method": "PUT",
+   "status": 200,
+   "path": "/expenses/{id}",
+   "deliveries": [
+    {
+     "event": "EXPENSE_UPDATED",
+     "afterMs": 98,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002001",
+      "workspaceId": "0123456789abcdef01234567",
+      "userId": "65f7c3a4b8e8a30000002002",
+      "date": "2023-10-11T00:00:00Z",
+      "projectId": "65f7c3a4b8e8a30000002003",
+      "taskId": null,
+      "categoryId": "65f7c3a4b8e8a30000002004",
+      "notes": "zz-expense",
+      "quantity": 1,
+      "billable": true,
+      "fileId": "",
+      "fileUrl": "",
+      "total": 1350
+     }
+    }
+   ]
+  },
+  {
+   "action": "expenses.delete",
+   "label": "",
+   "role": "owner",
+   "method": "DELETE",
+   "status": 200,
+   "path": "/expenses/{id}",
+   "deliveries": [
+    {
+     "event": "EXPENSE_DELETED",
+     "afterMs": 81,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002001",
+      "workspaceId": "0123456789abcdef01234567",
+      "userId": "65f7c3a4b8e8a30000002002",
+      "date": "2023-10-11T00:00:00Z",
+      "projectId": "65f7c3a4b8e8a30000002003",
+      "taskId": null,
+      "categoryId": "65f7c3a4b8e8a30000002004",
+      "notes": "zz-expense",
+      "quantity": 1,
+      "billable": true,
+      "fileId": "",
+      "fileUrl": "",
+      "total": 1350
+     }
+    }
+   ]
+  },
+  {
+   "action": "invoices.create",
+   "label": "",
+   "role": "owner",
+   "method": "POST",
+   "status": 201,
+   "path": "/invoices",
+   "deliveries": [
+    {
+     "event": "NEW_INVOICE",
+     "afterMs": 119,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002005",
+      "number": "ZZ02758829",
+      "status": "UNSENT",
+      "issuedDate": "2023-10-11T00:00:00Z",
+      "dueDate": "2023-11-11T00:00:00Z",
+      "subtotal": 0,
+      "discount": 0,
+      "tax": 0,
+      "tax2": 0,
+      "discountPercent": 0,
+      "taxPercent": 0,
+      "tax2Percent": 0,
+      "discountAmount": 0,
+      "taxAmount": 0,
+      "tax2Amount": 0,
+      "amount": 0,
+      "currency": "USD",
+      "subject": "",
+      "note": "",
+      "clientId": "65f7c3a4b8e8a30000002006",
+      "userId": "65f7c3a4b8e8a30000002002",
+      "items": [],
+      "visibleZeroFields": [],
+      "companyId": "65f7c3a4b8e8a30000002007",
+      "recurringSettingsId": null,
+      "recurringStatus": null,
+      "ccEmails": null,
+      "sourceType": null
+     }
+    }
+   ]
+  },
+  {
+   "action": "invoiceItems.create",
+   "label": "",
+   "role": "owner",
+   "method": "POST",
+   "status": 200,
+   "path": "/invoices/{id}/items",
+   "deliveries": []
+  },
+  {
+   "action": "invoices.update",
+   "label": "",
+   "role": "owner",
+   "method": "PUT",
+   "status": 200,
+   "path": "/invoices/{id}",
+   "deliveries": [
+    {
+     "event": "INVOICE_UPDATED",
+     "afterMs": 114,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002005",
+      "number": "ZZ02758829",
+      "status": "UNSENT",
+      "issuedDate": "2023-10-11T00:00:00Z",
+      "dueDate": "2023-11-11T00:00:00Z",
+      "subtotal": 1000,
+      "discount": 0,
+      "tax": 0,
+      "tax2": 0,
+      "discountPercent": 0,
+      "taxPercent": 0,
+      "tax2Percent": 0,
+      "discountAmount": 0,
+      "taxAmount": 0,
+      "tax2Amount": 0,
+      "amount": 1000,
+      "currency": "USD",
+      "subject": "zz-subject",
+      "note": "zz-note",
+      "clientId": "65f7c3a4b8e8a30000002006",
+      "userId": "65f7c3a4b8e8a30000002002",
+      "items": [
+       {
+        "invoiceItemId": null,
+        "order": 1,
+        "description": "zz-item",
+        "quantity": 100,
+        "unitPrice": 1000,
+        "entityIds": [],
+        "invoiceItemEntityType": null,
+        "itemType": "fixture-text",
+        "applyTaxes": "NONE",
+        "tax": false,
+        "tax2": false,
+        "entityType": null,
+        "amount": 1000
+       }
+      ],
+      "visibleZeroFields": [],
+      "companyId": null,
+      "recurringSettingsId": null,
+      "recurringStatus": null,
+      "ccEmails": null,
+      "sourceType": "PRODUCTION"
+     }
+    }
+   ]
+  },
+  {
+   "action": "invoices.updateStatus",
+   "label": "void",
+   "role": "owner",
+   "method": "PATCH",
+   "status": 200,
+   "path": "/invoices/{id}/status",
+   "deliveries": [
+    {
+     "event": "INVOICE_UPDATED",
+     "afterMs": 124,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002005",
+      "number": "ZZ02758829",
+      "status": "VOID",
+      "issuedDate": "2023-10-11T00:00:00Z",
+      "dueDate": "2023-11-11T00:00:00Z",
+      "subtotal": 1000,
+      "discount": 0,
+      "tax": 0,
+      "tax2": 0,
+      "discountPercent": 0,
+      "taxPercent": 0,
+      "tax2Percent": 0,
+      "discountAmount": 0,
+      "taxAmount": 0,
+      "tax2Amount": 0,
+      "amount": 1000,
+      "currency": "USD",
+      "subject": "zz-subject",
+      "note": "zz-note",
+      "clientId": "65f7c3a4b8e8a30000002006",
+      "userId": "65f7c3a4b8e8a30000002002",
+      "items": [
+       {
+        "invoiceItemId": null,
+        "order": 1,
+        "description": "zz-item",
+        "quantity": 100,
+        "unitPrice": 1000,
+        "entityIds": [],
+        "invoiceItemEntityType": null,
+        "itemType": "fixture-text",
+        "applyTaxes": "NONE",
+        "tax": false,
+        "tax2": false,
+        "entityType": null,
+        "amount": 1000
+       }
+      ],
+      "visibleZeroFields": [],
+      "companyId": null,
+      "recurringSettingsId": null,
+      "recurringStatus": null,
+      "ccEmails": null,
+      "sourceType": "PRODUCTION"
+     }
+    }
+   ]
+  },
+  {
+   "action": "invoices.delete",
+   "label": "",
+   "role": "owner",
+   "method": "DELETE",
+   "status": 200,
+   "path": "/invoices/{id}",
+   "deliveries": []
+  },
+  {
+   "action": "scheduling.createRecurring",
+   "label": "for the owner",
+   "role": "owner",
+   "method": "POST",
+   "status": 201,
+   "path": "/scheduling/assignments/recurring",
+   "deliveries": [
+    {
+     "event": "ASSIGNMENT_CREATED",
+     "afterMs": 118,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002008",
+      "workspaceId": "0123456789abcdef01234567",
+      "userId": "65f7c3a4b8e8a30000002002",
+      "projectId": "65f7c3a4b8e8a30000002003",
+      "taskId": null,
+      "taskName": null,
+      "period": {
+       "start": "2031-02-03T00:00:00Z",
+       "end": "2031-02-04T00:00:00Z"
+      },
+      "hoursPerDay": 1,
+      "startTime": null,
+      "note": "zz-assignment",
+      "excludeDays": [],
+      "includeNonWorkingDays": false,
+      "published": false,
+      "billable": true,
+      "recurring": null,
+      "billableAmountPerDay": null,
+      "costAmountPerDay": null,
+      "publishedBy": null
+     }
+    }
+   ]
+  },
+  {
+   "action": "scheduling.updateRecurring",
+   "label": "the hours",
+   "role": "owner",
+   "method": "PATCH",
+   "status": 200,
+   "path": "/scheduling/assignments/recurring/{id}",
+   "deliveries": [
+    {
+     "event": "ASSIGNMENT_UPDATED",
+     "afterMs": 100,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002008",
+      "workspaceId": "0123456789abcdef01234567",
+      "userId": "65f7c3a4b8e8a30000002002",
+      "projectId": "65f7c3a4b8e8a30000002003",
+      "taskId": null,
+      "taskName": null,
+      "period": {
+       "start": "2031-02-03T00:00:00Z",
+       "end": "2031-02-04T00:00:00Z"
+      },
+      "hoursPerDay": 2,
+      "startTime": null,
+      "note": null,
+      "excludeDays": [],
+      "includeNonWorkingDays": false,
+      "published": false,
+      "billable": true,
+      "recurring": null,
+      "billableAmountPerDay": null,
+      "costAmountPerDay": null,
+      "publishedBy": null
+     }
+    }
+   ]
+  },
+  {
+   "action": "scheduling.copy",
+   "label": "to the owner",
+   "role": "owner",
+   "method": "POST",
+   "status": 200,
+   "path": "/scheduling/assignments/{id}/copy",
+   "deliveries": [
+    {
+     "event": "ASSIGNMENT_CREATED",
+     "afterMs": 111,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002009",
+      "workspaceId": "0123456789abcdef01234567",
+      "userId": "65f7c3a4b8e8a30000002002",
+      "projectId": "65f7c3a4b8e8a30000002003",
+      "taskId": null,
+      "taskName": null,
+      "period": {
+       "start": "2031-02-03T00:00:00Z",
+       "end": "2031-02-04T00:00:00Z"
+      },
+      "hoursPerDay": 2,
+      "startTime": null,
+      "note": null,
+      "excludeDays": [],
+      "includeNonWorkingDays": false,
+      "published": false,
+      "billable": true,
+      "recurring": null,
+      "billableAmountPerDay": null,
+      "costAmountPerDay": null,
+      "publishedBy": null
+     }
+    }
+   ]
+  },
+  {
+   "action": "scheduling.publish",
+   "label": "without mail",
+   "role": "owner",
+   "method": "PUT",
+   "status": 200,
+   "path": "/scheduling/assignments/publish",
+   "deliveries": [
+    {
+     "event": "ASSIGNMENT_PUBLISHED",
+     "afterMs": 84,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002009",
+      "workspaceId": "0123456789abcdef01234567",
+      "userId": "65f7c3a4b8e8a30000002002",
+      "projectId": "65f7c3a4b8e8a30000002003",
+      "taskId": null,
+      "taskName": null,
+      "period": {
+       "start": "2031-02-03T00:00:00Z",
+       "end": "2031-02-04T00:00:00Z"
+      },
+      "hoursPerDay": 2,
+      "startTime": null,
+      "note": null,
+      "excludeDays": [],
+      "includeNonWorkingDays": false,
+      "published": true,
+      "billable": true,
+      "recurring": null,
+      "billableAmountPerDay": null,
+      "costAmountPerDay": null,
+      "publishedBy": null
+     }
+    },
+    {
+     "event": "ASSIGNMENT_PUBLISHED",
+     "afterMs": 95,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002008",
+      "workspaceId": "0123456789abcdef01234567",
+      "userId": "65f7c3a4b8e8a30000002002",
+      "projectId": "65f7c3a4b8e8a30000002003",
+      "taskId": null,
+      "taskName": null,
+      "period": {
+       "start": "2031-02-03T00:00:00Z",
+       "end": "2031-02-04T00:00:00Z"
+      },
+      "hoursPerDay": 2,
+      "startTime": null,
+      "note": null,
+      "excludeDays": [],
+      "includeNonWorkingDays": false,
+      "published": true,
+      "billable": true,
+      "recurring": null,
+      "billableAmountPerDay": null,
+      "costAmountPerDay": null,
+      "publishedBy": null
+     }
+    }
+   ]
+  },
+  {
+   "action": "scheduling.deleteRecurring",
+   "label": "",
+   "role": "owner",
+   "method": "DELETE",
+   "status": 200,
+   "path": "/scheduling/assignments/recurring/{id}",
+   "deliveries": [
+    {
+     "event": "ASSIGNMENT_DELETED",
+     "afterMs": 83,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002008",
+      "workspaceId": "0123456789abcdef01234567",
+      "userId": "65f7c3a4b8e8a30000002002",
+      "projectId": "65f7c3a4b8e8a30000002003",
+      "taskId": null,
+      "taskName": null,
+      "period": {
+       "start": "2031-02-03T00:00:00Z",
+       "end": "2031-02-04T00:00:00Z"
+      },
+      "hoursPerDay": 2,
+      "startTime": null,
+      "note": null,
+      "excludeDays": [],
+      "includeNonWorkingDays": false,
+      "published": true,
+      "billable": true,
+      "recurring": null,
+      "billableAmountPerDay": null,
+      "costAmountPerDay": null,
+      "publishedBy": "65f7c3a4b8e8a30000002002"
+     }
+    }
+   ]
+  },
+  {
+   "action": "scheduling.deleteRecurring",
+   "label": "the copy",
+   "role": "owner",
+   "method": "DELETE",
+   "status": 200,
+   "path": "/scheduling/assignments/recurring/{id}",
+   "deliveries": [
+    {
+     "event": "ASSIGNMENT_DELETED",
+     "afterMs": 76,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002009",
+      "workspaceId": "0123456789abcdef01234567",
+      "userId": "65f7c3a4b8e8a30000002002",
+      "projectId": "65f7c3a4b8e8a30000002003",
+      "taskId": null,
+      "taskName": null,
+      "period": {
+       "start": "2031-02-03T00:00:00Z",
+       "end": "2031-02-04T00:00:00Z"
+      },
+      "hoursPerDay": 2,
+      "startTime": null,
+      "note": null,
+      "excludeDays": [],
+      "includeNonWorkingDays": false,
+      "published": true,
+      "billable": true,
+      "recurring": null,
+      "billableAmountPerDay": null,
+      "costAmountPerDay": null,
+      "publishedBy": "65f7c3a4b8e8a30000002002"
+     }
+    }
+   ]
+  },
+  {
+   "action": "userGroups.create",
+   "label": "no members",
+   "role": "owner",
+   "method": "POST",
+   "status": 201,
+   "path": "/user-groups",
+   "deliveries": [
+    {
+     "event": "USER_GROUP_CREATED",
+     "afterMs": 89,
+     "body": {
+      "id": "65f7c3a4b8e8a3000000200a",
+      "name": "zz-group-mxy0vc7c",
+      "workspaceId": "0123456789abcdef01234567",
+      "userIds": [],
+      "teamManagers": []
+     }
+    }
+   ]
+  },
+  {
+   "action": "userGroups.update",
+   "label": "rename",
+   "role": "owner",
+   "method": "PUT",
+   "status": 200,
+   "path": "/user-groups/{id}",
+   "deliveries": [
+    {
+     "event": "USER_GROUP_UPDATED",
+     "afterMs": 96,
+     "body": {
+      "id": "65f7c3a4b8e8a3000000200a",
+      "name": "zz-group2-mxy0vc7c",
+      "workspaceId": "0123456789abcdef01234567",
+      "userIds": [],
+      "teamManagers": []
+     }
+    }
+   ]
+  },
+  {
+   "action": "userGroups.delete",
+   "label": "",
+   "role": "owner",
+   "method": "DELETE",
+   "status": 200,
+   "path": "/user-groups/{id}",
+   "deliveries": [
+    {
+     "event": "USER_GROUP_DELETED",
+     "afterMs": 185,
+     "body": {
+      "id": "65f7c3a4b8e8a3000000200a",
+      "name": "zz-group2-mxy0vc7c",
+      "workspaceId": "0123456789abcdef01234567",
+      "userIds": [],
+      "teamManagers": []
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -134,8 +134,8 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
             schedule(event, { kind: "workspace" }, 0);
         }
     }
-    async function committed(route, response, body) {
-        for (const { hook, payload } of addon.notifications(addon.subscriptions, route, response, body)) {
+    async function committed(route, response, body, before) {
+        for (const { hook, payload } of addon.notifications(addon.subscriptions, route, response, body, before)) {
             const event = record(hook.id, hook.event, payload);
             await deliver(event, hook);
         }

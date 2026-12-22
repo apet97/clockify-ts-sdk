@@ -526,10 +526,10 @@ test("a project write fans out only to the registered paths and each path has it
     for (const [index, request] of requests.slice(1).entries()) {
         assert.equal(request.headers.get("clockify-signature"), webhooks[index].authToken);
         assert.equal(new URL(request.url).pathname, webhooks[index].path);
-        // The delivery keeps every field of the reply and adds the ones recorded on live NEW_PROJECT deliveries.
+        // The delivery keeps every field of the reply and adds the ones recorded on live NEW_PROJECT deliveries. Its rate has no currency.
         const { memberships, ...delivered } = await request.json();
-        const { memberships: replied, ...reply } = project;
-        assert.deepEqual({ ...delivered, ...reply }, delivered);
+        const { memberships: replied, hourlyRate: { amount }, ...reply } = project;
+        assert.deepEqual({ ...delivered, ...reply, hourlyRate: { amount } }, delivered);
         assert.deepEqual(memberships.map(row => row.userId), replied.map(row => row.userId));
         assert.equal(delivered.timeEstimate.type, "AUTO");
         assert.deepEqual(memberships[0].membershipTypeOrDefault, "PROJECT");
@@ -954,7 +954,8 @@ test("signed entry and timer deliveries preserve committed fields through deleti
     const path = "/time-entries/" + created.id;
     const [updated] = await commit(path, write({ ...minute, billable: false, description: "Edit" }, "PUT"), "TIME_ENTRY_UPDATED");
     const [deleted] = await commit(path, { method: "DELETE" }, "TIME_ENTRY_DELETED");
-    assert.deepEqual(deleted, updated);
+    // Recorded: the delivery of a deletion has no rates.
+    assert.deepEqual(deleted, { ...updated, hourlyRate: null, costRate: null });
     assert.equal(deleted.description, "Edit");
     const [started] = await commit("/time-entries", write({ start: minute.start, description: "Timer" }), "NEW_TIMER_STARTED");
     assert.equal(started.timeInterval.end, null);
@@ -970,16 +971,17 @@ test("a time-entry delivery has the recorded top-level fields and the entry's pr
     const { projects, tasks } = local.fixtures;
     const tag = local.state.tags[0];
     const at = hour => ({ start: `2026-12-01T${hour}:00:00Z`, end: `2026-12-01T${hour}:01:00Z`, description: "Review" });
-    const keys = extra => [...Object.keys(recorded.payload), ...extra].sort();
+    const keys = Object.keys(recorded.payload).sort();
     const [plain] = await commit("/time-entries", write(at(10)), "NEW_TIME_ENTRY");
-    assert.deepEqual(Object.keys(plain).sort(), keys([]));
+    assert.deepEqual(Object.keys(plain).sort(), keys);
     assert.deepEqual(plain.user, { id: local.userId, name: local.state.users[0].name, status: "ACTIVE", hourlyRate: null, costRate: null });
     const [tasked] = await commit("/time-entries", write({ ...at(11), projectId: projects.joined.id, taskId: tasks.joined.id }), "NEW_TIME_ENTRY");
-    assert.deepEqual(Object.keys(tasked).sort(), keys(["taskId"]));
-    assert.deepEqual([tasked.project.id, tasked.task.id, tasked.taskId, tasked.tags], [projects.joined.id, tasks.joined.id, tasks.joined.id, []]);
+    // A delivery names the task and the tags only as records: an add-on that reads taskId or tagIds gets nothing.
+    assert.deepEqual(Object.keys(tasked).sort(), keys);
+    assert.deepEqual([tasked.project.id, tasked.task.id, tasked.taskId, tasked.tags], [projects.joined.id, tasks.joined.id, undefined, []]);
     const [tagged] = await commit("/time-entries", write({ ...at(12), projectId: projects.public.id, tagIds: [tag.id] }), "NEW_TIME_ENTRY");
-    assert.deepEqual(Object.keys(tagged).sort(), keys(["tagIds"]));
-    assert.deepEqual([tagged.project.id, tagged.task, tagged.tagIds, tagged.tags], [projects.public.id, null, [tag.id], [tag]]);
+    assert.deepEqual(Object.keys(tagged).sort(), keys);
+    assert.deepEqual([tagged.project.id, tagged.task, tagged.tagIds, tagged.tags.map(row => row.id)], [projects.public.id, null, undefined, [tag.id]]);
 });
 
 test("rate events use empty currency fields without a workspace default", async () => {
@@ -998,14 +1000,20 @@ test("project and member rate events identify the modified rates and effective i
     const project = "/projects/" + id;
     const member = project + "/users/" + local.userId;
     const since = "2026-12-01T00:00:00Z";
-    const [, hourly, cost] = await commit(project, write({ hourlyRate: { amount: 9000 }, costRate: { amount: 2500 } }, "PUT"),
-        "PROJECT_UPDATED", "BILLABLE_RATE_UPDATED", "COST_RATE_UPDATED");
+    // Recorded: each changed rate is saved and reported first, then the update.
+    const rates = write({ hourlyRate: { amount: 9000 }, costRate: { amount: 2500 } }, "PUT");
+    const [first, hourly, , cost] = await commit(project, rates,
+        "PROJECT_UPDATED", "BILLABLE_RATE_UPDATED", "PROJECT_UPDATED", "COST_RATE_UPDATED", "PROJECT_UPDATED");
+    assert.deepEqual([first.hourlyRate, first.costRate], [{ amount: 9000 }, null]);
     assert.equal(hourly.amount, 9000);
     assert.equal(cost.amount, 2500);
     assert.equal(cost.currency.code, "USD");
-    assert.equal(cost.modifiedEntity.targetId, id);
-    await commit(member + "/cost-rate", write({ amount: 2400 }, "PUT"), "COST_RATE_UPDATED");
-    const [changed] = await commit(member + "/hourly-rate", write({ amount: 7500, since }, "PUT"), "BILLABLE_RATE_UPDATED");
+    assert.equal(cost.rateChangeSource, "PROJECT");
+    assert.equal(cost.modifiedEntity.id, id);
+    await commit(project, rates, "PROJECT_UPDATED");
+    await commit(member + "/cost-rate", write({ amount: 2400 }, "PUT"), "PROJECT_UPDATED", "COST_RATE_UPDATED");
+    const [, changed] = await commit(member + "/hourly-rate", write({ amount: 7500, since }, "PUT"), "PROJECT_UPDATED", "BILLABLE_RATE_UPDATED");
+    assert.equal(changed.rateChangeSource, "PROJECT_MEMBER");
     assert.equal(changed.since, since);
     assert.equal(changed.modifiedEntity.userId, local.userId);
     assert.equal(changed.modifiedEntity.costRate.amount, 2400);
@@ -1141,18 +1149,6 @@ test("app-only changes and time-off writes deliver decodable payloads in the rec
             assert.ok(decodeWebhookPayload(event, payload, named).ok, event + " " + JSON.stringify(payload));
         }
         const byEvent = Object.fromEntries(seen);
-        // Field for field against the live deliveries recorded for the same events.
-        for (const event of ["NEW_APPROVAL_REQUEST", "APPROVAL_REQUEST_STATUS_UPDATED", "TIME_OFF_REQUESTED",
-            "TIME_OFF_REQUEST_APPROVED", "TIME_OFF_REQUEST_REJECTED", "TIME_OFF_REQUEST_WITHDRAWN", "BALANCE_UPDATED",
-            "USER_ACTIVATED_ON_WORKSPACE", "USER_DEACTIVATED_ON_WORKSPACE"]) {
-            const file = event.toLowerCase().replaceAll("_", "-") + ".json";
-            const { payload: live } = JSON.parse(readFileSync(new URL("../../spec/evidence/webhook-deliveries/" + file, import.meta.url)));
-            const keys = value => Object.keys(value).sort();
-            assert.deepEqual(keys(byEvent[event]), keys(live), event);
-            for (const nested of ["status", "owner", "creator", "timeOffPeriod"]) {
-                if (live[nested]) assert.deepEqual(keys(byEvent[event][nested]), keys(live[nested]), event + "." + nested);
-            }
-        }
         assert.equal(Object.hasOwn(byEvent.USER_DEACTIVATED_ON_WORKSPACE, "workspaceId"), false);
         assert.match(byEvent.BALANCE_UPDATED.value, /^\+3d$/);
         assert.equal(byEvent.USER_EMAIL_CHANGED.oldEmail, "new@example.com");

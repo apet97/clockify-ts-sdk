@@ -1,4 +1,4 @@
-import type { ClockifyEmulator, ClockifyEmulatorOptions, EmulatorRole } from "./emulator.mjs";
+import type { ClockifyEmulator, ClockifyEmulatorOptions, EmulatorRefusal, EmulatorRole } from "./emulator.mjs";
 
 type LifecycleType = "INSTALLED" | "DELETED" | "STATUS_CHANGED" | "SETTINGS_UPDATED";
 
@@ -66,7 +66,20 @@ export interface WebhookOptions {
     readonly idempotencyKey?: string;
 }
 
+/** Something that the twin could not base on a recording. */
+export type UnrecordedByTwin =
+    /** A request that the twin refused with HTTP 501. */
+    | ({ readonly kind: "request" } & EmulatorRefusal)
+    /** A webhook delivery that the twin sent with a body that it made up. */
+    | { readonly kind: "delivery"; readonly event: string; readonly change: string; readonly reason: string };
+
 export interface AddonEmulator extends Omit<ClockifyEmulator, "listen"> {
+    /**
+     * What this twin could not base on a recording, each thing once: the requests that it refused, and the deliveries
+     * that it sent although no recording holds a body of their event. A test that reads such a delivery proves nothing
+     * about Clockify.
+     */
+    unrecorded(): UnrecordedByTwin[];
     /** Changes when INSTALLED follows DELETED, as a reinstall does on Clockify; the add-on user stays. */
     readonly addonId: string;
     /** The add-on's own user: the installation token's `user` claim and the INSTALLED payload's `addonUserId`. A request
@@ -96,7 +109,10 @@ export interface AddonEmulator extends Omit<ClockifyEmulator, "listen"> {
     act(change: AddonEmulatorChange, input?: Readonly<Record<string, unknown>>): Promise<{ change: AddonEmulatorChange; record: unknown }>;
 }
 
-/** The changes act() makes. Payload shapes follow the SDK webhook codecs; most are constructed, not recorded. */
+/** Each change, by operation or act() name, that raises a webhook event, with every event it can raise. */
+export const ADDON_EMULATOR_EVENTS: Readonly<Record<string, readonly string[]>>;
+
+/** The changes act() makes. unrecorded() names each delivery whose body no recording shows. */
 export const ADDON_EMULATOR_CHANGES: readonly AddonEmulatorChange[];
 export type AddonEmulatorChange =
     | "approvals.submit" | "approvals.updateStatus" | "timeOff.changeTimeOffRequestStatus" | "timeOff.update" | "timeOff.start"
