@@ -730,8 +730,7 @@ test("the twin gives a 501 with its reason for each request that no recording de
         ["body.periodStart", "admin", "POST", approval, { ...week, periodStart: "2021-01-12T00:00:00Z" }],
         ["path.userId", "admin", "POST", approval + "/users/" + none, week], ["body.type", "admin", "POST", again, { ...week, type: "EXPENSE" }],
         ["body.periodStart", "admin", "POST", again, { type: "TIMESHEET" }], ["body.periodStart", "admin", "POST", again, { ...week, type: "TIMESHEET", periodStart: "2021-01-12T00:00:00Z" }],
-        ["body.state", "admin", "PATCH", approval + "/" + submitted, { note: "Yes" }], ["body.state", "admin", "PATCH", approval + "/" + submitted, { state: "REJECTED" }],
-        ["seed.approvals", "owner", "PATCH", approval + "/" + submitted, { state: "WITHDRAWN_SUBMISSION" }],
+        ["body.state", "admin", "PATCH", approval + "/" + submitted, { state: null }],
         ["seed.entries", "admin", "GET", approval],
     ]) await unrecorded(parameter, role, ...request);
     // The first request takes one of the two days below zero that the policy allows.

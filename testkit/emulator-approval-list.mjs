@@ -3,7 +3,7 @@
 import { administers } from "./emulator-controls.mjs";
 import { expenseRow } from "./emulator-expenses.mjs";
 import { denied, manages, onlyQuery, outOfSet, refusal, success, workspaceMember } from "./emulator-people-rules.mjs";
-import { find, outside } from "./emulator-values.mjs";
+import { explained, find, outside } from "./emulator-values.mjs";
 import { formatDuration, zonedWallClock } from "./entry-shapes.mjs";
 
 const live = "live-approval-requests.json#/rows/";
@@ -87,16 +87,12 @@ const duration = entries => formatDuration(sum(entries.map(seconds)));
 
 /** An entry as the item of a request shows it, or undefined for one that no recording shows. */
 function entryView(entry, row, ctx) {
-    const { state, workspace, role } = ctx, { timeInterval: { start, end }, customFieldValues = [], tagIds, billable = false } = entry;
+    const { state, workspace } = ctx, { timeInterval: { start, end }, customFieldValues = [], tagIds, billable = false } = entry;
     const project = find(state.projects, entry.projectId), task = entry.taskId ? find(state.tasks, entry.taskId) : null;
     const tags = (tagIds ?? []).map(id => find(state.tags, id));
     if (!end || (entry.type ?? "REGULAR") !== "REGULAR" || !project || task === undefined || tags.includes(undefined)) {
         return outside("An approval request is recorded only with regular entries that have ended and have a project. The seed needs the project, " +
             "the task and the tags of each entry.", "seed.entries");
-    }
-    if (role === "team_manager" && workspace.workspaceSettings?.onlyAdminsSeeBillableRates === true) {
-        return outside("No recording shows whether a team manager sees the rates of an approval request when only administrators see rates.",
-            "settings.onlyAdminsSeeBillableRates");
     }
     if (!entry.hourlyRate && [workspace, project, task, ...workspaceMember(entry.userId, ctx)].some(level => level?.hourlyRate?.amount || level?.costRate?.amount)) {
         return outside("This entry does not say its rates, and its workspace, person, project or task has one.", "seed.entries");
@@ -148,16 +144,27 @@ function covered(row, ctx) {
     return shown.entries.includes(undefined) || shown.expenses.includes(undefined) ? undefined : shown;
 }
 
+// What each request covered when it was approved, or why no recording shows it. Clockify keeps this with the request: a withdrawn approval still
+// lists an entry that is gone, and not a new one of the same week (live-approval-again.json rows 1 and 7).
+const copies = new WeakMap();
+export function keepCovered(row, ctx) {
+    if (!copies.has(row)) copies.set(row, explained(() => covered(row, ctx)));
+}
+
 /**
  * One item: the request, what it covers and the sums. Clockify counts the sums before it rounds (live-approval-weeks.json row 93). A pending
  * request shows what is in its week now.
  */
 function approvalItem(row, ctx) {
-    const contents = covered(row, ctx);
-    if (!contents) return;
-    const { entries, expenses } = contents, tracked = duration(entries), none = "PT0S", pending = row.status.state === "PENDING";
-    if (row.status.state === "WITHDRAWN_APPROVAL" && entries.length) {
-        return outside("A withdrawn approval keeps the entries of the time when it was approved, and the twin does not have them.", "seed.approvals");
+    const pending = row.status.state === "PENDING", [contents, why] = !pending && copies.get(row) || explained(() => covered(row, ctx)), none = "PT0S";
+    if (!contents) return outside(why.reason, why.parameter);
+    const { entries, expenses } = contents, tracked = duration(entries);
+    if (row.status.state === "WITHDRAWN_APPROVAL" && entries.length && !copies.has(row)) {
+        return outside("A withdrawn approval keeps the entries of the time when it was approved. The twin knows them only when it approved the request.", "seed.approvals");
+    }
+    if (entries.length && ctx.role === "team_manager" && ctx.workspace.workspaceSettings?.onlyAdminsSeeBillableRates === true) {
+        return outside("No recording shows whether a team manager sees the rates of an approval request when only administrators see rates.",
+            "settings.onlyAdminsSeeBillableRates");
     }
     return { approvalRequest: requestView(row, ctx), entries, trackedTime: tracked, pendingTime: pending ? tracked : none, approvedTime: pending ? none : tracked, breakTime: none,
         billableTime: duration(entries.filter(({ billable }) => billable)), billableAmount: sum(entries.map(entry => earned(entry, entry.hourlyRate))),

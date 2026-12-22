@@ -11,8 +11,8 @@ const between = (first, last) => Array.from({ length: last - first + 1 }, (_, in
  * Sends the rows of a recording in their order. The rows in `checked` have to give the recorded status and reply. The others only make the
  * records, so they have to succeed as recorded.
  */
-async function replay(name, rows, checked) {
-    const session = recordedSession(name), { state } = session.twin;
+async function replay(name, rows, checked, options) {
+    const session = recordedSession(name, options), { state } = session.twin;
     state.approvals.splice(0);
     for (const index of rows) {
         const row = session.rows[index], what = [name, index, row.role, row.case].join(" "), { status, body } = await session.send(row);
@@ -37,6 +37,21 @@ test("the list of approval requests has Clockify's items, filters, order, pages 
 test("an item has its entries with the latest start first, whole amounts, and a sum that is not rounded", async () => {
     // Row 93: entries of five minutes at a rate of 50 have the amount 4, and the sum of the request is 366.6666666666667.
     await replay("live-approval-weeks", [4, ...between(70, 93)], [93]);
+});
+
+test("a status change is checked in Clockify's order: the new state, the ID, the role, and then the state of the request", async () => {
+    // Rows 106 to 117 have the wrong caller, state or ID, rows 118 to 125 a withdrawal, two rejections and what refuses after them.
+    await replay("live-approval-requests", [...between(0, 8), ...between(10, 12), ...between(106, 125)], between(106, 125));
+});
+
+test("each role and credential gets Clockify's reply to a status change, and a withdrawn approval keeps the entries of its decision", async () => {
+    // The pages of five rows counted requests that the recorder left out. Row 178 is an expense.
+    const rows = between(0, 176).filter(row => ![11, 26, 41, 56, 71].includes(row));
+    const { twin, rows: recorded, send } = await replay("addon-tokens-approvals", rows, rows.slice(5), { scopes: ["TIME_TRACKING_READ", "TIME_TRACKING_WRITE", "APPROVAL_READ", "APPROVAL_WRITE"] });
+    // live-approval-again.json rows 1 and 7: the item keeps an entry that is gone, and does not get a new one of the same week.
+    twin.state.entries.splice(0);
+    const { body } = await send(recorded[23]);
+    assert.deepEqual(comparable(body, recorded[23].response), comparable(recorded[23].response));
 });
 
 /** A twin without entries, and its pending requests: `[ID, person, first day, second of the last change, type]`. */
@@ -100,4 +115,32 @@ test("a team manager sees the requests of the people that he manages, and not hi
     twin.settings.approvalSettings.approvalRoles = ["ADMIN", "PROJECT_MANAGER"];
     assert.deepEqual(await list("", manager()), [403, "Access Denied"]);
     assert.deepEqual(await list("", twin.asRole("project_manager")), [501, "settings.approvalSettings"]);
+});
+
+test("the twin answers 501 for a change of state that no recording shows", async () => {
+    const { twin, state, id } = seeded([11, 7, "2026-12-07", "05"]), [row] = state.approvals;
+    const change = async (from, body, caller = twin) => {
+        row.status = { ...row.status, state: from };
+        const response = await caller.fetch("/workspaces/" + twin.workspaceId + "/approval-requests/" + id(11), { method: "PATCH", body: JSON.stringify(body) });
+        const reply = await response.json();
+        return response.status === 200 ? reply.status.note : [response.status, reply.parameter ?? reply.message];
+    };
+    for (const [from, to] of [["APPROVED", "APPROVED"], ["APPROVED", "REJECTED"], ["REJECTED", "APPROVED"], ["REJECTED", "WITHDRAWN_APPROVAL"],
+        ["WITHDRAWN_SUBMISSION", "APPROVED"], ["WITHDRAWN_APPROVAL", "APPROVED"]]) {
+        assert.deepEqual(await change(from, { state: to }), [501, "body.state"], from + " to " + to);
+    }
+    // addon-tokens-approvals.json row 16 and reads-effect-e1-admin.json rows 109 and 119: the notes that Clockify keeps. live-submissions.json row 61: a rejection without one.
+    assert.deepEqual([await change("PENDING", { state: "REJECTED", note: "No" }), await change("PENDING", { state: "REJECTED" })], ["No", null]);
+    assert.deepEqual([await change("PENDING", { state: "APPROVED", note: "Yes" }), await change("APPROVED", { state: "WITHDRAWN_APPROVAL" })], ["", null]);
+    assert.deepEqual(await change("APPROVED", { state: "WITHDRAWN_APPROVAL", note: "Again" }), [501, "body.note"]);
+    assert.deepEqual(await change("PENDING", { state: "REJECTED", note: 1 }), [501, "body.note"]);
+    // role-access-matrix.json rows 581, 632, 1206 and 1209: a manager approves for the person, and withdraws the approval. No row rejects.
+    const lead = twin.asRole("team_manager"), other = twin.asRole("project_manager"), manager = () => twin.asUser(lead.userId, { settings: twin.settings });
+    state.users.find(user => user.id === lead.userId).roles = [{ role: "TEAM_MANAGER", entities: [{ id: row.owner.userId }] }];
+    assert.deepEqual([await change("PENDING", { state: "APPROVED", note: "Yes" }, manager()), await change("APPROVED", { state: "WITHDRAWN_APPROVAL" }, manager())], ["", null]);
+    assert.deepEqual(await change("PENDING", { state: "REJECTED" }, manager()), [501, "role"]);
+    assert.deepEqual(await change("PENDING", { state: "APPROVED" }, other), [403, "Access Denied"]);
+    twin.settings.approvalSettings.approvalRoles = ["ADMIN", "PROJECT_MANAGER"];
+    assert.deepEqual(await change("PENDING", { state: "APPROVED" }, manager()), [403, "Access Denied"]);
+    assert.deepEqual(await change("PENDING", { state: "APPROVED" }, twin.asRole("project_manager")), [501, "settings.approvalSettings"]);
 });

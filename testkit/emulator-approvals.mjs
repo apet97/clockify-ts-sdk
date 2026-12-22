@@ -2,8 +2,8 @@
 // Measured per role in spec/evidence/recordings/effects-w-e1.json, effects-w-e2.json, effects-r13-effect.json,
 // repeats-approvals.json, repeats-approvals3.json and reads-effect-e1-*.json. Clockify checks the body first, then the role.
 import { administers } from "./emulator-controls.mjs";
-import { listAnswer } from "./emulator-approval-list.mjs";
-import { actsFor, denied, inCalendar, objectId, onlyQuery, refusal, success } from "./emulator-people-rules.mjs";
+import { approver, keepCovered, listAnswer } from "./emulator-approval-list.mjs";
+import { actsFor, denied, inCalendar, manages, onlyQuery, outOfSet, refusal, success } from "./emulator-people-rules.mjs";
 import { find, outside, text } from "./emulator-values.mjs";
 
 const week = 7 * 86_400_000;
@@ -132,57 +132,51 @@ function resubmit(action, { params, body }, ctx) {
         `${seconds(period.start)} - ${seconds(period.end - 1000)}`);
 }
 
-// The recorded changes of an approver, from and to a state: an administrator, and a team manager for a managed user.
-const matrix = "spec/evidence/role-access-matrix.json#/rows/";
+const live = "live-approval-requests.json#/rows/", tokens = "addon-tokens-approvals.json#/rows/", matrix = "spec/evidence/role-access-matrix.json#/rows/";
+const states = ["WITHDRAWN_SUBMISSION", "WITHDRAWN_APPROVAL", "REJECTED", "APPROVED", "PENDING"];
+// The recorded changes of a request, from and to a state. The second row shows a team manager who manages the person.
 const changes = {
-    PENDING: { APPROVED: { administrator: "reads-effect-e1-admin.json#/rows/109", manager: matrix + 581 } },
-    APPROVED: { WITHDRAWN_APPROVAL: { administrator: "reads-effect-e1-admin.json#/rows/119", manager: matrix + 632 } },
+    PENDING: { WITHDRAWN_SUBMISSION: ["reads-effect-e1-admin.json#/rows/104"], APPROVED: ["reads-effect-e1-admin.json#/rows/109", matrix + 581],
+        REJECTED: [live + 121], WITHDRAWN_APPROVAL: [tokens + 16] },
+    APPROVED: { WITHDRAWN_APPROVAL: ["reads-effect-e1-admin.json#/rows/119", matrix + 632] },
+};
+// The recorded changes that Clockify refuses because of the state of the request.
+const refusedChanges = {
+    WITHDRAWN_SUBMISSION: { WITHDRAWN_SUBMISSION: live + 119, REJECTED: live + 120 }, REJECTED: { REJECTED: live + 123 },
+    WITHDRAWN_APPROVAL: { WITHDRAWN_APPROVAL: tokens + 31, REJECTED: tokens + 144 },
 };
 
-/** Whether the caller approves the time of the user. The setting approvalRoles gives the roles that approve. */
+/** Whether the caller decides about the time of the person: an administrator, and a team manager who manages the person. */
 function approves(target, ctx) {
-    const { role, workspace } = ctx;
-    const roles = workspace.workspaceSettings?.approvalSettings?.approvalRoles ?? ["ADMIN", "TEAM_MANAGER"];
-    if (administers(role) || role === "member") return administers(role);
-    // role-access-matrix.json rows 1206 and 1209: with project managers as approvers, the scope of each manager is not recorded.
-    if (roles.includes("PROJECT_MANAGER") || !roles.includes("TEAM_MANAGER")) {
-        return outside("The approval of a manager is recorded only with administrators and team managers as approvers.", "settings.approvalSettings");
-    }
-    return actsFor(ctx, target);
+    if (administers(ctx.role) || !approver(ctx)) return administers(ctx.role);
+    return ctx.role === "team_manager" ? manages(ctx, target) :
+        outside("No recording shows for which people a project manager approves.", "settings.approvalSettings");
 }
 
+/** A change of the status. Clockify checks the new state first, then the ID, then the role, and then the state of the request. */
 function updateStatus({ params, body }, ctx) {
-    const { state, role, userId, now } = ctx;
-    if (!text(body.state)) return outside("The refusal of a request without a state is recorded only for an empty body.", "body.state");
-    const row = find(state.approvals, params.approvalRequestId);
-    if (!row) {
-        // An approval of an ID that nobody has: addon-user-tokens.json for the owner and a member, effects-w-e1.json for the other roles.
-        return !objectId(params.approvalRequestId) || body.state === "APPROVED" ? refusal(404) :
-            outside("A request with an unknown ID is recorded only for an approval.", "path.approvalRequestId");
-    }
-    const own = row.owner?.userId === userId, from = row.status?.state;
-    let source;
-    if (body.state === "WITHDRAWN_SUBMISSION") {
-        if (!own) return outside("A submission is recorded as withdrawn only by its owner.", "seed.approvals");
-        if (from !== "PENDING") {
-            return from === "WITHDRAWN_SUBMISSION" ? refusal(400, 4006, `Can't update status from ${from} to ${body.state}.`) :
-                outside("A submission is recorded as withdrawn only while it is pending.", "seed.approvals");
-        }
-        source = "reads-effect-e1-admin.json#/rows/104";
-    } else {
-        const change = changes[from]?.[body.state];
-        if (!administers(role) && (own || from !== "PENDING" && role !== "team_manager")) {
-            return outside("This role is recorded only with another user's pending request.", "role");
-        }
-        const allowed = approves(row.owner?.userId, ctx);
-        if (allowed !== true) return allowed === false ? denied : undefined;
-        source = change?.[administers(role) ? "administrator" : "manager"];
-        if (!source) return outside("No recording changes a request from " + from + " to " + body.state + ".", "body.state");
+    const { state, userId, now } = ctx, { state: to, note } = body;
+    if (to !== undefined && !text(to)) return outside("A state is recorded only as text or left out.", "body.state", states);
+    if (!states.includes(to)) return outOfSet("state", states, {}, live + (to === undefined ? 112 : 111));
+    if (to === "PENDING") return refusal(400, 501, "Can't update status to PENDING", live + 110);
+    const row = find(state.approvals, params.approvalRequestId), from = row?.status?.state;
+    if (!row) return refusal(404);
+    // Only the person takes a submission back, and only an approver decides. The person is no approver of the own request (rows 107 and 109).
+    const withdraws = to === "WITHDRAWN_SUBMISSION", allowed = withdraws ? row.owner?.userId === userId : approves(row.owner?.userId, ctx);
+    if (!allowed) return allowed === false ? denied : undefined;
+    const refused = refusedChanges[from]?.[to];
+    if (refused) return refusal(400, 4006, `Can't update status from ${from} to ${to}.`, refused);
+    const recorded = changes[from]?.[to], source = recorded?.[withdraws || administers(ctx.role) ? 0 : 1];
+    if (!recorded) return outside(`No recording changes a request from ${from} to ${to}.`, "body.state", Object.keys(changes[from] ?? {}));
+    if (!source) return outside("No recording shows a team manager who makes this change for a person that he manages.", "role");
+    if (note !== undefined && (typeof note !== "string" || to === "WITHDRAWN_APPROVAL")) {
+        return outside("A note is recorded only as text, and not with a withdrawn approval.", "body.note");
     }
     return success(200, source, () => {
-        const status = { state: body.state, updatedBy: userId, updatedByUserName: find(state.users, userId)?.name ?? "",
-            updatedAt: seconds(now), note: body.note === undefined ? null : "", currentApprovalLevel: 1 };
-        row.status = status;
+        // Only a rejection keeps the note (row 121; row 118 and reads-effect-e1-admin.json row 109 have an empty one).
+        row.status = { state: to, updatedBy: userId, updatedByUserName: find(state.users, userId)?.name ?? "", updatedAt: seconds(now),
+            note: to === "REJECTED" ? note ?? null : withdraws || note !== undefined ? "" : null, currentApprovalLevel: 1 };
+        if (to === "APPROVED" || to === "WITHDRAWN_APPROVAL") keepCovered(row, ctx);
         return row;
     });
 }
