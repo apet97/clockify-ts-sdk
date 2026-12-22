@@ -65,3 +65,12 @@ test("a path that starts with no base URL of Clockify gets a 501 in both twins t
         assert.match((await nowhere.json()).message, /^No operation of the Clockify API matches GET \/v1\/workspaces\/\w+\/nonexistent\.$/);
     }
 });
+
+test("the token exchange answers only behind the two addresses that are recorded", async () => {
+    // addon-user-tokens.json: a token behind /api/addon, a 404 behind /api/v1/addon. No recording shows /api/v1/api/addon.
+    const local = emulateAddon({ manifest: { key: "base-urls" } }), headers = { "X-Addon-Token": local.authToken };
+    for (const [start, status] of [["/api", 200], ["/api/v1", 404], ["/api/v1/api", 501], ["/v1/api", 501]]) {
+        const url = `https://api.clockify.me${start}/addon/user/${local.userId}/token`;
+        assert.equal((await local.fetch(url, { method: "POST", headers })).status, status, url);
+    }
+});
