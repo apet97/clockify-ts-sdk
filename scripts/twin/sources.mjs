@@ -9,7 +9,7 @@ const root = new URL("../../", import.meta.url);
 const read = path => readFileSync(new URL(path, root));
 const scopeFile = "spec/evidence/recordings/addon-scopes.json";
 const partialScopeFile = "spec/evidence/recordings/addon-scopes-partial.json";
-const tokenFiles = ["addon-token", "addon-user-tokens", "addon-user-tokens-expenses"].map(name => `spec/evidence/recordings/${name}.json`);
+const tokenFiles = ["addon-token", "addon-tokens-approvals", "addon-tokens-expenses", "addon-user-tokens", "addon-user-tokens-closed", "addon-user-tokens-expenses"].map(name => `spec/evidence/recordings/${name}.json`);
 // Measured developer-workspace rows decide model claims (invoice units, outcomes, clears, paging, nulls, repeats, settings, write errors, input limits, reports); the twin does not replay them.
 const measuredFiles = ["spec/evidence/recordings/input-limits.json", "spec/evidence/recordings/input-limits-more.json",
     "spec/evidence/recordings/clears-admin.json", "spec/evidence/recordings/clears-approvals.json",
@@ -57,6 +57,8 @@ const measuredFiles = ["spec/evidence/recordings/input-limits.json", "spec/evide
     ...readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => /^(omissions|effects)-[a-z0-9_-]+\.json$/.test(name)).map(name => "spec/evidence/recordings/" + name),
     // scripts/live/directory-probe.mjs: clients, tags, user groups and custom fields.
     ...readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => /^directory-[a-z-]+\.json$/.test(name)).map(name => "spec/evidence/recordings/" + name),
+    // scripts/live/whole-reply-probe.mjs: one recording per topic, with whole replies.
+    ...readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => /^live-[a-z-]+\.json$/.test(name)).map(name => "spec/evidence/recordings/" + name),
     // scripts/live/money-probe.mjs: one recording per topic. testkit/test/money-recordings.test.mjs replays them.
     ...readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => /^money-[a-z-]+\.json$/.test(name)).map(name => "spec/evidence/recordings/" + name)];
 const matrix = "spec/evidence/role-access-matrix.json";

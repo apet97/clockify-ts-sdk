@@ -8,10 +8,11 @@ const person = "0000000000000000000000a1", stranger = "0000000000000000000000b2"
 
 test("the probe reaches the pinned workspace, the current user and the exchange for its own people only", () => {
     const allowed = new Set([person]), api = "https://developer.clockify.me/api";
-    for (const url of [`${api}/v1/user`, `${api}/v1/workspaces/${DEVELOPER_WORKSPACE}/tags`, `${api}/addon/user/${person}/token`,
+    for (const url of [`${api}/v1/user`, `${api}/v1/workspaces`, `${api}/v1/workspaces/${DEVELOPER_WORKSPACE}/tags`, `${api}/addon/user/${person}/token`,
         `${api}/v1/addon/user/${person}/token`]) assert.doesNotThrow(() => checkUrl(url, allowed), url);
     assert.throws(() => checkUrl(`${api}/addon/user/${stranger}/token`, allowed), /exchange_for_another_person/);
-    for (const url of [`${api}/v1/workspaces/${stranger}/tags`, `${api}/v1/workspaces`, `${api}/v1/user?x=1`,
+    assert.throws(() => checkUrl(`${api}/v1/workspaces`, allowed, "POST"), /route_outside/, "it makes no workspace");
+    for (const url of [`${api}/v1/workspaces/${stranger}/tags`, `${api}/v1/user?x=1`,
         `https://api.clockify.me/api/addon/user/${person}/token`, `https://api.clockify.me/api/v1/user`]) {
         assert.throws(() => checkUrl(url, allowed), /route_outside/, url);
     }

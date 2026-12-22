@@ -4,8 +4,10 @@
 //   comparisons   one request with a person's API key and the same request with that person's user token
 //   installation  the installation token on operations that mean "the caller"
 // `--part expenses` asks one question only: whose expenses does the list show to each credential?
+// `--part closed` sends the operations that no installation token reaches with the user token of each role, and asks the
+// exchange about two credentials and about unusual IDs of 24 characters.
 //
-// Usage: ~/clockify-platform/.local/live.sh node scripts/live/addon-user-token-probe.mjs --out <file> [--part expenses]
+// Usage: ~/clockify-platform/.local/live.sh node scripts/live/addon-user-token-probe.mjs --out <file> [--part expenses|closed]
 // The installation token comes from a copy of the test add-on's encrypted store, the API keys from the key file. Tokens
 // and keys stay in the memory of this process. User tokens are made only for the people whose keys the key file holds.
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -24,7 +26,7 @@ const host = "https://developer.clockify.me";
 const api = host + "/api/v1", reports = host + "/report/v1";
 const platform = homedir() + "/clockify-platform/";
 const settingsLock = platform + "mission/runs/R12/settings.lock";
-const absentId = "5f0000000000000000000001";
+const absentId = "5f0000000000000000000001", notHexadecimal = "z".repeat(24);
 const identifiers = /[0-9a-f]{24}/g;
 const paceMs = 550, settleMs = 5_000, limitedMs = 30_000;
 const roles = ["owner", "admin", "team_manager", "member"];
@@ -35,9 +37,9 @@ const plans = {
     team_manager: ["me", "users", "entry", "change", "remove", "project", "summary", "invoices", "expenses", "categories", "approvals", "entries", "entryFor"],
 };
 
-/** Throws unless the URL is a route of the pinned workspace, the current user, or a token exchange for an allowed ID. */
-export function checkUrl(url, exchangeIds) {
-    if (url === api + "/user") return;
+/** Throws unless the URL is a route of the pinned workspace, the current user, a read of the caller's workspaces, or a token exchange for an allowed ID. */
+export function checkUrl(url, exchangeIds, method = "GET") {
+    if (url === api + "/user" || (url === api + "/workspaces" && method === "GET")) return;
     const exchange = /^https:\/\/developer\.clockify\.me\/api\/(?:v1\/)?addon\/user\/([^/?#]+)\/token$/.exec(url);
     if (exchange) {
         if (!exchangeIds.has(exchange[1])) throw new Error("exchange_for_another_person");
@@ -77,7 +79,7 @@ export function shortened(value) {
 }
 
 /** The installation of the test add-on, decrypted from a copy of its store. The store itself is only read. */
-async function installation() {
+export async function installation() {
     const sdk = platform + "addon-ts-sdk/addon-sdk/dist/esm/";
     const { createClockifyAesGcmTokenCodec, wrapClockifyInstallationStoreWithEncryption } = await import(sdk + "index.js");
     const { createSqliteClockifyStores, sql } = await import(sdk + "stores/sqlite.js");
@@ -105,7 +107,7 @@ async function installation() {
 
 async function main() {
     const { values } = parseArgs({ options: { out: { type: "string" }, part: { type: "string", default: "all" } } });
-    if (!values.out || !["all", "expenses"].includes(values.part)) throw new Error("usage: see the header");
+    if (!values.out || !["all", "expenses", "closed"].includes(values.part)) throw new Error("usage: see the header");
     if (existsSync(settingsLock)) throw new Error("the workspace settings are locked by another run");
     const keys = roleKeys();
     const { authToken } = await installation();
@@ -120,11 +122,11 @@ async function main() {
     const ordinal = (id) => clean(id, "id");
     const people = {}, profiles = {};
     const queryOf = ({ search, searchParams }) => search ? { query: JSON.parse(JSON.stringify(Object.fromEntries(searchParams)).replace(identifiers, ordinal)) } : {};
-    const exchangeIds = new Set([absentId, claims.user, "not-an-id"]);
+    const exchangeIds = new Set([absentId, claims.user, "not-an-id", notHexadecimal]);
     let sent = 0;
 
     async function send(credential, method, url, body) {
-        checkUrl(url, exchangeIds);
+        checkUrl(url, exchangeIds, method);
         await wait(paceMs);
         sent++;
         const response = await fetch(url, { method, redirect: "error", signal: AbortSignal.timeout(30_000),
@@ -158,7 +160,8 @@ async function main() {
         ids[as] = me.id;
         names.set(me.id, `<${as}>`);
         people[as] = ordinal(me.id);
-        exchangeIds.add(me.id);
+        exchangeIds.add(me.id).add(me.id.toUpperCase());
+        names.set(me.id.toUpperCase(), `<${as}, in upper case>`);
         profiles[as] = me;
         personal.push(me.id, me.email, me.name);
     }
@@ -201,7 +204,7 @@ async function main() {
 
     const mark = "zz-sdk-test-tokens-" + Date.now().toString(36) + "-";
     const made = [];
-    const kinds = { projects: "/projects", entries: "/time-entries", tags: "/tags", sharedReports: "/shared-reports" };
+    const kinds = { projects: "/projects", entries: "/time-entries", tags: "/tags", sharedReports: "/shared-reports", webhooks: "/webhooks", fields: "/custom-fields" };
     const keep = (kind, reply, name, by = "owner") => {
         if (reply.status < 300 && typeof reply.data?.id === "string") made.push({ kind, id: reply.data.id, name, by });
         return reply;
@@ -211,8 +214,8 @@ async function main() {
         const url = baseOf(record.kind) + "/" + record.id, owner = byKey("owner");
         if (record.kind === "projects") await send(owner, "PUT", url, { name: record.name, archived: true });
         const { status } = await send(owner, "DELETE", url);
-        // An entry that a compared request deleted is already gone (400, "Time entry doesn't belong to Workspace").
-        if (status >= 300 && !(record.kind === "entries" && status === 400)) leftBehind.push(record.kind + " " + status);
+        // A record that a compared request deleted is already gone (400, "Time entry doesn't belong to Workspace").
+        if (status >= 300 && !(["entries", "webhooks"].includes(record.kind) && status === 400)) leftBehind.push(record.kind + " " + status);
     }
     const day = "2024-02-06T", interval = (hour) => ({ start: day + hour + ":00:00Z", end: day + hour + ":30:00Z" });
 
@@ -366,18 +369,73 @@ async function main() {
             idIs: reply.data?.id === claims.user ? "add-on user" : nameOf(reply.data?.id) });
     }
 
+    /** The operations that no installation token reaches. A body is empty, names a record that does not exist, or makes a record of this run. */
+    async function closedCases() {
+        const both = (role, token) => ({ ...byKey(role), ...byToken(token) });
+        await trade("the installation token and the owner's API key, for the member", both("owner", authToken), ids.member);
+        await trade("the member's user token and the member's API key, for the member", both("member", tokens.member), ids.member);
+        await trade("the installation token, for the member's ID in upper case", byToken(authToken), ids.member.toUpperCase());
+        await trade("the installation token, for 24 characters that are not hexadecimal", byToken(authToken), notHexadecimal);
+        const me = await send(both("owner", tokens.member), "GET", api + "/user");
+        installed.push({ operation: "users.getCurrentUser", case: "the owner's API key and the member's user token", method: "GET", path: "/user", ...answer(me) });
+
+        const day = "2024-02-06T", period = "?type=TAGS&start=" + day + "00:00:00Z&end=" + day + "23:59:59Z", none = { note: "a record that does not exist" }, note = "a complete body";
+        const hookOf = (name) => ({ name, url: "https://example.invalid/zz", webhookEvent: "NEW_TAG", triggerSourceType: "WORKSPACE_ID", triggerSource: [ws] });
+        const balance = "/time-off/balance/assignment", oneBalance = balance + "/" + absentId + "/user/" + ids.member + "/policy/" + absentId;
+        for (const role of roles.toReversed()) {
+            // The owner's own webhooks. Two of them for the role, because a compared request can delete one.
+            const hooks = [];
+            for (const index of [0, 1]) hooks.push(keep("webhooks", await send(byKey("owner"), "POST", root + "/webhooks", hookOf("zz-closed-" + role + index)), "zz-closed").data.id);
+            const hook = root + "/webhooks/" + hooks[0];
+            const list = await send(byToken(tokens[role]), "GET", api + "/workspaces");
+            comparisons.push({ operation: "workspaces.list", role, method: "GET", path: "/workspaces", userToken: list.status < 300 ? { status: list.status, listLength: list.data.length } : answer(list) });
+            const addon = await send(byToken(tokens[role]), "GET", root + "/addons/" + claims.addonId + "/webhooks");
+            comparisons.push({ operation: "webhooks.listForAddon", role, method: "GET", path: "/workspaces/{workspaceId}/addons/{addonId}/webhooks", userToken: addon.status < 300 ? { status: addon.status, count: addon.data.webhooks?.length } : answer(addon) });
+            for (const [name, method, url, body, more] of [
+                ["webhooks.list", "GET", root + "/webhooks"],
+                ["webhooks.create", "POST", root + "/webhooks", {}],
+                ["webhooks.create", "POST", root + "/webhooks", (i) => hookOf("zz-closed-new-" + role + i), { kind: "webhooks", note }],
+                ["webhooks.get", "GET", hook],
+                ["webhooks.update", "PUT", hook, {}],
+                ["webhooks.update", "PUT", hook, hookOf("zz-closed-" + role + 0), { note }],
+                ["webhooks.searchLogs", "POST", hook + "/logs", {}],
+                ["webhooks.getWebhookEventStatusesWithLatestLog", "GET", hook + "/statuses"],
+                ["webhooks.updateToken", "PATCH", hook + "/token"],
+                ["webhooks.delete", "DELETE", (i) => root + "/webhooks/" + hooks[i], undefined, { target: hooks }],
+                ["workspaces.addUser", "POST", root + "/users?send-email=false", {}],
+                ["workspaces.addLimitedUsersWithInfo", "POST", root + "/limited-users", {}],
+                ["customFields.createForWorkspace", "POST", root + "/custom-fields", {}],
+                ["customFields.createForWorkspace", "POST", root + "/custom-fields", (i) => ({ name: mark + role + i, type: "TXT", entityType: "TIMEENTRY", status: "INVISIBLE" }), { kind: "fields", note }],
+                ["customFields.deleteForWorkspace", "DELETE", root + "/custom-fields/" + absentId, undefined, none],
+                ["entityChangesExperimental.listCreated", "GET", root + "/entities/created" + period],
+                ["entityChangesExperimental.listUpdated", "GET", root + "/entities/updated" + period],
+                ["entityChangesExperimental.listDeleted", "GET", root + "/entities/deleted" + period],
+                ["templateDeprecated.getTemplates", "GET", root + "/templates"],
+                ["templateDeprecated.getTemplate", "GET", root + "/templates/" + absentId, undefined, none],
+                ["templateDeprecated.createMany", "POST", root + "/templates", []],
+                ["templateDeprecated.createMany", "POST", root + "/templates", [{ name: mark + "template", projectsAndTasks: [{ projectId: absentId }] }], { note: "a project that does not exist" }],
+                ["balanceAssignment.createBalanceAssignment", "POST", root + balance, {}],
+                ["balanceAssignment.createBalanceAssignment", "POST", root + balance, { policyId: absentId, userIds: [ids.member], balance: 1, note: "zz" }, { note: "a policy that does not exist" }],
+                ["balanceAssignment.updateBalanceAssignment", "PUT", root + oneBalance, {}, none],
+                ["balanceAssignment.deleteBalanceAssignment", "DELETE", root + oneBalance, { note: "zz" }, none],
+            ]) await compare(role, name, method, url, body, more);
+        }
+    }
+
     try {
-        await (values.part === "all" ? allCases() : expenseCases());
+        await { all: allCases, expenses: expenseCases, closed: closedCases }[values.part]();
     } finally {
-        const order = ["sharedReports", "entries", "tags", "projects"];
+        const order = ["sharedReports", "webhooks", "fields", "entries", "tags", "projects"];
         for (const record of made.toSorted((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))) {
             await remove(record).catch((error) => leftBehind.push(record.kind + " " + error.message));
         }
         if (made.length) {
-            for (const tail of ["/projects?name=" + mark, "/projects?archived=true&name=" + mark, "/tags?name=" + mark]) {
+            for (const tail of ["/projects?name=" + mark, "/projects?archived=true&name=" + mark, "/tags?name=" + mark, "/custom-fields?name=" + mark]) {
                 const { data } = await send(byKey("owner"), "GET", root + tail);
                 if (!Array.isArray(data) || data.length) leftBehind.push(tail.replace(mark, "<mark>") + " " + (data?.length ?? "unread"));
             }
+            const { data: hooks } = await send(byKey("owner"), "GET", root + "/webhooks");
+            if (hooks?.webhooks?.some(({ name }) => name.startsWith("zz-closed-")) ?? true) leftBehind.push("webhooks");
             for (const [who, id] of [...Object.entries(ids), ["add-on user", claims.user]]) {
                 const { status, data } = await send(byKey("owner"), "GET", root + "/user/" + id + "/time-entries?description=" + mark);
                 if (status === 200 ? data.length : who !== "add-on user") leftBehind.push("entries of the " + who + " " + (data?.length ?? status));
@@ -390,7 +448,8 @@ async function main() {
     const run = { description: "Who a request with an add-on token acts as on developer.clockify.me. `exchange`: the route that turns the installation " +
         "token into the user token of one person. `comparisons`: the same request with a person's API key and with that person's user token, one directly " +
         "after the other; `equal` compares status and whole body before the redaction, apart from the order of a list and the ID and name of a record that each request made. " +
-        "`installation`: the installation token on operations that mean the caller. The add-on declares every scope. IDs are ordinals (`people` names them); " +
+        "`installation`: the installation token on operations that mean the caller. " + (values.part === "closed" ? "The operations are those that no installation token reaches; " +
+        "a comparison without `apiKey` was sent only with the user token. " : "") + "The add-on declares every scope. IDs are ordinals (`people` names them); " +
         "text is masked; a list keeps its length and two rows. No token is kept.",
     environment: "developer", recordedAt: new Date().toISOString(), producer: "scripts/live/addon-user-token-probe.mjs",
     context: { plan, tokenType: "addon", workspaceSettings: settingsOf({ featureSubscriptionType: plan, workspaceSettings: clean(before.data.workspaceSettings) }).settings },

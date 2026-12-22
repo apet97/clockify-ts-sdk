@@ -1,0 +1,238 @@
+{
+ "description": "The members of a user group: added and removed by each role, with the group after each change. Recorded by scripts/live/whole-reply-probe.mjs with one API key for each role; the roster of the same run confirmed the roles. Replies are whole. IDs, people and foreign text are replaced, and a list leaves out the records that the run did not make (dropped, foreignFields). Every record was removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-22T05:37:58.597Z",
+ "producer": "scripts/live/whole-reply-probe.mjs group-members",
+ "context": {
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "workspaceSettings": {
+   "timeRoundingInReports": false,
+   "onlyAdminsSeeBillableRates": true,
+   "activeBillableHours": true,
+   "onlyAdminsCanChangeBillableStatus": false,
+   "onlyAdminsCreateProject": true,
+   "onlyAdminsSeeDashboard": false,
+   "defaultBillableProjects": true,
+   "lockTimeEntries": null,
+   "lockTimeZone": "Europe/Belgrade",
+   "round": {
+    "round": "Round to nearest",
+    "minutes": "15"
+   },
+   "projectFavorites": true,
+   "canSeeTimeSheet": true,
+   "canSeeTracker": true,
+   "projectPickerSpecialFilter": false,
+   "forceProjects": true,
+   "forceTasks": false,
+   "forceTags": false,
+   "forceDescription": false,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeePublicProjectsEntries": false,
+   "onlyAdminsSeeProjectStatus": false,
+   "trackTimeDownToSecond": true,
+   "projectGroupingLabel": "CLIENT",
+   "adminOnlyPages": [],
+   "automaticLock": null,
+   "onlyAdminsCreateTag": false,
+   "timeApprovalEnabled": true,
+   "approvalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "TEAM_MANAGER",
+     "ADMIN"
+    ]
+   },
+   "screenshotsEnabled": false,
+   "highResolutionScreenshots": false,
+   "locationsEnabled": true,
+   "onlyAdminsCreateTask": false,
+   "timeTrackingMode": "DEFAULT",
+   "taskBillableEnabled": false,
+   "taskRateEnabled": false,
+   "invoicingEnabled": true,
+   "expensesEnabled": true,
+   "schedulingEnabled": true,
+   "companyAddress": "",
+   "canManagerEditUsersTime": false,
+   "timeOff": {
+    "active": true,
+    "regularUserCanSeeOtherUsersTimeOff": false,
+    "showDefaultPoliciesMessageToUsers": []
+   },
+   "auditLogSettings": {
+    "timeEntryStartedRecording": null,
+    "projectStartedRecording": null,
+    "clientStartedRecording": null,
+    "tagStartedRecording": null,
+    "expensesStartedRecording": null,
+    "auditEnabled": false,
+    "timeEntryAuditing": false,
+    "projectAuditing": false,
+    "clientAuditing": false,
+    "tagAuditing": false,
+    "expensesAuditing": false
+   },
+   "schedulingSettings": {
+    "enabled": true,
+    "everyoneCanSeeAllAssignments": false,
+    "whoCanCreateAssignments": "ADMINS",
+    "canSeeBillableAndCostAmount": false
+   },
+   "kioskEnabled": false,
+   "kioskAuthType": null,
+   "kioskProjectsAndTasksEnabled": false,
+   "kioskAutologinEnabled": false,
+   "canManagerLaunchKiosk": false,
+   "kioskPhotoCaptureEnabled": false,
+   "multiFactorEnabled": false,
+   "numberFormat": "PERIOD_COMMA",
+   "currencyFormat": "VALUE_SPACE_CURRENCY",
+   "favoriteEntriesEnabled": false,
+   "breakSettings": {
+    "breaksEnabled": true,
+    "defaultBreakEntities": {
+     "projectId": null,
+     "taskId": null
+    }
+   },
+   "weekStart": "MONDAY",
+   "timeViewMode": "TIME_SENSITIVE_VIEW",
+   "whitelistedForAggregateView": false,
+   "workCapacity": "PT8H",
+   "overtimeCalculationPeriod": "DAILY",
+   "decimalFormat": false,
+   "durationFormat": "FULL",
+   "entityCreationPermissions": {
+    "whoCanCreateTasks": "EVERYONE",
+    "whoCanCreateProjectsAndClients": "ADMINS",
+    "whoCanCreateTags": "EVERYONE"
+   },
+   "projectLabel": "redacted",
+   "taskLabel": "redacted",
+   "customLabels": {
+    "projectGroupingLabel": "redacted",
+    "projectLabel": "redacted",
+    "taskLabel": "redacted"
+   },
+   "workingDays": [
+    "TUESDAY",
+    "THURSDAY",
+    "FRIDAY",
+    "MONDAY",
+    "WEDNESDAY"
+   ],
+   "isCostRateActive": true,
+   "expenseApprovalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "TEAM_MANAGER",
+     "ADMIN"
+    ]
+   },
+   "isProjectPublicByDefault": true
+  },
+  "callers": {
+   "owner": "000000000000000000000006",
+   "admin": "000000000000000000000005",
+   "team_manager": "000000000000000000000004",
+   "member": "000000000000000000000003"
+  },
+  "timeZones": {
+   "owner": "Europe/Belgrade",
+   "admin": "Etc/UTC",
+   "team_manager": "Etc/UTC",
+   "member": "Etc/UTC"
+  },
+  "rates": {
+   "workspace": {
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   },
+   "owner": {
+    "hourlyRate": {
+     "amount": 1200,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   },
+   "admin": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": null
+   },
+   "team_manager": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": null
+   },
+   "member": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   }
+  }
+ },
+ "rows": [
+  {"case":"group","role":"admin","operationId":"addNewGroup","method":"POST","path":"/workspaces/{workspaceId}/user-groups","status":201,"observed":{"sentMs":1,"receivedMs":179},"request":{"path":"/workspaces/000000000000000000000001/user-groups","body":{"name":"zz-live-mxy9vtqd-group"}},"response":{"id":"000000000000000000000002","name":"zz-live-mxy9vtqd-group","workspaceId":"000000000000000000000001","userIds":[],"teamManagers":[]}},
+  {"case":"add.member","role":"owner","operationId":"addUsersToGroup","method":"POST","path":"/workspaces/{workspaceId}/user-groups/{groupId}/users","status":200,"observed":{"sentMs":181,"receivedMs":371},"request":{"path":"/workspaces/000000000000000000000001/user-groups/000000000000000000000002/users","body":{"userId":"000000000000000000000003"}},"response":{"id":"000000000000000000000002","name":"zz-live-mxy9vtqd-group","workspaceId":"000000000000000000000001","userIds":["000000000000000000000003"],"teamManagers":[]}},
+  {"case":"after.add-member","role":"owner","operationId":"findAllGroupsOnWorkspace","method":"GET","path":"/workspaces/{workspaceId}/user-groups","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":371,"receivedMs":536},"request":{"path":"/workspaces/000000000000000000000001/user-groups","query":{"name":"zz-live-mxy9vtqd-group"}},"response":[{"id":"000000000000000000000002","name":"zz-live-mxy9vtqd-group","workspaceId":"000000000000000000000001","userIds":["000000000000000000000003"],"teamManagers":[]}]},
+  {"case":"add.team_manager","role":"admin","operationId":"addUsersToGroup","method":"POST","path":"/workspaces/{workspaceId}/user-groups/{groupId}/users","status":200,"observed":{"sentMs":536,"receivedMs":713},"request":{"path":"/workspaces/000000000000000000000001/user-groups/000000000000000000000002/users","body":{"userId":"000000000000000000000004"}},"response":{"id":"000000000000000000000002","name":"zz-live-mxy9vtqd-group","workspaceId":"000000000000000000000001","userIds":["000000000000000000000003","000000000000000000000004"],"teamManagers":[]}},
+  {"case":"after.add-team_manager","role":"owner","operationId":"findAllGroupsOnWorkspace","method":"GET","path":"/workspaces/{workspaceId}/user-groups","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":714,"receivedMs":877},"request":{"path":"/workspaces/000000000000000000000001/user-groups","query":{"name":"zz-live-mxy9vtqd-group"}},"response":[{"id":"000000000000000000000002","name":"zz-live-mxy9vtqd-group","workspaceId":"000000000000000000000001","userIds":["000000000000000000000003","000000000000000000000004"],"teamManagers":[]}]},
+  {"case":"add.admin","role":"owner","operationId":"addUsersToGroup","method":"POST","path":"/workspaces/{workspaceId}/user-groups/{groupId}/users","status":200,"observed":{"sentMs":877,"receivedMs":1052},"request":{"path":"/workspaces/000000000000000000000001/user-groups/000000000000000000000002/users","body":{"userId":"000000000000000000000005"}},"response":{"id":"000000000000000000000002","name":"zz-live-mxy9vtqd-group","workspaceId":"000000000000000000000001","userIds":["000000000000000000000003","000000000000000000000004","000000000000000000000005"],"teamManagers":[]}},
+  {"case":"after.add-admin","role":"owner","operationId":"findAllGroupsOnWorkspace","method":"GET","path":"/workspaces/{workspaceId}/user-groups","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1052,"receivedMs":1224},"request":{"path":"/workspaces/000000000000000000000001/user-groups","query":{"name":"zz-live-mxy9vtqd-group"}},"response":[{"id":"000000000000000000000002","name":"zz-live-mxy9vtqd-group","workspaceId":"000000000000000000000001","userIds":["000000000000000000000003","000000000000000000000004","000000000000000000000005"],"teamManagers":[]}]},
+  {"case":"add.again","role":"owner","operationId":"addUsersToGroup","method":"POST","path":"/workspaces/{workspaceId}/user-groups/{groupId}/users","status":200,"observed":{"sentMs":1225,"receivedMs":1412},"request":{"path":"/workspaces/000000000000000000000001/user-groups/000000000000000000000002/users","body":{"userId":"000000000000000000000003"}},"response":{"id":"000000000000000000000002","name":"zz-live-mxy9vtqd-group","workspaceId":"000000000000000000000001","userIds":["000000000000000000000003","000000000000000000000004","000000000000000000000005"],"teamManagers":[]}},
+  {"case":"add.refused","role":"team_manager","operationId":"addUsersToGroup","method":"POST","path":"/workspaces/{workspaceId}/user-groups/{groupId}/users","status":403,"observed":{"sentMs":1412,"receivedMs":1603},"request":{"path":"/workspaces/000000000000000000000001/user-groups/000000000000000000000002/users","body":{"userId":"000000000000000000000006"}},"response":{"message":"Access Denied","code":501}},
+  {"case":"remove.refused","role":"team_manager","operationId":"removeUserFromGroup","method":"DELETE","path":"/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}","status":403,"observed":{"sentMs":1603,"receivedMs":1793},"request":{"path":"/workspaces/000000000000000000000001/user-groups/000000000000000000000002/users/000000000000000000000003"},"response":{"message":"Access Denied","code":501}},
+  {"case":"add.refused","role":"member","operationId":"addUsersToGroup","method":"POST","path":"/workspaces/{workspaceId}/user-groups/{groupId}/users","status":403,"observed":{"sentMs":1793,"receivedMs":1975},"request":{"path":"/workspaces/000000000000000000000001/user-groups/000000000000000000000002/users","body":{"userId":"000000000000000000000006"}},"response":{"message":"Access Denied","code":501}},
+  {"case":"remove.refused","role":"member","operationId":"removeUserFromGroup","method":"DELETE","path":"/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}","status":403,"observed":{"sentMs":1975,"receivedMs":2155},"request":{"path":"/workspaces/000000000000000000000001/user-groups/000000000000000000000002/users/000000000000000000000003"},"response":{"message":"Access Denied","code":501}},
+  {"case":"add.never-user","role":"owner","operationId":"addUsersToGroup","method":"POST","path":"/workspaces/{workspaceId}/user-groups/{groupId}/users","status":400,"observed":{"sentMs":2155,"receivedMs":2319},"request":{"path":"/workspaces/000000000000000000000001/user-groups/000000000000000000000002/users","body":{"userId":"000000000000000000000007"}},"response":{"message":"User doesn't belong to Workspace","code":501}},
+  {"case":"add.never-group","role":"owner","operationId":"addUsersToGroup","method":"POST","path":"/workspaces/{workspaceId}/user-groups/{groupId}/users","status":400,"observed":{"sentMs":2320,"receivedMs":2481},"request":{"path":"/workspaces/000000000000000000000001/user-groups/000000000000000000000007/users","body":{"userId":"000000000000000000000003"}},"response":{"message":"User group doesn't belong to Workspace","code":501}},
+  {"case":"remove.never-user","role":"owner","operationId":"removeUserFromGroup","method":"DELETE","path":"/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}","status":404,"observed":{"sentMs":2481,"receivedMs":2642},"request":{"path":"/workspaces/000000000000000000000001/user-groups/000000000000000000000002/users/000000000000000000000007"},"response":{"message":"USER with ID '000000000000000000000007' not found","code":501}},
+  {"case":"remove.never-group","role":"owner","operationId":"removeUserFromGroup","method":"DELETE","path":"/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}","status":400,"observed":{"sentMs":2642,"receivedMs":2805},"request":{"path":"/workspaces/000000000000000000000001/user-groups/000000000000000000000007/users/000000000000000000000003"},"response":{"message":"User group doesn't belong to Workspace","code":501}},
+  {"case":"add.never-user","role":"admin","operationId":"addUsersToGroup","method":"POST","path":"/workspaces/{workspaceId}/user-groups/{groupId}/users","status":400,"observed":{"sentMs":2805,"receivedMs":2970},"request":{"path":"/workspaces/000000000000000000000001/user-groups/000000000000000000000002/users","body":{"userId":"000000000000000000000007"}},"response":{"message":"User doesn't belong to Workspace","code":501}},
+  {"case":"add.never-group","role":"admin","operationId":"addUsersToGroup","method":"POST","path":"/workspaces/{workspaceId}/user-groups/{groupId}/users","status":400,"observed":{"sentMs":2971,"receivedMs":3134},"request":{"path":"/workspaces/000000000000000000000001/user-groups/000000000000000000000007/users","body":{"userId":"000000000000000000000003"}},"response":{"message":"User group doesn't belong to Workspace","code":501}},
+  {"case":"remove.never-user","role":"admin","operationId":"removeUserFromGroup","method":"DELETE","path":"/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}","status":404,"observed":{"sentMs":3135,"receivedMs":3306},"request":{"path":"/workspaces/000000000000000000000001/user-groups/000000000000000000000002/users/000000000000000000000007"},"response":{"message":"USER with ID '000000000000000000000007' not found","code":501}},
+  {"case":"remove.never-group","role":"admin","operationId":"removeUserFromGroup","method":"DELETE","path":"/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}","status":400,"observed":{"sentMs":3307,"receivedMs":3469},"request":{"path":"/workspaces/000000000000000000000001/user-groups/000000000000000000000007/users/000000000000000000000003"},"response":{"message":"User group doesn't belong to Workspace","code":501}},
+  {"case":"add.never-user","role":"team_manager","operationId":"addUsersToGroup","method":"POST","path":"/workspaces/{workspaceId}/user-groups/{groupId}/users","status":403,"observed":{"sentMs":3469,"receivedMs":3658},"request":{"path":"/workspaces/000000000000000000000001/user-groups/000000000000000000000002/users","body":{"userId":"000000000000000000000007"}},"response":{"message":"Access Denied","code":501}},
+  {"case":"add.never-group","role":"team_manager","operationId":"addUsersToGroup","method":"POST","path":"/workspaces/{workspaceId}/user-groups/{groupId}/users","status":403,"observed":{"sentMs":3659,"receivedMs":3846},"request":{"path":"/workspaces/000000000000000000000001/user-groups/000000000000000000000007/users","body":{"userId":"000000000000000000000003"}},"response":{"message":"Access Denied","code":501}},
+  {"case":"remove.never-user","role":"team_manager","operationId":"removeUserFromGroup","method":"DELETE","path":"/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}","status":403,"observed":{"sentMs":3846,"receivedMs":4037},"request":{"path":"/workspaces/000000000000000000000001/user-groups/000000000000000000000002/users/000000000000000000000007"},"response":{"message":"Access Denied","code":501}},
+  {"case":"remove.never-group","role":"team_manager","operationId":"removeUserFromGroup","method":"DELETE","path":"/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}","status":403,"observed":{"sentMs":4037,"receivedMs":4412},"request":{"path":"/workspaces/000000000000000000000001/user-groups/000000000000000000000007/users/000000000000000000000003"},"response":{"message":"Access Denied","code":501}},
+  {"case":"add.never-user","role":"member","operationId":"addUsersToGroup","method":"POST","path":"/workspaces/{workspaceId}/user-groups/{groupId}/users","status":403,"observed":{"sentMs":4413,"receivedMs":4748},"request":{"path":"/workspaces/000000000000000000000001/user-groups/000000000000000000000002/users","body":{"userId":"000000000000000000000007"}},"response":{"message":"Access Denied","code":501}},
+  {"case":"add.never-group","role":"member","operationId":"addUsersToGroup","method":"POST","path":"/workspaces/{workspaceId}/user-groups/{groupId}/users","status":403,"observed":{"sentMs":4749,"receivedMs":4995},"request":{"path":"/workspaces/000000000000000000000001/user-groups/000000000000000000000007/users","body":{"userId":"000000000000000000000003"}},"response":{"message":"Access Denied","code":501}},
+  {"case":"remove.never-user","role":"member","operationId":"removeUserFromGroup","method":"DELETE","path":"/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}","status":403,"observed":{"sentMs":4995,"receivedMs":5175},"request":{"path":"/workspaces/000000000000000000000001/user-groups/000000000000000000000002/users/000000000000000000000007"},"response":{"message":"Access Denied","code":501}},
+  {"case":"remove.never-group","role":"member","operationId":"removeUserFromGroup","method":"DELETE","path":"/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}","status":403,"observed":{"sentMs":5175,"receivedMs":5366},"request":{"path":"/workspaces/000000000000000000000001/user-groups/000000000000000000000007/users/000000000000000000000003"},"response":{"message":"Access Denied","code":501}},
+  {"case":"add.empty","role":"owner","operationId":"addUsersToGroup","method":"POST","path":"/workspaces/{workspaceId}/user-groups/{groupId}/users","status":400,"observed":{"sentMs":5366,"receivedMs":5531},"request":{"path":"/workspaces/000000000000000000000001/user-groups/000000000000000000000002/users","body":{}},"response":{"message":"Some users do not belong to workspace with id 000000000000000000000001","code":501}},
+  {"case":"remove.team_manager","role":"admin","operationId":"removeUserFromGroup","method":"DELETE","path":"/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}","status":200,"observed":{"sentMs":5531,"receivedMs":5714},"request":{"path":"/workspaces/000000000000000000000001/user-groups/000000000000000000000002/users/000000000000000000000004"},"response":{"id":"000000000000000000000002","name":"zz-live-mxy9vtqd-group","workspaceId":"000000000000000000000001","userIds":["000000000000000000000003","000000000000000000000005"],"teamManagers":[]}},
+  {"case":"after.remove-team_manager","role":"owner","operationId":"findAllGroupsOnWorkspace","method":"GET","path":"/workspaces/{workspaceId}/user-groups","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":5715,"receivedMs":5878},"request":{"path":"/workspaces/000000000000000000000001/user-groups","query":{"name":"zz-live-mxy9vtqd-group"}},"response":[{"id":"000000000000000000000002","name":"zz-live-mxy9vtqd-group","workspaceId":"000000000000000000000001","userIds":["000000000000000000000003","000000000000000000000005"],"teamManagers":[]}]},
+  {"case":"remove.team_manager.again","role":"admin","operationId":"removeUserFromGroup","method":"DELETE","path":"/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}","status":200,"observed":{"sentMs":5878,"receivedMs":6052},"request":{"path":"/workspaces/000000000000000000000001/user-groups/000000000000000000000002/users/000000000000000000000004"},"response":{"id":"000000000000000000000002","name":"zz-live-mxy9vtqd-group","workspaceId":"000000000000000000000001","userIds":["000000000000000000000003","000000000000000000000005"],"teamManagers":[]}},
+  {"case":"remove.member","role":"owner","operationId":"removeUserFromGroup","method":"DELETE","path":"/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}","status":200,"observed":{"sentMs":6053,"receivedMs":6257},"request":{"path":"/workspaces/000000000000000000000001/user-groups/000000000000000000000002/users/000000000000000000000003"},"response":{"id":"000000000000000000000002","name":"zz-live-mxy9vtqd-group","workspaceId":"000000000000000000000001","userIds":["000000000000000000000005"],"teamManagers":[]}},
+  {"case":"after.remove-member","role":"owner","operationId":"findAllGroupsOnWorkspace","method":"GET","path":"/workspaces/{workspaceId}/user-groups","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":6258,"receivedMs":6444},"request":{"path":"/workspaces/000000000000000000000001/user-groups","query":{"name":"zz-live-mxy9vtqd-group"}},"response":[{"id":"000000000000000000000002","name":"zz-live-mxy9vtqd-group","workspaceId":"000000000000000000000001","userIds":["000000000000000000000005"],"teamManagers":[]}]},
+  {"case":"remove.member.again","role":"owner","operationId":"removeUserFromGroup","method":"DELETE","path":"/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}","status":200,"observed":{"sentMs":6444,"receivedMs":6636},"request":{"path":"/workspaces/000000000000000000000001/user-groups/000000000000000000000002/users/000000000000000000000003"},"response":{"id":"000000000000000000000002","name":"zz-live-mxy9vtqd-group","workspaceId":"000000000000000000000001","userIds":["000000000000000000000005"],"teamManagers":[]}},
+  {"case":"list.hydrated","role":"owner","operationId":"findAllGroupsOnWorkspace","method":"GET","path":"/workspaces/{workspaceId}/user-groups","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":6637,"receivedMs":6801},"request":{"path":"/workspaces/000000000000000000000001/user-groups","query":{"name":"zz-live-mxy9vtqd-group","includeTeamManagers":"true"}},"response":[{"id":"000000000000000000000002","name":"zz-live-mxy9vtqd-group","workspaceId":"000000000000000000000001","userIds":["000000000000000000000005"],"teamManagers":[]}]},
+  {"case":"list.hydrated","role":"admin","operationId":"findAllGroupsOnWorkspace","method":"GET","path":"/workspaces/{workspaceId}/user-groups","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":6802,"receivedMs":6968},"request":{"path":"/workspaces/000000000000000000000001/user-groups","query":{"name":"zz-live-mxy9vtqd-group","includeTeamManagers":"true"}},"response":[{"id":"000000000000000000000002","name":"zz-live-mxy9vtqd-group","workspaceId":"000000000000000000000001","userIds":["000000000000000000000005"],"teamManagers":[]}]},
+  {"case":"list.hydrated","role":"team_manager","operationId":"findAllGroupsOnWorkspace","method":"GET","path":"/workspaces/{workspaceId}/user-groups","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":6969,"receivedMs":7176},"request":{"path":"/workspaces/000000000000000000000001/user-groups","query":{"name":"zz-live-mxy9vtqd-group","includeTeamManagers":"true"}},"response":[{"id":"000000000000000000000002","name":"zz-live-mxy9vtqd-group","workspaceId":"000000000000000000000001","userIds":["000000000000000000000005"],"teamManagers":[]}]},
+  {"case":"list.hydrated","role":"member","operationId":"findAllGroupsOnWorkspace","method":"GET","path":"/workspaces/{workspaceId}/user-groups","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":7184,"receivedMs":7383},"request":{"path":"/workspaces/000000000000000000000001/user-groups","query":{"name":"zz-live-mxy9vtqd-group","includeTeamManagers":"true"}},"response":[{"id":"000000000000000000000002","name":"zz-live-mxy9vtqd-group","workspaceId":"000000000000000000000001","userIds":["000000000000000000000005"],"teamManagers":[]}]}
+ ]
+}
