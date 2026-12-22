@@ -1,14 +1,15 @@
 # Workspace change feed
 
-Use `ws.changes()` to maintain a local index, count billable entries or run an automation when a project changes. The feed compares trusted Clockify reads against its last committed mirror. Verified webhooks prompt a refresh. Reconciliation finds changes that arrived without a delivery.
+`ws.changes()` compares trusted Clockify reads with its last committed mirror and gives you each difference. Use it to keep a local index, count billable entries or act when a project changes. Verified webhooks make it read again, and reconciliation finds changes that had no delivery.
 
-Try [the offline example](../examples/changes.mjs) with `node examples/changes.mjs` after the [offline setup](../examples/README.md#offline-workspace-examples). It checkpoints a tag count, reopens SQLite after the first event and recovers both a pending rename and a deletion that never got a webhook. The example uses only the local testkit.
+Offline examples (see the [setup](../examples/README.md#offline-workspace-examples)):
 
-The [emulator example](../examples/emulator-changes.mjs) exercises the receiver with an actual HTTP `Request` delivered in memory. Run `node examples/emulator-changes.mjs` with the local SDK and testkit built. The emulator queues a `NEW_TAG` event for creation. Two subsequent scans find the rename and deletion. Advancing its virtual clock resets the simulated request quota between scans.
+- `node examples/changes.mjs` ([source](../examples/changes.mjs)) checkpoints a tag count, reopens SQLite after the first event and recovers a pending rename and a deletion that had no webhook.
+- `node examples/emulator-changes.mjs` ([source](../examples/emulator-changes.mjs), needs the built SDK and testkit) passes a real HTTP `Request` to the receiver in memory: the emulator queues a `NEW_TAG` event, two scans find the rename and deletion, and the virtual clock resets the request quota between scans.
 
 ## Read the stream
 
-Use `ws` from `client.workspace(workspaceId)`. Construction starts no HTTP requests or timers. With no storage option each feed uses its own memory and starts empty.
+Get `ws` from `client.workspace(workspaceId)`. Construction starts no request and no timer. Without a storage option, each feed starts empty in its own memory.
 
 ```ts
 const feed = ws.changes({ intervalMs: 15 * 60_000, signal });
@@ -25,29 +26,26 @@ try {
 }
 ```
 
-`RecordChange` is a discriminated union. Narrow `kind` to get the observed fields for a collection and `type` to see the available values. For example, `RecordChange<"tags">` carries tag data. The row values are immutable.
+`RecordChange` is a discriminated union: narrow `kind` for the fields of a collection (`RecordChange<"tags">` has tag data) and `type` for the values. Row values are immutable.
 
-Recorded lists can omit a user's email, a project's color or its template flag. These fields are optional. Project and task durations and custom field descriptions can be `null`. Cost and hourly rates can also be `null` on projects, project memberships and tasks. The scanner drops each user's active and default workspace preferences. Storage adapters must omit them from snapshots and both sides of every change.
-
-The feed checks required fields before publication and when reading from storage. If a successful response contains a tag without a name, the refresh fails and leaves the previous mirror and cursor intact.
-
-| `type` | `before` | `after` | Observation |
+| `type` | `before` | `after` | Meaning |
 |---|---|---|---|
-| `created` | `null` | Current | First seen in this mirror, including the initial scan. |
-| `updated` | Previous | Current | Normalized values changed. Replay rejects an update that only reordered JSON object keys. |
-| `removed` | Previous | `null` | A completed read of the relevant scope no longer returned the row. |
+| `created` | `null` | Current | First seen in this mirror, the first scan included |
+| `updated` | Previous | Current | Normalized values changed. A change of JSON key order is not one. |
+| `removed` | Previous | `null` | A completed read of the scope no longer returned the row |
 
-Each change identifies the workspace, collection and record by `workspaceId`, `kind` and `id`. Its `source` is `initial`, `webhook` or `reconcile`. Use `source === "initial"` to separate the opening snapshot from later arrivals.
+Each change has `workspaceId`, `kind`, `id` and a `source`: `initial` (the first snapshot), `webhook` or `reconcile`.
 
-One successful refresh commits all its changes at the same `revision`. The feed orders them by the text key `kind/id` within that revision. Each gets a unique, increasing `cursor.sequence` in the same `cursor.stream`. This is **local observation order**. Multiple events can have the same local UTC `observedAt` timestamp. Clockify can deliver webhooks late or in a different order from the edits.
+- One refresh commits all its changes at one `revision`, in the text order of the key `kind/id`. Each gets a unique, rising `cursor.sequence` in the same `cursor.stream`.
+- This is the **order of local observation**. Events can share the local UTC `observedAt`. Clockify can deliver webhooks late or out of order.
+- An unchanged read gives no event and keeps the revision and sequence. A rename from A to B and back gives two changes only if both reads happened.
+- Snapshot records are in `kind/id` order.
 
-An unchanged read produces no event and leaves the revision and sequence untouched. A rename from A to B and back to A produces two changes if both transitions are observed. If the intermediate value was never read, there is nothing to emit.
-
-Both built-in stores return snapshot records in `kind/id` order. A newly created tag appears with the other tags in the snapshot, even if its event is last in the log.
+Recorded lists can omit a user's email, a project's color or its template flag, so these fields are optional. Project and task durations and custom field descriptions can be `null`, as can cost and hourly rates on projects, project memberships and tasks. The scanner drops the active and default workspace preferences of users; a storage adapter must omit them from snapshots and from both sides of a change. The feed checks required fields before it publishes and when it reads storage: a tag without a name in a successful response fails the refresh and keeps the earlier mirror and cursor.
 
 ## Resume with SQLite
 
-Supply a private, stable scope name for this credential and visibility boundary. The store separates workspace IDs within a scope. Use a different scope for a different role, principal or visibility policy. The previous log can contain data the new reader may no longer be allowed to see. Scope names are stored in plaintext. Never use credentials as scope names.
+Give the store a private, stable scope name for this credential and visibility. Workspace IDs are separate inside a scope. **Use another scope for another role, principal or visibility policy**, because the old log can have data that the new reader must not see. Scope names are stored as plain text: never use a credential as one.
 
 ```ts
 import { DatabaseSync } from "node:sqlite";
@@ -71,23 +69,23 @@ async function catchUp(
 }
 ```
 
-Pass `null` to start from the beginning. Save the **whole cursor** after handling each event, including events your filter skips. Pass it back in `after` to resume strictly after that change, even halfway through a revision. Every consumer needs a separate checkpoint. The SDK has no way to know whether your application finished processing an event.
+`after: null` starts at the beginning. Save the **whole cursor** after each event, also after an event that your filter skips, and pass it as `after` to continue after that change, also in the middle of a revision. Each consumer needs its own checkpoint.
 
-Commit each application update and its cursor in one transaction. The [offline example](../examples/changes.mjs) does both in a single SQL statement. For external work, use the pair `(stream, sequence)` as an idempotency key or enqueue it transactionally. A crash after a side effect and before its checkpoint can cause redelivery.
+Commit your update and its cursor in one transaction, as the [offline example](../examples/changes.mjs) does. For external work, use `(stream, sequence)` as the idempotency key or enqueue it in a transaction: a crash after a side effect and before the checkpoint can deliver it again.
 
-To bootstrap an index from current state, call `await feed.reconcile()` followed by `const snapshot = await feed.snapshot()`. Install `snapshot.records` and `snapshot.cursor` together. Open a new feed on the same storage with `after: snapshot.cursor`. The snapshot reads records and the matching cursor together, even with another writer. Before initialization it returns an empty array and a null cursor. A scan result's cursor covers every change it published. Use that cursor only when the whole corresponding state is already accounted for.
+To start an index from the current state, call `await feed.reconcile()`, then `const snapshot = await feed.snapshot()`. Install `snapshot.records` and `snapshot.cursor` together, and open a new feed on the same storage with `after: snapshot.cursor`. The snapshot is consistent even with another writer; before initialization it has an empty array and a null cursor. The cursor of a scan result covers every change it published: use it only if you have the whole state.
 
 ## Delivery and recovery
 
 | Mode | Behavior |
 |---|---|
-| `follow` (default) | Read available history, reconcile on startup and keep waiting for changes. Repair every 15 minutes by default. |
-| `once` | Run a full reconciliation, deliver through its committed cursor and finish. Suitable for scheduled jobs. |
-| `replay` | Read through the local head seen on the first pull, then finish. Requires storage and makes no Clockify requests. |
+| `follow` (default) | Reads the history, reconciles at the start and waits for changes. Repairs every 15 minutes by default. |
+| `once` | Reconciles fully, delivers through its committed cursor and ends. For scheduled jobs. |
+| `replay` | Reads to the head that the first pull saw, then ends. Needs storage and sends no Clockify request. |
 
-Suppose replay starts with sequence 103 at the head and a writer commits 104 while you process the first page. This replay stops at 103. Pass its last cursor in `after` to a new reader on the same store to pick up 104.
+A replay that started at head 103 stops there, also if a writer commits 104 meanwhile. Pass the last cursor to a new reader to get 104.
 
-Attach the receiver to the same feed that your application reads. Configure the webhook in Clockify and route requests for just this workspace to that receiver. The SDK does not register subscriptions for you.
+Attach the receiver to the feed that your application reads. Register the webhook in Clockify yourself, and route the requests of this one workspace to the receiver.
 
 ```ts
 const feed = ws.changes({ storage, after, signal });
@@ -106,47 +104,47 @@ try {
 }
 ```
 
-The receiver checks the webhook token and bounds the body size. Use a dedicated token and route for each workspace. Some event shapes omit the workspace ID. A conflicting ID on a recognized event fails the refresh. The receiver uses [the same scopes as sync](./sync.md#receive-updates). It never builds a request path directly from a delivery ID or copies delivery fields into the mirror. Unknown events have no immediate effect. A delayed delete can result in an update if the API returns a newer value.
+- The receiver checks the token and limits the body size. Use one token and route for each workspace.
+- It uses [the rules of sync](./sync.md#receive-updates). It never builds a request path from a delivery ID and never copies delivery fields into the mirror. An unknown event does nothing.
+- A recognized event gets a success only after its refresh ends. A failed refresh returns HTTP 500 and can be retried. A conflicting workspace ID fails the refresh.
+- A late delete event can give an update, if the API returns a newer value. Two `NEW_TAG` deliveries after a first scan give one `created` change, with the name from the fresh list.
+- Keep the periodic scan on: it repairs missed and failed deliveries.
 
-A successful response for a recognized event waits for the refresh to finish. Duplicate hints can cause more reads. Hints that arrive during an active read trigger another scan. A failed refresh returns HTTP 500 and can be retried. Keep the periodic scan enabled to repair missed or failed deliveries.
+A task or entry that leaves one parent is checked in the other visible parents first; a move is one update. A webhook refresh reads only the known parent while it still lists the row, so a copy under another parent stays unseen until reconciliation. Conflicting copies under two parents in one scan fail the refresh. An empty page with `Last-Page: false` also stops it. Each row is checked against the requested archived or task status filter, so a repeated active page cannot erase archived records.
 
-For example, two `NEW_TAG` deliveries may arrive after the initial scan has read the tag list. If the tag is visible on the next read, the feed emits a single `created` change with source `webhook`. Its name comes from the fresh list, even if the delivery still contains an earlier name.
+The timer runs while the iterator waits; a paused reader checks for a late reconciliation between pages. With `intervalMs: false`, call `await feed.reconcile()` yourself. A write of another process is visible at the next storage read; only refreshes of the same feed wake a sleeping reader at once. One iterator runs its pulls in series: use a reader for each independent consumer.
 
-When a task or time entry disappears from one parent, the feed checks the other visible parents before publishing a removal. A move keeps the same ID and produces one update. A webhook refresh can read only the known parent when it still lists the row. A duplicate under an unread parent can go undetected until reconciliation. If one scan returns conflicting copies under two parents, the refresh fails and leaves the previous cursor and mirror intact. An empty page marked `Last-Page: false` also aborts the refresh. The feed checks each row against the requested archived or task status filter. This prevents a repeated active page from erasing archived records.
-
-The timer runs while the iterator waits. A paused reader checks for overdue reconciliation between pages as it resumes. Set `intervalMs: false` to drive later scans with `await feed.reconcile()` yourself. Writes from a different process become visible on the next storage read. Only refreshes on the same feed can wake a sleeping reader immediately. One iterator serializes its pulls. Use separate readers for independent consumers.
-
-A failed automatic scan rejects the pending read and ends the iterator. Recover by opening a feed with the last acknowledged cursor. A failed explicit `reconcile()` rejects its own promise and leaves the feed available for retry. Aborting `signal` rejects a pending read with the abort reason and interrupts HTTP requests. Breaking the loop or calling `await feed.close()` stops the reader. A blocked storage read cannot delay cancellation of `next()`. The feed still waits for that read during shutdown. Give custom storage operations a timeout and let close finish before closing storage. A transaction already in progress may finish and its changes remain replayable.
+- A failed automatic scan rejects the pending read and ends the iterator. Open a feed with the last acknowledged cursor.
+- A failed `reconcile()` rejects its own promise; the feed stays usable.
+- An aborted `signal` rejects the pending read and stops HTTP requests. `break` or `await feed.close()` stops the reader.
+- The feed waits for a blocked storage read at shutdown. Give custom storage operations a timeout, and close the storage after `close()` ends. A transaction in progress can finish, and its changes stay replayable.
 
 ## Storage and retention
 
-The SQLite adapter uses Node's built-in `DatabaseSync`. It creates `clockify_change_streams`, `clockify_change_records` and `clockify_change_log` in the main database. It leaves connection settings and lifetime to the caller. Use it outside caller-owned transactions. The current mirror and history advance in one transaction. A competing write forces a fresh scan, with at most three attempts. The feed uses separate tables from `createSync`. Use the feed's own snapshot when you need both a current mirror and replay.
+The SQLite adapter uses Node's `DatabaseSync` and creates `clockify_change_streams`, `clockify_change_records` and `clockify_change_log` in the main database. You own the connection; do not use it inside your own transactions. Mirror and history advance in one transaction. A competing write causes a new scan, at most three attempts. The tables are not those of `createSync`.
 
-History includes earlier values of updated and removed records. Restrict access to the database and backups. Once **all** consumers have acknowledged a cursor, call `await storage.pruneThrough(ws.workspaceId, cursor)` to remove history through that position. The mirror and sequence survive pruning. A new consumer then needs a current snapshot or a retained checkpoint.
+The history has earlier values of updated and removed records: **restrict access to the database and backups**. After **all** consumers acknowledged a cursor, `await storage.pruneThrough(ws.workspaceId, cursor)` removes the history up to it. Mirror and sequence stay; a new consumer needs a snapshot or a retained checkpoint.
 
-`ChangeCursorError` from `@apet97/clockify115-sdk/changes` distinguishes an invalid cursor, a different stream (`foreign`), a position beyond the head (`ahead`), an expired checkpoint and a gap. A wrong cursor never silently jumps to the latest event. Check workspace, scope and database first. For expired history, rebuild from a snapshot. Investigate missing rows or storage damage before resuming.
+`ChangeCursorError` from `@apet97/clockify115-sdk/changes` says whether the cursor is invalid, from another stream (`foreign`), beyond the head (`ahead`), expired or followed by a gap. A wrong cursor never jumps to the latest event. Check the workspace, scope and database first. For expired history, rebuild from a snapshot; for missing rows, inspect the storage.
 
-A custom `ChangeStorage` must never lower the sequence at the head of a stream. If a reader sees that the log shrank between pages, it stops before requesting more data. The store must provide consistent `load` and `read` results and an atomic conditional `commit`. When `load(workspaceId, after)` receives a checkpoint, reject an expired position in the same read that returns the mirror. This lets a writer without a checkpoint keep working after pruning and stops a reader with an expired checkpoint before any further API requests. Return contiguous rows through the requested limit or head and reject missing history. Within each revision, keep the keys `kind/id` in strictly increasing text order across pages. The reader checks adjacent changes it receives, including across page boundaries. A resume cursor alone contains no previous key. Check the expected cursor even on a no-op. On contention, return false without publishing anything. Keep the stream identity stable until the store is reset.
+A custom `ChangeStorage` must:
+
+- never lower the head sequence of a stream (a reader that sees a shorter log stops);
+- give consistent `load` and `read` results and an atomic conditional `commit`;
+- in `load(workspaceId, after)`, reject an expired position in the same read that returns the mirror;
+- return contiguous rows through the limit or head, reject missing history, and keep the `kind/id` keys of a revision in rising text order across pages;
+- check the expected cursor also for a no-op, and return `false` on contention without publishing;
+- keep the stream identity until a reset.
 
 ## Scope and evidence
 
-The scanner covers the [eight sync collections](./sync.md#first-scan). It omits active and default workspace preferences from users and normalizes known unordered settings and role assignments. A full scan lists tasks per project and time entries per user. Choose a credential that can read all those collections and [pace requests](../wrapper/README.md#staying-under-the-rate-limit). A denied page, invalid scope, repeated page or `maxPages` truncation aborts the scan. Workspace and list reads require HTTP 200 without `Content-Range`. The workspace must arrive as a single record. A list cannot exceed the requested page size, even if the server marks the response as final. A partial reply leaves both the snapshot and the cursor unchanged. Page size defaults to 200. Scans hold the visible dataset in memory. The default in-memory feed also retains unread changes until the consumer advances. Use durable storage and a retention policy for long-running consumers.
+The scanner covers the [eight sync collections](./sync.md#first-scan). It drops the active and default workspace preferences of users and normalizes unordered settings and role assignments. A full scan lists tasks per project and time entries per user, so use a credential that can read them all and [pace requests](../wrapper/README.md#staying-under-the-rate-limit). A denied page, invalid scope, repeated page or `maxPages` cut stops the scan. Workspace and list reads need HTTP 200 without `Content-Range`, the workspace must be one record, and a list cannot exceed the page size. A partial reply changes neither snapshot nor cursor. The page size defaults to 200. A scan holds the visible data in memory, and the in-memory feed keeps unread changes: for a long-running consumer, use durable storage and retention.
 
-Removal can reflect a visibility change. The SDK reads each collection separately, so concurrent edits during pagination can leave drift until another scan. Records created and removed between reads can be invisible. The [experimental entity operations](../wrapper/docs/resources/entityChangesExperimental.md) expose separate date-range queries for creations, updates and deletions. The [Clockify OpenAPI](../spec/official/clockify.official.openapi.yaml) describes exclusions when creation and a later update or deletion fall in the same window. The feed uses ordinary list reads and its own cursor. It cannot reconstruct a complete audit trail.
+A removal can be a change of visibility. Collections are read one at a time, so a concurrent edit can leave drift until the next scan, and a record created and removed between reads is never seen. The feed is not an audit trail. The [experimental entity operations](../wrapper/docs/resources/entityChangesExperimental.md) have date-range queries of creations, updates and deletions; the [Clockify OpenAPI](../spec/official/clockify.official.openapi.yaml) says what they leave out when a creation and a later change fall in one window.
 
-The [emulator integration test](../wrapper/tests/changes-emulator.test.ts) sends a tag
-notification before the tag is readable, then loses two acknowledgements. Three
-deliveries publish one creation. A later reconciliation picks up the rename
-without a notification. Resuming from the creation cursor returns only that rename.
+Evidence:
 
-The [offline replay test](../wrapper/tests/changes-replay.test.ts) consumes all 64 requests from the [recorded sync run](../spec/evidence/cassettes/elevation/sync-sqlite-20261213033725648.json). The recording ends after reading the original user's empty entry list. The test then uses [nine synthetic responses](../wrapper/tests/sync-replay-fixture.ts) for the extra roster and entry checks. After 332 initial records, it observes a creation, a rename, two repairs in one revision and a final removal. Duplicate delivery adds no change. These delivery hints were simulated. The [storage tests](../wrapper/tests/changes-storage.test.ts) cover restart, contention and rollback locally.
-
-To check recovery after missed deliveries and reopening SQLite, build the SDK and run
-`node scripts/check-change-recovery.mjs` on Node 22.13 or later. The
-[recovery check](../scripts/check-change-recovery.mjs) applies the same 80 rounds
-of tag edits to the emulator and to the local mock server with five-item pages.
-A separate reader uses the saved cursor to rebuild the tag names from changes
-alone. After every round it compares those names with the successful writes.
-Every fourth round omits all notifications. Every fifth round closes and
-reopens SQLite before the reader resumes. Multiple edits between observations
-can produce one visible change.
+- The [emulator test](../wrapper/tests/changes-emulator.test.ts): a tag notification arrives before the tag is readable and two acknowledgements are lost; three deliveries publish one creation, and reconciliation finds a later rename.
+- The [replay test](../wrapper/tests/changes-replay.test.ts) consumes the 64 requests of the [recorded sync run](../spec/evidence/cassettes/elevation/sync-sqlite-20261213033725648.json), then [nine synthetic responses](../wrapper/tests/sync-replay-fixture.ts). After 332 first records it observes a creation, a rename, two repairs in one revision and a removal. A duplicate delivery adds no change. The deliveries were simulated.
+- The [storage tests](../wrapper/tests/changes-storage.test.ts) cover restart, contention and rollback.
+- The [recovery check](../scripts/check-change-recovery.mjs) (build the SDK, Node 22.13 or later, `node scripts/check-change-recovery.mjs`) applies 80 rounds of tag edits to the emulator and the mock server with five-item pages. A second reader rebuilds the names from changes alone and compares them after each round. Every fourth round sends no notification, and every fifth round reopens SQLite.
