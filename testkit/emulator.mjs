@@ -17,7 +17,7 @@ import { modelDecision, settledDecision, stateFacts } from "./emulator-outcomes.
 import { answersPeople, peopleAnswer, timeOffIsOff } from "./emulator-people.mjs";
 import { queueProbe } from "./emulator-probe-queue.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
-import { assigneeRefusal } from "./emulator-projects.mjs";
+import { assigneeRefusal, ownProjectAnswer } from "./emulator-projects.mjs";
 import { deletedAssignment } from "./emulator-timeoff.mjs";
 import { administers, namedOwner, rosterAssignment, tasksReserved } from "./emulator-controls.mjs";
 import { explained } from "./emulator-values.mjs";
@@ -831,7 +831,7 @@ export function createClockifyEmulator(options = {}, addon) {
                 source: prediction.http === administration.http ? prediction.source : administration.source };
         }
         const entity = prediction.requiredPlan ? undefined : (fieldAnswer(route, request, { seed, settings, ...local }) ??
-            entityAnswer(route, request, { seed, settings, ...local }, prediction.http));
+            entityAnswer(route, request, { seed, settings, ...local }, prediction.http) ?? ownProjectAnswer(route, { seed, ...local }));
         const refusedEntity = entity && measured(entity);
         if (refusedEntity) return refusedEntity;
         if (entity && prediction.http !== entity.status) {
