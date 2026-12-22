@@ -1578,32 +1578,32 @@
       "wrong": []
     },
     "omissions-gap2-admin.json": {
-      "equal": 5,
-      "unanswered": 5,
-      "different": 1,
-      "notScored": 16,
-      "wrong": [7, 8, 9, 13, 15, 17]
+      "equal": 6,
+      "unanswered": 0,
+      "different": 0,
+      "notScored": 21,
+      "wrong": []
     },
     "omissions-gap2-member.json": {
-      "equal": 5,
-      "unanswered": 5,
-      "different": 1,
-      "notScored": 16,
-      "wrong": [7, 8, 9, 13, 15, 17]
+      "equal": 6,
+      "unanswered": 1,
+      "different": 0,
+      "notScored": 20,
+      "wrong": [15]
     },
     "omissions-gap2-project_manager.json": {
-      "equal": 5,
-      "unanswered": 5,
-      "different": 1,
-      "notScored": 16,
-      "wrong": [7, 8, 9, 13, 15, 17]
+      "equal": 6,
+      "unanswered": 1,
+      "different": 0,
+      "notScored": 20,
+      "wrong": [15]
     },
     "omissions-gap2-team_manager.json": {
-      "equal": 5,
-      "unanswered": 5,
-      "different": 1,
-      "notScored": 16,
-      "wrong": [7, 8, 9, 13, 15, 17]
+      "equal": 6,
+      "unanswered": 1,
+      "different": 0,
+      "notScored": 20,
+      "wrong": [15]
     },
     "omissions-gap3-admin.json": {
       "equal": 5,
@@ -3450,12 +3450,11 @@
     },
     {
       "recordings": [
-        "omissions-gap2-admin.json",
         "omissions-gap2-member.json",
         "omissions-gap2-project_manager.json",
         "omissions-gap2-team_manager.json"
       ],
-      "reason": "The twin has a rule for a bulk update that sends no tags, no type and no billable entry. For the updates in these rows it says 501. The recording keeps four fields of the entry after each update, so it does not show what becomes of the others. Row 8 reads the entry after the update in row 7."
+      "reason": "The bulk update in row 15 leaves out the billable flag of a billable entry. Which flag the entry then has depends on the flag of its project, and no row shows the project. So the twin says 501."
     },
     {
       "recordings": [

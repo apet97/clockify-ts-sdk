@@ -249,8 +249,12 @@ function bindIds(row, known, seen, absent, twin, fresh, origin, caller) {
         if (currency) known.set(record.currencyId, currency.id);
         const seed = fresh("5eed"); // A record can name itself, such as an entry in its custom fields. Clockify shows no workspace of a task.
         const local = { ...translate(structuredClone(record), new Map([...known, [id, seed]])), id: seed, ...(table !== "tasks" && { workspaceId }) };
-        // A probe that kept a few fields of an entry left out its person, and the request that writes the entry names this person.
-        if (table === "entries") local.userId ??= known.get(route.params.userId);
+        // A probe that kept a few fields of an entry left out its person and its time, and the request that writes the entry names both.
+        if (table === "entries") {
+            const { start, end } = [row.request?.body].flat().find(item => item?.id === id) ?? {};
+            local.userId ??= known.get(route.params.userId);
+            if (start) local.timeInterval ??= { start, end };
+        }
         const own = ownRecord(table, local, twin, known);
         if (own) return keep(own.id, "created");
         twin.state[table].push(local);
