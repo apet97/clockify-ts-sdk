@@ -19,7 +19,7 @@ The report lists shape differences as pairs of reason and JSON pointer for each 
 
 When you edit a probe in `scripts/live`, check `scripts/twin/probe-writes.mjs`: the baseline tests check its source locations for assignments to stored replies and request bodies. Register each new projection with its request selector, or record why the regular projection still applies.
 
-[Baseline history](../twin-baseline-history.json) records each measurement with its input and output hashes and the sealed pool counts. To reproduce one, run the command at its commit; the output hash covers the full JSON file with the final newline. `npm run twin:baseline:history` repeats the current measurement and compares its digest and counts with the latest entry, without a change to the history. Add an entry after two identical runs at the commit that changed the report.
+[Baseline history](../twin-baseline-history.json) has the measurements of 18 and 19 December 2026, each with its input and output hashes and the sealed pool counts. To reproduce one, run `npm run twin:baseline` at its commit; the output hash covers the full JSON file with the final newline. No command compares today's twin with the last entry, because many recordings have been added since. `node scripts/emulator-agreement.mjs --check` compares the twin with the [present recordings](../emulator-agreement.md) and fails when it disagrees with them more often than before.
 
 ## Held-out recordings
 
