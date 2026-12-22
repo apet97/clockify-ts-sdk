@@ -492,6 +492,7 @@ Each item below is also listed, in context, with the change that made it. A test
 - `fetch` answers an error inside the twin with a 501 that names the operation and the error, as the server of `listen()` does. It rejected. The planned faults `disconnect-after-write` and `timeout-after-write` and an aborted request still reject.
 - The first example of the README sets `rateLimit: false`, and the table of options says why. The twin's clock moves only with `advance`, so the default limit of 20 requests per second counts for the whole test: a test that copied the example got a 429 at request 21, however slowly it ran. The default itself is as before.
 - The README says which of the two emulators to take: `createClockifyEmulator`, and `seedWorkspace` only for the scenarios `dst` and `multiple-currencies` and for `reportRounding`. Its test without a key and its capture used `seedWorkspace`, the older mock server, which refuses a member's report with amounts in other words than Clockify.
+- When an add-on lacked the scope `REPORTS_READ` or `REPORTS_WRITE`, the installed twin put the text of the refusal in quotation marks. Now it sends Clockify's text: `Addon with id … does not have permission REPORTS_READ.` Only the package had this fault, not the source.
 
 ## [0.5.0] — 2026-12-14
 

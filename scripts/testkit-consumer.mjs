@@ -19,6 +19,10 @@ const files = [
 ].sort();
 assert.equal(readFileSync(join(root, "testkit/.packsnapshot"), "utf8").replaceAll("\r\n", "\n"), files.join("\n") + "\n",
     "Stale testkit/.packsnapshot. Rebuild the testkit and compare the expected package files.");
+// Clockify's recorded refusals of an add-on without scopes. The build cuts the scope table down, so the source can be right and the package wrong.
+const refusals = JSON.parse(readFileSync(join(root, "spec/evidence/recordings/addon-scopes.json"), "utf8")).answers
+    .filter(({ withoutScopes }) => withoutScopes.status === 401)
+    .map(({ operation, method, path, withoutScopes: { message } }) => ({ operation, method, path, message }));
 const temp = realpathSync(tmpdir());
 const insideRepository = temp === root || temp.startsWith(root + sep);
 const project = mkdtempSync(join(temp, "clockify-testkit-consumer-"));
@@ -60,6 +64,7 @@ import { test } from "node:test";
 const require = createRequire(import.meta.url);
 const name = ${JSON.stringify(name)};
 const entries = ${JSON.stringify(entryPoints)};
+const refusals = ${JSON.stringify(refusals)};
 for (const format of ["mjs", "cjs"]) {
     test("seed a workspace from the installed " + format + " package", async (t) => {
         assert.equal(Object.keys(process.env).some((key) => key.includes("CLOCKIFY")), false);
@@ -75,6 +80,12 @@ for (const format of ["mjs", "cjs"]) {
         const { emulateAddon } = await load("/addon");
         assert.equal(typeof emulateAddon, "function");
         assert.equal(emulateAddon, kit.emulateAddon);
+        const addon = emulateAddon({ manifest: { key: "no-scopes" }, rateLimit: false });
+        for (const { operation, method, path, message } of refusals) {
+            const target = path.replace("{workspaceId}", addon.workspaceId).replace(/\\{\\w+\\}/g, "local-id");
+            const refused = await addon.fetch(target, { method, headers: { "X-Addon-Token": addon.authToken } });
+            assert.deepEqual([refused.status, await refused.json()], [401, { code: 401, message: message.replace("<id>", addon.addonId) }], operation);
+        }
         const { createClockifyEmulator } = await load("/emulator");
         assert.equal(createClockifyEmulator, kit.createClockifyEmulator);
         const twin = createClockifyEmulator({ role: "member", visibilityDelayMs: { tags: 5 } });

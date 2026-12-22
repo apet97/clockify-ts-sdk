@@ -47,8 +47,8 @@ async function bundle(module) {
                 builder.onLoad({ filter: /addon-scopes\.json$/ }, ({ path }) => {
                     const { operations } = JSON.parse(readFileSync(path, "utf8"));
                     return { loader: "json", contents: JSON.stringify({
-                        operations: operations.map(({ operation, addonScope: { status, scope } }) =>
-                            ({ operation, addonScope: { status, scope } })),
+                        operations: operations.map(({ operation, service, addonScope: { status, scope } }) =>
+                            ({ operation, service, addonScope: { status, scope } })),
                     }) };
                 });
             },
