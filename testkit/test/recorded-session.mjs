@@ -14,8 +14,8 @@ const profiles = Object.fromEntries(read("live-member-profiles").rows.slice(1, 5
 /** Where the twin keeps the record that each of these writes makes. The recorded record takes the place of a write that the twin refuses. */
 const tables = [[/\/time-off\/policies\/[0-9a-f]{24}\/requests$/, "timeOffRequests"], [/\/time-off\/policies$/, "policies"], [/\/holidays$/, "holidays"]];
 
-/** The name and the address of each person that a reply of the session names. */
-function peopleOf(rows) {
+/** The name and the address of each person that a reply of the session names. `callers` has the ID of the person with each role. */
+function peopleOf(rows, callers) {
     const people = new Map(), note = (userId, name, email) => userId && name && people.set(userId, { name, email: email ?? people.get(userId)?.email });
     const walk = (value) => {
         if (value === null || typeof value !== "object") return;
@@ -23,7 +23,12 @@ function peopleOf(rows) {
         note(value.updatedBy, value.updatedByUserName);
         Object.values(value).forEach(walk);
     };
-    rows.forEach((row) => walk(row.response));
+    for (const { role, method, request, response } of rows) {
+        // The reply to a submission has the caller's name beside the IDs of the persons who made and changed the request (live-pending-records.json row 90).
+        const { creator, owner } = (method === "POST" && /\/approval-requests/.test(request.path) && response) || {};
+        if (creator) note(callers[role], creator.userName, creator.userEmail);
+        walk(creator ? owner : response);
+    }
     return people;
 }
 
@@ -33,7 +38,7 @@ function peopleOf(rows) {
  */
 export function recordedSession(name, { scopes } = {}) {
     const { context, environment, recordedAt, rows } = read(name), scope = grants[environment];
-    const workspaceId = rows.find(({ request }) => request.path.startsWith("/workspaces/")).request.path.split("/")[2], { callers, rates, timeZones, plan, workspaceSettings } = context, people = peopleOf(rows);
+    const workspaceId = rows.find(({ request }) => request.path.startsWith("/workspaces/")).request.path.split("/")[2], { callers, rates, timeZones, plan, workspaceSettings } = context, people = peopleOf(rows, callers);
     // The people whom the team manager manages, when the session asks for each person's managers and names them (live-manager-attendance.json rows 0 to 9).
     const managed = rows.filter(({ path, response }) => /\/managers$/.test(path) && response.some(({ id: manager }) => manager === callers.team_manager))
         .map(({ request }) => request.path.split("/").at(-2)).filter((userId) => people.has(userId));
