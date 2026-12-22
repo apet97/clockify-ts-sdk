@@ -529,6 +529,9 @@ describe("update details", () => {
         [clientUpdate, { archived: "yes" }, "client update's archived"],
         [clientUpdate, { note: null }, "client update's note"],
         [clientUpdate, { currencyId: 5 }, "client update's currencyId"],
+        // Clockify takes these two as null, and the reply does not show what null did.
+        [clientUpdate, { currencyId: null }, "client update's currencyId"],
+        [tagUpdate, { archived: null }, "tag update's archived"],
         [projectUpdate, { color: 5 }, "project update's color"],
         [taskUpdate, { status: "ALL" }, "task update's status"],
         [taskUpdate, { assigneeIds: "u" }, "task update's assigneeIds"],
@@ -555,6 +558,30 @@ describe("update details", () => {
         const field = { name: "Field", type: "TXT", workspaceDefaultValue: "x" };
         expect(customFieldUpdate.body(field, { workspaceDefaultValue: null }).workspaceDefaultValue).toBeNull();
         expect(customFieldUpdate.body({ ...field, workspaceDefaultValue: null })).toHaveProperty("workspaceDefaultValue", null);
+    });
+
+    const ASSIGNMENT = { period: { start: "2026-01-05T00:00:00Z", end: "2026-01-06T00:00:00Z" }, hoursPerDay: 4, billable: true, note: null, taskId: null, startTime: null };
+    const entries = (taskId: string | null) => ({ ...POLICY, automaticTimeEntryCreation: { enabled: true, defaultEntities: { projectId: "p", taskId } } });
+    it.each([
+        // A record with a value, the patch, and the record as the recorded reply to this null shows it. For the task of a policy
+        // that is the reply to a create (live-time-off-entries.json row 22): no recording updates a policy with null.
+        [holidayUpdate, { ...HOLIDAY, automaticTimeEntryCreation: true }, { automaticTimeEntryCreation: null }, HOLIDAY],
+        [projectUpdate, { ...PROJECT, clientId: "c" }, { clientId: null }, PROJECT],
+        [projectUpdate, { ...PROJECT, hourlyRate: { amount: 5000, currency: "USD" } }, { hourlyRate: null }, { ...PROJECT, hourlyRate: null }],
+        [projectUpdate, { ...PROJECT, costRate: { amount: 5000, currency: "USD" } }, { costRate: null }, { ...PROJECT, costRate: null }],
+        [clientUpdate, { ...CLIENT, address: "Street 1" }, { address: null }, CLIENT],
+        [recurringAssignmentUpdate, ASSIGNMENT, { hoursPerDay: null }, { ...ASSIGNMENT, hoursPerDay: null }],
+        [timeOffPolicyUpdate, { ...entries("t"), hasExpiration: false }, { automaticTimeEntryCreation: { defaultEntities: { taskId: null } } }, entries(null)],
+    ] as const)("sends null for no value, and sees in the record that it is done: %#", (update, current, patch, after) => {
+        const { body, changed } = update as unknown as { body(current: object, patch: object): object; changed(current: object, patch: object): string[] };
+        expect(body(current, patch)).toMatchObject(patch);
+        expect(changed(current, patch)).toEqual(Object.keys(patch));
+        // A plan reads the record back this way.
+        expect(changed(after, patch)).toEqual([]);
+    });
+
+    it("changes an assignment without hours and keeps it so", () => {
+        expect(recurringAssignmentUpdate.body({ ...ASSIGNMENT, hoursPerDay: null }, { note: "x" })).toMatchObject({ hoursPerDay: null, note: "x" });
     });
 
     it("needs no record when the patch sets every field", () => {

@@ -127,9 +127,12 @@ test("an update keeps the time unit of a policy, whatever it sends", () => {
 // that a request shares gets a second schema for the answer, as SharedReportStoredFilter.
 const neverNull = new Map([]);
 
-/** Each field that a recorded answer shows as null and `document` declares as never null, with the first operation that shows it. */
-function hiddenNulls(document) {
-    const { schemas, responses } = document.components, named = pointer => pointer.split("/").pop();
+/**
+ * Each field that is null in a recorded answer, or with `sent` in a request that Clockify accepted, and that `document` declares as never
+ * null, with the first operation that shows it.
+ */
+function hiddenNulls(document, { sent = false } = {}) {
+    const { schemas } = document.components, named = pointer => pointer.split("/").pop();
     const own = schema => schema?.$ref ? own(schemas[named(schema.$ref)]) : schema;
     const parts = schema => [own(schema), ...["allOf", "oneOf", "anyOf"].flatMap(key => own(schema)?.[key] ?? []).map(own)];
     // A schema without a type takes every value.
@@ -147,12 +150,14 @@ function hiddenNulls(document) {
             }
         }
     };
-    const answers = new Map(Object.values(document.paths).flatMap(Object.values).filter(operation => operation?.operationId)
-        .map(operation => [operation.operationId, operation.responses]));
-    for (const { operationId, status, response } of rows()) {
-        const declared = status < 300 && response ? answers.get(operationId) : undefined, reply = declared?.[status] ?? declared?.[200] ?? declared?.[201];
-        const schema = (reply?.$ref ? responses[named(reply.$ref)] : reply)?.content?.["application/json"]?.schema;
-        if (schema) compared++, compare(response, schema, schema.$ref ? named(schema.$ref) : operationId, operationId);
+    const operations = new Map(Object.values(document.paths).flatMap(Object.values).filter(operation => operation?.operationId)
+        .map(operation => [operation.operationId, operation]));
+    const component = pointer => pointer.split("/").slice(2).reduce((node, key) => node[key], document.components);
+    for (const { operationId, status, request, response } of rows()) {
+        const { requestBody, responses = {} } = status < 300 && operations.get(operationId) || {};
+        const [value, declared] = sent ? [request?.body, requestBody] : [response, responses[status] ?? responses[200] ?? responses[201]];
+        const schema = value && (declared?.$ref ? component(declared.$ref) : declared)?.content?.["application/json"]?.schema;
+        if (schema) compared++, compare(value, schema, schema.$ref ? named(schema.$ref) : operationId, operationId);
     }
     return { found, compared };
 }
@@ -164,8 +169,18 @@ test("a field that a recording shows as null is declared so", () => {
     assert.deepEqual([...neverNull.keys()].filter(field => !found.has(field)), [], "a reason without a field");
 });
 
+test("a field that an accepted request sends as null is declared so", () => {
+    // For example a holiday without automatic entries, created and changed (live-holiday-parts.json rows 2 and 7).
+    const { found, compared } = hiddenNulls(doc, { sent: true });
+    assert.ok(compared > 10_000, "the check reads the recorded requests: " + compared);
+    assert.deepEqual([...found], []);
+});
+
 test("a type that loses its null is found", () => {
-    const old = structuredClone(doc);
-    for (const [name, field] of [["TimeEntryDto", "taskName"], ["SharedReportStoredFilter", "weeklyFilter"]]) delete old.components.schemas[name].properties[field].nullable;
+    const old = structuredClone(doc), { schemas } = old.components;
+    for (const [name, field] of [["TimeEntryDto", "taskName"], ["SharedReportStoredFilter", "weeklyFilter"], ["CreateHolidayRequest", "automaticTimeEntryCreation"], ["ClientUpdate", "address"]]) {
+        delete schemas[name].properties[field].nullable;
+    }
     assert.deepEqual([...hiddenNulls(old).found.keys()].sort(), ["SharedReportStoredFilter.weeklyFilter", "TimeEntryDto.taskName"]);
+    assert.deepEqual([...hiddenNulls(old, { sent: true }).found.keys()].sort(), ["ClientUpdate.address", "CreateHolidayRequest.automaticTimeEntryCreation"]);
 });
