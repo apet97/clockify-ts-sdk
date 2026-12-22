@@ -31675,6 +31675,30 @@
     "onlyAdminsCreateTask": false,
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "onlyAdminsCanChangeBillableStatus": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "expense.create.false",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/98"
+    }
+   ]
+  },
+  {
+   "operation": "createExpense",
+   "action": "expenses.create",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
    "decision": "allow",
@@ -31927,6 +31951,13 @@
      "plan": "ENTERPRISE",
      "case": "expense",
      "source": "spec/evidence/recordings/live-report-ranges.json#/rows/7"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "expense",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/28"
     },
     {
      "status": 201,
@@ -32422,6 +32453,30 @@
     "onlyAdminsCreateTask": false,
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "onlyAdminsCanChangeBillableStatus": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "expense.create.false",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/80"
+    }
+   ]
+  },
+  {
+   "operation": "createExpense",
+   "action": "expenses.create",
+   "role": "admin",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
    "decision": "allow",
@@ -32481,6 +32536,13 @@
      "plan": "ENTERPRISE",
      "case": "create.without-projectId",
      "source": "spec/evidence/recordings/live-expense-writes.json#/rows/82"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "expense",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/24"
     },
     {
      "status": 201,
@@ -32785,6 +32847,30 @@
     "onlyAdminsCreateTask": false,
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "onlyAdminsCanChangeBillableStatus": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "expense.create.false",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/62"
+    }
+   ]
+  },
+  {
+   "operation": "createExpense",
+   "action": "expenses.create",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
    "decision": "varies",
@@ -32850,6 +32936,13 @@
      "plan": "ENTERPRISE",
      "case": "create.without-projectId",
      "source": "spec/evidence/recordings/live-expense-writes.json#/rows/102"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "expense",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/20"
     },
     {
      "status": 201,
@@ -33053,6 +33146,30 @@
      "plan": "ENTERPRISE",
      "case": "expense.create.open",
      "source": "spec/evidence/recordings/live-settings-lock.json#/rows/183"
+    }
+   ]
+  },
+  {
+   "operation": "createExpense",
+   "action": "expenses.create",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "onlyAdminsCanChangeBillableStatus": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "expense.create.false",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/44"
     }
    ]
   },
@@ -33357,6 +33474,13 @@
      "plan": "ENTERPRISE",
      "case": "expense.second",
      "source": "spec/evidence/recordings/live-resubmitted-expenses.json#/rows/18"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "expense",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/16"
     },
     {
      "status": 201,
@@ -36338,6 +36462,13 @@
      "plan": "ENTERPRISE",
      "case": "category",
      "source": "spec/evidence/recordings/live-resubmitted-expenses.json#/rows/11"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "category",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/12"
     },
     {
      "status": 201,
@@ -42114,6 +42245,30 @@
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null,
+    "onlyAdminsCanChangeBillableStatus": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "expense.read",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/100"
+    }
+   ]
+  },
+  {
+   "operation": "getExpense",
+   "action": "expenses.get",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
     "onlyAdminsSeeAllTimeEntries": true
    },
    "decision": "allow",
@@ -42510,6 +42665,30 @@
      "plan": "ENTERPRISE",
      "case": "expense.read.open",
      "source": "spec/evidence/recordings/live-settings-lock.json#/rows/197"
+    }
+   ]
+  },
+  {
+   "operation": "getExpense",
+   "action": "expenses.get",
+   "role": "admin",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "onlyAdminsCanChangeBillableStatus": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "expense.read",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/82"
     }
    ]
   },
@@ -42971,6 +43150,30 @@
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null,
+    "onlyAdminsCanChangeBillableStatus": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "expense.read",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/64"
+    }
+   ]
+  },
+  {
+   "operation": "getExpense",
+   "action": "expenses.get",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
     "onlyAdminsSeeAllTimeEntries": true
    },
    "decision": "allow",
@@ -43241,6 +43444,30 @@
      "plan": "ENTERPRISE",
      "case": "expense.read.open",
      "source": "spec/evidence/recordings/live-settings-lock.json#/rows/181"
+    }
+   ]
+  },
+  {
+   "operation": "getExpense",
+   "action": "expenses.get",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "onlyAdminsCanChangeBillableStatus": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "expense.read",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/46"
     }
    ]
   },
@@ -43707,6 +43934,30 @@
      "plan": "ENTERPRISE",
      "case": "expense.update.into-the-lock",
      "source": "spec/evidence/recordings/live-settings-lock.json#/rows/210"
+    }
+   ]
+  },
+  {
+   "operation": "updateExpense",
+   "action": "expenses.update",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "onlyAdminsCanChangeBillableStatus": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "expense.update.false",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/99"
     }
    ]
   },
@@ -44239,6 +44490,30 @@
     "onlyAdminsCreateTask": false,
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "onlyAdminsCanChangeBillableStatus": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "expense.update.false",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/81"
+    }
+   ]
+  },
+  {
+   "operation": "updateExpense",
+   "action": "expenses.update",
+   "role": "admin",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
    "decision": "allow",
@@ -44704,6 +44979,30 @@
     "onlyAdminsCreateTask": false,
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "onlyAdminsCanChangeBillableStatus": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "expense.update.false",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/63"
+    }
+   ]
+  },
+  {
+   "operation": "updateExpense",
+   "action": "expenses.update",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
    "decision": "varies",
@@ -44985,6 +45284,32 @@
      "plan": "ENTERPRISE",
      "case": "expense.update.into-the-lock",
      "source": "spec/evidence/recordings/live-settings-lock.json#/rows/186"
+    }
+   ]
+  },
+  {
+   "operation": "updateExpense",
+   "action": "expenses.update",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "onlyAdminsCanChangeBillableStatus": true
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 403,
+     "message": "You don't have permission to perform this action.",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "expense.update.false",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/45"
     }
    ]
   },
@@ -83810,6 +84135,39 @@
      },
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "project.plan",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/10"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.paid",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/10"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.free",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/11"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "project.team",
      "source": "spec/evidence/recordings/live-settings-entries.json#/rows/10"
     },
@@ -83821,8 +84179,30 @@
      },
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "project.reports",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/10"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "project.lock",
      "source": "spec/evidence/recordings/live-settings-lock.json#/rows/10"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.overtime",
+     "source": "spec/evidence/recordings/live-settings-overtime.json#/rows/10"
     },
     {
      "status": 201,
@@ -90637,6 +91017,34 @@
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null,
+    "onlyAdminsSeeAllTimeEntries": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/74"
+    }
+   ]
+  },
+  {
+   "operation": "getProject",
+   "action": "projects.get",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
     "round.round": "Round down to"
    },
    "decision": "allow",
@@ -93263,6 +93671,34 @@
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null,
+    "onlyAdminsSeeAllTimeEntries": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/59"
+    }
+   ]
+  },
+  {
+   "operation": "getProject",
+   "action": "projects.get",
+   "role": "admin",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
     "round.round": "Round down to"
    },
    "decision": "allow",
@@ -95150,6 +95586,34 @@
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null,
+    "onlyAdminsSeeAllTimeEntries": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/44"
+    }
+   ]
+  },
+  {
+   "operation": "getProject",
+   "action": "projects.get",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
     "round.round": "Round down to"
    },
    "decision": "allow",
@@ -95887,6 +96351,34 @@
      "plan": "ENTERPRISE",
      "case": "project.get",
      "source": "spec/evidence/role-rows/settings-force-tasks.json#/rows/48"
+    }
+   ]
+  },
+  {
+   "operation": "getProject",
+   "action": "projects.get",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "onlyAdminsSeeAllTimeEntries": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/29"
     }
    ]
   },
@@ -111568,6 +112060,17 @@
      "gate": "passed",
      "plan": "ENTERPRISE",
      "case": "task",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/11"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "task",
      "source": "spec/evidence/recordings/live-settings-rates.json#/rows/11"
     },
     {
@@ -118544,6 +119047,34 @@
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null,
+    "onlyAdminsSeeAllTimeEntries": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "task",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/75"
+    }
+   ]
+  },
+  {
+   "operation": "getTask",
+   "action": "tasks.get",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
     "taskRateEnabled": true
    },
    "decision": "allow",
@@ -119250,6 +119781,34 @@
      "plan": "ENTERPRISE",
      "case": "amounts.task",
      "source": "spec/evidence/recordings/live-settings-rates.json#/rows/144"
+    }
+   ]
+  },
+  {
+   "operation": "getTask",
+   "action": "tasks.get",
+   "role": "admin",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "onlyAdminsSeeAllTimeEntries": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "task",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/60"
     }
    ]
   },
@@ -120032,6 +120591,34 @@
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null,
+    "onlyAdminsSeeAllTimeEntries": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "task",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/45"
+    }
+   ]
+  },
+  {
+   "operation": "getTask",
+   "action": "tasks.get",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
     "taskRateEnabled": true
    },
    "decision": "allow",
@@ -120462,6 +121049,34 @@
      "plan": "ENTERPRISE",
      "case": "amounts.task",
      "source": "spec/evidence/recordings/live-settings-rates.json#/rows/78"
+    }
+   ]
+  },
+  {
+   "operation": "getTask",
+   "action": "tasks.get",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "onlyAdminsSeeAllTimeEntries": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "task",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/30"
     }
    ]
   },
@@ -126041,6 +126656,30 @@
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null,
+    "schedulingSettings.everyoneCanSeeAllAssignments": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/34"
+    }
+   ]
+  },
+  {
+   "operation": "getAllAssignments",
+   "action": "scheduling.list",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
     "timeApprovalEnabled": false
    },
    "decision": "allow",
@@ -127955,6 +128594,30 @@
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null,
+    "schedulingSettings.everyoneCanSeeAllAssignments": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/28"
+    }
+   ]
+  },
+  {
+   "operation": "getAllAssignments",
+   "action": "scheduling.list",
+   "role": "admin",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
     "timeApprovalEnabled": false
    },
    "decision": "allow",
@@ -129482,6 +130145,30 @@
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null,
+    "schedulingSettings.everyoneCanSeeAllAssignments": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/22"
+    }
+   ]
+  },
+  {
+   "operation": "getAllAssignments",
+   "action": "scheduling.list",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
     "timeApprovalEnabled": false
    },
    "decision": "deny",
@@ -130064,6 +130751,30 @@
      "plan": "ENTERPRISE",
      "case": "one:timeOff.active=false+schedulingEnabled=false",
      "source": "spec/evidence/recordings/settings-variation.json#/rows/72"
+    }
+   ]
+  },
+  {
+   "operation": "getAllAssignments",
+   "action": "scheduling.list",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.everyoneCanSeeAllAssignments": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/16"
     }
    ]
   },
@@ -131216,6 +131927,30 @@
     "onlyAdminsCreateTask": false,
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.everyoneCanSeeAllAssignments": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "projects",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/38"
+    }
+   ]
+  },
+  {
+   "operation": "getFilteredProjectTotals",
+   "action": "scheduling.listPerProject",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
    "decision": "allow",
@@ -131635,6 +132370,30 @@
     "onlyAdminsCreateTask": false,
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.everyoneCanSeeAllAssignments": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "projects",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/32"
+    }
+   ]
+  },
+  {
+   "operation": "getFilteredProjectTotals",
+   "action": "scheduling.listPerProject",
+   "role": "admin",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
    "decision": "allow",
@@ -131868,6 +132627,32 @@
     "onlyAdminsCreateTask": false,
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.everyoneCanSeeAllAssignments": true
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "projects",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/26"
+    }
+   ]
+  },
+  {
+   "operation": "getFilteredProjectTotals",
+   "action": "scheduling.listPerProject",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
    "decision": "deny",
@@ -132011,6 +132796,32 @@
     "onlyAdminsCreateTask": false,
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.everyoneCanSeeAllAssignments": true
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "projects",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/20"
+    }
+   ]
+  },
+  {
+   "operation": "getFilteredProjectTotals",
+   "action": "scheduling.listPerProject",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
    "decision": "deny",
@@ -132141,6 +132952,30 @@
      "plan": "TRIAL",
      "case": "scheduling.project_totals_search",
      "source": "spec/evidence/role-access-matrix.json#/rows/330"
+    }
+   ]
+  },
+  {
+   "operation": "getProjectTotalsForSingleProject",
+   "action": "scheduling.listOnProject",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.everyoneCanSeeAllAssignments": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/39"
     }
    ]
   },
@@ -132370,6 +133205,30 @@
     "onlyAdminsCreateTask": false,
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.everyoneCanSeeAllAssignments": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/33"
+    }
+   ]
+  },
+  {
+   "operation": "getProjectTotalsForSingleProject",
+   "action": "scheduling.listOnProject",
+   "role": "admin",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
    "decision": "allow",
@@ -132522,6 +133381,32 @@
     "onlyAdminsCreateTask": false,
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.everyoneCanSeeAllAssignments": true
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "project",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/27"
+    }
+   ]
+  },
+  {
+   "operation": "getProjectTotalsForSingleProject",
+   "action": "scheduling.listOnProject",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
    "decision": "deny",
@@ -132644,6 +133529,32 @@
      "plan": "TRIAL",
      "case": "scheduling.project_totals_switch_on",
      "source": "spec/evidence/role-access-matrix.json#/rows/1183"
+    }
+   ]
+  },
+  {
+   "operation": "getProjectTotalsForSingleProject",
+   "action": "scheduling.listOnProject",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.everyoneCanSeeAllAssignments": true
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "project",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/21"
     }
    ]
   },
@@ -133061,6 +133972,13 @@
      "plan": "ENTERPRISE",
      "case": "no-filter.publish",
      "source": "spec/evidence/recordings/live-scheduling-publish.json#/rows/55"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "publish",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/13"
     },
     {
      "status": 200,
@@ -134792,6 +135710,34 @@
      "plan": "ENTERPRISE",
      "case": "second-row-no-repeat.create",
      "source": "spec/evidence/recordings/live-series-update.json#/rows/34"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "plan.published",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/11"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "plan.published",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/12"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "plan.unpublished",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/14"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "plan.unpublished",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/15"
     },
     {
      "status": 201,
@@ -139623,6 +140569,30 @@
     "onlyAdminsCreateTask": false,
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.everyoneCanSeeAllAssignments": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "people",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/37"
+    }
+   ]
+  },
+  {
+   "operation": "getUserTotals",
+   "action": "scheduling.getUsersCapacityFiltered",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
    "decision": "allow",
@@ -140245,6 +141215,30 @@
     "onlyAdminsCreateTask": false,
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.everyoneCanSeeAllAssignments": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "people",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/31"
+    }
+   ]
+  },
+  {
+   "operation": "getUserTotals",
+   "action": "scheduling.getUsersCapacityFiltered",
+   "role": "admin",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
    "decision": "allow",
@@ -140456,6 +141450,30 @@
     "onlyAdminsCreateTask": false,
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.everyoneCanSeeAllAssignments": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "people",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/25"
+    }
+   ]
+  },
+  {
+   "operation": "getUserTotals",
+   "action": "scheduling.getUsersCapacityFiltered",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
    "decision": "allow",
@@ -140561,6 +141579,30 @@
      "plan": "TRIAL",
      "case": "scheduling.capacity",
      "source": "spec/evidence/role-access-matrix.json#/rows/610"
+    }
+   ]
+  },
+  {
+   "operation": "getUserTotals",
+   "action": "scheduling.getUsersCapacityFiltered",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.everyoneCanSeeAllAssignments": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "people",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/19"
     }
    ]
   },
@@ -140707,6 +141749,37 @@
      "plan": "TRIAL",
      "case": "scheduling.capacity",
      "source": "spec/evidence/role-access-matrix.json#/rows/262"
+    }
+   ]
+  },
+  {
+   "operation": "getUserTotalsForSingleUser",
+   "action": "scheduling.getUserCapacity",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.everyoneCanSeeAllAssignments": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "person.member",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/35"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "person.owner",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/36"
     }
    ]
   },
@@ -140923,6 +141996,37 @@
      "plan": "TRIAL",
      "case": "scheduling.totals_own",
      "source": "spec/evidence/role-access-matrix.json#/rows/62"
+    }
+   ]
+  },
+  {
+   "operation": "getUserTotalsForSingleUser",
+   "action": "scheduling.getUserCapacity",
+   "role": "admin",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.everyoneCanSeeAllAssignments": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "person.member",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/29"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "person.owner",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/30"
     }
    ]
   },
@@ -141219,6 +142323,41 @@
     "onlyAdminsCreateTask": false,
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.everyoneCanSeeAllAssignments": true
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "person.member",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/23"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "person.owner",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/24"
+    }
+   ]
+  },
+  {
+   "operation": "getUserTotalsForSingleUser",
+   "action": "scheduling.getUserCapacity",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
    "decision": "varies",
@@ -141388,6 +142527,39 @@
      "plan": "TRIAL",
      "case": "scheduling.totals_own",
      "source": "spec/evidence/role-access-matrix.json#/rows/1142"
+    }
+   ]
+  },
+  {
+   "operation": "getUserTotalsForSingleUser",
+   "action": "scheduling.getUserCapacity",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.everyoneCanSeeAllAssignments": true
+   },
+   "decision": "varies",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "person.member",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/17"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "person.owner",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/18"
     }
    ]
   },
@@ -152927,6 +154099,65 @@
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null,
+    "onlyAdminsCanChangeBillableStatus": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.paid.true",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/83"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.paid.false",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/84"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.paid.absent",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/85"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.free.true",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/86"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.free.false",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/87"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.free.absent",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/88"
+    }
+   ]
+  },
+  {
+   "operation": "createTimeEntry",
+   "action": "timeEntries.create",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
     "round.round": "Round down to"
    },
    "decision": "allow",
@@ -154181,6 +155412,27 @@
      "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "entry.paid",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/25"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry.paidToo",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/26"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry.free",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/27"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "entry",
      "source": "spec/evidence/recordings/live-settings-entries.json#/rows/13"
     },
@@ -154190,6 +155442,13 @@
      "plan": "ENTERPRISE",
      "case": "timer.start",
      "source": "spec/evidence/recordings/live-settings-entries.json#/rows/20"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/12"
     },
     {
      "status": 201,
@@ -155563,6 +156822,65 @@
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null,
+    "onlyAdminsCanChangeBillableStatus": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.paid.true",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/65"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.paid.false",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/66"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.paid.absent",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/67"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.free.true",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/68"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.free.false",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/69"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.free.absent",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/70"
+    }
+   ]
+  },
+  {
+   "operation": "createTimeEntry",
+   "action": "timeEntries.create",
+   "role": "admin",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
     "round.round": "Round down to"
    },
    "decision": "allow",
@@ -156075,8 +157393,36 @@
      "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "entry.paid",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/21"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry.paidToo",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/22"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry.free",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/23"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "entry",
      "source": "spec/evidence/recordings/live-settings-entries.json#/rows/14"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/13"
     },
     {
      "status": 201,
@@ -157374,6 +158720,65 @@
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null,
+    "onlyAdminsCanChangeBillableStatus": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.paid.true",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/47"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.paid.false",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/48"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.paid.absent",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/49"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.free.true",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/50"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.free.false",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/51"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.free.absent",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/52"
+    }
+   ]
+  },
+  {
+   "operation": "createTimeEntry",
+   "action": "timeEntries.create",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
     "round.round": "Round down to"
    },
    "decision": "allow",
@@ -157872,8 +159277,36 @@
      "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "entry.paid",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/17"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry.paidToo",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/18"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry.free",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/19"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "entry",
      "source": "spec/evidence/recordings/live-settings-entries.json#/rows/15"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/14"
     },
     {
      "status": 201,
@@ -158692,6 +160125,58 @@
      "plan": "ENTERPRISE",
      "case": "timer.start",
      "source": "spec/evidence/role-rows/settings-force-tasks.json#/rows/116"
+    }
+   ]
+  },
+  {
+   "operation": "createTimeEntry",
+   "action": "timeEntries.create",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "onlyAdminsCanChangeBillableStatus": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.paid.true",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/29"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.paid.false",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/30"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.paid.absent",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/31"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.free.false",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/33"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.free.absent",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/34"
     }
    ]
   },
@@ -160247,6 +161732,27 @@
      "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "entry.paid",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/13"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry.paidToo",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/14"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry.free",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/15"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "entry",
      "source": "spec/evidence/recordings/live-settings-entries.json#/rows/16"
     },
@@ -160256,6 +161762,13 @@
      "plan": "ENTERPRISE",
      "case": "timer.start",
      "source": "spec/evidence/recordings/live-settings-entries.json#/rows/19"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/15"
     },
     {
      "status": 201,
@@ -160291,6 +161804,48 @@
      "plan": "ENTERPRISE",
      "case": "timer.start",
      "source": "spec/evidence/recordings/live-settings-lock.json#/rows/36"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-settings-overtime.json#/rows/11"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-settings-overtime.json#/rows/12"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-settings-overtime.json#/rows/13"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-settings-overtime.json#/rows/14"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-settings-overtime.json#/rows/15"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-settings-overtime.json#/rows/16"
     },
     {
      "status": 201,
@@ -166745,6 +168300,67 @@
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null,
+    "onlyAdminsCanChangeBillableStatus": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "read.paid",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/90"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "read.paid",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/92"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "read.free",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/94"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "read.after-bulk-update",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/96"
+    }
+   ]
+  },
+  {
+   "operation": "getTimeEntry",
+   "action": "timeEntries.get",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
     "onlyAdminsSeeAllTimeEntries": true
    },
    "decision": "allow",
@@ -169040,6 +170656,67 @@
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null,
+    "onlyAdminsCanChangeBillableStatus": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "read.paid",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/72"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "read.paid",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/74"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "read.free",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/76"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "read.after-bulk-update",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/78"
+    }
+   ]
+  },
+  {
+   "operation": "getTimeEntry",
+   "action": "timeEntries.get",
+   "role": "admin",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
     "onlyAdminsSeeAllTimeEntries": true
    },
    "decision": "allow",
@@ -170723,6 +172400,67 @@
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null,
+    "onlyAdminsCanChangeBillableStatus": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "read.paid",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/54"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "read.paid",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/56"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "read.free",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/58"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "read.after-bulk-update",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/60"
+    }
+   ]
+  },
+  {
+   "operation": "getTimeEntry",
+   "action": "timeEntries.get",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
     "onlyAdminsSeeAllTimeEntries": true
    },
    "decision": "allow",
@@ -171838,6 +173576,67 @@
      "plan": "ENTERPRISE",
      "case": "read.timer.after-stop",
      "source": "spec/evidence/recordings/live-settings-lock.json#/rows/69"
+    }
+   ]
+  },
+  {
+   "operation": "getTimeEntry",
+   "action": "timeEntries.get",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "onlyAdminsCanChangeBillableStatus": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "read.paid",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/36"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "read.paid",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/38"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "read.free",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/40"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "read.after-bulk-update",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/42"
     }
    ]
   },
@@ -173204,6 +175003,44 @@
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null,
+    "onlyAdminsCanChangeBillableStatus": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.paid.false",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/89"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.paid.absent",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/91"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.free.true",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/93"
+    }
+   ]
+  },
+  {
+   "operation": "updateTimeEntry",
+   "action": "timeEntries.update",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
     "round.round": "Round down to"
    },
    "decision": "allow",
@@ -174292,6 +176129,44 @@
      "plan": "ENTERPRISE",
      "case": "entry.update-seeded",
      "source": "spec/evidence/role-rows/settings-force-tasks.json#/rows/74"
+    }
+   ]
+  },
+  {
+   "operation": "updateTimeEntry",
+   "action": "timeEntries.update",
+   "role": "admin",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "onlyAdminsCanChangeBillableStatus": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.paid.false",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/71"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.paid.absent",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/73"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.free.true",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/75"
     }
    ]
   },
@@ -175613,6 +177488,44 @@
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null,
+    "onlyAdminsCanChangeBillableStatus": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.paid.false",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/53"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.paid.absent",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/55"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.free.true",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/57"
+    }
+   ]
+  },
+  {
+   "operation": "updateTimeEntry",
+   "action": "timeEntries.update",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
     "round.round": "Round down to"
    },
    "decision": "allow",
@@ -176492,6 +178405,30 @@
      "plan": "ENTERPRISE",
      "case": "entry.update-seeded",
      "source": "spec/evidence/role-rows/settings-force-tasks.json#/rows/96"
+    }
+   ]
+  },
+  {
+   "operation": "updateTimeEntry",
+   "action": "timeEntries.update",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "onlyAdminsCanChangeBillableStatus": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.paid.absent",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/37"
     }
    ]
   },
@@ -185633,6 +187570,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "list",
+     "source": "spec/evidence/recordings/live-policy-writes.json#/rows/32"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "policies.no-status",
      "source": "spec/evidence/recordings/live-time-off-details.json#/rows/8"
     },
@@ -187811,6 +189755,20 @@
      "plan": "ENTERPRISE",
      "case": "policy.owner",
      "source": "spec/evidence/recordings/live-policy-readers.json#/rows/2"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "policy.HOURS",
+     "source": "spec/evidence/recordings/live-policy-writes.json#/rows/10"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "policy.DAYS",
+     "source": "spec/evidence/recordings/live-policy-writes.json#/rows/21"
     },
     {
      "status": 201,
@@ -191009,6 +192967,76 @@
      "plan": "ENTERPRISE",
      "case": "read.owner",
      "source": "spec/evidence/recordings/live-policy-readers.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "hours.missing.after",
+     "source": "spec/evidence/recordings/live-policy-writes.json#/rows/12"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "hours.null.after",
+     "source": "spec/evidence/recordings/live-policy-writes.json#/rows/14"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "hours.other.after",
+     "source": "spec/evidence/recordings/live-policy-writes.json#/rows/16"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "hours.same.after",
+     "source": "spec/evidence/recordings/live-policy-writes.json#/rows/18"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "hours.unknown.after",
+     "source": "spec/evidence/recordings/live-policy-writes.json#/rows/20"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "days.missing.after",
+     "source": "spec/evidence/recordings/live-policy-writes.json#/rows/23"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "days.null.after",
+     "source": "spec/evidence/recordings/live-policy-writes.json#/rows/25"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "days.other.after",
+     "source": "spec/evidence/recordings/live-policy-writes.json#/rows/27"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "days.same.after",
+     "source": "spec/evidence/recordings/live-policy-writes.json#/rows/29"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "days.unknown.after",
+     "source": "spec/evidence/recordings/live-policy-writes.json#/rows/31"
     },
     {
      "status": 200,
@@ -194399,6 +196427,76 @@
      "plan": "ENTERPRISE",
      "case": "update.never-user",
      "source": "spec/evidence/recordings/live-policies.json#/rows/52"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "hours.missing",
+     "source": "spec/evidence/recordings/live-policy-writes.json#/rows/11"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "hours.null",
+     "source": "spec/evidence/recordings/live-policy-writes.json#/rows/13"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "hours.other",
+     "source": "spec/evidence/recordings/live-policy-writes.json#/rows/15"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "hours.same",
+     "source": "spec/evidence/recordings/live-policy-writes.json#/rows/17"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "hours.unknown",
+     "source": "spec/evidence/recordings/live-policy-writes.json#/rows/19"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "days.missing",
+     "source": "spec/evidence/recordings/live-policy-writes.json#/rows/22"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "days.null",
+     "source": "spec/evidence/recordings/live-policy-writes.json#/rows/24"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "days.other",
+     "source": "spec/evidence/recordings/live-policy-writes.json#/rows/26"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "days.same",
+     "source": "spec/evidence/recordings/live-policy-writes.json#/rows/28"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "days.unknown",
+     "source": "spec/evidence/recordings/live-policy-writes.json#/rows/30"
     },
     {
      "status": 200,
@@ -222093,6 +224191,30 @@
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null,
+    "onlyAdminsCanChangeBillableStatus": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create-for.member.false",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/97"
+    }
+   ]
+  },
+  {
+   "operation": "createForOthers",
+   "action": "timeEntries.createForUser",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
     "round.round": "Round down to"
    },
    "decision": "allow",
@@ -222781,6 +224903,30 @@
     "onlyAdminsCreateTask": false,
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "onlyAdminsCanChangeBillableStatus": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create-for.member.false",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/79"
+    }
+   ]
+  },
+  {
+   "operation": "createForOthers",
+   "action": "timeEntries.createForUser",
+   "role": "admin",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
    "decision": "allow",
@@ -223386,6 +225532,32 @@
     "onlyAdminsCreateTask": false,
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "onlyAdminsCanChangeBillableStatus": true
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "create-for.member.false",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/61"
+    }
+   ]
+  },
+  {
+   "operation": "createForOthers",
+   "action": "timeEntries.createForUser",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
    "decision": "varies",
@@ -223771,6 +225943,30 @@
     "onlyAdminsCreateTask": false,
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "onlyAdminsCanChangeBillableStatus": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create-for.member.false",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/43"
+    }
+   ]
+  },
+  {
+   "operation": "createForOthers",
+   "action": "timeEntries.createForUser",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
    "decision": "varies",
@@ -224143,6 +226339,30 @@
     "onlyAdminsCreateTask": false,
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "onlyAdminsCanChangeBillableStatus": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "bulk-update.paid.false",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/95"
+    }
+   ]
+  },
+  {
+   "operation": "replaceMany",
+   "action": "timeEntries.startTimer",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
    "decision": "allow",
@@ -224390,6 +226610,30 @@
      "plan": "ENTERPRISE",
      "case": "bulk-update.both",
      "source": "spec/evidence/recordings/live-settings-lock.json#/rows/129"
+    }
+   ]
+  },
+  {
+   "operation": "replaceMany",
+   "action": "timeEntries.startTimer",
+   "role": "admin",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "onlyAdminsCanChangeBillableStatus": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "bulk-update.paid.false",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/77"
     }
    ]
   },
@@ -225015,6 +227259,30 @@
      "plan": "ENTERPRISE",
      "case": "bulk-update.both",
      "source": "spec/evidence/recordings/live-settings-lock.json#/rows/94"
+    }
+   ]
+  },
+  {
+   "operation": "replaceMany",
+   "action": "timeEntries.startTimer",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "onlyAdminsCanChangeBillableStatus": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "bulk-update.paid.false",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/59"
     }
    ]
   },
@@ -231907,6 +234175,93 @@
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null,
+    "onlyAdminsCanChangeBillableStatus": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-owner",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-admin",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-team_manager",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-member",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-1",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-2",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-3",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-4",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-5",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-6",
+     "source": "spec/evidence/recordings/live-settings-billable.json#/rows/9"
+    }
+   ]
+  },
+  {
+   "operation": "getManagersOfUser",
+   "action": "users.findUserTeamManagers",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
     "onlyAdminsSeeAllTimeEntries": true
    },
    "decision": "allow",
@@ -231980,6 +234335,250 @@
      "plan": "ENTERPRISE",
      "case": "managers.of-person-6",
      "source": "spec/evidence/recordings/live-settings-entries.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-owner",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-admin",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-team_manager",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-member",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-1",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-2",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-3",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-4",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-5",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-6",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/9"
+    }
+   ]
+  },
+  {
+   "operation": "getManagersOfUser",
+   "action": "users.findUserTeamManagers",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "overtimeCalculationPeriod": "WEEKLY"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-owner",
+     "source": "spec/evidence/recordings/live-settings-overtime.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-admin",
+     "source": "spec/evidence/recordings/live-settings-overtime.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-team_manager",
+     "source": "spec/evidence/recordings/live-settings-overtime.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-member",
+     "source": "spec/evidence/recordings/live-settings-overtime.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-1",
+     "source": "spec/evidence/recordings/live-settings-overtime.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-2",
+     "source": "spec/evidence/recordings/live-settings-overtime.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-3",
+     "source": "spec/evidence/recordings/live-settings-overtime.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-4",
+     "source": "spec/evidence/recordings/live-settings-overtime.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-5",
+     "source": "spec/evidence/recordings/live-settings-overtime.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-6",
+     "source": "spec/evidence/recordings/live-settings-overtime.json#/rows/9"
+    }
+   ]
+  },
+  {
+   "operation": "getManagersOfUser",
+   "action": "users.findUserTeamManagers",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "schedulingSettings.everyoneCanSeeAllAssignments": true
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-owner",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-admin",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-team_manager",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-member",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-1",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-2",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-3",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-4",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-5",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-6",
+     "source": "spec/evidence/recordings/live-settings-all-assignments.json#/rows/9"
     }
    ]
   },
@@ -233731,6 +236330,76 @@
      "plan": "ENTERPRISE",
      "case": "managers.of-person-6",
      "source": "spec/evidence/recordings/live-plan-lists.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-owner",
+     "source": "spec/evidence/recordings/live-policy-writes.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-admin",
+     "source": "spec/evidence/recordings/live-policy-writes.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-team_manager",
+     "source": "spec/evidence/recordings/live-policy-writes.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-member",
+     "source": "spec/evidence/recordings/live-policy-writes.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-1",
+     "source": "spec/evidence/recordings/live-policy-writes.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-2",
+     "source": "spec/evidence/recordings/live-policy-writes.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-3",
+     "source": "spec/evidence/recordings/live-policy-writes.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-4",
+     "source": "spec/evidence/recordings/live-policy-writes.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-5",
+     "source": "spec/evidence/recordings/live-policy-writes.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-6",
+     "source": "spec/evidence/recordings/live-policy-writes.json#/rows/9"
     },
     {
      "status": 200,
@@ -243743,6 +246412,44 @@
     "onlyAdminsCreateTask": false,
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "overtimeCalculationPeriod": "WEEKLY"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.attendance.week",
+     "source": "spec/evidence/recordings/live-settings-overtime.json#/rows/17"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.attendance.two-weeks",
+     "source": "spec/evidence/recordings/live-settings-overtime.json#/rows/18"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.attendance.next-week",
+     "source": "spec/evidence/recordings/live-settings-overtime.json#/rows/20"
+    }
+   ]
+  },
+  {
+   "operation": "generateAttendanceReport",
+   "action": "reports.attendance",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
    "decision": "allow",
@@ -244927,6 +247634,44 @@
     "onlyAdminsCreateTask": false,
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "overtimeCalculationPeriod": "WEEKLY"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.attendance.week",
+     "source": "spec/evidence/recordings/live-settings-overtime.json#/rows/21"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.attendance.two-weeks",
+     "source": "spec/evidence/recordings/live-settings-overtime.json#/rows/22"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.attendance.next-week",
+     "source": "spec/evidence/recordings/live-settings-overtime.json#/rows/24"
+    }
+   ]
+  },
+  {
+   "operation": "generateAttendanceReport",
+   "action": "reports.attendance",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
    "decision": "allow",
@@ -245256,6 +248001,34 @@
      "plan": "ENTERPRISE",
      "case": "report.detailed.of-other",
      "source": "spec/evidence/recordings/live-settings-entries.json#/rows/144"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.detailed.no-filter",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/61"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.detailed.own",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/64"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.detailed.of-other",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/67"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.detailed.of-both",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/70"
     }
    ]
   },
@@ -247957,6 +250730,34 @@
      "plan": "ENTERPRISE",
      "case": "report.detailed.of-other",
      "source": "spec/evidence/recordings/live-settings-entries.json#/rows/115"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.detailed.no-filter",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/46"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.detailed.own",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/49"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.detailed.of-other",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/52"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.detailed.of-both",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/55"
     }
    ]
   },
@@ -249040,6 +251841,34 @@
      "plan": "ENTERPRISE",
      "case": "report.detailed.of-other",
      "source": "spec/evidence/recordings/live-settings-entries.json#/rows/82"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.detailed.no-filter",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/31"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.detailed.own",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/34"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.detailed.of-other",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/37"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.detailed.of-both",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/40"
     }
    ]
   },
@@ -249737,6 +252566,34 @@
      "plan": "ENTERPRISE",
      "case": "report.detailed.of-other",
      "source": "spec/evidence/recordings/live-settings-entries.json#/rows/49"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.detailed.no-filter",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/16"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.detailed.own",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/19"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.detailed.of-other",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/22"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.detailed.of-both",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/25"
     }
    ]
   },
@@ -252006,6 +254863,41 @@
      "plan": "ENTERPRISE",
      "case": "report.summary.of-other",
      "source": "spec/evidence/recordings/live-settings-entries.json#/rows/145"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.summary.no-filter",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/62"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.summary.own",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/65"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.summary.of-other",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/68"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.summary.of-both",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/71"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.summary.by-project",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/73"
     }
    ]
   },
@@ -253860,6 +256752,41 @@
      "plan": "ENTERPRISE",
      "case": "report.summary.of-other",
      "source": "spec/evidence/recordings/live-settings-entries.json#/rows/116"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.summary.no-filter",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/47"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.summary.own",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/50"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.summary.of-other",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/53"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.summary.of-both",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/56"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.summary.by-project",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/58"
     }
    ]
   },
@@ -254749,6 +257676,41 @@
      "plan": "ENTERPRISE",
      "case": "report.summary.of-other",
      "source": "spec/evidence/recordings/live-settings-entries.json#/rows/83"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.summary.no-filter",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/32"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.summary.own",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/35"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.summary.of-other",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/38"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.summary.of-both",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/41"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.summary.by-project",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/43"
     }
    ]
   },
@@ -255394,6 +258356,41 @@
      "plan": "ENTERPRISE",
      "case": "report.summary.of-other",
      "source": "spec/evidence/recordings/live-settings-entries.json#/rows/50"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.summary.no-filter",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/17"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.summary.own",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/20"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.summary.of-other",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/23"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.summary.of-both",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/26"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.summary.by-project",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/28"
     }
    ]
   },
@@ -256000,6 +258997,34 @@
      "plan": "ENTERPRISE",
      "case": "report.weekly.of-other",
      "source": "spec/evidence/recordings/live-settings-entries.json#/rows/146"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.weekly.no-filter",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/63"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.weekly.own",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/66"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.weekly.of-other",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/69"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.weekly.of-both",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/72"
     }
    ]
   },
@@ -256463,6 +259488,34 @@
      "plan": "ENTERPRISE",
      "case": "report.weekly.of-other",
      "source": "spec/evidence/recordings/live-settings-entries.json#/rows/117"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.weekly.no-filter",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/48"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.weekly.own",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/51"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.weekly.of-other",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/54"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.weekly.of-both",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/57"
     }
    ]
   },
@@ -256716,6 +259769,34 @@
      "plan": "ENTERPRISE",
      "case": "report.weekly.of-other",
      "source": "spec/evidence/recordings/live-settings-entries.json#/rows/84"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.weekly.no-filter",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/33"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.weekly.own",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/36"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.weekly.of-other",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/39"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.weekly.of-both",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/42"
     }
    ]
   },
@@ -256960,6 +260041,34 @@
      "plan": "ENTERPRISE",
      "case": "report.weekly.of-other",
      "source": "spec/evidence/recordings/live-settings-entries.json#/rows/51"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.weekly.no-filter",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/18"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.weekly.own",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/21"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.weekly.of-other",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/24"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.weekly.of-both",
+     "source": "spec/evidence/recordings/live-settings-entry-reports.json#/rows/27"
     }
    ]
   },
