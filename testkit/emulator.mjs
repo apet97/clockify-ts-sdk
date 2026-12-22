@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile, measuredDefaultVisibility } from "./emulator-admission.mjs";
 import { administrationDecision } from "./emulator-administration.mjs";
-import { changedEntries, rememberEntryReceipt } from "./emulator-entry-controls.mjs";
+import { changedEntries, isApproved, rememberEntryReceipt } from "./emulator-entry-controls.mjs";
 import { entryAdmission, entryRefusal, storedEntry } from "./emulator-entry-rules.mjs";
 import { expenseForm } from "./emulator-expenses.mjs";
 import { fieldAnswer } from "./emulator-fields.mjs";
@@ -19,7 +19,7 @@ import { queueProbe } from "./emulator-probe-queue.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
 import { assigneeRefusal } from "./emulator-projects.mjs";
 import { deletedAssignment } from "./emulator-timeoff.mjs";
-import { rosterAssignment } from "./emulator-controls.mjs";
+import { administers, rosterAssignment } from "./emulator-controls.mjs";
 import { explained } from "./emulator-values.mjs";
 import { createClock, limiter, measuredVisibilityMs, modeledQuota, quotaBody, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
@@ -102,7 +102,7 @@ const lockedRoles = new Set(["member", "team_manager", "project_manager"]);
 const futureSince = "You entered invalid value for field : [since]. Values that represent [since] can be null and can't be empty and " +
     "can't be in future. Please make sure that the [since] date is not greater than 9999-12-31 and not less than 0001-01-01. " +
     "Ensure that the [since] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z.";
-const lockedBody = { code: 1003, message: "Can't edit locked time entry." };
+const lockedEntry = { status: 403, code: 1003, message: "Can't edit locked time entry." };
 
 /**
  * Refusals a workspace setting decides on its own, as recorded: a module's list read with the module off, a manual
@@ -113,25 +113,37 @@ export function settingRefusal(route, body, settings, { role, userId, workspaceN
     const action = route?.action;
     // A user rate whose since lies in the future is refused whatever the settings, as recorded.
     if (action === "workspaces.updateUserHourlyRate" && body && typeof body.since === "string" && Date.parse(body.since) > now) {
-        return json(400, { code: 501, message: futureSince }, {}, "observed");
+        return { status: 400, code: 501, message: futureSince };
     }
-    if (moduleOff[action]?.(settings)) return json(403, { code: 501, message: "Access Denied" }, {}, "observed");
+    if (moduleOff[action]?.(settings)) return { status: 403, code: 501, message: "Access Denied" };
     const manual = body && typeof body === "object" && !Array.isArray(body) && body.end != null;
     if (settings.timeTrackingMode === "STOPWATCH_ONLY" && manual && typeof workspaceName === "string") {
         // As recorded: "Creating time entry with 'end' value", but "Updating time entry 'end' value".
         const verb = action === "timeEntries.create" && ["owner", "admin", "member"].includes(role) ? "Creating time entry with" :
             action === "timeEntries.update" && role === "member" ? "Updating time entry" : undefined;
-        if (verb) return json(403, { code: 4030, message: "Manual time tracking disabled on '" + workspaceName + "' workspace. " +
-            verb + " 'end' value is not allowed" }, {}, "observed");
+        if (verb) {
+            return { status: 403, code: 4030, message: "Manual time tracking disabled on '" + workspaceName + "' workspace. " + verb + " 'end' value is not allowed" };
+        }
+    }
+    // Under timer-only tracking nobody copies an own entry, and only an administrator edits own entries in bulk with an end.
+    const untold = row => ({ status: 403, code: 4030, message: "unknown: Clockify's refusal text is not recorded. Manual time tracking is disabled in this workspace.",
+        source: "spec/evidence/cassettes/elevation/capabilities-sweep-targets-timer-mode-20261214070656640.json#/rows/" + row });
+    if (settings.timeTrackingMode === "STOPWATCH_ONLY" && route.params.userId === userId) {
+        if (action === "timeEntries.duplicate") return untold(821);
+        if (action === "timeEntries.startTimer" && !administers(role) && Array.isArray(body) && body.some(item => item?.end != null)) return untold(852);
     }
     const cutoff = Date.parse(settings.lockTimeEntries);
-    if (!Number.isFinite(cutoff) || settings.automaticLock != null || !lockedRoles.has(role)) return undefined;
-    if (action === "timeEntries.create" && manual && Date.parse(body.start) < cutoff) {
-        return json(403, lockedBody, {}, "observed");
+    if (!Number.isFinite(cutoff) || !lockedRoles.has(role)) return undefined;
+    // Recorded with a fixed lock date and with the date that an automatic lock sets.
+    if (action === "timeEntries.createForUser" && route.params.userId === userId && manual && Date.parse(body.start) < cutoff) {
+        return { ...lockedEntry, source: "spec/evidence/cassettes/elevation/capabilities-sweep-locks-" +
+            (settings.automaticLock == null ? "fixed-20261215210326909" : "automatic-20261215210538862") + ".json#/rows/97" };
     }
+    if (settings.automaticLock != null) return undefined;
+    if (action === "timeEntries.create" && manual && Date.parse(body.start) < cutoff) return lockedEntry;
     if (role === "member" && ["timeEntries.update", "timeEntries.delete"].includes(action)) {
         const entry = seed.entries.find(row => row.id === route.params.timeEntryId);
-        if (entry?.userId === userId && Date.parse(entry.timeInterval?.start) < cutoff) return json(403, lockedBody, {}, "observed");
+        if (entry?.userId === userId && Date.parse(entry.timeInterval?.start) < cutoff) return lockedEntry;
     }
     return undefined;
 }
@@ -691,6 +703,8 @@ export function createClockifyEmulator(options = {}, addon) {
         // belongs to another answer. Past the request budget the answer is the quota refusal, as everywhere.
         const cited = reply => ({ source: measuredRefusal(route.action, reply.status, bodyCodes.get(reply)) });
         const rule = (reply, source) => budget.allow() ? finish(reply, source ? { source } : cited(reply)) : finish(quota());
+        /** The answer of a module that decides from the measured rules. It names the row where no recording that `cited` knows shows it. */
+        const measured = ({ status, code, message, source }) => rule(json(status, { code, message }, {}, "observed"), source);
         const caller = token === null ? "user" : "addon";
         const exchange = addon?.exchange(request, incoming);
         if ((route || exchange) && (environment.tokenExpired || (route && faults.expired(route.action, caller)))) {
@@ -788,14 +802,14 @@ export function createClockifyEmulator(options = {}, addon) {
         // comes first.
         const administration = !prediction.requiredPlan ? administrationDecision(route, request,
             { seed, role: owner ? "owner" : role, userId, workspaceId, settings, entity: prediction.entity }) : undefined;
-        if (administration?.status) return rule(json(administration.status, { code: administration.code, message: administration.message }, {}, "observed"), administration.source);
+        if (administration?.status) return measured(administration);
         if (administration) {
             prediction = { ...prediction, status: "supported", http: administration.http, code: null,
                 source: prediction.http === administration.http ? prediction.source : administration.source };
         }
         const entity = prediction.requiredPlan ? undefined : (fieldAnswer(route, request, { seed, settings, ...local }) ??
             entityAnswer(route, request, { seed, settings, ...local }, prediction.http));
-        if (entity?.message) return rule(json(entity.status, { code: entity.code, message: entity.message }, {}, "observed"), entity.source);
+        if (entity?.message) return measured(entity);
         if (entity && prediction.http !== entity.status) {
             prediction = { action: route.action, status: "supported", http: entity.status, code: null, source: entity.source };
         }
@@ -825,11 +839,11 @@ export function createClockifyEmulator(options = {}, addon) {
             missingIdRefusal(route, seed, owner ? "owner" : role);
         if (refusedMissing) return rule(refusedMissing);
         const refusedEntry = prediction.requiredPlan ? undefined : entryRefusal(route, request, entryRules);
-        if (refusedEntry) return rule(json(refusedEntry.status, refusedEntry.body, {}, "observed"));
+        if (refusedEntry) return rule(json(refusedEntry.status, refusedEntry.body, {}, "observed"), refusedEntry.source);
         const missingRead = missingReadRefusal(route, seed, owner ? "owner" : role);
         if (missingRead) return rule(missingRead);
         const limit = method !== "GET" && limitForEveryRole(route.action, request.body);
-        if (limit) return rule(json(limit.status, { code: limit.code, message: limit.message }, {}, "observed"));
+        if (limit) return measured(limit);
         // Under model decisions a seed without templates is a workspace without templates.
         const known = environment.decisions === "model" ? { ...seed, templates: seed.templates ?? [] } : seed;
         const measuredWrite = writeRefusal(route, request.body, known, owner ? "owner" : role, { settings, userId });
@@ -864,13 +878,15 @@ export function createClockifyEmulator(options = {}, addon) {
         if (role === "owner" || addon?.installation(token)) request.body = storedInput(route.action, request.body);
         const refusedBySetting = !self && settingRefusal(route, request.body, settings,
             { role, userId, workspaceName: workspace.name, seed, now: clock.now() });
-        if (refusedBySetting) return rule(refusedBySetting);
-        let modeled = false;
+        if (refusedBySetting) return measured(refusedBySetting);
+        // `modeled`: a decision outside the recorded controls. `recorded`: the row that shows it, when a measured rule made it.
+        let modeled = false, recorded;
         // Project and time-entry updates change fields no recording isolates (billable, client, color, note,
         // custom fields, project, tags). Recorded decisions fall back to the model for them instead of abstaining,
-        // outside timer-only tracking, whose edit refusals the model does not hold. A time-entry request that the measured
-        // entry rules admit is answered too, on the two plans that they were measured on.
-        const modelUpdate = environment.decisions !== "model" && prediction.http === null &&
+        // outside timer-only tracking, whose edit refusals the model does not hold, and outside an approved period. A
+        // time-entry request that the measured entry rules admit is answered too, on the two plans that they were measured on.
+        const approved = route.action === "timeEntries.update" && isApproved(seed.entries.find(row => row.id === route.params.timeEntryId) ?? {}, seed);
+        const modelUpdate = environment.decisions !== "model" && prediction.http === null && !approved &&
             ((fullUpdates.has(route.action) && wholeSeconds(request.body) && [undefined, "DEFAULT"].includes(settings.timeTrackingMode)) ||
                 (["TRIAL", "ENTERPRISE"].includes(identity.plan) && entryAdmission(route, request, entryRules)));
         const refusedQuery = listQueryRefusal(route.action, request.query);
@@ -881,8 +897,9 @@ export function createClockifyEmulator(options = {}, addon) {
             const decided = settledDecision(route, request, local, settings) ?? modelDecision(route.action, { role, plan: identity.plan, facts });
             if (decided) {
                 modeled = true;
+                recorded = decided.source;
                 prediction = decided.status < 400 ?
-                    { ...prediction, status: "supported", http: decided.status, entity: facts } :
+                    { ...prediction, status: "supported", http: decided.status, entity: facts, ...(recorded && { source: recorded, httpSource: undefined }) } :
                     { ...prediction, status: "restricted", http: decided.status, code: decided.code ?? decided.status,
                         reason: modelMessage(decided.status, route.action, role, facts) };
             }
@@ -1001,8 +1018,8 @@ export function createClockifyEmulator(options = {}, addon) {
         const reply = method !== "GET" && route.action.startsWith("timeEntries.") &&
             route.action !== "timeEntries.getMultipleTimeEntries" ? withoutRates(response) : response;
         const result = fault.kind === "disconnect-after-write" || fault.kind === "timeout-after-write" ? Response.error() :
-            fault.kind === "after-write" ? failure() : json(http, reply, { ...headers, ...(modeled && { [decisionMarker]: "model" }) },
-                self || rate || modeled ? "synthetic" : "observed");
+            fault.kind === "after-write" ? failure() : json(http, reply, { ...headers, ...(modeled && !recorded && { [decisionMarker]: "model" }) },
+                self || rate || (modeled && !recorded) ? "synthetic" : "observed");
         finish(result, prediction);
         if (write) {
             if (method !== "DELETE") faults.stored(route.action, response, rate?.previous);

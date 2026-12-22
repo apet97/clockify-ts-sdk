@@ -134,11 +134,12 @@ test("stale, speculative or unrelated confirmations cannot authorize an owner de
     assert.equal(check(confirmed), null);
 });
 
-/** A delete that a recording of the same target confirms is observed. The measured entry rules admit the others. */
-async function deletes(remove, confirmed) {
+/** A delete that a recording of the same target confirms cites that recording. The measured entry rules admit the others. */
+async function deletes({ e, remove }, confirmed) {
     const reply = await remove();
     assert.equal(reply.status, 204);
-    assert.equal(reply.headers.get("X-Clockify-Emulator"), confirmed && modern ? "observed" : "synthetic");
+    assert.equal(reply.headers.get("X-Clockify-Emulator"), "observed");
+    assert.equal(e.requests.at(-1).source === "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/83", !(confirmed && modern));
 }
 
 test("a different settings profile requires its own target confirmation", async () => {
@@ -147,7 +148,7 @@ test("a different settings profile requires its own target confirmation", async 
         assert.equal((await e.fetch(request.path)).status, 200);
         e.settings.forceProjects = true;
         if (again) assert.equal((await e.fetch(request.path)).status, 200);
-        await deletes(remove, again);
+        await deletes({ e, remove }, again);
     }
 });
 
@@ -159,6 +160,6 @@ test("a member read cannot confirm an owner delete", async () => {
             assert.equal((await e.asUser(id, { settings: e.settings }).fetch(request.path)).status, 200);
         }
         if (owned) assert.equal((await e.fetch(request.path)).status, 200);
-        await deletes(remove, owned);
+        await deletes({ e, remove }, owned);
     }
 });

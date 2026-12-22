@@ -84,7 +84,7 @@ test("entry filters intersect single task and tag IDs, distinguish missing links
 });
 
 test("in-progress=true answers the running timer whatever other filter or page the request names, and in-progress=false filters nothing", async () => {
-    // developer-walk-001-20261221210901542.json rows 107, 383, 661, 2300 (true) and 1146, 2328 (false).
+    // developer-walk-001-20261221210901542.json rows 36, 383, 518, 544, 1120, 1448, 2037 (true) and 571, 2328 (false).
     const e = createClockifyEmulator({ rateLimit: false });
     const row = { workspaceId: e.workspaceId, userId: e.userId, description: "walk", projectId: null, taskId: null, tagIds: null, billable: false };
     e.state.entries.splice(0, Infinity,

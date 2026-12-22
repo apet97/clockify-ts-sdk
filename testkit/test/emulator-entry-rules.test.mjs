@@ -21,9 +21,9 @@ const message = value => value?.replace(/^(Time entry with ID \S+ doesn't belong
 /** The parts of an entry that the write rules decide. Tag lists show null or [] by role; the other tests hold that. */
 function facts(entry) {
     if (Array.isArray(entry)) return entry.map(facts).sort((a, b) => (a.id < b.id ? -1 : 1));
-    const { id, projectId, taskId, tagIds, type, timeInterval, customFieldValues = [] } = entry;
+    const { id, projectId, taskId, tagIds, type, description, timeInterval, customFieldValues = [] } = entry;
     const { start, end, duration } = timeInterval;
-    return { id, projectId, taskId, tagIds: tagIds ?? [], type, start, end, duration,
+    return { id, projectId, taskId, tagIds: tagIds ?? [], type, description, start, end, duration,
         fields: Object.fromEntries(customFieldValues.map(item => [item.customFieldId, [item.name, item.type, item.value, item.timeEntryId]])) };
 }
 
@@ -133,7 +133,7 @@ test("an entry keeps the value of an inactive field and loses it when the field 
 });
 
 test("an update without billable keeps the entry's flag", async () => {
-    // developer-walk-001-20261221210901542.json: rows 132, 602, 1361 and 1528 kept true; 19 other updates there kept false.
+    // omit-defaults-roles.json#rows/31, 54, 82 and 100 kept true; entry-rules-2026-12-22.json#rows/37 kept false.
     for (const billable of [true, false]) {
         const e = createClockifyEmulator({ rateLimit: false });
         const send = async (path, method, value) => {
