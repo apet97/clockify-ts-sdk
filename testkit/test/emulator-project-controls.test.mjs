@@ -69,7 +69,10 @@ test("unsupported membership writes abstain before authorization or any change o
     ]) {
         await send(local, 501, "POST", path + "/memberships", { ...post, ...patch }, member);
     }
-    await send(local, 501, "PATCH", path + "/memberships", { ...body, memberships: [{ userId }] });
+    const { message } = await send(local, 501, "PATCH", path + "/memberships", { ...body, memberships: [{ userId }] });
+    assert.match(message, /decisions: "model"/);
+    const modeled = fixture({ decisions: "model" });
+    assert.deepEqual((await (await modeled.fetch("/workspaces/" + workspaceId + path + "/memberships", { method: "PATCH", body: JSON.stringify({ memberships: [{ userId: member.userId }] }) })).json()).memberships.map(row => row.userId), [member.userId]);
     await send(local, 501, "PATCH", path + "/memberships", { ...body, replace: true });
     const target = local.state.groups.find(item => item.id === group.id);
     for (const state of [{ teamManagers: undefined }, { userIds: [userId] }, { teamManagers: [{ userId }] }]) {
@@ -166,9 +169,6 @@ test("a seeded personal template is known to the behaviour model, which reads, r
     assert.equal((await send("GET"))[1], false);
 });
 
-test("an empty personal template list must be explicit and is independent of project template flags", async () => {
-    const unseeded = createClockifyEmulator();
-    await send(unseeded, 501, "GET", "/templates");
 test("the hydrated list of templates has no answer for a project or a task with a field that is recorded only empty", async () => {
     const { workspaceId, userId } = createClockifyEmulator(), projectId = "a".repeat(24), taskId = "c".repeat(24), rate = { amount: 100, currency: "USD" };
     const list = async (projectFields, taskFields) => {
@@ -191,6 +191,9 @@ test("the hydrated list of templates has no answer for a project or a task with 
     }
 });
 
+test("an empty personal template list must be explicit and is independent of project template flags", async () => {
+    const unseeded = createClockifyEmulator();
+    await send(unseeded, 501, "GET", "/templates");
     const local = fixture({ seed: { projects: [project], templates: [] } });
     await send(local, 200, "PATCH", path + "/template", { isTemplate: true });
     assert.deepEqual(await send(local, 200, "GET", "/templates"), []);
