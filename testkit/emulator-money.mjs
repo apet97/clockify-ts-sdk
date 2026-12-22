@@ -78,10 +78,6 @@ export function moment(value) {
     const day = typeof value === "string" && instant.exec(value)?.[1], time = Date.parse(value);
     if (day && Number.isFinite(time) && new Date(day).toISOString().startsWith(day)) return time;
 }
-/** The time as Clockify writes it: UTC, with a fraction only when there is one. */
-export const stamp = value => new Date(value).toISOString().replace(".000Z", "Z");
-/** A date of a request as Clockify keeps it: in UTC, with its parts of a second down to the nanosecond (live-time-forms.json rows 156 to 173). */
-export const kept = value => new Date(value).toISOString().replace(/\.\d{3}Z$/, (instant.exec(value)[2] ?? "").replace(/\.?(000)+$/, "") + "Z");
 const example = "\"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z.";
 export const invalidDate = (field, optional = false) => refusal(`You entered invalid value for field : [${field}]. Values that represent [${field}] ${
     optional ? "can" : "can't"} be null and can't be empty. Please make sure that the [${field}] date is not greater than 9999-12-31 and not less than 0001-01-01. ` +

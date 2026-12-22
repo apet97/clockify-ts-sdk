@@ -4,11 +4,10 @@
 import { administers, holdsRole, managesProject } from "./emulator-controls.mjs";
 import { invoicing } from "./emulator-money.mjs";
 import { approvalOf, inApprovalState } from "./emulator-report-approvals.mjs";
-import { plain, refused, text } from "./emulator-values.mjs";
+import { plain, refused, stamp, text } from "./emulator-values.mjs";
 import { reportMeasures } from "./emulator-report-rules.mjs";
 import { reportRounder, wallClockInstant, zoneOffsetMs } from "./report-rows.mjs";
 
-const stamp = (instant) => new Date(instant).toISOString().replace(".000Z", "Z");
 /** The wall-clock time of an instant in a time zone. */
 export const localTime = (instant, zone) => new Date(instant + zoneOffsetMs(instant, zone)).toISOString().slice(0, 19);
 const wholeRate = (rate, codes) => codes.includes(rate?.currency) && Number.isSafeInteger(rate.amount) && rate.amount >= 0;

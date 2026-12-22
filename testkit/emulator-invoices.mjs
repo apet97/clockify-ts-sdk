@@ -1,6 +1,6 @@
 import { administers, rosterAssignment } from "./emulator-controls.mjs";
-import { absent, cents, dated, decimal, denied, first, heldByInvoice, invalidChoice, kept, moment, pageRefusal, refusal, required, stamp, takeEntry, whole } from "./emulator-money.mjs";
-import { find, outside, unaccepted } from "./emulator-values.mjs";
+import { absent, cents, dated, decimal, denied, first, heldByInvoice, invalidChoice, moment, pageRefusal, refusal, required, takeEntry, whole } from "./emulator-money.mjs";
+import { find, outside, stamp, unaccepted } from "./emulator-values.mjs";
 import { zonedWallClock } from "./entry-shapes.mjs";
 import { entriesInListWindow, reportRounder } from "./report-rows.mjs";
 
@@ -275,7 +275,7 @@ function headerRefusal(verb, body) {
         () => String(body.currency).length > 100 ? refusal("Currency has to be between 1 and 100 characters long.") : undefined,
         () => String(body.number).length > 3000 ? refusal("Invoice ID has to be between 1 and 3000 characters long") : undefined,
         () => verb === "create" && moment(body.dueDate) < moment(body.issuedDate) ?
-            refusal("Start datetime " + kept(body.issuedDate) + " is greater than end datetime " + kept(body.dueDate) + ".") : undefined);
+            refusal("Start datetime " + stamp(body.issuedDate) + " is greater than end datetime " + stamp(body.dueDate) + ".") : undefined);
 }
 
 function updateRefusal(body) {
@@ -675,7 +675,7 @@ export function invoice({ table, verb, params, query, body, page }, ctx) {
     if (verb === "filter") return filter({ body, page }, ctx);
     if (verb === "create" && table === "invoices") return () => {
         const { defaults } = settingsOf(ctx), { clientId, currency, number } = body;
-        const header = { id: nextId(), clientId, currency, issuedDate: kept(body.issuedDate), dueDate: kept(body.dueDate), number };
+        const header = { id: nextId(), clientId, currency, issuedDate: stamp(body.issuedDate), dueDate: stamp(body.dueDate), number };
         // The taxes, the subject and the note come from the settings of the workspace; other fields of the body are ignored.
         rows.push({ ...header, userId, status: "UNSENT", amount: 0, subtotal: 0, paid: null, items: [], tax: defaults.tax, tax2: defaults.tax2, taxType: defaults.taxType,
             subject: defaults.subject, note: defaults.notes, companyId: defaults.companyId,
@@ -717,7 +717,7 @@ export function invoice({ table, verb, params, query, body, page }, ctx) {
     if (table === "invoicePayments") {
         const { before = current.status ?? "UNSENT", payments = [] } = current[ledger] ?? {};
         return change(() => settle(current, before, verb === "delete" ? payments.filter(payment => payment.id !== params.paymentId) :
-            [...payments, { id: nextId(), amount: whole(body.amount), date: kept(body.paymentDate), note: body.note ?? null, author: find(state.users, userId)?.name }]));
+            [...payments, { id: nextId(), amount: whole(body.amount), date: stamp(body.paymentDate), note: body.note ?? null, author: find(state.users, userId)?.name }]));
     }
     if (verb === "updateStatus") return change(() => {
         const wanted = body.invoiceStatus.toUpperCase();
@@ -732,7 +732,7 @@ export function invoice({ table, verb, params, query, body, page }, ctx) {
         // An update replaces the whole header: a field that the body leaves out goes back to its default, except the tax type.
         const { clientId = current.clientId, currency, number, issuedDate, dueDate, taxType, companyId } = body;
         const hundredths = value => absent(value) ? 0 : decimal(value) * 100;
-        Object.assign(current, { clientId, currency, number, issuedDate: kept(issuedDate), dueDate: kept(dueDate),
+        Object.assign(current, { clientId, currency, number, issuedDate: stamp(issuedDate), dueDate: stamp(dueDate),
             subject: body.subject ?? null, note: body.note ?? null, companyId: companyId ?? null, taxType: taxType ?? current.taxType,
             discount: hundredths(body.discountPercent), tax: hundredths(body.taxPercent), tax2: hundredths(body.tax2Percent),
             visibleZeroFields: [...new Set(body.visibleZeroFields)] });

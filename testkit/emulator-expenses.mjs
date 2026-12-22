@@ -2,8 +2,8 @@ import { inApprovedWeek, recordedChange } from "./emulator-approval-records.mjs"
 import { administers, holdsRole, rosterAssignment } from "./emulator-controls.mjs";
 import { categoryView } from "./emulator-categories.mjs";
 import { seesProject } from "./emulator-entities.mjs";
-import { absent, cents, dated, decimal, denied, first, heldByInvoice, invalidChoice, kept, pageRefusal, refusal, required, stamp } from "./emulator-money.mjs";
-import { find, outside, weekStartOf } from "./emulator-values.mjs";
+import { absent, cents, dated, decimal, denied, first, heldByInvoice, invalidChoice, pageRefusal, refusal, required } from "./emulator-money.mjs";
+import { find, outside, stamp, weekStartOf } from "./emulator-values.mjs";
 
 const nonempty = value => typeof value === "string" && value.trim() !== "";
 const only = (record, keys) => Object.keys(record).every(key => keys.includes(key));
@@ -313,7 +313,7 @@ function priced({ categoryId, amount }, state) {
 
 /** What each value of changeFields takes from the body. An amount or a category sets both the quantity and the total. */
 const taken = {
-    USER: body => ({ userId: body.userId }), DATE: body => ({ date: kept(body.date) }), PROJECT: body => ({ projectId: body.projectId }),
+    USER: body => ({ userId: body.userId }), DATE: body => ({ date: stamp(body.date) }), PROJECT: body => ({ projectId: body.projectId }),
     TASK: body => ({ taskId: body.taskId || null }), NOTES: body => ({ notes: body.notes ?? null }), BILLABLE: body => ({ billable: body.billable === true }),
     CATEGORY: (body, state) => ({ categoryId: body.categoryId, ...priced(body, state) }), AMOUNT: priced, FILE: () => ({}),
 };
