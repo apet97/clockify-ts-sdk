@@ -91,16 +91,29 @@ function pageSize(value, at) {
     return Number(value) > 0 ? undefined : positive;
 }
 
-function period({ start, end }, at, missing) {
+// Clockify's refusal of an assignment without a start puts this sentence where the name of the field belongs.
+const emptyStart = "You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |";
+/**
+ * The start and the end of a request. Of two missing dates Clockify names one, and not always the same one
+ * (live-missing-fields.json): the twin names the start. `noDate` answers a text that is no date, where that is recorded.
+ */
+function period({ start, end }, at, missing, noDate) {
     if (start == null) return missing("start");
     if (end == null) return missing("end");
-    const wrong = !instant(start) ? "start" : !instant(end) ? "end" : undefined;
-    return wrong && unseen("The " + wrong + " of this request is recorded only as an instant.", at + "." + wrong);
+    const wrong = Object.entries({ start, end }).filter(([, value]) => !instant(value));
+    if (!wrong.length) return undefined;
+    const [[name]] = wrong, isNoDate = ([, value]) => typeof value === "string" && Number.isNaN(Date.parse(value));
+    return noDate && wrong.every(isNoDate) ? noDate(wrong.map(([name]) => name)) :
+        unseen("The " + name + " of this request is recorded only as an instant.", at + "." + name);
 }
 const reversed = ({ start, end }) => Date.parse(start) > Date.parse(end) ?
     invalid(`Start datetime ${start} is greater than end datetime ${end}.`) : undefined;
-const queryPeriod = query => period(query, "query", name => missingParameter(name, "String"));
-const bodyPeriod = body => period(body ?? {}, "body", name => invalid(dateRefusal(name)));
+const undated = name => invalid(dateRefusal(name));
+const queryPeriod = (query, noDate) => period(query, "query", name => missingParameter(name, "String"), noDate);
+const bodyPeriod = (body, noDate) => period(body ?? {}, "body", undated, noDate);
+/** The period of the reads of totals (live-capacity.json rows 53 to 72). A GET says the same sentence for each text that is no date. */
+const totalsPeriod = ({ query, body }) => body ? bodyPeriod(body, ([name]) => undated(name)) :
+    queryPeriod(query, names => invalid(names.map(() => dateRefusal(emptyStart)).join(",")));
 
 function roleRequest({ body, params, seed }, change) {
     const user = find(seed.users, params.userId);
@@ -183,8 +196,6 @@ const changeTypes = ["APPROVAL_REQUESTS", "BALANCE", "CLIENTS", "CUSTOM_FIELDS",
 const changes = source => ({ http: 200, source, state: ({ query }) => query.type === undefined ? missingParameter("type", "List") :
     [query.type].flat().some(type => !changeTypes.includes(type)) ? invalid(fromSet("type", changeTypes)) : pageSize(query.limit, "query.limit") });
 
-// Clockify's refusal of a new assignment without a start puts this sentence where the name of the field belongs.
-const emptyStart = "You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |";
 /** The start and the end of an assignment write. An empty text counts as a missing one (live-assignments.json rows 6, 7, 12 and 13). */
 const assignmentPeriod = ({ start, end }, missing) => period({ start: start === "" ? undefined : start, end: end === "" ? undefined : end }, "body", missing);
 const wrongHours = refusal(400, "Hours per day must contain a value between 0.01 and 24", 400);
@@ -270,29 +281,26 @@ const rules = {
     "entityChangesExperimental.listDeleted": changes("reads-role-admin-nulls.json#/rows/34"),
     "scheduling.list": schedule("reads-role-admin-nulls.json#/rows/36", { role: projectManagers, fields: ({ query }) => queryPeriod(query),
         state: ({ query }) => pageSize(query["page-size"], "query.page-size") }),
-    "scheduling.listOnProject": schedule("reads-role-admin-nulls.json#/rows/41", { role: projectManagers, fields: ({ query }) =>
-        period(query, "query", () => unrecorded), state: ({ query, params, seed }) => !find(seed.projects, params.projectId) ? noProject :
-        Date.parse(query.start) > Date.parse(query.end) ? unrecorded : undefined }),
-    "scheduling.listPerProject": schedule("reads-role-admin-nulls.json#/rows/46", { role: projectManagers, fields: ({ body }) =>
-        first(bodyPeriod(body), body.pageSize > 200 ? invalid("Maximum page size is 200") : undefined),
-        state: ({ body }) => body.pageSize < 1 ? unrecorded : undefined }),
+    "scheduling.listOnProject": schedule("reads-role-admin-nulls.json#/rows/41", { role: projectManagers, fields: totalsPeriod,
+        state: ({ query, params, seed }) => find(seed.projects, params.projectId) ? reversed(query) : noProject }),
+    "scheduling.listPerProject": schedule("reads-role-admin-nulls.json#/rows/46", { role: projectManagers, fields: input =>
+        first(totalsPeriod(input), input.body.pageSize > 200 ? invalid("Maximum page size is 200") : undefined),
+        state: ({ body }) => body.pageSize < 1 ? unrecorded : reversed(body) }),
     "schedulingDeprecated.getProjectTotals": schedule("reads-role-admin-nulls.json#/rows/37", { role: projectManagers,
-        fields: ({ query }) => queryPeriod(query), state: ({ query }) => first(pageSize(query["page-size"], "query.page-size"), reversed(query)) }),
-    "scheduling.getUserCapacity": schedule("reads-role-admin-nulls.json#/rows/38", { role: ownPerson, fields: ({ query }) => queryPeriod(query),
+        fields: totalsPeriod, state: ({ query }) => first(pageSize(query["page-size"], "query.page-size"), reversed(query)) }),
+    "scheduling.getUserCapacity": schedule("reads-role-admin-nulls.json#/rows/38", { role: ownPerson, fields: totalsPeriod,
         state: input => first(member(input), pageSize(input.query["page-size"], "query.page-size"), reversed(input.query)) }),
     "scheduling.getUsersCapacityFiltered": schedule("reads-role-admin-nulls.json#/rows/47", { role: everyone,
-        fields: ({ body }) => first(bodyPeriod(body), pageSize(body.pageSize, "body.pageSize")) }),
+        fields: input => first(totalsPeriod(input), pageSize(input.body.pageSize, "body.pageSize")), state: ({ body }) => reversed(body) }),
     "scheduling.createRecurring": schedule("reads-effect-e2-admin.json#/rows/4", { http: 201, fields: input => first(
         required(input, "projectId", "Project id is required"), required(input, "userId", "User id is required"),
         required(input, "hoursPerDay", "Assignment hours per day is required."),
-        assignmentPeriod(input.body, name => invalid(dateRefusal(name === "start" ? emptyStart : name))), hoursPerDay(input), leastHours(input), assignmentForms(input)),
+        assignmentPeriod(input.body, name => undated(name === "start" ? emptyStart : name)), hoursPerDay(input), leastHours(input), assignmentForms(input)),
         state: ({ body, seed }) => first(find(seed.projects, body.projectId) ? undefined : noProject, member({ params: body, seed }),
             body.taskId == null || find(seed.tasks, body.taskId)?.projectId === body.projectId ? undefined : invalid("Task doesn't belong to Project"),
             reversed(body)) }),
     "scheduling.updateRecurring": schedule("reads-effect-e3-admin.json#/rows/111", { fields: input => first(
-        // An empty body names the start (write-errors-calendar.json rows 20 to 24), a body with other fields and no date the end
-        // (live-assignments.json rows 15 and 17).
-        assignmentPeriod(input.body, name => invalid(dateRefusal(Object.keys(input.body).length && !input.body.end ? "end" : name))),
+        assignmentPeriod(input.body, undated),
         input.body.hoursPerDay == null || (input.body.hoursPerDay > 0 && input.body.hoursPerDay <= 24) ? undefined : unrecorded,
         leastHours(input), assignmentForms(input), seriesOption(input.body.seriesUpdateOption, "body"), forward(input)),
         state: input => first(assignment(input), assignmentTask(input)) }),
