@@ -105,9 +105,9 @@ test("an operation without a measured row answers unknown", () => {
 
 test("owner-stated: owner and admin stand for each other where only one was measured, except user status and role removal", () => {
     const t=table();
-    const filled=t.rows.find(r=>r.operation==="getLoggedUser"&&r.role==="admin");
-    assert.ok(filled.answers.every(a=>a.evidence==="owner-stated"&&a.measuredAs==="owner"&&a.source.includes("#/rows/")));
-    assert.equal(measuredRoleAnswer("getLoggedUser","admin").decision,"allow");
+    const filled=t.rows.find(r=>r.operation==="uploadImage"&&r.role==="owner");
+    assert.ok(filled.answers.every(a=>a.evidence==="owner-stated"&&a.measuredAs==="admin"&&a.source.includes("#/rows/")));
+    assert.equal(measuredRoleAnswer("uploadImage","owner").decision,"allow");
     for(const op of ["updateUserStatus","deleteUserRole"])
         assert.ok(!t.rows.some(r=>r.operation===op&&r.answers?.some(a=>a.evidence==="owner-stated")),op);
     // Measured cells where owner and admin differ in the same settings state. The role matrix reports them; any other fails.
@@ -119,7 +119,10 @@ test("owner-stated: owner and admin stand for each other where only one was meas
         // downloadFile: only the owner asked for a file that the expense does not have (money-expenses.json), which is a 403 too.
         // editRecurring and editRecurringPeriod: the owner was refused with 403 on an assignment that does not exist
         // (admin-domain-scheduling rows 30 and 32). The admin was measured on existing assignments only.
-        [["deleteSharedReportV1","allow","varies"],["editRecurring","varies","allow"],["createApprovalForOtherWithType","allow","varies"],
+        // getHolidays and getHolidaysInPeriod: only the owner asked for a user who does not exist (live-holidays rows 43 and 67).
+        // createTimeOffRequestForOther: only the owner asked for a person whom the policy does not name (live-time-off row 51).
+        [["getHolidays","varies","allow"],["deleteSharedReportV1","allow","varies"],["getHolidaysInPeriod","varies","allow"],
+            ["editRecurring","varies","allow"],["createTimeOffRequestForOther","varies","allow"],
             ["editRecurringPeriod","varies","allow"],["createUserRole","varies","allow"],["createProjectFromTemplate","varies","allow"],
             ["downloadFile","varies","allow"]]);
 });
