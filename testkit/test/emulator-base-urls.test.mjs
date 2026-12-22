@@ -8,11 +8,12 @@ import { emulateAddon } from "../addon.mjs";
 import { createClockifyEmulator } from "../emulator.mjs";
 
 const absent = "f".repeat(24);
+const twins = () => [createClockifyEmulator({ rateLimit: false }), emulateAddon({ manifest: { key: "base-urls" }, rateLimit: false })];
 const routings = [undefined, ...["eu", "us", "uk", "au", "developer"].map(profile => ({ profile })),
     { profile: "subdomain", region: "eu", subdomain: "acme" }];
 
 test("both twins know the base URL of every operation in the SDK's catalogue", async () => {
-    for (const local of [createClockifyEmulator({ rateLimit: false }), emulateAddon({ manifest: { key: "base-urls" }, rateLimit: false })]) {
+    for (const local of twins()) {
         for (const { name, method, server, path } of operations().values()) {
             const url = server + path.replace("{workspaceId}", local.workspaceId).replace(/\{\w+\}/g, absent);
             await local.fetch(url, { method, ...(!["GET", "DELETE"].includes(method) && { body: "{}" }) });
@@ -40,21 +41,27 @@ test("the SDK's client with nothing but the twin's fetch reaches every host, in 
     }
 });
 
-test("a path that starts with no base URL of Clockify gets a 501 that says so and names the right start", async () => {
-    const local = createClockifyEmulator(), workspace = "/workspaces/" + local.workspaceId;
-    const cases = [
-        ["https://api.clockify.me/v1" + workspace + "/tags", "GET", "tags.list", "/api/v1"],
-        ["https://api.clockify.me/api" + workspace + "/tags", "GET", "tags.list", "/api/v1"],
-        ["https://api.clockify.me/api/v1/api/v1" + workspace + "/tags", "GET", "tags.list", "/api/v1"],
-        ["https://euc1.clockify.me/report/v1/user", "GET", "users.getCurrentUser", "/api/v1"],
-        ["https://euc1.clockify.me/report" + workspace + "/reports/summary", "POST", "reports.summary", "/v1 or /report/v1"],
-        ["https://euc1.clockify.me/report/v1" + workspace + "/audit-log", "POST", "auditLogReport.search", "/v1"],
-    ];
-    for (const [url, method, operation, base] of cases) {
-        const response = await local.fetch(url, { method }), { message } = await response.json(), { pathname } = new URL(url);
-        assert.equal(response.status, 501, url);
-        assert.equal(message, `No base URL of Clockify explains the start of ${method} ${pathname}. The base URL of ${operation} ends in ${base}.`);
+test("a path that starts with no base URL of Clockify gets a 501 in both twins that says so and names the right start", async () => {
+    for (const local of twins()) {
+        const workspace = "/workspaces/" + local.workspaceId;
+        const cases = [
+            ["https://api.clockify.me/v1" + workspace + "/tags", "GET", "tags.list", "/api/v1"],
+            ["https://api.clockify.me/api" + workspace + "/tags", "GET", "tags.list", "/api/v1"],
+            ["https://euc1.clockify.me/report/v1/user", "GET", "users.getCurrentUser", "/api/v1"],
+            ["https://euc1.clockify.me/report" + workspace + "/reports/summary", "POST", "reports.summary", "/v1 or /report/v1"],
+            ["https://euc1.clockify.me/report/v1" + workspace + "/audit-log", "POST", "auditLogReport.search", "/v1"],
+            // A client whose base URL is given twice. Only one of the two may be cut off.
+            ["https://api.clockify.me/api/v1/api/v1" + workspace + "/tags", "GET", "tags.list", "/api/v1"],
+            ["https://api.clockify.me/api/v1/v1" + workspace + "/reports/summary", "POST", "reports.summary", "/v1 or /report/v1"],
+            ["https://api.clockify.me/api/v1/v1" + workspace + "/audit-log", "POST", "auditLogReport.search", "/v1"],
+            ["https://api.clockify.me/api/v1/report/v1" + workspace + "/reports/summary", "POST", "reports.summary", "/v1 or /report/v1"],
+        ];
+        for (const [url, method, operation, base] of cases) {
+            const response = await local.fetch(url, { method }), { message } = await response.json(), { pathname } = new URL(url);
+            assert.equal(response.status, 501, url);
+            assert.equal(message, `No base URL of Clockify explains the start of ${method} ${pathname}. The base URL of ${operation} ends in ${base}.`);
+        }
+        const nowhere = await local.fetch("https://api.clockify.me/v1" + workspace + "/nonexistent");
+        assert.match((await nowhere.json()).message, /^No operation of the Clockify API matches GET \/v1\/workspaces\/\w+\/nonexistent\.$/);
     }
-    const nowhere = await local.fetch("https://api.clockify.me/v1" + workspace + "/nonexistent");
-    assert.match((await nowhere.json()).message, /^No operation of the Clockify API matches GET \/v1\/workspaces\/\w+\/nonexistent\.$/);
 });

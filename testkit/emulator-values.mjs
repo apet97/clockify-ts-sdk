@@ -37,10 +37,11 @@ export const basePaths = path => ownBases.get(path.replace(/^\/workspaces\/[^/]+
 /**
  * The path of an operation in the path of a URL, for the twin and for its add-on part. It cuts off a base path only where Clockify has the operation, so that
  * a wrong base URL matches nothing. /api/v1 is cut off for all: a client with one base URL, such as the address of `listen()`, sends every request there.
+ * A path with two base paths stays whole: the add-on part and the twin each call this, and the second call would cut off the second one.
  */
 export function operationPath(path) {
-    const [, base, rest] = /^(\/(?:(?:api|report)\/)?v1)(\/.+)$/.exec(path) ?? [];
-    return base === "/api/v1" || (rest && basePaths(rest).includes(base)) ? rest : path;
+    const split = value => /^(\/(?:(?:api|report)\/)?v1)(\/.+)$/.exec(value), [, base, rest] = split(path) ?? [];
+    return rest && !split(rest) && (base === "/api/v1" || basePaths(rest).includes(base)) ? rest : path;
 }
 
 let noted;
