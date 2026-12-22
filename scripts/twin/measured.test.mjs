@@ -237,6 +237,20 @@ test("a payment is known to the rows after the list that shows it", async () => 
     assert.deepEqual(shown.get("admin payment.delete"), [200, false]);
 });
 
+test("the company and the item types are known to the rows after the read of the invoice settings", async () => {
+    const file = "spec/evidence/recordings/live-invoice-parts.json", shown = new Map();
+    await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), ({ unbound }, { case: name, role }, { status }) => shown.set(role + " " + name, [status, unbound]));
+    assert.deepEqual(shown.get("admin settings.same"), [200, false]);
+});
+
+test("the custom fields that a profile shows are known to the rows after it", async () => {
+    const file = "spec/evidence/recordings/reads-r13-admin.json", session = JSON.parse(readFileSync(new URL(file, root), "utf8")), shown = [];
+    await replaySession(file, session, new Map(), (score, { response }, { body }) => shown.push([response, body]));
+    const fields = ({ userCustomFieldValues }) => userCustomFieldValues.map(({ type, value, customField: { status, entityType } }) => [type, value, status, entityType]);
+    const [recorded, answer] = shown[1];
+    assert.deepEqual([fields(answer).length, fields(answer)], [8, fields(recorded)]);
+});
+
 test("the clock of the twin follows the recorded time of each request", async () => {
     const ws = "/workspaces/000000000000000000000001", tag = ws + "/tags";
     const write = (sentMs, method, path, name) => ({ case: name, role: "owner", method, path, status: 200, response: { id: "000000000000000000000077" }, request: { path, body: { name } }, observed: { sentMs, receivedMs: sentMs + 200 } });

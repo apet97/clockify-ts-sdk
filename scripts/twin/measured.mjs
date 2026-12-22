@@ -290,6 +290,16 @@ export async function replaySession(file, run, messages, accept) {
                     }
                 }
             }
+            // The company and the item types of the invoice settings are the workspace's own: only a read of the settings shows them.
+            if (row.method === "GET" && status === 200 && /\/invoices\/settings$/.test(row.path)) {
+                for (const [key, id] of Object.entries(row.response?.defaults ?? {})) if (objectId.test(id) && !known.has(id)) known.set(id, body.defaults[key]);
+            }
+            // A profile shows the custom fields that the workspace has for its people.
+            for (const { customField } of row.method === "GET" && row.status === 200 && row.response?.userCustomFieldValues || []) {
+                if (!customField || known.has(customField.id)) continue;
+                known.set(customField.id, fresh("5eed"));
+                twin.state.customFields.push({ ...customField, id: known.get(customField.id), workspaceId });
+            }
             // Only now, after the row ran, does its answer become something later rows may be seeded from.
             if (row.status < 300) for (const record of shownRecords(row.response)) seen.set(record.id, record);
             // An entry that a caller creates without naming a user belongs to the caller.

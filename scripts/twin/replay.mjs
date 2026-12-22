@@ -97,7 +97,14 @@ function sender(first, settings, now, zones, scope) {
             empty: !text, unsupported };
     }
     const actorId = role => role === "owner" ? local.userId : roster.get(role).id;
-    return { dispatch, actorId, close: () => local.close(), calls: () => calls, options: structuredClone(options),
+    // The recordings withhold the list of people. A person of the recorded workspace that a request names is a person of the twin.
+    const meet = path => {
+        for (const { userId: id, membershipStatus: status } of local.workspace.memberships) {
+            if (!path.includes("/users/" + id) || local.state.users.some(user => user.id === id)) continue;
+            local.state.users.push({ id, name: "Local member", email: id + "@example.invalid", status, roles: [], settings: { timeZone: "UTC" }, memberships: [] });
+        }
+    };
+    return { dispatch, actorId, meet, close: () => local.close(), calls: () => calls, options: structuredClone(options),
         seed: (row, action, mode, known) => observe(local, row, action, mode, value => ids(value, known)) };
 }
 
@@ -122,6 +129,7 @@ export async function replay(record, run, accept, seedFrom) {
             const { body, withheld } = sentBody(row, mode, engine.calls());
             mode.bodyWithheld = withheld.length > 0;
             const input = inputFor({ ...row, request: { ...row.request, body } }, known);
+            if (seedFrom) engine.meet(input.request.path);
             const reply = await engine.dispatch(input);
             const projected = project(reply.data, reply.status, mode);
             const score = compare(row, { ...reply, ...projected }, mode);
