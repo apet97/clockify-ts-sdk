@@ -2,7 +2,7 @@
 // Measured in live-approval-requests.json, live-approval-weeks.json, live-approval-details.json, live-approval-types.json, live-approval-order.json,
 // live-approved-form.json, live-pending-changes.json and addon-tokens-approvals.json (spec/evidence/recordings/).
 import { isDeepStrictEqual } from "node:util";
-import { heldRecords, recordedOrder, valueSources } from "./emulator-approval-records.mjs";
+import { heldRecords, valueSources } from "./emulator-approval-records.mjs";
 import { administers } from "./emulator-controls.mjs";
 import { expenseRow, lockedOn } from "./emulator-expenses.mjs";
 import { denied, manages, onlyQuery, outOfSet, refusal, success, workspaceMember } from "./emulator-people-rules.mjs";
@@ -148,7 +148,6 @@ function expenseView(expense, row, ctx) {
 
 /** The entries and the expenses that the request holds, as its item shows them, or undefined for one that no recording shows. */
 function covered(row, ctx) {
-    if (!recordedOrder(row, ctx.state)) return;
     const { entries, expenses } = heldRecords(row, ctx.state);
     const shown = { entries: entries.map(entry => entryView(entry, row, ctx)), expenses: expenses.map(expense => expenseView(expense, row, ctx)) };
     return shown.entries.includes(undefined) || shown.expenses.includes(undefined) ? undefined : shown;

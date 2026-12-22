@@ -130,7 +130,7 @@ function namedByCaller(row, ctx) {
 function submittedAgain(action, type, open, period, ctx) {
     const { state } = ctx, [first, second] = open, time = open.find(item => typeOf(item) === "TIMESHEET"), row = time ?? first, own = typeOf(row), withType = action === "approvals.submitWithType";
     const added = newRecords(row, state, type), again = (source, change = {}) => success(201, source, () => {
-        addRecords(row, state, added);
+        addRecords(row, state, added, seconds(ctx.now));
         return namedByCaller(Object.assign(row, change), ctx);
     });
     if (open.some(({ status }) => status?.state !== "PENDING")) return outside("No recording submits a week that has an approved request.", "seed.approvals");
