@@ -5,7 +5,7 @@ import type { ClockifyClient } from "../client.js";
 import { UsageError } from "../failure.js";
 import { resolveFlags } from "../flags.js";
 import { AlreadyReportedError, printData } from "../output.js";
-import { dispatchedWrite, writeFailure } from "../write-outcome.js";
+import { generalWrite, writeFailure } from "../write-outcome.js";
 
 import { collect, parseIntArg, parseJson, parsePair, printScan, readTextInput, resolveBaseContext, rootProgram, type QueryPair } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
@@ -109,7 +109,7 @@ export const registerApiCommand: Registrar = (program, services) => {
             }
 
             const send = () => client.fetch(path, requestInit(method, headers, body), queryParams(query));
-            const response = method === "GET" ? await send() : await dispatchedWrite(this, send);
+            const response = method === "GET" ? await send() : await generalWrite(this, await changedRecord(method, path, body), send);
             if (response.ok && isBinaryResponse(response)) {
                 if (binaryConflict) {
                     void response.body?.cancel().catch(() => undefined);
@@ -213,6 +213,21 @@ function resolvePath(path: string, workspaceId?: string): string {
         return path.replaceAll("{workspaceId}", workspaceId);
     }
     return path;
+}
+
+/** The record that a raw write changes without naming it. A body that is not JSON shows no fields. */
+async function changedRecord(method: string, path: string, body: string | undefined): Promise<string | undefined> {
+    const { currentRecord, matchOperation } = await import("@apet97/clockify115-sdk/operations");
+    const operation = matchOperation(method, new URL(path, "http://localhost").pathname)?.operation;
+    return operation && currentRecord(operation, { body: jsonOf(body) });
+}
+
+function jsonOf(text: string | undefined): unknown {
+    try {
+        return text === undefined ? undefined : JSON.parse(text);
+    } catch {
+        return undefined;
+    }
 }
 
 function queryParams(query: readonly QueryPair[]): { queryParams: Record<string, string[]> } {

@@ -476,6 +476,9 @@ before the write is applied, so `runWrite` sends the write again:
 - It resends at most 10 times (`rateLimitRetries`; 0 sends once).
 - `beforeResend` runs before each resend. Check a job lease and that the record behind the body did not change. A throw
   ends the write. `signal` ends a wait.
+- A start or a stop of a timer and the delete of an invoice line do not name the record that they change (see
+  [`currentRecord`](#operation-catalog)). Read that record in `beforeResend`, or send the write once with
+  `rateLimitRetries: 0`.
 - A write refused on every send is `refused` with reason `rate-limited`. Nothing was applied, so you can send it later.
 
 A 429 with another body, a timeout or a 5xx is never resent: the write can have been applied. The result is
@@ -944,6 +947,23 @@ const tags = await callOperation(client, "tags.list", { workspaceId, query: { ar
 `findOperation` takes the SDK name, the operationId or the exact MCP name. `callOperation` throws `OperationInputError`
 before any request when the input does not match the schema. `effect` is `read`, `business_write`,
 `external_side_effect`, `privileged` or `destructive`. `replacedBy` names the builder on `/updates`.
+`matchOperation(method, path)` finds the operation of a raw request.
+
+`actsOnCurrent` marks a write that does not name the record that it changes: a start or a stop of a timer, and the delete
+of an invoice line, which it names by its position. Clockify takes the record that is there when the request arrives.
+`currentRecord(operation, input)` answers for one request: `running timer`, `invoice line` or `undefined`. A time entry
+with an `end` is no timer.
+
+```typescript
+import { currentRecord, findOperation } from "@apet97/clockify115-sdk/operations";
+
+const create = findOperation("timeEntries.create")!;
+currentRecord(create, { body: { start } }); // running timer
+currentRecord(create, { body: { start, end } }); // undefined
+```
+
+After a pause, the running timer or the line at that position can be another one. Read it again before you send such a
+write once more, also when Clockify refused the first one for its rate limit.
 
 ## Hooks, logging and custom fetch
 

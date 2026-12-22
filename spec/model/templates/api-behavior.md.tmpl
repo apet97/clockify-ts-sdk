@@ -291,6 +291,11 @@ Every other writer uses the same loop, `resendRefusedWrite`:
   a create, or the record of an update or delete, are still as the plan saw them.
 - The CLI commands, the MCP server's write tools and the add-on SDK's client. A CLI or MCP update that sends a whole
   record reads it again before each resend.
+- A start or a stop of a timer and the delete of an invoice line do not name the record that they change
+  (`Operation.actsOnCurrent`), and after a pause that can be another one. The timer commands and tools read it again
+  before each resend. The general calls (`clockify_api_*`, `clk115 api`, `operations call` and `batch`) send such a
+  write once. One of them can repeat: the `clockify_api_*` tool for the line delete compares the line with its preview
+  before each send.
 
 When every send was refused, the outcome is `refused` with reason `rate-limited`. A 429 with another body can come
 from something in front of Clockify after the write was applied, so it is never resent; nor is a timeout or a 5xx.
@@ -307,8 +312,10 @@ A call whose earlier attempt was ambiguous stays uncertain, whatever a later 429
 - Pass `{ write: true }` to `toOperationErrorReceipt` for a write. An uncertain write sets `receipt.replaySafe` and
   `receipt.retryable` to false.
 - CLI batch retries only reads after a 429, and resends a write only after Clockify's own refusal, as above. A write
-  refused every time is `rejected` and stops the batch. A write answered with another 429 or another 4xx is
-  `unknown`: the batch never resends it and stops.
+  that is still refused after its last resend is `rejected` and stops the batch. A write that is sent once is
+  `rejected` at the first refusal, and with `--on-error continue` the other rows go on. A write answered with another
+  429 or another 4xx is `unknown`: the batch never resends it and stops. It deletes the lines of one invoice one by
+  one. After a delete that was not applied, it rejects the later ones for that invoice without a request.
 
 ### Resolve an uncertain write
 
