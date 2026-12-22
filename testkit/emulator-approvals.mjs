@@ -70,7 +70,7 @@ const submitting = ["approvals.submit", "approvals.submitWithType", "approvals.s
 const submitted = {
     "approvals.submit": { TIMESHEET: "reads-effect-e1-admin.json#/rows/76", EXPENSE: records + 109, [everything]: live + 10 },
     "approvals.submitWithType": { TIMESHEET: "effects-r13-effect.json#/rows/16", EXPENSE: live + 88 },
-    "approvals.submitForUser": { TIMESHEET: "reads-effect-e2-admin.json#/rows/76", [everything]: live + 92 },
+    "approvals.submitForUser": { TIMESHEET: "effects-w-e2.json#/rows/520", [everything]: live + 92 },
     "approvals.submitForUserWithType": { TIMESHEET: "reads-effect-e1-admin.json#/rows/120", EXPENSE: live + 99, [everything]: live + 100 },
 };
 /**
@@ -90,7 +90,7 @@ const repeated = {
         [everything]: { TIMESHEET: [waiting + 92, waiting + 96], EXPENSE: [waiting + 104, waiting + 108], [everything]: [waiting + 50, twice + 86] } },
     "approvals.resubmit": { TIMESHEET: { TIMESHEET: [running + 24, moved + 63], [everything]: [moved + 45, expenses + 23] },
         EXPENSE: { EXPENSE: [live + 135, records + 63], [everything]: [moved + 47, expenses + 27] } },
-    "approvals.resubmitForUser": { TIMESHEET: { TIMESHEET: ["reads-effect-e2-admin.json#/rows/77", "repeats-approvals3.json#/rows/11"], [everything]: [live + 146, twice + 139] },
+    "approvals.resubmitForUser": { TIMESHEET: { TIMESHEET: ["repeats-approvals3.json#/rows/13", "repeats-approvals3.json#/rows/11"], [everything]: [live + 146, twice + 139] },
         EXPENSE: { EXPENSE: [waiting + 80], [everything]: [waiting + 54, twice + 141] } },
 };
 // With the caller's own ID in the path, each of these was sent twice, and nothing was new.

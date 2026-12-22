@@ -566,6 +566,49 @@ test("a viewer whose seed record names no role is refused with the way to name o
     await assert.rejects(async () => page({ user: member.id }), /roles: \[\] for a member/);
 });
 
+// spec/evidence/recordings/live-addon-own-entries.json row 10.
+test("the installation token lists no time entries of the add-on's own user, and another credential gets a 501", async () => {
+    for (const decisions of ["recorded", "model"]) {
+        const { local, call, page } = twin({ decisions });
+        const path = `/workspaces/${local.workspaceId}/user/${local.addonUserId}/time-entries?page-size=200`;
+        assert.deepEqual(await call(local.authToken, path), { status: 200, data: [] }, decisions);
+        const viewer = await call(await page({ role: "owner" }), path);
+        assert.deepEqual([viewer.status, viewer.data.code, viewer.data.parameter], [501, "emulator_unknown", "path.userId"], decisions);
+        assert.match(viewer.data.message, /entries of the add-on's own user/);
+    }
+});
+
+// spec/evidence/recordings/live-addon-own-timer.json row 11.
+test("the installation token starts no timer for the add-on's own user", async () => {
+    for (const decisions of ["recorded", "model"]) {
+        const { local, call, page } = twin({ decisions });
+        const start = new Date(local.now()).toISOString().slice(0, 19) + "Z";
+        const send = (token, user, more) => call(token, `/workspaces/${local.workspaceId}/user/${user}/time-entries`, { method: "POST",
+            body: JSON.stringify({ start, projectId: local.fixtures.projects.public.id, description: "zz-live-timer", ...more }) });
+        const before = local.state.entries.length;
+        assert.deepEqual(await send(local.authToken, local.addonUserId), { status: 403, data: { message: "Access Denied", code: 501 } }, decisions);
+        assert.deepEqual(await send(local.authToken, absentId), { status: 400, data: { message: "User doesn't belong to Workspace", code: 501 } }, decisions);
+        // No recording has an entry with an end, a wrong value or another credential for this user.
+        for (const reply of [await send(local.authToken, local.addonUserId, { end: start }), await send(local.authToken, local.addonUserId, { projectId: absentId }),
+            await send(await page({ role: "owner" }), local.addonUserId)]) {
+            assert.deepEqual([reply.status, reply.data.code, reply.data.parameter], [501, "emulator_unknown", "path.userId"], decisions);
+            assert.match(reply.data.message, /timer for the add-on's own user/);
+        }
+        assert.equal(local.state.entries.length, before, decisions);
+    }
+});
+
+test("the stop of a timer of the add-on's own user gets a 501, and an unknown person the recorded refusal", async () => {
+    for (const decisions of ["recorded", "model"]) {
+        const { local, call } = twin({ decisions });
+        const stop = (user) => call(local.authToken, `/workspaces/${local.workspaceId}/user/${user}/time-entries`, { method: "PATCH", body: JSON.stringify({ end: new Date(local.now()).toISOString().slice(0, 19) + "Z" }) });
+        const own = await stop(local.addonUserId);
+        assert.deepEqual([own.status, own.data.code, own.data.parameter], [501, "emulator_unknown", "path.userId"], decisions);
+        assert.match(own.data.message, /timer of the add-on's own user/);
+        assert.deepEqual([(await stop(absentId)).status, (await stop(local.userId)).status], [400, 404], decisions);
+    }
+});
+
 test("the installation token gets the recorded answer of each operation that means the caller", async () => {
     const { local, call } = twin({ decisions: "model" });
     const people = { ...recording.people, "add-on user": "000000000000000000000007" };
@@ -580,6 +623,8 @@ test("the installation token gets the recorded answer of each operation that mea
         const body = sent[row.operation] ?? (row.body && fill(row.body));
         const query = row.query ? "?" + new URLSearchParams(row.query) : "";
         const reply = await call(local.authToken, fill(row.path) + query, { method: row.method, ...(body && { body: JSON.stringify(body) }) });
+        // The test above: the twin takes no rule from this recording alone.
+        if (row.method === "PATCH" && fill(row.path).endsWith("/user/" + local.addonUserId + "/time-entries")) continue;
         assert.equal(reply.status, row.status, row.operation + ", " + row.case + ": " + JSON.stringify(reply.data));
         if (row.status >= 400) {
             assert.deepEqual(reply.data, row.message === undefined ? null : { code: row.code, message: row.message

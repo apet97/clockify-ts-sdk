@@ -198,7 +198,7 @@ export function entryRefusal(route, request, ctx) {
 }
 
 function recordedRefusal({ action, params }, { body, query }, ctx) {
-    const { state, userId, role, settings, ownUser } = ctx;
+    const { state, userId, role, settings, ownUser, installed } = ctx;
     const [table, verb] = action.split(".");
     if (table !== "timeEntries") return;
     const elevated = administers(role);
@@ -238,7 +238,10 @@ function recordedRefusal({ action, params }, { body, query }, ctx) {
                 return page ? refusal(page.message, 400, page.code) : recordedId(target) ? denied :
                     unseen("No recording has a malformed ID in the path from a member who sees only its own time entries.", "path.userId");
             }
-            if (find(state.users, target) || ownUser?.(target)) return undefined;
+            if (find(state.users, target)) return undefined;
+            // live-addon-own-entries.json row 10. This user starts no timer, so its list stays empty.
+            if (ownUser?.(target)) return installed && !boundRefusal(query) ? undefined :
+                unseen("The list of time entries of the add-on's own user is recorded only with the installation token and a right page and bound.", "path.userId");
             if (boundRefusal(query)) return unseen("No recording lists the entries of an unknown person with a page or a bound that is wrong too.", "path.userId");
             // live-project-details.json rows 87 to 94, for each role. The owner, a team manager and a member sent an ID of another form
             // (live-small-refusals.json rows 36 to 84, live-mixed-entries.json rows 35 and 62).
@@ -256,6 +259,12 @@ function recordedRefusal({ action, params }, { body, query }, ctx) {
         }
         case "create":
         case "createForUser": {
+            // The roster lacks the add-on's own user, who is no unknown person to Clockify.
+            if (verb === "createForUser" && ownUser?.(target) && (elevated || teamManager)) {
+                return installed && wellFormed(body) && !given(body.end) && !automatic(body) && !badEntry(body, ctx, true) ?
+                    { ...denied, source: "spec/evidence/recordings/live-addon-own-timer.json#/rows/11" } :
+                    unseen("The start of a timer for the add-on's own user is recorded only with the installation token, without an end and with right values.", "path.userId");
+            }
             const unknown = verb === "create" ? undefined : badUser(target, ctx, true);
             if (unknown) return unknown;
             if (foreign) return denied;
@@ -272,7 +281,7 @@ function recordedRefusal({ action, params }, { body, query }, ctx) {
             // A request for a person by ID loses the project that the caller may not use, and is then judged without it (live-outside-projects.json row 54).
             if (verb === "createForUser" && wrong === noPermission) return incomplete(usableEntry(body, ctx), ctx) ??
                 unseen("An entry for a person by ID on a project that the caller may not use is recorded only where each entry needs a project.", "body.projectId");
-            // A new timer first stops the running one, and is refused as that stop is (effects-w-e1.json#rows/207).
+            // A new timer first stops the running one, and is refused as that stop is (entry-rules-2026-12-22.json rows 31 to 33).
             return wrong ?? (timer && badStop(timer, settings)) ??
                 (ownFlag && body.billable === true && find(state.projects, body.projectId)?.billable === false && !given(body.taskId) ?
                     refusal("You don't have permission to create billable time entry.") : undefined);
@@ -347,8 +356,9 @@ function recordedRefusal({ action, params }, { body, query }, ctx) {
                 missingField(entry, settings) : undefined);
         }
         case "updateForUser": {
-            // The roster lacks the add-on's own user, and Clockify knows it (addon-user-tokens.json, a row of `installation`).
-            const unknown = !ownUser?.(target) && (elevated || teamManager) && badUser(target, ctx, true);
+            // The roster lacks the add-on's own user, who is no unknown person to Clockify.
+            if (ownUser?.(target) && (elevated || teamManager)) return unseen("The twin has no rule for the stop of a timer of the add-on's own user.", "path.userId");
+            const unknown = (elevated || teamManager) && badUser(target, ctx, true);
             if (unknown) return unknown;
             if (foreign) return denied;
             if (!plain(body)) return;

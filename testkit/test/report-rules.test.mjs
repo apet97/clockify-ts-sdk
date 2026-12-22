@@ -140,6 +140,18 @@ const unanswered = [
     [{ settings: weekly }, "attendance", { attendanceFilter: { sortColumn: "WORK" } }, /sorts or filters grouped attendance/],
     [{ settings: weekly, users: [{ id: self, name: "Caller", status: "ACTIVE", settings: { ...clock, dateFormat: "MM/DD/YYYY" }, roles: grants.owner.map((role) => ({ role })) }] }, "attendance", {}, /date format DD\/MM\/YYYY/],
     [{ role: "project_manager", settings: weekly, decisions: "model" }, "attendance", {}, /project manager's attendance report with settings\.overtimeCalculationPeriod/],
+    // The limits of live-other-types.json rows 142 to 283: a number for a format or a locale, and "false" for a flag of an attendance report.
+    ...["dateFormat", "timeFormat", "userLocale"].flatMap((key) => {
+        const unnamed = new RegExp("name of a day, a week or a month with a number for " + key), entries = [entry()];
+        return [...["summary", "weekly", "attendance"].map((kind) => [{ entries }, kind, { [key]: "MM/DD/YYYY" }, new RegExp("report field " + key + " with this value")]),
+            ...["DATE", "WEEK", "MONTH"].map((group) => [{ entries }, "summary", { summaryFilter: { groups: ["PROJECT", group] }, [key]: 5 }, unnamed]),
+            [{ entries }, "attendance", { attendanceFilter: { groups: ["DATE"] }, [key]: 5 }, unnamed], [{ entries, settings: weekly }, "attendance", { [key]: 5 }, unnamed]];
+    }),
+    [{ expenses: [expense()] }, "expenses/detailed", { userLocale: 5 }, /with a number for userLocale holds no expense/],
+    ...["dateFormat", "timeFormat"].flatMap((key) => [5, "5"].map((value) => [{}, "expenses/detailed", { [key]: value }, new RegExp("report field " + key + " with this value")])),
+    ...[{ entries: [entry({ projectId: null })] }, { entries: [entry()], projects: [{ id: project, name: "Billing", public: true, clientId: null, archived: true }] }].flatMap((seed) =>
+        ["false", false].map((archived) => [seed, "attendance", { archived }, /archived false counts an entry without a project or of an archived one/])),
+    ...["archived", "withoutDescription"].map((key) => [{ entries: [entry()] }, "attendance", { [key]: true }, new RegExp("filters an attendance report by " + key)]),
     ...[{ attendanceFilter: { groups: ["USER"] } }, { users: only([other]) }, { userGroups: only([hex(7)]) }].map((changes) => [{ role: "project_manager" }, "attendance", changes, /project manager's attendance/]),
 ];
 test("the refusal of the first attendance group names a group of the request before the other one", async () => {

@@ -3,7 +3,7 @@
 // names another file. A request or a seed record outside them gets a reason instead of an answer.
 import { administers, holdsRole, managesProject } from "./emulator-controls.mjs";
 import { invoicing } from "./emulator-money.mjs";
-import { approvalOf, inApprovalState } from "./emulator-report-approvals.mjs";
+import { approvalOf, inApprovalState, numbered } from "./emulator-report-approvals.mjs";
 import { plain, refused, text } from "./emulator-values.mjs";
 import { reportMeasures } from "./emulator-report-rules.mjs";
 import { reportRounder, wallClockInstant, zoneOffsetMs } from "./report-rows.mjs";
@@ -19,11 +19,11 @@ const switches = ["archived", "withoutDescription", "withoutNote", "rounding"], 
 /**
  * The first field of a request that no recording covers, as a reason, or undefined. Clockify ignores a field that it
  * does not know, and weekStart, zoomLevel and the filter of another report changed no recorded reply. `written` holds the formats that a
- * recording of this report shows, and userCustomFields where its filter is recorded.
+ * recording of this report shows, and userCustomFields where its filter is recorded. `numbers` are the keys that are recorded with a number.
  */
-export function unrecordedField(body, written = {}) {
-    const field = [...unmeasured.filter((key) => !written[key]), ...formats.filter((key) => !written[key]?.includes(body[key]))].find((key) => body[key] != null);
-    if (field) return refused("No recording covers the report field " + field + ".", "body." + field);
+export function unrecordedField(body, written = {}, numbers = numbered(body)) {
+    const field = [...unmeasured.filter((key) => !written[key]), ...formats.filter((key) => !written[key]?.includes(body[key]))].find((key) => body[key] != null && !numbers.includes(key));
+    if (field) return refused("No recording covers the report field " + field + " with this value.", "body." + field);
     const mistyped = switches.find((key) => body[key] != null && typeof body[key] !== "boolean") ?? phrases.find((key) => body[key] != null && typeof body[key] !== "string");
     if (mistyped) return refused("Recorded reports send " + mistyped + (phrases.includes(mistyped) ? " as text." : " as true or false."), "body." + mistyped);
     // A description of spaces alone filters nothing (live-empty-texts.json rows 185 and 186).
