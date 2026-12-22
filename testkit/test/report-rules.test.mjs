@@ -256,6 +256,21 @@ test("a detailed row lists the custom field values of its own entry, whatever fi
     }
 });
 
+test("a report row of a person who has a custom field value is a 501, because every recorded value of a person is null", async () => {
+    const [{ userCustomFields: [recorded] }] = recording("reads-uncalled-admin")[4].response.timeentries, shift = { id: hex(81), name: "Shift", type: "TXT", entityType: "USER", status: "VISIBLE" };
+    for (const [value, status] of [[undefined, 200], ["Night", 501]]) {
+        const caller = twin({ customFields: [shift], memberProfiles: [{ id: self, ...(value && { customFieldId: shift.id, value }) }], entries: [entry()], expenses: [expense()] });
+        for (const kind of ["detailed", "expenses/detailed"]) {
+            const reply = await ask(caller, kind);
+            assert.deepEqual([reply.status, reply.body.parameter], [status, value && "seed.memberProfiles"], kind);
+            if (status === 200) assert.equal((reply.body.timeentries ?? reply.body.expenses)[0].userCustomFields[0].value, recorded.value);
+            // Only a row of this person needs the value.
+            assert.equal((await ask(caller, kind, { users: { ids: [other], contains: "CONTAINS", status: "ALL" } })).status, 200, kind);
+        }
+        for (const kind of ["summary", "weekly"]) assert.equal((await ask(caller, kind)).status, 200, kind);
+    }
+});
+
 test("only administrators see the column BILLABLE of the expense report while only they change it", async () => {
     // live-settings-billable-expense.json row 22 is the owner's report and row 24 the member's. recorded-reports.test.mjs compares both.
     const columns = async (role) => (await ask(twin({ role, settings: { onlyAdminsCanChangeBillableStatus: true }, expenses: [expense()] }), "expenses/detailed")).body;

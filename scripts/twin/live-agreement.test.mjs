@@ -128,6 +128,21 @@ const cases = {
         [{ name: { length: 3 } }, { name: "abc" }],
         [{ name: { length: 3 } }, { name: "ab" }, {}, ["value .name"]]],
 };
+
+test("the value of a custom field is skipped only where the recorder left values out, and only for a field of another run", () => {
+    // live-user-field-values.json row 21: the entry has values for seven older fields, and the recorder kept the values of its own fields only.
+    const [made, older] = [id(26), id(23)], value = customFieldId => ({ customFieldId, value: null }), row = listRow({ foreignFields: 7 }), fields = new Set([made]);
+    for (const key of ["customFieldValues", "customFields", "userCustomFields"]) {
+        assert.deepEqual(compare({ [key]: [] }, { [key]: [value(older)] }, { row, fields }), [], key);
+        assert.deepEqual(compare({ [key]: [value(made)] }, { [key]: [value(older), value(made)] }, { row, fields }), [], key);
+        assert.deepEqual(compare({ [key]: [] }, { [key]: [value(older)] }, { fields }), ["extra ." + key + "[]"], key);
+        assert.deepEqual(compare({ [key]: [] }, { [key]: [value(older), value(made)] }, { row, fields }), ["extra ." + key + "[]"], key);
+        // Values have no ID of their own, so the gate pairs the two that are left.
+        assert.deepEqual(compare({ [key]: [value(made)] }, { [key]: [value(older)] }, { row, fields }), ["value ." + key + "[].customFieldId"], key);
+        assert.deepEqual(compare({ [key]: [value(made)] }, { [key]: [{ ...value(made), value: "Day" }] }, { row, fields }), ["value ." + key + "[].value"], key);
+    }
+});
+
 const members = numbers => numbers.map(number => ({ userId: id(number), costRate: null }));
 
 test("each rule skips what the recorder or Clockify makes, and nothing beside it", () => {

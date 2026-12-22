@@ -62,7 +62,8 @@ export const skipped = {
     "clock": ({ recorded, twin, key }) => clock.test(key) && text(recorded) && text(twin) && Math.abs(seconds(recorded) - seconds(twin)) <= 2,
     "colour that Clockify chose": ({ recorded, twin, key, sent }) => /colou?r$/i.test(key) && text(recorded) && text(twin) && !sent.has(recorded),
     "field that the recorder cut": ({ recorded, cut, item }) => recorded === undefined && cut && !item,
-    "custom field of another run": ({ recorded, twin, key, row }) => row.foreignFields > 0 && /^(customField|userCustomFields$)/.test(key) && Array.isArray(recorded) && !recorded.length && twin === undefined,
+    "custom field of another run": ({ recorded, twin, key, row, item, fields }) => row.foreignFields > 0 && (item ? recorded === undefined && text(twin?.customFieldId) && !fields.has(twin.customFieldId)
+        : /^(customField|userCustomFields$)/.test(key) && Array.isArray(recorded) && !recorded.length && twin === undefined),
     "count with other records": ({ recorded, twin, key, partial }) => partial && isCount(key, recorded) && Number.isInteger(twin),
     "total of a dropped record": ({ recorded, twin, item, row }) => item && recorded === undefined && row.dropped > 0 && plain(twin) && idOf(twin) === undefined,
     "page with other records": ({ recorded, twin, page, partial }) => page && partial && (recorded === undefined || twin === undefined),
@@ -86,17 +87,18 @@ const labelOf = item => plain(item) ? idOf(item) ?? item.date ?? item.name ?? it
 
 /**
  * Compares two replies and gives each difference with its kind (`missing`, `extra`, `value` or `order`) and its field: the
- * path without numbers, IDs and dates. The items of a list are paired by their ID, not by their place. `chosen` tells that
- * the probe kept only some fields and records.
+ * path without numbers, IDs and dates. The items of a list are paired by their ID, not by their place. `fields` are the custom
+ * fields that the recording made: the recorder leaves out the values of all others and counts them in `foreignFields`. `chosen`
+ * tells that the probe kept only some fields and records.
  */
-export function compareReplies(recordedReply, twinReply, { action, row, sent = new Set(), others = false, callers = [], chosen = false, onSkip = () => {} }) {
+export function compareReplies(recordedReply, twinReply, { action, row, sent = new Set(), others = false, callers = [], fields = new Set(), chosen = false, onSkip = () => {} }) {
     const query = { ...row.request?.query, ...(plain(row.request?.body) && row.request.body) };
     const users = action.startsWith("users."), wholeKey = wholeBy[action.split(".")[0]];
     const searched = (users || /^scheduling\.(?:list|getUsersCapacityFiltered)$/.test(action)) && [query.name, query.email, query.search].some(Boolean);
     const partial = others && (Number(query.page ?? 1) > 1 || row.headers?.["last-page"] === "false");
     const short = row.count > recordedReply?.length; // admin-domain-reads.json keeps the first rows of a list, and its count beside it.
     const skips = place => {
-        const rule = Object.keys(skipped).find(name => skipped[name]({ key: "", row, sent, others, searched, partial, chosen, short, ...place }));
+        const rule = Object.keys(skipped).find(name => skipped[name]({ key: "", row, sent, others, searched, partial, fields, chosen, short, ...place }));
         if (rule) onSkip(rule);
         return rule !== undefined;
     };
@@ -203,7 +205,7 @@ export function textsInOneState(rows) {
  * with the rule. A row is not scored when its answer needs a record that the recording did not make, or when the recorder
  * dropped the records or the body that the row would show. `kept` is the word of keptBy.
  */
-export function classify({ action, row, reply, same, unnamed = false, sent, others, callers, texts, kept }) {
+export function classify({ action, row, reply, same, unnamed = false, sent, others, callers, texts, fields, kept }) {
     if (kept && templatePath.test(row.request.path.replaceAll("{workspaceId}", ""))) return { class: "not scored", rule: "path without its IDs" };
     if (unnamed) return { class: "not scored", rule: "record that the recording did not make" };
     if (reply.status === 501) return { class: "unanswered", differences: [{ kind: "unanswered", field: reply.body?.parameter }] };
@@ -220,7 +222,7 @@ export function classify({ action, row, reply, same, unnamed = false, sent, othe
     const { recorded, twin } = older ?? { recorded: row.response, twin: reply.body };
     const rules = new Set(), recordedIds = new Set(reply.recordedIds.values());
     const differences = compareReplies(withIds(recorded, id => recordedIds.has(id) ? id : unbound), withIds(twin, id => reply.recordedIds.get(id) ?? unbound),
-        { action, row, sent, others, callers, chosen, onSkip: rule => rules.add(rule) });
+        { action, row, sent, others, callers, fields, chosen, onSkip: rule => rules.add(rule) });
     if (differences.length) return { class: "different", differences };
     const rule = [...rules].find(name => wholeRecords.has(name));
     return rule ? { class: "not scored", rule } : { class: "equal" };
@@ -276,13 +278,13 @@ export async function replayRecordings(names = recordings()) {
     const factsOf = (name, run) => {
         const callers = Object.values(run.context?.callers ?? {}); // Many older recordings do not name them.
         return { callers, kept: keptBy(name, run), texts: textsInOneState(run.rows), sent: textsOf(run.rows.map(row => [row.request?.query, row.request?.body])), others: new Set(run.rows.filter(row => row.dropped).map(actionOf)),
-            effectOf: effectFinder(["000000000000000000000001", ...callers]) };
+            effectOf: effectFinder(["000000000000000000000001", ...callers]), fields: new Set(run.rows.filter(row => actionOf(row) === "customFields.create" && success(row.status)).map(row => row.response?.id)) };
     };
     await measureRecorded(names.map(name => folder + name), (score, row, reply, run) => {
         const recording = score.file.slice(folder.length), action = actionOf(row), { index } = score;
         if (!about.has(recording)) about.set(recording, factsOf(recording, run));
-        const { callers, kept, texts, sent, others, effectOf } = about.get(recording), follows = effectOf({ index, action, row, reply });
-        const judged = classify({ action, row, reply, same: score.same, unnamed: score.unbound, sent, others: others.has(action), callers, texts: texts[index], kept });
+        const { texts, others, effectOf, ...facts } = about.get(recording), follows = effectOf({ index, action, row, reply });
+        const judged = classify({ action, row, reply, same: score.same, unnamed: score.unbound, others: others.has(action), texts: texts[index], ...facts });
         const count = counts[recording] ??= { equal: 0, unanswered: 0, different: 0, notScored: 0, wrong: [] };
         count[columns[judged.class]]++;
         if (judged.differences) count.wrong.push(index);

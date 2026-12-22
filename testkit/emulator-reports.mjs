@@ -62,6 +62,9 @@ const detailOrders = {
 const compareKeys = (a, b) => a.reduce((result, value, index) => result || order(value, b[index]), 0);
 
 const fieldsOfPeople = ({ state }) => state.customFields.filter(({ entityType }) => entityType === "USER");
+/** The values of a person are null in all recorded rows (reads-uncalled-admin.json rows 4 and 5), and none of these people is known to have one. */
+const valueOfPerson = (shown, { state }) => shown.some(({ user }) => (state.memberProfiles.find(({ id }) => id === user.id)?.value ?? "") !== "") ?
+    refused("No recording shows a report row of a person who has a value in a custom field.", "seed.memberProfiles") : undefined;
 
 /** An entry without tags shows the list that it holds: [] in reports.json row 33, null in report-surface-detailed.json. */
 function detailRow(row, approval, request, ctx, shown) {
@@ -111,7 +114,7 @@ function detailedReport(body, page, headers, ctx) {
     rows.sort((a, b) => compareKeys(key(a), key(b)));
     if (request.descending) rows.reverse();
     const shown = page(rows, false, { page: number, pageSize }, maxReportPageSize);
-    const approvals = shownApprovals(shown, request.timeZone, body, ctx, "TIMESHEET");
+    const approvals = valueOfPerson(shown, ctx) ?? shownApprovals(shown, request.timeZone, body, ctx, "TIMESHEET");
     if (typeof approvals === "string") return approvals;
     // The recorded rows without one of the two lists come from a workspace without any custom field.
     if (ctx.state.customFields.length && (!fieldsOfPeople(ctx).length || shown.some(({ entry }) => !entry.customFieldValues?.length))) headers["X-Clockify-Emulator-Evidence"] = "inferred";
@@ -339,7 +342,7 @@ function expenseReport(body, page, ctx) {
     rows.sort((a, b) => compareKeys(key(a), key(b)));
     if (body.sortOrder !== "ASCENDING") rows.reverse();
     const [currency] = codes, sum = (list) => total(list, (row) => row.expense.total), all = sum(rows), billable = sum(rows.filter((row) => row.expense.billable));
-    const shown = page(rows, false, window, Infinity), approvals = shownApprovals(shown, range.timeZone, body, ctx, "EXPENSE");
+    const shown = page(rows, false, window, Infinity), approvals = valueOfPerson(shown, ctx) ?? shownApprovals(shown, range.timeZone, body, ctx, "EXPENSE");
     if (typeof approvals === "string") return approvals;
     const currencies = codes.map((code) => ({ _id: idParts(ctx.workspace.currencies.find((row) => row.code === code).id), workspaceId: idParts(ctx.workspaceId), code }));
     return { totals: rows.length ? { _id: currency, expensesCount: rows.length, totalAmount: all, totalAmountBillable: billable, numOfCurrencies: codes.length,
