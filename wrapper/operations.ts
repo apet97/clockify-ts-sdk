@@ -1,12 +1,15 @@
 import { ADDON_SCOPE_CASSETTE } from "./addon-scope-cassette.js";
 import type { AddonScope } from "./addon-scopes.js";
 import { inputLimitProblems } from "./input-limits.js";
+import type { CurrentRecord } from "./internal/current-record.js";
 import { isRecord } from "./internal/is-record.js";
 import type { ClockifyService } from "./internal/routing.js";
 import { OPERATION_ROWS, type OPERATION_NAMES } from "./operations-data.js";
 import type { ClockifyRequestOptions } from "./request-options.js";
 import { brandErrorClass } from "./src/errors/brand.js";
 import type { ClockifyApiClient } from "./src/index.js";
+
+export { currentRecord, type CurrentRecord } from "./internal/current-record.js";
 
 export type OperationName = (typeof OPERATION_NAMES)[number];
 export type OperationEffect = "read" | "business_write" | "external_side_effect" | "privileged" | "destructive";
@@ -31,13 +34,6 @@ export interface OperationSchema {
     readonly default?: unknown;
     readonly description?: string;
     readonly deprecated?: boolean;
-}
-
-/** A record that a write changes without naming it. Clockify takes the one that is there when the request arrives. */
-export interface CurrentRecord {
-    readonly record: "running timer" | "invoice line";
-    /** A request with a value in this field of its body does not touch that record: an entry with an `end` is no timer. */
-    readonly unlessBodyHas?: string;
 }
 
 export interface Operation {
@@ -160,19 +156,6 @@ export function matchOperation(method: string, path: string): { operation: Opera
         else if (count === fewest) best.push({ operation, path: values });
     }
     return best.length === 1 ? best[0] : undefined;
-}
-
-/**
- * The record that this request changes without naming it, and that you read again before you send the request once more.
- * Undefined when there is none.
- */
-export function currentRecord(
-    { actsOnCurrent }: Pick<Operation, "actsOnCurrent">,
-    { body }: Pick<OperationInput, "body"> = {},
-): CurrentRecord["record"] | undefined {
-    if (actsOnCurrent?.unlessBodyHas === undefined) return actsOnCurrent?.record;
-    const value = (body as Readonly<Record<string, unknown>> | null | undefined)?.[actsOnCurrent.unlessBodyHas];
-    return value ? undefined : actsOnCurrent.record;
 }
 
 const stem = (word: string): string =>
