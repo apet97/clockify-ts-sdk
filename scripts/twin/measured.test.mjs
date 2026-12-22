@@ -319,6 +319,16 @@ test("the company and the item types are known to the rows after the read of the
     assert.deepEqual(shown.get("admin settings.same"), [200, false]);
 });
 
+test("the project and the group that an accepted role grant names are there", async () => {
+    const file = "spec/evidence/recordings/reads-effect-e1-admin.json", shown = [];
+    await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), ({ operationId }, { status, response }, answer) => {
+        if (operationId === "giveUserManagerRole" && status === 201) shown.push([response, answer]);
+    });
+    const form = ([{ role: { name, source } }]) => [name, source?.type];
+    assert.deepEqual(shown.map(([recorded]) => form(recorded)), [["TEAM_MANAGER", "USER_GROUP"], ["PROJECT_MANAGER", undefined]]);
+    for (const [recorded, { status, body, unshown }] of shown) assert.deepEqual([status, unshown, form(body)], [201, false, form(recorded)]);
+});
+
 test("the custom fields that a profile shows are known to the rows after it", async () => {
     const file = "spec/evidence/recordings/reads-r13-admin.json", session = JSON.parse(readFileSync(new URL(file, root), "utf8")), shown = [];
     await replaySession(file, session, new Map(), (score, { response }, { body }) => shown.push([response, body]));
