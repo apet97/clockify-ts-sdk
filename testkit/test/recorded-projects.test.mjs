@@ -8,6 +8,9 @@ import { comparable, differences, same } from "./recorded-session.mjs";
 // Only the workspace itself knows the ID of its currency.
 const sorted = (value) => JSON.parse(JSON.stringify(value), (key, item) => key === "memberships" && Array.isArray(item) ?
     item.toSorted((a, b) => a.userId < b.userId ? -1 : 1) : key === "currencyId" ? null : key === "currency" ? item?.code ?? item : item);
+// Records of the same time or name come in any order, and the person of an entry is not part of these tests.
+const byId = (value) => JSON.parse(JSON.stringify(value), (key, item) => key === "user" ? undefined : Array.isArray(item) && item.every((row) => row?.id) ?
+    item.toSorted((a, b) => a.id < b.id ? -1 : 1) : item);
 /** Whether a refusal has the recorded code and text, and a success every recorded field and value. */
 function right(row, reply) {
     if (!same(row, reply) || row.status >= 400) return same(row, reply);
@@ -31,4 +34,25 @@ test("the reply to a write of members, a rate or an estimate counts no entries, 
     const counted = (row, reply) => same(row, reply) && row.response.duration === reply.body.duration;
     assert.deepEqual(await differences("live-change-order", (row) => steps.test(row.case) && /^\/workspaces\/\w+\/projects\/\w+(?:\/|$)/.test(row.request.path) &&
         typeof row.response?.duration === "string", counted), []);
+});
+
+test("an entry has the rate of its task, and the setting that hides the amounts decides what a member and a team manager see of them", async () => {
+    // Entries, projects and tasks, also with hydrated=true. The rows without `settings` ran under the changed settings.
+    const amounts = /^(?:task-rate|entry|entries|task|tasks|project|projects|amounts)\b/;
+    const shown = (row, reply) => right({ ...row, response: byId(row.response) }, { ...reply, body: byId(reply.body) });
+    for (const session of ["live-settings-rates", "live-settings-task-rates"]) {
+        assert.deepEqual(await differences(session, (row) => !row.settings && amounts.test(row.case), shown), [], session);
+    }
+});
+
+test("a copy of a template, the template mark and the members of a project are answered as recorded, for each role", async () => {
+    const steps = /^(?:template|templates|copy|members|replace-members)\b/;
+    // The lists of the recording leave out the projects that it did not make.
+    const own = (row, reply) => Array.isArray(row.response) ? row.status === reply.status : right(row, reply);
+    assert.deepEqual(await differences("live-project-writes", (row) => steps.test(row.case), own), []);
+});
+
+test("a team manager or a member who leaves out the assignees of a task is refused, and the task keeps them", async () => {
+    const steps = (row) => /^(?:task\.|tasks\.list)/.test(row.case);
+    assert.deepEqual(await differences("live-project-writes", steps, right), []);
 });

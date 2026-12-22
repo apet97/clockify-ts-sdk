@@ -98,6 +98,11 @@ export function runningEntryOf<Entry extends Partial<ClockifyApi.TimeEntry>>(
     return entries.find((entry) => entry.id && entry.userId === userId && entry.timeInterval?.end == null);
 }
 
+/**
+ * Stops the running entry of a user. Clockify stops whatever timer runs when the request arrives, so before a stop that it
+ * refused for its rate limit is sent again, the running entry is read again. When the one found first no longer runs,
+ * nothing more is sent and the result is `{ running: false }`: a timer that started meanwhile keeps running.
+ */
 export async function stopRunningEntry(
     client: Client,
     { workspaceId, userId, end = new Date() }: { workspaceId: string; userId: string; end?: Date | string },
@@ -105,14 +110,19 @@ export async function stopRunningEntry(
 ): Promise<StoppedTimer> {
     const running = await findRunningEntry(client, { workspaceId, userId }, options);
     if (running === undefined) return { running: false };
-    // Clockify's own rate-limit refusal applied nothing, so the stop is sent again after a pause (resendRefusedWrite).
     const signal = options?.abortSignal ?? undefined;
-    const entry = (await resendRefusedWrite(
-        () => client.timeEntries.updateForUser(
-            { workspaceId, userId, end: typeof end === "string" ? end : end.toISOString() },
-            options,
-        ),
-        signal ? { signal } : {},
-    )) as Partial<StoppedEntry> | null | undefined;
-    return { running: true, entry: { ...entry, id: entry?.id || running.id } };
+    const request = { workspaceId, userId, end: typeof end === "string" ? end : end.toISOString() };
+    const replaced = new Error("The entry found first no longer runs.");
+    try {
+        const entry = (await resendRefusedWrite(() => client.timeEntries.updateForUser(request, options), {
+            ...(signal && { signal }),
+            beforeResend: async () => {
+                if ((await findRunningEntry(client, { workspaceId, userId }, options))?.id !== running.id) throw replaced;
+            },
+        })) as Partial<StoppedEntry> | null | undefined;
+        return { running: true, entry: { ...entry, id: entry?.id || running.id } };
+    } catch (error) {
+        if (error === replaced) return { running: false };
+        throw error;
+    }
 }

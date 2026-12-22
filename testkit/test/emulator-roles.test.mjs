@@ -11,6 +11,41 @@ const context = { plan: "TRIAL", region: "global", tokenType: "apiKey", settings
 const url = e => "/workspaces/" + e.workspaceId;
 const user = (id, ...roles) => ({ id, name: id, status: "ACTIVE", roles: roles.map(role => ({ role })) });
 
+const read = (file) => JSON.parse(readFileSync(new URL("../../" + file, import.meta.url)));
+/** The workspace of live-settings-lock.json, whose lock date is 2026-12-21T23:00:00Z. */
+const lockedWorkspace = read("spec/evidence/recordings/live-settings-lock.json").context.workspaceSettings;
+const operations = read("spec/surface/operation-parity.json").operations.map(({ sdk, method, path }) => ({ action: sdk.replace(/^client\./, ""), method, path }));
+
+test("a predicted refusal carries a text only when the row that it cites holds it, and a lock refuses only an entry before its date", () => {
+    const files = new Map(), rowsOf = (file) => files.get(file) ?? files.set(file, read(file).rows).get(file), texts = new Set();
+    const states = [lockedWorkspace, context.settings, { ...context.settings, timeTrackingMode: "STOPWATCH_ONLY" }, ...["b", "c", "d", "e"].map((roleProfile) => ({ ...context.settings, roleProfile }))];
+    for (const { action } of operations) for (const role of ["owner", "admin", "project_manager", "team_manager", "member"]) for (const settings of states) for (const locked of [undefined, false, true]) {
+        const { http, code, text, source } = predictClockifyResponse(action, { ...context, plan: "ENTERPRISE", role, settings, entity: { locked } });
+        if (!(http >= 400)) continue;
+        const label = [action, role, locked, source].join(" ");
+        assert.ok(code !== 1003 || locked === true, label);
+        if (text === undefined) continue;
+        const [file, row] = source.split(/#\/?rows\//);
+        assert.equal(rowsOf(file)[Number(row)].response.message, text, label);
+        texts.add(text);
+    }
+    assert.ok(texts.has("Can't edit locked time entry.") && texts.has("Access Denied"), [...texts].join(" | "));
+});
+
+// The texts by which the role table and the capability model explain a decision to the reader of a prediction.
+test("no request to any operation gets an explanation of the twin as Clockify's text", async () => {
+    const own = /Measured role answer|refused this request for this role|role_permission_unavailable|No observation covers/;
+    for (const role of ["owner", "admin", "project_manager", "team_manager", "member"]) for (const settings of [lockedWorkspace, context.settings]) {
+        const e = createClockifyEmulator({ role, settings, rateLimit: false }), project = e.fixtures.projects.public.id, entry = e.state.entries.find(({ userId }) => userId === e.userId).id;
+        const ids = { workspaceId: e.workspaceId, userId: e.userId, projectId: project, timeEntryId: entry }, body = JSON.stringify({ name: "zz-scan", projectId: project, start: "2026-12-25T08:00:00Z", end: "2026-12-25T09:00:00Z" });
+        for (const { method, path } of operations) {
+            const reply = await e.fetch(path.replace(/\{(\w+)\}/g, (_, name) => ids[name] ?? "1".repeat(24)), { method, ...(!["GET", "DELETE"].includes(method) && { body, headers: { "Content-Type": "application/json" } }) });
+            const text = await reply.text();
+            if (reply.status < 500) assert.doesNotMatch(text, own, [role, method, path, reply.status].join(" "));
+        }
+    }
+});
+
 test("a combined caller holds each of its roles and no other", () => {
     assert.equal(holdsRole(combined, "team_manager"), true);
     assert.equal(holdsRole(combined, "project_manager"), true);

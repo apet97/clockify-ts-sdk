@@ -203,20 +203,44 @@ const VERIFY_WRITE =
 /**
  * Sends a write. While Clockify refuses it for its own rate limit (not applied), it is sent again after a pause through
  * the SDK's `resendRefusedWrite`; any other failure is never resent, and one that may have applied asks for a read-back.
+ * `beforeResend` runs after each pause, because another client can change the record during it. What it throws ends the
+ * write: Clockify refused every send before it, so nothing was applied.
  */
-export async function dispatchedWrite<T>(send: () => PromiseLike<T>): Promise<T> {
-    try {
-        const signal = currentRequestSignal();
-        return await resendRefusedWrite(send, signal ? { signal } : {});
-    } catch (cause) {
-        const outcome = writeOutcome.getStore();
-        if (outcome && classifyWriteOutcome(cause) !== "definitely-failed" && !isClockifyRateLimitRefusal(cause)) {
-            outcome.needsVerification = true;
-            const status = (cause as { statusCode?: unknown } | null)?.statusCode;
-            outcome.errorReply = typeof status === "number" && status >= 400 && status < 500 && status !== 429;
+export async function dispatchedWrite<T>(send: () => PromiseLike<T>, beforeResend?: () => Promise<void>): Promise<T> {
+    const signal = currentRequestSignal();
+    return resendRefusedWrite(async () => {
+        try {
+            return await send();
+        } catch (cause) {
+            const outcome = writeOutcome.getStore();
+            if (outcome && classifyWriteOutcome(cause) !== "definitely-failed" && !isClockifyRateLimitRefusal(cause)) {
+                outcome.needsVerification = true;
+                const status = (cause as { statusCode?: unknown } | null)?.statusCode;
+                outcome.errorReply = typeof status === "number" && status >= 400 && status < 500 && status !== 429;
+            }
+            throw cause;
         }
-        throw cause;
-    }
+    }, { ...(signal && { signal }), ...(beforeResend && { beforeResend }) });
+}
+
+/** Sends a write that stands on a check of the current record, such as {@link unchangedSincePreview}: `check` runs before each send. */
+export async function checkedWrite<T>(check: () => Promise<void>, send: () => PromiseLike<T>): Promise<T> {
+    await check();
+    return dispatchedWrite(send, check);
+}
+
+/**
+ * Sends a full replacement. `build` reads the record and makes the body from it, before the first send (unless the caller
+ * already has that body: `first`) and again before each resend. The first body would undo what another client changed
+ * during the pause.
+ */
+export async function replacingWrite<Body, T>(
+    build: () => Promise<Body>,
+    send: (body: Body) => PromiseLike<T>,
+    first?: Body,
+): Promise<T> {
+    let body = first ?? await build();
+    return dispatchedWrite(() => send(body), async () => { body = await build(); });
 }
 
 export class AcknowledgedWriteError extends Error {
@@ -236,13 +260,6 @@ export class PartialWorkflowError extends Error {
     }
 }
 
-/**
- * A confirmed full-replacement write sends the body built at preview time. Clockify's routes take no version or
- * If-Match, so the record is read again just before the write. `stored` holds the fields the write replaces, as the
- * preview read them and before the call's own changes; `rebuild` reads them again the same way. When they differ,
- * someone changed the record after the preview, and the stored body would undo their change, also in a field this call
- * sets. The re-read narrows the race to the moment between this read and the write; it does not close it.
- */
 /**
  * The fields a full replacement sends, as the record holds them before this call's changes. A record that lacks a field
  * the call supplies is read with the call's value for that field alone.
@@ -264,6 +281,13 @@ export function replacedFields<Patch extends object>(
     }
 }
 
+/**
+ * A confirmed full-replacement write sends the body built at preview time. Clockify's routes take no version or
+ * If-Match, so the record is read again just before each send. `stored` holds the fields the write replaces, as the
+ * preview read them and before the call's own changes; `rebuild` reads them again the same way. When they differ,
+ * someone changed the record after the preview, and the stored body would undo their change, also in a field this call
+ * sets. The re-read narrows the race to the moment between this read and the send; it does not close it.
+ */
 export async function unchangedSincePreview(
     entity: string,
     id: string,
@@ -277,7 +301,7 @@ export async function unchangedSincePreview(
         if (!(err instanceof UnsafeUpdateError)) throw err;
     }
     if (now !== undefined && canonicalJson(now) === canonicalJson(stored)) return;
-    throw new GuidedError("conflict", `The ${entity} ${id} changed after the preview. Nothing was sent, so that change stays.`, {
+    throw new GuidedError("conflict", `The ${entity} ${id} changed after the preview. Nothing was applied, so that change stays.`, {
         hint: "Run the same call again with dry_run:true to preview the record as it is now, then confirm with the new token.",
         retryable: false,
     });
@@ -531,9 +555,11 @@ interface GuardedToolHandlers<InputArgs extends ZodRawShape, Preview> {
         args: ShapeOutput<InputArgs>,
         extra: ServerContext,
     ) => Preview | CallToolResult | Promise<Preview | CallToolResult>;
+    /** `args` are the arguments of the preview: a confirmation with other arguments is refused. */
     execute: (
         storedPreview: Preview,
         extra: ServerContext,
+        args: ShapeOutput<InputArgs>,
     ) => CallToolResult | Promise<CallToolResult>;
 }
 
@@ -658,7 +684,7 @@ export function defineGuardedTool<InputArgs extends ZodRawShape = ZodRawShape, P
                             transition.confirmToken,
                             scope,
                         )) as Preview;
-                        return await handlers.execute(storedPreview, extra);
+                        return await handlers.execute(storedPreview, extra, transition.businessArgs);
                     }
                     case "unconfirmed":
                         return errorResult(

@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import test from "node:test";
 
 import { createClockifyEmulator, predictClockifyRequest } from "../emulator.mjs";
-import { sameAnswers } from "./recorded-session.mjs";
+import { comparable, recordedSession, sameAnswers } from "./recorded-session.mjs";
 
 const full = existsSync(new URL("../../spec/evidence/cassettes/elevation/" +
     "capabilities-sweep-full-baseline-20261214001756817.json", import.meta.url));
@@ -135,7 +135,7 @@ test("an expense write outside the recordings stays unknown without consuming qu
     assert.equal((await local.fetch(path, { method: "DELETE" })).status, 200);
 });
 
-test("an expense that is locked, submitted or invoiced, or in a workspace with a lock date, is read but not written", async () => {
+test("an expense that is locked without a lock date, submitted or invoiced is read but not written, and an administrator deletes one before the lock date", async () => {
     const local = createClockifyEmulator({ rateLimit: false });
     const fields = input(local), item = await create(local, fields), path = route(local) + "/" + item.id;
     for (const patch of [{ locked: true }, { approvalStatus: "APPROVED" }, { invoiced: true }]) {
@@ -153,9 +153,11 @@ test("an expense that is locked, submitted or invoiced, or in a workspace with a
     assert.equal(predictClockifyRequest({ method: "DELETE", path }, {
         ...context, settings: { ...local.settings, lockTimeEntries: "2026-12-17T00:00:00Z" },
     }).http, null);
+    // The other roles and writes are in recorded-entries.test.mjs, with the rows of live-settings-lock.json.
     local.settings.lockTimeEntries = "2026-12-17T00:00:00Z";
-    assert.equal((await local.fetch(path, { method: "DELETE" })).status, 501);
-    assert.deepEqual(local.state.expenses, [item]);
+    assert.equal((await (await local.fetch(path)).json()).locked, true);
+    assert.equal((await local.fetch(path, { method: "DELETE" })).status, 200);
+    assert.deepEqual(local.state.expenses, []);
 });
 
 test("a team manager's assignment applies only to the saved user and must agree with the roster", async () => {
@@ -251,4 +253,30 @@ test("an empty receipt is known only as a PNG", async () => {
     assert.equal((await (await empty("image/png")).json()).fileId, null);
     assert.equal((await (await empty("application/pdf")).json()).parameter, "body.file");
     assert.equal(local.state.expenses.length, before + 1);
+});
+
+test("while only administrators change the billable flag, a member neither changes it in an expense nor sees it", async () => {
+    const { rows, send, twin } = recordedSession("live-settings-billable"), told = [];
+    try {
+        for (const [index, row] of rows.entries()) {
+            twin.settings.onlyAdminsCanChangeBillableStatus = row.settings !== "baseline";
+            const { status, body } = await send(row), at = index + " " + row.role + " " + row.case;
+            if (!row.path.includes("/expenses")) continue;
+            if (status === 501) told.push([index, body.parameter]);
+            else assert.deepEqual([status, comparable(body, row.response)], [row.status, row.response], at);
+        }
+        // The project has the flag, and the member sends false. The reply hides what Clockify stored, and no other caller read this expense.
+        assert.deepEqual(told, [[44, "body.billable"]]);
+        // The reads of the sweep hide the flag from a member too, and from no other role (capabilities-sweep-member-billable-off-20261214032900249.json).
+        const caller = rows[44].request.body.userId, member = twin.asUser(caller, { settings: twin.settings }), base = "/workspaces/" + twin.workspaceId + "/expenses";
+        const own = twin.state.expenses.find(({ userId }) => userId === caller);
+        const flags = async (actor) => { const { expenses } = await (await actor.fetch(base + "?user-id=" + caller)).json(); return expenses.expenses.map((row) => row.billable); };
+        assert.deepEqual([await flags(twin), await flags(member)], [[true], [undefined]]);
+        // A change of another field keeps the flag, and its reply hides it.
+        const change = { ...rows[45].request.body, categoryId: own.categoryId, projectId: own.projectId, notes: "Return trip", changeFields: "NOTES" };
+        const reply = await member.fetch(base + "/" + own.id, { method: "PUT", body: form(change) });
+        assert.deepEqual([reply.status, "billable" in await reply.json(), own.billable, twin.state.expenses.find(({ id }) => id === own.id).billable], [200, false, true, true]);
+    } finally {
+        await twin.close();
+    }
 });

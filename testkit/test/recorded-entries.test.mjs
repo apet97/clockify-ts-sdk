@@ -15,6 +15,21 @@ test("an ID that is no 24 hexadecimal digits is refused by its length or its fir
     assert.deepEqual(await differences("live-small-refusals", (row) => malformed.test(row.case)), []);
 });
 
+test("a lock date refuses every write below administrator that touches an entry before it, and nothing after it", async () => {
+    // A bulk update answers in either order (live-timers.json rows 128 and 135).
+    const locks = (body) => JSON.stringify([body].flat().filter((item) => item?.timeInterval).map(({ id, isLocked }) => [id, isLocked]).sort());
+    const reads = (row) => row.method === "GET" || row.case === "batch";
+    const right = (row, reply) => same(row, reply) && (row.status >= 300 || reads(row) || locks(reply.body) === locks(row.response));
+    // The expenses and the reports have their own tests.
+    assert.deepEqual(await differences("live-settings-lock", (row) => !/^(managers|expense|category|report|request)/.test(row.case), right), []);
+});
+
+test("a lock date locks each expense before it, and refuses every write below administrator that touches one", async () => {
+    const shown = (body) => JSON.stringify([body?.expenses?.expenses ?? body].flat().filter((item) => item?.date).map(({ date, locked }) => [date, locked]));
+    const right = (row, reply) => same(row, reply) && (row.status >= 300 || shown(reply.body) === shown(row.response));
+    assert.deepEqual(await differences("live-settings-lock", (row) => row.case.startsWith("expense."), right), []);
+});
+
 test("a person's entries start at page 1 for page 0, page -1 and no page, and an unknown person is refused for each role", async () => {
     const names = (rows) => rows.map((entry) => entry.description.split("-").at(-1));
     const right = (row, reply) => same(row, reply) && (row.status !== 200 || assert.deepEqual(names(reply.body), names(row.response), row.case) === undefined);
@@ -87,4 +102,26 @@ test("an entry for a day off or a holiday is copied, read, marked, deleted in a 
     } finally {
         await twin.close();
     }
+});
+
+test("when only admins see all time entries, a member's request for the list of another person is refused before its query is read", async () => {
+    // Rows 149 to 181: only a page that is no number is refused before the role. One entry on a public project stays visible (rows 25 to 35).
+    const entries = (row) => !row.settings && /\/time-entries(?:\/|$)/.test(row.request.path);
+    assert.deepEqual(await differences("live-settings-entries", entries), []);
+});
+
+test("an entry that starts before the lock date is shown as locked, to every role", async () => {
+    // The reads and lists of live-settings-lock.json before the first write under the lock.
+    const reads = (row) => /^(?:read|list|batch)\b/.test(row.case) && !/after-moves/.test(row.case);
+    const locks = (reply) => [reply].flat().map(({ id, isLocked }) => [id, isLocked]).toSorted();
+    const right = (row, reply) => same(row, reply) && JSON.stringify(locks(reply.body)) === JSON.stringify(locks(row.response));
+    assert.deepEqual(await differences("live-settings-lock", reads, right), []);
+});
+
+test("where only administrators change the billable flag, a member's entry has the flag of its project, and a manager sets it", async () => {
+    // Creates, updates and reads of time entries in live-settings-billable.json. The expenses of the recording are not judged here.
+    const entries = (row) => !row.settings && /\/time-entries(?:\/|$)/.test(row.request.path);
+    const flags = (reply) => [reply].flat().map(({ billable }) => billable);
+    const right = (row, reply) => same(row, reply) && (row.status >= 400 || JSON.stringify(flags(reply.body)) === JSON.stringify(flags(row.response)));
+    assert.deepEqual(await differences("live-settings-billable", entries, right), []);
 });

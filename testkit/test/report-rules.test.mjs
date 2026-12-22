@@ -108,7 +108,7 @@ const unanswered = [
     [{ entries: [entry({ hourlyRate: null })] }, "weekly", { amountShown: "HIDE_AMOUNT" }, /needs an integer hourlyRate/],
     [{ entries: [entry({ costRate: null })] }, "weekly", { amountShown: "COST" }, /needs an integer costRate/],
     [{ entries: [entry({ costRate: null })] }, "detailed", { amountShown: "EARNED" }, /hourlyRate and costRate/],
-    [{ role: "member", settings: { onlyAdminsSeeAllTimeEntries: true }, expenses: [expense()] }, "expenses/detailed", {}, /only admins see all time entries/],
+    [{ role: "project_manager", settings: { onlyAdminsSeeAllTimeEntries: true }, expenses: [expense()] }, "expenses/detailed", {}, /only admins see all time entries/],
     [{ timeOffRequests: [hoursOff("2026-12-01T22:00:00Z", "2026-12-02T06:00:00Z")] }, "attendance", {}, /hours off over midnight, or on a day without work/],
     [{ timeOffRequests: [hoursOff("2026-12-05T08:00:00Z", "2026-12-05T10:00:00Z")] }, "attendance", {}, /hours off over midnight, or on a day without work/],
     [{ timeOffRequests: [absence({ timeUnit: "DAYS", timeOffPeriod: { period: { start: "2026-12-01T08:00:00Z", end: "2026-12-01T17:00:00Z" } } })] }, "attendance", {}, /runs from 00:00:00 to 23:59:59/],
@@ -120,7 +120,7 @@ const unanswered = [
     [{ holidays: [holiday({ occursAnnually: true, datePeriod: { startDate: "2025-12-01", endDate: "2025-12-01" } })] }, "attendance", {}, /yearly holiday/],
     [{ holidays: [holiday({ datePeriod: undefined })] }, "attendance", {}, /Holiday 0{23}8 needs a datePeriod/],
     [{ entries: [entry({ type: "TIME_OFF" })] }, "attendance", {}, /type TIME_OFF is recorded in attendance on a day with approved time off/],
-    [{ settings: { overtimeCalculationPeriod: "WEEKLY" } }, "attendance", {}, /overtime counted by day/],
+    [{ settings: { overtimeCalculationPeriod: "WEEKLY" } }, "attendance", {}, /overtime counted by the week/],
     ...[{ attendanceFilter: { groups: ["USER"] } }, { users: only([other]) }, { userGroups: only([hex(7)]) }].map((changes) => [{ role: "project_manager" }, "attendance", changes, /project manager's attendance/]),
 ];
 // live-settings-lock.json rows 219 to 222: only the start of a record counts, also for a record that the seed calls locked.
@@ -235,6 +235,15 @@ test("an entry that starts exactly on a bound is in the report", async () => {
         assert.deepEqual(["totalTime", "totalBillableTime", "entriesCount"].map((key) => total[key]), ["totalTime", "totalBillableTime", "entriesCount"].map((key) => wanted[key]), row.case);
         assert.deepEqual(groupOne.map((group) => [group._id, group.duration]), row.response.groupOne.map((group) => [group._id, group.duration]), row.case);
     }
+});
+
+test("a saved filter starts its week on Monday beside a member profile with another day, and an author with another day in the settings gets no answer", async () => {
+    const saved = { name: "Saved", type: "SUMMARY", isPublic: true, filter: { ...week, ...filters.summary } };
+    const author = twin({ memberProfiles: [{ id: self, weekStart: "WEDNESDAY" }] }), { status, body } = await share(author, "", saved);
+    assert.deepEqual([status, body.filter?.weekStart, body.filter?.timeZone], [200, "MONDAY", clock.timeZone]);
+    author.state.users.find(({ id }) => id === self).settings = { ...clock, weekStart: "WEDNESDAY" };
+    const second = await share(author, "", { ...saved, name: "Second" });
+    assert.deepEqual([second.status, /another first day of the week than MONDAY/.test(second.body.message)], [501, true]);
 });
 
 test("the link of a detailed shared report gives the recorded rows and pages", async () => {

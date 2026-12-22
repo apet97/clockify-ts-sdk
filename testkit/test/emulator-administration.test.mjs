@@ -132,6 +132,75 @@ for (const name of ["live-assignment-filters", "live-capacity", "live-list-pages
     });
 }
 
+test("the lists of people join the memberships of the workspace, the projects and the groups as recorded", async () => {
+    const { e, ids } = staffed("live-people-filters"), { context: { callers, rates } } = evidence("spec/evidence/recordings/live-people-filters.json");
+    const rows = recording("live-people-filters").slice(0, 45);
+    for (const [role, id] of Object.entries(callers)) {
+        const person = e.state.users.find(user => user.id === ids[id]);
+        // The recording keeps no email, but the lists stand by it.
+        person.email = `person-${rows[12].response.findIndex(user => user.id === id)}@example.invalid`;
+        Object.assign(person.memberships.find(({ membershipType }) => membershipType === "WORKSPACE"), rates[role]);
+    }
+    const held = new Set(Object.values(ids)), order = (a, b) => a.targetId < b.targetId ? -1 : 1;
+    await replay(e, "live-people-filters", { ids, rows, compare(actual, recorded, known, at) {
+        if (!Array.isArray(recorded)) return known.set(recorded.id, actual.id);
+        // The recording leaves out the people who are no caller. The memberships come in another order from call to call.
+        // The twin's workspace has projects and a group from before, and the recorded one has none.
+        const targets = new Set(known.values()), people = actual.filter(({ id }) => held.has(id))
+            .map(user => ({ ...user, memberships: user.memberships.filter(({ targetId }) => targets.has(targetId)) }));
+        const inOrder = list => list.map(user => ({ ...user, memberships: [...user.memberships].sort(order) }));
+        const mapped = JSON.parse(JSON.stringify(recorded).replace(recordedId, id => known.get(id) ?? id));
+        assert.deepEqual(people.map(({ id }) => id), mapped.map(({ id }) => id), at);
+        assert.deepEqual(inOrder(people).map(({ memberships }) => memberships), inOrder(mapped).map(({ memberships }) => memberships), at);
+    } });
+});
+
+test("the lists of people stand in the order that the request asks for, as recorded", async () => {
+    const rows = recording("live-people-filters"), places = name => rows.find(row => row.case === name).response.map(({ id }) => id);
+    const byId = places("sort.ID.ASCENDING.list"), byEmail = places("sort.EMAIL.ASCENDING.list"), byName = places("sort.NAME.ASCENDING.list");
+    const { callers, rates } = evidence("spec/evidence/recordings/live-people-filters.json").context;
+    const e = createClockifyEmulator(quiet), [owner] = e.state.users.filter(({ id }) => id === e.userId), ids = {};
+    assert.equal(byId[0], callers.owner);
+    // One person who is no caller has no rate, and the others have the rate of the callers (rows 71 and 74).
+    const [without] = places("sort.HOURLYRATE.ASCENDING.list"), usual = { hourlyRate: { amount: 50, currency: "USD" }, costRate: null };
+    e.state.users = byId.map((id, index) => {
+        const role = Object.keys(callers).find(role => callers[role] === id), person = structuredClone(owner), number = place => String(place.indexOf(id)).padStart(2, "0");
+        ids[id] = index ? "5f" + String(index).padStart(22, "0") : owner.id;
+        const [binding] = person.memberships = person.memberships.filter(({ membershipType }) => membershipType === "WORKSPACE");
+        Object.assign(binding, { userId: ids[id] }, role ? rates[role] : id === without ? { hourlyRate: null, costRate: null } : usual);
+        // In the recorded workspace the names are in no binary order: letter case counts for nothing.
+        const name = (index % 2 ? "person " : "Person ") + number(byName);
+        return { ...person, id: ids[id], email: `person-${number(byEmail)}@example.invalid`, name, roles: role === "owner" ? person.roles : [] };
+    });
+    const asked = rows.filter(row => /^(sort|empty)\./.test(row.case)).concat(recording("live-change-types").filter(row => row.case.startsWith("people.")));
+    assert.equal(asked.length, 25);
+    for (const row of asked) {
+        const { query, body } = row.request, path = `${root(e)}/users${body ? "/info" : ""}?${new URLSearchParams(query)}`;
+        const { status, data } = await send(e, path, row.method, body);
+        assert.equal(status, 200, row.case);
+        // The people of live-change-types.json have other numbers, so its rows are checked against the order by email of this workspace.
+        const expected = row.case.startsWith("people.") ? (row.case.includes("DESCENDING") ? byEmail.toReversed() : byEmail) : row.response.map(({ id }) => id);
+        assert.deepEqual(data.map(({ id }) => id), expected.map(id => ids[id]), row.case);
+    }
+});
+
+test("a list of people finds a name in any letter case, shows the settings and not the day of the member profile, and marks the roles of a project manager as inferred", async () => {
+    const e = createClockifyEmulator(quiet), person = e.state.users.find(({ id }) => id === e.userId);
+    e.state.memberProfiles.push({ id: e.userId, weekStart: "WEDNESDAY" });
+    const { data: self } = await send(e, "/user"), list = async query => send(e, `${root(e)}/users?${new URLSearchParams(query)}`);
+    const { data: found } = await list({ name: person.name.toUpperCase() }), { data: mailed } = await list({ email: person.email.toUpperCase() });
+    assert.deepEqual([found, mailed].map(rows => rows.map(({ id, settings }) => [id, settings.weekStart])), [[[e.userId, "MONDAY"]], [[e.userId, "MONDAY"]]]);
+    // live-addon-week-starts.json rows 0 to 4: the profile and the caller's own read have the day, the lists do not.
+    assert.equal(self.settings.weekStart, "WEDNESDAY");
+    const labels = async () => {
+        const { headers } = await e.fetch(`${root(e)}/users?include-roles=true`);
+        return ["X-Clockify-Emulator", "X-Clockify-Emulator-Evidence"].map(name => headers.get(name));
+    };
+    assert.deepEqual(await labels(), ["observed", null]);
+    e.asRole("project_manager");
+    assert.deepEqual(await labels(), ["synthetic", "inferred"]);
+});
+
 test("webhooks of any event follow the recorded session", async () => {
     const e = createClockifyEmulator(quiet);
     // One webhook without a name existed in the recorded workspace. An empty list does not show what a page below 0 means.
@@ -276,6 +345,23 @@ test("the owner's status change takes effect, and its repeat is refused", async 
     }
 });
 
+test("the reply to a status change lists each person of the workspace with the status from before the change", async () => {
+    const rowsOf = name => evidence(`spec/evidence/cassettes/elevation/capabilities-${name}.json`).rows;
+    const [before, , change] = rowsOf("new-actions-target-restore-20261216035229926"), [next] = rowsOf("sweep-new-actions-user-status-20261216035329273");
+    const shown = ({ memberships }) => memberships.map(row => [row.userId, row.membershipStatus]);
+    for (const place of ["workspace", "person"]) {
+        const e = createClockifyEmulator(quiet), id = change.request.path.split("/").at(-1);
+        const rows = before.response.memberships.map(row => ({ hourlyRate: null, costRate: null, targetId: e.workspaceId, membershipType: "WORKSPACE", ...row }));
+        e.state.users = rows.map(row => ({ ...e.state.users[0], id: row.userId, status: row.membershipStatus, roles: row.userId === e.userId ? e.state.users[0].roles : [],
+            memberships: place === "person" ? [row] : [] }));
+        if (place === "workspace") e.workspace.memberships = rows;
+        const { status, data } = await send(e, `${root(e)}/users/${id}`, change.method, change.request.body);
+        assert.deepEqual([status, shown(data), data.currencies], [change.status, shown(change.response), change.response.currencies], place);
+        assert.deepEqual(shown((await send(e, root(e))).data), shown(next.response), place);
+        assert.equal((await send(e, `${root(e)}/users/${id}`, change.method, change.request.body)).status, 400, place);
+    }
+});
+
 test("a member's rate is stored for a person of the roster that had no rate before", async () => {
     const e = createClockifyEmulator(quiet);
     const member = e.asRole("member"), path = `${root(e)}/users/${member.userId}/`;
@@ -398,7 +484,9 @@ test("both lists of people show an inactive member with an active account, and i
 test("the list of workspaces holds the workspace, without the rates of its members, for every role", async () => {
     const { response } = recording("live-roles")[4], e = createClockifyEmulator(quiet), member = e.asRole("member");
     assert.equal((await send(e, `${root(e)}/users/${member.userId}/hourly-rate`, "PUT", { amount: 700 })).status, 200);
+    // Each caller is a person of the workspace too.
     const callers = [e, e.asRole("admin"), e.asRole("team_manager"), member], { data: { memberships, ...workspace } } = await send(e, root(e));
+    assert.deepEqual(memberships.map(row => row.userId).sort(), callers.map(caller => caller.userId).sort());
     for (const caller of callers) {
         const { status, data } = await send(caller, "/workspaces");
         assert.equal(status, 200);
@@ -597,10 +685,8 @@ test("a role grant follows the group source and the members of a private project
 test("a changed status is in the user lists and in the members of the workspace", async () => {
     const e = createClockifyEmulator(quiet), { otherUserId: id } = e.fixtures;
     const members = async body => (await send(e, root(e) + "/users/info", "POST", body)).data.map(user => user.id);
-    // The rate puts the person into the members of the workspace.
-    await send(e, `${root(e)}/users/${id}/hourly-rate`, "PUT", { amount: 700 });
-    const { data } = await send(e, `${root(e)}/users/${id}`, "PUT", { status: "INACTIVE" });
-    assert.deepEqual(data.memberships.filter(row => row.userId === id).map(row => row.membershipStatus), ["INACTIVE"]);
+    await send(e, `${root(e)}/users/${id}`, "PUT", { status: "INACTIVE" });
+    assert.deepEqual((await send(e, root(e))).data.memberships.map(row => [row.userId, row.membershipStatus]), [[e.userId, "ACTIVE"], [id, "INACTIVE"]]);
     assert.deepEqual(await members({ status: "ACTIVE" }), [e.userId]);
     // Without a status the list holds everyone.
     assert.deepEqual((await members({})).sort(), [e.userId, id].sort());
@@ -612,9 +698,11 @@ test("the user lists filter, page and show the roles as asked", async () => {
     assert.deepEqual((await info({ name: "Other" })).map(user => user.id), [id]);
     assert.equal("roles" in (await info({ name: "Other" }))[0], false);
     assert.deepEqual((await info({ name: "Other", includeRoles: true }))[0].roles, []);
-    // No recording shows a name in another letter case, an empty list, or another key.
-    for (const [body, parameter] of [[{ name: "other" }, "body.name"], [{ roles: [] }, "body.roles"], [{ accountStatuses: [] }, "body.accountStatuses"],
-        [{ memberships: "PROJECT" }, "body.memberships"], [{ sortColumn: "NAME" }, "body.sortColumn"]]) {
+    // An empty list asks nothing (live-people-filters.json rows 77 to 79). No recording has another key, or another value than these.
+    const everyone = await info({});
+    for (const key of ["roles", "accountStatuses", "userGroups"]) assert.deepEqual(await info({ [key]: [] }), everyone, key);
+    for (const [body, parameter] of [[{ userGroups: ["f".repeat(24)] }, "body.userGroups"], [{ sortColumn: "STATUS" }, "body.sortColumn"],
+        [{ sortOrder: "UP" }, "body.sortOrder"], [{ roles: ["MEMBER"] }, "body.roles"]]) {
         const { status, data } = await filter(body);
         assert.equal(status, 501, parameter);
         assert.equal(data.parameter, parameter);
@@ -646,6 +734,19 @@ test("a team manager is listed for the people it manages, and reads their hours"
     // the person (effects-r13-effect.json rows 53 and 56).
     assert.deepEqual(await hours(only([id]), e), [id]);
     assert.deepEqual(await hours(only([e.userId])), []);
+});
+
+test("the days of a person's hours stand in no order, as Clockify gives them", async () => {
+    // Two recorded reads of one schedule give two orders (live-schedule-days.json rows 32 and 33).
+    const e = createClockifyEmulator(quiet), { otherUserId: id } = e.fixtures;
+    await assigned(e, { userId: id });
+    const { data: [people] } = await send(e, schedule(e) + "user-filter/totals", "POST", span);
+    const { data: own } = await send(e, `${schedule(e)}users/${id}/totals?${new URLSearchParams(span)}`);
+    for (const { totalHoursPerDay } of [people, own]) {
+        const days = totalHoursPerDay.map(({ date }) => date);
+        assert.deepEqual(days.toSorted(), [span.start, "2099-06-16T00:00:00Z", span.end]);
+        assert.notEqual(days[0], span.start);
+    }
 });
 
 test("the project totals search the name of a project", async () => {

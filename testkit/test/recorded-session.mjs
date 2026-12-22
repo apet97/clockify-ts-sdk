@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
+import { grants } from "../../scripts/twin/replay.mjs";
 import { emulateAddon } from "../addon.mjs";
 import { roleBindings } from "../emulator-environment.mjs";
 import { createClockifyEmulator } from "../index.mjs";
@@ -31,7 +32,7 @@ function peopleOf(rows) {
  * With the `scopes` of an add-on, a row that was sent with an installation token is sent with one again.
  */
 export function recordedSession(name, { scopes } = {}) {
-    const { context, recordedAt, rows } = read(name);
+    const { context, environment, recordedAt, rows } = read(name), scope = grants[environment];
     const workspaceId = rows.find(({ request }) => request.path.startsWith("/workspaces/")).request.path.split("/")[2], { callers, rates, timeZones, plan, workspaceSettings } = context, people = peopleOf(rows);
     // The people whom the team manager manages, when the session asks for each person's managers and names them (live-manager-attendance.json rows 0 to 9).
     const managed = rows.filter(({ path, response }) => /\/managers$/.test(path) && response.some(({ id: manager }) => manager === callers.team_manager))
@@ -40,8 +41,8 @@ export function recordedSession(name, { scopes } = {}) {
     const create = scopes ? options => emulateAddon({ ...options, developer: true, manifest: { key: "example.recorded", scopes }, handler: () => new Response() }) : createClockifyEmulator;
     const twin = create({ role: "owner", userId: callers.owner, workspaceId, plan, decisions: "model", now: recordedAt, settings: workspaceSettings, rateLimit: false, seed: {
         users: [...managed.map((userId) => ({ id: userId, ...people.get(userId), status: "ACTIVE", settings: { timeZone: "Etc/UTC" }, roles: [], memberships: [worker(userId)] })), ...Object.entries(callers).map(([role, userId]) => ({ id: userId, name: people.get(userId)?.name ?? role, email: people.get(userId)?.email ?? role + "@example.invalid", status: "ACTIVE",
-            // A profile without a day goes with MONDAY in the settings (live-approval-details.json row 1, live-roles.json row 1).
-            settings: { timeZone: timeZones[role], weekStart: profiles[role].weekStart ?? "MONDAY" },
+            // The settings say MONDAY for everybody, also beside a profile with another day (live-addon-week-starts.json rows 0 to 4).
+            settings: { timeZone: timeZones[role], weekStart: "MONDAY" },
             // The team manager of the workspace manages two people, and neither of them is a caller (live-roles.json row 8).
             roles: roleBindings(role).map((binding) => binding.role === "TEAM_MANAGER" ? { ...binding, entities: managed.map((item) => ({ id: item, name: people.get(item).name, membershipStatus: "ACTIVE" })) } : binding),
             memberships: [{ ...worker(userId), ...rates[role] }] }))],
@@ -54,8 +55,16 @@ export function recordedSession(name, { scopes } = {}) {
         const ours = type && type !== "REGULAR" && twin.state.entries.find((entry) => entry.type === type && entry.userId === userId && entry.timeInterval.start === timeInterval.start);
         if (ours && !recorded.has(ours.id)) pair(theirs, ours.id);
     };
-    return { rows, twin, async send({ role, method, observed, credential, request: { path, query, body }, status, response }) {
-        const caller = role === "owner" ? twin : twin.asUser(callers[role], { settings: twin.settings });
+    // A session of a changed setting names the values before the change, and marks the rows of that time.
+    const settle = (early) => {
+        for (const [name, value] of Object.entries(context.baseline ?? {})) {
+            const keys = name.split("."), last = keys.pop(), at = (settings) => keys.reduce((item, key) => item[key], settings);
+            at(twin.settings)[last] = structuredClone(early ? value : at(workspaceSettings)[last]);
+        }
+    };
+    return { rows, twin, async send({ role, method, observed, credential, settings, request: { path, query, body }, status, response }) {
+        settle(settings === "baseline");
+        const caller = role === "owner" ? twin : twin.asUser(callers[role], { settings: twin.settings, ...(scope && { scope }) });
         const init = { method, headers: scopes && credential === "installation token" ? { "X-Addon-Token": twin.authToken } : {} };
         // A request for approval says when it changed. The clock of Clockify and the one of the recorder differ by some tenths of a second. After a
         // resubmission it still has the time of the submission.
@@ -82,6 +91,8 @@ export function recordedSession(name, { scopes } = {}) {
         for (const key of ["id", "fileId"]) if (response?.[key] && made[key]) pair(response[key], made[key]);
         // The reply to a payment is the invoice. Only the list of the payments shows their IDs.
         if (method === "GET" && /\/payments$/.test(path) && reply.status < 300) JSON.parse(text).forEach((payment, index) => response[index] && pair(response[index].id, payment.id));
+        // The company and the item types of the invoice settings are the workspace's own.
+        if (method === "GET" && /\/invoices\/settings$/.test(path) && reply.status < 300) for (const [key, ours] of Object.entries(JSON.parse(text).defaults)) if (/Id$/.test(key)) pair(response.defaults[key], ours);
         // The recorder keeps no file, so the content of a download is null as in the recording.
         return { status: reply.status, body: text && /json/.test(reply.headers.get("Content-Type")) ? JSON.parse(swap(text, recorded)) : null };
     } };

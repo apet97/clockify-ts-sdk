@@ -368,7 +368,7 @@ test("every recorded add-on read of a missing ID answers 400 with code 501 once 
 test("all catalog operations enforce their recorded scope status before body decoding or mutation", async () => {
     const local = emulateAddon({ manifest: { key }, rateLimit: false });
     const before = structuredClone(local.state);
-    for (const { operation, method, path, addonScope } of scopeMap.operations) {
+    for (const { operation, method, path, service, addonScope } of scopeMap.operations) {
         const route = path.replace("{workspaceId}", local.workspaceId).replace(/\{\w+\}/g, "local-id");
         const result = await local.fetch(route, { method, headers: auth(local.authToken) });
         if (addonScope.status === "unverified") {
@@ -376,8 +376,9 @@ test("all catalog operations enforce their recorded scope status before body dec
             assert.equal(result.status, (await local.fetch(route, { method })).status, operation);
         } else {
             assert.equal(result.status, 401, operation);
-            const message = addonScope.status === "unreachable" ? "API is not accessible." :
-                `Addon with id ${local.addonId} does not have permission ${addonScope.scope}.`;
+            // The recorded sentence is in quotation marks, except on the reports service (addon-scopes.json).
+            const sentence = `Addon with id ${local.addonId} does not have permission ${addonScope.scope}.`;
+            const message = addonScope.status === "unreachable" ? "API is not accessible." : service === "reports" ? sentence : JSON.stringify(sentence);
             assert.deepEqual(await result.json(), { code: 401, message }, operation);
         }
     }
@@ -405,6 +406,29 @@ test("unknown, altered, expired, lifecycle and webhook tokens are distinct from 
     await badToken(local.authToken);
     assert.equal((await local.fetch(root(local) + "/tags")).status, 200);
     assert.doesNotMatch(JSON.stringify(local.requests), /auth_token|eyJ/);
+});
+
+test("the emulators of a process sign with one key pair, and one with its own pair signs as a stranger", async () => {
+    const { local } = capture(), { local: second } = capture(), { local: stranger } = capture({ ownKeyPair: true });
+    const keysOf = async emulator => (await (await emulator.fetch(emulator.jwksUrl)).json()).keys;
+    assert.equal(second.publicKeyPem, local.publicKeyPem);
+    assert.deepEqual(await keysOf(second), await keysOf(local));
+    assert.notEqual(stranger.publicKeyPem, local.publicKeyPem);
+    assert.notDeepEqual(await keysOf(stranger), await keysOf(local));
+    // Each token holds with the key of its emulator; the stranger's does not hold with the shared one.
+    const holds = (token, pem) => {
+        const [header, body, signature] = token.split(".");
+        return verify("RSA-SHA256", Buffer.from(header + "." + body), pem, Buffer.from(signature, "base64url"));
+    };
+    assert.equal(holds(second.authToken, local.publicKeyPem), true);
+    assert.equal(holds(stranger.authToken, stranger.publicKeyPem), true);
+    assert.equal(holds(stranger.authToken, local.publicKeyPem), false);
+    // An emulator accepts only the tokens that it issued, also when the same key signed them.
+    for (const { authToken } of [second, stranger]) {
+        assert.equal((await call(local, "/tags", { headers: auth(authToken) })).status, 401);
+    }
+    assert.equal((await call(second, "/tags")).status, 200);
+    assert.equal((await call(stranger, "/tags")).status, 200);
 });
 
 test("a committed event uses the installation's RS256 path token and can be replayed byte for byte", async () => {
@@ -1227,6 +1251,9 @@ test("act submits the week of the person's own time zone, and the person can wit
         assert.deepEqual([record.dateRange, record.owner.startOfWeek], [{ start: "2026-08-18T22:00:00Z", end: "2026-08-25T21:59:59Z" }, "WEDNESDAY"]);
         settings.weekStart = "SUNDAY";
         await assert.rejects(local.act("approvals.submit"), /whose week starts on SUNDAY/);
+        settings.weekStart = "MONDAY";
+        local.workspace.workspaceSettings.approvalSettings.approvalPeriod = "MONTHLY";
+        await assert.rejects(local.act("approvals.submit"), /recorded only in a workspace with weekly approval/);
     } finally {
         await local.close?.();
     }

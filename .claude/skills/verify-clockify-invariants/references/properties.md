@@ -37,17 +37,18 @@ These properties cover the request loops of the SDK. A caller's resend after Clo
 
 ## Ambiguous writes (AM-4, end to end)
 
-`AmbiguousWrite` follows one call through the SDK (`runWrite`), plan apply, `clk115 batch` and the add-on client. Answers are `ok`, Clockify's own refusal, a 429 with another body, another error reply, a 5xx, a timeout, a disconnect, a create with no usable ID, and a send that never left the client.
+`AmbiguousWrite` follows one call through the SDK (`runWrite`), plan apply, `clk115 batch` and the add-on client. Answers are `ok`, Clockify's own refusal, a 429 with another body, another error reply, a 5xx, a timeout, a disconnect, a create with no usable ID, and a send that never left the client. A harmless write is the third kind of call beside a read and a write: a PUT or a DELETE with observed evidence that a repeat changes nothing more, which the SDK's loops repeat by opt-in.
 
 | Property | Bounded promise |
 | --- | --- |
 | `NoBlindResend` | A write is sent again only with proof that it was not applied: Clockify's own refusal, or (plan apply only) a settled read-back that found it absent. |
 | `WriteSentAtMostOnce` | Apart from the sends that Clockify refused, a write is sent once, or twice in plan apply after a confirmed absence. |
 | `RefusalsBounded` | The resends after a refusal stay within `RefusalRetries`, and only a write has them. |
+| `HarmlessRepeatsBounded` | A harmless write is sent at most 1 + `Limit` times for each call, and each resend after a refusal is a new call. |
 | `NoDuplicateApplication` | The client's own repeats never apply a write twice. Requires A16b. |
 | `ReadBudgetBounded` | A read is sent at most 1 + `Limit` times: one budget per call shared by the generated and composed loops, three waits in `batch`, three attempts in the add-on client. |
-| `OutcomeTruthful` | `created` means applied; `notSent`, `refused` and `absent` mean not applied. |
-| `AmbiguousEnds` | An ambiguous write ends `created` (found by read-back), `absent` (confirmed absent) or `flagged` (possibly committed, unknown or stopped). |
+| `OutcomeTruthful` | `created` means applied; `notSent`, `refused` and `absent` mean not applied. For a harmless write that covers every attempt of the call, not only the last one. |
+| `AmbiguousEnds` | An ambiguous write, also one whose earlier attempt was the ambiguous one, ends `created` (found by read-back), `absent` (confirmed absent) or `flagged` (possibly committed, unknown or stopped). |
 | `Terminates`, `AmbiguousResolves` | Under weak fairness every call ends, and every ambiguous write reaches one of those three ends. |
 
 ## Page walks

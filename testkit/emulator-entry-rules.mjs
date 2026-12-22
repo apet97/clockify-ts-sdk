@@ -25,7 +25,7 @@ const backward = (start, end) => refusal(`Start datetime ${second(start)} is gre
 const given = value => value !== undefined && value !== null && value !== "";
 
 /** The field a workspace asks for and the entry lacks, as a complete entry and a stop are refused for it. */
-function missingField({ projectId, taskId, tagIds, description }, settings) {
+export function missingField({ projectId, taskId, tagIds, description }, settings) {
     if (settings.forceProjects === true && !given(projectId)) return forced("Project is either required field or given project is archived.");
     if (settings.forceTasks === true && !given(taskId)) return forced("Task is either required field or given task is completed.");
     if (settings.forceTags === true && !tagIds?.length) return forced("Tags are either required or one of the given tags is archived.");
@@ -175,7 +175,14 @@ export function entryRefusal({ action, params }, { body, query }, ctx) {
     const edits = person => elevated || person === userId ||
         (teamManager && settings.canManagerEditUsersTime !== false && manages(person, ctx) !== false);
     const foreign = !edits(target);
+    // A member who sees only its own entries is told neither what another list has nor that an entry does not exist (live-settings-entries.json).
+    const hidden = role === "member" && settings.onlyAdminsSeeAllTimeEntries === true, recordedId = id => /^[0-9a-f]{24}$/.test(id);
     const keeps = row => foreign || (!elevated && automatic(row) && row.userId === userId) ? denied : holdsAutomatic([row.id], ctx);
+    // Where only administrators change the billable flag, a member's entry has the flag of its project, and an update cannot change it
+    // (live-settings-billable.json rows 29 to 43). A team manager sets it freely (rows 47 to 60).
+    const ownFlag = role === "member" && settings.onlyAdminsCanChangeBillableStatus === true;
+    const flagRefusal = (item, row) => ownFlag && typeof item.billable === "boolean" && typeof row?.billable === "boolean" && item.billable !== row.billable ?
+        refusal("You don't have permission to update time entry billability.") : undefined;
     // An administrator's list is looked up as it stands, below.
     const strangers = ids => elevated ? undefined : foreignList(ids, ctx, target, edits);
     switch (verb) {
@@ -184,17 +191,25 @@ export function entryRefusal({ action, params }, { body, query }, ctx) {
             const sent = ["page", "page-size"].filter(key => query?.[key] !== undefined), text = sent.find(key => !/^[+-]?\d+$/.test(query[key]));
             if (text) return refusal(`Method parameter '${text}': Failed to convert value of type 'java.lang.String' to required type 'int'; ` +
                 `For input string: "${query[text]}"`, 400, 3000);
+            if (hidden) return denied; // live-settings-entries.json row 33
             if (sent.some(key => Number(query[key]) < 1)) return refusal("must be greater than or equal to 1");
             return Number(query?.["page-size"]) > 1000 ? refusal("must be less than or equal to 1000") : undefined;
         }
         case "listForUser":
+            // Rows 149 to 181: only a page that is no number is refused before the role. With the setting off, the query is read first
+            // (live-other-entries.json rows 48 to 57).
+            if (hidden && target !== userId) {
+                const page = boundRefusal({ page: query?.page });
+                return page ? refusal(page.message, 400, page.code) : recordedId(target) ? denied :
+                    unseen("No recording has a malformed ID in the path from a member who sees only its own time entries.", "path.userId");
+            }
             if (find(state.users, target) || ownUser?.(target)) return undefined;
             if (boundRefusal(query)) return unseen("No recording lists the entries of an unknown person with a page or a bound that is wrong too.", "path.userId");
             // live-project-details.json rows 87 to 94, for each role. The owner, a team manager and a member sent an ID of another form
             // (live-small-refusals.json rows 36 to 84, live-mixed-entries.json rows 35 and 62).
             return badId(target, "path.userId", ["owner", "team_manager", "member"].includes(role) ? undefined : null) ??
                 { ...refusal("User doesn't belong to Workspace"), source: "spec/evidence/recordings/live-project-details.json#/rows/87" };
-        case "get": return entry ? undefined : missingEntry;
+        case "get": return entry ? undefined : hidden && recordedId(params.timeEntryId) ? denied : missingEntry;
         case "getMultipleTimeEntries":
         case "markInvoiced": {
             const ids = body?.timeEntryIds;
@@ -221,7 +236,9 @@ export function entryRefusal({ action, params }, { body, query }, ctx) {
             if (sealed({ ...body, userId: target }, ctx)) return verb === "create" ? badReference(body, ctx, true) : undefined;
             const timer = given(body.end) ? undefined : runningOf(state, target);
             // A new timer first stops the running one, and is refused as that stop is (effects-w-e1.json#rows/207).
-            return badEntry(body, ctx, true) ?? (timer && badStop(timer, settings));
+            return badEntry(body, ctx, true) ?? (timer && badStop(timer, settings)) ??
+                (ownFlag && body.billable === true && find(state.projects, body.projectId)?.billable === false && !given(body.taskId) ?
+                    refusal("You don't have permission to create billable time entry.") : undefined);
         }
         case "update": {
             const shut = entry && (sealed(entry, ctx) || (body?.start && sealed({ ...body, userId: entry.userId }, ctx)));
@@ -231,7 +248,7 @@ export function entryRefusal({ action, params }, { body, query }, ctx) {
             // A record that does not show its project does not show an approval either.
             if (shut || entry.projectId === undefined || !wellFormed(body)) return;
             const other = !given(body.end) && state.entries.some(row => row.id !== entry.id && row.userId === entry.userId && row.timeInterval?.end === null);
-            return badEntry(body, ctx) ?? (other ? refusal("Duplicate unique key error") : undefined);
+            return badEntry(body, ctx) ?? (other ? refusal("Duplicate unique key error") : flagRefusal(body, entry));
         }
         case "startTimer": {
             if (plain(body)) return refusal("JSON parse error: Cannot deserialize value of type `java.util.ArrayList<UpdateTimeEntryBulkRequest>` " +
@@ -253,7 +270,7 @@ export function entryRefusal({ action, params }, { body, query }, ctx) {
                 const wrong = tag === undefined ? incomplete(item, ctx) : refusal(`TAG with ID '${tag}' not found`, 404);
                 if (wrong) return wrong;
             }
-            return;
+            return body.map(item => flagRefusal(item, find(state.entries, item.id))).find(Boolean);
         }
         case "delete":
             if (!entry) return elevated ? missingEntry : nothing;
@@ -333,7 +350,12 @@ export function entryAdmission(route, request, ctx) {
     if (route.action === "timeEntries.startTimer" && Array.isArray(request.body) && !request.body.length && find(ctx.state.users, route.params.userId)) {
         return { status: 200, source: "spec/evidence/recordings/live-mixed-entries.json#/rows/32" };
     }
-    if (table !== "timeEntries" || !accepted[verb] || !admits(verb, route.params, request, ctx)) return;
+    // live-settings-billable.json rows 29 to 61: the setting for the billable flag keeps a member and a team manager from no entry without a
+    // task but the ones that `entryRefusal` refuses. The flag that a member gets comes from the project (emulator-records.mjs).
+    const settled = ["member", "team_manager"].includes(ctx.role) && [request.body ?? []].flat()
+        .every(item => !item?.taskId && (item?.billable !== true || find(ctx.state.projects, item?.projectId)));
+    const rules = settled ? { ...ctx, settings: { ...ctx.settings, onlyAdminsCanChangeBillableStatus: false } } : ctx;
+    if (table !== "timeEntries" || !accepted[verb] || !admits(verb, route.params, request, rules)) return;
     const [status, row] = accepted[verb];
     return { status, source: "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/" + row };
 }
@@ -372,11 +394,13 @@ function admits(verb, params, { body, query }, ctx) {
     if (!administers(role) && settings.onlyAdminsCanChangeBillableStatus === true &&
         !(role === "member" && verb === "create" && body.billable === undefined) &&
         (verb.startsWith("create") || writes.some(item => item.billable !== undefined))) return;
-    // A lock never refuses an administrator (capabilities-sweep-locks-fixed-20261215210326909.json). No recording moves an
-    // entry across the lock date.
-    const early = row => Date.parse(row.start ?? row.timeInterval?.start) < Date.parse(settings.lockTimeEntries);
-    if ((settings.lockTimeEntries != null || settings.automaticLock != null) && (!administers(role) || !Number.isFinite(Date.parse(settings.lockTimeEntries)) ||
-        (["update", "startTimer"].includes(verb) && writes.some((item, at) => early(item) !== early(entries[at]))))) return;
+    // A lock never refuses an administrator (capabilities-sweep-locks-fixed-20261215210326909.json), who also moves an entry across the date
+    // (live-settings-lock.json rows 125, 126 and 129). Below administrator it refuses what touches an entry before a fixed date (settingRefusal in
+    // emulator.mjs), and nothing after it (rows 51, 54, 56, 82, 85, 89, 225 and 229).
+    const cutoff = Date.parse(settings.lockTimeEntries), touched = verb === "updateForUser" ? [runningOf(state, [...owners][0])] : entries;
+    const early = row => Date.parse(row?.start ?? row?.timeInterval?.start) < cutoff;
+    if ((settings.lockTimeEntries != null || settings.automaticLock != null) && (!Number.isFinite(cutoff) ||
+        (!administers(role) && (settings.automaticLock != null || [...touched, ...writes].some(early))))) return;
     // A bulk edit without the billable flag is recorded for a billable entry only where the project and the task are billable too, and it stays
     // so (live-time-off-entries.json rows 25, 37 and 80). An empty one changes nothing (live-timers.json row 69).
     const paid = item => find(state.projects, item.projectId)?.billable === true && (!given(item.taskId) || find(state.tasks, item.taskId)?.billable === true);

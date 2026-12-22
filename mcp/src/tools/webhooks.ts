@@ -8,7 +8,7 @@ import { z } from "zod";
 
 import { DEFAULT_PAGE_SIZE, zNumberLike, zPageSize, zStringList } from "../arg-shapes.js";
 import type { Context } from "../client.js";
-import { dispatchedWrite, defineGuardedTool, defineTool, entityId, replacedFields, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
+import { checkedWrite, dispatchedWrite, defineGuardedTool, defineTool, entityId, replacedFields, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
 
 const WEBHOOK_SECRET_FIELDS = ["authToken"] as const;
 export function redactWebhook<T>(value: T): T {
@@ -256,10 +256,11 @@ export function registerWebhooksTools(server: McpServer, ctx: Context): void {
                 };
             },
             execute: async (preview) => {
-                await unchangedSincePreview("webhook", preview.id, preview.baseline, async () =>
-                    replacedFields(asRead, await ctx.client.webhooks.get({ workspaceId: ctx.workspaceId, webhookId: preview.id }), preview.patch),
+                const updated = await checkedWrite(
+                    () => unchangedSincePreview("webhook", preview.id, preview.baseline, async () =>
+                        replacedFields(asRead, await ctx.client.webhooks.get({ workspaceId: ctx.workspaceId, webhookId: preview.id }), preview.patch)),
+                    () => ctx.client.webhooks.update(preview.request),
                 );
-                const updated = await dispatchedWrite(() => ctx.client.webhooks.update(preview.request));
                 return successResult(
                     "clockify_webhooks_update",
                     redactWebhook(updated),

@@ -20,7 +20,7 @@ import {
 import { matches } from "./internal/policy-match.js";
 import { rateLimitResetAtMs, retryAfterDelayMs } from "./src/core/headers.js";
 import type { RawResponse } from "./src/core/index.js";
-import { isClockifyRateLimitBody, ResponseTooLargeError } from "./src/core/request.js";
+import { failedToConnect, isClockifyRateLimitBody, ResponseTooLargeError } from "./src/core/request.js";
 import { brandErrorClass } from "./src/errors/brand.js";
 import { ClockifyApiError, ClockifyApiTimeoutError } from "./src/errors/index.js";
 
@@ -298,9 +298,8 @@ export function classifyWriteOutcome(err: unknown): WriteOutcomeClassification {
     if (promoted instanceof ClockifyConnectionError) {
         return status == null && failedToConnect(promoted.cause) ? "definitely-failed" : "possibly-committed";
     }
-    // AM-4: a reply proves non-application only with an applied claim of "no" for that operation,
-    // status and token type. The model has none, so every answered write is uncertain, including
-    // a 429 with either Clockify rate-limit message and any other error reply.
+    // AM-4: this function does not judge a reply. Clockify's own rate-limit refusal is the only one that proves
+    // non-application, and isClockifyRateLimitRefusal() recognizes it.
     return "possibly-committed";
 }
 
@@ -319,39 +318,6 @@ export function isClockifyRateLimitRefusal(err: unknown): boolean {
 }
 
 const NOT_SENT = Symbol.for("@apet97/clockify115-sdk.notSent");
-
-const NEVER_CONNECTED_CODES = new Set([
-    "ECONNREFUSED",
-    "ENOTFOUND",
-    "EAI_AGAIN",
-    "UND_ERR_CONNECT_TIMEOUT",
-    "DEPTH_ZERO_SELF_SIGNED_CERT",
-    "SELF_SIGNED_CERT_IN_CHAIN",
-    "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
-    "UNABLE_TO_GET_ISSUER_CERT",
-    "UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
-    "CERT_SIGNATURE_FAILURE",
-    "CERT_NOT_YET_VALID",
-    "CERT_HAS_EXPIRED",
-    "CERT_CHAIN_TOO_LONG",
-    "CERT_REVOKED",
-    "CERT_UNTRUSTED",
-    "CERT_REJECTED",
-    "ERR_TLS_CERT_ALTNAME_INVALID",
-    "ERR_TLS_HANDSHAKE_TIMEOUT",
-]);
-
-const CONNECT_ERROR_DEPTH = 2;
-
-function failedToConnect(cause: unknown): boolean {
-    let link = cause;
-    for (let depth = 0; depth < CONNECT_ERROR_DEPTH && typeof link === "object" && link !== null; depth++) {
-        const code = (link as { code?: unknown }).code;
-        if (typeof code === "string" && NEVER_CONNECTED_CODES.has(code)) return true;
-        link = (link as { cause?: unknown }).cause;
-    }
-    return false;
-}
 
 function stableCodeForClockifyError(err: ClockifyApiError): ClockifyErrorCode {
     if (err instanceof ClockifyAbortError || (err.statusCode == null && isAbortCause(err.cause))) {

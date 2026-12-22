@@ -6,6 +6,7 @@ import { z } from "zod";
 import { DEFAULT_PAGE_SIZE, zNumberLike, zPageSize } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import {
+    checkedWrite,
     dispatchedWrite,
     deleteAfterUpdateError,
     defineGuardedTool,
@@ -13,6 +14,7 @@ import {
     entityId,
     successResult,
     replacedFields,
+    replacingWrite,
     unchangedSincePreview,
     writeReceipt,
 } from "../result.js";
@@ -135,21 +137,18 @@ export function registerClientsTools(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         async (args) => {
-            const current = await ctx.client.clients.get({
-                workspaceId: ctx.workspaceId,
-                clientId: args.clientId,
-            });
+            const target = { workspaceId: ctx.workspaceId, clientId: args.clientId };
+            const current = await ctx.client.clients.get(target);
             const patch = { name: args.name, note: args.note, address: args.address, archived: args.archived };
             const body = clientUpdate.body(current, patch);
             if (clientUpdate.changed(current, patch).length === 0) {
                 throw new TypeError("Client update is a no-op; provide at least one changed field.");
             }
-            const req: ClockifyApi.UpdateClientsRequest = {
+            const updated = await replacingWrite(
+                async () => clientUpdate.body(await ctx.client.clients.get(target), patch),
+                (body) => ctx.client.clients.update({ ...target, body }),
                 body,
-                workspaceId: ctx.workspaceId,
-                clientId: args.clientId,
-            };
-            const updated = await dispatchedWrite(() => ctx.client.clients.update(req));
+            );
             return successResult(
                 "clockify_clients_update",
                 updated,
@@ -194,11 +193,12 @@ export function registerClientsTools(server: McpServer, ctx: Context): void {
             },
             execute: async (preview) => {
                 if (preview.archiveRequest) {
-                    await unchangedSincePreview("client", preview.id, preview.baseline, async () =>
-                        replacedFields(clientUpdate.body, await ctx.client.clients.get(preview.deleteRequest), { archived: true }),
-                    );
                     const { archiveRequest } = preview;
-                    await dispatchedWrite(() => ctx.client.clients.update(archiveRequest));
+                    await checkedWrite(
+                        () => unchangedSincePreview("client", preview.id, preview.baseline, async () =>
+                            replacedFields(clientUpdate.body, await ctx.client.clients.get(preview.deleteRequest), { archived: true })),
+                        () => ctx.client.clients.update(archiveRequest),
+                    );
                 }
                 try {
                     await dispatchedWrite(() => ctx.client.clients.delete(preview.deleteRequest));
