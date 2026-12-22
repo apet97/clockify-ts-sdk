@@ -110,6 +110,7 @@ export interface EmulatorSeed extends WorkspaceSeed {
     readonly templates?: readonly [];
     readonly holidays?: readonly (EmulatorRow & { id: string; name: string })[];
     readonly policies?: readonly (EmulatorRow & { id: string; name: string; archived: boolean })[];
+    readonly timeOffRequests?: readonly (EmulatorRow & { id: string; policyId: string; userId: UserId })[];
     readonly groups?: readonly (EmulatorRow & { id: string; name: string; userIds: readonly UserId[] })[];
     readonly sharedReports?: readonly (EmulatorRow & {
         id: string; name: string; userId: UserId; type: "SUMMARY"; isPublic: false;
