@@ -216,6 +216,24 @@ test("an older recording is compared by what its probe kept of the reply", () =>
     assert.equal(judge({ response: null }, list).class, "different");
 });
 
+test("an older request that the replay cannot send as Clockify got it is not scored", () => {
+    const judge = (row, answer, kept) => classify({ action: "timeEntries.create", row: listRow(row), reply: answer, sent: new Set(), others: false, kept,
+        same: { status: row.status === answer.status, code: true, message: true } });
+    const refused = more => reply({ code: 501, message: "No" }, { status: 400, ...more }), accepted = { status: 200, response: [] };
+    // lag-entries.json row 2 changes an entry that no row shows, and Clockify accepts it.
+    assert.deepEqual(judge(accepted, refused({ unshown: true }), "chosen"), { class: "not scored", rule: "record that the recording did not make" });
+    // A refusal of Clockify does not tell whether the record was there.
+    assert.equal(judge({ status: 403, response: { code: 501, message: "Access Denied" } }, refused({ unshown: true }), "chosen").class, "different");
+    // reads-effect-e1-admin.json row 24 has "redacted" in place of a name, and the twin has a category with that name already.
+    for (const sent of [request("/tags", {}, { name: "redacted" }), request("/tags", { "time-entry-ids": "redacted" })]) {
+        assert.deepEqual(judge({ ...accepted, request: sent }, refused(), "whole"), { class: "not scored", rule: "request with a masked text" });
+        assert.deepEqual(judge({ ...accepted, request: sent }, reply([]), "whole"), { class: "equal" });
+    }
+    // A live recording shows each record, and its recorder masks nothing in a request.
+    assert.equal(judge(accepted, refused({ unshown: true })).class, "different");
+    assert.equal(judge({ ...accepted, request: request("/tags", {}, { name: "redacted" }) }, refused()).class, "different");
+});
+
 test("the producer of a recording tells what it kept", () => {
     const kept = (name, producer) => keptBy(name, { producer: "scripts/live/" + producer });
     assert.equal(kept("live-tags.json", "whole-reply-probe.mjs"), undefined);

@@ -303,6 +303,33 @@ test("a recording that states no settings of the developer workspace, or only a 
     assert.deepEqual(await wrongRows({ "omit-defaults.json": [21, 24, 30, 67], "directory-custom-field-required.json": [0, 5, 6, 8, 16, 18], "directory-clients.json": [50, 53, 56, 59] }), []);
 });
 
+test("a recording that states a few settings directly keeps their values", async () => {
+    // money-settings.json has its settings in this form. The developer workspace asks for a project.
+    const statusWith = async settings => {
+        const row = { case: "entry", method: "POST", path: "/workspaces/{workspaceId}/time-entries", status: 201,
+            request: { path: "/workspaces/000000000000000000000001/time-entries", body: { start: "2026-12-19T08:00:00Z", end: "2026-12-19T09:00:00Z" } } };
+        let found;
+        await replaySession("money-example.json", { environment: "developer", context: { plan: "ENTERPRISE", settings }, rows: [row] }, new Map(), (score, _, { status }) => found = status);
+        return found;
+    };
+    const round = { round: "Round to nearest", minutes: "15" };
+    assert.deepEqual([await statusWith({ forceProjects: true, round }), await statusWith({ forceProjects: false, round })], [400, 201]);
+});
+
+test("the admin's key sends the reads of a recording that says so", async () => {
+    // "An admin read, the write, an admin read": the rows name the role of the write for all three.
+    assert.deepEqual(await wrongRows({ "omissions-gap3-member.json": [2, 3, 5, 6, 8], "clears-r13-effect.json": [57, 59, 66, 68, 75, 77] }), []);
+});
+
+test("a list of IDs in one text, the people of a task and the entries of a bulk update are bound as records", async () => {
+    assert.deepEqual(await wrongRows({ "reads-writes-admin.json": [9], "reads-writes-member.json": [9], "probe-project-writes.json": [6] }), []);
+    // The entry of this bulk update was there before the recording began, so the twin cannot know it.
+    const shown = new Map();
+    await measureRecorded(["spec/evidence/recordings/lag-entries.json"], ({ index }, row, { unshown }) => shown.set(index, [Array.isArray(row.request.body), unshown]));
+    const bulk = [...shown.values()].filter(([list]) => list);
+    assert.deepEqual([bulk.length, bulk.every(([, unshown]) => unshown)], [10, true]);
+});
+
 test("the first entry of a caller shows its time zone", async () => {
     const zones = async timeZone => {
         const start = "2026-12-19T08:00:00Z", end = "2026-12-19T09:00:00Z", shown = [];
@@ -318,7 +345,7 @@ test("the first entry of a caller shows its time zone", async () => {
 test("the callers of a live recording have their own first day of the week", async () => {
     const ws = "000000000000000000000001", owner = "000000000000000000000002", weeks = [];
     const send = (name, tail, body, response) => ({ case: name, role: "owner", method: "POST", path: "/workspaces/{workspaceId}" + tail, status: 201, response, request: { path: `/workspaces/${ws}${tail}`, body } });
-    await replaySession("live-weeks.json", { environment: "developer", context: { plan: "ENTERPRISE", callers: { owner }, timeZones: { owner: "Europe/Belgrade" } }, rows: [
+    await replaySession("live-weeks.json", { environment: "developer", context: { plan: "ENTERPRISE", callers: { owner }, timeZones: { owner: "Europe/Belgrade" }, settings: { forceProjects: false } }, rows: [
         send("entry", "/time-entries", { start: "2016-08-10T08:00:00Z", end: "2016-08-10T09:00:00Z", billable: true }, {}),
         send("submit", "/approval-requests", { periodStart: "2016-08-08T00:00:00Z", period: "WEEKLY" }, {})] },
     new Map(), (score, row, { body }) => weeks.push(body.dateRange));

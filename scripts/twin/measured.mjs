@@ -73,18 +73,20 @@ const paramTables = { timeEntryId: "entries", id: undefined, expenseId: "expense
     balanceAssignmentId: "balanceAssignments", userId: "users" };
 // The same for a key of a query or a body: an ID, a list of IDs, or a filter that holds a list of `ids`.
 const referenceTables = { ...paramTables, id: undefined, assignee: "users", users: "users", clients: "clients", projects: "projects",
-    tasks: "tasks", tags: "tags", tagIds: "tags", userIds: "users", userGroups: "groups", userGroupIds: "groups", timeEntryIds: "entries", "time-entry-ids": "entries",
+    tasks: "tasks", tags: "tags", tagIds: "tags", userIds: "users", assigneeIds: "users", userGroups: "groups", userGroupIds: "groups", timeEntryIds: "entries", "time-entry-ids": "entries",
     templateProjectId: "projects", "assigned-to": "users", "project-id": "projects", "user-id": "users" };
 
 /** What `entityId` names in the grant or the removal of a role: a project, or for a team manager a group or a person. */
 const managed = ({ role, sourceType }) => role === "PROJECT_MANAGER" ? "projectId" : sourceType === "USER_GROUP" ? "groupId" : "userId";
-/** Each ID that a query or a body names, with the twin table of the key above it. */
+/** Each ID that a query or a body names, with the twin table of the key above it. One text can hold a list of IDs with commas between them. */
 function references(value, key = "", out = []) {
     if (Array.isArray(value)) value.forEach(item => references(item, key, out));
     else if (value && typeof value === "object") for (const [k, item] of Object.entries(value)) references(item, k === "ids" ? key : k === "entityId" && value.role ? managed(value) : k, out);
-    else if (typeof value === "string" && objectId.test(value)) out.push([referenceTables[key], value]);
+    else if (typeof value === "string") for (const id of value.split(",")) if (objectId.test(id)) out.push([referenceTables[key], id]);
     return out;
 }
+/** The query and the body of a request, with the entries that a bulk update changes: its body is a list of them. */
+const namedIn = ({ query, body } = {}) => [query, body, Array.isArray(body) && { timeEntryIds: body.map(item => item?.id) }];
 
 /** Records an answer shows: the body itself, its items, or the items of an array it carries one level down. */
 function shownRecords(response) {
@@ -139,7 +141,7 @@ const codeOf = body => body && typeof body === "object" && !Array.isArray(body) 
 function translate(value, known, key = "") {
     if (Array.isArray(value)) return value.map(item => translate(item, known, key));
     if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, item]) => [k, translate(item, known, k)]));
-    return typeof value === "string" && known.has(value) ? known.get(value) : value;
+    return typeof value === "string" ? value.split(",").map(part => known.get(part) ?? part).join() : value;
 }
 
 function requestFor(row, known) {
@@ -243,7 +245,7 @@ function bindIds(row, known, seen, absent, twin, fresh, origin, caller) {
     }
     // A probe that names a missing record in the body keeps that ID unknown.
     if (row.entity?.refField === undefined) {
-        for (const [table, id] of references([row.request?.query, row.request?.body])) {
+        for (const [table, id] of references(namedIn(row.request))) {
             if (!known.has(id)) never(id) ? leave(id) : bind(table, id);
         }
     }
@@ -254,15 +256,17 @@ function bindIds(row, known, seen, absent, twin, fresh, origin, caller) {
 const developerSettings = read("spec/evidence/recordings/admin-domain-webhooks.json").context.workspaceSettings;
 /**
  * The workspace settings the recording ran under. It states them directly, or as the first settings snapshot, which stands after the results of two
- * checks in the recordings of repeated requests. Some recordings of the developer workspace state none or only a few: the others are those of
- * developerSettings. A recording with snapshots names the changed setting in each row, so it gets none here.
+ * checks in the recordings of repeated requests. The recordings of invoices and expenses have a few of them beside each other. Some recordings of the
+ * developer workspace state none or only a few: the others are those of developerSettings. A recording with snapshots names the changed setting in
+ * each row, so it gets none here.
  */
 function settingsOf({ environment, snapshots, context = {} }) {
     const plain = value => value && typeof value === "object" && !Array.isArray(value) ? value : undefined;
     const first = plain(context.settings) && Object.values(context.settings).find(plain);
     const stated = plain(context.workspaceSettings?.workspaceSettings) ?? plain(context.workspaceSettings) ?? plain(first?.workspaceSettings) ?? first;
     const settings = stated && Object.hasOwn(stated, "onlyAdminsCreateProject") ? stated : undefined;
-    return environment === "developer" && !snapshots ? { ...developerSettings, ...settings } : settings;
+    const few = Object.fromEntries(Object.entries(plain(context.settings) ?? {}).filter(([key]) => Object.hasOwn(developerSettings, key)));
+    return environment === "developer" && !snapshots ? { ...developerSettings, ...few, ...settings } : settings;
 }
 
 /** A new entry without a user belongs to the caller. */
@@ -489,7 +493,7 @@ export async function replaySession(file, run, messages, accept) {
                 recorded: { status: row.status, code: recordedCode, message: recordedMessage },
                 twin: { status, code: codeOf(body), message: twinMessage }, same,
                 matched: same.status && same.code && same.message }, row, { status, body, recordedIds, learned,
-                    unshown: references([row.request?.query, row.request?.body]).some(([table, id]) => table && !known.has(id)) });
+                    unshown: references(namedIn(row.request)).some(([table, id]) => table && !known.has(id)) });
             // The rows after the first list of a person's holidays know the order of their IDs.
             if (row.request?.query?.["assigned-to"] && status === 200 && Array.isArray(row.response) && /\/holidays/.test(row.path)) orderHolidays(row.response, twin, known);
         }
@@ -498,12 +502,19 @@ export async function replaySession(file, run, messages, accept) {
     }
 }
 
+/** One recording. Some say that an admin read the record before and after each write of another role, and name that role in all three rows. */
+function recordingOf(file) {
+    const run = read(file);
+    if (/an admin read, the write, an admin read/.test(run.description)) for (const row of run.rows) if (/(?:^|\.)(?:before|after)\./.test(row.case)) row.role = "admin";
+    return run;
+}
+
 /** Replays the files and gives the score of each row. `accept` also gets the recorded row, the twin's reply and the recording. */
 export async function measureRecorded(files = measuredFiles(), accept = () => {}) {
     // Every message Clockify gave for the same request (operation, case, role, status) across all the files.
     const messages = new Map();
     for (const file of files) {
-        const run = read(file);
+        const run = recordingOf(file);
         for (const row of run.rows ?? []) {
             const message = messageOf(row.response);
             if (message === null || !Number.isInteger(row.status)) continue;
@@ -514,7 +525,7 @@ export async function measureRecorded(files = measuredFiles(), accept = () => {}
     }
     const results = [];
     for (const file of files) {
-        const run = read(file);
+        const run = recordingOf(file);
         await replaySession(file, run, messages, (item, row, reply) => {
             results.push(item);
             accept(item, row, reply, run);

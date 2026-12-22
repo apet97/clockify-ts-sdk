@@ -203,11 +203,14 @@ export function textsInOneState(rows) {
 /**
  * The class of one row: `equal`, `different`, `unanswered` (the twin gives a 501) or `not scored`, with the differences or
  * with the rule. A row is not scored when its answer needs a record that the recording did not make, or when the recorder
- * dropped the records or the body that the row would show. `kept` is the word of keptBy.
+ * dropped the records or the body that the row would show. In an older recording, it is also not scored when Clockify accepts a
+ * record that no row shows, and when the twin has another status after the recorder masked a text of the request: the twin then
+ * checks another request than Clockify did. `kept` is the word of keptBy.
  */
 export function classify({ action, row, reply, same, unnamed = false, sent, others, callers, texts, fields, kept }) {
     if (kept && templatePath.test(row.request.path.replaceAll("{workspaceId}", ""))) return { class: "not scored", rule: "path without its IDs" };
-    if (unnamed) return { class: "not scored", rule: "record that the recording did not make" };
+    if (unnamed || kept && success(row.status) && reply.unshown) return { class: "not scored", rule: "record that the recording did not make" };
+    if (kept && !same.status && textsOf([row.request.query, row.request.body]).has("redacted")) return { class: "not scored", rule: "request with a masked text" };
     if (reply.status === 501) return { class: "unanswered", differences: [{ kind: "unanswered", field: reply.body?.parameter }] };
     if (!same.status) return { class: "different", differences: [{ kind: "status", recorded: row.status, twin: reply.status }] };
     if (!success(row.status)) {
