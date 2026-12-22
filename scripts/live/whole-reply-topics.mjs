@@ -1,6 +1,8 @@
 // The topics of whole-reply-probe.mjs. Each one makes the records that it needs and sends its requests in order, so that
 // a row shows the state that the rows before it made. Nothing here invites a person, or changes a profile, a role or a status.
 import { DEVELOPER_WORKSPACE as ws } from "./developer-recording.mjs";
+import { claimsOf } from "./addon-token-probe.mjs";
+import { installation } from "./addon-user-token-probe.mjs";
 import { ALL_ROLES, HOURS, PAGE, READS, UNKNOWN, iso, noNotices, nowPlus, pause, span, watch } from "./whole-reply-helpers.mjs";
 
 
@@ -447,7 +449,37 @@ async function automaticEntries({ call, make, quiet, claim, until, name, users, 
     await call("owner", "requests", "POST", "/time-off/requests", { body: { page: 1, pageSize: 50, users: [users.member], start: "2018-09-12T00:00:00Z", end: "2018-09-20T00:00:00Z", statuses: ["ALL"] } });
 }
 
+/** The two rates of the workspace without an amount, which every role is refused. No request here can change a rate. */
+async function workspaceRates({ call }) {
+    for (const role of ALL_ROLES) for (const kind of ["hourly", "cost"]) await call(role, kind + "-rate.empty", "PUT", "/" + kind + "-rate", { body: {} });
+}
+
+/** The rates of the four people in the lists of people: in their membership of the workspace, and in the one of a project of this run. */
+async function peopleRates({ call, make, name, users }) {
+    const project = await make("project", "owner", "project", { name: name("rates"), isPublic: false, billable: true }), four = Object.values(users);
+    await call("owner", "project.members", "PATCH", "/projects/" + project.id + "/memberships", { body: { memberships: four.map((userId, index) => ({ userId, hourlyRate: { amount: 4000 + index }, costRate: { amount: 1000 + index } })) } });
+    const keep = (type) => (list) => list.filter(({ id }) => four.includes(id)).map(({ id, memberships }) => ({ id, memberships: memberships.filter(({ membershipType, targetId }) => membershipType === type && (type === "WORKSPACE" || targetId === project.id)) }));
+    for (const role of ["member", "team_manager", "admin", "owner"]) {
+        for (const type of ["WORKSPACE", "PROJECT"]) {
+            await call(role, "list." + type, "GET", "/users", { query: { ...PAGE, memberships: type }, all: true, keep: keep(type) });
+            await call(role, "info." + type, "POST", "/users/info", { body: { memberships: type, pageSize: 200 }, all: true, keep: keep(type) });
+        }
+    }
+}
+
+/** The webhooks of the project's own test add-on, read with the API key of each role. */
+async function addonWebhooks({ call }) {
+    const { addonId } = claimsOf((await installation()).authToken);
+    for (const role of ALL_ROLES) {
+        await call(role, "webhooks", "GET", "/addons/" + addonId + "/webhooks", { all: true });
+        await call(role, "never", "GET", "/addons/" + UNKNOWN + "/webhooks");
+    }
+}
+
 export const topics = {
+    "people-rates": { description: "The rates of the four people in the lists of people, for each role: in their membership of the workspace and in the one of a project of the run. The rows leave out other people and other memberships.", run: peopleRates },
+    "workspace-rates": { description: "The workspace's hourly rate and cost rate without an amount, sent by each role.", run: workspaceRates },
+    "addon-webhooks": { description: "The webhooks that an installed add-on of the project declares, read by each role, and those of an add-on that never existed.", run: addonWebhooks },
     roles: { description: "Who the caller is, which roles a person holds, and which people the role and account filters give.", run: roles },
     "settings-order": { description: "The order of the approval roles and the working days in twenty reads of the workspace.", run: settingsOrder },
     "entry-replacements": { description: "What an update of a time entry keeps when it leaves a field out, and what a write on a deleted entry answers.", run: entryUpdates },

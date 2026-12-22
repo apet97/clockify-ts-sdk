@@ -1,0 +1,289 @@
+{
+ "description": "Webhooks: each operation as every role, and the log of deliveries to an address that does not exist. Recorded by scripts/live/whole-reply-probe.mjs with one API key for each role; the roster of the same run confirmed the roles. Replies are whole. IDs, people and foreign text are replaced, and a list leaves out the records that the run did not make (dropped, foreignFields). Every record was removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-22T06:55:02.558Z",
+ "producer": "scripts/live/whole-reply-probe.mjs webhooks",
+ "context": {
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "workspaceSettings": {
+   "timeRoundingInReports": false,
+   "onlyAdminsSeeBillableRates": true,
+   "activeBillableHours": true,
+   "onlyAdminsCanChangeBillableStatus": false,
+   "onlyAdminsCreateProject": true,
+   "onlyAdminsSeeDashboard": false,
+   "defaultBillableProjects": true,
+   "lockTimeEntries": null,
+   "lockTimeZone": "Europe/Belgrade",
+   "round": {
+    "round": "Round to nearest",
+    "minutes": "15"
+   },
+   "projectFavorites": true,
+   "canSeeTimeSheet": true,
+   "canSeeTracker": true,
+   "projectPickerSpecialFilter": false,
+   "forceProjects": true,
+   "forceTasks": false,
+   "forceTags": false,
+   "forceDescription": false,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeePublicProjectsEntries": false,
+   "onlyAdminsSeeProjectStatus": false,
+   "trackTimeDownToSecond": true,
+   "projectGroupingLabel": "CLIENT",
+   "adminOnlyPages": [],
+   "automaticLock": null,
+   "onlyAdminsCreateTag": false,
+   "timeApprovalEnabled": true,
+   "approvalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "screenshotsEnabled": false,
+   "highResolutionScreenshots": false,
+   "locationsEnabled": true,
+   "onlyAdminsCreateTask": false,
+   "timeTrackingMode": "DEFAULT",
+   "taskBillableEnabled": false,
+   "taskRateEnabled": false,
+   "invoicingEnabled": true,
+   "expensesEnabled": true,
+   "schedulingEnabled": true,
+   "companyAddress": "",
+   "canManagerEditUsersTime": false,
+   "timeOff": {
+    "active": true,
+    "regularUserCanSeeOtherUsersTimeOff": false,
+    "showDefaultPoliciesMessageToUsers": []
+   },
+   "auditLogSettings": {
+    "timeEntryStartedRecording": null,
+    "projectStartedRecording": null,
+    "clientStartedRecording": null,
+    "tagStartedRecording": null,
+    "expensesStartedRecording": null,
+    "auditEnabled": false,
+    "timeEntryAuditing": false,
+    "projectAuditing": false,
+    "clientAuditing": false,
+    "tagAuditing": false,
+    "expensesAuditing": false
+   },
+   "schedulingSettings": {
+    "enabled": true,
+    "everyoneCanSeeAllAssignments": false,
+    "whoCanCreateAssignments": "ADMINS",
+    "canSeeBillableAndCostAmount": false
+   },
+   "kioskEnabled": false,
+   "kioskAuthType": null,
+   "kioskProjectsAndTasksEnabled": false,
+   "kioskAutologinEnabled": false,
+   "canManagerLaunchKiosk": false,
+   "kioskPhotoCaptureEnabled": false,
+   "multiFactorEnabled": false,
+   "numberFormat": "PERIOD_COMMA",
+   "currencyFormat": "VALUE_SPACE_CURRENCY",
+   "favoriteEntriesEnabled": false,
+   "breakSettings": {
+    "breaksEnabled": true,
+    "defaultBreakEntities": {
+     "projectId": null,
+     "taskId": null
+    }
+   },
+   "weekStart": "MONDAY",
+   "timeViewMode": "TIME_SENSITIVE_VIEW",
+   "whitelistedForAggregateView": false,
+   "workCapacity": "PT8H",
+   "overtimeCalculationPeriod": "DAILY",
+   "decimalFormat": false,
+   "durationFormat": "FULL",
+   "entityCreationPermissions": {
+    "whoCanCreateTasks": "EVERYONE",
+    "whoCanCreateProjectsAndClients": "ADMINS",
+    "whoCanCreateTags": "EVERYONE"
+   },
+   "projectLabel": "redacted",
+   "taskLabel": "redacted",
+   "customLabels": {
+    "projectGroupingLabel": "redacted",
+    "projectLabel": "redacted",
+    "taskLabel": "redacted"
+   },
+   "workingDays": [
+    "TUESDAY",
+    "THURSDAY",
+    "FRIDAY",
+    "WEDNESDAY",
+    "MONDAY"
+   ],
+   "isCostRateActive": true,
+   "expenseApprovalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "isProjectPublicByDefault": true
+  },
+  "callers": {
+   "owner": "000000000000000000000003",
+   "admin": "000000000000000000000005",
+   "team_manager": "000000000000000000000016",
+   "member": "000000000000000000000017"
+  },
+  "timeZones": {
+   "owner": "Europe/Belgrade",
+   "admin": "Etc/UTC",
+   "team_manager": "Etc/UTC",
+   "member": "Etc/UTC"
+  },
+  "rates": {
+   "workspace": {
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   },
+   "owner": {
+    "hourlyRate": {
+     "amount": 1200,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   },
+   "admin": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": null
+   },
+   "team_manager": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": null
+   },
+   "member": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   }
+  }
+ },
+ "rows": [
+  {"case":"create","role":"owner","operationId":"createWebhook","method":"POST","path":"/workspaces/{workspaceId}/webhooks","status":201,"observed":{"sentMs":0,"receivedMs":183},"request":{"path":"/workspaces/000000000000000000000001/webhooks","body":{"name":"zz-live-mxycmxlq-o","url":"https://example.invalid/zz-live","webhookEvent":"NEW_TAG","triggerSourceType":"WORKSPACE_ID","triggerSource":[]}},"response":{"id":"000000000000000000000002","userId":"000000000000000000000003","workspaceId":"000000000000000000000001","name":"zz-live-mxycmxlq-o","url":"https://example.invalid/zz-live","authToken":"redacted","webhookEvent":"NEW_TAG","triggerSourceType":"WORKSPACE_ID","triggerSource":["000000000000000000000001"],"disabledReasons":[],"enabled":true,"deliveryEnabled":true,"planEnabled":true}},
+  {"case":"create","role":"admin","operationId":"createWebhook","method":"POST","path":"/workspaces/{workspaceId}/webhooks","status":201,"observed":{"sentMs":194,"receivedMs":374},"request":{"path":"/workspaces/000000000000000000000001/webhooks","body":{"name":"zz-live-mxycmxlq-a","url":"https://example.invalid/zz-live","webhookEvent":"NEW_CLIENT","triggerSourceType":"WORKSPACE_ID","triggerSource":[]}},"response":{"id":"000000000000000000000004","userId":"000000000000000000000005","workspaceId":"000000000000000000000001","name":"zz-live-mxycmxlq-a","url":"https://example.invalid/zz-live","authToken":"redacted","webhookEvent":"NEW_CLIENT","triggerSourceType":"WORKSPACE_ID","triggerSource":["000000000000000000000001"],"disabledReasons":[],"enabled":true,"deliveryEnabled":true,"planEnabled":true}},
+  {"case":"create","role":"team_manager","operationId":"createWebhook","method":"POST","path":"/workspaces/{workspaceId}/webhooks","status":403,"observed":{"sentMs":375,"receivedMs":575},"request":{"path":"/workspaces/000000000000000000000001/webhooks","body":{"name":"zz-live-mxycmxlq-no","url":"https://example.invalid/zz-live","webhookEvent":"NEW_TAG","triggerSourceType":"WORKSPACE_ID","triggerSource":[]}},"response":{"message":"Access Denied","code":501}},
+  {"case":"create","role":"member","operationId":"createWebhook","method":"POST","path":"/workspaces/{workspaceId}/webhooks","status":403,"observed":{"sentMs":575,"receivedMs":765},"request":{"path":"/workspaces/000000000000000000000001/webhooks","body":{"name":"zz-live-mxycmxlq-no","url":"https://example.invalid/zz-live","webhookEvent":"NEW_TAG","triggerSourceType":"WORKSPACE_ID","triggerSource":[]}},"response":{"message":"Access Denied","code":501}},
+  {"case":"list","role":"owner","operationId":"getWebhooksOnWorkspace","method":"GET","path":"/workspaces/{workspaceId}/webhooks","status":200,"observed":{"sentMs":766,"receivedMs":943},"request":{"path":"/workspaces/000000000000000000000001/webhooks"},"response":{"workspaceWebhookCount":6,"webhooks":[{"id":"000000000000000000000004","userId":"000000000000000000000005","workspaceId":"000000000000000000000001","name":"zz-live-mxycmxlq-a","url":"https://example.invalid/zz-live","authToken":"redacted","webhookEvent":"NEW_CLIENT","triggerSourceType":"WORKSPACE_ID","triggerSource":["000000000000000000000001"],"disabledReasons":[],"enabled":true,"deliveryEnabled":true,"planEnabled":true},{"id":"000000000000000000000002","userId":"000000000000000000000003","workspaceId":"000000000000000000000001","name":"zz-live-mxycmxlq-o","url":"https://example.invalid/zz-live","authToken":"redacted","webhookEvent":"NEW_TAG","triggerSourceType":"WORKSPACE_ID","triggerSource":["000000000000000000000001"],"disabledReasons":[],"enabled":true,"deliveryEnabled":true,"planEnabled":true}]},"dropped":4},
+  {"case":"get","role":"owner","operationId":"getWebhookById","method":"GET","path":"/workspaces/{workspaceId}/webhooks/{webhookId}","status":200,"observed":{"sentMs":944,"receivedMs":1118},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000004"},"response":{"id":"000000000000000000000004","userId":"000000000000000000000005","workspaceId":"000000000000000000000001","name":"zz-live-mxycmxlq-a","url":"https://example.invalid/zz-live","authToken":"redacted","webhookEvent":"NEW_CLIENT","triggerSourceType":"WORKSPACE_ID","triggerSource":["000000000000000000000001"],"disabledReasons":[],"enabled":true,"deliveryEnabled":true,"planEnabled":true}},
+  {"case":"get.never","role":"owner","operationId":"getWebhookById","method":"GET","path":"/workspaces/{workspaceId}/webhooks/{webhookId}","status":400,"observed":{"sentMs":1118,"receivedMs":1288},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000006"},"response":{"message":"Webhook doesn't belong to Workspace","code":501}},
+  {"case":"update","role":"owner","operationId":"updateWebhook","method":"PUT","path":"/workspaces/{workspaceId}/webhooks/{webhookId}","status":200,"observed":{"sentMs":1288,"receivedMs":1468},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000004","body":{"name":"zz-live-mxycmxlq-by-o","url":"https://example.invalid/zz-live","webhookEvent":"NEW_TAG","triggerSourceType":"WORKSPACE_ID","triggerSource":[]}},"response":{"id":"000000000000000000000004","userId":"000000000000000000000005","workspaceId":"000000000000000000000001","name":"zz-live-mxycmxlq-by-o","url":"https://example.invalid/zz-live","authToken":"redacted","webhookEvent":"NEW_TAG","triggerSourceType":"WORKSPACE_ID","triggerSource":["000000000000000000000001"],"disabledReasons":[],"enabled":true,"deliveryEnabled":true,"planEnabled":true}},
+  {"case":"update.never","role":"owner","operationId":"updateWebhook","method":"PUT","path":"/workspaces/{workspaceId}/webhooks/{webhookId}","status":400,"observed":{"sentMs":1468,"receivedMs":1642},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000006","body":{"name":"zz-live-mxycmxlq-by-o","url":"https://example.invalid/zz-live","webhookEvent":"NEW_TAG","triggerSourceType":"WORKSPACE_ID","triggerSource":[]}},"response":{"message":"Webhook doesn't belong to Workspace","code":501}},
+  {"case":"token","role":"owner","operationId":"patchWorkspacesWorkspaceIdWebhooksWebhookIdToken","method":"PATCH","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/token","status":200,"observed":{"sentMs":1643,"receivedMs":1862},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000004/token"},"response":{"id":"000000000000000000000004","userId":"000000000000000000000005","workspaceId":"000000000000000000000001","name":"zz-live-mxycmxlq-by-o","url":"https://example.invalid/zz-live","authToken":"redacted","webhookEvent":"NEW_TAG","triggerSourceType":"WORKSPACE_ID","triggerSource":["000000000000000000000001"],"disabledReasons":[],"enabled":true,"deliveryEnabled":true,"planEnabled":true}},
+  {"case":"token.never","role":"owner","operationId":"patchWorkspacesWorkspaceIdWebhooksWebhookIdToken","method":"PATCH","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/token","status":400,"observed":{"sentMs":1862,"receivedMs":2059},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000006/token"},"response":{"message":"Webhook doesn't belong to Workspace","code":501}},
+  {"case":"list","role":"admin","operationId":"getWebhooksOnWorkspace","method":"GET","path":"/workspaces/{workspaceId}/webhooks","status":200,"observed":{"sentMs":2059,"receivedMs":2234},"request":{"path":"/workspaces/000000000000000000000001/webhooks"},"response":{"workspaceWebhookCount":6,"webhooks":[{"id":"000000000000000000000004","userId":"000000000000000000000005","workspaceId":"000000000000000000000001","name":"zz-live-mxycmxlq-by-o","url":"https://example.invalid/zz-live","authToken":"redacted","webhookEvent":"NEW_TAG","triggerSourceType":"WORKSPACE_ID","triggerSource":["000000000000000000000001"],"disabledReasons":[],"enabled":true,"deliveryEnabled":true,"planEnabled":true},{"id":"000000000000000000000002","userId":"000000000000000000000003","workspaceId":"000000000000000000000001","name":"zz-live-mxycmxlq-o","url":"https://example.invalid/zz-live","authToken":"redacted","webhookEvent":"NEW_TAG","triggerSourceType":"WORKSPACE_ID","triggerSource":["000000000000000000000001"],"disabledReasons":[],"enabled":true,"deliveryEnabled":true,"planEnabled":true}]},"dropped":4},
+  {"case":"get","role":"admin","operationId":"getWebhookById","method":"GET","path":"/workspaces/{workspaceId}/webhooks/{webhookId}","status":200,"observed":{"sentMs":2234,"receivedMs":2407},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000004"},"response":{"id":"000000000000000000000004","userId":"000000000000000000000005","workspaceId":"000000000000000000000001","name":"zz-live-mxycmxlq-by-o","url":"https://example.invalid/zz-live","authToken":"redacted","webhookEvent":"NEW_TAG","triggerSourceType":"WORKSPACE_ID","triggerSource":["000000000000000000000001"],"disabledReasons":[],"enabled":true,"deliveryEnabled":true,"planEnabled":true}},
+  {"case":"get.never","role":"admin","operationId":"getWebhookById","method":"GET","path":"/workspaces/{workspaceId}/webhooks/{webhookId}","status":400,"observed":{"sentMs":2407,"receivedMs":2580},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000006"},"response":{"message":"Webhook doesn't belong to Workspace","code":501}},
+  {"case":"update","role":"admin","operationId":"updateWebhook","method":"PUT","path":"/workspaces/{workspaceId}/webhooks/{webhookId}","status":200,"observed":{"sentMs":2580,"receivedMs":2759},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000004","body":{"name":"zz-live-mxycmxlq-by-a","url":"https://example.invalid/zz-live","webhookEvent":"NEW_TAG","triggerSourceType":"WORKSPACE_ID","triggerSource":[]}},"response":{"id":"000000000000000000000004","userId":"000000000000000000000005","workspaceId":"000000000000000000000001","name":"zz-live-mxycmxlq-by-a","url":"https://example.invalid/zz-live","authToken":"redacted","webhookEvent":"NEW_TAG","triggerSourceType":"WORKSPACE_ID","triggerSource":["000000000000000000000001"],"disabledReasons":[],"enabled":true,"deliveryEnabled":true,"planEnabled":true}},
+  {"case":"update.never","role":"admin","operationId":"updateWebhook","method":"PUT","path":"/workspaces/{workspaceId}/webhooks/{webhookId}","status":400,"observed":{"sentMs":2759,"receivedMs":2932},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000006","body":{"name":"zz-live-mxycmxlq-by-a","url":"https://example.invalid/zz-live","webhookEvent":"NEW_TAG","triggerSourceType":"WORKSPACE_ID","triggerSource":[]}},"response":{"message":"Webhook doesn't belong to Workspace","code":501}},
+  {"case":"token","role":"admin","operationId":"patchWorkspacesWorkspaceIdWebhooksWebhookIdToken","method":"PATCH","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/token","status":200,"observed":{"sentMs":2932,"receivedMs":3111},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000004/token"},"response":{"id":"000000000000000000000004","userId":"000000000000000000000005","workspaceId":"000000000000000000000001","name":"zz-live-mxycmxlq-by-a","url":"https://example.invalid/zz-live","authToken":"redacted","webhookEvent":"NEW_TAG","triggerSourceType":"WORKSPACE_ID","triggerSource":["000000000000000000000001"],"disabledReasons":[],"enabled":true,"deliveryEnabled":true,"planEnabled":true}},
+  {"case":"token.never","role":"admin","operationId":"patchWorkspacesWorkspaceIdWebhooksWebhookIdToken","method":"PATCH","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/token","status":400,"observed":{"sentMs":3111,"receivedMs":3410},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000006/token"},"response":{"message":"Webhook doesn't belong to Workspace","code":501}},
+  {"case":"list","role":"team_manager","operationId":"getWebhooksOnWorkspace","method":"GET","path":"/workspaces/{workspaceId}/webhooks","status":403,"observed":{"sentMs":3410,"receivedMs":3769},"request":{"path":"/workspaces/000000000000000000000001/webhooks"},"response":{"message":"Access Denied","code":501}},
+  {"case":"get","role":"team_manager","operationId":"getWebhookById","method":"GET","path":"/workspaces/{workspaceId}/webhooks/{webhookId}","status":403,"observed":{"sentMs":3769,"receivedMs":4137},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000004"},"response":{"message":"Access Denied","code":501}},
+  {"case":"get.never","role":"team_manager","operationId":"getWebhookById","method":"GET","path":"/workspaces/{workspaceId}/webhooks/{webhookId}","status":403,"observed":{"sentMs":4137,"receivedMs":4331},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000006"},"response":{"message":"Access Denied","code":501}},
+  {"case":"update","role":"team_manager","operationId":"updateWebhook","method":"PUT","path":"/workspaces/{workspaceId}/webhooks/{webhookId}","status":403,"observed":{"sentMs":4331,"receivedMs":4533},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000004","body":{"name":"zz-live-mxycmxlq-by-t","url":"https://example.invalid/zz-live","webhookEvent":"NEW_TAG","triggerSourceType":"WORKSPACE_ID","triggerSource":[]}},"response":{"message":"Access Denied","code":501}},
+  {"case":"update.never","role":"team_manager","operationId":"updateWebhook","method":"PUT","path":"/workspaces/{workspaceId}/webhooks/{webhookId}","status":403,"observed":{"sentMs":4533,"receivedMs":4729},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000006","body":{"name":"zz-live-mxycmxlq-by-t","url":"https://example.invalid/zz-live","webhookEvent":"NEW_TAG","triggerSourceType":"WORKSPACE_ID","triggerSource":[]}},"response":{"message":"Access Denied","code":501}},
+  {"case":"token","role":"team_manager","operationId":"patchWorkspacesWorkspaceIdWebhooksWebhookIdToken","method":"PATCH","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/token","status":403,"observed":{"sentMs":4729,"receivedMs":4985},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000004/token"},"response":{"message":"Access Denied","code":501}},
+  {"case":"token.never","role":"team_manager","operationId":"patchWorkspacesWorkspaceIdWebhooksWebhookIdToken","method":"PATCH","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/token","status":403,"observed":{"sentMs":4985,"receivedMs":5248},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000006/token"},"response":{"message":"Access Denied","code":501}},
+  {"case":"list","role":"member","operationId":"getWebhooksOnWorkspace","method":"GET","path":"/workspaces/{workspaceId}/webhooks","status":403,"observed":{"sentMs":5248,"receivedMs":5436},"request":{"path":"/workspaces/000000000000000000000001/webhooks"},"response":{"message":"Access Denied","code":501}},
+  {"case":"get","role":"member","operationId":"getWebhookById","method":"GET","path":"/workspaces/{workspaceId}/webhooks/{webhookId}","status":403,"observed":{"sentMs":5436,"receivedMs":5629},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000004"},"response":{"message":"Access Denied","code":501}},
+  {"case":"get.never","role":"member","operationId":"getWebhookById","method":"GET","path":"/workspaces/{workspaceId}/webhooks/{webhookId}","status":403,"observed":{"sentMs":5629,"receivedMs":5822},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000006"},"response":{"message":"Access Denied","code":501}},
+  {"case":"update","role":"member","operationId":"updateWebhook","method":"PUT","path":"/workspaces/{workspaceId}/webhooks/{webhookId}","status":403,"observed":{"sentMs":5823,"receivedMs":6017},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000004","body":{"name":"zz-live-mxycmxlq-by-m","url":"https://example.invalid/zz-live","webhookEvent":"NEW_TAG","triggerSourceType":"WORKSPACE_ID","triggerSource":[]}},"response":{"message":"Access Denied","code":501}},
+  {"case":"update.never","role":"member","operationId":"updateWebhook","method":"PUT","path":"/workspaces/{workspaceId}/webhooks/{webhookId}","status":403,"observed":{"sentMs":6017,"receivedMs":6206},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000006","body":{"name":"zz-live-mxycmxlq-by-m","url":"https://example.invalid/zz-live","webhookEvent":"NEW_TAG","triggerSourceType":"WORKSPACE_ID","triggerSource":[]}},"response":{"message":"Access Denied","code":501}},
+  {"case":"token","role":"member","operationId":"patchWorkspacesWorkspaceIdWebhooksWebhookIdToken","method":"PATCH","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/token","status":403,"observed":{"sentMs":6207,"receivedMs":6401},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000004/token"},"response":{"message":"Access Denied","code":501}},
+  {"case":"token.never","role":"member","operationId":"patchWorkspacesWorkspaceIdWebhooksWebhookIdToken","method":"PATCH","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/token","status":403,"observed":{"sentMs":6401,"receivedMs":6589},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000006/token"},"response":{"message":"Access Denied","code":501}},
+  {"case":"list.USER_CREATED","role":"owner","operationId":"getWebhooksOnWorkspace","method":"GET","path":"/workspaces/{workspaceId}/webhooks","status":200,"observed":{"sentMs":6589,"receivedMs":6766},"request":{"path":"/workspaces/000000000000000000000001/webhooks","query":{"type":"USER_CREATED"}},"response":{"workspaceWebhookCount":6,"webhooks":[{"id":"000000000000000000000004","userId":"000000000000000000000005","workspaceId":"000000000000000000000001","name":"zz-live-mxycmxlq-by-a","url":"https://example.invalid/zz-live","authToken":"redacted","webhookEvent":"NEW_TAG","triggerSourceType":"WORKSPACE_ID","triggerSource":["000000000000000000000001"],"disabledReasons":[],"enabled":true,"deliveryEnabled":true,"planEnabled":true},{"id":"000000000000000000000002","userId":"000000000000000000000003","workspaceId":"000000000000000000000001","name":"zz-live-mxycmxlq-o","url":"https://example.invalid/zz-live","authToken":"redacted","webhookEvent":"NEW_TAG","triggerSourceType":"WORKSPACE_ID","triggerSource":["000000000000000000000001"],"disabledReasons":[],"enabled":true,"deliveryEnabled":true,"planEnabled":true}]},"dropped":4},
+  {"case":"list.SYSTEM","role":"owner","operationId":"getWebhooksOnWorkspace","method":"GET","path":"/workspaces/{workspaceId}/webhooks","status":200,"observed":{"sentMs":6767,"receivedMs":6941},"request":{"path":"/workspaces/000000000000000000000001/webhooks","query":{"type":"SYSTEM"}},"response":{"workspaceWebhookCount":0,"webhooks":[]}},
+  {"case":"list.ADDON","role":"owner","operationId":"getWebhooksOnWorkspace","method":"GET","path":"/workspaces/{workspaceId}/webhooks","status":200,"observed":{"sentMs":6941,"receivedMs":7321},"request":{"path":"/workspaces/000000000000000000000001/webhooks","query":{"type":"ADDON"}},"response":{"workspaceWebhookCount":64,"webhooks":[]},"dropped":64},
+  {"case":"list.ZZ","role":"owner","operationId":"getWebhooksOnWorkspace","method":"GET","path":"/workspaces/{workspaceId}/webhooks","status":400,"observed":{"sentMs":7322,"receivedMs":7493},"request":{"path":"/workspaces/000000000000000000000001/webhooks","query":{"type":"ZZ"}},"response":{"message":"You entered invalid value for field: [type]. This field can't be empty and can't be null. Make sure that every value representing: [type] must be from the following set: USER_CREATED, SYSTEM, ADDON.","code":501}},
+  {"case":"update.empty","role":"owner","operationId":"updateWebhook","method":"PUT","path":"/workspaces/{workspaceId}/webhooks/{webhookId}","status":400,"observed":{"sentMs":7493,"receivedMs":7665},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000004","body":{}},"response":{"message":"must not be blank","code":501}},
+  {"case":"list.after-updates","role":"owner","operationId":"getWebhooksOnWorkspace","method":"GET","path":"/workspaces/{workspaceId}/webhooks","status":200,"observed":{"sentMs":7665,"receivedMs":7843},"request":{"path":"/workspaces/000000000000000000000001/webhooks"},"response":{"workspaceWebhookCount":6,"webhooks":[{"id":"000000000000000000000004","userId":"000000000000000000000005","workspaceId":"000000000000000000000001","name":"zz-live-mxycmxlq-by-a","url":"https://example.invalid/zz-live","authToken":"redacted","webhookEvent":"NEW_TAG","triggerSourceType":"WORKSPACE_ID","triggerSource":["000000000000000000000001"],"disabledReasons":[],"enabled":true,"deliveryEnabled":true,"planEnabled":true},{"id":"000000000000000000000002","userId":"000000000000000000000003","workspaceId":"000000000000000000000001","name":"zz-live-mxycmxlq-o","url":"https://example.invalid/zz-live","authToken":"redacted","webhookEvent":"NEW_TAG","triggerSourceType":"WORKSPACE_ID","triggerSource":["000000000000000000000001"],"disabledReasons":[],"enabled":true,"deliveryEnabled":true,"planEnabled":true}]},"dropped":4},
+  {"case":"event.one","role":"owner","operationId":"postWorkspacesWorkspaceIdTags","method":"POST","path":"/workspaces/{workspaceId}/tags","status":201,"observed":{"sentMs":7843,"receivedMs":8028},"request":{"path":"/workspaces/000000000000000000000001/tags","body":{"name":"zz-live-mxycmxlq-one"}},"response":{"id":"000000000000000000000007","name":"zz-live-mxycmxlq-one","workspaceId":"000000000000000000000001","archived":false}},
+  {"case":"event.two","role":"owner","operationId":"postWorkspacesWorkspaceIdTags","method":"POST","path":"/workspaces/{workspaceId}/tags","status":201,"observed":{"sentMs":9531,"receivedMs":9713},"request":{"path":"/workspaces/000000000000000000000001/tags","body":{"name":"zz-live-mxycmxlq-two"}},"response":{"id":"000000000000000000000008","name":"zz-live-mxycmxlq-two","workspaceId":"000000000000000000000001","archived":false}},
+  {"case":"event.three","role":"owner","operationId":"postWorkspacesWorkspaceIdTags","method":"POST","path":"/workspaces/{workspaceId}/tags","status":201,"observed":{"sentMs":11215,"receivedMs":11398},"request":{"path":"/workspaces/000000000000000000000001/tags","body":{"name":"zz-live-mxycmxlq-three"}},"response":{"id":"000000000000000000000009","name":"zz-live-mxycmxlq-three","workspaceId":"000000000000000000000001","archived":false}},
+  {"case":"logs.first","role":"owner","operationId":"getWebhookLogs","method":"POST","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/logs","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":12902,"receivedMs":13091},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000002/logs","body":{"sortByNewest":false,"status":"ALL"}},"response":[{"id":"000000000000000000000010","webhookId":"000000000000000000000002","webhookEventStatusId":"000000000000000000000011","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:10.568Z"},{"id":"000000000000000000000012","webhookId":"000000000000000000000002","webhookEventStatusId":"000000000000000000000013","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:12.253Z"},{"id":"000000000000000000000014","webhookId":"000000000000000000000002","webhookEventStatusId":"000000000000000000000015","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:13.935Z"}],"waited":{"replies":0,"afterMs":1,"shown":true}},
+  {"case":"logs.newest-first","role":"owner","operationId":"getWebhookLogs","method":"POST","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/logs","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":13091,"receivedMs":13265},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000002/logs","body":{"sortByNewest":true,"status":"ALL"}},"response":[{"id":"000000000000000000000014","webhookId":"000000000000000000000002","webhookEventStatusId":"000000000000000000000015","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:13.935Z"},{"id":"000000000000000000000012","webhookId":"000000000000000000000002","webhookEventStatusId":"000000000000000000000013","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:12.253Z"},{"id":"000000000000000000000010","webhookId":"000000000000000000000002","webhookEventStatusId":"000000000000000000000011","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:10.568Z"}]},
+  {"case":"logs.failed","role":"owner","operationId":"getWebhookLogs","method":"POST","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/logs","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":13265,"receivedMs":13441},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000002/logs","body":{"sortByNewest":false,"status":"FAILED"}},"response":[{"id":"000000000000000000000010","webhookId":"000000000000000000000002","webhookEventStatusId":"000000000000000000000011","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:10.568Z"},{"id":"000000000000000000000012","webhookId":"000000000000000000000002","webhookEventStatusId":"000000000000000000000013","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:12.253Z"},{"id":"000000000000000000000014","webhookId":"000000000000000000000002","webhookEventStatusId":"000000000000000000000015","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:13.935Z"}]},
+  {"case":"logs.succeeded","role":"owner","operationId":"getWebhookLogs","method":"POST","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/logs","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":13442,"receivedMs":13624},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000002/logs","body":{"sortByNewest":false,"status":"SUCCEEDED"}},"response":[]},
+  {"case":"logs.empty","role":"owner","operationId":"getWebhookLogs","method":"POST","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/logs","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":13625,"receivedMs":13804},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000002/logs","body":{}},"response":[{"id":"000000000000000000000014","webhookId":"000000000000000000000002","webhookEventStatusId":"000000000000000000000015","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:13.935Z"},{"id":"000000000000000000000012","webhookId":"000000000000000000000002","webhookEventStatusId":"000000000000000000000013","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:12.253Z"},{"id":"000000000000000000000010","webhookId":"000000000000000000000002","webhookEventStatusId":"000000000000000000000011","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:10.568Z"}]},
+  {"case":"logs.status-unknown","role":"owner","operationId":"getWebhookLogs","method":"POST","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/logs","status":400,"observed":{"sentMs":13806,"receivedMs":13975},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000002/logs","body":{"sortByNewest":false,"status":"ZZ"}},"response":{"message":"You entered invalid value for field: [status]. This field can't be empty and can be null. Make sure that every value representing: [status] must be from the following set: ALL, SUCCEEDED, FAILED.","code":501}},
+  {"case":"logs.page-0-of-2","role":"owner","operationId":"getWebhookLogs","method":"POST","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/logs","status":200,"headers":{"last-page":"false"},"observed":{"sentMs":13976,"receivedMs":14153},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000002/logs","query":{"page":"0","size":"2"},"body":{"sortByNewest":false,"status":"ALL"}},"response":[{"id":"000000000000000000000010","webhookId":"000000000000000000000002","webhookEventStatusId":"000000000000000000000011","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:10.568Z"},{"id":"000000000000000000000012","webhookId":"000000000000000000000002","webhookEventStatusId":"000000000000000000000013","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:12.253Z"}]},
+  {"case":"logs.page-1-of-2","role":"owner","operationId":"getWebhookLogs","method":"POST","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/logs","status":200,"headers":{"last-page":"false"},"observed":{"sentMs":14155,"receivedMs":14330},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000002/logs","query":{"page":"1","size":"2"},"body":{"sortByNewest":false,"status":"ALL"}},"response":[{"id":"000000000000000000000010","webhookId":"000000000000000000000002","webhookEventStatusId":"000000000000000000000011","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:10.568Z"},{"id":"000000000000000000000012","webhookId":"000000000000000000000002","webhookEventStatusId":"000000000000000000000013","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:12.253Z"}]},
+  {"case":"logs.page-99","role":"owner","operationId":"getWebhookLogs","method":"POST","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/logs","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":14343,"receivedMs":14682},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000002/logs","query":{"page":"99"},"body":{"sortByNewest":false,"status":"ALL"}},"response":[]},
+  {"case":"logs.size-zero","role":"owner","operationId":"getWebhookLogs","method":"POST","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/logs","status":400,"observed":{"sentMs":14682,"receivedMs":14925},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000002/logs","query":{"size":"0"},"body":{"sortByNewest":false,"status":"ALL"}},"response":{"message":"Page size must be a positive value","code":501}},
+  {"case":"logs.window","role":"owner","operationId":"getWebhookLogs","method":"POST","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/logs","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":14925,"receivedMs":15260},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000002/logs","body":{"sortByNewest":false,"status":"ALL","from":"2026-12-21T06:55:15.649Z","to":"2026-12-23T06:55:15.649Z"}},"response":[{"id":"000000000000000000000010","webhookId":"000000000000000000000002","webhookEventStatusId":"000000000000000000000011","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:10.568Z"},{"id":"000000000000000000000012","webhookId":"000000000000000000000002","webhookEventStatusId":"000000000000000000000013","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:12.253Z"},{"id":"000000000000000000000014","webhookId":"000000000000000000000002","webhookEventStatusId":"000000000000000000000015","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:13.935Z"}]},
+  {"case":"logs.window-before","role":"owner","operationId":"getWebhookLogs","method":"POST","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/logs","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":15260,"receivedMs":15434},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000002/logs","body":{"sortByNewest":false,"status":"ALL","from":"2026-12-20T06:55:15.649Z","to":"2026-12-21T06:55:15.649Z"}},"response":[]},
+  {"case":"logs.no-date","role":"owner","operationId":"getWebhookLogs","method":"POST","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/logs","status":400,"observed":{"sentMs":15434,"receivedMs":15604},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000002/logs","body":{"sortByNewest":false,"status":"ALL","from":"zz","to":"zz"}},"response":{"message":"You entered invalid value for field : [from]. Values that represent [from] can be null and can't be empty. Please make sure that the [from] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [from] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z.","code":501}},
+  {"case":"statuses.all","role":"owner","operationId":"getWebhookEventStatusesWithLatestLog","method":"GET","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/statuses","status":200,"observed":{"sentMs":15605,"receivedMs":15886},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000002/statuses"},"response":[{"id":"000000000000000000000011","webhookId":"000000000000000000000002","status":"RETRYING","retryCount":0,"webhookLogId":"000000000000000000000010","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:10.568Z"},{"id":"000000000000000000000013","webhookId":"000000000000000000000002","status":"RETRYING","retryCount":0,"webhookLogId":"000000000000000000000012","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:12.253Z"},{"id":"000000000000000000000015","webhookId":"000000000000000000000002","status":"RETRYING","retryCount":0,"webhookLogId":"000000000000000000000014","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:13.935Z"}]},
+  {"case":"statuses.retrying","role":"owner","operationId":"getWebhookEventStatusesWithLatestLog","method":"GET","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/statuses","status":200,"observed":{"sentMs":15887,"receivedMs":16165},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000002/statuses","query":{"statuses":"RETRYING"}},"response":[{"id":"000000000000000000000011","webhookId":"000000000000000000000002","status":"RETRYING","retryCount":0,"webhookLogId":"000000000000000000000010","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:10.568Z"},{"id":"000000000000000000000013","webhookId":"000000000000000000000002","status":"RETRYING","retryCount":0,"webhookLogId":"000000000000000000000012","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:12.253Z"},{"id":"000000000000000000000015","webhookId":"000000000000000000000002","status":"RETRYING","retryCount":0,"webhookLogId":"000000000000000000000014","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:13.935Z"}]},
+  {"case":"statuses.failed","role":"owner","operationId":"getWebhookEventStatusesWithLatestLog","method":"GET","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/statuses","status":200,"observed":{"sentMs":16166,"receivedMs":16432},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000002/statuses","query":{"statuses":"FAILED"}},"response":[]},
+  {"case":"statuses.succeeded","role":"owner","operationId":"getWebhookEventStatusesWithLatestLog","method":"GET","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/statuses","status":200,"observed":{"sentMs":16433,"receivedMs":16701},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000002/statuses","query":{"statuses":"SUCCEEDED"}},"response":[]},
+  {"case":"statuses.page-0-of-2","role":"owner","operationId":"getWebhookEventStatusesWithLatestLog","method":"GET","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/statuses","status":200,"observed":{"sentMs":16701,"receivedMs":16965},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000002/statuses","query":{"page":"0","size":"2"}},"response":[{"id":"000000000000000000000011","webhookId":"000000000000000000000002","status":"RETRYING","retryCount":0,"webhookLogId":"000000000000000000000010","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:10.568Z"},{"id":"000000000000000000000013","webhookId":"000000000000000000000002","status":"RETRYING","retryCount":0,"webhookLogId":"000000000000000000000012","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:12.253Z"}]},
+  {"case":"statuses.page-1-of-2","role":"owner","operationId":"getWebhookEventStatusesWithLatestLog","method":"GET","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/statuses","status":200,"observed":{"sentMs":16965,"receivedMs":17226},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000002/statuses","query":{"page":"1","size":"2"}},"response":[{"id":"000000000000000000000011","webhookId":"000000000000000000000002","status":"RETRYING","retryCount":0,"webhookLogId":"000000000000000000000010","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:10.568Z"},{"id":"000000000000000000000013","webhookId":"000000000000000000000002","status":"RETRYING","retryCount":0,"webhookLogId":"000000000000000000000012","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:12.253Z"}]},
+  {"case":"statuses.status-unknown","role":"owner","operationId":"getWebhookEventStatusesWithLatestLog","method":"GET","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/statuses","status":400,"observed":{"sentMs":17227,"receivedMs":17417},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000002/statuses","query":{"statuses":"ZZ"}},"response":{"message":"400 BAD_REQUEST \"Validation failure\"","code":3000}},
+  {"case":"logs","role":"owner","operationId":"getWebhookLogs","method":"POST","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/logs","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":17418,"receivedMs":17592},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000002/logs","body":{"sortByNewest":false,"status":"ALL"}},"response":[{"id":"000000000000000000000010","webhookId":"000000000000000000000002","webhookEventStatusId":"000000000000000000000011","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:10.568Z"},{"id":"000000000000000000000012","webhookId":"000000000000000000000002","webhookEventStatusId":"000000000000000000000013","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:12.253Z"},{"id":"000000000000000000000014","webhookId":"000000000000000000000002","webhookEventStatusId":"000000000000000000000015","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:13.935Z"}]},
+  {"case":"logs.never","role":"owner","operationId":"getWebhookLogs","method":"POST","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/logs","status":400,"observed":{"sentMs":17592,"receivedMs":17763},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000006/logs","body":{"sortByNewest":false,"status":"ALL"}},"response":{"message":"Webhook doesn't belong to Workspace","code":501}},
+  {"case":"statuses","role":"owner","operationId":"getWebhookEventStatusesWithLatestLog","method":"GET","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/statuses","status":200,"observed":{"sentMs":17763,"receivedMs":18206},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000002/statuses"},"response":[{"id":"000000000000000000000011","webhookId":"000000000000000000000002","status":"RETRYING","retryCount":0,"webhookLogId":"000000000000000000000010","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:10.568Z"},{"id":"000000000000000000000013","webhookId":"000000000000000000000002","status":"RETRYING","retryCount":0,"webhookLogId":"000000000000000000000012","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:12.253Z"},{"id":"000000000000000000000015","webhookId":"000000000000000000000002","status":"RETRYING","retryCount":0,"webhookLogId":"000000000000000000000014","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:13.935Z"}]},
+  {"case":"statuses.never","role":"owner","operationId":"getWebhookEventStatusesWithLatestLog","method":"GET","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/statuses","status":400,"observed":{"sentMs":18207,"receivedMs":18377},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000006/statuses"},"response":{"message":"Webhook doesn't belong to Workspace","code":501}},
+  {"case":"of-never-addon","role":"owner","operationId":"getAddonWebhooksOnWorkspace","method":"GET","path":"/workspaces/{workspaceId}/addons/{addonId}/webhooks","status":200,"observed":{"sentMs":18377,"receivedMs":18551},"request":{"path":"/workspaces/000000000000000000000001/addons/000000000000000000000006/webhooks"},"response":{"workspaceWebhookCount":0,"webhooks":[]}},
+  {"case":"logs","role":"admin","operationId":"getWebhookLogs","method":"POST","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/logs","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":18552,"receivedMs":18728},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000002/logs","body":{"sortByNewest":false,"status":"ALL"}},"response":[{"id":"000000000000000000000010","webhookId":"000000000000000000000002","webhookEventStatusId":"000000000000000000000011","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:10.568Z"},{"id":"000000000000000000000012","webhookId":"000000000000000000000002","webhookEventStatusId":"000000000000000000000013","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:12.253Z"},{"id":"000000000000000000000014","webhookId":"000000000000000000000002","webhookEventStatusId":"000000000000000000000015","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:13.935Z"}]},
+  {"case":"logs.never","role":"admin","operationId":"getWebhookLogs","method":"POST","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/logs","status":400,"observed":{"sentMs":18728,"receivedMs":18979},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000006/logs","body":{"sortByNewest":false,"status":"ALL"}},"response":{"message":"Webhook doesn't belong to Workspace","code":501}},
+  {"case":"statuses","role":"admin","operationId":"getWebhookEventStatusesWithLatestLog","method":"GET","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/statuses","status":200,"observed":{"sentMs":18979,"receivedMs":19356},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000002/statuses"},"response":[{"id":"000000000000000000000011","webhookId":"000000000000000000000002","status":"RETRYING","retryCount":0,"webhookLogId":"000000000000000000000010","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:10.568Z"},{"id":"000000000000000000000013","webhookId":"000000000000000000000002","status":"RETRYING","retryCount":0,"webhookLogId":"000000000000000000000012","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:12.253Z"},{"id":"000000000000000000000015","webhookId":"000000000000000000000002","status":"RETRYING","retryCount":0,"webhookLogId":"000000000000000000000014","statusCode":0,"requestBody":"redacted","responseBody":null,"respondedAt":"2026-12-22T06:55:13.935Z"}]},
+  {"case":"statuses.never","role":"admin","operationId":"getWebhookEventStatusesWithLatestLog","method":"GET","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/statuses","status":400,"observed":{"sentMs":19356,"receivedMs":19528},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000006/statuses"},"response":{"message":"Webhook doesn't belong to Workspace","code":501}},
+  {"case":"of-never-addon","role":"admin","operationId":"getAddonWebhooksOnWorkspace","method":"GET","path":"/workspaces/{workspaceId}/addons/{addonId}/webhooks","status":200,"observed":{"sentMs":19528,"receivedMs":19699},"request":{"path":"/workspaces/000000000000000000000001/addons/000000000000000000000006/webhooks"},"response":{"workspaceWebhookCount":0,"webhooks":[]}},
+  {"case":"logs","role":"team_manager","operationId":"getWebhookLogs","method":"POST","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/logs","status":403,"observed":{"sentMs":19699,"receivedMs":19904},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000002/logs","body":{"sortByNewest":false,"status":"ALL"}},"response":{"message":"Access Denied","code":501}},
+  {"case":"logs.never","role":"team_manager","operationId":"getWebhookLogs","method":"POST","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/logs","status":403,"observed":{"sentMs":19904,"receivedMs":20100},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000006/logs","body":{"sortByNewest":false,"status":"ALL"}},"response":{"message":"Access Denied","code":501}},
+  {"case":"statuses","role":"team_manager","operationId":"getWebhookEventStatusesWithLatestLog","method":"GET","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/statuses","status":403,"observed":{"sentMs":20101,"receivedMs":20302},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000002/statuses"},"response":{"message":"Access Denied","code":501}},
+  {"case":"statuses.never","role":"team_manager","operationId":"getWebhookEventStatusesWithLatestLog","method":"GET","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/statuses","status":403,"observed":{"sentMs":20302,"receivedMs":20505},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000006/statuses"},"response":{"message":"Access Denied","code":501}},
+  {"case":"of-never-addon","role":"team_manager","operationId":"getAddonWebhooksOnWorkspace","method":"GET","path":"/workspaces/{workspaceId}/addons/{addonId}/webhooks","status":403,"observed":{"sentMs":20505,"receivedMs":20702},"request":{"path":"/workspaces/000000000000000000000001/addons/000000000000000000000006/webhooks"},"response":{"message":"Access Denied","code":501}},
+  {"case":"logs","role":"member","operationId":"getWebhookLogs","method":"POST","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/logs","status":403,"observed":{"sentMs":20702,"receivedMs":20898},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000002/logs","body":{"sortByNewest":false,"status":"ALL"}},"response":{"message":"Access Denied","code":501}},
+  {"case":"logs.never","role":"member","operationId":"getWebhookLogs","method":"POST","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/logs","status":403,"observed":{"sentMs":20898,"receivedMs":21088},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000006/logs","body":{"sortByNewest":false,"status":"ALL"}},"response":{"message":"Access Denied","code":501}},
+  {"case":"statuses","role":"member","operationId":"getWebhookEventStatusesWithLatestLog","method":"GET","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/statuses","status":403,"observed":{"sentMs":21088,"receivedMs":21278},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000002/statuses"},"response":{"message":"Access Denied","code":501}},
+  {"case":"statuses.never","role":"member","operationId":"getWebhookEventStatusesWithLatestLog","method":"GET","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/statuses","status":403,"observed":{"sentMs":21278,"receivedMs":21489},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000006/statuses"},"response":{"message":"Access Denied","code":501}},
+  {"case":"of-never-addon","role":"member","operationId":"getAddonWebhooksOnWorkspace","method":"GET","path":"/workspaces/{workspaceId}/addons/{addonId}/webhooks","status":403,"observed":{"sentMs":21489,"receivedMs":21756},"request":{"path":"/workspaces/000000000000000000000001/addons/000000000000000000000006/webhooks"},"response":{"message":"Access Denied","code":501}},
+  {"case":"delete","role":"team_manager","operationId":"deleteWebhook","method":"DELETE","path":"/workspaces/{workspaceId}/webhooks/{webhookId}","status":403,"observed":{"sentMs":21756,"receivedMs":21966},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000004"},"response":{"message":"Access Denied","code":501}},
+  {"case":"delete","role":"member","operationId":"deleteWebhook","method":"DELETE","path":"/workspaces/{workspaceId}/webhooks/{webhookId}","status":403,"observed":{"sentMs":21966,"receivedMs":22159},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000004"},"response":{"message":"Access Denied","code":501}},
+  {"case":"delete","role":"admin","operationId":"deleteWebhook","method":"DELETE","path":"/workspaces/{workspaceId}/webhooks/{webhookId}","status":200,"observed":{"sentMs":22160,"receivedMs":22337},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000004"},"response":null},
+  {"case":"delete.gone","role":"owner","operationId":"deleteWebhook","method":"DELETE","path":"/workspaces/{workspaceId}/webhooks/{webhookId}","status":400,"observed":{"sentMs":22337,"receivedMs":22508},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000004"},"response":{"message":"Webhook doesn't belong to Workspace","code":501}},
+  {"case":"delete.gone","role":"admin","operationId":"deleteWebhook","method":"DELETE","path":"/workspaces/{workspaceId}/webhooks/{webhookId}","status":400,"observed":{"sentMs":22508,"receivedMs":22679},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000004"},"response":{"message":"Webhook doesn't belong to Workspace","code":501}},
+  {"case":"delete.gone","role":"team_manager","operationId":"deleteWebhook","method":"DELETE","path":"/workspaces/{workspaceId}/webhooks/{webhookId}","status":403,"observed":{"sentMs":22680,"receivedMs":22875},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000004"},"response":{"message":"Access Denied","code":501}},
+  {"case":"delete.gone","role":"member","operationId":"deleteWebhook","method":"DELETE","path":"/workspaces/{workspaceId}/webhooks/{webhookId}","status":403,"observed":{"sentMs":22875,"receivedMs":23068},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000004"},"response":{"message":"Access Denied","code":501}},
+  {"case":"list.after-delete","role":"owner","operationId":"getWebhooksOnWorkspace","method":"GET","path":"/workspaces/{workspaceId}/webhooks","status":200,"observed":{"sentMs":23069,"receivedMs":23245},"request":{"path":"/workspaces/000000000000000000000001/webhooks"},"response":{"workspaceWebhookCount":5,"webhooks":[{"id":"000000000000000000000002","userId":"000000000000000000000003","workspaceId":"000000000000000000000001","name":"zz-live-mxycmxlq-o","url":"https://example.invalid/zz-live","authToken":"redacted","webhookEvent":"NEW_TAG","triggerSourceType":"WORKSPACE_ID","triggerSource":["000000000000000000000001"],"disabledReasons":[],"enabled":true,"deliveryEnabled":true,"planEnabled":true}]},"dropped":4},
+  {"case":"logs.after-delete","role":"owner","operationId":"getWebhookLogs","method":"POST","path":"/workspaces/{workspaceId}/webhooks/{webhookId}/logs","status":400,"observed":{"sentMs":23494,"receivedMs":23668},"request":{"path":"/workspaces/000000000000000000000001/webhooks/000000000000000000000002/logs","body":{"sortByNewest":false,"status":"ALL"}},"response":{"message":"Webhook doesn't belong to Workspace","code":501}}
+ ]
+}

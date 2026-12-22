@@ -139,11 +139,14 @@ function* measuredRows() {
     for(const name of readdirSync(join(root,RECORDINGS)).filter(f=>f.endsWith(".json")).sort()) {
         const file=`${RECORDINGS}/${name}`,doc=read(file);
         if(!Array.isArray(doc.rows))continue;
+        // A recording of a changed setting marks the rows that it sent before the change (context.baseline).
+        const when=snapshotState(doc.context?.workspaceSettings)??developer,before={...when,...snapshotState(doc.context?.baseline)};
         for(const [i,r] of doc.rows.entries()) {
             const role=r.role??doc.context?.role;
             if(!ROLES.includes(role)||typeof r.status!=="number"||gateOf(r.status)==="not-reached")continue;
+            if(r.credential!==undefined&&r.credential!=="API key")continue; // an add-on's token has rights of its own
             yield {method:r.method,path:r.path,operationId:r.operationId,role,status:r.status,response:r.response,body:r.request?.body,
-                when:snapshotState(doc.context?.workspaceSettings)??developer,plan:doc.context?.plan,case:r.case,source:`${file}#/rows/${i}`};
+                when:r.settings==="baseline"?before:when,plan:doc.context?.plan,case:r.case,source:`${file}#/rows/${i}`};
         }
     }
 }
