@@ -735,7 +735,13 @@ export function roleOperationId(operation${ts?": string":""})${ts?": string":""}
     const i = ROLE_DATA.actions.indexOf(operation);
     return i < 0 ? operation : ROLE_DATA.operations[i]${ts?"!":""};
 }
-
+${ts?`
+/** The SDK action of an official operationId of the role table, or the input unchanged. */
+export function roleAction(operationId: string): string {
+    const i = ROLE_DATA.operations.indexOf(operationId);
+    return i < 0 ? operationId : ROLE_DATA.actions[i]!;
+}
+`:""}
 /**
  * The measured role answer for an operation under the caller's settings. Rows whose recorded
  * state agrees with the given settings are candidates and the most specific state wins. Returns

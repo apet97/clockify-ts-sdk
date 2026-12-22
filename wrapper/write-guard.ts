@@ -6,6 +6,7 @@ import {
     checkSettings, judgePlan, planGuard, readRequiredFields, readsRequiredFields, SettingsConflictError,
     type PlanUnavailableError, type RequiredFieldFacts, type TimerWarning, type WorkspacePlanFacts,
 } from "./plan-guard.js";
+import { roleAction } from "./internal/role-matrix.generated.js";
 import { checkRole, type RoleCheck } from "./role-guard.js";
 import type { WritePolicy, WriteRequest } from "./src/core/index.js";
 import { brandErrorClass } from "./src/errors/brand.js";
@@ -130,14 +131,14 @@ const LOCK_TEXTS = {
 };
 
 /**
- * The verdict for one write (SDK action name or operationId) on the facts given: the plan and settings checks, then
- * the measured role table. A lock-date or Force timer refusal applies only to the inputs it covers (see
+ * The verdict for one write on the facts given: the plan and settings checks, then the measured role table. `operation`
+ * is what findOperation takes, or the official operationId that checkRole and RoleDeniedError give. A lock-date or Force timer refusal applies only to the inputs it covers (see
  * effectiveSettings). A read, an unknown operation, an undefined fact and an unmeasured role cell allow the write, and
  * so does every other case that the recordings do not show as refused: a wrong refusal here blocks valid work, and a
  * missing one costs a request that Clockify answers with its own refusal.
  */
 export function decideWrite(operation: string, input: OperationInput, facts: WriteFacts): WriteVerdict {
-    const found = findOperation(operation);
+    const found = findOperation(operation) ?? findOperation(roleAction(operation));
     if (!found || found.effect === "read") return { kind: "allow", warnings: [] };
     const warnings: string[] = [], timer: TimerWarning[] = [];
     if (facts.plan) {

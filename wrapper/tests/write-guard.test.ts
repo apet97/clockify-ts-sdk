@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createClockifyClient, type ClockifyClient } from "../create-client.js";
 import { classifyWriteOutcome } from "../errors.js";
-import { decideWrite, PlanUnavailableError, RoleDeniedError, workspacePlanFacts, writeGuard, type WriteFacts } from "../index.js";
+import { checkRole, decideWrite, PlanUnavailableError, RoleDeniedError, workspacePlanFacts, writeGuard, type WriteFacts } from "../index.js";
 import { callOperation, operations, type OperationInput, type OperationName } from "../operations.js";
 
 import { inputFor } from "./operation-samples.js";
@@ -512,6 +512,20 @@ describe("the write guard on a raw write", () => {
 });
 
 describe("decideWrite", () => {
+    it("judges a write alike under the SDK name, its operationId and the official operationId", () => {
+        const person = "a".repeat(24), input = { path: { groupId: "b".repeat(24), userId: person }, body: { userId: person } };
+        const facts: WriteFacts = { plan: undefined, customFields: [], storedStart: undefined, now: 0, caller: { role: "member", userId: person, settings: {} } };
+        let refused = 0;
+        for (const { name, operationId } of operations().values()) {
+            const official = checkRole(name, "member").operationId, [kind, ...others] = [name, operationId, official].map((id) => decideWrite(id, input, facts).kind);
+            expect(others, `${name} as ${operationId} and ${official}`).toEqual([kind, kind]);
+            if (kind === "refuse") refused++;
+        }
+        expect(refused).toBeGreaterThan(50);
+        expect(decideWrite("deleteUser", input, facts)).toMatchObject({ kind: "refuse", error: { operationId: "deleteUser" } });
+        expect(decideWrite("noSuchOperation", input, facts)).toEqual({ kind: "allow", warnings: [] });
+    });
+
     const facts = (plan: string | undefined, role: string | undefined, settings: Record<string, unknown> = {}): WriteFacts => ({
         plan: plan === undefined ? undefined : workspacePlanFacts({ featureSubscriptionType: plan, workspaceSettings: settings }),
         caller: role === undefined ? undefined : { role, settings },
