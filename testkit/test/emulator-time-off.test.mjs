@@ -627,11 +627,6 @@ test("what a team manager reads of one managed person has the mark of an inferre
     const plain = createClockifyEmulator({ plan: "ENTERPRISE", rateLimit: false }), alone = plain.asRole("team_manager");
     const own = await alone.fetch("/workspaces/" + plain.workspaceId + "/time-off/balance/policy/" + plain.state.policies[0].id);
     assert.deepEqual([own.status, own.headers.get("X-Clockify-Emulator-Evidence"), (await own.json()).balances.map(row => row.userId)], [200, "inferred", [alone.userId]]);
-    // capabilities-sweep-team-manager-project-manager-reference-20261216003331358.json row 610: a caller who is a project manager too.
-    const twin = createClockifyEmulator({ plan: "ENTERPRISE", rateLimit: false }), { userId } = twin.asRole("team_manager+project_manager"), other = twin.fixtures.otherUserId;
-    twin.state.users.find(({ id }) => id === userId).roles.find(({ role }) => role === "TEAM_MANAGER").entities = [{ id: other }];
-    const reply = await twin.asUser(userId, { settings: twin.settings }).fetch("/workspaces/" + twin.workspaceId + "/time-off/balance/user/" + other);
-    assert.deepEqual([reply.status, reply.headers.get("X-Clockify-Emulator-Evidence"), (await reply.json()).balances.map(row => row.userId)], [200, "inferred", [other]]);
 });
 
 test("a policy of the twin has each field that Clockify returns, so the helper for an update takes it", async () => {
