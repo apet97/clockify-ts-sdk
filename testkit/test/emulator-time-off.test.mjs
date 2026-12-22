@@ -145,6 +145,10 @@ test("a time-off request leaves out weekends and holidays, and takes hours and h
     const attendance = session("live-attendance-more"), { rows: written } = attendance;
     attendance.state.memberProfiles.push(worksSeven(attendance.users));
     await attendance.same(...between(12, 15), 17, 18, 24, 25, 27, 28, ...between(46, 52));
+    // From 09:57 to 10:57: the length counts, not the minute (row 16). The policy names a project for its automatic entries.
+    const now = session("live-automatic-now");
+    now.state.projects.push(now.rows[10].response);
+    await now.same(11, 12, 14, 16, 17);
 });
 
 /** The member of these recordings works 7 hours a day (live-member-profiles.json row 4), the others work the 8 hours of the workspace. */
@@ -173,7 +177,7 @@ test("a time-off request, a decision or a withdrawal that no recording shows get
         ["body.timeOffPeriod.halfDayPeriod", "member", "POST", days, inDays("2027-06-16", {}, { halfDayPeriod: "NOT_DEFINED" })],
         ["body.timeOffPeriod.isHalfDay", "member", "POST", days, inDays("2027-06-16", {}, { isHalfDay: "yes" })],
         ["body.timeOffPeriod.halfDayHours", "member", "POST", days, inDays("2027-06-16", {}, { halfDayHours: {} })],
-        [period, "member", "POST", hours, inHours("16T08:00:00", "16T10:00:00")], [period, "member", "POST", hours, inHours("16T08:15:00Z", "16T09:15:00Z")],
+        [period, "member", "POST", hours, inHours("16T08:00:00", "16T10:00:00")], [period, "member", "POST", hours, inHours("16T08:15:30Z", "16T09:15:30Z")],
         [period, "member", "POST", hours, inHours("17T08:00:00Z", "16T10:00:00Z")],
         [period, "member", "POST", hours, inHours("18T08:00:00Z", "19T10:20:00Z")], [period, "member", "POST", hours, inHours("21T08:00:00Z", "19T10:00:00Z")],
         // Two reasons to refuse, and no recording that shows which one Clockify names.

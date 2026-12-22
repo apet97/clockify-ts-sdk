@@ -244,13 +244,14 @@ function inHours({ start, end }, user, state) {
     if (!times.every(time => /T\d\d:\d\d:\d\d(?:\.\d{3})?(?:Z|[+-]\d\d:\d\d)$/.test(time) && instant(time) && inCalendar(time))) {
         return outside("A request in hours is recorded only with a start and an end such as 2027-06-10T08:00:00Z.", wholePeriod);
     }
-    const [first, last] = [from, to].map(time => localTime(time, zoneOf(user))), clock = time => Date.parse("1970-01-01T" + time.slice(11) + "Z") / HOUR;
-    const hours = clock(last) - clock(first), [firstDay, lastDay] = [first, last].map(time => time.slice(0, 10));
+    const [first, last] = [from, to].map(time => localTime(time, zoneOf(user))), clock = time => Date.parse("1970-01-01T" + time.slice(11) + "Z");
+    const hours = (clock(last) - clock(first)) / HOUR, [firstDay, lastDay] = [first, last].map(time => time.slice(0, 10));
     const uneven = (to - from) % (HOUR / 2) !== 0, off = weekend(firstDay) || weekend(lastDay);
     if (off && (uneven || to < from)) return outside("No recording shows whether Clockify names the weekend first or the two times.", wholePeriod);
     // Rows 50 and 79, and live-attendance-more.json rows 18 and 51: both come before the order of the two times.
     if (uneven) return { refused: refusal(400, 400, "Only half hour and full hour periods are allowed") };
-    if (![first, last].every(time => Number.isInteger(clock(time) * 2))) return outside("A request in hours is recorded only from and to a whole or half hour.", wholePeriod);
+    // From 09:57 to 10:57 (live-automatic-now.json row 16).
+    if (from % 60_000 !== 0) return outside("A request in hours is recorded only from and to a whole minute.", wholePeriod);
     if (off) return { refused: notWorking };
     if (hours <= 0) return { refused: refusal(400, 400, "Start datetime can not be after end datetime") };
     if (firstDay > lastDay) return outside("No recording ends a request in hours on a day before its start.", wholePeriod);
