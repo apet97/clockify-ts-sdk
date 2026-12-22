@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 
 import type { McpServer, StandardSchemaWithJSON } from "@modelcontextprotocol/server";
+import { z } from "zod";
 
 type JsonSchema = Record<string, unknown>;
 type Direction = "input" | "output";
@@ -32,7 +33,30 @@ export function listedInputSchema<Input, Output>(
     schema: StandardSchemaWithJSON<Input, Output>,
 ): StandardSchemaWithJSON<Input, Output> {
     const cache = serverCaches.get(server);
-    return cache === undefined ? schema : memoizeListedSchema(schema, cache, toolName);
+    return cache === undefined ? schema : memoizeListedSchema(namingMeantInput(schema), cache, toolName);
+}
+
+/** Adds to the refusal of an unknown input the inputs that begin with it, as `duration_seconds` begins with `duration`. */
+function namingMeantInput<Input, Output>(schema: StandardSchemaWithJSON<Input, Output>): StandardSchemaWithJSON<Input, Output> {
+    if (!(schema instanceof z.ZodObject)) return schema;
+    const names = Object.keys(schema.shape);
+    const standard = schema["~standard"] as StandardSchemaWithJSON<Input, Output>["~standard"];
+    return {
+        "~standard": {
+            ...standard,
+            validate: async (value) => {
+                const result = await standard.validate(value);
+                if (!result.issues) return result;
+                return {
+                    issues: result.issues.map((issue) => {
+                        const keys = issue.path?.length || !("keys" in issue) ? [] : (issue.keys as string[]);
+                        const meant = names.filter((name) => keys.some((key) => name.startsWith(key) && /^[_A-Z]/.test(name.slice(key.length))));
+                        return meant.length === 0 ? issue : { ...issue, message: `${issue.message}. Did you mean ${meant.join(" or ")}?` };
+                    }),
+                };
+            },
+        },
+    };
 }
 
 export function memoizeListedSchema<Input, Output>(
