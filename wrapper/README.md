@@ -616,7 +616,7 @@ await client.projects.list(
 
 A timeout throws `ClockifyApiTimeoutError`. Your abort rejects with the exact `reason` of the signal.
 
-`timeoutInSeconds` can also give a write more than 30 s. Only a write of a
+`timeoutInSeconds` can also give a write more than 30 s. A write of a
 [plan](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/plan.md) still ends within 30 s.
 
 `timeoutInSeconds` starts when the request goes to `fetch`, so queue time of a

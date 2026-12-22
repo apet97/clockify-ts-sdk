@@ -34,7 +34,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
-- `CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS` also holds for a write. Before, a write through the remote server ended after 30 s, whatever you set. Without the variable it still does, and a read has 180 s. A report now has the 180 s of a read instead of 30 s.
+- `CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS` also holds for a write. Before, a write through the remote server ended after 30 s, also when you set more. Without the variable it still does, and a read has 180 s. A report now has the 180 s of a read instead of 30 s.
 - The hints and recovery texts for `connection_error` and `clockify_upstream_error` say to repeat a read and to read a write back first. They said to retry with backoff, which could make a second record when Clockify had stored the first one and only the answer was lost. The recovery of `error` says to read the message and to report it with the request ID. The texts for a rate limit now say to read the record first before you repeat a timer start, a timer stop or an invoice line delete, because after the pause these three can act on another record.
 - `clockify_scheduling_assignments_list` gives its pages in the order of the ID, so a walk through them has each assignment once; without a sort, Clockify can repeat one and leave out another. The read after an uncertain publication asks for the same order.
 - The exact tools (`clockify_api_*`) accept `null` in 18 request fields in which Clockify accepts it, such as `clientId` of a project update or `automaticTimeEntryCreation` of a holiday. Their input schema refused it. The SDK changelog lists the fields.
