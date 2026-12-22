@@ -76,6 +76,9 @@ test("a value that no recording sends gets a 501 that names its key, and another
     for (const [key, value] of [["billable", 1], ["billable", "yes please"], ["billable", []], ["memberships", {}], ["clientId", true], ["clientId", {}], ["clientId", -5], ["clientId", 5.5]]) {
         assert.deepEqual(await send("owner", "POST", "/projects", { name: "zz", [key]: value }), [501, "body." + key, null], key + " " + JSON.stringify(value));
     }
+    for (const [value, status, about] of [[true, 400, 3002], [false, 501, "body.hoursPerDay"]]) {
+        assert.deepEqual(await send("owner", "POST", "/scheduling/assignments/recurring", { hoursPerDay: value }), [status, about, null], String(value));
+    }
     assert.deepEqual(await send("owner", "POST", "/projects", { name: "zz", billable: "zz", isPublic: "zz" }), [501, "body.isPublic", null]);
     assert.deepEqual(await send("owner", "POST", "/projects", { name: "zz", billable: "zz" }), [400, 3002, null]);
     // Clockify reads the JSON before the role: a member's text for a flag of a new project (input-limits-member.json row 16) and for a list of entries (live-timers.json row 84).

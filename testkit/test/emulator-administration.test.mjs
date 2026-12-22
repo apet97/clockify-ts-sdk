@@ -175,9 +175,9 @@ test("an update of an assignment, the lists of changes and the deliveries of a w
 
 test("the schedule and the lists of changes answer the other recorded forms, null and a filter that names nobody as Clockify does", async () => {
     const { e, ids } = staffed("live-plan-forms");
-    // The managers of the people belong to another test. Hours that are true stay a 501: emulator-body.mjs reads only recorded types of live-other-types.json.
-    const rows = recording("live-plan-forms").filter(row => !/^managers\b|\.hoursPerDay\.true$/.test(row.case)).map(withoutDropped);
-    assert.equal(rows.length, 154);
+    // The managers of the people belong to another test.
+    const rows = recording("live-plan-forms").filter(row => !/^managers\b/.test(row.case)).map(withoutDropped);
+    assert.equal(rows.length, 156);
     assert.equal(rows.filter(eitherBound).length, 28);
     await replay(e, "live-plan-forms", { ids, rows, compare: listLength });
 });
@@ -792,7 +792,7 @@ test("an assignment write with a value that no recording shows changes nothing",
     const rows = await assigned(e, { recurringAssignment: { repeat: true, weeks: 3 } });
     const before = structuredClone(e.state.assignments);
     const create = { userId: e.userId, projectId: id, hoursPerDay: 1, ...span }, update = { hoursPerDay: 2, ...span };
-    const values = [{ hoursPerDay: true }, { note: 5 }, { billable: 1 }, { startTime: 9 }, { includeNonWorkingDays: 1 }];
+    const values = [{ hoursPerDay: false }, { note: 5 }, { billable: 1 }, { startTime: 9 }, { includeNonWorkingDays: 1 }];
     const one = "recurring/" + rows[0].id, series = "series/", copy = rows[0].id + "/copy", period = { start: "2099-06-01T00:00:00Z", end: "2099-06-30T00:00:00Z" };
     const cases = [
         ...values.map(value => ["recurring", "POST", { ...create, ...value }, value]),
