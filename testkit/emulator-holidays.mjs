@@ -129,7 +129,7 @@ function write(verb, { params, body }, ctx) {
         return role === "owner" ? refusal(404) :
             outside("An unknown ID in this request is recorded only for the owner.", "path.holidayId");
     }
-    const userIds = assigned(body.users, state.users, "users", true), userGroupIds = assigned(body.userGroups, state.groups, "userGroups");
+    const userIds = assigned(body.users, state.users, "users", { active: true }), userGroupIds = assigned(body.userGroups, state.groups, "userGroups");
     if (!userIds || !userGroupIds) return;
     const everyone = body.everyoneIncludingNew === true, taken = nameTaken(state.holidays, body.name, current);
     if (!everyone && !userIds.length && !userGroupIds.length) {

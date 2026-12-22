@@ -23,28 +23,33 @@ function members(policy, state) {
     return [...new Set([...(policy.userIds ?? []), ...fromGroups])];
 }
 
-/** The policy as Clockify returns it. A write replaces it: an omitted field goes back to its default. */
-function policyRecord(body, current, everyone, { userIds, userGroupIds }, { workspaceId, nextId, state }) {
-    const { approve, negativeBalance: negative } = body;
+/** The policy after a write, which replaces it: an omitted field goes back to its default. */
+function policyRecord(body, current, everyone, { userIds, userGroupIds }, { workspaceId, nextId }) {
+    const { approve, negativeBalance: negative, automaticTimeEntryCreation: entries } = body;
     const timeUnit = current?.timeUnit ?? body.timeUnit;
     return {
         id: current?.id ?? nextId(), workspaceId, name: body.name, allowNegativeBalance: flag(body.allowNegativeBalance),
         negativeBalance: plain(negative) ? { amount: negative.amount, timeUnit: negative.timeUnit ?? timeUnit, period: negative.period ?? null,
             shouldReset: flag(negative.shouldReset) } : null,
         allowHalfDay: flag(body.allowHalfDay), archived: false, timeUnit, color: body.color ?? null, icon: body.icon ?? null,
-        // A policy for everyone lists each user and group of the workspace (omissions-timeoff-owner.json row 18).
-        userIds: everyone ? state.users.map(user => user.id) : userIds, userGroupIds: everyone ? state.groups.map(group => group.id) : userGroupIds,
-        everyoneIncludingNew: everyone,
+        userIds, userGroupIds, everyoneIncludingNew: everyone,
         approve: { requiresApproval: flag(approve.requiresApproval), teamManagers: flag(approve.teamManagers),
             specificMembers: flag(approve.specificMembers), userIds: Array.isArray(approve.userIds) ? approve.userIds : [] },
-        automaticAccrual: body.automaticAccrual ?? null, projectId: current?.projectId ?? null,
-        automaticTimeEntryCreation: body.automaticTimeEntryCreation ?? null,
+        // live-time-off-entries.json rows 21 and 22.
+        automaticAccrual: body.automaticAccrual ?? null, projectId: entries?.defaultEntities?.projectId ?? null, automaticTimeEntryCreation: entries ?? null,
+        // No reply has this flag, so no recording shows what an update without it does to a policy whose balances expire.
+        hasExpiration: body.hasExpiration === undefined && current?.hasExpiration ? undefined : flag(body.hasExpiration),
     };
 }
 
+/** The policy as an administrator reads it. One for everyone lists each user and group of the workspace (omissions-timeoff-owner.json row 18). */
+const shownPolicy = ({ hasExpiration: _, ...policy }, { users, groups }) => policy.everyoneIncludingNew !== true ? policy :
+    { ...policy, userIds: users.map(user => user.id), userGroupIds: groups.map(group => group.id) };
+
+/** A new policy or an update of one (live-policies.json rows 33 to 60 and 90). */
 function writePolicy(create, { params, body }, ctx) {
     const { state, role } = ctx;
-    if (body.name === undefined || body.name === null) return refusal(400, 501, "Name is required");
+    if ((body.name ?? "") === "") return refusal(400, 501, "Name is required");
     if (create && (body.timeUnit === undefined || body.timeUnit === null)) {
         return refusal(400, 501, "You entered invalid value for field : 'timeUnit'. Value must be from the following set: [DAYS, HOURS]");
     }
@@ -53,27 +58,23 @@ function writePolicy(create, { params, body }, ctx) {
     const refused = limitOrRole(create ? "timeOffPolicies.create" : "timeOffPolicies.update", body, administers(role));
     if (refused) return refused === "unknown" ? undefined : refused;
     const current = create ? undefined : find(state.policies, params.policyId);
-    if (!create && !current) return unknownPolicy();
+    if (!create && !current) return objectId(params.policyId) ? noPolicy(params.policyId) : unknownPolicy();
     if (create && body.archived === true) return outside("No recording creates an archived policy.", "body.archived");
     if (current?.archived) return outside("No recording updates an archived policy.", "seed.policies");
-    if (body.archived === true) return refusal(400, 400, "Updating policy status is not allowed");
-    const userIds = assigned(body.users, state.users, "users"), userGroupIds = assigned(body.userGroups, state.groups, "userGroups");
+    // Row 52: an update leaves an unknown user out, and the policy may then hold nobody.
+    const userIds = assigned(body.users, state.users, "users", { drop: !create }), userGroupIds = assigned(body.userGroups, state.groups, "userGroups");
     if (!userIds || !userGroupIds) return;
-    const everyone = flag(body.everyoneIncludingNew), nobody = !everyone && !userIds.length && !userGroupIds.length;
-    if (nameTaken(state.policies, body.name, current)) {
-        return create && !nobody ? refusal(400, 501, `Policy with name ${body.name} already exists.`) :
-            outside("No recording gives a policy the name of another policy.", "body.name");
-    }
-    if (nobody) {
-        return create ? outside("The refusal of a new policy without users is recorded without its message.", "body.users") :
-            refusal(400, 400, "At least one user or user group must be assigned");
-    }
-    return success(create ? 201 : 200, create ? "reads-effect-e3-admin.json#/rows/0" : "reads-effect-e2-admin.json#/rows/69", () => {
+    const everyone = flag(body.everyoneIncludingNew), nobody = !everyone && !body.users?.ids.length && !userGroupIds.length;
+    return unless([
+        body.archived === true && refusal(400, 400, "Updating policy status is not allowed"),
+        nameTaken(state.policies, body.name, current) && refusal(400, 501, `Policy with name ${body.name} already exists.`),
+        nobody && (create ? withoutText(400, 400) : refusal(400, 400, "At least one user or user group must be assigned")),
+    ], "body", success(create ? 201 : 200, create ? "live-policies.json#/rows/0" : "live-policies.json#/rows/35", () => {
         const record = policyRecord(body, current, everyone, { userIds, userGroupIds }, ctx);
-        if (current) return Object.assign(current, record);
-        state.policies.push(record);
-        return record;
-    });
+        if (current) Object.assign(current, record);
+        else state.policies.push(record);
+        return shownPolicy(record, state);
+    }));
 }
 
 // The fields of every recorded policy that an administrator reads.
@@ -98,7 +99,8 @@ const policyStates = ["ACTIVE", "ARCHIVED", "ALL"];
  */
 export function readablePolicies(ctx, status = "ACTIVE") {
     const rows = ctx.state.policies.filter(policy => status === "ALL" || (policy.archived === true) === (status === "ARCHIVED"));
-    return administers(ctx.role) ? rows : rows.filter(policy => readsPolicy(policy, ctx)).map(policy => ({ ...policy,
+    const shown = policy => shownPolicy(policy, ctx.state);
+    return administers(ctx.role) ? rows.map(shown) : rows.filter(policy => readsPolicy(policy, ctx)).map(policy => ({ ...shown(policy),
         ...Object.fromEntries(administratorsOnly.map(key => [key, null])), archived: false, everyoneIncludingNew: false }));
 }
 
@@ -130,15 +132,14 @@ function policies(verb, { params, body }, ctx) {
         return success(200, readBy[role] ?? "omissions-timeoff-owner.json#/rows/18", shown);
     }
     if (verb === "updateStatus") {
-        if (text(body.status) && !["ACTIVE", "ARCHIVED", "ALL"].includes(body.status)) {
-            return body.status === "PAUSED" ? refusal(400, 3002, "JSON parse error: Cannot deserialize value of type `PolicyStatus` from String " +
-                '"PAUSED": not one of the values accepted for Enum class: [ALL, ARCHIVED, ACTIVE]') :
-                outside("No recording sends this policy status.", "body.status", ["ACTIVE", "ARCHIVED", "ALL"]);
+        if (text(body.status) && !policyStates.includes(body.status)) {
+            return refusal(400, 3002, `JSON parse error: Cannot deserialize value of type \`PolicyStatus\` from String "${body.status}": ` +
+                "not one of the values accepted for Enum class: [ALL, ARCHIVED, ACTIVE]");
         }
         if (!administers(role)) return denied;
         if (!policy) return objectId(params.policyId) ? noPolicy(params.policyId) : unknownPolicy();
         if (!["ACTIVE", "ARCHIVED"].includes(body.status)) return refusal(400, 400, "Invalid status");
-        return success(200, "reads-effect-e1-admin.json#/rows/17", () => Object.assign(policy, { archived: body.status === "ARCHIVED" }));
+        return success(200, "live-policies.json#/rows/74", () => shownPolicy(Object.assign(policy, { archived: body.status === "ARCHIVED" }), state));
     }
     if (!administers(role)) return denied;
     if (!policy) return objectId(params.policyId) ? noPolicy(params.policyId) : unknownPolicy();
