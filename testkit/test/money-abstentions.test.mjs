@@ -233,12 +233,18 @@ test("only the recorded writes to a time entry or an expense are answered while 
     assert.equal((await send(marked, marked, ...mark(true))).status, 200);
     assert.equal(await parameter(marked, marked, "POST", item + "/items/import", { ...importBody, ...withExpenses }), "seed.entries");
     assert.equal(await parameter(marked, marked, "POST", own + "/" + ids.entry + "/duplicate"), "seed.entries");
-    for (const write of [
-        ["DELETE", expense], ["PUT", own, [{ ...work, id: ids.entry }]], ["DELETE", own + "?time-entry-ids=" + ids.entry], mark(true),
-    ]) {
-        const name = write.slice(0, 2).join(" "), free = importable(), local = importable();
+    // The delete of the only imported expense is recorded (live-invoiced-records.json row 18). With a second one, the invoice may say something else.
+    const withTwo = () => {
+        const local = importable();
+        local.state.expenses.push({ ...local.state.expenses.find(row => row.id === ids.expense), id: "e".repeat(24) });
+        return local;
+    };
+    for (const [make, lines, ...write] of [[withTwo, 3, "DELETE", expense], ...[
+        ["PUT", own, [{ ...work, id: ids.entry }]], ["DELETE", own + "?time-entry-ids=" + ids.entry], mark(true),
+    ].map(write => [importable, 2, ...write])]) {
+        const name = write.slice(0, 2).join(" "), free = make(), local = make();
         assert.ok((await send(free, free, ...write)).status < 300, name);
-        assert.equal((await send(local, local, "POST", item + "/items/import", { ...importBody, ...withExpenses })).body.items.length, 2);
+        assert.equal((await send(local, local, "POST", item + "/items/import", { ...importBody, ...withExpenses })).body.items.length, lines);
         const before = structuredClone([local.state.entries, local.state.expenses, local.state.invoices]);
         assert.equal(await parameter(local, local, ...write), "seed.invoices", name);
         assert.deepEqual([local.state.entries, local.state.expenses, local.state.invoices], before, name);

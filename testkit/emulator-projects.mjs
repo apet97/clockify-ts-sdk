@@ -2,7 +2,7 @@ import { administers, rosterAssignment } from "./emulator-controls.mjs";
 import { seesProject } from "./emulator-entities.mjs";
 import { noTimeEstimate } from "./emulator-project-controls.mjs";
 import { formatDuration, projectColor, projectDuration } from "./entry-shapes.mjs";
-import { find, outside } from "./emulator-values.mjs";
+import { find, malformedId, nameTaken, outside, text as filled } from "./emulator-values.mjs";
 
 const text = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 const seconds = duration => {
@@ -30,14 +30,14 @@ function ordered(rows, column, order, compare = columns[column]) {
     return [...rows].sort((a, b) => sign * compare(a, b) || text(a.id, b.id));
 }
 
-/**
- * A task with every field of the recorded replies (live-task-rates.json rows 11 to 29) and the total of its completed entries, as an
- * administrator reads it. Without such an entry a list shows null and a single reply shows PT0S.
- */
+/** A task with every field of the recorded replies (live-task-rates.json rows 11 to 29) but its total, as an administrator reads it. */
+export const wholeTask = (row, { state }) => ({ assigneeIds: [], assigneeId: null, userGroupIds: [], estimate: "PT0S", status: "ACTIVE",
+    billable: find(state.projects, row.projectId)?.billable, hourlyRate: null, costRate: null, ...row, budgetEstimate: row.budgetEstimate ?? 0 });
+
+/** The same with the total of its completed entries. Without such an entry a list shows null and a single reply shows PT0S. */
 export function taskFields(row, ctx, inList = false) {
     const total = projectDuration(row.projectId, ctx.view.totals("tasks"), row.id);
-    return { assigneeIds: [], assigneeId: null, userGroupIds: [], estimate: "PT0S", status: "ACTIVE", billable: find(ctx.state.projects, row.projectId)?.billable,
-        hourlyRate: null, costRate: null, ...row, budgetEstimate: row.budgetEstimate ?? 0, duration: inList && total === "PT0S" ? null : total };
+    return { ...wholeTask(row, ctx), duration: inList && total === "PT0S" ? null : total };
 }
 
 /**
@@ -57,6 +57,32 @@ export function taskReply(row, ctx, inList = false) {
 export function taskRows(projectId, ctx, query = {}) {
     const rows = ctx.view.read("tasks").filter(task => task.projectId === projectId).map(task => taskReply(task, ctx, true));
     return rows.every(Boolean) ? ordered(rows, query["sort-column"] ?? "ID", query["sort-order"] ?? "DESCENDING") : undefined;
+}
+
+/** A project's name is taken by another project of the same client, or of none, and a task's name by another task of its project. */
+export const projectNameTaken = ({ projects }, name, clientId, current) =>
+    nameTaken(projects?.filter(row => (row.clientId || "") === (clientId || "")), name, current);
+export const taskNameTaken = ({ tasks }, name, projectId, current) => nameTaken(tasks?.filter(row => row.projectId === projectId), name, current);
+
+/**
+ * Clockify's refusal of a write because of another record, or undefined: a client that is unknown or archived, and a taken name
+ * (write-errors-*.json, input-limits.json rows 43 to 61, input-limits-admin.json row 9, probe-project-records.json rows 27 to 30). An
+ * update and a copy to a name that another project of a client has are not recorded: emulator-records.mjs answers neither.
+ */
+export function recordConflict(action, params, body, seed) {
+    const { name } = body;
+    if (["tasks.create", "tasks.update"].includes(action)) {
+        return filled(name) && taskNameTaken(seed, name, params.projectId, find(seed.tasks, params.taskId)) ? `Task with name '${name}' already exists` : undefined;
+    }
+    if (!["projects.create", "projects.update", "projects.createFromTemplate"].includes(action)) return undefined;
+    const create = action === "projects.create", current = action === "projects.update" ? find(seed.projects, params.projectId) : undefined;
+    const client = filled(body.clientId) ? find(seed.clients, body.clientId) ?? null : undefined;
+    if (action !== "projects.createFromTemplate" && client !== undefined) {
+        if (!client) return "Client doesn't belong to Workspace";
+        if (client.archived === true) return create ? "You can not create entities for archived client." : "Can't set archived client.";
+    }
+    if (!filled(name) || (!create && (client !== undefined || current?.clientId))) return undefined;
+    return projectNameTaken(seed, name, body.clientId, current) ? `${name} project for client ${client?.name ?? ""} already exists.` : undefined;
 }
 
 const many = value => value === undefined ? undefined : [].concat(value);
@@ -180,17 +206,22 @@ export const isDuration = value => typeof value === "string" && /^PT(?=\d)(\d+H)
 const assignees = ({ assigneeIds, assigneeId }) => assigneeIds ?? (assigneeId ? [assigneeId] : []);
 
 /**
- * Why Clockify refuses the assignees of an administrator's task write, or undefined: write-errors-admin.json rows 62 and 63,
- * probe-project-writes.json rows 3 to 6 and 15. A public project accepts an assignee who is no member of it.
+ * Why Clockify refuses the assignees of an administrator's task write, `{ message }`, `{ why }` when no recording shows it, or
+ * undefined: write-errors-admin.json rows 62 and 63, probe-project-writes.json rows 3 to 6 and 15. A public project accepts
+ * an assignee who is no member of it.
  */
 export function assigneeRefusal(body, project, { users, groups }, creates) {
     const people = assignees(body), teams = body.userGroupIds ?? [];
     if (![people, teams].every(Array.isArray)) return undefined;
-    if (people.includes("z".repeat(24))) return "invalid hexadecimal character: [z]";
-    if ((creates || project.public === true) && !people.every(id => find(users, id))) return "User doesn't belong to Workspace";
-    if (!teams.every(id => find(groups ?? [], id))) return "User group doesn't belong to Workspace";
+    const strangers = people.filter(id => !find(users, id)), unknownTeams = teams.filter(id => !find(groups ?? [], id));
+    const malformed = strangers.map(id => malformedId(id, "body.assigneeIds")).find(Boolean) ??
+        unknownTeams.map(id => malformedId(id, "body.userGroupIds", null)).find(Boolean);
+    if (malformed) return malformed;
+    if ((creates || project.public === true) && strangers.length) return { message: "User doesn't belong to Workspace" };
+    if (unknownTeams.length) return { message: "User group doesn't belong to Workspace" };
     if (project.public === true || !Array.isArray(project.memberships)) return undefined;
-    return [...people, ...teams].every(id => project.memberships.some(row => row.userId === id)) ? undefined : "Assignee is not a member of project";
+    return [...people, ...teams].every(id => project.memberships.some(row => row.userId === id)) ? undefined :
+        { message: "Assignee is not a member of project" };
 }
 
 /**

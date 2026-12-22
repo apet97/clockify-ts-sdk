@@ -70,14 +70,17 @@ export interface WebhookOptions {
 export type UnrecordedByTwin =
     /** A request that the twin refused with HTTP 501. */
     | ({ readonly kind: "request" } & EmulatorRefusal)
-    /** A webhook delivery that the twin sent with a body, or a rate, that it made up, or that it could not tell. `reason` says which. */
-    | { readonly kind: "delivery"; readonly event: string; readonly change: string; readonly reason: string };
+    /**
+     * A webhook delivery that no recording shows: with a body or a rate that the twin made up, or an event that it sent by
+     * the rule of another route. `event` is null for a change that sent none, because no recording shows its events.
+     */
+    | { readonly kind: "delivery"; readonly event: string | null; readonly change: string; readonly reason: string };
 
 export interface AddonEmulator extends Omit<ClockifyEmulator, "listen"> {
     /**
      * What this twin could not base on a recording, each thing once: the requests that it refused, the deliveries that
-     * it sent although no recording holds a body of their event, and what a task rate changes. A test that reads such a
-     * delivery proves nothing about Clockify.
+     * no recording shows and, for an add-on with a webhook, the changes whose events no recording shows. A test that
+     * reads such a delivery, or that finds none after such a change, proves nothing about Clockify.
      */
     unrecorded(): UnrecordedByTwin[];
     /** Changes when INSTALLED follows DELETED, as a reinstall does on Clockify; the add-on user stays. */

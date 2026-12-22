@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { createClockifyEmulator } from "../emulator.mjs";
+import { createClockifyEmulator, predictClockifyRequest } from "../emulator.mjs";
 import { MOCK_ROLE_FIXTURES } from "../mock-clockify-server.mjs";
 
 // Rows of the developer walk are named here by their index in the recording:
@@ -88,6 +88,37 @@ test("a project update that names an archived client is refused, and its hourly 
     assert.deepEqual([refusal.status, refusal.data.code], [400, 501]);
     const { data } = await send(local, "GET", "/projects/" + id(99));
     assert.deepEqual([data.hourlyRate.amount, data.billable, data.clientId], [4512, true, ""]);
+});
+
+test("the strict prediction refuses a closed client and a taken name as the twin does", async () => {
+    const seed = { clients: [{ id: id(48), name: "closed", archived: true }, { id: id(80), name: "Acme", archived: false }],
+        projects: [project(24, "open"), project(25, "second"), project(26, "joined", { clientId: id(80) })],
+        tasks: [task(65, 24, "taken"), task(66, 24, "other"), task(67, 25, "elsewhere")] };
+    // The recorded settings: with others the strict prediction has no answer.
+    const local = createClockifyEmulator({ rateLimit: false, seed }), open = "/projects/" + id(24), closed = { clientId: id(48) }, joined = { clientId: id(80) };
+    const callers = { owner: local, admin: local.asRole("admin"), member: local.asRole("member"), team_manager: local.asRole("team_manager") };
+    const cases = [
+        // Rows 743, 2321 and 606 of the walk, and write-errors-*.json, input-limits-<role>.json.
+        ["owner", "PUT", open, { name: "open", ...closed }, "Can't set archived client."],
+        ["admin", "PUT", open, { name: "open", clientId: id(999) }, "Client doesn't belong to Workspace"],
+        ["owner", "PUT", open, { name: "second" }, "second project for client  already exists."],
+        ["owner", "POST", "/projects", { name: "new", ...closed }, "You can not create entities for archived client."],
+        ["admin", "POST", "/projects", { name: " joined ", ...joined }, "joined project for client Acme already exists."],
+        ["owner", "PUT", open + "/tasks/" + id(66), { name: "taken" }, "Task with name 'taken' already exists"],
+        ...Object.keys(callers).map(role => [role, "POST", open + "/tasks", { name: " taken " }, "Task with name 'taken' already exists"]),
+        // The same name in another letter case, for another client or in another project is free.
+        ["owner", "POST", "/projects", { name: "Second" }], ["owner", "POST", "/projects", { name: "second", ...joined }],
+        ["team_manager", "POST", open + "/tasks", { name: "elsewhere" }], ["owner", "PUT", open + "/tasks/" + id(66), { name: "other" }],
+    ];
+    for (const [role, method, path, body, message] of cases) {
+        const caller = callers[role], at = [role, method, path, JSON.stringify(body)].join(" ");
+        const predicted = predictClockifyRequest({ method, path: "/workspaces/" + local.workspaceId + path, body }, {
+            role, workspaceId: local.workspaceId, userId: caller.userId, settings: local.settings, seed: local.state });
+        const { status, data } = await send(local, method, path, body, caller);
+        assert.deepEqual([status, data.message], message ? [400, message] : [method === "POST" ? 201 : 200, undefined], at);
+        if (!message) assert.ok([null, status].includes(predicted.http), at + " " + predicted.http);
+        else assert.deepEqual([predicted.http, predicted.code, predicted.reason, typeof predicted.source], [400, 501, message, "string"], at);
+    }
 });
 
 test("a new project takes the rates and client it names and the workspace defaults for the rest", async () => {

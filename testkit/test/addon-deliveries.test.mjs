@@ -143,12 +143,6 @@ function workspace(events, settings, { at, option = "fixture-text", now }) {
  */
 const noRate = { reason: "The recorded workspace refuses a task rate, and the twin has no setting for that.", twin: ["answered 200, recorded 403"],
     mend({ local }) { local.state.tasks = local.state.tasks.map(row => ({ ...row, hourlyRate: null, costRate: null })); } };
-const settings = ["alerts", "approval", "collapseAllProjectLists", "darkTheme", "dashboardPinToTop", "dashboardSelection", "dashboardViewType", "dateFormat",
-    "groupSimilarEntriesDisabled", "invoiceReminders", "isCompactViewOn", "lang", "longRunning", "multiFactorEnabled", "myStartOfDay", "onboarding",
-    "projectListCollapse", "projectPickerSpecialFilter", "pto", "reminders", "scheduledReports", "scheduling", "sendNewsletter",
-    "showOnlyWorkingDays", "summaryReportSettings", "theme", "timeTrackingManual", "weeklyUpdates"];
-const fewSettings = event => ({ reason: "A user of the twin holds few of the settings.", twin: settings
-    .map(key => event + " settings." + key + ({ lang: ": en, recorded EN", dateFormat: ": YYYY-MM-DD, recorded DD/MM/YYYY" }[key] ?? ": missing")) });
 const EXCEPTIONS = {
     "timeEntries.startTimer (a bulk edit of two entries)": { reason: "The twin edits one entry in one request, not two.", twin: ["answered 501, recorded 200"],
         mend({ local }, [, , , edits]) {
@@ -165,8 +159,6 @@ const EXCEPTIONS = {
     "new-time-entry": { reason: "Only this recording ends the time of the zone with a Z. The other entry deliveries, later and from the test workspace, do not. " +
         "And its entry has the rate 1200, while the project and the user have 5000: the recording does not hold where 1200 comes from.",
         twin: ["NEW_TIME_ENTRY hourlyRate: 5000, recorded 1200", "NEW_TIME_ENTRY timeInterval.zonedEnd: local time, recorded instant", "NEW_TIME_ENTRY timeInterval.zonedStart: local time, recorded instant"] },
-    "user-deactivated-on-workspace": fewSettings("USER_DEACTIVATED_ON_WORKSPACE"),
-    "user-activated-on-workspace": fewSettings("USER_ACTIVATED_ON_WORKSPACE"),
 };
 
 const settingsOf = recording => ({ ...recording.workspaceSettings, forceProjects: recording.workspaceSettings.forceProjects ?? false });
@@ -218,6 +210,9 @@ for (const topic of Object.keys(STEPS)) {
         }
         assert.deepEqual(left, []);
         settle(found, played);
+        // This run shows what each of its changes raised, also when that is nothing, so unrecorded() names none of them.
+        const shown = new Set(recording.steps.filter(({ status }) => status < 400).map(({ action }) => action));
+        assert.deepEqual(twin.local.unrecorded().filter(({ kind, change: made }) => kind === "delivery" && shown.has(made)), []);
     });
 }
 
@@ -511,7 +506,56 @@ test("a task rate, which no recording shows, is named by unrecorded(), and so is
     await created({ taskId: task });
     await created({});
     assert.deepEqual(local.unrecorded().map(({ kind, event, change }) => [kind, event, change]), [
-        ["delivery", "BILLABLE_RATE_UPDATED", "tasks.updateBillableRate"], ["delivery", "NEW_TIME_ENTRY", "timeEntries.create"]]);
+        ["delivery", null, "tasks.updateBillableRate"], ["delivery", "NEW_TIME_ENTRY", "timeEntries.create"]]);
+    await local.close();
+});
+
+test("unrecorded() names each change whose events no recording shows, once an add-on subscribes to an event", async () => {
+    async function changes(events) {
+        const { local, call, take } = workspace(events, { forceProjects: false }, { at: "2026-12-16T12:00:00Z" });
+        const template = (await call("owner", "POST", "/projects", { name: "zz-template", isPublic: true })).data.id;
+        assert.equal((await call("owner", "PATCH", "/projects/" + template + "/template", { isTemplate: true })).status, 200);
+        take();
+        assert.equal((await call("owner", "POST", "/projects/from-template", { name: "zz-copy", templateProjectId: template })).status, 200);
+        assert.equal((await call("owner", "POST", "/expenses/categories", { name: "zz-category" })).status, 201);
+        assert.deepEqual(take(), []);
+        await local.close();
+        return local.unrecorded();
+    }
+    const reason = "No recording shows which events this change raises. The twin sent none.";
+    assert.deepEqual(await changes(["NEW_PROJECT"]), ["projects.createFromTemplate", "expenseCategories.create"].map(change => ({ kind: "delivery", event: null, change, reason })));
+    // Without a subscription the add-on gets no delivery from Clockify either.
+    assert.deepEqual(await changes([]), []);
+});
+
+test("unrecorded() names an event that the twin sends by the rule of another route", async () => {
+    const now = "2026-12-16T12:00:00Z";
+    const { local, call, users: { member }, take } = workspace(["NEW_TIMER_STARTED", "TIMER_STOPPED", "TIME_OFF_REQUESTED"], { forceProjects: false }, { at: now, now });
+    const { data: policy } = await call("owner", "POST", "/time-off/policies", { name: "zz-policy", timeUnit: "DAYS", approve: { requiresApproval: true }, everyoneIncludingNew: true });
+    const at = "/time-off/policies/" + policy.id, leave = day => ({ note: "Trip", timeOffPeriod: { period: { start: day, end: day, days: 1 } } });
+    assert.ok((await call("owner", "PATCH", "/time-off/balance/policy/" + policy.id, { userIds: [member], value: 5, note: "Trip" })).ok);
+    const sent = [];
+    async function send(...request) {
+        const reply = await call(...request);
+        assert.ok(reply.ok, request.slice(0, 3).join(" ") + ": " + reply.status);
+        sent.push(...take().map(({ event }) => event));
+        return reply.data;
+    }
+    // Each of these events is recorded for one route, and the twin sends it for a second one too.
+    const timer = await send("member", "POST", "/time-entries", { start: now, description: "Review" });
+    await send("member", "PATCH", "/user/" + member + "/time-entries", { end: "2026-12-16T12:30:00Z" });
+    await send("member", "POST", at + "/requests", leave("2027-03-01"));
+    // The new policy raised no event, and no recording shows whether it does.
+    const named = () => local.unrecorded().filter(({ event }) => event !== null);
+    assert.deepEqual(named(), []);
+    const second = await send("owner", "POST", "/user/" + member + "/time-entries", { start: "2026-12-16T13:00:00Z", description: "Review" });
+    await send("owner", "PUT", "/user/" + member + "/time-entries", [{ id: second.id, start: "2026-12-16T13:00:00Z", end: "2026-12-16T14:00:00Z", description: "Review" }]);
+    await send("owner", "POST", at + "/users/" + member + "/requests", leave("2027-03-02"));
+    const events = ["NEW_TIMER_STARTED", "TIMER_STOPPED", "TIME_OFF_REQUESTED"];
+    assert.deepEqual(sent, [...events, ...events]);
+    assert.notEqual(timer.id, second.id);
+    assert.deepEqual(named(), ["timeEntries.createForUser", "timeEntries.startTimer", "timeOff.submitForUser"].map((change, index) => ({
+        kind: "delivery", event: events[index], change, reason: "No recording shows " + events[index] + " for this change. The twin sent it by the rule of another route." })));
     await local.close();
 });
 

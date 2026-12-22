@@ -1232,9 +1232,10 @@ sent, and `call(action, input)` checks and sends:
 - `PlanUnavailableError` (`code: "plan_feature_unavailable"`) when the plan
   lacks a feature the call needs. It carries `requiredPlan`, `features`,
   `recovery` and `answer`, what Clockify would reply: `recorded` for this
-  request on this plan, `inferred` from the same feature elsewhere or when
-  the request lacks two features, or
-  undefined when no recording shows it.
+  request on this plan; `inferred` for another request or plan, when every
+  recorded request of the feature got the same reply, and when the request
+  lacks two features; undefined when no recording shows it. Billable rates have
+  a reply of their own for each kind of request, so another request has none.
 - `SettingsConflictError` (`code: "settings_conflict"`) when a workspace setting
   refuses the call: a switched-off feature, an end time under Force timer, or a
   timer started without a project, task, tag or description the workspace

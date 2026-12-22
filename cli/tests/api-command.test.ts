@@ -23,8 +23,9 @@ type PageFixture =
           headers?: Record<string, string>;
       };
 
+/** The replies in order, or a list that answers each request by its query. */
 function makeClient(
-    pages: PageFixture[] = [[{ id: "row-1" }]],
+    pages: PageFixture[] | ((query: URLSearchParams) => unknown[]) = [[{ id: "row-1" }]],
     status = 200,
 ): {
     client: ClockifyClient;
@@ -43,7 +44,7 @@ function makeClient(
                 headers: request.headers,
                 body: await request.text(),
             });
-            const page = pages[index] ?? [];
+            const page = typeof pages === "function" ? pages(new URL(request.url).searchParams) : (pages[index] ?? []);
             const body = Array.isArray(page) ? page : page.body;
             const headers = Array.isArray(page) ? {} : (page.headers ?? {});
             index += 1;
@@ -246,8 +247,10 @@ describe("api command", () => {
     });
 
     it.each([
-        ["/workspaces/ws/entities/updated", "limit", 0],
-        ["/workspaces/ws/webhooks/64c777ddd3fcab07cfbb210c/statuses", "size", 0],
+        ["/workspaces/ws/entities/created", "limit", 1],
+        ["/workspaces/ws/entities/updated", "limit", 1],
+        ["/workspaces/ws/entities/deleted", "limit", 1],
+        ["/workspaces/ws/webhooks/64c777ddd3fcab07cfbb210c/statuses", "size", 1],
         ["/workspaces/ws/webhooks/64c777ddd3fcab07cfbb210c/logs", "page-size", 1],
         ["/workspaces/ws/shared-reports", "pageSize", 1],
         ["/workspaces/ws/time-off/policies", "page-size", 1],
@@ -261,6 +264,23 @@ describe("api command", () => {
             [0, 1, 2].map((step) => `${path}?type=TAGS&page=${first + step}&${size}=2`),
         );
         expect(JSON.parse(logged[0] ?? "")).toHaveLength(5);
+    });
+
+    // Measured: the first page is page 1, and page 0 answers it too (live-entity-changes.json rows 19 to 23, live-webhooks.json
+    // rows 58 and 59).
+    it.each([
+        ["entity change", "/workspaces/ws/entities/created", "limit"],
+        ["delivery", "/workspaces/ws/webhooks/64c777ddd3fcab07cfbb210c/statuses", "size"],
+    ])("reads each %s once, although page 0 and page 1 are the same page", async (_name, path, sizeName) => {
+        const changes = [{ id: "a" }, { id: "b" }, { id: "c" }];
+        const { client } = makeClient((query) => {
+            const size = Number(query.get(sizeName));
+            const page = Math.max(1, Number(query.get("page")));
+            return changes.slice((page - 1) * size, page * size);
+        });
+        await run(client, ["GET", path, "--all", "--page-size", "1"]);
+        expect(JSON.parse(logged[0] ?? "")).toEqual(changes);
+        expect(errored).toEqual([]);
     });
 
     it("counts the pages it read against --max-pages, wherever they start", async () => {

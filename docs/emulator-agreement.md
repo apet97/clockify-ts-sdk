@@ -4,85 +4,68 @@ The [offline benchmark](../scripts/emulator-agreement.mjs) scores the [testkit e
 
 <!-- emulator-agreement:start -->
 
+## Scores
+
 | Recording pool | Rows | HTTP coverage | Exact HTTP | Support or restriction | Numeric error code |
 |---|---:|---:|---:|---:|---:|
 | Historical role matrix | 1,211 | 1,127/1,211 (93.06%) | 1,125/1,127 (99.82%) | 1,125/1,125 (100.00%) | 367/367 (100.00%) |
-| Training pool | 115,325 | 114,360/115,325 (99.16%) | 113,889/114,360 (99.59%) | 113,308/113,748 (99.61%) | 20,859/20,859 (100.00%) |
-| Interrupted training runs | 28,064 | 27,991/28,064 (99.74%) | 27,867/27,991 (99.56%) | 27,670/27,766 (99.65%) | 5,719/5,719 (100.00%) |
-| Held-out recordings | 61,984 | 59,854/61,984 (96.56%) | 59,634/59,854 (99.63%) | 58,424/58,604 (99.69%) | 6,913/6,913 (100.00%) |
+| Training pool | 118,050 | 117,219/118,050 (99.30%) | 117,202/117,219 (99.99%) | 116,069/116,069 (100.00%) | 21,614/21,615 (100.00%) |
+| Interrupted training runs | 28,064 | 28,013/28,064 (99.82%) | 27,985/28,013 (99.90%) | 27,764/27,764 (100.00%) | 5,719/5,719 (100.00%) |
+| Held-out recordings | 61,984 | 59,910/61,984 (96.65%) | 59,881/59,910 (99.95%) | 58,646/58,646 (100.00%) | 6,932/6,932 (100.00%) |
 | Timing experiments | 783 | 780/783 (99.62%) | 778/780 (99.74%) | 778/778 (100.00%) | — |
-| Other recordings | 2,068 | 1,936/2,068 (93.62%) | 1,907/1,936 (98.50%) | 1,919/1,935 (99.17%) | 182/183 (99.45%) |
-| **All rows** | 209,435 | 206,048/209,435 (98.38%) | 205,200/206,048 (99.59%) | 203,224/203,956 (99.64%) | 34,040/34,041 (100.00%) |
+| Other recordings | 2,068 | 1,954/2,068 (94.49%) | 1,942/1,954 (99.39%) | 1,937/1,948 (99.44%) | 200/200 (100.00%) |
+| **All rows** | 212,160 | 209,003/212,160 (98.51%) | 208,913/209,003 (99.96%) | 206,319/206,330 (99.99%) | 34,832/34,833 (100.00%) |
 
-Across all rows, the model matched HTTP on **205,200/209,435 (97.98%)**. Support was comparable on 203,956/209,435 (97.38%).
-
-Of 209,401 recorded HTTP replies, 3,353 had no HTTP prediction. A further 34 rows had no reply or a missing prerequisite.
+Over all rows, the model matched HTTP on **208,913/212,160 (98.47%)**. Support was comparable on 206,330/212,160 (97.25%). Of 212,126 recorded HTTP replies, 3,123 had no HTTP prediction; 34 more rows had no reply or a missing prerequisite.
 
 | What decided the HTTP status | Exact HTTP |
 |---|---:|
-| A recorded decision covers the request, its settings and its target | 187,691/187,793 (99.95%) |
-| The behaviour model decides from the replayed state (`decisions: "model"`) | 17,509/18,255 (95.91%) |
+| A recorded decision covers the request, its settings and its target | 206,263/206,341 (99.96%) |
+| The behaviour model decides from the replayed state (`decisions: "model"`) | 2,650/2,662 (99.55%) |
 
-The table includes every unscored HTTP row. It identifies one gap per request. More evidence may still be needed after that gap is filled.
+## Unscored rows
+
+Each unscored HTTP row counts one time, under one gap. To fill that gap can leave another.
 
 | Missing evidence or response | Rows | Example |
 |---|---:|---|
-| Caller that no row identifies | 1,710 | [Row 1](../spec/evidence/cassettes/elevation/capabilities-assignments-20261213022022951.json) |
-| No earlier workspace read | 918 | [Row 0](../spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json) |
-| The emulator gives no answer | 254 | [Row 44](../spec/evidence/cassettes/elevation/capabilities-access-20261213082625980.json) |
-| Request body that the recorder withheld | 221 | [Row 162](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216010821390.json) |
-| Currency, roster, client, expense or template that no earlier row shows | 152 | [Row 54](../spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json) |
+| Caller that no row identifies | 1,686 | [Row 1](../spec/evidence/cassettes/elevation/capabilities-assignments-20261213022022951.json) |
+| No earlier workspace read | 919 | [Row 0](../spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json) |
+| Request body without a field that the recorder withheld | 223 | [Row 162](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216010821390.json) |
+| Currency, roster, client, expense, template or requested record that no earlier row shows | 102 | [Row 3](../spec/evidence/cassettes/elevation/capabilities-approved-20261213051250912.json) |
+| The emulator gives no answer | 99 | [Row 6](../spec/evidence/cassettes/elevation/capabilities-entry-field-required-20261213070636283.json) |
 | Historical case without a measured outcome | 57 | [Row 18](../spec/evidence/role-access-matrix.json) |
 | Missing prerequisite | 27 | [Row 107](../spec/evidence/role-access-matrix.json) |
 | Expense form that the recorder redacted | 20 | [Row 62](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216010821390.json) |
 | Missing or contradictory request facts | 17 | [Row 8](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216011029460.json) |
 | No HTTP reply | 7 | [Row 28](../spec/evidence/cassettes/elevation/capabilities-hook-rotate-20261213063519676.json) |
-| The emulator's answer is inferred, not recorded | 4 | [Row 3](../spec/evidence/cassettes/elevation/capabilities-access-20261213044148188.json) |
 
-Disagreements affected 848 HTTP predictions, 732 support outcomes, 1 numeric code, 935 in-memory fetches and 1,047 response projections. A row can differ in more than one comparison.
+## Disagreements
 
-Of the 848 HTTP differences, 463 had a proven retry: the same caller sent the identical request again in the same recording, received a 2xx reply, and no other write reached the object in between. These rows still count as differences above.
+Disagreements affected 90 HTTP predictions, 11 support outcomes, 1 numeric code, 99 in-memory fetches and 791 response projections. A row can differ in more than one comparison.
+
+Of the 90 HTTP differences, 18 had a proven retry: in the same recording, the same caller sent the identical request again and got a 2xx reply, with no other write to the object between. These rows still count as differences.
 
 | HTTP difference | Rows | Example |
 |---|---:|---|
-| 400/501 or 404 on an object created earlier in the run | 15 | [Row 4](../spec/evidence/cassettes/elevation/capabilities-sweep-kiosk-on-hooks-20261214094156693.json) |
+| 400/501 or 404 on an object created earlier in the run | 17 | [Row 193](../spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-domains-20261214074313933.json) |
 | Server error, or 404 from a collection | 1 | [Row 90](../spec/evidence/cassettes/elevation/capabilities-sweep-kiosk-on-hooks-20261214094156693.json) |
-| Other refusal that the same request later passed | 447 | [Row 3](../spec/evidence/cassettes/elevation/capabilities-approved-20261213051250912.json) |
-| No proven retry | 385 | [Row 314](../spec/evidence/role-access-matrix.json) |
+| No proven retry | 72 | [Row 314](../spec/evidence/role-access-matrix.json) |
 
-Each line groups requests that differed in the same way. The example links to the recording and gives its zero-based row number.
+Each line is a group of requests that differed in the same way, with one example. Row numbers start at zero. Model HTTP and Fetch HTTP show a status only if it differs from the recorded one.
 
 | Action | Rows | Live HTTP | Model HTTP | Fetch HTTP | Differences | Example |
 |---|---:|---:|---:|---:|---|---|
 | `approvals.resubmitForUser` | 2 | 400 | 403 | — | http | [Row 314](../spec/evidence/role-access-matrix.json) |
-| `scheduling.getUsersCapacityFiltered` | 4 | 200 | — | — | `length` | [Row 30](../spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json) |
-| `reports.detailed` | 23 | 200 | 403 | 403 | http, transport | [Row 45](../spec/evidence/cassettes/elevation/capabilities-access-20261213082625980.json) |
-| `timeEntries.get` | 8 | 200 | 400 | 400 | http, support, transport | [Row 3](../spec/evidence/cassettes/elevation/capabilities-approved-20261213051250912.json) |
-| `tasks.delete` | 2 | 400 | — | 200 | transport | [Row 21](../spec/evidence/cassettes/elevation/capabilities-entities-private-active-20261213051829832.json) |
-| `customFields.listForWorkspace` | 66 | 200 | — | — | `length` | [Row 1](../spec/evidence/cassettes/elevation/capabilities-entry-field-measure-20261213070151779.json) |
-| `sharedReports.delete` | 1 | 204 | 404 | 404 | http, support, transport | [Row 3](../spec/evidence/cassettes/elevation/capabilities-private-check-20261213054322222.json) |
-| `timeEntries.create` | 2 | 201 | — | — | `billable` | [Row 16](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216010821390.json) |
-| `invoices.get` | 631 | 200 | 400 | 400 | http, support, transport | [Row 69](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216010821390.json) |
-| `customFields.updateForProject` | 1 | 200 | — | — | `name`, `id` | [Row 34](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216011056865.json) |
-| `balanceAssignment.getBalanceAssignmentsForUserAndPolicy` | 1 | 403 | 200 | 200 | http, transport | [Row 56](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216011301508.json) |
-| `balances.getForUser` | 1 | 403 | 200 | 200 | http, transport | [Row 57](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216011301508.json) |
-| `timeOff.list` | 1 | 403 | 200 | 200 | http, transport | [Row 71](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216011301508.json) |
-| `expenseCategories.delete` | 1 | 403 | 204 | 204 | http, transport | [Row 74](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216011301508.json) |
-| `scheduling.copy` | 1 | 403 | 200 | 200 | http, transport | [Row 78](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216011301508.json) |
+| `customFields.listForWorkspace` | 67 | 200 | — | — | `length` | [Row 1](../spec/evidence/cassettes/elevation/capabilities-entry-field-measure-20261213070151779.json) |
+| `timeOffPolicies.create` | 1 | 400 | — | — | code | [Row 2](../spec/evidence/cassettes/elevation/capabilities-policy-20261213053538541.json) |
 | `projects.updateUserCostRate` | 1 | 403 | 200 | 200 | http, transport | [Row 91](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216080727443.json) |
-| `timeEntries.duplicate` | 2 | 403 | 201 | 201 | http, transport | [Row 117](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216080727443.json) |
-| `timeEntries.update` | 1 | 403 | — | — | code | [Row 119](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216080727443.json) |
-| `timeEntries.updateForUser` | 11 | 200 | 400 | 400 | http, support, transport, `userId`, `description`, `type`, `billable`, `projectId`, `taskId`, `tagIds`, `isLocked`, `timeInterval.start`, `timeInterval.end`, `timeInterval.duration`, `customFieldValues`, `id` | [Row 40](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216081730910.json) |
-| `timeEntries.startTimer` | 3 | 400 | 200 | 200 | http, transport | [Row 33](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216082018285.json) |
-| `timeEntries.startTimer` | 1 | 200 | — | — | `tagIds` | [Row 34](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216082018285.json) |
-| `timeEntries.update` | 2 | 400 | 200 | 200 | http, transport | [Row 46](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216082018285.json) |
-| `projects.update` | 38 | 200 | — | — | `duration` | [Row 20](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216082405326.json) |
-| `timeEntries.startTimer` | 1 | 403 | 200 | 200 | http, transport | [Row 34](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216082635429.json) |
-| `reports.weekly` | 2 | 400 | 200 | 200 | http, transport | [Row 87](../spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json) |
-| `projects.get` | 559 | 200 | — | — | `duration` | [Row 83](../spec/evidence/cassettes/elevation/capabilities-sweep-combined-managed-manager-edit-20261216045216439.json) |
-| `timeEntries.updateForUser` | 48 | 200 | — | — | `timeInterval.end`, `timeInterval.duration` | [Row 427](../spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-20261214071439097.json) |
+| `timeEntries.updateForUser` | 11 | 200 | 400 | 400 | http, support, transport, fields | [Row 40](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216081730910.json) |
+| `projects.update` | 45 | 200 | — | — | `duration` | [Row 20](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216082405326.json) |
+| `projects.get` | 575 | 200 | — | — | `duration` | [Row 83](../spec/evidence/cassettes/elevation/capabilities-sweep-combined-managed-manager-edit-20261216045216439.json) |
 | `tags.delete` | 2 | 404 | 200 | 200 | http, transport | [Row 748](../spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-20261214072344371.json) |
 | `expenses.get` | 1 | 400 | 200 | 200 | http, transport | [Row 1236](../spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-20261214072858001.json) |
+| `invoices.get` | 4 | 400 | 200 | 200 | http, transport | [Row 193](../spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-domains-20261214074313933.json) |
 | `customFields.listForProject` | 2 | 200 | — | — | `length` | [Row 37](../spec/evidence/cassettes/elevation/capabilities-sweep-default-billability-off-fields-20261214091130893.json) |
 | `timeEntries.delete` | 1 | 404 | 204 | 204 | http, transport | [Row 13](../spec/evidence/cassettes/elevation/capabilities-sweep-full-baseline-20261214001659088.json) |
 | `templateDeprecated.getTemplate` | 1 | 500 | 200 | 200 | http, transport | [Row 1642](../spec/evidence/cassettes/elevation/capabilities-sweep-full-task-billability-20261214012438751.json) |
@@ -91,12 +74,6 @@ Each line groups requests that differed in the same way. The example links to th
 | `scheduling.list` | 2 | 200 | — | — | `length` | [Row 640](../spec/evidence/cassettes/elevation/capabilities-sweep-kiosk-on-domains-20261214091821609.json) |
 | `projects.get` | 8 | 400 | 200 | 200 | http, transport | [Row 4](../spec/evidence/cassettes/elevation/capabilities-sweep-kiosk-on-hooks-20261214094156693.json) |
 | `webhooks.list` | 2 | 404 | 200 | 200 | http, transport | [Row 90](../spec/evidence/cassettes/elevation/capabilities-sweep-kiosk-on-hooks-20261214094156693.json) |
-| `timeEntries.createForUser` | 66 | 201 | — | — | `isLocked` | [Row 27](../spec/evidence/cassettes/elevation/capabilities-sweep-locks-automatic-20261215210538862.json) |
-| `timeEntries.startTimer` | 3 | 200 | — | — | `isLocked` | [Row 36](../spec/evidence/cassettes/elevation/capabilities-sweep-locks-automatic-20261215210538862.json) |
-| `timeEntries.createForUser` | 9 | 403 | — | 201 | transport | [Row 97](../spec/evidence/cassettes/elevation/capabilities-sweep-locks-automatic-20261215210538862.json) |
-| `timeEntries.createForUser` | 16 | 201 | 403 | 403 | http, support, transport, `userId`, `description`, `type`, `billable`, `projectId`, `taskId`, `tagIds`, `isLocked`, `timeInterval.start`, `timeInterval.end`, `timeInterval.duration`, `customFieldValues` | [Row 400](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `timeEntries.update` | 12 | 200 | 403 | 403 | http, support, transport, `userId`, `description`, `type`, `billable`, `projectId`, `taskId`, `tagIds`, `isLocked`, `timeInterval.start`, `timeInterval.end`, `timeInterval.duration`, `customFieldValues`, `id` | [Row 402](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `expenses.delete` | 6 | 200 | 403 | 403 | http, support, transport | [Row 1232](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
 | `clients.delete` | 1 | 400 | 200 | 200 | http, transport | [Row 1321](../spec/evidence/cassettes/elevation/capabilities-sweep-member-projects-off-20261214025524981.json) |
 | `expenses.get` | 1 | 404 | 200 | 200 | http, transport | [Row 1246](../spec/evidence/cassettes/elevation/capabilities-sweep-member-rates-on-20261214044552030.json) |
 | `timeEntries.create` | 2 | 400 | 201 | 201 | http, transport | [Row 271](../spec/evidence/cassettes/elevation/capabilities-sweep-member-reports-off-20261214034751591.json) |
@@ -109,88 +86,68 @@ Each line groups requests that differed in the same way. The example links to th
 | `timeEntries.createForUser` | 8 | 201 | — | — | `customFieldValues` | [Row 370](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-checkbox-20261214005442032.json) |
 | `timeEntries.delete` | 12 | 400 | 204 | 204 | http, transport | [Row 371](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-checkbox-20261214005442032.json) |
 | `timeEntries.get` | 7 | 400 | 200 | 200 | http, transport | [Row 216](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-number-20261214003925224.json) |
-| `reports.weekly` | 75 | 200 | — | — | `groupOne`, `totalsByDay` | [Row 39](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-reports-20261214002911512.json) |
 | `tags.get` | 1 | 500 | 200 | 200 | http, transport | [Row 263](../spec/evidence/cassettes/elevation/capabilities-sweep-round-up-core-20261214082906271.json) |
 | `projects.updateMemberships` | 1 | 500 | 200 | 200 | http, transport | [Row 869](../spec/evidence/cassettes/elevation/capabilities-sweep-round-up-core-20261214084419020.json) |
 | `projects.get` | 3 | 404 | 200 | 200 | http, transport | [Row 901](../spec/evidence/cassettes/elevation/capabilities-sweep-round-up-core-20261214084858367.json) |
 | `timeOffPolicies.create` | 23 | 201 | — | — | `userIds` | [Row 129](../spec/evidence/cassettes/elevation/capabilities-sweep-targeted-admin-pages-project-core8-hooks-20261216062159960.json) |
-| `timeOff.submitForUser` | 42 | 403 | — | 400 | transport | [Row 174](../spec/evidence/cassettes/elevation/capabilities-sweep-targeted-admin-pages-project-core8-hooks-20261216062159960.json) |
-| `timeOff.changeTimeOffRequestStatus` | 1 | 200 | — | 403 | transport | [Row 164](../spec/evidence/cassettes/elevation/capabilities-sweep-targeted-project-creation-core8-hooks-20261216050751250.json) |
 | `timeEntries.duplicate` | 8 | 400 | — | 201 | transport | [Row 85](../spec/evidence/cassettes/elevation/capabilities-sweep-targets-forcedescription-20261213234252937.json) |
-| `invoices.filter` | 2 | 200 | — | — | `Last-Page` | [Row 27](../spec/evidence/cassettes/elevation/capabilities-sweep-targets-invoicing-20261213235709808.json) |
-| `invoices.filter` | 2 | 200 | — | — | `invoices`, `Last-Page` | [Row 100](../spec/evidence/cassettes/elevation/capabilities-sweep-targets-invoicing-20261213235709808.json) |
-| `scheduling.listOnProject` | 8 | 403 | — | 200 | transport | [Row 1729](../spec/evidence/cassettes/elevation/capabilities-sweep-targets-scheduling-20261214052131329.json) |
-| `scheduling.createRecurring` | 1 | 403 | — | 201 | transport | [Row 2015](../spec/evidence/cassettes/elevation/capabilities-sweep-targets-scheduling-20261214053235720.json) |
-| `scheduling.updateRecurring` | 1 | 403 | — | 200 | transport | [Row 2020](../spec/evidence/cassettes/elevation/capabilities-sweep-targets-scheduling-20261214053235720.json) |
-| `scheduling.copy` | 1 | 403 | — | 200 | transport | [Row 2025](../spec/evidence/cassettes/elevation/capabilities-sweep-targets-scheduling-20261214053235720.json) |
-| `scheduling.changeRecurringPeriod` | 1 | 403 | — | 200 | transport | [Row 2030](../spec/evidence/cassettes/elevation/capabilities-sweep-targets-scheduling-20261214053235720.json) |
-| `scheduling.deleteRecurring` | 1 | 403 | — | 200 | transport | [Row 2035](../spec/evidence/cassettes/elevation/capabilities-sweep-targets-scheduling-20261214053235720.json) |
-| `timeOffPolicies.get` | 4 | 403 | — | 200 | transport | [Row 2003](../spec/evidence/cassettes/elevation/capabilities-sweep-targets-time-off-20261214050522978.json) |
-| `balances.listForPolicy` | 4 | 403 | — | 200 | transport | [Row 2004](../spec/evidence/cassettes/elevation/capabilities-sweep-targets-time-off-20261214050522978.json) |
-| `balanceAssignment.getBalanceAssignmentsForUserAndPolicy` | 4 | 403 | — | 200 | transport | [Row 2005](../spec/evidence/cassettes/elevation/capabilities-sweep-targets-time-off-20261214050522978.json) |
-| `timeOffPolicies.update` | 1 | 403 | — | 200 | transport | [Row 2008](../spec/evidence/cassettes/elevation/capabilities-sweep-targets-time-off-20261214050522978.json) |
-| `timeOffPolicies.updateStatus` | 1 | 403 | — | 200 | transport | [Row 2010](../spec/evidence/cassettes/elevation/capabilities-sweep-targets-time-off-20261214050522978.json) |
-| `timeOffPolicies.delete` | 1 | 403 | — | 200 | transport | [Row 2012](../spec/evidence/cassettes/elevation/capabilities-sweep-targets-time-off-20261214050522978.json) |
-| `timeOffPolicies.get` | 12 | 200 | — | — | `userGroupIds` | [Row 2053](../spec/evidence/cassettes/elevation/capabilities-sweep-targets-time-off-20261214050522978.json) |
-| `clients.get` | 1 | 403 | 200 | 200 | http, support, transport | [Row 25](../spec/evidence/cassettes/elevation/capabilities-sweep-team-projects-off-20261214045958237.json) |
-| `timeOff.withdraw` | 2 | 400 | 200 | 200 | http, transport | [Row 39](../spec/evidence/cassettes/elevation/capabilities-sweep-time-off-20261215205531714.json) |
-| `reports.detailed` | 12 | 200 | 403 | 403 | http, support, transport | [Row 152](../spec/evidence/cassettes/elevation/capabilities-sweep-wide-members-dashboard-20261214065611929.json) |
 | `expenseCategories.archive` | 1 | 200 | — | — | `name` | [Row 1190](../spec/evidence/cassettes/elevation/capabilities-sweep-wide-members-dashboard-20261214065611929.json) |
-| `tasks.updateBillableRate` | 5 | 403 | 200 | 200 | http, transport | [Row 419](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-admin-heldout-a-20261215231929980.json) |
-| `tasks.updateCostRate` | 5 | 403 | 200 | 200 | http, transport | [Row 420](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-admin-heldout-a-20261215231929980.json) |
-| `tasks.updateBillableRate` | 2 | 200 | 403 | — | http, support | [Row 419](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-admin-heldout-b-20261215233045451.json) |
-| `tasks.updateCostRate` | 2 | 200 | 403 | — | http, support | [Row 420](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-admin-heldout-b-20261215233045451.json) |
 | `projects.setMembers` | 1 | 200 | — | — | `memberships` | [Row 469](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-admin-heldout-e-20261216001645965.json) |
-| `tasks.update` | 28 | 200 | — | — | `billable` | [Row 132](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-entities-20261214101933105.json) |
-| `tasks.get` | 2 | 200 | — | — | `duration` | [Row 494](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-entries-20261214102219905.json) |
+| `tasks.get` | 8 | 200 | — | — | `duration` | [Row 494](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-entries-20261214102219905.json) |
 | `timeEntries.get` | 3 | 404 | 200 | 200 | http, transport | [Row 17](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-entries-20261214102927930.json) |
 | `tasks.get` | 2 | 400 | 200 | 200 | http, transport | [Row 297](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-entries-20261214103200666.json) |
 | `tags.update` | 1 | 400 | 200 | 200 | http, transport | [Row 472](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-entities-20261214114554526.json) |
-| `timeEntries.deleteMany` | 6 | 200 | 403 | 403 | http, support, transport, `id` | [Row 266](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-entries-20261214120223081.json) |
-| `timeEntries.startTimer` | 6 | 200 | 403 | 403 | http, support, transport, `id` | [Row 391](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-entries-20261214120223081.json) |
-| `timeEntries.duplicate` | 6 | 201 | 403 | 403 | http, support, transport, `userId`, `description`, `type`, `billable`, `projectId`, `taskId`, `tagIds`, `isLocked`, `timeInterval.start`, `timeInterval.end`, `timeInterval.duration`, `customFieldValues` | [Row 394](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-entries-20261214120223081.json) |
-| `timeEntries.delete` | 6 | 204 | 403 | 403 | http, support, transport | [Row 398](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-entries-20261214120223081.json) |
-| `timeEntries.updateForUser` | 6 | 200 | 403 | 403 | http, support, transport, `userId`, `description`, `type`, `billable`, `projectId`, `taskId`, `tagIds`, `isLocked`, `timeInterval.start`, `timeInterval.end`, `timeInterval.duration`, `customFieldValues`, `id` | [Row 402](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-entries-20261214120223081.json) |
 | `timeEntries.update` | 1 | 404 | 200 | 200 | http, transport | [Row 407](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-entries-20261214120223081.json) |
 | `timeOffPolicies.get` | 1 | 404 | 200 | 200 | http, transport | [Row 165](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-administration-20261214130050577.json) |
-| `tasks.update` | 1 | 200 | — | — | `duration` | [Row 589](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-entries-20261214134131614.json) |
+| `timeEntries.update` | 1 | 400 | 200 | 200 | http, transport | [Row 444](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-entries-20261214133204774.json) |
+| `tasks.update` | 4 | 200 | — | — | `duration` | [Row 589](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-entries-20261214134131614.json) |
 | `clients.update` | 2 | 400 | 200 | 200 | http, transport | [Row 515](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-entities-20261214154159073.json) |
 | `timeEntries.duplicate` | 1 | 201 | — | — | `description`, `tagIds` | [Row 483](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-entries-20261214155411108.json) |
+| `timeEntries.update` | 2 | 200 | — | — | `customFieldValues` | [Row 16](../spec/evidence/cassettes/elevation/developer-reports-a-20261219171554010.json) |
+| `timeEntries.create` | 1 | 201 | — | — | `tagIds` | [Row 32](../spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json) |
+| `tasks.create` | 1 | 400 | 201 | — | http | [Row 606](../spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json) |
+| `projects.update` | 2 | 400 | 200 | — | http | [Row 743](../spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json) |
+| `tasks.list` | 2 | 404 | 400 | 400 | http, transport | [Row 753](../spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json) |
+| `timeEntries.update` | 1 | 200 | — | — | `tagIds` | [Row 1389](../spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json) |
+| `tasks.list` | 3 | 403 | 400 | 400 | http, transport | [Row 1585](../spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json) |
+| `clients.update` | 3 | 200 | — | 400 | transport, `name`, `archived`, `id` | [Row 8](../spec/evidence/cassettes/elevation/reports-rates-20261213035604129.json) |
+
+## In-memory fetch
 
 | In-memory fetch | HTTP coverage | Exact HTTP | Response fields |
 |---|---:|---:|---:|
 | Historical role matrix | 0/1,211 (0.00%) | — | — |
-| Training pool | 111,706/115,325 (96.86%) | 111,161/111,706 (99.51%) | 41,780/41,977 (99.53%) |
-| Interrupted training runs | 27,627/28,064 (98.44%) | 27,499/27,627 (99.54%) | 10,730/10,780 (99.54%) |
-| Held-out recordings | 58,031/61,984 (93.62%) | 57,800/58,031 (99.60%) | 20,500/21,282 (96.33%) |
+| Training pool | 114,495/118,050 (96.99%) | 114,469/114,495 (99.98%) | 42,873/43,019 (99.66%) |
+| Interrupted training runs | 27,598/28,064 (98.34%) | 27,570/27,598 (99.90%) | 10,876/10,890 (99.87%) |
+| Held-out recordings | 58,228/61,984 (93.94%) | 58,197/58,228 (99.95%) | 20,952/21,569 (97.14%) |
 | Timing experiments | 780/783 (99.62%) | 778/780 (99.74%) | 296/296 (100.00%) |
-| Other recordings | 1,916/2,068 (92.65%) | 1,887/1,916 (98.49%) | 583/601 (97.00%) |
-| **All rows** | 200,060/209,435 (95.52%) | 199,125/200,060 (99.53%) | 73,889/74,936 (98.60%) |
+| Other recordings | 1,930/2,068 (93.33%) | 1,918/1,930 (99.38%) | 600/614 (97.72%) |
+| **All rows** | 203,031/212,160 (95.70%) | 202,932/203,031 (99.95%) | 75,597/76,388 (98.96%) |
 
-The response comparisons above include these report checks. Weekly reports come from the one-minute controls. Summary and detailed reports also include reports computed from local entries.
+The response fields include these report checks. Weekly reports come from the one-minute controls; summary and detailed reports also include reports computed from local entries.
 
 | Report response fields | Summary | Detailed | Weekly |
 |---|---:|---:|---:|
-| Training pool | 1,268/1,268 (100.00%) | 1,249/1,249 (100.00%) | 1,257/1,268 (99.13%) |
+| Training pool | 1,320/1,320 (100.00%) | 1,320/1,320 (100.00%) | 1,316/1,316 (100.00%) |
 | Interrupted training runs | 560/560 (100.00%) | 560/560 (100.00%) | 560/560 (100.00%) |
-| Held-out recordings | 548/548 (100.00%) | 606/606 (100.00%) | 484/548 (88.32%) |
+| Held-out recordings | 564/564 (100.00%) | 726/726 (100.00%) | 557/557 (100.00%) |
 
 | Validation profile | Files | Rows | HTTP coverage | Exact HTTP | Support or restriction |
 |---|---:|---:|---:|---:|---:|
-| holdout-a | 32 | 10057 | 9,997/10,057 (99.40%) | 9,980/9,997 (99.83%) | 9,781/9,791 (99.90%) |
-| holdout-b | 30 | 9443 | 9,374/9,443 (99.27%) | 9,345/9,374 (99.69%) | 9,088/9,109 (99.77%) |
-| holdout-c | 32 | 10001 | 9,929/10,001 (99.28%) | 9,895/9,929 (99.66%) | 9,663/9,691 (99.71%) |
-| holdout-d | 37 | 10889 | 10,794/10,889 (99.13%) | 10,761/10,794 (99.69%) | 10,497/10,525 (99.73%) |
-| holdout-e | 25 | 8842 | 8,783/8,842 (99.33%) | 8,762/8,783 (99.76%) | 8,568/8,589 (99.76%) |
+| holdout-a | 32 | 10057 | 9,998/10,057 (99.41%) | 9,991/9,998 (99.93%) | 9,792/9,792 (100.00%) |
+| holdout-b | 30 | 9443 | 9,377/9,443 (99.30%) | 9,368/9,377 (99.90%) | 9,111/9,111 (100.00%) |
+| holdout-c | 32 | 10001 | 9,935/10,001 (99.34%) | 9,929/9,935 (99.94%) | 9,696/9,696 (100.00%) |
+| holdout-d | 37 | 10889 | 10,799/10,889 (99.17%) | 10,794/10,799 (99.95%) | 10,529/10,529 (100.00%) |
+| holdout-e | 25 | 8842 | 8,786/8,842 (99.37%) | 8,786/8,786 (100.00%) | 8,591/8,591 (100.00%) |
 
 <details>
 <summary>Agreement by SDK operation (170 recorded)</summary>
 
-Coverage counts predictions against every recorded attempt for that operation. Agreement counts matches among comparable results. A dash means there was no comparison.
+Coverage counts predictions against every recorded attempt of the operation.
 
 | Operation | Rows | HTTP coverage | Exact HTTP | Support or restriction | Fetch coverage | Exact fetch HTTP | Response fields |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `approvals.list` | 1,183 | 1,183/1,183 (100.00%) | 1,183/1,183 (100.00%) | 1,183/1,183 (100.00%) | 1,147/1,183 (96.96%) | 1,147/1,147 (100.00%) | — |
+| `approvals.list` | 1,183 | 1,183/1,183 (100.00%) | 1,183/1,183 (100.00%) | 1,183/1,183 (100.00%) | 1,071/1,183 (90.53%) | 1,071/1,071 (100.00%) | — |
 | `approvals.resubmit` | 12 | 8/12 (66.67%) | 8/8 (100.00%) | 8/8 (100.00%) | 0/12 (0.00%) | — | — |
 | `approvals.resubmitForUser` | 8 | 6/8 (75.00%) | 4/6 (66.67%) | 4/4 (100.00%) | 0/8 (0.00%) | — | — |
 | `approvals.submit` | 7 | 7/7 (100.00%) | 7/7 (100.00%) | 7/7 (100.00%) | 0/7 (0.00%) | — | — |
@@ -198,37 +155,37 @@ Coverage counts predictions against every recorded attempt for that operation. A
 | `approvals.submitForUserWithType` | 4 | 4/4 (100.00%) | 4/4 (100.00%) | 4/4 (100.00%) | 0/4 (0.00%) | — | — |
 | `approvals.submitWithType` | 4 | 4/4 (100.00%) | 4/4 (100.00%) | 4/4 (100.00%) | 0/4 (0.00%) | — | — |
 | `approvals.updateStatus` | 26 | 24/26 (92.31%) | 24/24 (100.00%) | 24/24 (100.00%) | 0/26 (0.00%) | — | — |
-| `auditLogReport.search` | 25 | 0/25 (0.00%) | — | 20/20 (100.00%) | 0/25 (0.00%) | — | — |
+| `auditLogReport.search` | 25 | 4/25 (16.00%) | 4/4 (100.00%) | 20/20 (100.00%) | 4/25 (16.00%) | 4/4 (100.00%) | — |
 | `balanceAssignment.createBalanceAssignment` | 19 | 19/19 (100.00%) | 19/19 (100.00%) | 19/19 (100.00%) | 15/19 (78.95%) | 15/15 (100.00%) | — |
 | `balanceAssignment.deleteBalanceAssignment` | 17 | 14/17 (82.35%) | 14/14 (100.00%) | 14/14 (100.00%) | 9/17 (52.94%) | 9/9 (100.00%) | — |
-| `balanceAssignment.getBalanceAssignmentsForUserAndPolicy` | 543 | 543/543 (100.00%) | 542/543 (99.82%) | 543/543 (100.00%) | 536/543 (98.71%) | 531/536 (99.07%) | 391/391 (100.00%) |
+| `balanceAssignment.getBalanceAssignmentsForUserAndPolicy` | 543 | 543/543 (100.00%) | 543/543 (100.00%) | 543/543 (100.00%) | 476/543 (87.66%) | 476/476 (100.00%) | 331/331 (100.00%) |
 | `balanceAssignment.updateBalanceAssignment` | 11 | 11/11 (100.00%) | 11/11 (100.00%) | 11/11 (100.00%) | 6/11 (54.55%) | 6/6 (100.00%) | — |
-| `balances.getForUser` | 602 | 598/602 (99.34%) | 597/598 (99.83%) | 598/598 (100.00%) | 591/602 (98.17%) | 590/591 (99.83%) | — |
-| `balances.listForPolicy` | 275 | 269/275 (97.82%) | 269/269 (100.00%) | 269/269 (100.00%) | 262/275 (95.27%) | 258/262 (98.47%) | 74/74 (100.00%) |
+| `balances.getForUser` | 602 | 598/602 (99.34%) | 598/598 (100.00%) | 598/598 (100.00%) | 522/602 (86.71%) | 522/522 (100.00%) | — |
+| `balances.listForPolicy` | 275 | 269/275 (97.82%) | 269/269 (100.00%) | 269/269 (100.00%) | 262/275 (95.27%) | 262/262 (100.00%) | 74/74 (100.00%) |
 | `balances.update` | 13 | 9/13 (69.23%) | 9/9 (100.00%) | 9/9 (100.00%) | 5/13 (38.46%) | 5/5 (100.00%) | — |
-| `clients.create` | 831 | 831/831 (100.00%) | 831/831 (100.00%) | 831/831 (100.00%) | 820/831 (98.68%) | 820/820 (100.00%) | 804/804 (100.00%) |
-| `clients.delete` | 1,075 | 1,075/1,075 (100.00%) | 1,074/1,075 (99.91%) | 1,064/1,064 (100.00%) | 1,065/1,075 (99.07%) | 1,064/1,065 (99.91%) | — |
-| `clients.get` | 806 | 804/806 (99.75%) | 803/804 (99.88%) | 803/804 (99.88%) | 788/806 (97.77%) | 787/788 (99.87%) | — |
-| `clients.list` | 945 | 943/945 (99.79%) | 943/943 (100.00%) | 943/943 (100.00%) | 878/945 (92.91%) | 878/878 (100.00%) | — |
-| `clients.update` | 1,171 | 1,171/1,171 (100.00%) | 1,169/1,171 (99.83%) | 1,169/1,169 (100.00%) | 1,160/1,171 (99.06%) | 1,158/1,160 (99.83%) | 902/902 (100.00%) |
+| `clients.create` | 884 | 883/884 (99.89%) | 883/883 (100.00%) | 871/871 (100.00%) | 872/884 (98.64%) | 872/872 (100.00%) | 831/831 (100.00%) |
+| `clients.delete` | 1,102 | 1,102/1,102 (100.00%) | 1,101/1,102 (99.91%) | 1,078/1,078 (100.00%) | 1,093/1,102 (99.18%) | 1,092/1,093 (99.91%) | — |
+| `clients.get` | 894 | 891/894 (99.66%) | 891/891 (100.00%) | 884/884 (100.00%) | 875/894 (97.87%) | 875/875 (100.00%) | — |
+| `clients.list` | 1,084 | 1,084/1,084 (100.00%) | 1,084/1,084 (100.00%) | 1,074/1,074 (100.00%) | 1,017/1,084 (93.82%) | 1,017/1,017 (100.00%) | — |
+| `clients.update` | 1,208 | 1,208/1,208 (100.00%) | 1,206/1,208 (99.83%) | 1,206/1,206 (100.00%) | 1,200/1,208 (99.34%) | 1,195/1,200 (99.58%) | 925/928 (99.68%) |
 | `customFields.createForWorkspace` | 1,307 | 1,303/1,307 (99.69%) | 1,303/1,303 (100.00%) | 1,302/1,302 (100.00%) | 1,303/1,307 (99.69%) | 1,303/1,303 (100.00%) | 1,139/1,139 (100.00%) |
 | `customFields.deleteForWorkspace` | 1,307 | 1,293/1,307 (98.93%) | 1,293/1,293 (100.00%) | 1,292/1,292 (100.00%) | 1,289/1,307 (98.62%) | 1,289/1,289 (100.00%) | — |
 | `customFields.listForProject` | 2,746 | 2,746/2,746 (100.00%) | 2,746/2,746 (100.00%) | 2,742/2,742 (100.00%) | 2,741/2,746 (99.82%) | 2,741/2,741 (100.00%) | 1,902/1,904 (99.89%) |
-| `customFields.listForWorkspace` | 6,788 | 6,788/6,788 (100.00%) | 6,788/6,788 (100.00%) | 6,788/6,788 (100.00%) | 6,715/6,788 (98.92%) | 6,715/6,715 (100.00%) | 5,101/5,167 (98.72%) |
+| `customFields.listForWorkspace` | 6,789 | 6,789/6,789 (100.00%) | 6,789/6,789 (100.00%) | 6,789/6,789 (100.00%) | 6,716/6,789 (98.92%) | 6,716/6,716 (100.00%) | 5,101/5,168 (98.70%) |
 | `customFields.removeFromProject` | 769 | 769/769 (100.00%) | 769/769 (100.00%) | 622/622 (100.00%) | 769/769 (100.00%) | 769/769 (100.00%) | 79/79 (100.00%) |
-| `customFields.updateForProject` | 1,123 | 1,123/1,123 (100.00%) | 1,123/1,123 (100.00%) | 1,122/1,122 (100.00%) | 1,123/1,123 (100.00%) | 1,123/1,123 (100.00%) | 767/768 (99.87%) |
-| `customFields.updateForWorkspace` | 353 | 351/353 (99.43%) | 351/351 (100.00%) | 350/350 (100.00%) | 351/353 (99.43%) | 351/351 (100.00%) | 186/186 (100.00%) |
-| `entityChangesExperimental.listCreated` | 895 | 894/895 (99.89%) | 894/894 (100.00%) | 895/895 (100.00%) | 749/895 (83.69%) | 749/749 (100.00%) | — |
+| `customFields.updateForProject` | 1,123 | 1,123/1,123 (100.00%) | 1,123/1,123 (100.00%) | 1,122/1,122 (100.00%) | 1,123/1,123 (100.00%) | 1,123/1,123 (100.00%) | 768/768 (100.00%) |
+| `customFields.updateForWorkspace` | 353 | 339/353 (96.03%) | 339/339 (100.00%) | 338/338 (100.00%) | 339/353 (96.03%) | 339/339 (100.00%) | 174/174 (100.00%) |
+| `entityChangesExperimental.listCreated` | 895 | 895/895 (100.00%) | 895/895 (100.00%) | 895/895 (100.00%) | 750/895 (83.80%) | 750/750 (100.00%) | — |
 | `entityChangesExperimental.listDeleted` | 900 | 900/900 (100.00%) | 900/900 (100.00%) | 899/899 (100.00%) | 754/900 (83.78%) | 754/754 (100.00%) | — |
 | `entityChangesExperimental.listUpdated` | 900 | 900/900 (100.00%) | 900/900 (100.00%) | 900/900 (100.00%) | 751/900 (83.44%) | 751/751 (100.00%) | — |
 | `expenseCategories.archive` | 637 | 637/637 (100.00%) | 637/637 (100.00%) | 637/637 (100.00%) | 627/637 (98.43%) | 627/627 (100.00%) | 433/434 (99.77%) |
 | `expenseCategories.create` | 637 | 637/637 (100.00%) | 637/637 (100.00%) | 637/637 (100.00%) | 633/637 (99.37%) | 633/633 (100.00%) | 440/440 (100.00%) |
-| `expenseCategories.delete` | 643 | 643/643 (100.00%) | 640/643 (99.53%) | 641/641 (100.00%) | 628/643 (97.67%) | 625/628 (99.52%) | — |
+| `expenseCategories.delete` | 643 | 643/643 (100.00%) | 641/643 (99.69%) | 641/641 (100.00%) | 628/643 (97.67%) | 626/628 (99.68%) | — |
 | `expenseCategories.list` | 408 | 408/408 (100.00%) | 408/408 (100.00%) | 408/408 (100.00%) | 361/408 (88.48%) | 361/361 (100.00%) | 20/20 (100.00%) |
 | `expenseCategories.update` | 273 | 273/273 (100.00%) | 273/273 (100.00%) | 273/273 (100.00%) | 269/273 (98.53%) | 269/269 (100.00%) | 76/76 (100.00%) |
-| `expenseReport.generateDetailedReportV1` | 294 | 294/294 (100.00%) | 294/294 (100.00%) | 294/294 (100.00%) | 290/294 (98.64%) | 290/290 (100.00%) | — |
+| `expenseReport.generateDetailedReportV1` | 294 | 294/294 (100.00%) | 294/294 (100.00%) | 294/294 (100.00%) | 285/294 (96.94%) | 285/285 (100.00%) | — |
 | `expenses.create` | 1,083 | 1,071/1,083 (98.89%) | 1,071/1,071 (100.00%) | 1,075/1,075 (100.00%) | 0/1,083 (0.00%) | — | — |
-| `expenses.delete` | 884 | 864/884 (97.74%) | 858/864 (99.31%) | 858/864 (99.31%) | 846/884 (95.70%) | 840/846 (99.29%) | — |
+| `expenses.delete` | 884 | 858/884 (97.06%) | 858/858 (100.00%) | 858/858 (100.00%) | 840/884 (95.02%) | 840/840 (100.00%) | — |
 | `expenses.downloadReceipt` | 258 | 251/258 (97.29%) | 251/251 (100.00%) | 247/247 (100.00%) | 126/258 (48.84%) | 126/126 (100.00%) | — |
 | `expenses.get` | 1,085 | 1,052/1,085 (96.96%) | 1,050/1,052 (99.81%) | 1,050/1,050 (100.00%) | 1,040/1,085 (95.85%) | 1,038/1,040 (99.81%) | 1,012/1,012 (100.00%) |
 | `expenses.list` | 694 | 655/694 (94.38%) | 655/655 (100.00%) | 655/655 (100.00%) | 648/694 (93.37%) | 648/648 (100.00%) | — |
@@ -238,110 +195,110 @@ Coverage counts predictions against every recorded attempt for that operation. A
 | `holidays.list` | 2,339 | 2,339/2,339 (100.00%) | 2,339/2,339 (100.00%) | 2,338/2,338 (100.00%) | 2,319/2,339 (99.14%) | 2,319/2,319 (100.00%) | — |
 | `holidays.listInPeriod` | 648 | 638/648 (98.46%) | 638/638 (100.00%) | 638/638 (100.00%) | 634/648 (97.84%) | 634/634 (100.00%) | — |
 | `holidays.update` | 252 | 246/252 (97.62%) | 246/246 (100.00%) | 245/245 (100.00%) | 246/252 (97.62%) | 246/246 (100.00%) | 73/73 (100.00%) |
-| `invoiceItems.create` | 451 | 450/451 (99.78%) | 450/450 (100.00%) | 450/450 (100.00%) | 446/451 (98.89%) | 446/446 (100.00%) | — |
+| `invoiceItems.create` | 451 | 451/451 (100.00%) | 451/451 (100.00%) | 451/451 (100.00%) | 447/451 (99.11%) | 447/447 (100.00%) | — |
 | `invoiceItems.delete` | 445 | 445/445 (100.00%) | 445/445 (100.00%) | 445/445 (100.00%) | 444/445 (99.78%) | 444/444 (100.00%) | — |
-| `invoiceItems.import` | 249 | 249/249 (100.00%) | 249/249 (100.00%) | 248/248 (100.00%) | 178/249 (71.49%) | 178/178 (100.00%) | — |
+| `invoiceItems.import` | 249 | 249/249 (100.00%) | 249/249 (100.00%) | 248/248 (100.00%) | 249/249 (100.00%) | 249/249 (100.00%) | — |
 | `invoicePayments.create` | 9 | 6/9 (66.67%) | 6/6 (100.00%) | 6/6 (100.00%) | 4/9 (44.44%) | 4/4 (100.00%) | — |
 | `invoicePayments.delete` | 8 | 5/8 (62.50%) | 5/5 (100.00%) | 5/5 (100.00%) | 3/8 (37.50%) | 3/3 (100.00%) | — |
-| `invoicePayments.list` | 1,095 | 1,079/1,095 (98.54%) | 1,079/1,079 (100.00%) | 1,079/1,079 (100.00%) | 1,066/1,095 (97.35%) | 1,066/1,066 (100.00%) | 881/881 (100.00%) |
+| `invoicePayments.list` | 1,095 | 1,088/1,095 (99.36%) | 1,088/1,088 (100.00%) | 1,088/1,088 (100.00%) | 1,075/1,095 (98.17%) | 1,075/1,075 (100.00%) | 881/881 (100.00%) |
 | `invoiceSettings.get` | 295 | 295/295 (100.00%) | 295/295 (100.00%) | 295/295 (100.00%) | 295/295 (100.00%) | 295/295 (100.00%) | — |
 | `invoiceSettings.update` | 3 | 3/3 (100.00%) | 3/3 (100.00%) | 3/3 (100.00%) | 3/3 (100.00%) | 3/3 (100.00%) | — |
-| `invoices.create` | 727 | 719/727 (98.90%) | 719/719 (100.00%) | 719/719 (100.00%) | 711/727 (97.80%) | 711/711 (100.00%) | 529/529 (100.00%) |
-| `invoices.delete` | 798 | 791/798 (99.12%) | 791/791 (100.00%) | 791/791 (100.00%) | 783/798 (98.12%) | 783/783 (100.00%) | — |
-| `invoices.duplicate` | 260 | 260/260 (100.00%) | 260/260 (100.00%) | 260/260 (100.00%) | 185/260 (71.15%) | 185/185 (100.00%) | — |
-| `invoices.export` | 259 | 259/259 (100.00%) | 259/259 (100.00%) | 259/259 (100.00%) | 185/259 (71.43%) | 185/185 (100.00%) | — |
-| `invoices.filter` | 611 | 601/611 (98.36%) | 601/601 (100.00%) | 601/601 (100.00%) | 591/611 (96.73%) | 591/591 (100.00%) | 300/304 (98.68%) |
-| `invoices.get` | 2,362 | 2,332/2,362 (98.73%) | 1,701/2,332 (72.94%) | 1,697/2,328 (72.90%) | 2,317/2,362 (98.09%) | 1,686/2,317 (72.77%) | 1,499/1,499 (100.00%) |
+| `invoices.create` | 727 | 727/727 (100.00%) | 727/727 (100.00%) | 727/727 (100.00%) | 711/727 (97.80%) | 711/711 (100.00%) | 529/529 (100.00%) |
+| `invoices.delete` | 798 | 792/798 (99.25%) | 792/792 (100.00%) | 792/792 (100.00%) | 784/798 (98.25%) | 784/784 (100.00%) | — |
+| `invoices.duplicate` | 260 | 260/260 (100.00%) | 260/260 (100.00%) | 260/260 (100.00%) | 184/260 (70.77%) | 184/184 (100.00%) | — |
+| `invoices.export` | 259 | 259/259 (100.00%) | 259/259 (100.00%) | 259/259 (100.00%) | 259/259 (100.00%) | 259/259 (100.00%) | — |
+| `invoices.filter` | 611 | 599/611 (98.04%) | 599/599 (100.00%) | 599/599 (100.00%) | 589/611 (96.40%) | 589/589 (100.00%) | 302/302 (100.00%) |
+| `invoices.get` | 2,362 | 2,327/2,362 (98.52%) | 2,323/2,327 (99.83%) | 2,323/2,323 (100.00%) | 2,312/2,362 (97.88%) | 2,308/2,312 (99.83%) | 2,124/2,124 (100.00%) |
 | `invoices.list` | 316 | 296/316 (93.67%) | 296/296 (100.00%) | 296/296 (100.00%) | 292/316 (92.41%) | 292/292 (100.00%) | — |
 | `invoices.update` | 260 | 260/260 (100.00%) | 260/260 (100.00%) | 260/260 (100.00%) | 255/260 (98.08%) | 255/255 (100.00%) | 74/74 (100.00%) |
-| `invoices.updateStatus` | 251 | 250/251 (99.60%) | 250/250 (100.00%) | 249/249 (100.00%) | 238/251 (94.82%) | 238/238 (100.00%) | — |
+| `invoices.updateStatus` | 251 | 250/251 (99.60%) | 250/250 (100.00%) | 249/249 (100.00%) | 245/251 (97.61%) | 245/245 (100.00%) | — |
 | `memberProfiles.get` | 2,669 | 2,669/2,669 (100.00%) | 2,669/2,669 (100.00%) | 2,669/2,669 (100.00%) | 2,652/2,669 (99.36%) | 2,652/2,652 (100.00%) | 1,989/1,989 (100.00%) |
-| `memberProfiles.update` | 505 | 505/505 (100.00%) | 505/505 (100.00%) | 505/505 (100.00%) | 483/505 (95.64%) | 483/483 (100.00%) | 130/130 (100.00%) |
-| `projects.create` | 3,571 | 3,562/3,571 (99.75%) | 3,562/3,562 (100.00%) | 3,562/3,562 (100.00%) | 3,544/3,571 (99.24%) | 3,544/3,544 (100.00%) | 3,527/3,527 (100.00%) |
+| `memberProfiles.update` | 505 | 505/505 (100.00%) | 505/505 (100.00%) | 505/505 (100.00%) | 497/505 (98.42%) | 497/497 (100.00%) | 144/144 (100.00%) |
+| `projects.create` | 3,622 | 3,618/3,622 (99.89%) | 3,618/3,618 (100.00%) | 3,606/3,606 (100.00%) | 3,599/3,622 (99.36%) | 3,599/3,599 (100.00%) | 3,551/3,551 (100.00%) |
 | `projects.createFromTemplate` | 279 | 273/279 (97.85%) | 273/273 (100.00%) | 273/273 (100.00%) | 258/279 (92.47%) | 258/258 (100.00%) | — |
-| `projects.delete` | 4,117 | 4,099/4,117 (99.56%) | 4,095/4,099 (99.90%) | 4,075/4,075 (100.00%) | 4,063/4,117 (98.69%) | 4,059/4,063 (99.90%) | — |
-| `projects.get` | 9,446 | 9,433/9,446 (99.86%) | 9,422/9,433 (99.88%) | 9,422/9,422 (100.00%) | 9,320/9,446 (98.67%) | 9,309/9,320 (99.88%) | 8,356/8,915 (93.73%) |
-| `projects.list` | 2,259 | 2,251/2,259 (99.65%) | 2,251/2,251 (100.00%) | 2,251/2,251 (100.00%) | 1,996/2,259 (88.36%) | 1,996/1,996 (100.00%) | — |
+| `projects.delete` | 4,133 | 4,115/4,133 (99.56%) | 4,111/4,115 (99.90%) | 4,088/4,088 (100.00%) | 4,089/4,133 (98.94%) | 4,085/4,089 (99.90%) | — |
+| `projects.get` | 9,526 | 9,513/9,526 (99.86%) | 9,502/9,513 (99.88%) | 9,490/9,490 (100.00%) | 9,406/9,526 (98.74%) | 9,395/9,406 (99.88%) | 8,407/8,982 (93.60%) |
+| `projects.list` | 2,395 | 2,389/2,395 (99.75%) | 2,389/2,389 (100.00%) | 2,384/2,384 (100.00%) | 2,132/2,395 (89.02%) | 2,132/2,132 (100.00%) | — |
 | `projects.setMembers` | 283 | 283/283 (100.00%) | 283/283 (100.00%) | 282/282 (100.00%) | 269/283 (95.05%) | 269/269 (100.00%) | 81/82 (98.78%) |
-| `projects.update` | 4,236 | 4,228/4,236 (99.81%) | 4,227/4,228 (99.98%) | 4,227/4,227 (100.00%) | 4,177/4,236 (98.61%) | 4,176/4,177 (99.98%) | 3,848/3,886 (99.02%) |
+| `projects.update` | 4,277 | 4,269/4,277 (99.81%) | 4,266/4,269 (99.93%) | 4,264/4,264 (100.00%) | 4,219/4,277 (98.64%) | 4,218/4,219 (99.98%) | 3,869/3,914 (98.85%) |
 | `projects.updateEstimate` | 407 | 407/407 (100.00%) | 407/407 (100.00%) | 407/407 (100.00%) | 391/407 (96.07%) | 391/391 (100.00%) | — |
 | `projects.updateMemberships` | 272 | 272/272 (100.00%) | 271/272 (99.63%) | 271/271 (100.00%) | 267/272 (98.16%) | 266/267 (99.63%) | 80/80 (100.00%) |
-| `projects.updateTemplate` | 618 | 612/618 (99.03%) | 612/612 (100.00%) | 612/612 (100.00%) | 599/618 (96.93%) | 599/599 (100.00%) | 592/592 (100.00%) |
+| `projects.updateTemplate` | 618 | 612/618 (99.03%) | 612/612 (100.00%) | 612/612 (100.00%) | 601/618 (97.25%) | 601/601 (100.00%) | 594/594 (100.00%) |
 | `projects.updateUserCostRate` | 301 | 301/301 (100.00%) | 300/301 (99.67%) | 301/301 (100.00%) | 288/301 (95.68%) | 287/288 (99.65%) | — |
 | `projects.updateUserHourlyRate` | 299 | 299/299 (100.00%) | 299/299 (100.00%) | 299/299 (100.00%) | 286/299 (95.65%) | 286/286 (100.00%) | — |
-| `reports.attendance` | 324 | 324/324 (100.00%) | 324/324 (100.00%) | 318/318 (100.00%) | 320/324 (98.77%) | 320/320 (100.00%) | — |
-| `reports.detailed` | 5,456 | 5,436/5,456 (99.63%) | 5,401/5,436 (99.36%) | 5,337/5,349 (99.78%) | 5,171/5,456 (94.78%) | 5,136/5,171 (99.32%) | 2,415/2,415 (100.00%) |
-| `reports.summary` | 5,307 | 5,269/5,307 (99.28%) | 5,269/5,269 (100.00%) | 5,196/5,196 (100.00%) | 5,102/5,307 (96.14%) | 5,102/5,102 (100.00%) | 2,376/2,376 (100.00%) |
-| `reports.weekly` | 5,262 | 5,215/5,262 (99.11%) | 5,213/5,215 (99.96%) | 5,152/5,152 (100.00%) | 5,106/5,262 (97.04%) | 5,104/5,106 (99.96%) | 2,301/2,376 (96.84%) |
-| `scheduling.changeRecurringPeriod` | 231 | 229/231 (99.13%) | 229/229 (100.00%) | 228/228 (100.00%) | 225/231 (97.40%) | 224/225 (99.56%) | 66/66 (100.00%) |
-| `scheduling.copy` | 233 | 231/233 (99.14%) | 230/231 (99.57%) | 230/230 (100.00%) | 227/233 (97.42%) | 225/227 (99.12%) | 66/66 (100.00%) |
-| `scheduling.createRecurring` | 430 | 422/430 (98.14%) | 422/422 (100.00%) | 420/420 (100.00%) | 418/430 (97.21%) | 417/418 (99.76%) | 259/259 (100.00%) |
-| `scheduling.deleteRecurring` | 501 | 488/501 (97.41%) | 488/488 (100.00%) | 487/487 (100.00%) | 486/501 (97.01%) | 485/486 (99.79%) | 324/324 (100.00%) |
+| `reports.attendance` | 324 | 324/324 (100.00%) | 324/324 (100.00%) | 318/318 (100.00%) | 244/324 (75.31%) | 244/244 (100.00%) | — |
+| `reports.detailed` | 5,456 | 5,456/5,456 (100.00%) | 5,456/5,456 (100.00%) | 5,367/5,367 (100.00%) | 5,331/5,456 (97.71%) | 5,331/5,331 (100.00%) | 2,606/2,606 (100.00%) |
+| `reports.summary` | 5,307 | 5,307/5,307 (100.00%) | 5,307/5,307 (100.00%) | 5,220/5,220 (100.00%) | 5,170/5,307 (97.42%) | 5,170/5,170 (100.00%) | 2,444/2,444 (100.00%) |
+| `reports.weekly` | 5,262 | 5,262/5,262 (100.00%) | 5,262/5,262 (100.00%) | 5,157/5,157 (100.00%) | 5,179/5,262 (98.42%) | 5,179/5,179 (100.00%) | 2,433/2,433 (100.00%) |
+| `scheduling.changeRecurringPeriod` | 231 | 229/231 (99.13%) | 229/229 (100.00%) | 228/228 (100.00%) | 225/231 (97.40%) | 225/225 (100.00%) | 66/66 (100.00%) |
+| `scheduling.copy` | 233 | 231/233 (99.14%) | 231/231 (100.00%) | 230/230 (100.00%) | 227/233 (97.42%) | 227/227 (100.00%) | 66/66 (100.00%) |
+| `scheduling.createRecurring` | 430 | 422/430 (98.14%) | 422/422 (100.00%) | 420/420 (100.00%) | 418/430 (97.21%) | 418/418 (100.00%) | 259/259 (100.00%) |
+| `scheduling.deleteRecurring` | 501 | 488/501 (97.41%) | 488/488 (100.00%) | 487/487 (100.00%) | 486/501 (97.01%) | 486/486 (100.00%) | 324/324 (100.00%) |
 | `scheduling.getUserCapacity` | 643 | 641/643 (99.69%) | 641/641 (100.00%) | 641/641 (100.00%) | 634/643 (98.60%) | 634/634 (100.00%) | — |
-| `scheduling.getUsersCapacityFiltered` | 304 | 302/304 (99.34%) | 302/302 (100.00%) | 302/302 (100.00%) | 298/304 (98.03%) | 298/298 (100.00%) | 0/4 (0.00%) |
+| `scheduling.getUsersCapacityFiltered` | 304 | 302/304 (99.34%) | 302/302 (100.00%) | 302/302 (100.00%) | 298/304 (98.03%) | 298/298 (100.00%) | 4/4 (100.00%) |
 | `scheduling.list` | 2,665 | 2,657/2,665 (99.70%) | 2,657/2,657 (100.00%) | 2,657/2,657 (100.00%) | 2,629/2,665 (98.65%) | 2,629/2,629 (100.00%) | 2,330/2,332 (99.91%) |
-| `scheduling.listOnProject` | 941 | 939/941 (99.79%) | 939/939 (100.00%) | 939/939 (100.00%) | 932/941 (99.04%) | 924/932 (99.14%) | — |
+| `scheduling.listOnProject` | 941 | 939/941 (99.79%) | 939/939 (100.00%) | 939/939 (100.00%) | 932/941 (99.04%) | 932/932 (100.00%) | — |
 | `scheduling.listPerProject` | 305 | 303/305 (99.34%) | 303/303 (100.00%) | 303/303 (100.00%) | 299/305 (98.03%) | 299/299 (100.00%) | 4/4 (100.00%) |
 | `scheduling.publish` | 223 | 221/223 (99.10%) | 221/221 (100.00%) | 221/221 (100.00%) | 217/223 (97.31%) | 217/217 (100.00%) | — |
-| `scheduling.updateRecurring` | 234 | 228/234 (97.44%) | 228/228 (100.00%) | 227/227 (100.00%) | 226/234 (96.58%) | 225/226 (99.56%) | 66/66 (100.00%) |
+| `scheduling.updateRecurring` | 234 | 228/234 (97.44%) | 228/228 (100.00%) | 227/227 (100.00%) | 226/234 (96.58%) | 226/226 (100.00%) | 66/66 (100.00%) |
 | `schedulingDeprecated.getProjectTotals` | 304 | 304/304 (100.00%) | 304/304 (100.00%) | 304/304 (100.00%) | 300/304 (98.68%) | 300/300 (100.00%) | — |
 | `sharedReports.create` | 421 | 421/421 (100.00%) | 421/421 (100.00%) | 419/419 (100.00%) | 417/421 (99.05%) | 417/417 (100.00%) | 249/249 (100.00%) |
-| `sharedReports.delete` | 420 | 416/420 (99.05%) | 415/416 (99.76%) | 415/416 (99.76%) | 415/420 (98.81%) | 414/415 (99.76%) | — |
+| `sharedReports.delete` | 420 | 416/420 (99.05%) | 416/416 (100.00%) | 416/416 (100.00%) | 415/420 (98.81%) | 415/415 (100.00%) | — |
 | `sharedReports.list` | 1,810 | 1,810/1,810 (100.00%) | 1,810/1,810 (100.00%) | 1,808/1,808 (100.00%) | 1,790/1,810 (98.90%) | 1,790/1,790 (100.00%) | — |
-| `sharedReports.update` | 251 | 250/251 (99.60%) | 250/250 (100.00%) | 251/251 (100.00%) | 246/251 (98.01%) | 246/246 (100.00%) | 79/79 (100.00%) |
+| `sharedReports.update` | 251 | 251/251 (100.00%) | 251/251 (100.00%) | 251/251 (100.00%) | 247/251 (98.41%) | 247/247 (100.00%) | 79/79 (100.00%) |
 | `sharedReports.view` | 4 | 1/4 (25.00%) | 1/1 (100.00%) | 1/1 (100.00%) | 0/4 (0.00%) | — | — |
-| `tags.create` | 1,236 | 1,236/1,236 (100.00%) | 1,236/1,236 (100.00%) | 1,236/1,236 (100.00%) | 1,224/1,236 (99.03%) | 1,224/1,224 (100.00%) | 1,215/1,215 (100.00%) |
-| `tags.delete` | 1,474 | 1,474/1,474 (100.00%) | 1,472/1,474 (99.86%) | 1,472/1,472 (100.00%) | 1,457/1,474 (98.85%) | 1,455/1,457 (99.86%) | — |
-| `tags.get` | 549 | 543/549 (98.91%) | 542/543 (99.82%) | 542/542 (100.00%) | 533/549 (97.09%) | 532/533 (99.81%) | — |
-| `tags.list` | 777 | 775/777 (99.74%) | 775/775 (100.00%) | 775/775 (100.00%) | 712/777 (91.63%) | 712/712 (100.00%) | — |
-| `tags.update` | 392 | 392/392 (100.00%) | 391/392 (99.74%) | 391/391 (100.00%) | 388/392 (98.98%) | 387/388 (99.74%) | 136/136 (100.00%) |
-| `tasks.create` | 1,721 | 1,692/1,721 (98.31%) | 1,691/1,692 (99.94%) | 1,692/1,692 (100.00%) | 1,642/1,721 (95.41%) | 1,638/1,642 (99.76%) | 1,581/1,581 (100.00%) |
-| `tasks.delete` | 582 | 582/582 (100.00%) | 582/582 (100.00%) | 540/540 (100.00%) | 573/582 (98.45%) | 571/573 (99.65%) | — |
-| `tasks.get` | 906 | 903/906 (99.67%) | 901/903 (99.78%) | 897/897 (100.00%) | 886/906 (97.79%) | 884/886 (99.77%) | 772/774 (99.74%) |
-| `tasks.list` | 870 | 860/870 (98.85%) | 860/860 (100.00%) | 860/860 (100.00%) | 770/870 (88.51%) | 770/770 (100.00%) | — |
-| `tasks.update` | 857 | 857/857 (100.00%) | 857/857 (100.00%) | 857/857 (100.00%) | 839/857 (97.90%) | 839/839 (100.00%) | 711/740 (96.08%) |
-| `tasks.updateBillableRate` | 489 | 489/489 (100.00%) | 482/489 (98.57%) | 487/489 (99.59%) | 479/489 (97.96%) | 474/479 (98.96%) | — |
-| `tasks.updateCostRate` | 490 | 490/490 (100.00%) | 483/490 (98.57%) | 488/490 (99.59%) | 480/490 (97.96%) | 475/480 (98.96%) | — |
-| `templateDeprecated.createMany` | 241 | 237/241 (98.34%) | 237/237 (100.00%) | 230/230 (100.00%) | 234/241 (97.10%) | 234/234 (100.00%) | — |
+| `tags.create` | 1,299 | 1,299/1,299 (100.00%) | 1,299/1,299 (100.00%) | 1,282/1,282 (100.00%) | 1,287/1,299 (99.08%) | 1,287/1,287 (100.00%) | 1,261/1,261 (100.00%) |
+| `tags.delete` | 1,516 | 1,516/1,516 (100.00%) | 1,514/1,516 (99.87%) | 1,513/1,513 (100.00%) | 1,505/1,516 (99.27%) | 1,503/1,505 (99.87%) | — |
+| `tags.get` | 685 | 679/685 (99.12%) | 678/679 (99.85%) | 656/656 (100.00%) | 669/685 (97.66%) | 668/669 (99.85%) | — |
+| `tags.list` | 950 | 950/950 (100.00%) | 950/950 (100.00%) | 947/947 (100.00%) | 885/950 (93.16%) | 885/885 (100.00%) | — |
+| `tags.update` | 442 | 442/442 (100.00%) | 441/442 (99.77%) | 439/439 (100.00%) | 438/442 (99.10%) | 437/438 (99.77%) | 155/155 (100.00%) |
+| `tasks.create` | 1,776 | 1,763/1,776 (99.27%) | 1,761/1,763 (99.89%) | 1,747/1,747 (100.00%) | 1,714/1,776 (96.51%) | 1,710/1,714 (99.77%) | 1,623/1,623 (100.00%) |
+| `tasks.delete` | 605 | 605/605 (100.00%) | 605/605 (100.00%) | 557/557 (100.00%) | 596/605 (98.51%) | 596/596 (100.00%) | — |
+| `tasks.get` | 991 | 988/991 (99.70%) | 986/988 (99.80%) | 967/967 (100.00%) | 971/991 (97.98%) | 969/971 (99.79%) | 828/836 (99.04%) |
+| `tasks.list` | 1,043 | 1,033/1,043 (99.04%) | 1,028/1,033 (99.52%) | 1,026/1,026 (100.00%) | 943/1,043 (90.41%) | 938/943 (99.47%) | — |
+| `tasks.update` | 895 | 895/895 (100.00%) | 895/895 (100.00%) | 890/890 (100.00%) | 877/895 (97.99%) | 877/877 (100.00%) | 763/767 (99.48%) |
+| `tasks.updateBillableRate` | 489 | 489/489 (100.00%) | 489/489 (100.00%) | 489/489 (100.00%) | 479/489 (97.96%) | 479/479 (100.00%) | — |
+| `tasks.updateCostRate` | 490 | 490/490 (100.00%) | 490/490 (100.00%) | 490/490 (100.00%) | 480/490 (97.96%) | 480/480 (100.00%) | — |
+| `templateDeprecated.createMany` | 241 | 238/241 (98.76%) | 238/238 (100.00%) | 230/230 (100.00%) | 235/241 (97.51%) | 235/235 (100.00%) | — |
 | `templateDeprecated.delete1` | 237 | 236/237 (99.58%) | 236/236 (100.00%) | 230/230 (100.00%) | 233/237 (98.31%) | 233/233 (100.00%) | — |
 | `templateDeprecated.getTemplate` | 239 | 237/239 (99.16%) | 236/237 (99.58%) | 230/230 (100.00%) | 234/239 (97.91%) | 233/234 (99.57%) | — |
 | `templateDeprecated.getTemplates` | 816 | 766/816 (93.87%) | 766/766 (100.00%) | 766/766 (100.00%) | 766/816 (93.87%) | 766/766 (100.00%) | — |
 | `templateDeprecated.update` | 236 | 236/236 (100.00%) | 236/236 (100.00%) | 230/230 (100.00%) | 233/236 (98.73%) | 233/233 (100.00%) | — |
-| `timeEntries.create` | 14,197 | 14,043/14,197 (98.92%) | 14,041/14,043 (99.99%) | 13,598/13,598 (100.00%) | 13,596/14,197 (95.77%) | 13,594/13,596 (99.99%) | 12,433/12,471 (99.70%) |
-| `timeEntries.createForUser` | 3,419 | 3,419/3,419 (100.00%) | 3,403/3,419 (99.53%) | 2,988/3,004 (99.47%) | 3,392/3,419 (99.21%) | 3,367/3,392 (99.26%) | 2,498/2,588 (96.52%) |
-| `timeEntries.delete` | 15,471 | 15,452/15,471 (99.88%) | 15,432/15,452 (99.87%) | 15,431/15,437 (99.96%) | 15,438/15,471 (99.79%) | 15,418/15,438 (99.87%) | — |
-| `timeEntries.deleteMany` | 435 | 435/435 (100.00%) | 429/435 (98.62%) | 429/435 (98.62%) | 418/435 (96.09%) | 412/418 (98.56%) | 379/385 (98.44%) |
-| `timeEntries.duplicate` | 677 | 677/677 (100.00%) | 669/677 (98.82%) | 603/609 (99.01%) | 673/677 (99.41%) | 657/673 (97.62%) | 587/594 (98.82%) |
-| `timeEntries.get` | 7,255 | 7,213/7,255 (99.42%) | 7,195/7,213 (99.75%) | 7,193/7,201 (99.89%) | 7,200/7,255 (99.24%) | 7,182/7,200 (99.75%) | — |
+| `timeEntries.create` | 14,438 | 14,284/14,438 (98.93%) | 14,282/14,284 (99.99%) | 13,673/13,673 (100.00%) | 13,837/14,438 (95.84%) | 13,835/13,837 (99.99%) | 12,509/12,546 (99.71%) |
+| `timeEntries.createForUser` | 3,419 | 3,419/3,419 (100.00%) | 3,419/3,419 (100.00%) | 3,004/3,004 (100.00%) | 3,392/3,419 (99.21%) | 3,392/3,392 (100.00%) | 2,580/2,588 (99.69%) |
+| `timeEntries.delete` | 15,542 | 15,523/15,542 (99.88%) | 15,509/15,523 (99.91%) | 15,499/15,499 (100.00%) | 15,509/15,542 (99.79%) | 15,495/15,509 (99.91%) | — |
+| `timeEntries.deleteMany` | 435 | 435/435 (100.00%) | 435/435 (100.00%) | 435/435 (100.00%) | 418/435 (96.09%) | 418/418 (100.00%) | 385/385 (100.00%) |
+| `timeEntries.duplicate` | 677 | 677/677 (100.00%) | 677/677 (100.00%) | 609/609 (100.00%) | 673/677 (99.41%) | 665/673 (98.81%) | 593/594 (99.83%) |
+| `timeEntries.get` | 7,511 | 7,461/7,511 (99.33%) | 7,451/7,461 (99.87%) | 7,391/7,391 (100.00%) | 7,448/7,511 (99.16%) | 7,438/7,448 (99.87%) | — |
 | `timeEntries.getMultipleTimeEntries` | 1,260 | 1,260/1,260 (100.00%) | 1,260/1,260 (100.00%) | 1,260/1,260 (100.00%) | 1,255/1,260 (99.60%) | 1,255/1,255 (100.00%) | — |
-| `timeEntries.listForUser` | 17,131 | 15,998/17,131 (93.39%) | 15,998/15,998 (100.00%) | 15,997/15,997 (100.00%) | 15,971/17,131 (93.23%) | 15,971/15,971 (100.00%) | — |
+| `timeEntries.listForUser` | 17,651 | 16,513/17,651 (93.55%) | 16,513/16,513 (100.00%) | 16,495/16,495 (100.00%) | 16,486/17,651 (93.40%) | 16,486/16,486 (100.00%) | — |
 | `timeEntries.listInProgress` | 2,196 | 2,196/2,196 (100.00%) | 2,196/2,196 (100.00%) | 2,196/2,196 (100.00%) | 2,147/2,196 (97.77%) | 2,147/2,147 (100.00%) | — |
 | `timeEntries.markInvoiced` | 526 | 526/526 (100.00%) | 526/526 (100.00%) | 526/526 (100.00%) | 526/526 (100.00%) | 526/526 (100.00%) | — |
-| `timeEntries.startTimer` | 1,303 | 1,299/1,303 (99.69%) | 1,289/1,299 (99.23%) | 1,291/1,297 (99.54%) | 1,274/1,303 (97.77%) | 1,264/1,274 (99.22%) | 1,150/1,160 (99.14%) |
-| `timeEntries.update` | 2,364 | 2,336/2,364 (98.82%) | 2,321/2,336 (99.36%) | 2,319/2,331 (99.49%) | 2,289/2,364 (96.83%) | 2,274/2,289 (99.34%) | 1,886/1,898 (99.37%) |
-| `timeEntries.updateForUser` | 2,532 | 2,486/2,532 (98.18%) | 2,468/2,486 (99.28%) | 2,016/2,033 (99.16%) | 2,461/2,532 (97.20%) | 2,443/2,461 (99.27%) | 1,907/1,972 (96.70%) |
-| `timeOff.changeTimeOffRequestStatus` | 120 | 118/120 (98.33%) | 118/118 (100.00%) | 118/118 (100.00%) | 114/120 (95.00%) | 113/114 (99.12%) | — |
-| `timeOff.list` | 1,122 | 1,114/1,122 (99.29%) | 1,113/1,114 (99.91%) | 1,114/1,114 (100.00%) | 1,109/1,122 (98.84%) | 1,108/1,109 (99.91%) | — |
+| `timeEntries.startTimer` | 1,303 | 1,303/1,303 (100.00%) | 1,303/1,303 (100.00%) | 1,299/1,299 (100.00%) | 1,290/1,303 (99.00%) | 1,290/1,290 (100.00%) | 1,174/1,174 (100.00%) |
+| `timeEntries.update` | 2,480 | 2,471/2,480 (99.64%) | 2,469/2,471 (99.92%) | 2,411/2,411 (100.00%) | 2,437/2,480 (98.27%) | 2,435/2,437 (99.92%) | 1,954/1,957 (99.85%) |
+| `timeEntries.updateForUser` | 2,541 | 2,529/2,541 (99.53%) | 2,517/2,529 (99.53%) | 2,028/2,039 (99.46%) | 2,512/2,541 (98.86%) | 2,500/2,512 (99.52%) | 2,007/2,018 (99.45%) |
+| `timeOff.changeTimeOffRequestStatus` | 120 | 118/120 (98.33%) | 118/118 (100.00%) | 118/118 (100.00%) | 92/120 (76.67%) | 92/92 (100.00%) | — |
+| `timeOff.list` | 1,122 | 1,114/1,122 (99.29%) | 1,114/1,114 (100.00%) | 1,114/1,114 (100.00%) | 1,038/1,122 (92.51%) | 1,038/1,038 (100.00%) | — |
 | `timeOff.submit` | 95 | 88/95 (92.63%) | 88/88 (100.00%) | 88/88 (100.00%) | 0/95 (0.00%) | — | — |
-| `timeOff.submitForUser` | 310 | 88/310 (28.39%) | 88/88 (100.00%) | 88/88 (100.00%) | 42/310 (13.55%) | 0/42 (0.00%) | — |
-| `timeOff.withdraw` | 328 | 326/328 (99.39%) | 324/326 (99.39%) | 324/324 (100.00%) | 322/328 (98.17%) | 320/322 (99.38%) | — |
+| `timeOff.submitForUser` | 310 | 88/310 (28.39%) | 88/88 (100.00%) | 88/88 (100.00%) | 0/310 (0.00%) | — | — |
+| `timeOff.withdraw` | 328 | 326/328 (99.39%) | 326/326 (100.00%) | 324/324 (100.00%) | 301/328 (91.77%) | 301/301 (100.00%) | — |
 | `timeOffPolicies.create` | 745 | 741/745 (99.46%) | 741/741 (100.00%) | 666/666 (100.00%) | 731/745 (98.12%) | 731/731 (100.00%) | 278/301 (92.36%) |
-| `timeOffPolicies.delete` | 489 | 485/489 (99.18%) | 485/485 (100.00%) | 485/485 (100.00%) | 478/489 (97.75%) | 477/478 (99.79%) | — |
-| `timeOffPolicies.get` | 551 | 543/551 (98.55%) | 542/543 (99.82%) | 542/542 (100.00%) | 536/551 (97.28%) | 531/536 (99.07%) | 343/355 (96.62%) |
+| `timeOffPolicies.delete` | 489 | 485/489 (99.18%) | 485/485 (100.00%) | 485/485 (100.00%) | 478/489 (97.75%) | 478/478 (100.00%) | — |
+| `timeOffPolicies.get` | 551 | 543/551 (98.55%) | 542/543 (99.82%) | 542/542 (100.00%) | 536/551 (97.28%) | 535/536 (99.81%) | 355/355 (100.00%) |
 | `timeOffPolicies.list` | 490 | 486/490 (99.18%) | 486/486 (100.00%) | 486/486 (100.00%) | 465/490 (94.90%) | 465/465 (100.00%) | — |
-| `timeOffPolicies.update` | 266 | 262/266 (98.50%) | 262/262 (100.00%) | 262/262 (100.00%) | 255/266 (95.86%) | 254/255 (99.61%) | 75/75 (100.00%) |
-| `timeOffPolicies.updateStatus` | 493 | 485/493 (98.38%) | 485/485 (100.00%) | 485/485 (100.00%) | 478/493 (96.96%) | 477/478 (99.79%) | 300/300 (100.00%) |
-| `userGroups.addMembers` | 18 | 15/18 (83.33%) | 15/15 (100.00%) | 15/15 (100.00%) | 10/18 (55.56%) | 10/10 (100.00%) | — |
+| `timeOffPolicies.update` | 266 | 262/266 (98.50%) | 262/262 (100.00%) | 262/262 (100.00%) | 255/266 (95.86%) | 255/255 (100.00%) | 75/75 (100.00%) |
+| `timeOffPolicies.updateStatus` | 493 | 485/493 (98.38%) | 485/485 (100.00%) | 485/485 (100.00%) | 478/493 (96.96%) | 478/478 (100.00%) | 300/300 (100.00%) |
+| `userGroups.addMembers` | 18 | 18/18 (100.00%) | 18/18 (100.00%) | 18/18 (100.00%) | 14/18 (77.78%) | 14/14 (100.00%) | — |
 | `userGroups.create` | 704 | 704/704 (100.00%) | 704/704 (100.00%) | 704/704 (100.00%) | 700/704 (99.43%) | 700/700 (100.00%) | 518/518 (100.00%) |
-| `userGroups.delete` | 705 | 705/705 (100.00%) | 705/705 (100.00%) | 705/705 (100.00%) | 701/705 (99.43%) | 701/701 (100.00%) | — |
+| `userGroups.delete` | 705 | 703/705 (99.72%) | 703/703 (100.00%) | 703/703 (100.00%) | 699/705 (99.15%) | 699/699 (100.00%) | — |
 | `userGroups.list` | 5,367 | 5,367/5,367 (100.00%) | 5,367/5,367 (100.00%) | 5,367/5,367 (100.00%) | 5,336/5,367 (99.42%) | 5,336/5,336 (100.00%) | — |
-| `userGroups.removeMember` | 11 | 8/11 (72.73%) | 8/8 (100.00%) | 8/8 (100.00%) | 3/11 (27.27%) | 3/3 (100.00%) | — |
+| `userGroups.removeMember` | 11 | 11/11 (100.00%) | 11/11 (100.00%) | 11/11 (100.00%) | 7/11 (63.64%) | 7/7 (100.00%) | — |
 | `userGroups.update` | 262 | 261/262 (99.62%) | 261/261 (100.00%) | 261/261 (100.00%) | 258/262 (98.47%) | 258/258 (100.00%) | 76/76 (100.00%) |
 | `users.filterWorkspaceUsers` | 318 | 318/318 (100.00%) | 318/318 (100.00%) | 318/318 (100.00%) | 314/318 (98.74%) | 314/314 (100.00%) | — |
 | `users.findUserTeamManagers` | 822 | 813/822 (98.91%) | 813/813 (100.00%) | 813/813 (100.00%) | 800/822 (97.32%) | 800/800 (100.00%) | — |
 | `users.getCurrentUser` | 16 | 16/16 (100.00%) | 16/16 (100.00%) | 16/16 (100.00%) | 0/16 (0.00%) | — | — |
 | `users.giveRole` | 17 | 8/17 (47.06%) | 8/8 (100.00%) | 8/8 (100.00%) | 3/17 (17.65%) | 3/3 (100.00%) | — |
-| `users.list` | 2,419 | 2,417/2,419 (99.92%) | 2,417/2,417 (100.00%) | 2,417/2,417 (100.00%) | 2,287/2,419 (94.54%) | 2,287/2,287 (100.00%) | — |
+| `users.list` | 2,420 | 2,418/2,420 (99.92%) | 2,418/2,418 (100.00%) | 2,418/2,418 (100.00%) | 2,287/2,420 (94.50%) | 2,287/2,287 (100.00%) | — |
 | `users.removeRole` | 22 | 13/22 (59.09%) | 13/13 (100.00%) | 12/12 (100.00%) | 8/22 (36.36%) | 8/8 (100.00%) | — |
 | `users.updateUserCustomFieldValue` | 498 | 498/498 (100.00%) | 498/498 (100.00%) | 497/497 (100.00%) | 478/498 (95.98%) | 478/478 (100.00%) | 124/124 (100.00%) |
 | `webhooks.create` | 633 | 633/633 (100.00%) | 633/633 (100.00%) | 633/633 (100.00%) | 626/633 (98.89%) | 626/626 (100.00%) | 467/467 (100.00%) |
@@ -352,18 +309,20 @@ Coverage counts predictions against every recorded attempt for that operation. A
 | `webhooks.listForAddon` | 236 | 236/236 (100.00%) | 236/236 (100.00%) | 236/236 (100.00%) | 236/236 (100.00%) | 236/236 (100.00%) | — |
 | `webhooks.searchLogs` | 698 | 698/698 (100.00%) | 698/698 (100.00%) | 698/698 (100.00%) | 694/698 (99.43%) | 694/694 (100.00%) | — |
 | `webhooks.update` | 234 | 234/234 (100.00%) | 234/234 (100.00%) | 234/234 (100.00%) | 230/234 (98.29%) | 230/230 (100.00%) | 73/73 (100.00%) |
-| `webhooks.updateToken` | 231 | 225/231 (97.40%) | 225/225 (100.00%) | 222/222 (100.00%) | 219/231 (94.81%) | 219/219 (100.00%) | 67/67 (100.00%) |
-| `workspaces.get` | 3,448 | 2,527/3,448 (73.29%) | 2,527/2,527 (100.00%) | 2,527/2,527 (100.00%) | 2,438/3,448 (70.71%) | 2,438/2,438 (100.00%) | — |
+| `webhooks.updateToken` | 231 | 231/231 (100.00%) | 231/231 (100.00%) | 228/228 (100.00%) | 225/231 (97.40%) | 225/225 (100.00%) | 73/73 (100.00%) |
+| `workspaces.get` | 3,452 | 2,530/3,452 (73.29%) | 2,530/2,530 (100.00%) | 2,530/2,530 (100.00%) | 2,441/3,452 (70.71%) | 2,441/2,441 (100.00%) | — |
 | `workspaces.list` | 16 | 16/16 (100.00%) | 16/16 (100.00%) | 16/16 (100.00%) | 0/16 (0.00%) | — | — |
 | `workspaces.updateBillableRate` | 114 | 113/114 (99.12%) | 113/113 (100.00%) | 113/113 (100.00%) | 109/114 (95.61%) | 109/109 (100.00%) | — |
 | `workspaces.updateCostRate` | 114 | 113/114 (99.12%) | 113/113 (100.00%) | 113/113 (100.00%) | 109/114 (95.61%) | 109/109 (100.00%) | — |
-| `workspaces.updateUserCostRate` | 113 | 89/113 (78.76%) | 89/89 (100.00%) | 89/89 (100.00%) | 63/113 (55.75%) | 63/63 (100.00%) | — |
-| `workspaces.updateUserHourlyRate` | 118 | 93/118 (78.81%) | 93/93 (100.00%) | 93/93 (100.00%) | 64/118 (54.24%) | 64/64 (100.00%) | — |
-| `workspaces.updateUserStatus` | 12 | 10/12 (83.33%) | 10/10 (100.00%) | 10/10 (100.00%) | 5/12 (41.67%) | 5/5 (100.00%) | — |
+| `workspaces.updateUserCostRate` | 113 | 112/113 (99.12%) | 112/112 (100.00%) | 112/112 (100.00%) | 109/113 (96.46%) | 109/109 (100.00%) | — |
+| `workspaces.updateUserHourlyRate` | 118 | 116/118 (98.31%) | 116/116 (100.00%) | 116/116 (100.00%) | 110/118 (93.22%) | 110/110 (100.00%) | — |
+| `workspaces.updateUserStatus` | 12 | 10/12 (83.33%) | 10/10 (100.00%) | 10/10 (100.00%) | 7/12 (58.33%) | 7/7 (100.00%) | — |
 
 </details>
 
-The visibility trial compares each simulated read at dispatch and receipt using [capture 1](../spec/evidence/cassettes/elevation/testkit-timing-read-after-write-20261214045524081.json), [capture 2](../spec/evidence/cassettes/elevation/testkit-timing-read-after-write-20261214082619079.json), [capture 3](../spec/evidence/cassettes/elevation/testkit-timing-read-after-write-20261214090046077.json). The table shows how often either endpoint agreed with the recorded visibility. The owner read every entry. Each writer has a separate calibration series in the four-role run.
+## Delayed visibility
+
+The visibility trial compares each simulated read at dispatch and at receipt using [capture 1](../spec/evidence/cassettes/elevation/testkit-timing-read-after-write-20261214045524081.json), [capture 2](../spec/evidence/cassettes/elevation/testkit-timing-read-after-write-20261214082619079.json), [capture 3](../spec/evidence/cassettes/elevation/testkit-timing-read-after-write-20261214090046077.json). The table counts the reads where one of the two agreed with the recording. The owner read every entry. In the four-role run, each writer has its own calibration series.
 
 | Resource and writer | Creates | Reads | Live misses | First successful reply after POST | Default | Calibrated upper bound |
 |---|---:|---:|---:|---:|---:|---:|
@@ -377,13 +336,11 @@ The visibility trial compares each simulated read at dispatch and receipt using 
 | timeEntries / project_manager | 20 | 20 | 0 | 81–216 ms | 20/20 (100.00%) | 20/20 (100.00%) |
 | timeEntries / team_manager | 20 | 20 | 0 | 79–163 ms | 20/20 (100.00%) | 20/20 (100.00%) |
 
-The last missed GET's dispatch gives a lower bound of elapsed time since POST receipt. A first-attempt success has a zero lower bound. The upper bounds include client pacing and network time. Each recording starts a fresh emulator at the first delay in each calibration series. Its synthetic misses do not estimate how often the live service will miss.
+The last missed GET's dispatch gives a lower bound of elapsed time since POST receipt. A first-attempt success has a zero lower bound. The upper bounds include client pacing and network time. Each recording starts a fresh emulator at the first delay of each series, so its synthetic misses do not estimate how often the live service misses.
 
 The separate [NEW_TAG delivery](../wrapper/tests/fixtures/webhook-events/new-tag.json) matched **1/1** recorded deliveries. The local receiver checks the header names, event, content type, action URL, token relationship, presence of an idempotency key and the new tag’s fields. It excludes the constructed examples and does not add deliveries to the HTTP denominator.
 
 The [NEW_TIME_ENTRY delivery](../wrapper/tests/fixtures/webhook-events/new-time-entry.json) matched **1/1** recorded deliveries. An add-on receiver checks the header names, event, content type, fields at every depth where both bodies hold a value, and the new entry’s identity.
-
-The older manifest lists 134 successful operations. Its campaign receipt summarizes the same work and counts 2 deferred probe failures. The differential receipt lists 18 checked and 26 skipped operations. The repository also contains 5 golden fixtures and 3 replay examples.
 
 <!-- emulator-agreement:end -->
 

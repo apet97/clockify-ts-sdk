@@ -33,12 +33,18 @@ export function rememberEntryReceipt(receipts, action, method, status, response,
     }
 }
 
-export function isApproved(entry, seed) {
-    const start = Date.parse(entry.start ?? entry.timeInterval?.start);
-    return entry.approved === true || entry.approvalStatus === "APPROVED" || Boolean(seed.approvals?.some((a) =>
-        a.status?.state === "APPROVED" && a.type !== "EXPENSE" && a.owner?.userId === entry.userId &&
-        Date.parse(a.dateRange?.start) <= start && start <= Date.parse(a.dateRange?.end)));
+/**
+ * The approval request that decides about a user's time at an instant, or about his expenses (held "EXPENSE"): an approved one, else
+ * the last one. A week can have a request for each of the two (spec/evidence/recordings/live-submissions.json rows 21 and 22).
+ */
+export function approvalRequest(userId, at, seed, held = "TIMESHEET") {
+    const requests = (seed.approvals ?? []).filter(({ type, owner, dateRange }) => type !== (held === "EXPENSE" ? "TIMESHEET" : "EXPENSE") &&
+        owner?.userId === userId && Date.parse(dateRange?.start) <= at && at <= Date.parse(dateRange?.end));
+    return requests.find(row => row.status?.state === "APPROVED") ?? requests.at(-1);
 }
+
+export const isApproved = (entry, seed) => entry.approved === true || entry.approvalStatus === "APPROVED" ||
+    approvalRequest(entry.userId, Date.parse(entry.start ?? entry.timeInterval?.start), seed)?.status?.state === "APPROVED";
 
 const text = value => typeof value === "string" && value.trim().length > 0;
 /** Match the workspace collector's ordering for this unordered list only. */

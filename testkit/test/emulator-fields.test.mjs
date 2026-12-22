@@ -86,22 +86,22 @@ test("a project setting keeps its status when a write names none, and a new one 
         assert.deepEqual(shown(await send(e, 200, "GET", workspace)), shown(clears[index + 1].response), "clears-owner.json row " + index);
     }
     // live-fields.json: an INACTIVE setting is gone, and the one that `{}` makes shows null in the reply and INVISIBLE in the list.
-    const live = read("live-fields"), field = e.state.customFields[0];
-    Object.assign(field, { status: "INACTIVE" });
+    const live = read("live-fields"), seeded = change => Object.assign(e.state.customFields[0], change);
+    seeded({ status: "INACTIVE" });
     await send(e, 200, "PATCH", project(e) + "/" + id, live[35].request.body);
     assert.deepEqual(shown([await send(e, 200, "PATCH", project(e) + "/" + id, live[37].request.body)]), shown([live[37].response]));
     const listed = live[38].response.filter(row => row.id === live[37].response.id);
     assert.deepEqual(shown(await send(e, 200, "GET", project(e))), shown(listed));
     // reads-effect-e2-admin.json rows 19, 25 and 32: the reply shows the status that the setting keeps, also for a visible field.
-    Object.assign(field, { status: "VISIBLE" });
+    seeded({ status: "VISIBLE" });
     for (const [index, { response }] of read("reads-effect-e2-admin").entries()) if ([19, 25, 32].includes(index)) {
         const body = index === 19 ? { status: "INVISIBLE", defaultValue: "redacted" } : index === 25 ? { defaultValue: "redacted" } : {};
         assert.deepEqual(shown([await send(e, 200, "PATCH", project(e) + "/" + id, body)]), shown([response]), "reads-effect-e2-admin.json row " + index);
     }
     // No recording has a write without a status for a visible field that has no setting on the project.
-    Object.assign(field, { projectDefaultValues: [] });
+    seeded({ projectDefaultValues: [] });
     assert.equal((await send(e, 501, "PATCH", project(e) + "/" + id, {})).parameter, "body.status");
-    assert.deepEqual(field.projectDefaultValues, []);
+    assert.deepEqual(e.state.customFields[0].projectDefaultValues, []);
 });
 
 test("removing an overridden globally visible field fails without removing its default or the field", async () => {
@@ -216,6 +216,21 @@ test("extra controls need exact settings, supported wire inputs, target identity
     // A taken name is refused as recorded (spec/evidence/recordings/input-limits.json field.dup-exact, repeats-projects.json).
     await send(e, 400, "POST", workspace, text);
     assert.deepEqual(e.state.customFields, [field]);
+});
+
+test("a project default of a seeded dropdown without its options gets a local 501 that names the seed", async () => {
+    const field = { id: "f".repeat(24), name: "Region", type: "DROPDOWN_SINGLE", entityType: "TIMEENTRY", required: false, status: "VISIBLE" };
+    for (const allowedValues of [undefined, null]) {
+        const e = createClockifyEmulator({ rateLimit: false, seed: { customFields: [{ ...field, allowedValues }] } });
+        const response = await request(e, "PATCH", project(e) + "/" + field.id, { status: "VISIBLE", defaultValue: "North" });
+        assert.equal(response.status, 501);
+        const { parameter, reason } = await response.json();
+        assert.equal(parameter, "seed.customFields");
+        assert.match(reason, /dropdown.*allowedValues/);
+        assert.equal(e.state.customFields[0].projectDefaultValues, undefined);
+    }
+    const e = createClockifyEmulator({ rateLimit: false, seed: { customFields: [{ ...field, allowedValues: ["North", "South"] }] } });
+    await send(e, 200, "PATCH", project(e) + "/" + field.id, { status: "VISIBLE", defaultValue: "North" });
 });
 
 test("refused and unmodeled field operations cannot partially change the workspace or spend extra quota", async () => {

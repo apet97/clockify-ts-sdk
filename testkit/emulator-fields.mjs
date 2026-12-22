@@ -258,11 +258,14 @@ const upper = value => typeof value === "string" ? value.toUpperCase() : value;
 const queried = value => [value ?? []].flat().filter(Boolean).map(upper);
 const allowedOf = (field, value) => value == null || !dropdown(field.type) || [value].flat().every(item => field.allowedValues.includes(item));
 
-/** A default value of the wrong type, or one that a dropdown does not offer. */
+/** A default value of the wrong type, or one that a dropdown does not offer. A seed may hold a dropdown without its options. */
 function defaultRefusal(field, value) {
     if (value == null) return undefined;
     if (!(fits[field.type] ?? (item => typeof item === "string"))(value)) {
         return refused(`${field.name} custom field expects ${field.type === "NUMBER" ? field.type : field.type.toLowerCase()}`);
+    }
+    if (dropdown(field.type) && !Array.isArray(field.allowedValues)) {
+        return unseen("The seeded dropdown field has no allowedValues, so the twin cannot tell which default values it offers.", table);
     }
     return allowedOf(field, value) ? undefined : refused(`You entered invalid default value, value must be in [${field.allowedValues.join(", ")}]`);
 }
@@ -399,11 +402,11 @@ function listedFields(rows, { query }, projectId, role) {
 
 /** The list or the change behind a success of `fieldAnswer`. A quota refusal must leave the state and the next ID untouched. */
 export function fieldResult(verb, params, request, ctx) {
-    const { state, role, workspaceId, nextId } = ctx, { body } = request, fields = state.customFields;
+    const { state, view, role, workspaceId, nextId } = ctx, { body } = request, fields = state.customFields;
     const field = find(fields, params.customFieldId), project = params.projectId && find(state.projects, params.projectId);
     if (verb.startsWith("list")) return listedFields(fields, request, params.projectId, role);
     if (verb === "deleteForWorkspace") return () => {
-        fields.splice(fields.indexOf(field), 1);
+        view.write("customFields", field.id, null);
         // An entry keeps the values of a field that is only inactive, and loses those of a deleted one
         // (entry-rules-2026-12-22.json, field.inactive.read and field.deleted.read).
         state.entries = state.entries.map(entry => entry.customFieldValues?.some(value => value?.customFieldId === field.id) ?
@@ -427,7 +430,8 @@ export function fieldResult(verb, params, request, ctx) {
         // An inactive status, like a removal, leaves no setting on the project.
         const links = removed ? [] : [{ projectId: project.id, value: body?.defaultValue ?? null, status }];
         return () => {
-            field.projectDefaultValues = [...settings.filter(row => row !== current), ...links.map(row => ({ ...row, status: status ?? "INVISIBLE" }))];
+            const kept = settings.filter(row => row !== current), stored = links.map(row => ({ ...row, status: status ?? "INVISIBLE" }));
+            view.write("customFields", field.id, { ...field, projectDefaultValues: [...kept, ...stored] });
             return { ...field, projectDefaultValues: links };
         };
     }
@@ -439,8 +443,8 @@ export function fieldResult(verb, params, request, ctx) {
         onlyAdminCanEdit: body.onlyAdminCanEdit ?? false, required: Boolean(field) && body.required === true && status === visible, status,
         entityType: field?.entityType ?? upper(body.entityType) ?? "TIMEENTRY", projectDefaultValues: field?.projectDefaultValues ?? [] };
     return () => {
-        if (!field) fields.push(Object.assign(record, { id: nextId() }));
-        else Object.assign(field, record);
+        record.id ??= nextId();
+        view.write("customFields", record.id, record);
         // The answer hides a project value that the dropdown no longer offers. The stored value stays.
         return { ...record, projectDefaultValues: record.projectDefaultValues.map(row => ({ ...row, value: kept(row.value) })) };
     };

@@ -67,6 +67,9 @@ test("a lost field can be the cause of a 400 or a server error, so that body sta
 test("a lost field without a knowable value is named, for an accepted and for a refused request", () => {
     for (const status of [200, 403]) {
         assert.deepEqual(sentBody(row("/time-off/policies/" + id + "/users/" + id + "/requests", {}, status)).withheld, ["timeOffPeriod"]);
+        for (const method of ["POST", "DELETE"]) {
+            assert.deepEqual(sentBody(row("/users/" + id + "/roles", { role: "PROJECT_MANAGER" }, status, method)).withheld, ["entityId"]);
+        }
     }
     const early = { reports: true, unretained: unretained("2026-12-13T04:40:14Z", true) };
     const batch = row("/time-entries/batch", {});

@@ -131,6 +131,32 @@ test("a FREE workspace answers each plan case, inside the request limit", async 
     assert.doesNotMatch(JSON.stringify(report), /clockify-drift-probe-1|"[0-9a-f]{24}"/);
 });
 
+test("a workspace without the longer report range is asked for a report over 40 past days, and another one is not", async () => {
+    const day = 86_400_000;
+    const range = ({ dateRangeStart, dateRangeEnd }) => [dateRangeStart, dateRangeEnd].map((bound) => Date.parse(bound));
+    const answer = { code: 400, message: "This feature (ONE_YEAR_RANGE_REPORTS) is not available on your current plan. Please upgrade to continue." };
+    const ask = async (plan) => {
+        const twin = replacing(planTwin(plan), async (request) => {
+            if (!/\/reports\/(?:detailed|summary)$/.test(new URL(request.url).pathname)) return undefined;
+            const [start, end] = range(await request.clone().json());
+            return end - start > 31 * day ? Response.json(answer, { status: 400 }) : undefined;
+        });
+        return (await run(twin, { part: 0 })).report.planAnswers.rows.filter((each) => each.condition === "over31Days = true");
+    };
+    const rows = await ask("FREE");
+    assert.deepEqual(rows.map((each) => [each.action, each.status, each.message]), ["reports.detailed", "reports.summary"].map((action) => [action, 400, answer.message]));
+    for (const { features, request: { body } } of rows) {
+        // The range is the only paid part of the request, so the answer is about the range.
+        assert.deepEqual([...features].sort(), ["ONE_YEAR_RANGE_REPORTS", "UNLIMITED_REPORTS"]);
+        const [start, end] = range(body);
+        assert.equal(end - start, 40 * day);
+        assert.ok(end < Date.now());
+        assert.equal(body.exportType, "JSON");
+    }
+    assert.deepEqual(rows[0].request.body.detailedFilter, { page: 1, pageSize: 1 });
+    assert.deepEqual(await ask("BASIC"), []);
+});
+
 const apiRequests = ({ replies }) => replies.filter((reply) => reply.host === "api.clockify.me").length;
 const marked = ({ twin }) => [...twin.state.tags, ...twin.state.projects, ...twin.state.entries]
     .filter((row) => String(row.name ?? row.description).startsWith("clockify-drift-probe-"));

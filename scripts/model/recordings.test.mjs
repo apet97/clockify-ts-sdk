@@ -132,7 +132,7 @@ test("the default iterator exposes exactly the citable REST and supplemental row
         }
     }
     assert.equal(rows,118050+783+28064+2086);
-    assert.equal(supplemental,487);
+    assert.equal(supplemental,789);
 });
 
 test("membership checks on their own catch missing, duplicate and unregistered paths",async()=>{

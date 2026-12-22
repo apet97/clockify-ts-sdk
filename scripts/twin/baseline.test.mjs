@@ -87,6 +87,19 @@ test("the ceiling excludes owner reads and null bodies and includes a recorded 2
     assert.throws(()=>rowsAccounted({...result.totals,ceiling:0}),/ceiling/);
 });
 
+test("the ceiling excludes a body with a lost field, by the field list of the recorder at that time", async () => {
+    const batch={...stub,operationId:"getMultipleTimeEntries",status:200,response:[],
+        request:{path:"/workspaces/000000000000000000000001/time-entries/batch",query:{},body:{}}};
+    const period={...stub,operationId:"createTimeOffRequest",status:200,
+        request:{path:"/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005/requests",query:{},body:{}}};
+    // The recorder keeps timeEntryIds from 13 December 2026, 09:27:51Z.
+    for (const [recordedAt,ceiling] of [["2026-12-13T09:27:50Z",0],["2026-12-13T09:27:51Z",1]]) {
+        const source={...fixture,records:new Map([["run",{...derive,calls:2}]]),
+            load:()=>({...fixture.load(derive),recordedAt,rows:[batch,period]})};
+        assert.equal((await measure(source)).totals.ceiling,ceiling);
+    }
+});
+
 test("a broken measurement exits 2 and prints the source fault", async t=>{
     const {spawnSync}=await import("node:child_process");
     const {mkdirSync,mkdtempSync,copyFileSync,writeFileSync,rmSync,symlinkSync}=await import("node:fs");

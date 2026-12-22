@@ -4,9 +4,10 @@ import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "@apet97/clockify115-sdk/webhook-ev
 import scopeMap from "../spec/surface/addon-scopes.json" with { type: "json" };
 import { createClockifyEmulator } from "./emulator.mjs";
 import { emulatorRoles, rosterAssignment } from "./emulator-controls.mjs";
-import { projectFields } from "./emulator-project-controls.mjs";
+import { workspaceMember } from "./emulator-people-rules.mjs";
 import { releaseDelivery } from "./emulator-webhooks.mjs";
-import { assertNever, isoDuration, projectDuration, zonedWallClock } from "./entry-shapes.mjs";
+import { amountOf, clientDocument, money, projectDocument, taskDocument } from "./emulator-changes.mjs";
+import { assertNever, isoDuration, personSettings, projectDuration, zonedInterval, zonedWallClock } from "./entry-shapes.mjs";
 import { wallClockInstant } from "./report-rows.mjs";
 
 const permissions = new Map(scopeMap.operations.map(({ operation, addonScope }) => [operation, addonScope]));
@@ -263,10 +264,14 @@ export const ADDON_EMULATOR_CHANGES = Object.freeze([
 // testkit/test/addon-deliveries.test.mjs compares every recorded delivery with the twin's.
 // Recorded user and invoice deliveries carry no workspaceId: the signed token names the workspace.
 
-/** A user as recorded for USER_ACTIVATED_ON_WORKSPACE and USER_DEACTIVATED_ON_WORKSPACE. */
+/**
+ * A user as recorded for USER_ACTIVATED_ON_WORKSPACE and USER_DEACTIVATED_ON_WORKSPACE. The settings are those of a read,
+ * except that a delivery names the task filter differently and also has darkTheme. Both are recorded only as false.
+ */
 function userPayload(user) {
+    const { projectPickerTaskFilter: _named, ...settings } = { ...personSettings("UTC"), ...structuredClone(user.settings ?? {}) };
     return { id: user.id, email: user.email ?? "", name: user.name ?? "", profilePicture: user.profilePicture ?? "",
-        settings: structuredClone(user.settings ?? {}) };
+        settings: { ...settings, darkTheme: false, projectPickerSpecialFilter: false } };
 }
 const findUser = (local, id) => local.state.users.find(user => user.id === id) ?? { id };
 const zoneOf = user => user?.settings?.timeZone ?? "UTC";
@@ -319,42 +324,20 @@ function timeOffPayload(local, event, row) {
 }
 
 const byId = (rows, id) => rows.find(row => row.id === id);
-const amountOf = rate => typeof rate === "number" ? rate : rate?.amount ?? null;
-const money = rate => amountOf(rate) === null ? null : { amount: amountOf(rate) };
 /** Recorded: a record inside another record's delivery says when it was last changed, once it was changed. */
 const audited = (local, { id }) => local.changedAt.has(id) ? { auditMetadata: { updatedAt: local.changedAt.get(id) } } : {};
 
 function taskPayload(local, row) {
-    const assigneeIds = row.assigneeIds ?? [];
-    return {
-        id: row.id, name: row.name, projectId: row.projectId, workspaceId: local.workspaceId, assigneeIds,
-        // Recorded: a delivery names no assignee as "", where a read answers null.
-        assigneeId: assigneeIds[0] ?? row.assigneeId ?? "", userGroupIds: row.userGroupIds ?? [], estimate: row.estimate ?? "PT0S",
-        status: row.status ?? "ACTIVE", budgetEstimate: row.budgetEstimate ?? 0, billable: row.billable ?? true,
-        hourlyRate: money(row.hourlyRate), costRate: money(row.costRate), sourceType: "PRODUCTION",
-    };
+    // Recorded: a delivery names no assignee as "", where a read answers null.
+    return { ...taskDocument(row, local), assigneeId: row.assigneeIds?.[0] ?? row.assigneeId ?? "", estimate: row.estimate ?? "PT0S",
+        sourceType: "PRODUCTION" };
 }
 const taskTime = (row, entries) => projectDuration(row.projectId, entries, row.id);
 
-function clientPayload(local, row) {
-    const currencyId = row.currencyId ?? local.workspace.currencies?.find(item => item.isDefault)?.id ?? null;
-    return { id: row.id, name: row.name, email: row.email ?? null, ccEmails: row.ccEmails ?? null, address: row.address ?? null,
-        workspaceId: local.workspaceId, archived: row.archived ?? false, note: row.note ?? null, currencyId, sourceType: "PRODUCTION" };
-}
+const clientPayload = (local, row) => ({ ...clientDocument(row, local), sourceType: "PRODUCTION" });
 
 /** The part of a project that its own deliveries and those of its rate share: what an administrator reads. */
-function projectPayload(local, stored) {
-    const row = projectFields(stored, local), { clientId, color, estimate, clientName, note, timeEstimate, budgetEstimate, estimateReset } = row;
-    return {
-        id: row.id, name: row.name, hourlyRate: money(row.hourlyRate), costRate: money(row.costRate), clientId,
-        workspaceId: local.workspaceId, billable: row.billable ?? false,
-        memberships: row.memberships.map(({ userId, hourlyRate, costRate, targetId, membershipType, membershipStatus }) => ({ userId,
-            hourlyRate: money(hourlyRate), costRate: money(costRate), targetId, membershipType, membershipStatus,
-            sourceType: "PRODUCTION", membershipTypeOrDefault: "PROJECT" })),
-        color, estimate, archived: row.archived ?? false, duration: "PT0S", clientName, note, timeEstimate, budgetEstimate, estimateReset,
-        currency: null, sourceType: "PRODUCTION", template: row.template ?? false, public: row.public ?? false,
-    };
-}
+const projectPayload = (local, row) => ({ ...projectDocument(row, local), duration: "PT0S", currency: null, sourceType: "PRODUCTION" });
 
 function projectEvent(local, event, row) {
     const client = byId(local.state.clients, row.clientId);
@@ -387,20 +370,6 @@ function ratePayload(local, { userId }, project, key, change) {
     };
 }
 
-/** The zone fields recorded on entry deliveries: offsets in seconds (0 for the recorded UTC user) and local times. */
-function zoned(start, end, timeZone) {
-    const at = iso => {
-        if (!iso) return { offset: null, local: null };
-        const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone, hourCycle: "h23", year: "numeric",
-            month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })
-            .formatToParts(new Date(iso)).map(part => [part.type, part.value]));
-        const local = `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}`;
-        return { offset: Math.round((Date.parse(local + "Z") - Date.parse(iso)) / 1000), local };
-    };
-    const from = at(start), to = at(end);
-    return { timeZone, offsetStart: from.offset, offsetEnd: to.offset, zonedStart: from.local, zonedEnd: to.local };
-}
-
 /**
  * The rate of an entry: its own, else the member's on the project, the project's, the member's in the workspace. Recorded
  * are the member's rate on the project before the one in the workspace, and that a project rate of 0 does not count. No
@@ -409,7 +378,7 @@ function zoned(start, end, timeZone) {
 function entryRate(local, row, project, key) {
     if (key === "hourlyRate" && !row.billable) return 0;
     const member = rows => rows?.find(item => item.userId === row.userId);
-    return amountOf(row[key]) ?? ([member(project?.memberships), project, member(local.workspace.memberships)]
+    return amountOf(row[key]) ?? ([member(project?.memberships), project, ...workspaceMember(row.userId, local)]
         .map(level => amountOf(level?.[key])).find(Boolean) ?? 0);
 }
 
@@ -446,7 +415,7 @@ function entryPayload(local, event, row) {
     const deleted = event === "TIME_ENTRY_DELETED";
     const rate = key => deleted ? null : entryRate(local, row, project, key);
     const own = rows => rows?.find(item => item.userId === row.userId);
-    const userRate = key => money(own(local.workspace.memberships)?.[key]);
+    const userRate = key => money(workspaceMember(row.userId, local)[0]?.[key]);
     const { active, estimate, ...timeEstimate } = project ? projectPayload(local, project).timeEstimate : {};
     const seconds = text => ["H", "M", "S"].reduce((sum, unit, index) => sum + Number(new RegExp("(\\d+)" + unit).exec(text)?.[1] ?? 0) * 60 ** (2 - index), 0);
     const { currency: _currency, memberships: _memberships, ...shown } = project ? projectPayload(local, project) : {};
@@ -454,7 +423,7 @@ function entryPayload(local, event, row) {
         id: row.id, description: row.description ?? null,
         ...(event === "TIME_ENTRY_SPLIT" && { taskId: row.taskId || null, tagIds: row.tagIds?.length ? row.tagIds : null }),
         userId: row.userId, billable: row.billable ?? false, projectId: row.projectId || null,
-        timeInterval: { start, end, duration, ...zoned(start, end, zoneOf(user)) }, workspaceId, isLocked: row.isLocked ?? false,
+        timeInterval: { start, end, duration, ...zonedInterval(start, end, zoneOf(user)) }, workspaceId, isLocked: row.isLocked ?? false,
         hourlyRate: rate("hourlyRate"), costRate: rate("costRate"),
         customFieldValues: fieldValues(local, event, row),
         type: row.type ?? "REGULAR", kioskId: row.kioskId ?? null, approvalStatus: stored.approvalStatus ?? null,
@@ -616,24 +585,29 @@ function raised(local, { action, params }, reply, body, before) {
     }
 }
 
-const rateEvents = { "tasks.updateBillableRate": "BILLABLE_RATE_UPDATED", "tasks.updateCostRate": "COST_RATE_UPDATED" };
+/** The writes that a recording shows without a delivery (spec/evidence/webhook-log). */
+const silent = new Set(["invoiceItems.create", "invoices.delete", "timeEntries.markInvoiced"]);
+/** The events that no recording shows for these changes. The twin sends them by the rule of another route of the same record. */
+const borrowed = {
+    "timeOff.submitForUser": ["TIME_OFF_REQUESTED"], "timeEntries.createForUser": ["NEW_TIMER_STARTED", "TIMER_STOPPED"],
+    "timeEntries.startTimer": ["TIMER_STOPPED"],
+};
 
 /**
- * Says what no recorded delivery has: a changed task rate, the rate of an entry whose task has one, and an invoice with a
- * discount, a tax or an imported line.
+ * Says what no recorded delivery has: the events of a change that no recording shows, the rate of an entry whose task has one,
+ * and an invoice with a discount, a tax or an imported line.
  */
 function noteGaps(local, hooks, action, change) {
     const note = (event, reason) => local.invented.set(event + " " + action + " gap", { event, change: action, reason });
+    if (hooks.length && !events[action] && !silent.has(action)) {
+        note(null, "No recording shows which events this change raises. The twin sent none.");
+    }
     for (const [event, { id }] of action.startsWith("invoices.") ? change : []) {
         const { discount, tax, tax2, items } = byId(local.state.invoices, id);
         const imported = items?.some(item => item.timeEntryIds?.length || item.expenseIds?.length);
         if ((discount || tax || tax2 || imported) && hooks.some(hook => hook.event === event)) {
             note(event, "No recording holds a delivery of an invoice with a discount, a tax or an imported line. The twin gave them as a read does.");
         }
-    }
-    const event = rateEvents[action];
-    if (event && hooks.some(hook => [event, "TASK_UPDATED", "PROJECT_UPDATED"].includes(hook.event))) {
-        note(event, "No recording shows which events a task rate raises. The twin sent none.");
     }
     if (!action.startsWith("timeEntries.")) return;
     for (const [name, row] of change) {
@@ -658,9 +632,11 @@ function notifications(local, hooks, route, response, body, before) {
     const change = events[action] ? raised(local, route, response, body, before) : [];
     noteGaps(local, hooks, action, change);
     const deliveries = change.flatMap(([event, row]) => hooks.filter(hook => hook.event === event).map(hook => {
-        if (WEBHOOK_PAYLOAD_EVIDENCE[event] !== "recorded") {
-            local.invented.set(event + " " + action, { event, change: action,
-                reason: "No recording holds a body that Clockify sent for " + event + ". The twin sent one that it made up." });
+        const madeUp = WEBHOOK_PAYLOAD_EVIDENCE[event] !== "recorded";
+        if (madeUp || borrowed[action]?.includes(event)) {
+            local.invented.set(event + " " + action, { event, change: action, reason: madeUp ?
+                "No recording holds a body that Clockify sent for " + event + ". The twin sent one that it made up." :
+                "No recording shows " + event + " for this change. The twin sent it by the rule of another route." });
         }
         return { hook, payload: JSON.stringify(eventPayload(local, event, route, row, body, before)) };
     }));

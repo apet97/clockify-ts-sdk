@@ -3,7 +3,8 @@
 // then the role of the caller, then the records that the request names, then the change. Each rule below follows that order.
 import { administers, holdsRole } from "./emulator-controls.mjs";
 import { EMPTY_BODY_REFUSALS } from "./emulator-write-refusals.mjs";
-import { find, instant, outside, plain, text, unseen } from "./emulator-values.mjs";
+import { workspaceMember } from "./emulator-people-rules.mjs";
+import { find, instant, nameTaken, outside, plain, text, unseen } from "./emulator-values.mjs";
 
 const recordings = "spec/evidence/recordings/";
 const refusal = (status, message, code = 501) => ({ status, code, message });
@@ -30,6 +31,28 @@ const dateRefusal = field => `You entered invalid value for field : [${field}]. 
 const memberStates = ["PENDING", "ACTIVE", "DECLINED", "INACTIVE", "ALL"];
 const memberState = value => text(value) && !memberStates.includes(value) ?
     invalid(fromSet("status", memberStates).replace("can't be empty and can't be null", "can be empty and can be null")) : undefined;
+
+const accountStates = ["ACTIVE", "PENDING_EMAIL_VERIFICATION", "NOT_REGISTERED", "LIMITED"];
+const accountState = values => Array.isArray(values) && values.some(value => !accountStates.includes(value)) ?
+    invalid(fromSet("accountStatuses", accountStates).replace("can't be empty", "can be empty")) : undefined;
+
+/**
+ * A check of the optional fields of a body against the forms that the recordings show: { field: [test, words for it] }.
+ * Another form gets no answer.
+ */
+const recordedForms = forms => ({ body }) => {
+    const wrong = Object.keys(forms).find(field => body[field] !== undefined && !forms[field][0](body[field]));
+    return wrong && unseen("The " + wrong + " of this request is recorded only as absent or as " + forms[wrong][1] + ".", "body." + wrong);
+};
+const flag = value => typeof value === "boolean";
+const listOf = values => value => Array.isArray(value) && value.length > 0 && value.every(item => values.includes(item));
+
+const peopleRoles = ["WORKSPACE_ADMIN", "OWNER", "TEAM_MANAGER", "PROJECT_MANAGER"];
+const peopleForms = recordedForms({
+    name: [text, "text"], email: [text, "text"], includeRoles: [flag, "true or false"],
+    roles: [listOf(peopleRoles), "a list of " + peopleRoles.join(", ")],
+    accountStatuses: [listOf(accountStates), "a list of " + accountStates.join(", ")],
+});
 
 /** The person's binding of one role, as the roster holds it. */
 const roleBinding = (user, role) => user.roles?.find(row => row?.role === role);
@@ -117,12 +140,9 @@ function statusChange({ body, params, seed, role, workspaceId }) {
 
 const amount = message => ({ body }) => !plain(body) ? unrecorded : body.amount == null ? invalid(message) : undefined;
 const member = ({ params, seed }) => find(seed.users, params.userId) ? undefined : noUser;
-/** The row of a person in the membership list of the workspace. The list can name people that the user table does not hold. */
-const listedMember = (workspace, userId) => workspace.memberships?.find(row => row.userId === userId);
 /** Each recorded rate of a member is one of an active member, so a stated other status gets no answer. */
 function ratedMember(input) {
-    const { workspace, params, seed, workspaceId } = input;
-    const row = listedMember(workspace, params.userId) ?? membershipOf(find(seed.users, params.userId) ?? {}, workspaceId);
+    const { workspace, params, seed } = input, [row] = workspaceMember(params.userId, { workspace, state: seed });
     if (!row) return member(input);
     return (row.membershipStatus ?? "ACTIVE") === "ACTIVE" ? undefined :
         unseen("A member's rate is recorded only for an active member. This one is " + row.membershipStatus + ".", "path.userId");
@@ -163,6 +183,8 @@ const changes = source => ({ http: 200, source, state: ({ query }) => query.type
 
 // Clockify's refusal of a new assignment without a start puts this sentence where the name of the field belongs.
 const emptyStart = "You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |";
+/** The start and the end of an assignment write. An empty text counts as a missing one (live-assignments.json rows 6, 7, 12 and 13). */
+const assignmentPeriod = ({ start, end }, missing) => period({ start: start === "" ? undefined : start, end: end === "" ? undefined : end }, "body", missing);
 const wrongHours = refusal(400, "Hours per day must contain a value between 0.01 and 24", 400);
 const hoursPerDay = ({ body }) => typeof body.hoursPerDay !== "number" || body.hoursPerDay === 0 ? unrecorded :
     body.hoursPerDay < 0 ? invalid("Assignment hours per day should be greater than zero.") : body.hoursPerDay > 24 ? wrongHours : undefined;
@@ -172,21 +194,16 @@ const seriesOptions = ["THIS_ONE", "THIS_AND_FOLLOWING", "ALL"];
 /** Which rows of a series a request changes. Without the option, Clockify changes the one row. */
 const seriesOption = (value, at) => value === undefined || seriesOptions.includes(value) ? undefined :
     unseen("The seriesUpdateOption is recorded only as absent or as one of " + seriesOptions.join(", ") + ".", at + ".seriesUpdateOption");
-const flag = value => typeof value === "boolean";
-/** The forms in which the recordings show the optional fields of an assignment write and of a publish. */
-const forms = {
+/** The optional fields of an assignment write and of a publish. */
+const assignmentForms = recordedForms({
     note: [value => typeof value === "string", "text"],
     startTime: [value => typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value), "a time HH:mm"],
     billable: [flag, "true or false"],
     includeNonWorkingDays: [flag, "true or false"],
     notifyUsers: [flag, "true or false"],
-    // ALL: webhook-log/records.json, step 11.
-    viewType: [value => ["PROJECTS", "ALL"].includes(value), "PROJECTS or ALL"],
-};
-function recordedForms({ body }) {
-    const wrong = Object.keys(forms).find(field => body[field] !== undefined && !forms[field][0](body[field]));
-    return wrong && unseen("The " + wrong + " of this request is recorded only as absent or as " + forms[wrong][1] + ".", "body." + wrong);
-}
+    // ALL: webhook-log/records.json, step 11. TEAM: live-scheduling-publish.json row 47.
+    viewType: [value => ["PROJECTS", "TEAM", "ALL"].includes(value), "PROJECTS, TEAM or ALL"],
+});
 const leastHours = ({ body }) => body.hoursPerDay > 0 && body.hoursPerDay < 0.01 ?
     unseen("No recording shows hoursPerDay between 0 and 0.01.", "body.hoursPerDay") : undefined;
 const forward = ({ body }) => Date.parse(body.start) > Date.parse(body.end) ?
@@ -217,7 +234,8 @@ const rules = {
             `type 'java.lang.String' to required type 'java.lang.Integer'; For input string: "${query["page-size"]}"`, 3000) : undefined,
         pageSize(query["page-size"], "query.page-size"), memberState(query.status), entity ? undefined : unrecorded) },
     "users.filterWorkspaceUsers": { http: 200, source: "reads-role-admin-nulls.json#/rows/44", role: teamPage,
-        fields: ({ body = {} }) => first(pageSize(body.pageSize, "body.pageSize"), memberState(body.status)) },
+        fields: ({ body = {} }) => first(pageSize(body.pageSize, "body.pageSize"), memberState(body.status), accountState(body.accountStatuses),
+            peopleForms({ body })) },
     "users.findUserTeamManagers": { http: 200, source: "reads-role-admin-nulls.json#/rows/35", state: ({ query }) => pageSize(query["page-size"], "query.page-size") },
     "users.giveRole": { http: 201, source: "repeats-fixes3.json#/rows/2", fields: roleFields, state: input => roleRequest(input, "give") },
     "users.removeRole": { http: 204, source: "reads-r13-admin.json#/rows/32", fields: roleFields, state: input => roleRequest(input, "remove") },
@@ -236,8 +254,7 @@ const rules = {
     "webhooks.listForAddon": { http: 200, source: "reads-uncalled-admin.json#/rows/8" },
     "webhooks.get": { http: 200, source: "reads-r13-admin.json#/rows/19", state: webhook },
     "webhooks.create": { http: 201, source: "reads-writes-admin.json#/rows/24", fields: webhookFields, state: input =>
-        input.body.name != null && input.seed.webhooks.some(row => row.name === input.body.name) ?
-            invalid(`Webhook with name '${input.body.name}' already exists`) : triggerSource(input) },
+        nameTaken(input.seed.webhooks, input.body.name) ? invalid(`Webhook with name '${input.body.name}' already exists`) : triggerSource(input) },
     "webhooks.update": { http: 200, source: "reads-writes-admin.json#/rows/26", fields: webhookFields, state: input => first(webhook(input), triggerSource(input)) },
     "webhooks.delete": { http: 200, source: "lag-people-admin.json#/rows/330", state: webhook },
     "webhooks.updateToken": { http: 200, source: "reads-writes-admin.json#/rows/27", state: webhook },
@@ -265,13 +282,16 @@ const rules = {
     "scheduling.createRecurring": schedule("reads-effect-e2-admin.json#/rows/4", { http: 201, fields: input => first(
         required(input, "projectId", "Project id is required"), required(input, "userId", "User id is required"),
         required(input, "hoursPerDay", "Assignment hours per day is required."),
-        period(input.body, "body", name => invalid(dateRefusal(name === "start" ? emptyStart : name))), hoursPerDay(input), leastHours(input), recordedForms(input)),
+        assignmentPeriod(input.body, name => invalid(dateRefusal(name === "start" ? emptyStart : name))), hoursPerDay(input), leastHours(input), assignmentForms(input)),
         state: ({ body, seed }) => first(find(seed.projects, body.projectId) ? undefined : noProject, member({ params: body, seed }),
             body.taskId == null || find(seed.tasks, body.taskId)?.projectId === body.projectId ? undefined : invalid("Task doesn't belong to Project"),
             reversed(body)) }),
-    "scheduling.updateRecurring": schedule("reads-effect-e3-admin.json#/rows/111", { fields: input => first(bodyPeriod(input.body),
+    "scheduling.updateRecurring": schedule("reads-effect-e3-admin.json#/rows/111", { fields: input => first(
+        // An empty body names the start (write-errors-calendar.json rows 20 to 24), a body with other fields and no date the end
+        // (live-assignments.json rows 15 and 17).
+        assignmentPeriod(input.body, name => invalid(dateRefusal(Object.keys(input.body).length && !input.body.end ? "end" : name))),
         input.body.hoursPerDay == null || (input.body.hoursPerDay > 0 && input.body.hoursPerDay <= 24) ? undefined : unrecorded,
-        leastHours(input), recordedForms(input), seriesOption(input.body.seriesUpdateOption, "body"), forward(input)),
+        leastHours(input), assignmentForms(input), seriesOption(input.body.seriesUpdateOption, "body"), forward(input)),
         state: input => first(assignment(input), assignmentTask(input)) }),
     "scheduling.deleteRecurring": schedule("reads-effect-e3-admin.json#/rows/132", {
         fields: ({ query }) => seriesOption(query.seriesUpdateOption, "query"), state: assignment }),
@@ -283,7 +303,7 @@ const rules = {
             if (!row) return refusal(404, `SCHEDULE_ASSIGNMENT with ID '${params.assignmentId}' not found`);
             return find(seed.users, body.userId) ? row.hoursPerDay > 0 ? undefined : wrongHours : unrecorded;
         } }),
-    "scheduling.publish": schedule("clears-r13-effect.json#/rows/25", { fields: input => first(bodyPeriod(input.body), recordedForms(input), forward(input)) }),
+    "scheduling.publish": schedule("clears-r13-effect.json#/rows/25", { fields: input => first(bodyPeriod(input.body), assignmentForms(input), forward(input)) }),
 };
 
 /** The operations that a rule above decides. */
@@ -310,10 +330,10 @@ export function administrationDecision({ action, params }, { query = {}, body },
 }
 
 const workspaceMembership = (user, workspaceId) => ({ userId: user.id, hourlyRate: null, costRate: null, targetId: workspaceId,
-    membershipType: "WORKSPACE", membershipStatus: membershipOf(user, workspaceId)?.membershipStatus ?? user.status });
+    membershipType: "WORKSPACE", membershipStatus: user.status, ...membershipOf(user, workspaceId) });
 
 /** The reads above that are answered from state, whatever decides them. */
-export const administrationReads = new Set(["users.filterWorkspaceUsers", "users.findUserTeamManagers", "scheduling.getUserCapacity",
+export const administrationReads = new Set(["users.findUserTeamManagers", "scheduling.getUserCapacity",
     "scheduling.getUsersCapacityFiltered", "scheduling.listPerProject", "scheduling.listOnProject", "schedulingDeprecated.getProjectTotals",
     "entityChangesExperimental.listCreated", "entityChangesExperimental.listUpdated", "entityChangesExperimental.listDeleted"]);
 
@@ -361,9 +381,9 @@ export function administrationWrite(action, { userId }, body, { state, workspace
                 return outside("The twin stores a rate only when body.currency is absent or " + currency + ".", "body.currency");
             }
             return () => {
-                let holder = userId === undefined ? workspace : listedMember(workspace, userId);
-                if (!holder) (workspace.memberships ??= []).push(holder = workspaceMembership(user, workspaceId));
-                holder[field] = { amount: body.amount, currency };
+                const listed = workspace.memberships ??= [];
+                if (userId !== undefined && !listed.some(row => row.userId === userId)) listed.push(workspaceMembership(user, workspaceId));
+                for (const holder of userId === undefined ? [workspace] : workspaceMember(userId, { workspace, state })) holder[field] = { amount: body.amount, currency };
                 return workspaceReply(workspace);
             };
         }

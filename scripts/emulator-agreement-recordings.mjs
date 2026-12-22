@@ -115,7 +115,7 @@ function callers(run, actionFor) {
 function memory() {
     return {
         actor: new Map(), zones: new Map(), callerSettings: new Map(), entryInputs: new Map(), switches: new Map(), deleted: new Set(),
-        workspace: undefined, unverifiedTasks: new Set(), entryReceipts: new Map(), invoiceLines: new Map(),
+        workspace: undefined, shown: new Set(), unverifiedTasks: new Set(), entryReceipts: new Map(), invoiceLines: new Map(),
         seed: Object.fromEntries([...collections.values()].map((name) => [name, new Map()])),
     };
 }
@@ -177,7 +177,9 @@ function savedExpense(state, verb, params, body, item) {
             item.userId === body.userId && item.date === body.date && item.billable === body.billable &&
             (item.categoryId === undefined || item.categoryId === body.categoryId) &&
             (body.file === undefined ? item.fileId === null : typeof item.fileId === "string") && item.taskId === null && item.projectId === null && item.locked === false) {
-            return { categoryId: body.categoryId, quantity: body.amount, ...item };
+            // The recorder drops the total. Without a unit price it is the amount in cents: money-roles.json row 8.
+            const total = category.hasUnitPrice === false && { total: Math.round(body.amount * 100) };
+            return { categoryId: body.categoryId, quantity: body.amount, ...total, ...item };
         }
         return item;
     }
@@ -188,7 +190,9 @@ function savedExpense(state, verb, params, body, item) {
     if (item.billable !== prior.billable && (verb !== "get" || Object.hasOwn(item, "billable"))) return item;
     if (verb === "update" && (!expenseInput(verb, body, true) || body.userId !== prior.userId ||
         body.categoryId !== prior.categoryId || body.amount !== prior.quantity || body.date !== prior.date)) return item;
-    return { categoryId: prior.categoryId, quantity: prior.quantity, billable: prior.billable, ...item };
+    // The amount did not change, so the total did not either.
+    return { categoryId: prior.categoryId, quantity: prior.quantity, billable: prior.billable,
+        ...(prior.total !== undefined && { total: prior.total }), ...item };
 }
 
 /**
@@ -242,13 +246,36 @@ function rememberRequests({ seed: { timeOffRequests, policies }, deleted }, verb
     }
 }
 
+/** The entries that a list of approval requests shows. The owner of a request owns its entries. A fuller record of an entry stays. */
+function rememberApproved({ seed: { entries }, deleted }, { response }) {
+    for (const { approvalRequest, entries: linked } of Array.isArray(response) ? response : []) {
+        const { workspaceId, owner } = approvalRequest ?? {};
+        for (const item of linked ?? []) {
+            if (!id(item?.id) || !item.timeInterval || !id(owner?.userId) || entries.has(item.id) || deleted.has("timeEntries/" + item.id)) continue;
+            entries.set(item.id, { ...item, workspaceId, userId: owner.userId });
+        }
+    }
+}
+
+/** Collects the ID of each record in a reply, also of a record that the replay does not remember. */
+function collectShown(shown, value) {
+    if (value === null || typeof value !== "object") return;
+    if (id(value.id)) shown.add(value.id);
+    for (const item of Object.values(value)) collectShown(shown, item);
+}
+
 function remember(state, action, row, run, index) {
     const { response, role, status, entity, request } = row;
     if (holdsRole(role, "team_manager") && typeof entity?.teamManagerCreation === "boolean" &&
         ["projects.create", "tasks.create"].includes(action)) {
         state.switches.set(row.settings + "/" + action.split(".")[0], entity.teamManagerCreation);
     }
+    // No reply names the right of team managers to create projects and clients. An accepted or refused client shows it.
+    if (holdsRole(role, "team_manager") && action === "clients.create" && [201, 403].includes(status)) {
+        state.switches.set(row.settings + "/projects", status === 201);
+    }
     if (!ok(status)) return;
+    collectShown(state.shown, response);
     if (action.startsWith("timeEntries.") && state.workspace?.confirmed &&
         row.settings === state.workspace.label && row.plan === state.workspace.plan &&
         request.path.split("/")[2] === state.workspace.workspaceId) {
@@ -334,6 +361,7 @@ function remember(state, action, row, run, index) {
             return;
         }
     }
+    if (action === "approvals.list") return rememberApproved(state, row);
     if (family === "templateDeprecated") return rememberTemplates(state, verb, row);
     if (family === "projects" && row.method !== "GET" &&
         !["create", "updateTemplate", "setMembers", "updateMemberships"].includes(verb)) {
@@ -429,6 +457,21 @@ function remember(state, action, row, run, index) {
             if (prior.workspaceId !== workspaceId ||
                 !id(prior.userId) || (item.userId != null && item.userId !== prior.userId)) continue;
             objects.set(item.id, { ...prior, ...item });
+            continue;
+        }
+        if (action === "expenseCategories.create" && request.body && !["hasUnitPrice", "priceInCents"].some(key => key in request.body)) {
+            // The recorder drops the price. A category that was created with its name alone has none: money-roles.json row 2.
+            objects.set(item.id, { hasUnitPrice: false, ...item });
+            continue;
+        }
+        if (action === "timeOffPolicies.list") {
+            // The recorder keeps three fields of a listed policy. The reply that created it showed the others.
+            objects.set(item.id, { ...objects.get(item.id), ...item });
+            continue;
+        }
+        if (action === "invoices.create" && state.actor.has(role)) {
+            // The reply leaves out who made the invoice. Each later read names the caller of the creation.
+            objects.set(item.id, { userId: state.actor.get(role), ...item });
             continue;
         }
         if (family === "timeEntries") {
@@ -688,13 +731,14 @@ const pathTables = { timeEntryId: "entries", projectId: "projects", taskId: "tas
 
 /**
  * Whether Clockify gave a record that no earlier row shows. Its 2xx proves that the record exists, and the emulator cannot know it. A
- * refused read stays compared, and so does one of a record that the recording deleted.
+ * refused read stays compared. So does one of a record that the recording deleted, and one of a record that an earlier reply shows but
+ * the replay does not remember.
  */
-function unshown({ seed, deleted }, { method, status }, params) {
+function unshown({ seed, shown, deleted }, { method, status }, params) {
     return ok(status) && Object.entries(params).some(([name, key]) => {
         if (!Object.hasOwn(pathTables, name)) return false;
         const table = pathTables[name];
-        return !table || (method === "GET" && !seed[table].has(key) && ![...deleted].some(item => item.endsWith("/" + key)));
+        return !table || (method === "GET" && !seed[table].has(key) && !shown.has(key) && ![...deleted].some(item => item.endsWith("/" + key)));
     });
 }
 
@@ -1049,7 +1093,10 @@ async function answered({ model, claims }, state, action, row, run, { body, with
     }
     const context = { role, plan, settings, region, tokenType,
         ...(workspace.recordedSettings && compact(settings) && { recordedSettings: workspace.recordedSettings }) };
-    const wire = { ...context, workspaceId, userId, seed, ...(now && { now }), scope: { kiosk: settings.kioskEnabled } };
+    const creation = holdsRole(role, "team_manager") && /^(?:clients|projects)\./.test(action) ?
+        state.switches.get(workspace.label + "/projects") : undefined;
+    const wire = { ...context, workspaceId, userId, seed, ...(now && { now }),
+        scope: { kiosk: settings.kioskEnabled, ...(creation !== undefined && { teamManagerCreation: creation }) } };
     if (role === "owner" && action === "timeEntries.delete" && state.entryReceipts.has(params.timeEntryId)) {
         wire.entryReceipt = state.entryReceipts.get(params.timeEntryId);
     }

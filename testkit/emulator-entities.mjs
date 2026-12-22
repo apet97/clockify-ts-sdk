@@ -5,7 +5,7 @@
 // open the team page (capabilities-sweep-member-team-off-*.json).
 import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
 import { administers, holdsRole } from "./emulator-controls.mjs";
-import { find, outside, plain, unseen } from "./emulator-values.mjs";
+import { find, nameTaken, outside, plain, unseen } from "./emulator-values.mjs";
 
 const flag = "java.lang.Boolean";
 // `successes` names the row of each operation's first recorded success in `recording`. The request log cites it. `filters` names the
@@ -217,7 +217,7 @@ export function entityAnswer({ action, params }, { query, body }, ctx, recorded)
     }
     const name = body.name.trim();
     // A group is refused its own name too.
-    if (seed[table].some(row => (row !== record || table === "groups") && row.name === name)) return refused(`${label} with name '${name}' already exists`);
+    if (nameTaken(seed[table], name, table === "groups" ? undefined : record)) return refused(`${label} with name '${name}' already exists`);
     return success;
 }
 
@@ -280,7 +280,8 @@ export function entityRequest({ verb, params, body, query, page }, resource, ctx
     if (verb === "delete") {
         const holder = table === "groups" && ["policies", "holidays", "sharedReports", "tasks"].find(name => state[name].some(row =>
             [row.userGroupIds, row.userGroups?.ids, row.visibleToUserGroups].some(ids => Array.isArray(ids) && ids.includes(id))));
-        if (holder) return outside("No recording deletes a group that a record in " + holder + " names.", "seed." + holder);
+        // Clockify deletes such a group (capabilities-sweep-kiosk-on-domains-20261214092448714.json row 465, a holiday).
+        if (holder) return outside("No recording shows what a record in " + holder + " holds after the group that it names was deleted.", "seed." + holder);
         return () => {
             view.write(table, id, null);
             // Clockify takes the deleted record out of the records that name it.
@@ -292,6 +293,8 @@ export function entityRequest({ verb, params, body, query, page }, resource, ctx
             } else {
                 relink("projects", row => row.memberships?.some(member => member.userId === id),
                     row => ({ memberships: row.memberships.filter(member => member.userId !== id) }));
+                // The deletion of a group counts as an update of every holiday (live-entity-changes.json row 76).
+                for (const row of state.holidays) view.write("holidays", row.id, row);
             }
             return current;
         };

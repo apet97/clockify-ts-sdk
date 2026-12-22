@@ -43,9 +43,10 @@ export function refuseUnavailableSettings(plan, patch) {
 
 let catalog;
 /**
- * Clockify validates a request body (400) before its feature gate (spec/evidence/plan-unavailable-20261220.json#/rows/9).
- * Returns the reply for a body that lacks a field the official schema requires, or undefined. The text is inferred:
- * recorded replies name the field ("Invoice number is required").
+ * The reply for a body that lacks a field the official schema requires, on a plan without the feature, or undefined. It is
+ * inferred twice. The order: Clockify validates a body before it refuses a feature that an ENTERPRISE workspace switched
+ * off (spec/evidence/plan-unavailable-20261220.json#/rows/9), and no recording shows it for a plan gate. The text: recorded
+ * replies name the field ("Invoice number is required").
  */
 export function bodyRefusal(action, method, body) {
     if (!["POST", "PUT", "PATCH"].includes(method)) return;
@@ -71,6 +72,11 @@ const named = {
     "approvals.updateStatus": ({ path, state }) => [state.approvals, [path.approvalRequestId]],
     "timeEntries.deleteMany": ({ query, state }) => [state.entries, [query["time-entry-ids"]].flat()],
 };
+
+// A search of the audit log on TRIAL: 401 without a body, for the owner and for each other role (capabilities-audit-member-20261213085618556.json
+// row 11, ...-project-manager-20261213085650581.json row 11, ...-team-manager-20261213085634869.json row 11).
+const auditLog = { status: 401, body: null, label: "recorded",
+    source: "spec/evidence/cassettes/elevation/capabilities-access-20261213044148188.json#rows/3" };
 
 /**
  * The plan gate that this request meets, or undefined: { requiredPlan, features, answer }. `answer` is what Clockify
@@ -98,6 +104,7 @@ export function planRefusal(action, plan, { body, query, path, state, userId, ro
         return kept && { requiredPlan: kept.requiredPlan, features: kept.features, kept: true };
     }
     const { requiredPlan, features } = error;
+    if (action === "auditLogReport.search" && plan === "TRIAL" && tokenType === "apiKey") return { requiredPlan, features, answer: auditLog };
     const lookup = matrix().planLookup(action, normalized);
     const [records, ids] = lookup ? named[action]({ path, query, state }) : [];
     const answer = lookup && ids.some(id => !records.some(row => row.id === id)) ? lookup : error.answer;
