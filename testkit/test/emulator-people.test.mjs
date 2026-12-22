@@ -526,11 +526,13 @@ test("a list of people shows the rates of a membership to an owner and an admin 
     const types = replies => replies.map(({ data }) => data.find(({ id }) => id === people[1]).memberships.map(row => row.membershipType).sort());
     assert.deepEqual(types(await ask("owner", "ALL")), [["PROJECT", "WORKSPACE"], ["PROJECT", "WORKSPACE"]]);
     assert.deepEqual((await ask("owner", "BOGUS")).map(({ status, data }) => [status, data.code]), [[400, 501], [400, 501]]);
-    // Not recorded: what other roles see while everyone sees billable rates, and who is in a private project of others.
+    // Not recorded: what other roles see while everyone sees billable rates, and whether a project manager sees who is in a private project of
+    // others. A member does (rows 24 and 25).
     const parameters = replies => replies.map(({ status, data }) => [status, data.parameter]), refused = [[501, "query.memberships"], [501, "body.memberships"]];
     const { memberships } = project;
-    Object.assign(project, { public: false, memberships: memberships.filter(({ userId }) => userId !== callers.get("member").userId) });
-    assert.deepEqual(parameters(await ask("member", "PROJECT")), refused);
+    Object.assign(project, { public: false, memberships: memberships.filter(({ userId }) => !["member", "project_manager"].some(role => callers.get(role).userId === userId)) });
+    assert.deepEqual(types(await ask("member", "PROJECT")), [["PROJECT"], ["PROJECT"]]);
+    assert.deepEqual(parameters(await ask("project_manager", "PROJECT")), refused);
     Object.assign(project, { public: true, memberships });
     state.projects.push({ ...structuredClone(project), id: "5eed00000000000000000001" });
     assert.deepEqual(types(await ask("owner", "PROJECT")), [["PROJECT", "PROJECT"], ["PROJECT", "PROJECT"]]); // rows 14 and 15
