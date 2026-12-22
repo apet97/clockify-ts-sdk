@@ -106,8 +106,8 @@ const managedPeople = ({ state, userId }) => find(state.users, userId)?.roles?.f
 
 /**
  * Whether a team manager reads a policy that does not hold the manager through one of its people. False when the manager manages none of
- * them, and when the seeded role does not list the people of the manager: every recorded manager is refused such a policy. With a managed
- * person among them no recording shows the answer: undefined, with the reason.
+ * them, and when the seeded role does not list the people of the manager (mayManage): every recorded manager is refused such a policy. With
+ * a managed person among them no recording shows the answer: undefined, with the reason.
  */
 function readsThrough(people, ctx, where) {
     const managed = managedPeople(ctx) ? people.map(id => coversPerson(managedPeople(ctx), id, ctx.state.groups)) : [];
@@ -115,6 +115,14 @@ function readsThrough(people, ctx, where) {
     return managed.includes(true) ? outside("The policy holds a person whom this team manager manages, and not the manager. No recording shows what Clockify gives " +
         "the manager for such a policy. One read of it with the manager's key would show it.", where) : false;
 }
+
+/**
+ * Whether the policy holds other people while the seed does not say whom this team manager manages. The manager may manage one of them, so
+ * what the manager gets of the policy is inferred.
+ */
+const mayManage = (policy, ctx) => holdsRole(ctx.role, "team_manager") && !managedPeople(ctx) && members(policy, ctx.state).some(id => id !== ctx.userId);
+/** The refusal of a policy, or of an ID without one, to a caller who does not administer. */
+const noAccess = (policy, ctx) => ({ ...denied, inferred: policy !== undefined && mayManage(policy, ctx) });
 
 /**
  * Whether a caller who does not administer reads the policy: it holds the caller, directly, through a group or because it holds
@@ -139,12 +147,11 @@ function seenPolicy(policy, ctx, where) {
     return administers(ctx.role) ? shown : { ...shown, ...Object.fromEntries(administratorsOnly.map(key => [key, null])), archived: false, everyoneIncludingNew: false };
 }
 
-/** The policies of a list as seenPolicy gives them. A list without a status has the active ones. */
-const listedPolicies = (ctx, status = "ACTIVE") => ctx.state.policies.filter(policy => status === "ALL" || (policy.archived === true) === (status === "ARCHIVED"))
-    .map(policy => seenPolicy(policy, ctx, "seed.policies"));
+/** The policies with a status. A list without a status has the active ones. */
+const withStatus = ({ state }, status = "ACTIVE") => state.policies.filter(policy => status === "ALL" || (policy.archived === true) === (status === "ARCHIVED"));
 
-/** The policies of a list that the caller reads. */
-export const readablePolicies = (ctx, status) => listedPolicies(ctx, status).filter(Boolean);
+/** The policies of a list that the caller reads, as the caller sees them. */
+export const readablePolicies = (ctx, status) => withStatus(ctx, status).map(policy => seenPolicy(policy, ctx, "seed.policies")).filter(Boolean);
 
 /**
  * The policies of a list in Clockify's order: the active ones by name, then the archived ones by name (live-policy-writes.json row 32 and
@@ -166,12 +173,15 @@ function listPolicies({ query }, ctx) {
     if (!onlyQuery(query, "name", "status", "page", "page-size")) return;
     if (name === "") return outside("No recording asks for policies with an empty name.", "query.name");
     if (Number(size) < 1) return outside("No recording asks for policies with a page size below 1.", "query.page-size");
-    // The list leaves out a policy of which no recording shows whether a team manager reads it, and a field that the seed leaves out. It then says that its
-    // body is inferred.
-    const wrong = pageRefusals(query), [listed] = explained(() => listedPolicies(ctx, status));
+    // The list leaves out a policy when no recording or no seed shows that a team manager reads it, and a field that the seed leaves out. It then says that
+    // its body is inferred.
+    const wrong = pageRefusals(query), [inferred] = explained(() => withStatus(ctx, status).some(policy => {
+        const shown = seenPolicy(policy, ctx, "seed.policies");
+        return shown ? !isWhole(shown) : shown === undefined || mayManage(policy, ctx);
+    }));
     return wrong && unless([...wrong, status !== undefined && !policyStates.includes(status) && refusal(400, 501,
         `You entered invalid value for field : 'status'. Value must be from the following set: [${policyStates.join(", ")}]`)],
-    "query", success(200, policiesFor[ctx.role], undefined, listed.some(policy => policy === undefined || (policy && !isWhole(policy)))));
+    "query", success(200, policiesFor[ctx.role], undefined, inferred));
 }
 
 function policies(verb, { params, body }, ctx) {
@@ -181,7 +191,7 @@ function policies(verb, { params, body }, ctx) {
     if (verb === "get") {
         const shown = policy ? seenPolicy(policy, ctx, "path.policyId") : null;
         if (shown === undefined) return;
-        if (!shown) return !objectId(params.policyId) && !policy ? unknownPolicy() : administers(role) ? noPolicy(params.policyId) : denied;
+        if (!shown) return !objectId(params.policyId) && !policy ? unknownPolicy() : administers(role) ? noPolicy(params.policyId) : noAccess(policy, ctx);
         const absent = policyFields.find(key => shown[key] === undefined);
         if (absent) return outside("The seeded policy has no field " + absent + ", which Clockify always returns.", "seed.policies");
         return success(200, readBy[role] ?? "omissions-timeoff-owner.json#/rows/18", shown);
@@ -603,10 +613,10 @@ function balancesOf(action, { policyId, userId: person }, ctx) {
         if (!policy && role === "project_manager") return outside("An unknown policy in this request is not recorded for this role.", "path.policyId");
         const held = policy ? members(policy, state) : [];
         if (!administers(role) && !held.includes(userId)) {
-            return holdsRole(role, "team_manager") && readsThrough(held, ctx, "path.policyId") === undefined ? undefined : { refused: denied };
+            return holdsRole(role, "team_manager") && readsThrough(held, ctx, "path.policyId") === undefined ? undefined : { refused: noAccess(policy, ctx) };
         }
         // Without the list of its people a team manager gets the own balance, and the reply says that it is inferred.
-        unlisted = holdsRole(role, "team_manager") && !managedPeople(ctx) && held.length > 1;
+        unlisted = policy !== undefined && mayManage(policy, ctx);
         const allowed = held.map(id => id === userId || (!unlisted && actsFor(ctx, id)));
         if (allowed.includes(undefined)) return;
         const people = activePeople(held.filter((_, index) => allowed[index]), ctx, "seed.users");

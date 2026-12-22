@@ -643,12 +643,22 @@ test("a policy that holds a managed person and not the team manager gets a 501, 
     policy.userIds = [users.owner, users.admin];
     assert.deepEqual([await read(balances), await read(one)], [refused, refused]);
     assert.deepEqual(await listed(), [200, null, ["8".repeat(24)]]);
-    // The same recorded refusal for a seeded role that does not list the people of the manager.
+    // The same refusal for a seeded role that does not list the people of the manager. The policy may hold one of them, so the replies have the mark.
     const twin = createClockifyEmulator({ plan: "ENTERPRISE", rateLimit: false }), caller = twin.asRole("team_manager"), [everyone] = twin.state.policies;
     const owners = { ...everyone, id: policy.id, everyoneIncludingNew: false, userIds: [twin.userId], approve: policy.approve };
     twin.state.policies.push(owners);
-    const [list, single] = await Promise.all(["", "/" + owners.id].map(path => caller.fetch("/workspaces/" + twin.workspaceId + "/time-off/policies" + path)));
-    assert.deepEqual([(await list.json()).map(({ id }) => id), single.status, await single.json()], [[everyone.id], ...refused]);
+    const replies = async (as = caller) => {
+        const [list, ...others] = await Promise.all(["/policies", "/policies/" + owners.id, "/balance/policy/" + owners.id].map(path => as.fetch("/workspaces/" + twin.workspaceId + "/time-off" + path)));
+        assert.deepEqual([(await list.json()).map(({ id }) => id), ...await Promise.all(others.map(async reply => [reply.status, await reply.json()]))], [[everyone.id], refused, refused]);
+        return [list, ...others].map(({ headers }) => headers.get("X-Clockify-Emulator-Evidence"));
+    };
+    assert.deepEqual(await replies(), ["inferred", "inferred", "inferred"]);
+    // A policy without people holds none of them, and a role with an empty list says that the manager manages nobody.
+    owners.userIds = [];
+    assert.deepEqual(await replies(), [null, null, null]);
+    owners.userIds = [twin.userId];
+    twin.state.users.find(({ id }) => id === caller.userId).roles.find(({ role }) => role === "TEAM_MANAGER").entities = [];
+    assert.deepEqual(await replies(twin.asUser(caller.userId, { settings: twin.settings })), [null, null, null]);
 });
 
 test("an archived policy keeps its balances, and a new value and a grant still count", async () => {
