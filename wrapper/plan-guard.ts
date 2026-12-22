@@ -66,7 +66,10 @@ export function featureAvailable(facts: WorkspacePlanFacts, feature: string, min
 export interface UnavailableAnswer {
     readonly status: number;
     readonly body: Readonly<Record<string, unknown>>;
-    /** recorded: this request, on this plan or with the feature switched off. inferred: the recorded answer of the same feature to another request or on another plan. */
+    /**
+     * recorded: this request, on this plan or with the feature switched off, sent with the owner's API key.
+     * inferred: the recorded answer of the same feature to another request or on another plan, or to a request that also lacks another feature.
+     */
     readonly label: "recorded" | "inferred";
     readonly source: string;
 }
@@ -83,8 +86,13 @@ export interface PlanNeed {
 const planRow = (need: PlanNeed) => PLAN_UNAVAILABLE.onPlan.rows
     .find((row) => row.action === need.action && row.field === need.field && row.value === need.value);
 
-/** The recorded answer of an operation that looks an unknown record up before the plan gate. */
-export const planLookup = (action: Action) => PLAN_UNAVAILABLE.onPlan.lookups.find((row) => row.action === action);
+/** The answer of an operation that looks an unknown record up before the plan gate. A recording without a body does not show the whole answer. */
+export function planLookup(action: Action, plan: CapabilityPlan | null): UnavailableAnswer | undefined {
+    const { lookups, plan: recordedPlan } = PLAN_UNAVAILABLE.onPlan;
+    const row = lookups.find((candidate) => candidate.action === action);
+    return row && { status: row.status, body: row.body ?? { message: "unknown: the recording holds the status " + String(row.status) + " and no body." },
+        label: row.body && plan === recordedPlan ? "recorded" : "inferred", source: row.source };
+}
 
 /**
  * What Clockify answers without the feature: with its switch off, or on a plan that lacks it. On a plan, the recorded
@@ -153,12 +161,23 @@ brandErrorClass(SettingsConflictError, "SettingsConflictError");
 const record = (value: unknown): Readonly<Record<string, unknown>> =>
     value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
 
+const DAY_MS = 86_400_000;
+
+/** Whether the two bounds of a report are more than 31 days apart. Clockify reads the digits of a bound as local time. */
+function over31Days(body: Readonly<Record<string, unknown>>): boolean {
+    if (body.dateRangeType !== undefined && body.dateRangeType !== "ABSOLUTE") return false;
+    const local = (value: unknown) => typeof value === "string" ? Date.parse(value.slice(0, 19) + "Z") : NaN;
+    return local(body.dateRangeEnd) - local(body.dateRangeStart) > 31 * DAY_MS;
+}
+
 const replaces = new Set<Action>(["projects.update", "tasks.update", "timeEntries.update", "clients.update"]);
 
 /**
  * Entity facts a plan condition reads, taken from the request body. An explicit entity wins. An update sends back what
  * the record already holds, so `current`, the stored record, tells a change from a kept value. Without it, an update
- * claims no change of its billable status, estimate, budget, groups or currency.
+ * claims no change of its billable status, estimate, budget, groups or currency, but a rate, a break or a custom field
+ * value that it sends counts as a change. The request does not show who the caller is (`subject`), the entries that a
+ * bulk update replaces, or the days of a report with a relative dateRangeType.
  */
 export function planEntity(action: Action, input: OperationInput = {}, current?: Readonly<Record<string, unknown>>): CapabilityEntity {
     type Mutable = { -readonly [Key in keyof CapabilityEntity]?: CapabilityEntity[Key] };
@@ -170,6 +189,9 @@ export function planEntity(action: Action, input: OperationInput = {}, current?:
     const kept = (field: string) => current !== undefined && JSON.stringify(body[field]) === JSON.stringify(current[field] ?? null);
     /** The request brings this value: a create that sends it, or an update that is known to change it. */
     const brings = (field: string) => given(body[field]) && (update ? current !== undefined && !kept(field) : true);
+    /** A rate that the request sets. A stored rate also has its currency, so only the amount tells a change; a since date sets a dated rate. */
+    const setsRate = (field: string) => given(body[field]) &&
+        !(current && record(body[field]).since === undefined && record(body[field]).amount === record(current[field]).amount);
     const list = (field: string) => Array.isArray(body[field]) ? body[field].map(record) : [];
     const entity: Mutable = {};
     if (approvalType === "TIMESHEET" || approvalType === "EXPENSE" || approvalType === "TIMESHEET_AND_EXPENSE") entity.approvalType = approvalType;
@@ -177,12 +199,17 @@ export function planEntity(action: Action, input: OperationInput = {}, current?:
         if (action === "projects.update") entity.requestedVisibility = isPublic ? "public" : "private";
         else entity.visibility = isPublic ? "public" : "private";
     }
-    if (body.hourlyRate !== undefined && !kept("hourlyRate")) entity.hourlyRate = true;
-    if (body.costRate !== undefined && !kept("costRate")) entity.costRate = true;
+    if (setsRate("hourlyRate")) entity.hourlyRate = true;
+    if (setsRate("costRate")) entity.costRate = true;
     if (body.billable === true) entity.billable = true;
     if (update && body.billable === true && brings("billable")) entity.changesBillable = true;
-    if (body.type === "BREAK") entity.entryType = "BREAK";
-    if (list("customFields").length && action.startsWith("timeEntries.")) entity.customFieldSupplied = true;
+    if (body.type === "BREAK" && current?.type !== "BREAK") entity.entryType = "BREAK";
+    if (action.startsWith("timeEntries.")) {
+        const stored = Array.isArray(current?.customFieldValues) ? current.customFieldValues.map(record) : [];
+        const has = (sent: Readonly<Record<string, unknown>>) => stored.some((field) =>
+            field.customFieldId === sent.customFieldId && JSON.stringify(field.value) === JSON.stringify(sent.value));
+        if (list("customFields").some((sent) => !has(sent))) entity.customFieldSupplied = true;
+    }
     if (action.startsWith("tasks.")) {
         if (brings("estimate")) entity.timeEstimate = true;
         if (brings("budgetEstimate")) entity.budget = true;
@@ -192,10 +219,33 @@ export function planEntity(action: Action, input: OperationInput = {}, current?:
         if (given(body.estimate)) entity.timeEstimate = true;
         if (given(body.memberships)) entity.projectAccess = true;
         if (list("tasks").some((task) => given(task.hourlyRate) || given(task.costRate))) entity.taskRate = true;
+        if (list("tasks").some((task) => given(task.costRate))) entity.costRate = true;
         if (list("tasks").some((task) => given(task.budgetEstimate))) entity.budget = true;
+        if (list("tasks").some((task) => given(task.userGroupIds)) ||
+            list("memberships").some((member) => member.membershipType === "USERGROUP")) entity.userGroups = true;
     }
     if (action === "projects.updateEstimate" && record(body.budgetEstimate).active === true) entity.budget = true;
     if (action === "projects.updateMemberships" && list("memberships").some((member) => given(member.costRate))) entity.costRate = true;
+    if (action === "workspaces.addLimitedUsersWithInfo") {
+        if (list("users").some((user) => given(user.costRate))) entity.costRate = true;
+        if (list("users").some((user) => given(user.userCustomFields))) entity.fieldTarget = "USER";
+    }
+    if (action === "projects.list" && given(query.userGroups)) entity.userGroups = true;
+    if (action === "users.filterWorkspaceUsers" && given(body.userGroups)) entity.userGroups = true;
+    if (action.startsWith("reports.")) {
+        const amounts: readonly unknown[] = Array.isArray(body.amounts) ? body.amounts : [];
+        const measure = (["COST", "PROFIT"] as const).find((value) => body.amountShown === value || amounts.includes(value));
+        if (measure) entity.measure = measure;
+        if (given(body.approvalState) && body.approvalState !== "ALL") entity.filterByApproval = true;
+        if (given(body.invoicingState) && body.invoicingState !== "ALL") entity.filterByInvoice = true;
+        if (body.rounding === true) entity.rounding = true;
+        if (given(record(body.userGroups).ids)) entity.userGroups = true;
+        if (Object.keys(record(record(body.detailedFilter).auditFilter)).length) entity.timeAudit = true;
+        // Both kinds of field need the same plan, so one names the gate.
+        if (given(body.customFields)) entity.fieldTarget = "TIMEENTRY";
+        else if (given(body.userCustomFields)) entity.fieldTarget = "USER";
+        if (over31Days(body)) entity.over31Days = true;
+    }
     if (action === "clients.update" && brings("currencyId")) entity.clientCurrency = true;
     if (action === "invoiceItems.import" && body.importExpenses === true) entity.importExpenses = true;
     if (action === "sharedReports.create" || action === "sharedReports.update") {
@@ -219,15 +269,17 @@ export function checkPlan(
     const rule = PLAN_REQUIREMENTS[action] as (typeof PLAN_REQUIREMENTS)[Action] | undefined;
     if (!rule) return;
     const state = { ...planEntity(action, input, current), ...entity };
+    const whole: PlanNeed = { action };
     const needs: { feature: string; plan: CapabilityPlan; need: PlanNeed }[] =
-        rule.features.map((feature) => ({ feature, plan: rule.plan, need: { action } }));
+        rule.features.map((feature) => ({ feature, plan: rule.plan, need: whole }));
     for (const { field, value, features, plan } of rule.when ?? []) {
-        if (state[field] === value) for (const feature of features) needs.push({ feature, plan, need: { action, field, value } });
+        const need = { action, field, value };
+        if (state[field] === value) for (const feature of features) needs.push({ feature, plan, need });
     }
     for (const fact of OWNER_STATED_PLAN_FACTS) {
         // Owner-stated: a Free project PUT must send isPublic true, because Free has public projects only.
         if (fact.action === action && facts.plan === fact.plan && action === "projects.update" &&
-            record(input.body).isPublic !== true && state.requestedVisibility !== "public") {
+            record(input.body).isPublic !== true && state.requestedVisibility === undefined) {
             needs.push({ feature: fact.feature, plan: "BASIC", need: { action } });
         }
     }
@@ -236,10 +288,12 @@ export function checkPlan(
     const required = missing.reduce((top, { plan }) => includesPlan(top, plan) ? top : plan, missing[0]!.plan);
     const features = [...new Set(missing.map(({ feature }) => feature))];
     const name = required.slice(0, 1) + required.slice(1).toLowerCase();
-    // Clockify names one feature. A recorded answer to this request says which one it checks first.
+    // Each recorded request met one gate, so no recording shows which of several gates Clockify checks first.
+    const single = new Set(missing.map(({ need }) => need)).size === 1;
     const answers = missing.map(({ feature, need }) => unavailableAnswer(feature, "plan", { ...need, projectId: record(input.path).projectId }, facts.plan));
+    const answer = answers.find((candidate) => candidate?.label === "recorded") ?? answers.find((candidate) => candidate);
     throw new PlanUnavailableError(action, facts.supplied, required, features,
-        answers.find((answer) => answer?.label === "recorded") ?? answers.find((answer) => answer),
+        answer && !single ? { ...answer, label: "inferred" } : answer,
         "Upgrade the workspace to " + name + (required === "ENTERPRISE" ? "" : " or a higher plan") + ", or leave this call out.",
         rule.source);
 }

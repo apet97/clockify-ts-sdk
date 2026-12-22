@@ -1,18 +1,24 @@
 // The drift run on a workspace whose plan lacks paid features.
 import { strict as assert } from "node:assert";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { createClockifyEmulator } from "../../testkit/index.mjs";
 import { operationInputProblems, operations } from "../../wrapper/dist/esm/operations.js";
 import { PLAN_REQUIREMENTS } from "../../wrapper/dist/esm/internal/capability-data.js";
-import { NEVER_SENT, PARTS, PLAN_REQUEST_LIMIT } from "./plan-answers.mjs";
-import { mergeReport } from "./plan-evidence.mjs";
+import { NEVER_SENT, PARTS, PLAN_REQUEST_LIMIT, UNDO } from "./plan-answers.mjs";
+import { EVIDENCE, mergeReport } from "./plan-evidence.mjs";
 import { HOURLY_BUDGET } from "./suite.mjs";
 import { drift, partAt, TWIN_WORKSPACE_ID } from "./run.mjs";
 
 const checks = (report) => report.steps.flatMap((s) => s.checks.map((c) => ({ ...c, action: s.action })));
-// Recorded by the weekly run of 2026-12-22 on the production workspace after its trial ended.
-const refusal = { code: 400, message: "This feature (BILLABLE_HOURS) is not available on your current plan. Please upgrade to continue." };
+const recorded = JSON.parse(readFileSync(EVIDENCE, "utf8")).rows;
+const row = (action, when) => recorded.find((each) => each.case === action && JSON.stringify(each.when) === JSON.stringify(when));
+// Recorded on the production workspace after its trial ended: the first names the feature, the second does not.
+const refusal = row("projects.create", { billable: true }).response;
+const rateRefusal = row("projects.updateUserHourlyRate");
+
+const isRate = ({ url }) => /\/projects\/[^/]+\/users\/[^/]+\/hourly-rate$/.test(new URL(url).pathname);
 
 /** A twin on `plan` that refuses a billable project and a project rate as production did. `replies` lists each request with its status. */
 function planTwin(plan, options = { rateLimit: false }) {
@@ -22,7 +28,7 @@ function planTwin(plan, options = { rateLimit: false }) {
         const request = new Request(input, init);
         const { host, pathname: path } = new URL(request.url);
         const billable = request.method === "POST" && path.endsWith("/projects") && (await request.clone().json()).billable === true;
-        const reply = billable || /\/projects\/[^/]+\/users\/[^/]+\/hourly-rate$/.test(path) ? Response.json(refusal, { status: 400 }) : await twin.fetch(request);
+        const reply = billable ? Response.json(refusal, { status: 400 }) : isRate(request) ? Response.json(rateRefusal.response, { status: rateRefusal.status }) : await twin.fetch(request);
         replies.push({ host, method: request.method, path, status: reply.status });
         return reply;
     };
@@ -36,7 +42,7 @@ test("a workspace without BILLABLE_HOURS passes, runs the other steps and names 
     assert.deepEqual(checks(report).filter((c) => c.result === "drift" || c.result === "inconclusive"), []);
     assert.equal(exitCode, 0);
     const missing = checks(report).filter((c) => c.result === "unavailable" && c.check === "plan");
-    assert.deepEqual(missing.map((c) => [c.action, c.field, c.observed]), [["projects.create", "billable", undefined], ["projects.updateUserHourlyRate", undefined, 400]]);
+    assert.deepEqual(missing.map((c) => [c.action, c.field, c.observed]), [["projects.create", "billable", undefined], ["projects.updateUserHourlyRate", undefined, 403]]);
     assert.ok(missing.every((c) => c.features.includes("BILLABLE_HOURS")));
     assert.equal(report.steps.find((s) => s.action === "projects.create").status, 201, "the project is created without billable");
     for (const action of ["tasks.create", "projects.updateUserHourlyRate", "timeEntries.create", "projects.update", "projects.delete"]) {
@@ -64,6 +70,46 @@ test("the same refusal from a workspace that has the feature is drift", async ()
         ["projects.create", "status", 400, refusal.message]]);
     assert.equal(report.planAnswers.rows.length, 0, "a workspace with every feature is asked nothing");
     assert.equal(report.planAnswers.requests, 0);
+});
+
+/** The twin with one reply replaced: `answer(request)` gives the reply, or undefined to ask the twin. */
+const replacing = (twin, answer) => ({ ...twin, fetch: async (input, init) => {
+    const request = new Request(input, init);
+    return await answer(request) ?? twin.fetch(request);
+} });
+const drifted = (report) => checks(report).filter((c) => c.result === "drift").map((c) => [c.action, c.observed]);
+
+test("a refusal of a gated operation that is not the recorded one stays drift", async () => {
+    for (const [status, body] of [[404, { code: 404, message: "No static resource." }], [400, { code: 501, message: "amount must be a string" }],
+        [405, { code: 405, message: "Method not allowed" }], [403, { code: 501, message: "Access Denied" }]]) {
+        const { report, exitCode } = await run(replacing(planTwin("FREE"), (request) => isRate(request) ? Response.json(body, { status }) : undefined), { maxPlanRequests: 0 });
+        assert.deepEqual(drifted(report), [["projects.updateUserHourlyRate", status]]);
+        assert.equal(exitCode, 1);
+    }
+});
+
+test("a refusal for an absent feature is drift where the plan table does not gate the request", async () => {
+    for (const [path, flag, action] of [["/projects", "PROJECT_BUDGET", "projects.create"], ["/tags", "CUSTOM_FIELDS", "tags.create"]]) {
+        const { report, exitCode } = await run(replacing(planTwin("FREE"), (request) => request.method === "POST" && new URL(request.url).pathname.endsWith(path) ?
+            Response.json({ code: 400, message: refusal.message.replace("BILLABLE_HOURS", flag) }, { status: 400 }) : undefined), { maxPlanRequests: 0 });
+        assert.ok(drifted(report).some(([name, status]) => name === action && status === 400), action);
+        assert.equal(exitCode, 1);
+    }
+});
+
+test("a features list that lacks what the plan has is reported, excuses no refusal and starts no plan write", async () => {
+    const paid = planTwin("ENTERPRISE");
+    const { report, exitCode } = await run(replacing(paid, async (request) => {
+        if (request.method !== "GET" || !new URL(request.url).pathname.endsWith("/workspaces/" + TWIN_WORKSPACE_ID)) return undefined;
+        return Response.json({ ...await (await paid.twin.fetch(request)).json(), features: [] });
+    }), { projectBody: { isPublic: true } });
+    const [found] = checks(report).filter((c) => c.check === "features");
+    assert.deepEqual([found.action, found.result], ["workspaces.get", "inconclusive"]);
+    assert.match(found.observed, /BILLABLE_HOURS/);
+    assert.deepEqual(report.workspace.features, [], "the report shows the list as Clockify sent it");
+    assert.deepEqual(drifted(report), [["projects.updateUserHourlyRate", 403]]);
+    assert.equal(exitCode, 1);
+    assert.deepEqual([report.planAnswers.rows, report.planAnswers.requests], [[], 0]);
 });
 
 test("a FREE workspace answers each plan case, inside the request limit", async () => {
@@ -146,6 +192,20 @@ test("a 429 of the hourly limit ends the run once, and the report keeps what it 
     }
 });
 
+test("a 429 before the plan is known ends the run after that one request", async () => {
+    for (const [allowed, sent] of [[0, 1], [1, 2]]) {
+        const free = planTwin("FREE");
+        let count = 0;
+        const spent = (input, init) => (count += 1) > allowed ? Response.json({ code: 429, message: "Too many requests" }, { status: 429 }) : free.fetch(input, init);
+        const { report, exitCode } = await run({ fetch: spent }, { part: 1 });
+        assert.equal(count, sent);
+        assert.equal(exitCode, 2);
+        assert.equal(report.totals.requests, sent, "the report counts what was sent");
+        assert.match(report.reason, /429.*before its plan was known/);
+        assert.deepEqual([report.rateLimit.status, report.steps[sent - 1].status], [429, 429]);
+    }
+});
+
 test("a run first removes what an earlier run left behind, inside the limit, and leaves a running run alone", async () => {
     const free = planTwin("FREE", {});
     const { state } = free.twin;
@@ -163,6 +223,18 @@ test("a run first removes what an earlier run left behind, inside the limit, and
     assert.deepEqual(marked(free).map((row) => row.name ?? row.description), [young, young, young]);
     assert.equal(report.cleanup.sweptLeftovers, 3);
     assert.ok(apiRequests(free) <= HOURLY_BUDGET);
+});
+
+test("the deletions come first: with ten leftovers the run still deletes its own records inside the limit", async () => {
+    const free = planTwin("FREE", {});
+    for (let index = 0; index < 10; index += 1) {
+        free.twin.state.tags.push({ id: String(index).repeat(24), name: marker(hour + index), workspaceId: TWIN_WORKSPACE_ID, archived: false });
+    }
+    const { report } = await run(free, { part: 1 });
+    assert.equal(report.cleanup.sweptLeftovers, 10);
+    assert.ok(apiRequests(free) <= HOURLY_BUDGET, `${apiRequests(free)} requests`);
+    assert.deepEqual(marked(free), []);
+    assert.equal(report.cleanup.cleanedUp, true);
 });
 
 test("a smaller limit stops the plan cases, names them and still cleans up", async () => {
@@ -189,6 +261,75 @@ test("a write that Clockify accepts after all is deleted and reported with its s
     assert.deepEqual(deleted, ["DELETE"]);
     assert.equal(report.cleanup.cleanedUp, true);
     assert.ok(report.planAnswers.requests <= PLAN_REQUEST_LIMIT);
+});
+
+const pathOf = (request) => new URL(request.url).pathname.replace(/^.*\/workspaces\/[^/]+/, "");
+// What a list of each kind looks like, with the field that holds the marker.
+const lists = {
+    "/invoices": ["number", (rows) => ({ total: rows.length, invoices: rows })],
+    "/expenses": ["notes", (rows) => ({ expenses: { count: rows.length, expenses: rows } })],
+    "/expenses/categories": ["name", (rows) => ({ count: rows.length, categories: rows })],
+    "/holidays": ["name", (rows) => rows],
+    "/time-off/policies": ["name", (rows) => rows],
+    "/shared-reports": ["name", (rows) => ({ count: rows.length, reports: rows })],
+    "/custom-fields": ["name", (rows) => rows],
+    "/scheduling/assignments/all": ["note", (rows) => rows],
+};
+
+test("each plan case that creates a record can delete it", () => {
+    for (const [action] of PARTS.flatMap((part) => part.cases)) {
+        if (/\.create/.test(action)) assert.ok(UNDO[action], action);
+    }
+});
+
+test("an invoice, an expense or a project from a template that Clockify accepts after all is deleted", async () => {
+    for (const [path, removal] of [["/invoices", "/invoices/"], ["/expenses", "/expenses/"], ["/projects/from-template", "/projects/"]]) {
+        const id = "a".repeat(24);
+        const deleted = [];
+        const { report } = await run(replacing(planTwin("FREE"), (request) => {
+            if (request.method === "POST" && pathOf(request) === path) return Response.json({ id }, { status: 201 });
+            if (pathOf(request) !== removal + id) return undefined;
+            if (request.method === "DELETE") deleted.push(path);
+            return Response.json({ id });
+        }));
+        assert.deepEqual(deleted, [path]);
+        assert.equal(report.cleanup.cleanedUp, true);
+    }
+});
+
+test("a create without a clear reply counts as a possible leftover", async () => {
+    for (const path of ["/holidays", "/custom-fields", "/shared-reports", "/tags"]) {
+        const lost = replacing(planTwin("FREE"), (request) => request.method === "POST" && pathOf(request) === path ? Response.json({ message: "Bad gateway" }, { status: 502 }) : undefined);
+        assert.equal((await run(lost)).report.cleanup.cleanedUp, false, path);
+    }
+    const dropped = replacing(planTwin("FREE"), (request) => { if (request.method === "POST" && pathOf(request) === "/holidays") throw new TypeError("socket closed"); });
+    assert.equal((await run(dropped)).report.cleanup.cleanedUp, false);
+});
+
+test("a run removes the marked records of each kind that an earlier run left behind, inside the limit", async () => {
+    const old = marker(hour);
+    const young = marker(60_000);
+    const removedBy = async (options, twinOptions) => {
+        const free = planTwin("FREE", twinOptions);
+        const deleted = [];
+        const { report } = await run(replacing(free, (request) => {
+            const path = pathOf(request);
+            const [list, id] = [path.replace(/\/recurring\/[0-9a-f]+$/, "/all").replace(/\/[0-9a-f]{24}$/, ""), /\/([0-9a-f]{24})$/.exec(path)?.[1]];
+            const [field, wrap] = lists[list] ?? [];
+            if (!field) return undefined;
+            if (request.method === "GET" && !id) return Response.json(wrap([[old, "1"], [young, "2"], ["Mine", "3"]].map(([text, digit]) => ({ id: digit.repeat(24), [field]: text }))));
+            if (request.method === "DELETE") deleted.push(list + " " + id[0]);
+            return id ? Response.json({ id }) : undefined;
+        }), options);
+        return { report, free, deleted: deleted.sort() };
+    };
+    const all = await removedBy({});
+    assert.deepEqual(all.deleted, Object.keys(lists).map((list) => list + " 1").sort());
+    assert.equal(all.report.cleanup.sweptLeftovers, 8);
+    // With an hourly limit a part looks for the kinds that its own cases create.
+    const last = await removedBy({ part: 4 }, {});
+    assert.deepEqual(last.deleted, Object.keys(lists).filter((list) => list !== "/shared-reports").map((list) => list + " 1").sort());
+    assert.ok(last.report.totals.requests <= HOURLY_BUDGET);
 });
 
 test("no plan case sends mail, invites a person or changes a setting, a role or a member, and each is a valid request", () => {

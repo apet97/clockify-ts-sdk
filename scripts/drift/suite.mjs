@@ -26,7 +26,7 @@ import { workspacePlanFacts } from "../../wrapper/dist/esm/plan-guard.js";
 import { diffOperation, responseSchemaFor } from "../lib/live-differential.mjs";
 import { assumptionCheck, SDK_ASSUMPTIONS, TRANSFERRED_CLAIMS, wallClockMs } from "./assumptions.mjs";
 import { compareReply, indexModel, isTransient, maskText, policyValue, refusalSentence } from "./expect.mjs";
-import { lackingFeatures, PARTS, planAnswers, UNDO } from "./plan-answers.mjs";
+import { contradictedFlags, FIND, lackingFeatures, madeId, PARTS, planGate, planAnswers, UNDO } from "./plan-answers.mjs";
 import { DriftRefusal, guardRequestUrl } from "./targets.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -117,23 +117,26 @@ export async function runSuite({
     let cleaning = false;
     let rateLimit;
     let hourly;
+    let planRead = false;
 
     const guarded = async (input, init) => {
         const url = input instanceof Request ? input.url : String(input);
         guardRequestUrl(url, { workspaceId, hosts: target.hosts });
-        requests += 1;
         const { host } = new URL(url);
         if (host === target.hosts[0]) {
             const method = init?.method ?? (input instanceof Request ? input.method : "GET");
             // Under an hourly limit the calls that delete the run's records come first, and a create needs room for its own.
             const kept = cleaning ? 0 : owed() + (method === "POST" ? 2 : 0);
             const refused = rateLimit?.host === host;
+            // Before the workspace read the limit can be the hourly one, so a 429 is no reason to try again.
+            if (refused && !planRead) throw new DriftRefusal("hourly_limit", "the workspace answered 429 before its plan was known");
             if (hourly && (refused || apiRequests + 1 + kept > HOURLY_BUDGET)) {
                 throw new DriftRefusal("hourly_limit", refused ? "the hourly request limit of the workspace is reached (429)" :
                     `the ${HOURLY_BUDGET} requests that one run sends in an hour are spent`);
             }
             apiRequests += 1;
         }
+        requests += 1;
         if (!cleaning && requests > maxRequests) throw new DriftRefusal("request_budget", `request budget of ${maxRequests} spent`);
         if (!cleaning && now() - started > deadlineMs) throw new DriftRefusal("deadline", `run deadline of ${deadlineMs} ms passed`);
         const wait = last + minIntervalMs - now();
@@ -169,20 +172,27 @@ export async function runSuite({
         const op = ops.get(operationId);
         if (!op) throw new Error(`drift: ${operationId} is not in the model`);
         const [resource, method] = op.action.split(".");
-        return { op, reply: await replyOf((options) => client[resource][method](args, options)) };
+        const reply = await replyOf((options) => client[resource][method](args, options));
+        countLost(op.action, reply);
+        return { op, reply };
     }
 
     /**
-     * A refusal because the workspace plan has no such feature, as a check, or undefined. The feature is the flag that the
-     * sentence names, or without a name what the plan table says that the request needs. A refusal that names a feature
-     * which the workspace lists is not one.
+     * A refusal because the workspace plan has no such feature, as a check, or undefined. The plan table must gate the
+     * request. The sentence names one of the features that the workspace lacks, or the reply is the recorded refusal of
+     * that gate. Any other refusal can hide a change of the API, so it stays what the model says.
      */
     function planRefusal(op, reply, body) {
         if (!facts.features || !(reply.status >= 400 && reply.status < 500) || isTransient(reply.status)) return undefined;
+        const gate = planGate(facts, op.action, { body });
+        if (!gate) return undefined;
         const { code, message } = refusalSentence(reply);
         const named = /\bfeature \(([A-Z][A-Z0-9_]*)\)/.exec(message ?? "")?.[1];
-        const lacks = !named ? lackingFeatures(facts, op.action, { body }) : facts.features.has(named) ? undefined : [named];
-        return lacks && { operationId: op.operationId, check: "plan", result: "unavailable", features: lacks, observed: reply.status,
+        const known = gate.answer && refusalSentence(gate.answer);
+        const recorded = known && reply.status === gate.answer.status && code === known.code && message === known.message;
+        if (named ? !gate.features.includes(named) : !recorded) return undefined;
+        const lacks = named ? [named] : gate.features;
+        return { operationId: op.operationId, check: "plan", result: "unavailable", features: lacks, observed: reply.status,
             ...(code !== undefined && { observedCode: code }), ...(message !== undefined && { observedMessage: message }),
             reason: `the workspace has no ${lacks.join(" or ")} feature` };
     }
@@ -195,7 +205,8 @@ export async function runSuite({
 
     /** One SDK call as { status, body, headers }, or { failure } when no reply came. */
     async function replyOf(invoke, options = {}) {
-        if (stop) return { failure: stop };
+        if (stop) return { failure: stop, unsent: true };
+        const before = requests;
         try {
             const { data, rawResponse } = await invoke({ timeoutInSeconds: 30, ...options }).withRawResponse();
             readHeaders(rawResponse.headers);
@@ -205,7 +216,9 @@ export async function runSuite({
             if (refusal) {
                 if (refusal.code === "workspace_not_pinned" || refusal.code === "host_not_pinned") throw refusal;
                 stop = refusal.message;
-                return { failure: stop };
+                // The refused request was the SDK's retry after the 429.
+                if (!planRead && rateLimit && requests > before) return { status: 429 };
+                return { failure: stop, unsent: true };
             }
             if (error?.name !== "ClockifyApiTimeoutError" && typeof error?.statusCode === "number") {
                 readHeaders(error.rawResponse?.headers);
@@ -216,7 +229,17 @@ export async function runSuite({
     }
 
     /** One operation by its name, without retries and without checks. */
-    const operate = (action, input) => replyOf((options) => callOperation(client, action, { workspaceId, ...input }, options), { maxRetries: 0 });
+    async function operate(action, input) {
+        const reply = await replyOf((options) => callOperation(client, action, { workspaceId, ...input }, options), { maxRetries: 0 });
+        countLost(action, reply);
+        return reply;
+    }
+
+    /** A create whose reply does not say what became of the record is a possible leftover: this run has no ID to delete. */
+    function countLost(action, reply) {
+        if (!UNDO[action] || reply.unsent || madeId(reply) || reply.body?.code === "emulator_unknown") return;
+        if (reply.failure || ok(reply) || reply.status === 408 || reply.status >= 500) leftovers += 1;
+    }
 
     /**
      * Send one SDK call and compare the reply with every model claim that applies.
@@ -270,6 +293,7 @@ export async function runSuite({
     let leftovers = 0;
     let plan;
     let facts = workspacePlanFacts({});
+    let listedFeatures = null;
     const removed = new Set();
     let swept = 0;
     let createdId;
@@ -280,10 +304,18 @@ export async function runSuite({
         const info = await call("getWorkspaceInfo", { workspaceId });
         const settings = info.body?.workspaceSettings ?? {};
         facts = workspacePlanFacts(info.body ?? {});
+        listedFeatures = facts.features && [...facts.features].sort();
+        const contradicted = contradictedFlags(facts);
+        if (contradicted.length) {
+            // Either the list or the plan table is wrong. The run takes the plan's word: it excuses no refusal and sends no plan case.
+            note({ operationId: "getWorkspaceInfo", check: "features", result: "inconclusive", expected: `the features of the ${facts.plan} plan`,
+                observed: `the list lacks ${contradicted.join(", ")}`, reason: "the features list contradicts the plan" });
+            facts = { ...facts, features: new Set([...facts.features, ...contradicted]) };
+        }
         const limit = model.shared.claims.find((c) => c.id === `rate.apiKey.${facts.plan}`)?.value;
         // An hourly limit is too small for the whole suite, so the run does one part.
         hourly = part !== undefined && limit?.seconds >= 3600 ? PARTS[part] : undefined;
-        if (!facts.plan && rateLimit) stop = "the workspace read was refused with 429, so its plan is not known";
+        planRead = ok(info);
         await sweep(userId);
         if (!hourly || hourly.model === "tags") await tagChecks();
         if (!hourly || hourly.model === "project") await projectLifecycle({ userId, timeZone, settings });
@@ -348,7 +380,7 @@ export async function runSuite({
         requests,
         marker: { prefix: MARKER_PREFIX, cleanedUp: leftovers === 0 && mine.every((id) => removed.has(id)), sweptLeftovers: swept },
         stopped: stop ?? (hourly && rateLimit ? "the hourly request limit of the workspace is reached (429)" : null),
-        workspace: { plan: facts.supplied, features: facts.features && [...facts.features].sort() },
+        workspace: { plan: facts.supplied, features: listedFeatures },
         part: hourly && { number: part + 1, of: PARTS.length, holds: hourly.holds,
             others: PARTS.flatMap((p, index) => p === hourly ? [] : [`part ${index + 1}: ${p.holds}`]) },
         rateLimit: rateLimit ?? null,
@@ -363,17 +395,16 @@ export async function runSuite({
             const made = typeof text === "string" && MARKER.exec(text);
             return made && now() - Number(made[1]) > STALE_AFTER_MS;
         };
-        const lists = [
-            userId && ["timeEntries.listForUser", { path: { userId }, query: { description: MARKER_PREFIX, "page-size": 10 } }, "description",
-                (row) => [["timeEntries.delete", { path: { timeEntryId: row.id } }]]],
-            ["projects.list", { query: { name: MARKER_PREFIX, "page-size": 10 } }, "name", (row) => UNDO["projects.create"](row.id, row.name)],
-            ["tags.list", { query: { name: MARKER_PREFIX, "page-size": 10 } }, "name", (row) => [["tags.delete", { path: { tagId: row.id } }]]],
-        ].filter(Boolean);
-        for (const [action, input, field, undo] of lists) {
-            const { body } = await operate(action, input);
-            for (const row of Array.isArray(body) ? body.filter((r) => stale(r?.[field]) && typeof r.id === "string") : []) {
+        // An hourly limit has no room for every list: a part looks for the usual records and for what its own cases create.
+        const always = ["timeEntries.create", "projects.create", "tags.create"];
+        const own = hourly?.cases.map(([action]) => action);
+        for (const create of Object.keys(FIND).filter((action) => !own || always.includes(action) || own.includes(action))) {
+            const [action, input, field, rowsOf = (body) => body] = FIND[create](MARKER_PREFIX, userId);
+            if (!userId && FIND[create].length > 1) continue;
+            const rows = rowsOf((await operate(action, input)).body);
+            for (const row of Array.isArray(rows) ? rows.filter((r) => stale(r?.[field]) && typeof r.id === "string") : []) {
                 let reply;
-                for (const [name, request] of undo(row)) reply = await operate(name, request);
+                for (const [name, request] of UNDO[create](row.id, row.name)) reply = await operate(name, request);
                 if (ok(reply)) swept += 1;
             }
         }

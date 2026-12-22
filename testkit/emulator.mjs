@@ -620,14 +620,16 @@ export function createClockifyEmulator(options = {}, addon) {
         }, "synthetic");
         /** The answer of a plan gate that the request meets. Clockify validates the body before the gate: `invalid` is that refusal. */
         const planReply = (invalid, prediction) => {
-            const gate = planRefusal(route.action, identity.plan, { ...request, path: route.params, state, userId, role });
+            const gate = planRefusal(route.action, identity.plan, { ...request, path: route.params, state, userId, role,
+                tokenType: token === null ? tokenType : "addonToken" });
             if (!gate) return;
-            const { requiredPlan, features } = gate;
+            const { requiredPlan, features, kept } = gate;
             if (environment.planGates === "abstain") return finish(unknown(route.action, unmeasured({ requiredPlan }, role)), prediction);
             const { status, body, label, source } = invalid ?? gate.answer ?? {};
             if (!status) {
                 return finish(refuse("The " + identity.plan + " plan has no " + features.join(" and no ") + " feature (it needs " + requiredPlan +
-                    "), and no recording shows how Clockify refuses this operation.", "plan"), prediction);
+                    "), and " + (kept ? "the record already has this value: no recording shows whether Clockify accepts an update that keeps it." :
+                    "no recording shows how Clockify refuses this operation."), "plan"), prediction);
             }
             const headers = { ...(!invalid && { "X-Clockify-Emulator-Plan": requiredPlan }), "X-Clockify-Emulator-Evidence": label };
             return finish(budget.allow() ? json(status, body, headers, label === "recorded" ? "observed" : "synthetic") : quota(),
