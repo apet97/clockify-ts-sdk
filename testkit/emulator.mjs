@@ -1118,7 +1118,7 @@ export function createClockifyEmulator(options = {}, addon) {
         }
         if (noAnswer && status !== "restricted") return finish(unknown(route.action, noAnswer), prediction);
         if (http === null && !absent) return finish(unknown(route.action, unmeasured(prediction, role)), prediction);
-        const headers = { ...inferred };
+        const headers = { ...inferred, ...(answer?.inferred && { "X-Clockify-Emulator-Evidence": "inferred" }) };
         let prepared;
         if (route.action === "workspaces.list") {
             prepared = [listedWorkspace(workspace, state)];
