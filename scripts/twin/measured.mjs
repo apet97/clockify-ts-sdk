@@ -167,6 +167,9 @@ function bindIds(row, known, seen, absent, twin, fresh, origin, caller) {
         }
         if (!table || !record || !Array.isArray(twin.state[table])) return;
         const local = { ...translate(structuredClone(record), known), id: fresh("5eed"), workspaceId };
+        // The create of a balance assignment answers without its ID. A person has one for a policy, so a later read shows the ID of that one.
+        const made = table === "balanceAssignments" && twin.state[table].find(item => item.userId === local.userId && item.policyId === local.policyId);
+        if (made) return keep(made.id, "created");
         twin.state[table].push(local);
         keep(local.id, "seeded");
     };
