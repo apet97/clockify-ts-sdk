@@ -186,6 +186,16 @@ function* measuredRows() {
 const AMOUNT_REPORTS=["generateDetailedReport","generateSummaryReport","generateWeeklyReport"];
 const refusesAmounts=(op,row)=>AMOUNT_REPORTS.includes(op.operationId)&&row.body?.amountShown!=="HIDE_AMOUNT";
 
+// The right to create clients, projects, tags and tasks can be a grant in Roles & permissions, which no request shows. Under the
+// same settings a team manager got 201 (cassettes/elevation/capabilities-creation-20261213062936918.json rows 15, 29, 32 and 45,
+// and with the policy ADMINS -20261213063328538 rows 15, 29, 32 and 42) and 403 (-20261213063057786 rows 15, 27, 28 and 40, and with
+// ADMINS -20261213063218389 rows 15, 27, 28 and 37). Where the policy lets project managers create, one got 201 for a client, a tag and
+// a project (-20261213062936918 rows 34, 37 and 49) and 403 in the developer workspace (role-rows/settings-one.json rows 147 and 149).
+// Such a refusal settles the workspace, not the role.
+const CREATION_POLICY={createClient:"whoCanCreateProjectsAndClients",createNewProject:"whoCanCreateProjectsAndClients",createNewTag:"whoCanCreateTags",addTaskOnProject:"whoCanCreateTasks"};
+const byGrant=({operationId},{role,when})=>operationId in CREATION_POLICY&&(role==="team_manager"||
+    role==="project_manager"&&operationId!=="addTaskOnProject"&&when[CREATION_POLICY[operationId]]==="ADMINS_AND_PROJECT_MANAGERS");
+
 const key=(op,role,when)=>op+"\u0000"+role+"\u0000"+JSON.stringify(Object.entries(when).sort());
 
 export function build() {
@@ -202,6 +212,7 @@ export function build() {
         // A lock date refuses the records before it and no later ones (recordings/live-settings-lock.json). Such a refusal
         // settles the record, not the role. The SDK's write guard compares the date.
         if(answer.gate==="denied"&&LOCK_CODES.includes(answer.code))answer.refused="locked";
+        else if(answer.gate==="denied"&&byGrant(op,row))answer.refused="grant";
         if(row.plan)answer.plan=row.plan;
         if(row.case)answer.case=row.case;
         answer.source=row.source;
@@ -251,7 +262,8 @@ function ownerStated(cells) {
 }
 
 // Measured decision for a cell: allow when every request passed the gate, deny when every request that reached the
-// gate was refused, varies when the answers differ or only the amounts or a locked record were refused, unknown when none reached it.
+// gate was refused, unknown when none reached it, and varies when the answers differ or each refusal has a cause that is not the role
+// (`refused`: the amounts of a report, a locked record or a missing grant).
 export function decide(answers) {
     const reached=answers.filter(a=>a.gate!=="not-reached");
     if(!reached.length)return "unknown";
@@ -342,7 +354,7 @@ export function renderDocs(t) {
         ` ${c.citedGateNotReached} where every request stopped before it); ${c.unknown} are unknown. ${c.operationsWithAnyCitation} of ${c.operations} operations have a measured row.`,
         "",
         "Decisions: `allow` some request passed the role gate; `deny` every request that reached the gate was refused;",
-        "`varies` the answer depends on the request (a report with or without amounts) or the entity (own or another user's, managed or not, before or after a lock date); `unknown` no request reached the gate",
+        "`varies` the answer depends on the request (a report with or without amounts) or the entity (own or another user's, managed or not, before or after a lock date), or on a grant in Roles & permissions that no request shows; `unknown` no request reached the gate",
         "(a 400 validation or 404 answer comes before the role gate, and a 403 for a lock, an approval, the timer-only mode,",
         "the plan or a project that the caller cannot see has another cause than the role; these do not settle it).",
         "",

@@ -74,15 +74,25 @@ test("the twin's lookup reads a nested setting under its dotted name", () => {
     assert.equal(measuredRoleAnswer("findPoliciesForWorkspace","owner",{...dev,timeOff:null}).decision,"allow");
 });
 
-test("onlyAdminsCreateProject governs project and client creation even when the UI lets project managers create", () => {
-    const s={...dev,whoCanCreateProjectsAndClients:"ADMINS_AND_PROJECT_MANAGERS"};
-    for(const op of ["createNewProject","createClient"])for(const role of staff) {
-        const a=measuredRoleAnswer(op,role,s);
-        assert.equal(a.decision,"deny",`${op}/${role}`);
-        assert.deepEqual([a.denial.status,a.denial.code],[403,501]);
-        assert.match(a.denial.source,/settings-one\.json#\/rows\/\d+$/);
+test("a grant that no request shows leaves a team manager's creations open, and a project manager's where the policy lets project managers create", () => {
+    const cassette=(name)=>JSON.parse(readFileSync(new URL(`../../spec/evidence/cassettes/elevation/capabilities-creation-20261213${name}.json`,import.meta.url),"utf8")).rows;
+    const statuses=(name,rows,role)=>rows.map(i=>{const row=cassette(name)[i];assert.equal(row.role,role);return row.status;});
+    // The same settings, first with the policy ADMINS_AND_PROJECT_MANAGERS and then with ADMINS.
+    assert.deepEqual(statuses("062936918",[15,29,32,45],"team_manager"),[201,201,201,201]);
+    assert.deepEqual(statuses("063057786",[15,27,28,40],"team_manager"),[403,403,403,403]);
+    assert.deepEqual(statuses("063328538",[15,29,32,42],"team_manager"),[201,201,201,201]);
+    assert.deepEqual(statuses("063218389",[15,27,28,37],"team_manager"),[403,403,403,403]);
+    assert.deepEqual(statuses("062936918",[34,37,49],"project_manager"),[201,201,201]);
+    assert.deepEqual(statuses("063218389",[29,30,38],"project_manager"),[403,403,403]);
+    const open={...dev,whoCanCreateProjectsAndClients:"ADMINS_AND_PROJECT_MANAGERS"};
+    for(const op of ["createNewProject","createClient"]) {
+        const answers=(s)=>["owner","admin",...staff].map(role=>measuredRoleAnswer(op,role,s).decision);
+        assert.deepEqual(answers(dev),["allow","allow","deny","varies","deny"],op);
+        assert.deepEqual(answers(open),["allow","allow","varies","varies","deny"],op);
+        const {denial}=measuredRoleAnswer(op,"project_manager",open);
+        assert.deepEqual([denial.status,denial.code],[403,501]);
+        assert.match(denial.source,/settings-one\.json#\/rows\/14[79]$/);
     }
-    for(const role of ["owner","admin"])assert.equal(measuredRoleAnswer("createNewProject",role,s).decision,"allow");
 });
 
 test("a lock date refuses the entries before it with 403 code 1003 and settles no role below administrator; admin and owner pass", () => {
@@ -205,7 +215,13 @@ test("a record that the owner prepared for a role recording is no answer of that
     const cited=(role)=>rows.filter(r=>r.role===role).flatMap(r=>r.answers.map(a=>a.source)).filter(s=>/repeats-member-finance\.json#\/rows\/(?:9|22)$/.test(s));
     assert.equal(cited("owner").length,2);
     assert.equal(cited("member").length,0);
-    for(const role of staff)assert.deepEqual(rows.filter(r=>r.role===role).map(r=>r.decision),["deny","deny"],role);
+    for(const role of staff) {
+        const own=rows.filter(r=>r.role===role);
+        assert.deepEqual(own.map(r=>r.operation),["createClient","deleteClient"],role);
+        assert.ok(own.every(r=>r.answers.length>0&&r.answers.every(a=>a.gate!=="passed")),role+": no accepted answer");
+        // A team manager's right to create a client can be a grant that no request shows.
+        assert.deepEqual(own.map(r=>r.decision),[role==="team_manager"?"varies":"deny","deny"],role);
+    }
 });
 
 test("the reads that an administrator sent around a write are no answers of the role that wrote", () => {

@@ -11,12 +11,17 @@ const dev = {
 };
 
 describe("checkRole", () => {
-    it("blocks project managers creating projects when onlyAdminsCreateProject holds, whatever the UI switch says", () => {
-        const result = checkRole("createNewProject", "project_manager",
-            { ...dev, entityCreationPermissions: { whoCanCreateProjectsAndClients: "ADMINS_AND_PROJECT_MANAGERS" } });
+    it("blocks a project manager's new project where only admins create projects, and no creation that depends on a grant", () => {
+        const policy = (whoCanCreateProjectsAndClients: string) => ({ ...dev, entityCreationPermissions: { whoCanCreateProjectsAndClients } });
+        const result = checkRole("createNewProject", "project_manager", policy("ADMINS"));
         expect(result.ok).toBe(false);
         expect(result.denial).toMatchObject({ status: 403, code: 501 });
-        expect(result.source).toMatch(/^spec\/evidence\/role-rows\/settings-one\.json#\/rows\/\d+$/);
+        expect(result.source).toMatch(/^spec\/evidence\/role-rows\/settings-baseline\.json#\/rows\/\d+$/);
+        // Clockify took and refused these under the same settings.
+        for (const [role, who] of [["project_manager", "ADMINS_AND_PROJECT_MANAGERS"], ["team_manager", "ADMINS_AND_PROJECT_MANAGERS"], ["team_manager", "ADMINS"]] as const) {
+            expect(checkRole("createNewProject", role, policy(who)), role + "/" + who).toMatchObject({ ok: true, decision: "varies", denial: { status: 403, code: 501 } });
+        }
+        expect(checkRole("createNewProject", "member", policy("ADMINS_AND_PROJECT_MANAGERS")).ok).toBe(false);
     });
 
     it("passes admin and owner under a lock date, and gives a member the refusal of a locked entry (code 1003) without refusing every entry", () => {

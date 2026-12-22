@@ -14974,13 +14974,14 @@
     "lockTimeEntries": null,
     "whoCanCreateProjectsAndClients": "ADMINS_AND_PROJECT_MANAGERS"
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "source": "spec/evidence/role-rows/settings-one.json#/rows/147"
     },
@@ -14989,6 +14990,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "one:whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS",
      "source": "spec/evidence/recordings/settings-variation.json#/rows/76"
@@ -15275,13 +15277,14 @@
     "lockTimeEntries": null,
     "forceDescription": true
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "create.client",
      "source": "spec/evidence/role-rows/settings-force-description.json#/rows/89"
@@ -15301,13 +15304,14 @@
     "lockTimeEntries": null,
     "forceTasks": true
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "create.client",
      "source": "spec/evidence/role-rows/settings-force-tasks.json#/rows/99"
@@ -15327,13 +15331,14 @@
     "lockTimeEntries": null,
     "round.round": "Round down to"
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "create.client",
      "source": "spec/evidence/role-rows/settings-round-down.json#/rows/86"
@@ -15353,13 +15358,14 @@
     "lockTimeEntries": null,
     "round.round": "Round up to"
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "create.client",
      "source": "spec/evidence/role-rows/settings-round-up.json#/rows/86"
@@ -15379,13 +15385,14 @@
     "lockTimeEntries": null,
     "timeApprovalEnabled": false
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "create.client",
      "source": "spec/evidence/role-rows/settings-approvals-off.json#/rows/85"
@@ -15405,13 +15412,14 @@
     "lockTimeEntries": null,
     "whoCanCreateProjectsAndClients": "ADMINS_AND_PROJECT_MANAGERS"
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "source": "spec/evidence/role-rows/settings-one.json#/rows/150"
     },
@@ -15420,6 +15428,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "one:whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS",
      "source": "spec/evidence/recordings/settings-variation.json#/rows/79"
@@ -15438,13 +15447,14 @@
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "create.client",
      "source": "spec/evidence/role-rows/settings-baseline.json#/rows/91"
@@ -15454,6 +15464,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "create.client",
      "source": "spec/evidence/role-rows/settings-baseline2.json#/rows/87"
@@ -15463,6 +15474,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "client.dup-exact",
      "source": "spec/evidence/recordings/input-limits-team-manager.json#/rows/5"
@@ -15470,6 +15482,7 @@
     {
      "status": 403,
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "clients.create#0",
      "source": "spec/evidence/recordings/lag-core-team_manager.json#/rows/0"
@@ -15477,6 +15490,7 @@
     {
      "status": 403,
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "clients.create#8",
      "source": "spec/evidence/recordings/lag-core-team_manager.json#/rows/1"
@@ -15484,6 +15498,7 @@
     {
      "status": 403,
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "clients.create#9",
      "source": "spec/evidence/recordings/lag-core-team_manager.json#/rows/2"
@@ -15491,6 +15506,7 @@
     {
      "status": 403,
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "clients.create#2",
      "source": "spec/evidence/recordings/lag-core-team_manager.json#/rows/3"
@@ -15498,6 +15514,7 @@
     {
      "status": 403,
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "clients.create#3",
      "source": "spec/evidence/recordings/lag-core-team_manager.json#/rows/4"
@@ -15505,6 +15522,7 @@
     {
      "status": 403,
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "clients.create#1",
      "source": "spec/evidence/recordings/lag-core-team_manager.json#/rows/5"
@@ -15512,6 +15530,7 @@
     {
      "status": 403,
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "clients.create#4",
      "source": "spec/evidence/recordings/lag-core-team_manager.json#/rows/6"
@@ -15519,6 +15538,7 @@
     {
      "status": 403,
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "clients.create#5",
      "source": "spec/evidence/recordings/lag-core-team_manager.json#/rows/7"
@@ -15526,6 +15546,7 @@
     {
      "status": 403,
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "clients.create#6",
      "source": "spec/evidence/recordings/lag-core-team_manager.json#/rows/8"
@@ -15533,6 +15554,7 @@
     {
      "status": 403,
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "clients.create#7",
      "source": "spec/evidence/recordings/lag-core-team_manager.json#/rows/9"
@@ -15542,6 +15564,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "setup.client",
      "source": "spec/evidence/recordings/reads-writes-team-manager.json#/rows/0"
@@ -15551,6 +15574,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "repeat.client.create.first",
      "source": "spec/evidence/recordings/repeats-roles-team-manager.json#/rows/12"
@@ -15560,6 +15584,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "repeat.client.create.second",
      "source": "spec/evidence/recordings/repeats-roles-team-manager.json#/rows/14"
@@ -15569,6 +15594,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "repeat.client.create.first",
      "source": "spec/evidence/recordings/repeats-team-manager-core.json#/rows/12"
@@ -15578,6 +15604,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "repeat.client.create.second",
      "source": "spec/evidence/recordings/repeats-team-manager-core.json#/rows/14"
@@ -15587,6 +15614,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "client.create.duplicate",
      "source": "spec/evidence/recordings/write-errors-repeat-team-manager.json#/rows/10"
@@ -15596,6 +15624,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "client.create.duplicate.repeat2",
      "source": "spec/evidence/recordings/write-errors-repeat-team-manager.json#/rows/11"
@@ -15605,6 +15634,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "client.create.duplicate.repeat3",
      "source": "spec/evidence/recordings/write-errors-repeat-team-manager.json#/rows/12"
@@ -15614,6 +15644,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "client.create.duplicate.repeat4",
      "source": "spec/evidence/recordings/write-errors-repeat-team-manager.json#/rows/13"
@@ -15623,6 +15654,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "client.create.duplicate.repeat5",
      "source": "spec/evidence/recordings/write-errors-repeat-team-manager.json#/rows/14"
@@ -15632,6 +15664,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "client.create.duplicate",
      "source": "spec/evidence/recordings/write-errors-team-manager.json#/rows/2"
@@ -15647,13 +15680,14 @@
     "onlyAdminsCreateTag": false,
     "onlyAdminsCreateTask": false
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "create.role",
      "source": "spec/evidence/recordings/directory-clients.json#/rows/142"
@@ -15663,6 +15697,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "create.role-taken",
      "source": "spec/evidence/recordings/directory-clients.json#/rows/143"
@@ -15712,12 +15747,13 @@
    "when": {
     "roleProfile": "c"
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
      "code": 501,
      "gate": "denied",
+     "refused": "grant",
      "plan": "TRIAL",
      "case": "client.create",
      "source": "spec/evidence/role-access-matrix.json#/rows/939"
@@ -85895,13 +85931,14 @@
     "lockTimeEntries": null,
     "whoCanCreateProjectsAndClients": "ADMINS_AND_PROJECT_MANAGERS"
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "source": "spec/evidence/role-rows/settings-one.json#/rows/149"
     },
@@ -85910,6 +85947,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "one:whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS",
      "source": "spec/evidence/recordings/settings-variation.json#/rows/78"
@@ -86358,13 +86396,14 @@
     "lockTimeEntries": null,
     "forceDescription": true
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "create.project",
      "source": "spec/evidence/role-rows/settings-force-description.json#/rows/86"
@@ -86384,13 +86423,14 @@
     "lockTimeEntries": null,
     "forceTasks": true
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "create.project",
      "source": "spec/evidence/role-rows/settings-force-tasks.json#/rows/93"
@@ -86410,13 +86450,14 @@
     "lockTimeEntries": null,
     "round.round": "Round down to"
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "create.project",
      "source": "spec/evidence/role-rows/settings-round-down.json#/rows/89"
@@ -86436,13 +86477,14 @@
     "lockTimeEntries": null,
     "round.round": "Round up to"
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "create.project",
      "source": "spec/evidence/role-rows/settings-round-up.json#/rows/91"
@@ -86462,13 +86504,14 @@
     "lockTimeEntries": null,
     "timeApprovalEnabled": false
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "create.project",
      "source": "spec/evidence/role-rows/settings-approvals-off.json#/rows/88"
@@ -86488,13 +86531,14 @@
     "lockTimeEntries": null,
     "whoCanCreateProjectsAndClients": "ADMINS_AND_PROJECT_MANAGERS"
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "source": "spec/evidence/role-rows/settings-one.json#/rows/145"
     },
@@ -86503,6 +86547,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "one:whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS",
      "source": "spec/evidence/recordings/settings-variation.json#/rows/74"
@@ -86521,13 +86566,14 @@
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "create.project",
      "source": "spec/evidence/role-rows/settings-baseline.json#/rows/68"
@@ -86537,6 +86583,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "create.project",
      "source": "spec/evidence/role-rows/settings-baseline2.json#/rows/93"
@@ -86546,6 +86593,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "project.dup-exact",
      "source": "spec/evidence/recordings/input-limits-team-manager.json#/rows/9"
@@ -86553,6 +86601,7 @@
     {
      "status": 403,
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "projects.create#1",
      "source": "spec/evidence/recordings/lag-core-team_manager.json#/rows/70"
@@ -86560,6 +86609,7 @@
     {
      "status": 403,
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "projects.create#3",
      "source": "spec/evidence/recordings/lag-core-team_manager.json#/rows/71"
@@ -86567,6 +86617,7 @@
     {
      "status": 403,
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "projects.create#0",
      "source": "spec/evidence/recordings/lag-core-team_manager.json#/rows/72"
@@ -86574,6 +86625,7 @@
     {
      "status": 403,
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "projects.create#4",
      "source": "spec/evidence/recordings/lag-core-team_manager.json#/rows/73"
@@ -86581,6 +86633,7 @@
     {
      "status": 403,
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "projects.create#2",
      "source": "spec/evidence/recordings/lag-core-team_manager.json#/rows/74"
@@ -86588,6 +86641,7 @@
     {
      "status": 403,
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "projects.create#5",
      "source": "spec/evidence/recordings/lag-core-team_manager.json#/rows/75"
@@ -86595,6 +86649,7 @@
     {
      "status": 403,
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "projects.create#7",
      "source": "spec/evidence/recordings/lag-core-team_manager.json#/rows/76"
@@ -86602,6 +86657,7 @@
     {
      "status": 403,
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "projects.create#6",
      "source": "spec/evidence/recordings/lag-core-team_manager.json#/rows/77"
@@ -86609,6 +86665,7 @@
     {
      "status": 403,
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "projects.create#8",
      "source": "spec/evidence/recordings/lag-core-team_manager.json#/rows/78"
@@ -86616,6 +86673,7 @@
     {
      "status": 403,
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "projects.create#9",
      "source": "spec/evidence/recordings/lag-core-team_manager.json#/rows/79"
@@ -86625,6 +86683,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "setup.project",
      "source": "spec/evidence/recordings/reads-writes-team-manager.json#/rows/1"
@@ -86634,6 +86693,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "repeat.project.create.first",
      "source": "spec/evidence/recordings/repeats-team-manager-projects.json#/rows/0"
@@ -86643,6 +86703,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "repeat.project.create.second",
      "source": "spec/evidence/recordings/repeats-team-manager-projects.json#/rows/2"
@@ -86652,6 +86713,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "project.create.duplicate",
      "source": "spec/evidence/recordings/write-errors-repeat-team-manager.json#/rows/95"
@@ -86661,6 +86723,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "project.create.duplicate.repeat2",
      "source": "spec/evidence/recordings/write-errors-repeat-team-manager.json#/rows/96"
@@ -86670,6 +86733,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "project.create.duplicate.repeat3",
      "source": "spec/evidence/recordings/write-errors-repeat-team-manager.json#/rows/97"
@@ -86679,6 +86743,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "project.create.duplicate.repeat4",
      "source": "spec/evidence/recordings/write-errors-repeat-team-manager.json#/rows/98"
@@ -86688,6 +86753,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "project.create.duplicate.repeat5",
      "source": "spec/evidence/recordings/write-errors-repeat-team-manager.json#/rows/99"
@@ -86697,6 +86763,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "project.create.client-missing",
      "source": "spec/evidence/recordings/write-errors-repeat-team-manager.json#/rows/100"
@@ -86706,6 +86773,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "project.create.client-missing.repeat2",
      "source": "spec/evidence/recordings/write-errors-repeat-team-manager.json#/rows/101"
@@ -86715,6 +86783,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "project.create.client-missing.repeat3",
      "source": "spec/evidence/recordings/write-errors-repeat-team-manager.json#/rows/102"
@@ -86724,6 +86793,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "project.create.client-missing.repeat4",
      "source": "spec/evidence/recordings/write-errors-repeat-team-manager.json#/rows/103"
@@ -86733,6 +86803,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "project.create.client-missing.repeat5",
      "source": "spec/evidence/recordings/write-errors-repeat-team-manager.json#/rows/104"
@@ -86742,6 +86813,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "project.create.client-malformed",
      "source": "spec/evidence/recordings/write-errors-repeat-team-manager.json#/rows/105"
@@ -86751,6 +86823,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "project.create.client-malformed.repeat2",
      "source": "spec/evidence/recordings/write-errors-repeat-team-manager.json#/rows/106"
@@ -86760,6 +86833,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "project.create.client-malformed.repeat3",
      "source": "spec/evidence/recordings/write-errors-repeat-team-manager.json#/rows/107"
@@ -86769,6 +86843,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "project.create.client-malformed.repeat4",
      "source": "spec/evidence/recordings/write-errors-repeat-team-manager.json#/rows/108"
@@ -86778,6 +86853,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "project.create.client-malformed.repeat5",
      "source": "spec/evidence/recordings/write-errors-repeat-team-manager.json#/rows/109"
@@ -86787,6 +86863,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "project.create.client-archived",
      "source": "spec/evidence/recordings/write-errors-repeat-team-manager.json#/rows/110"
@@ -86796,6 +86873,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "project.create.client-archived.repeat2",
      "source": "spec/evidence/recordings/write-errors-repeat-team-manager.json#/rows/111"
@@ -86805,6 +86883,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "project.create.client-archived.repeat3",
      "source": "spec/evidence/recordings/write-errors-repeat-team-manager.json#/rows/112"
@@ -86814,6 +86893,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "project.create.client-archived.repeat4",
      "source": "spec/evidence/recordings/write-errors-repeat-team-manager.json#/rows/113"
@@ -86823,6 +86903,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "project.create.client-archived.repeat5",
      "source": "spec/evidence/recordings/write-errors-repeat-team-manager.json#/rows/114"
@@ -86832,6 +86913,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "project.create.duplicate",
      "source": "spec/evidence/recordings/write-errors-team-manager.json#/rows/19"
@@ -86841,6 +86923,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "project.create.client-missing",
      "source": "spec/evidence/recordings/write-errors-team-manager.json#/rows/20"
@@ -86850,6 +86933,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "project.create.client-malformed",
      "source": "spec/evidence/recordings/write-errors-team-manager.json#/rows/21"
@@ -86859,6 +86943,7 @@
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "project.create.client-archived",
      "source": "spec/evidence/recordings/write-errors-team-manager.json#/rows/22"
@@ -86908,12 +86993,13 @@
    "when": {
     "roleProfile": "c"
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
      "code": 501,
      "gate": "denied",
+     "refused": "grant",
      "plan": "TRIAL",
      "case": "project.create",
      "source": "spec/evidence/role-access-matrix.json#/rows/940"
@@ -145622,13 +145708,14 @@
     "lockTimeEntries": null,
     "whoCanCreateTags": "ADMINS_AND_PROJECT_MANAGERS"
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "grant",
      "plan": "ENTERPRISE",
      "case": "one:onlyAdminsSeeBillableRates=false+whoCanCreateTags",
      "source": "spec/evidence/recordings/settings-variation.json#/rows/21"
@@ -145994,12 +146081,13 @@
    "when": {
     "roleProfile": "c"
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
      "code": 501,
      "gate": "denied",
+     "refused": "grant",
      "plan": "TRIAL",
      "case": "tag.create",
      "source": "spec/evidence/role-access-matrix.json#/rows/937"
