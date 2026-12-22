@@ -219,6 +219,11 @@ test("the schedule takes each recorded form of a time, and its totals cover the 
     assert.deepEqual(await unlike("live-more-time-forms", /^(?:assignment|changes|deliveries)\b/), [65]);
 });
 
+test("each list and single read takes a query parameter without a value as recorded", async () => {
+    // The form of a shared report with an empty exportType is recorded once, and the twin does not answer it.
+    assert.deepEqual(await unlike("live-empty-filters", /\.(?!exportType$)/), [210]);
+});
+
 test("a replayed attendance report has neither the twin's own time entries nor a managed person who has left the workspace", async () => {
     const counted = (body) => body.totals?.[0]?.entriesCount ?? body.totals, totals = async (name, rows) => {
         const file = "spec/evidence/recordings/" + name + ".json", found = [];

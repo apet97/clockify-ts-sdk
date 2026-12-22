@@ -115,6 +115,8 @@ const bodyPeriod = (body, noDate) => period(body ?? {}, "body", undated, noDate)
 /** The period of the reads of totals (live-capacity.json rows 53 to 72, live-edges-of-a-period.json rows 58 to 70). A GET says the same sentence for each text that is no time. */
 const totalsPeriod = ({ query, body }) => body ? bodyPeriod(body, ([name]) => undated(name)) :
     queryPeriod(query, names => invalid(names.map(() => dateRefusal(emptyStart)).join(",")));
+/** The list of assignments names the bound that has no value (live-empty-filters.json rows 185 and 186). */
+const listPeriod = ({ query }) => queryPeriod(query, ([name, another]) => query[name] === "" && !another ? undated(name) : undefined);
 
 function roleRequest({ body, params, seed }, change) {
     const user = find(seed.users, params.userId);
@@ -305,7 +307,7 @@ const rules = {
     "entityChangesExperimental.listCreated": changes("reads-role-admin-nulls.json#/rows/32"),
     "entityChangesExperimental.listUpdated": changes("reads-role-admin-nulls.json#/rows/33"),
     "entityChangesExperimental.listDeleted": changes("reads-role-admin-nulls.json#/rows/34"),
-    "scheduling.list": schedule("reads-role-admin-nulls.json#/rows/36", { role: projectManagers, shared: "live-settings-all-assignments.json#/rows/16", fields: ({ query }) => first(queryPeriod(query),
+    "scheduling.list": schedule("reads-role-admin-nulls.json#/rows/36", { role: projectManagers, shared: "live-settings-all-assignments.json#/rows/16", fields: ({ query }) => first(listPeriod({ query }),
         choice(query["sort-column"], "sort-column", ["PROJECT", "USER", "ID"], "query"), choice(query["sort-order"], "sort-order", ["ASCENDING", "DESCENDING"], "query")),
         state: ({ query }) => pageSize(query["page-size"], "query.page-size") }),
     "scheduling.listOnProject": schedule("reads-role-admin-nulls.json#/rows/41", { role: projectManagers, shared: true, fields: totalsPeriod,

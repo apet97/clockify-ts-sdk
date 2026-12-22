@@ -96,14 +96,18 @@ export function sharedReportRefusal(verb, params, { query = {}, body }, { role, 
         return problem && unknown(...problem);
     }
     if (verb === "update" && (body.name === undefined || body.name === "")) return refuse(400, "updateSharedReportV1.arg0.name: Name can't be empty.");
-    if (verb === "view" && query.exportType !== undefined && !exportTypes.includes(query.exportType)) {
+    if (verb === "view" && query.exportType && !exportTypes.includes(query.exportType)) {
         return refuse(400, "generateSharedReportV1.arg5: You entered invalid value for field : 'exportType'. Value must be from the following set: [" + exportTypes.join(", ") + "]");
     }
     if (!target) return missing;
     if (verb === "view") {
         if (strayQuery(query, ["exportType", "page", "pageSize", ...bounds, ...order])) return null;
         // Without exportType the reply is JSON too (live row 58).
-        if (!["JSON", undefined].includes(query.exportType)) return unknown("Opening a shared report is recorded only as JSON.", "query.exportType");
+        if (!["JSON", undefined].includes(query.exportType)) {
+            // live-empty-filters.json row 217
+            return unknown(query.exportType === "" ? "With an empty exportType a shared report opens with a chart of its days and a donut chart, and that is recorded only for one entry." :
+                "Opening a shared report is recorded only as JSON.", "query.exportType");
+        }
         // A public report opens for everybody (reads-uncalled-*.json), a private one for its author and those whom it names, and for no one else, the
         // owner of the workspace included (live rows 27 to 45).
         if (target.isPublic !== true && !own && !names(target, userId, seed.groups)) {
