@@ -51,9 +51,10 @@ const seconds = value => Date.parse(/^\d\d:\d\d:\d\d/.test(value) ? "1 Jan 2026 
  * The members of a project: one request after one state, live-project-amounts row 18 and live-settings-rates row 30. The memberships of a
  * person: one read, live-people-filters rows 14 and 31. The features of a workspace: 24 seconds apart, reads-role-owner-nulls row 0 and
  * reads-role-admin-nulls row 0. The custom fields in a detailed report: the entries of one reply have different orders, report-surface-detailed row 34.
- * The hidden zero fields of an invoice: an update and the next read, money-invoices rows 17 and 18.
+ * The hidden zero fields of an invoice: an update and the next read, money-invoices rows 17 and 18. The free days of an assignment: one request
+ * three times, live-plan-forms rows 153, 155 and 157.
  */
-const withoutOrder = /(?:^|\.)(?:workingDays|totalHoursPerDay|exportFields|features|approvalRoles|roles|roles\[\]\.entities|memberships|visibleZeroFields|timeentries\[\]\.(?:customFields|userCustomFields))$/;
+const withoutOrder = /(?:^|\.)(?:workingDays|totalHoursPerDay|exportFields|features|approvalRoles|roles|roles\[\]\.entities|memberships|visibleZeroFields|excludeDays|timeentries\[\]\.(?:customFields|userCustomFields))$/;
 const ofPeople = /(?:^|\.)(?:userIds|memberships)$/;
 /** The recorder keeps a person and the workspace whole, or a few chosen fields of them. Only the whole record has this field. */
 const wholeBy = { users: "email", workspaces: "name" };
