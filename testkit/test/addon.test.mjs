@@ -1113,7 +1113,7 @@ test("app-only changes and time-off writes deliver decodable payloads in the rec
         const entry = await rest("/time-entries", write({ ...minute, start: "2026-12-16T09:00:00Z", end: "2026-12-16T10:00:00Z" }));
         const { record: approval } = await local.act("approvals.submit");
         await local.act("approvals.updateStatus", { approvalRequestId: approval.id, state: "APPROVED" });
-        const policy = await rest("/time-off/policies", write({ name: "Leave", timeUnit: "DAYS", approve: { requiresApproval: true }, everyoneIncludingNew: true }));
+        const policy = await rest("/time-off/policies", write({ name: "Leave", timeUnit: "DAYS", allowNegativeBalance: true, approve: { requiresApproval: true }, everyoneIncludingNew: true }));
         const leave = day => rest("/time-off/policies/" + policy.id + "/requests",
             write({ note: "Leave", timeOffPeriod: { period: { start: day, end: day, days: 1 } } }));
         const approved = await leave("2026-12-16");

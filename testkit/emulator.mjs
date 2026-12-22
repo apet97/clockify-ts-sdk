@@ -14,7 +14,7 @@ import { bodyRefusal, planFeatures, planRefusal, refuseUnavailableSettings } fro
 import { faultControls, prepareRate, staleRates } from "./emulator-faults.mjs";
 import { boundRefusal } from "./emulator-entry-list.mjs";
 import { modelDecision, settledDecision, stateFacts } from "./emulator-outcomes.mjs";
-import { answersPeople, peopleAnswer } from "./emulator-people.mjs";
+import { answersPeople, peopleAnswer, timeOffIsOff } from "./emulator-people.mjs";
 import { queueProbe } from "./emulator-probe-queue.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
 import { assigneeRefusal } from "./emulator-projects.mjs";
@@ -92,7 +92,6 @@ const moduleOff = {
     "expenses.list": s => s.expensesEnabled === false,
     "invoices.list": s => s.invoicingEnabled === false,
     "timeOffPolicies.list": s => s.timeOff?.active === false,
-    "timeOff.list": s => s.timeOff?.active === false,
     "scheduling.list": s => s.schedulingEnabled === false,
     "approvals.list": s => s.timeApprovalEnabled === false,
     // capabilities-sweep-task-rates-off-20261214010011932.json rows 756 and 757, ...cost-rates-off-20261214011217437.json row 757.
@@ -812,6 +811,14 @@ export function createClockifyEmulator(options = {}, addon) {
             if (money.why) return finish(unknown(route.action, money.why), prediction);
             prediction = { ...prediction, status: "supported", http: money.status, source: prediction.http === null ? money.source : prediction.source };
         }
+        const askPeople = () => explained(() =>
+            peopleAnswer(route.action, { ...request, params: route.params }, { ...local, now: clock.now(), shown: prediction.http }));
+        // With the time-off module off, Clockify refuses before it looks for a record.
+        if (timeOffIsOff(route.action, settings) && !prediction.requiredPlan && !(prediction.http >= 400)) {
+            const [off, why] = askPeople();
+            if (off) return rule(json(off.status, off.body, {}, "observed"), off.source);
+            if (prediction.status !== "restricted") return finish(unknown(route.action, why), prediction);
+        }
         // Only an owner's refusal was measured; a recorded refusal of the request still comes first.
         const refusedMissing = !prediction.requiredPlan && !deletedAssignment(state, route.params.balanceAssignmentId) &&
             missingIdRefusal(route, seed, owner ? "owner" : role);
@@ -844,8 +851,7 @@ export function createClockifyEmulator(options = {}, addon) {
             emptyBodyRefusal(route, request.body, seed, role);
         if (refusedEmpty) return rule(refusedEmpty);
         // Time off, holidays and approval requests: every check and every state change is measured, or the twin has no answer.
-        const [answer, noAnswer] = !answersPeople(route.action) || prediction.requiredPlan ? [] : explained(() =>
-            peopleAnswer(route.action, { ...request, params: route.params }, { ...local, now: clock.now(), shown: prediction.http }));
+        const [answer, noAnswer] = !answersPeople(route.action) || prediction.requiredPlan ? [] : askPeople();
         if (answer?.status >= 400) return rule(json(answer.status, answer.body, {}, "observed"));
         if (answer) prediction = { status: "supported", http: answer.status, source: answer.source, entity: prediction.entity };
         const gated = (prediction.http === null || prediction.http < 400) && planReply(bodyRefusal(route.action, method, request.body), prediction);

@@ -327,7 +327,8 @@ waits, readbacks and selective rate corrections. `lag.confirmProjectMemberRates`
   page size has other names too: `limit` for the entity changes, `size` for the delivery log, `pageSize` for shared
   reports. The web app reads the first rows of the log as page 0. `undeliveredWebhookEvents` and
   `clk115 api --all` allow for all of it, and the first refuses a `pageSize` above 200.
-- The holidays and the custom fields come as one list, whatever `page-size` says, without `Last-Page`.
+- The holidays and the custom fields come as one list, whatever `page-size` says, without `Last-Page`
+  (holidays: `reads-holidays-paging.json`).
 - Without `archived`, a list returns archived and active rows. Only `archived=false` leaves the archived ones out.
 - Some lists come in an envelope: time-off requests `{count, requests}`, webhooks `{workspaceWebhookCount, webhooks}`,
   expenses `{expenses: {expenses, count}}`. The three entity-change lists are plain arrays.
@@ -593,7 +594,9 @@ PUT accepts, and applies only your change. A record without a field that the liv
   and for the owner.
 - A request is set to APPROVED or REJECTED through its policy; the field is `status`.
 - A balance assignment adds. Create adds to what is there, update applies a difference, delete needs a note, and create
-  answers 201 with an empty body. `balances.update` replaces.
+  answers 201 with an empty body. `balances.update` adds too: with a balance of 3, `value: 7` read back 10
+  (`effects-m-gap2b.json` row 12), and the same request sent twice changed the balance twice (`repeats-timeoff.json`
+  rows 8 to 11).
 - Measured on 2026-12-10: a grant of 1 updated with `balanceChange: 2` read 3 (204, then the user's balance was 3).
   Update and delete of a grant are for owners and admins: a member, a project manager and a team manager were each
   answered 403 "Access Denied" (code 501) on both.

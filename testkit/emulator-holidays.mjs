@@ -2,7 +2,7 @@
 // Measured in spec/evidence/recordings/omissions-holiday-<role>.json, effects-w-e1.json, effects-w-e2.json, repeats-holidays.json,
 // input-limits-more.json and reads-effect-e*-admin.json. Clockify checks the body first, then the role, then the record.
 import { administers } from "./emulator-controls.mjs";
-import { assigned, day, denied, limitOrRole, nameTaken, objectId, onlyQuery, refusal, success } from "./emulator-people-rules.mjs";
+import { assigned, day, denied, limitOrRole, nameTaken, objectId, onlyQuery, refusal, success, withoutText } from "./emulator-people-rules.mjs";
 import { find, outside, plain, text } from "./emulator-values.mjs";
 
 // The colour of a holiday shows only in the reply of its deletion.
@@ -26,9 +26,16 @@ function write(verb, { params, body }, ctx) {
     const refused = limitOrRole("holidays." + verb, body, administers(role));
     if (refused) return refused === "unknown" ? undefined : refused;
     const entry = body.automaticTimeEntryCreation;
-    if (entry?.enabled === true && !plain(entry.defaultEntities)) return refusal(500, 500, "Internal server error.");
+    if (entry?.enabled === true && !plain(entry.defaultEntities)) {
+        return create ? outside("A new holiday that creates time entries is recorded only with defaultEntities.", "body.automaticTimeEntryCreation") :
+            refusal(500, 500, "Internal server error.");
+    }
     const current = create ? undefined : find(state.holidays, params.holidayId);
-    if (!create && !current) return outside("No recording updates a holiday with an unknown ID.", "path.holidayId");
+    if (!create && !current) {
+        // spec/evidence/cassettes/elevation/developer-holidays-a-20261219171716553.json row 10.
+        return role === "owner" ? refusal(404) :
+            outside("An unknown ID in this request is recorded only for the owner.", "path.holidayId");
+    }
     const userIds = assigned(body.users, state.users, "users", true), userGroupIds = assigned(body.userGroups, state.groups, "userGroups");
     if (!userIds || !userGroupIds) return;
     const everyone = body.everyoneIncludingNew === true, taken = nameTaken(state.holidays, body.name, current);
@@ -44,6 +51,12 @@ function write(verb, { params, body }, ctx) {
     if (annually && create && !startDate.startsWith(year)) {
         return outside("No recording shows the reply that creates a yearly holiday outside the current year.", "body.occursAnnually");
     }
+    // effects-w-e1.json row 342: the reply shows a yearly holiday in the current year, the list keeps its dates.
+    const shown = annually ? { startDate: year + startDate.slice(4),
+        endDate: Number(year) + Number(endDate.slice(0, 4)) - Number(startDate.slice(0, 4)) + endDate.slice(4) } : { startDate, endDate };
+    if (!day(shown.startDate) || !day(shown.endDate)) {
+        return outside("No recording shows a yearly holiday on a date that the current year does not have.", "body.datePeriod");
+    }
     const enabled = entry?.enabled === true;
     const record = {
         id: current?.id ?? nextId(), workspaceId, name: body.name, userIds, userGroupIds, datePeriod: { startDate, endDate },
@@ -54,15 +67,13 @@ function write(verb, { params, body }, ctx) {
         const row = create ? record : Object.assign(current, record);
         colors.set(row, body.color ?? null);
         if (create) state.holidays.push(row);
-        // effects-w-e1.json row 342: the reply shows a yearly holiday in the current year, the list keeps its dates.
-        return annually ? { ...row, datePeriod: { startDate: year + startDate.slice(4),
-            endDate: Number(year) + Number(endDate.slice(0, 4)) - Number(startDate.slice(0, 4)) + endDate.slice(4) } } : row;
+        return annually ? { ...row, datePeriod: shown } : row;
     });
 }
 
 function remove({ params }, { state, role }) {
     if (!administers(role)) return denied;
-    if (!objectId(params.holidayId)) return refusal(400, 501, "Invalid ObjectId provided for field 'holidayId'");
+    if (!objectId(params.holidayId)) return withoutText(400, 501);
     const row = find(state.holidays, params.holidayId);
     if (!row) return refusal(404, 501, `HOLIDAY with ID '${params.holidayId}' not found`);
     return success(200, "reads-effect-e3-admin.json#/rows/133", () => {
