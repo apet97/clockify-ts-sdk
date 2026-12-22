@@ -3,6 +3,7 @@
 // names another file. A request or a seed record outside them gets a reason instead of an answer.
 import { administers, holdsRole } from "./emulator-controls.mjs";
 import { invoicing } from "./emulator-money.mjs";
+import { approvalOf, inApprovalState } from "./emulator-report-approvals.mjs";
 import { plain, refused, text } from "./emulator-values.mjs";
 import { reportMeasures } from "./emulator-report-rules.mjs";
 import { reportRounder, wallClockInstant, zoneOffsetMs } from "./report-rows.mjs";
@@ -14,14 +15,15 @@ const wholeRate = (rate, codes) => codes.includes(rate?.currency) && Number.isSa
 /** What the seeded roster says about the caller. */
 export const profile = ({ state, userId }) => state.users.find((user) => user.id === userId)?.settings ?? {};
 
-const unmeasured = ["currency", "userCustomFields", "userLocale", "timeFormat", "dateFormat"];
+const unmeasured = ["currency", "userCustomFields", "userLocale"], formats = ["timeFormat", "dateFormat"];
 const switches = ["archived", "withoutDescription", "withoutNote", "rounding"], phrases = ["description", "note"];
 /**
  * The first field of a request that no recording covers, as a reason, or undefined. Clockify ignores a field that it
- * does not know, and weekStart, zoomLevel and the filter of another report changed no recorded reply.
+ * does not know, and weekStart, zoomLevel and the filter of another report changed no recorded reply. `written` holds the formats that a
+ * recording of this report shows.
  */
-export function unrecordedField(body) {
-    const field = unmeasured.find((key) => body[key] != null);
+export function unrecordedField(body, written = {}) {
+    const field = [...unmeasured, ...formats.filter((key) => !written[key]?.includes(body[key]))].find((key) => body[key] != null);
     if (field) return refused("No recording covers the report field " + field + ".", "body." + field);
     const mistyped = switches.find((key) => body[key] != null && typeof body[key] !== "boolean") ?? phrases.find((key) => body[key] != null && typeof body[key] !== "string");
     if (mistyped) return refused("Recorded reports send " + mistyped + (phrases.includes(mistyped) ? " as text." : " as true or false."), "body." + mistyped);
@@ -133,9 +135,9 @@ export function reportRange(body, ctx) {
     return { timeZone, from: wallClockInstant(body.dateRangeStart, timeZone), to: wallClockInstant(body.dateRangeEnd, timeZone) };
 }
 
-/** Reads what a time report asks for. A string is the reason that the twin has no answer. */
-export function readRequest(body, ctx) {
-    const unrecorded = unrecordedField(body);
+/** Reads what a time report asks for, with the formats that are recorded for it. A string is the reason that the twin has no answer. */
+export function readRequest(body, ctx, written) {
+    const unrecorded = unrecordedField(body, written);
     if (unrecorded) return unrecorded;
     const { workspace, role } = ctx, settings = workspace.workspaceSettings, measures = reportMeasures(body);
     if (body.amounts?.length && body.amountShown != null && body.amountShown !== body.amounts[0]) {
@@ -194,11 +196,10 @@ export function reportRows(body, request, ctx, rates = request.hidden ? [] : bot
         // A running entry is in no report: report-surface-edges.json, detailed.edge-running and the rows after it.
         if (end === null) continue;
         if (!Number.isSafeInteger(elapsed) || elapsed < 0 || start % 1000) return unrecorded(id + " needs whole-second start and end instants.");
-        if (entry.approved || entry.approvalRequestId || entry.approvalStatus || entry.isLocked === true) {
-            return unrecorded(id + " is locked or in an approval; no recording shows its row.");
-        }
-        // Only now: the recordings of this filter hold no approved entry, so they show an empty report only.
-        if (body.approvalState === "APPROVED") continue;
+        if (entry.isLocked === true) return unrecorded(id + " is locked; no recording shows its row.");
+        const approval = approvalOf(entry, start, ctx, "TIMESHEET");
+        if (typeof approval === "string") return approval;
+        if (!inApprovalState(body.approvalState, approval)) continue;
         const user = state.users.find((item) => item.id === entry.userId);
         if (!user) return unrecorded(id + " belongs to no workspace user.", "users");
         if (entry.projectId != null && !project) return unrecorded(id + " names a project that the seed does not hold.", "projects");
@@ -210,7 +211,7 @@ export function reportRows(body, request, ctx, rates = request.hidden ? [] : bot
         const seconds = round ? round(elapsed) : elapsed, hours = seconds / 3600;
         const rate = rates.includes("hourlyRate") && entry.billable ? hourlyRate.amount : 0;
         const cost = rates.includes("costRate") && workspace.workspaceSettings.isCostRateActive !== false ? costRate.amount : 0;
-        rows.push({ ...row, user, start, end, seconds, rate, cost, billable: entry.billable === true,
+        rows.push({ ...row, approval, user, start, end, seconds, rate, cost, billable: entry.billable === true,
             zone: entry.timeInterval.timeZone ?? user.settings?.timeZone, currency: entry[rates[0] ?? "hourlyRate"]?.currency ?? codes[0],
             values: { EARNED: hours * rate, COST: hours * cost, PROFIT: hours * rate - hours * cost, HIDE_AMOUNT: hours * rate } });
     }

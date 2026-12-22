@@ -1,6 +1,7 @@
 // Sends the requests of a session that scripts/live/whole-reply-probe.mjs recorded to a twin again.
 import { readFileSync } from "node:fs";
 
+import { submissions } from "../emulator-approvals.mjs";
 import { roleBindings } from "../emulator-environment.mjs";
 import { createClockifyEmulator } from "../index.mjs";
 
@@ -28,14 +29,26 @@ export function recordedSession(name) {
             settings: { timeZone: timeZones[role] }, roles: roleBindings(role),
             memberships: [{ userId, targetId: workspaceId, membershipType: "WORKSPACE", membershipStatus: "ACTIVE", ...rates[role] }] })) } });
     const local = new Map(), recorded = new Map(), swap = (text, ids) => text.replace(id, (found) => ids.get(found) ?? found), began = Date.parse(recordedAt);
-    return { rows, twin, async send({ role, method, observed, request: { path, query, body }, response }) {
+    return { rows, twin, async send({ role, method, observed, request: { path, query, body }, status, response }) {
         const caller = role === "owner" ? twin : twin.asUser(callers[role], { settings: twin.settings }), init = { method };
-        if (observed) await twin.advance(Math.max(0, began + observed.receivedMs - twin.now()));
+        // A reply that states its own time is more exact than the time at which it arrived.
+        if (observed) await twin.advance(Math.max(0, (Date.parse(response?.status?.updatedAt) || began + observed.receivedMs) - twin.now()));
         if (/\/expenses(\/[0-9a-f]{24})?$/.test(path) && body) {
             init.body = new globalThis.FormData();
             for (const [key, value] of Object.entries(body)) init.body.append(key, swap(String(value), local));
         } else if (body) Object.assign(init, { body: swap(JSON.stringify(body), local), headers: { "Content-Type": "application/json" } });
         const reply = await caller.fetch(swap(path, local) + (query ? "?" + new URLSearchParams(query) : ""), init), text = await reply.text();
+        // The twin does not submit expenses alone and does not reject a request: the recorded request takes the place of its refusal.
+        if (reply.status === 501 && /\/approval-requests/.test(path) && response?.status?.state) {
+            const known = twin.state.approvals.find((row) => row.id === (local.get(response.id) ?? response.id));
+            if (known) known.status = structuredClone(response.status);
+            else {
+                const request = structuredClone(response), { state } = twin;
+                state.approvals.push(request);
+                submissions.set(request, { at: response.status.updatedAt, ids: new Set([...state.entries, ...state.expenses].map((record) => record.id)) });
+            }
+            return { status, body: response };
+        }
         const made = method === "POST" && reply.status < 300 && response?.id && JSON.parse(text).id;
         if (made) { local.set(response.id, made); recorded.set(made, response.id); }
         return { status: reply.status, body: text ? JSON.parse(swap(text, recorded)) : null };

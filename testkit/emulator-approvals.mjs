@@ -57,6 +57,10 @@ const submitted = {
 
 // The operation that made each request.
 const submittedBy = new WeakMap();
+/** When each request was submitted, and the entries and expenses that its week had then. A decision replaces the status, and a report still shows both. */
+export const submissions = new WeakMap();
+const recordsIn = (state, userId, { start, end }) => new Set([...state.entries.filter(row => row.timeInterval?.end && within(row.timeInterval.start, start, end)),
+    ...state.expenses.filter(row => within(row.date, start, end))].filter(row => row.userId === userId).map(row => row.id));
 
 function submit(action, { params, body }, ctx) {
     const { state, userId } = ctx;
@@ -103,6 +107,7 @@ function submit(action, { params, body }, ctx) {
         const row = record(target, type, period, ctx);
         state.approvals.push(row);
         submittedBy.set(row, action);
+        submissions.set(row, { at: row.status.updatedAt, ids: recordsIn(state, target, period) });
         return row;
     });
 }
