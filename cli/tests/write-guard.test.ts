@@ -58,14 +58,15 @@ const invoice = JSON.stringify({ clientId: "c".repeat(24), currency: "USD", dueD
 const INVOICES = `POST /api/v1/workspaces/${workspaceId}/invoices`;
 const filter = JSON.stringify({ dateRangeStart: "2026-07-01T00:00:00Z", dateRangeEnd: "2026-09-30T23:59:59Z", exportType: "JSON_V1" });
 
-const commands: ReadonlyArray<readonly [name: string, argv: string[], sent: string, requiredPlan: RegExp]> = [
-    ["operations call", ["operations", "call", "invoices.create", "--body", invoice], INVOICES, /STANDARD/],
-    ["a raw api write", ["api", "POST", "/workspaces/{workspaceId}/invoices", "--body", invoice], INVOICES, /STANDARD/],
-    // Not guarded before the client carried the policy.
-    ["shared-reports create", ["shared-reports", "create", "--name", "Q3", "--type", "SUMMARY", "--filter", filter], `POST /v1/workspaces/${workspaceId}/shared-reports`, /BASIC/],
+const commands: ReadonlyArray<readonly [name: string, argv: string[], sent: string, requiredPlan: RegExp, member: "refused" | "sent"]> = [
+    ["operations call", ["operations", "call", "invoices.create", "--body", invoice], INVOICES, /STANDARD/, "refused"],
+    ["a raw api write", ["api", "POST", "/workspaces/{workspaceId}/invoices", "--body", invoice], INVOICES, /STANDARD/, "refused"],
+    // Not guarded before the client carried the policy. Clockify took a shared report of a member
+    // (cassettes/elevation/capabilities-sweep-member-rates-on-20261214044552030.json row 1612).
+    ["shared-reports create", ["shared-reports", "create", "--name", "Q3", "--type", "SUMMARY", "--filter", filter], `POST /v1/workspaces/${workspaceId}/shared-reports`, /BASIC/, "sent"],
 ];
 
-describe.each(commands)("CLI write guard on %s", (_name, argv, sent, requiredPlan) => {
+describe.each(commands)("CLI write guard on %s", (_name, argv, sent, requiredPlan, member) => {
     const run = () => main(["node", "clk115", "--json", ...argv], services);
 
     it("refuses a write the workspace plan lacks before sending it, naming the required plan", async () => {
@@ -77,11 +78,11 @@ describe.each(commands)("CLI write guard on %s", (_name, argv, sent, requiredPla
         expect(err.join("\n")).toMatch(/"stage":\s*"before_dispatch"/);
     });
 
-    it("refuses a write the measured role table denies before sending it", async () => {
+    it("refuses a member's write before sending it only when the measured role table denies it", async () => {
         plan = "PRO";
-        expect(await run()).toBe(1);
-        expect(writes).toEqual([]);
-        expect(err.join("\n")).toMatch(/role_access_restricted/);
+        expect(await run()).toBe(member === "refused" ? 1 : 0);
+        expect(writes).toEqual(member === "refused" ? [] : [sent]);
+        expect(err.join("\n").includes("role_access_restricted")).toBe(member === "refused");
     });
 
     it("sends the write when the plan and the role allow it", async () => {
