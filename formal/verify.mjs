@@ -97,6 +97,8 @@ const MUTANT_RUNS = [
     m("mut-addon-stale", ADDON, ADDON_CFG, { IgnoreTarget: "TRUE" }, "StaleIgnored", "apply a previous installation's reply"),
     m("mut-addon-settings", ADDON, ADDON_CFG, { RestoreSettings: "TRUE" }, "SettingsPreserveStatus", "reactivate the add-on after a settings update"),
     m("mut-addon-no-timeout", ADDON, ADDON_CFG, { IgnoreDeadline: "TRUE" }, "DispatchBounded", "wait indefinitely for an in-process handler"),
+    m("mut-addon-late-end", ADDON, ADDON_CFG, { EndAfterSend: "TRUE" }, "AccessEndsFirst", "keep the installation token while the add-on hears of its removal"),
+    m("mut-addon-failed-install", ADDON, ADDON_CFG, { AcceptFailedInstall: "TRUE" }, "AccessNeedsAnswer", "accept the installation token after the add-on answered INSTALLED with an error"),
     m("mut-fault-owner", FAULTS, FAULTS_CFG, { IgnoreOwner: "TRUE" }, "MatchingReadsOnly", "serve stale rates to a member"),
     m("mut-fault-target", FAULTS, FAULTS_CFG, { IgnoreTarget: "TRUE" }, "MatchingReadsOnly", "consume read lag on a different record"),
     m("mut-fault-retained", FAULTS, FAULTS_CFG, { KeepConsumed: "TRUE" }, "ConsumptionBound", "retain a control after its final occurrence"),
@@ -411,23 +413,24 @@ const ANCHORS = [
         "} finally {",
         "clearTimeout(dispatchTimer);",
     ]),
-    a("testkit/addon.mjs", "Finish applies a successful reply only to its original installation", [
+    a("testkit/addon.mjs", "The installation token works from the answer to INSTALLED until the add-on is switched off or removed (Works, Dispatch, Finish)", [
         "get subscriptions() { return status === \"ACTIVE\" ? installation.hooks : []; },",
         "let installation = issueInstallation();",
         "let status = \"ACTIVE\";",
-        "function nextStatus(current, type, payload) {",
-        "case \"SETTINGS_UPDATED\": return current;",
-        "case \"STATUS_CHANGED\": return current === \"DELETED\" ? current : payload.status;",
-        "case \"INSTALLED\": return tokens.read(payload.authToken)?.kind === \"installation\" ? \"ACTIVE\" : current;",
-        "case \"DELETED\": return \"DELETED\";",
+        "const why = installation.handling ? \"while the add-on handles INSTALLED\" : installation.failed ? \"after the add-on answered INSTALLED with an error\" :\n" +
+            "            status === \"INACTIVE\" ? \"while the add-on is inactive\" : status === \"DELETED\" ? \"after the add-on was removed\" : undefined;",
+        "const { kind, bearer } = credential, inactive = closed(kind);\n        if (inactive) return inactive;",
+        "const inactive = closed(credential.kind);\n        if (inactive) return inactive;",
         "if (type === \"INSTALLED\" && (status === \"DELETED\" || !tokens.read(installation.authToken))) {",
         "installation = issueInstallation();",
         "const target = installation;",
-        "const result = await receiverApi.post(path, JSON.stringify({ ...ids, ...payload }), {",
-        "if (result.ok && target === installation) {",
-        "const next = nextStatus(status, type, payload);",
-        "if (next !== status) status = next;",
-        "if (type === \"DELETED\") tokens.revoke();",
+        "case \"SETTINGS_UPDATED\": return send();",
+        "if (status !== \"DELETED\") status = payload.status;\n                return send();",
+        "status = \"DELETED\";\n                tokens.revoke();\n                return send();",
+        "Object.assign(target, { handling: true, failed: false });",
+        "result = await send();",
+        "Object.assign(target, { handling: false, failed: !result?.ok });",
+        "if (result?.ok && target === installation && tokens.read(target.authToken)) status = \"ACTIVE\";",
     ]),
     a("testkit/emulator-faults.mjs", "Stored binds a waiting control. Take consumes only matching reads from the aimed caller", [
         "const maxFaults = 100;",
@@ -1456,7 +1459,7 @@ function gen(model, fragments) {
 }
 
 const COVERAGE = [
-    ["testkit/addon.mjs", "emulateAddon, receiver, dispatch, issueInstallation, sendLifecycle, nextStatus", ADDON, "Init, Dispatch, Timeout, Expire, Finish, NextStatus, StaleIgnored, SettingsPreserveStatus, OnlyInstallRevives, DispatchBounded"],
+    ["testkit/addon.mjs", "emulateAddon, receiver, dispatch, issueInstallation, closed, sendLifecycle", ADDON, "Init, Works, SentStatus, Dispatch, Finish, Timeout, Expire, StaleIgnored, SettingsPreserveStatus, OnlyInstallRevives, DispatchBounded, AccessNeedsAnswer, AccessEndsFirst"],
     ["testkit/emulator-faults.mjs", "faultControls, control, inject, stored, aimed, matches, take", FAULTS, "Init, Stored, Aimed, Matches, Take, TargetBound, MatchingReadsOnly, ConsumptionBound"],
     [GENERATED, "request, makePassthroughRequest, validatedBaseUrl, runAttempts, executeRequest, dispatchTemplate, isBlockedRedirectError, isTerminalTransportError, abortable, discardBody, abortableDelay", SDK, "GStart, GenMayRetry, GeneratedRespectsPolicy, GCatch, GRetry, GAbandonOnSignal, GLateResponse, GOnCResolved, GOnCRejected, GSettle, GSleepDone, GSleepAbort, TimerFires, Abort, BodyReadDone, BodyReadCancelled, WrapCause"],
     [GENERATED, "repeatClass, isReadOnlyMethod, isRetryableMutation, isClockifyRateLimitBody, failedToConnect, shouldRetryResponse, readResponse, parseBody, markBodyError, localBodyError, bodyReadFailure", SDK, "RepeatOptions, GRepeatable, Limit, Spendable, WriteSentAtMostOnce, ReadOnly, MutationOptIn, ReadRetry, Verified, RateAnswers, ReadFault, LocalBodyError, BodyReadFailed, GConsumeDone, GStrictDecodeFailed, GBodyReadFailed, GErrorBodyReadFailed, GLimitedUser404, ForeignErrorKeepsStatus, Empty404Uncertain"],
