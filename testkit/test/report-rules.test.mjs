@@ -256,19 +256,38 @@ test("a detailed row lists the custom field values of its own entry, whatever fi
     }
 });
 
-test("a report row of a person who has a custom field value is a 501, because every recorded value of a person is null", async () => {
-    const [{ userCustomFields: [recorded] }] = recording("reads-uncalled-admin")[4].response.timeentries, shift = { id: hex(81), name: "Shift", type: "TXT", entityType: "USER", status: "VISIBLE" };
-    for (const [value, status] of [[undefined, 200], ["Night", 501]]) {
-        const caller = twin({ customFields: [shift], memberProfiles: [{ id: self, ...(value && { customFieldId: shift.id, value }) }], entries: [entry()], expenses: [expense()] });
+test("a report row shows the default that a field of people has, and nobody has recorded a person's own value there", async () => {
+    // live-user-field-values.json rows 24, 25 and 38 to 45, which recorded-reports.test.mjs compares, and reads-uncalled-admin.json rows 4 and 5.
+    const shift = { id: hex(81), name: "Shift", type: "TXT", entityType: "USER", status: "VISIBLE", workspaceDefaultValue: null }, own = (value) => [{ id: self, customFieldId: shift.id, value }];
+    for (const [field, memberProfiles, shown] of [[{}, [], null], [{ workspaceDefaultValue: "Day" }, [], "Day"], [{ workspaceDefaultValue: "Day", status: "INACTIVE" }, [], "Day"], [{}, own(null), null],
+        [{}, own("Night"), "seed.memberProfiles"], [{ workspaceDefaultValue: "Day" }, own("Night"), "seed.memberProfiles"], [{ workspaceDefaultValue: "Day" }, own(null), "seed.memberProfiles"],
+        [{ type: "NUMBER", workspaceDefaultValue: 8 }, [], "seed.customFields"], [{ type: "NUMBER" }, [], null]]) {
+        const caller = twin({ customFields: [{ ...shift, ...field }], memberProfiles, entries: [entry()], expenses: [expense()] }), refused = shown?.startsWith("seed.");
         for (const kind of ["detailed", "expenses/detailed"]) {
-            const reply = await ask(caller, kind);
-            assert.deepEqual([reply.status, reply.body.parameter], [status, value && "seed.memberProfiles"], kind);
-            if (status === 200) assert.equal((reply.body.timeentries ?? reply.body.expenses)[0].userCustomFields[0].value, recorded.value);
-            // Only a row of this person needs the value.
+            const { status, body } = await ask(caller, kind);
+            assert.deepEqual(refused ? [status, body.parameter] : [status, (body.timeentries ?? body.expenses)[0].userCustomFields], refused ? [501, shown] : [200, [{ customFieldId: shift.id, value: shown }]], kind);
+            // Only a row needs the value: a report of somebody else, without one, has an answer.
             assert.equal((await ask(caller, kind, { users: { ids: [other], contains: "CONTAINS", status: "ALL" } })).status, 200, kind);
         }
         for (const kind of ["summary", "weekly"]) assert.equal((await ask(caller, kind)).status, 200, kind);
     }
+});
+
+test("a detailed report selects people by one text field of theirs, whose default counts as a value", async () => {
+    // live-user-field-values.json rows 27 to 30.
+    const shift = { id: hex(81), name: "Shift", type: "TXT", entityType: "USER", status: "VISIBLE", workspaceDefaultValue: "Day" }, filter = { id: shift.id, type: "TXT" };
+    const found = async (item, { field = {}, kind = "detailed", ...seed } = {}) => {
+        const { status, body } = await ask(twin({ customFields: [{ ...shift, ...field }], entries: [entry()], ...seed }), kind, { userCustomFields: item && [].concat(item) });
+        return status === 200 ? body.timeentries.length : [status, body.parameter];
+    };
+    for (const [item, count] of [[null, 1], [{ ...filter, value: "Day" }, 1], [{ ...filter, value: "Night" }, 0], [{ ...filter, isEmpty: true }, 0], [{ ...filter, isEmpty: false }, 1]]) assert.equal(await found(item), count, JSON.stringify(item));
+    const day = { ...filter, value: "Day" }, refused = [501, "body.userCustomFields"];
+    for (const item of [[day, day], [], { id: shift.id, value: "Day" }, { ...filter, type: "NUMBER", value: 8 }, { ...filter, value: 8 }, { ...day, isEmpty: true }, filter, { ...day, id: hex(82) }, { ...day, numberCondition: "EQUAL" }]) {
+        assert.deepEqual(await found(item), refused, JSON.stringify(item));
+    }
+    for (const field of [{ status: "INVISIBLE" }, { status: "INACTIVE" }, { entityType: "TIMEENTRY" }, { type: "LINK" }, { workspaceDefaultValue: null }]) assert.deepEqual(await found(day, { field }), refused, JSON.stringify(field));
+    assert.deepEqual(await found(day, { memberProfiles: [{ id: other, customFieldId: shift.id, value: "Night" }] }), [501, "seed.memberProfiles"]);
+    for (const kind of ["summary", "weekly"]) assert.deepEqual(await found(day, { kind }), refused, kind);
 });
 
 test("a shared report keeps the people of its filter in Clockify's order of a set, and its link shows their entries only", async () => {
