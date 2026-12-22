@@ -466,6 +466,33 @@ test("automatic time entries without default entities fail an update, and a crea
     await check("omissions-holiday-admin#39", "admin", "PUT", "/holidays/" + made, holiday);
 });
 
+test("a list of people with memberships that hold a rate is answered only to an owner and an admin", async () => {
+    // Recorded: report-surface-people.json row 1 shows the owner each person's rates. live-inactive-members.json has the same list for a
+    // team manager (row 16) and a member (row 24), and keeps only the type and the status of a membership.
+    const local = createClockifyEmulator({ plan: "ENTERPRISE", rateLimit: false }), { otherUserId } = local.fixtures;
+    const callers = ["owner", "admin", "team_manager", "project_manager", "member"].map(role => [role, local.asRole(role)]);
+    const rated = local.state.users.find(user => user.id === otherUserId).memberships.find(row => row.membershipType === "WORKSPACE");
+    const ask = async (caller, change = {}) => Promise.all([
+        ["/users?" + new URLSearchParams({ memberships: "WORKSPACE", ...change })],
+        ["/users/info", { method: "POST", body: JSON.stringify({ memberships: "WORKSPACE", ...change }) }],
+    ].map(async ([path, init]) => {
+        const response = await caller.fetch("/workspaces/" + local.workspaceId + path, init), text = await response.text();
+        return { status: response.status, text, parameter: JSON.parse(text).parameter };
+    }));
+    for (const [role, caller] of callers) for (const { status } of await ask(caller)) assert.equal(status, 200, role + " without a rate");
+    for (const key of ["hourlyRate", "costRate"]) {
+        Object.assign(rated, { hourlyRate: null, costRate: null, [key]: { amount: 4200, currency: "USD" } });
+        for (const [role, caller] of callers) {
+            const [listed, filtered] = await ask(caller), administrator = ["owner", "admin"].includes(role);
+            assert.deepEqual([listed.status, filtered.status], administrator ? [200, 200] : [501, 501], role + " " + key);
+            for (const { text } of [listed, filtered]) assert.equal(text.includes("4200"), administrator, role + " " + key);
+            if (!administrator) assert.deepEqual([listed.parameter, filtered.parameter], ["query.memberships", "body.memberships"]);
+            // A list that leaves out the person with the rate hides nothing.
+            for (const { status } of await ask(caller, { email: local.state.users.find(user => user.id === local.userId).email })) assert.equal(status, 200, role);
+        }
+    }
+});
+
 test("the list of time-off requests answers only the recorded filters", async () => {
     const { users, send, check, unrecorded, requests } = await people({ allowNegativeBalance: true }), path = "/time-off/requests";
     assert.equal((await send("member", "POST", requests, inDays("2027-06-16"))).status, 200);

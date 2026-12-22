@@ -135,7 +135,14 @@ function listedUsers(query, at, paged, ctx, modeled) {
                     "(targetId) and a membershipStatus of " + membershipStates.join(", ") + ".", at + "." + filter);
             }
             if (filterMembership && bindings[0].membershipStatus !== query.status) continue;
-            if (query.memberships === "WORKSPACE") user.memberships = bindings;
+            if (query.memberships === "WORKSPACE") {
+                // Only the owner's list is recorded with rates (report-surface-people.json row 1). The recorded lists of a team manager and
+                // a member keep the type and the status of a membership (live-inactive-members.json rows 16 and 24).
+                if (!administers(ctx.role) && (bindings[0].hourlyRate || bindings[0].costRate)) {
+                    return outside("No recording shows whether this role sees the rates in the memberships of a list of people.", at + ".memberships");
+                }
+                user.memberships = bindings;
+            }
         }
         if (query["include-roles"] === "true") {
             if (!Array.isArray(roles)) return outside("The twin answers include-roles only when each seeded user holds roles as a list.", "seed.users");
