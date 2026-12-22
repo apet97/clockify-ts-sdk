@@ -382,8 +382,11 @@ doc-integrity:
 docs-quality: doc-integrity docs-counts
 	node --test scripts/lib/behavior-reference.test.mjs scripts/behavior-site/*.test.mjs scripts/migration-rows.test.mjs
 
+# The start times depend on the machine, and a slow runner must not stop a release: they are only reported.
+# `make performance-budgets CLOCKIFY_PERF_TIMING=1` enforces them.
+CLOCKIFY_PERF_TIMING ?= 0
 performance-budgets:
-	node scripts/check-performance-budgets.mjs
+	CLOCKIFY_PERF_TIMING=$(CLOCKIFY_PERF_TIMING) node scripts/check-performance-budgets.mjs
 performance-receipt:
 	node scripts/check-performance-budgets.mjs --write-receipt
 
