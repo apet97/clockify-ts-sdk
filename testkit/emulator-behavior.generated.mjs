@@ -897,18 +897,6 @@ export const REDELIVERY = /* @__PURE__ */ deep({
     "label": "owner-stated"
 });
 
-export const PLAN_FIELDS = /* @__PURE__ */ deep([
-    {
-        "action": "projects.update",
-        "plan": "FREE",
-        "field": "isPublic",
-        "equals": true,
-        "refusal": "unknown",
-        "claim": "updateProject.free-plan-public",
-        "label": "owner-stated"
-    }
-]);
-
 // [role, plan, entity facts, status, code]
 export const OUTCOMES = /* @__PURE__ */ deep({
     "approvals.list": [

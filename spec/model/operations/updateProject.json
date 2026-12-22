@@ -30,7 +30,7 @@
       {
         "id": "updateProject.free-plan-public",
         "family": "effect",
-        "statement": "On the Free plan a project update must send isPublic: true, because Free has no private projects. The status and message of the refusal are unknown.",
+        "statement": "On the Free plan a project update must send isPublic: true, because Free has no private projects. A FREE workspace refused a body without it with 403.",
         "label": "owner-stated",
         "context": {
           "plan": "FREE"
@@ -39,15 +39,20 @@
           "rule": "plan-requires-field",
           "plan": "FREE",
           "field": "isPublic",
-          "equals": true,
-          "refusal": "unknown"
+          "equals": true
         },
         "evidence": [
           {
             "kind": "report",
             "source": "docs/roles-and-permissions.md#projects",
             "date": "2026-12-20",
-            "detail": "The owner stated (owner, 2026-12-20) that on the FREE plan a project PUT, an archive included, must include \"isPublic\": true, because Free has no private projects. Not measured."
+            "detail": "The owner stated (owner, 2026-12-20) that on the FREE plan a project PUT, an archive included, must include \"isPublic\": true, because Free has no private projects."
+          },
+          {
+            "kind": "report",
+            "source": "spec/evidence/plan-free-20261222.json",
+            "date": "2026-12-22",
+            "detail": "On a FREE workspace the owner's PUT without isPublic, and the one with isPublic: false, answered 403. The archive with isPublic: true answered 200."
           }
         ]
       },

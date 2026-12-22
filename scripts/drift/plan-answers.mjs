@@ -72,12 +72,10 @@ export const UNDO = {
  * The input reads { projectId, projectName, taskId, taskName, entryId, userId, name, entry, now }; `name` is a new marker.
  */
 const REPORT_CASES = [
-    ["reports.summary", () => ({ body: { ...range, amountShown: "EARNED", summaryFilter: { groups: ["PROJECT"] } } }), { measure: "EARNED" }],
     ["reports.summary", () => ({ body: { ...range, exportType: "CSV", summaryFilter: { groups: ["PROJECT"] } } }), { exportType: "CSV" }],
     ["sharedReports.list", () => ({})],
     ["sharedReports.create", (c) => ({ body: { name: c.name, type: "SUMMARY", isPublic: false, filter: { ...range, exportType: "JSON_V1", summaryFilter: { groups: ["USER"] } } } })],
     ["reports.attendance", () => ({ body: { ...range, attendanceFilter: { page: 1, pageSize: 1 } } })],
-    ["expenseReport.generateDetailedReportV1", () => ({ body: range })],
     ["auditLogReport.search", (c) => ({ body: { start: new Date(c.now - DAY).toISOString(), end: new Date(c.now).toISOString(), actions: ["CREATE_PROJECT"], authors: {} } })],
 ];
 const FIRST_CASES = [
@@ -103,16 +101,11 @@ const OWN_RECORD_CASES = [
     ["projects.update", (c) => ({ path: { projectId: c.projectId }, body: { name: c.projectName, isPublic: true, billable: true } }), { changesBillable: true }],
     ["projects.update", (c) => ({ path: { projectId: c.projectId }, body: { name: c.projectName, isPublic: false } }), { requestedVisibility: "private" }],
     ["timeEntries.update", (c) => ({ path: { timeEntryId: c.entryId }, body: { ...c.entry, billable: true } }), { changesBillable: true }],
-    ["tasks.create", (c) => ({ path: { projectId: c.projectId }, body: { name: c.name, billable: true } }), { billable: true }],
-    ["tasks.create", (c) => ({ path: { projectId: c.projectId }, body: { name: c.name, estimate: "PT1H" } }), { timeEstimate: true }],
-    ["tasks.update", (c) => ({ path: { projectId: c.projectId, taskId: c.taskId }, body: { name: c.taskName, billable: true } }), { changesBillable: true }],
     ["projects.updateUserHourlyRate", (c) => ({ path: { projectId: c.projectId, userId: c.userId }, body: { amount: 100 } })],
     ["projects.updateUserCostRate", (c) => ({ path: { projectId: c.projectId, userId: c.userId }, body: { amount: 100 } })],
     ["tasks.updateBillableRate", (c) => ({ path: { projectId: c.projectId, taskId: c.taskId }, body: { amount: 100 } })],
     ["tasks.updateCostRate", (c) => ({ path: { projectId: c.projectId, taskId: c.taskId }, body: { amount: 100 } })],
     ["projects.updateEstimate", (c) => ({ path: { projectId: c.projectId }, body: { timeEstimate: { active: true, estimate: "PT1H", type: "MANUAL" } } })],
-    ["projects.updateMemberships", (c) => ({ path: { projectId: c.projectId }, body: { memberships: [{ userId: c.userId }] } })],
-    ["projects.setMembers", (c) => ({ path: { projectId: c.projectId }, body: { userIds: [c.userId], remove: false } })],
     ["projects.updateTemplate", (c) => ({ path: { projectId: c.projectId }, body: { isTemplate: true } })],
 ];
 const OTHER_CASES = [

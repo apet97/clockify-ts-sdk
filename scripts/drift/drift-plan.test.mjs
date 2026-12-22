@@ -6,6 +6,7 @@ import { createClockifyEmulator } from "../../testkit/index.mjs";
 import { operationInputProblems, operations } from "../../wrapper/dist/esm/operations.js";
 import { PLAN_REQUIREMENTS } from "../../wrapper/dist/esm/internal/capability-data.js";
 import { NEVER_SENT, PARTS, PLAN_REQUEST_LIMIT } from "./plan-answers.mjs";
+import { mergeReport } from "./plan-evidence.mjs";
 import { HOURLY_BUDGET } from "./suite.mjs";
 import { drift, partAt, TWIN_WORKSPACE_ID } from "./run.mjs";
 
@@ -201,4 +202,20 @@ test("no plan case sends mail, invites a person or changes a setting, a role or 
         "invoiceSettings.update", "workspaces.updateCostRate", "workspaces.updateUserHourlyRate", "memberProfiles.update"]) {
         assert.ok(NEVER_SENT[action], action);
     }
+});
+
+test("the evidence takes the answers of a report, the newer one of each request", () => {
+    const evidence = { context: { featureSubscriptionType: "FREE_2026" }, rows: [] };
+    const answer = { action: "projects.create", condition: "billable = true", method: "POST", path: "/p", request: { body: { billable: true } } };
+    const report = (startedAt, rows) => ({ startedAt, workspace: { plan: "FREE_2026" }, planAnswers: { rows } });
+    const first = mergeReport(evidence, report("2026-12-22T01:00:00Z", [
+        { ...answer, status: 400, code: 400, message: "This feature (BILLABLE_HOURS) is not available on your current plan." },
+        { action: "invoices.get", method: "GET", path: "/i", request: {}, status: 400, code: 501, message: "Invoice doesn't belong to Workspace" },
+    ]));
+    assert.deepEqual(first.rows.map((row) => [row.case, row.when, row.outcome]),
+        [["projects.create", { billable: true }, "refused"], ["invoices.get", undefined, "other"]]);
+    const next = mergeReport(first, report("2026-12-23T01:00:00Z", [{ ...answer, status: 201 }]));
+    assert.deepEqual(next.rows.map((row) => [row.case, row.status, row.outcome, row.response]).at(0), ["projects.create", 201, "answered", undefined]);
+    assert.equal(mergeReport(next, report("2026-12-22T01:00:00Z", [{ ...answer, status: 400, message: "plan" }])).rows[0].status, 201);
+    assert.throws(() => mergeReport(evidence, { workspace: { plan: "PRO" } }), /plan PRO/);
 });

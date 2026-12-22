@@ -795,13 +795,17 @@ export const PLAN_SETTINGS: Readonly<Record<string, {
     readonly on?: readonly { readonly path?: string; readonly notIn: readonly unknown[] }[];
 }>> = ${JSON.stringify(plans.settingRules)};
 type Answer = { readonly status: number; readonly body: Readonly<Record<string, unknown>>; readonly label: string; readonly source: string; readonly action?: string };
-/** What Clockify answers when a feature is unavailable: recorded with the feature off, and labelled for a plan without it. */
+/** What Clockify answers when a feature is unavailable: recorded with the feature off, and recorded on a plan without it. */
 export const PLAN_UNAVAILABLE: {
-    readonly fallback: Answer;
-    readonly features: Readonly<Record<string, { readonly setting: string; readonly featureOff?: Answer; readonly settingOn?: Answer; readonly plan: "inferred" | "documented-text" }>>;
+    readonly features: Readonly<Record<string, { readonly setting: string; readonly featureOff?: Answer; readonly settingOn?: Answer }>>;
+    /** The Feature flags of the recorded plan, and the refusals that it gave. */
+    readonly onPlan: { readonly plan: Tier; readonly features: readonly string[]; readonly rows: readonly {
+        readonly action: OperationName; readonly field?: keyof CapabilityEntity; readonly value?: boolean | string; readonly feature: string;
+        readonly status: number; readonly body: Readonly<Record<string, unknown>>; readonly source: string;
+    }[] };
 } = ${JSON.stringify(plans.unavailable)};
-/** Facts the workspace owner stated that no recording or page holds yet. */
-export const OWNER_STATED_PLAN_FACTS: readonly { readonly plan: Tier; readonly action: OperationName; readonly fact: string;
+/** Requirements that the workspace owner stated and that no page holds. */
+export const OWNER_STATED_PLAN_FACTS: readonly { readonly plan: Tier; readonly action: OperationName; readonly feature: string; readonly fact: string;
     readonly entity: { readonly field: string; readonly value: string } }[] = ${JSON.stringify(plans.ownerStated)};
 export const SETTINGS_EVIDENCE = ${JSON.stringify(settingsPath)};
 export const CAPABILITY_SETTINGS: readonly string[] = ${JSON.stringify(settings.settings)};

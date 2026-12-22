@@ -138,18 +138,43 @@ function compileSettings(table, rank) {
             { plan: tierOf(feature), feature, on };
     }
     assert.equal(new RegExp(planNames.pattern).test(planNames.observed.value), true, "observed plan name does not match");
-    const { features: answers, default: fallback } = unavailable;
+    const { features: answers } = unavailable;
     for (const [feature, answer] of Object.entries(answers)) {
         assert(rank.has(feature), "unknown feature with an unavailable answer " + feature);
         const recorded = answer.featureOff ?? answer.settingOn;
         assert(recorded && Number.isInteger(recorded.status) && recorded.label === "recorded" && typeof recorded.source === "string",
             "unrecorded answer for " + feature);
-        assert(["inferred", "documented-text"].includes(answer.plan), "unlabelled plan answer for " + feature);
     }
     for (const fact of ownerStated) assert(tiers.includes(fact.plan) && typeof fact.fact === "string", "invalid owner-stated fact");
     return {
         flags, settingRules, planPattern: planNames.pattern,
-        unavailable: { fallback, features: answers }, ownerStated,
+        unavailable: { features: answers, onPlan: compilePlanAnswers(table) }, ownerStated,
+    };
+}
+
+/** The recorded answers of a workspace on a lower plan: each row is one gated request, with the feature that it needs. */
+function compilePlanAnswers(table) {
+    const source = table.unavailable.onPlan;
+    const { context, features, rows } = JSON.parse(readFileSync(new URL("../../" + source, import.meta.url)));
+    assert(table.tiers.includes(context.plan), "unknown plan in " + source);
+    for (const flag of features) assert(Object.hasOwn(table.featureFlags.flags, flag), "unknown feature flag " + flag);
+    return {
+        plan: context.plan, features,
+        rows: rows.flatMap(({ case: action, when, status, response, outcome }, index) => {
+            assert(["refused", "answered", "other"].includes(outcome), "unlabelled plan answer " + index);
+            if (outcome === "other") return [];
+            assert((outcome === "refused") === (status >= 400), "status and outcome differ in row " + index);
+            assert(outcome === "answered" || typeof response.message === "string", "no recorded sentence in row " + index);
+            assert(!when || Object.keys(when).length === 1, "row " + index + " meets several conditions");
+            const rule = table.actions[action];
+            const [field, value] = when ? Object.entries(when)[0] : [];
+            const need = when ? rule.when?.find((row) => row.field === field && row.value === value) : rule;
+            const feature = need && need.plan !== context.plan ? need.features[0] :
+                when ? undefined : table.ownerStated.find((fact) => fact.action === action)?.feature;
+            // A recording outranks the documents: the table states a requirement exactly where the plan refuses the request.
+            assert((feature !== undefined) === (outcome === "refused"), action + ": the plan table contradicts row " + index + " of " + source);
+            return feature ? [{ action, ...(when && { field, value }), feature, status, body: response, source: source + "#/rows/" + index }] : [];
+        }),
     };
 }
 
@@ -215,18 +240,22 @@ export function renderPlanTable({ requirements, tiers }, table = read()) {
                 [tierOf(feature), code(feature), values(on), featureSources(feature)];
         lines.push("| " + [code(key), ...cells].join(" | ") + (note ? " " + text(note) : "") + " |");
     }
+    const cell = value => code(JSON.stringify(value)).replaceAll("|", "\\|");
     lines.push("", "## Answers when a feature is unavailable", "", text(table.unavailable.scope), "",
-        "| Feature | Switch | Recorded answer | Evidence | Answer on a plan without it |", "| --- | --- | --- | --- | --- |");
-    const fallback = table.unavailable.default;
+        "| Feature | Switch | Recorded answer with the switch off or the setting on | Evidence |", "| --- | --- | --- | --- |");
     for (const [feature, answer] of Object.entries(table.unavailable.features)) {
         const recorded = answer.featureOff ?? answer.settingOn;
-        const planAnswer = answer.plan === "inferred" ? "same body, inferred" :
-            fallback.status + " " + code(JSON.stringify(fallback.body)) + ", documented text, synthetic status";
-        lines.push("| " + [code(feature), code(answer.setting), recorded.status + " " + code(JSON.stringify(recorded.body)) +
-            " (" + code(recorded.action) + ")", recorded.source, planAnswer].join(" | ") + " |");
+        lines.push("| " + [code(feature), code(answer.setting), recorded.status + " " + cell(recorded.body) +
+            " (" + code(recorded.action) + ")", recorded.source].join(" | ") + " |");
     }
-    lines.push("", "Other features: " + fallback.status + " " + code(JSON.stringify(fallback.body)) + " (documented text, synthetic status).",
-        "", "## Owner-stated facts", "");
+    const onPlan = compilePlanAnswers(table);
+    lines.push("", "### Recorded on the " + onPlan.plan + " plan", "",
+        "| SDK action | Request | Feature | Answer | Evidence |", "| --- | --- | --- | --- | --- |");
+    for (const { action, field, value, feature, status, body, source } of onPlan.rows) {
+        lines.push("| " + [code(action), field ? code(field + " = " + String(value)) : "—", code(feature),
+            status + " " + cell(body), source].join(" | ") + " |");
+    }
+    lines.push("", "## Owner-stated facts", "");
     for (const fact of table.ownerStated) lines.push("- " + fact.plan + ", " + code(fact.action) + ": " + text(fact.fact));
     return lines.join("\n") + "\n";
 }

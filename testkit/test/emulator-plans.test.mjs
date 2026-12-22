@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { createClockifyEmulator } from "../emulator.mjs";
@@ -6,29 +7,100 @@ import { createClockifyEmulator } from "../emulator.mjs";
 const call = (e, url) => e.fetch("/workspaces/" + e.workspaceId + url);
 const plans = ["FREE", "BASIC", "STANDARD", "PRO", "ENTERPRISE"];
 
-// Representative feature per tier: a route, the lowest plan that has it, and the answer below it.
-const representative = [
-    ["/user-groups", "BASIC", { code: 403, message: "Wrong subscription plan" }, "documented-text"],
-    ["/approval-requests", "STANDARD", { code: 501, message: "Access Denied" }, "inferred"],
-    ["/time-off/policies", "STANDARD", { code: 501, message: "Access Denied" }, "inferred"],
-    ["/expenses", "PRO", { code: 501, message: "Access Denied" }, "inferred"],
-    ["/custom-fields", "PRO", { code: 403, message: "Wrong subscription plan" }, "documented-text"],
-];
+const recorded = JSON.parse(readFileSync(new URL("../../spec/evidence/plan-free-20261222.json", import.meta.url), "utf8"));
 
-for (const [route, minimum, body, label] of representative) {
+/** Fill the recorded request with own records of the twin that are not billable, as the drift check had them, and send it. */
+function replay(e, { method, path, request }) {
+    const task = e.state.tasks[0];
+    const project = e.state.projects.find((row) => row.id === task.projectId);
+    const entry = e.state.entries.find((row) => row.userId === e.userId && row.timeInterval.end);
+    project.billable = entry.billable = false;
+    const ids = { workspaceId: e.workspaceId, projectId: project.id, taskId: task.id, timeEntryId: entry.id, userId: e.userId };
+    const url = new URL("https://twin.test" + path.replace(/\{(\w+)\}/g, (all, name) => ids[name] ?? "0".repeat(24)));
+    for (const [key, value] of Object.entries(request.query ?? {})) for (const item of [value].flat()) url.searchParams.append(key, String(item));
+    const body = request.body && JSON.stringify(request.body).replaceAll("{name}", "zz-plan").replaceAll("{id}", e.userId);
+    return { response: e.fetch(url.pathname + url.search, { method, body }), projectId: project.id };
+}
+
+for (const row of recorded.rows.filter(({ outcome }) => outcome !== "other")) {
+    const name = row.case + (row.when ? " " + JSON.stringify(row.when) : "");
+    test(`${recorded.context.plan} ${row.outcome === "refused" ? "answers the recorded " + row.status + " to" : "does not refuse"} ${name}`, async () => {
+        const e = createClockifyEmulator({ plan: recorded.context.plan, rateLimit: false });
+        const sent = replay(e, row);
+        const response = await sent.response;
+        if (row.outcome === "answered") {
+            assert.equal(response.headers.get("X-Clockify-Emulator-Plan"), null);
+            assert.ok(response.status < 300 || response.status === 501, "status " + response.status);
+            return;
+        }
+        assert.equal(response.status, row.status);
+        const body = JSON.parse(JSON.stringify(row.response).replace("project with id {id}", "project with id " + sent.projectId));
+        assert.deepEqual(await response.json(), body);
+        assert.equal(response.headers.get("X-Clockify-Emulator"), "observed");
+        assert.equal(response.headers.get("X-Clockify-Emulator-Evidence"), "recorded");
+        const paid = createClockifyEmulator({ plan: "ENTERPRISE", rateLimit: false });
+        assert.equal((await replay(paid, row).response).headers.get("X-Clockify-Emulator-Plan"), null);
+    });
+}
+
+const send = (e, url, method, body) => e.fetch("/workspaces/" + e.workspaceId + url, { method, body: JSON.stringify(body) });
+
+test("BASIC creates the billable project that FREE refuses, and FREE creates one that is not billable", async () => {
+    const basic = createClockifyEmulator({ plan: "BASIC", rateLimit: false });
+    assert.equal((await send(basic, "/projects", "POST", { name: "zz-plan", isPublic: true, billable: true })).status, 201);
+    const free = createClockifyEmulator({ plan: "FREE", rateLimit: false });
+    assert.equal((await send(free, "/projects", "POST", { name: "zz-plan", isPublic: true, billable: false })).status, 201);
+});
+
+test("the recorded refusal answers other requests of the same feature, labelled inferred", async () => {
+    const e = createClockifyEmulator({ plan: "FREE", rateLimit: false });
+    const billable = { code: 400, message: "This feature (BILLABLE_HOURS) is not available on your current plan. Please upgrade to continue." };
+    const xlsx = { dateRangeStart: "2026-12-01T00:00:00Z", dateRangeEnd: "2026-12-02T00:00:00Z", exportType: "XLSX", summaryFilter: { groups: ["PROJECT"] } };
+    for (const [response, status, body] of [
+        [await send(e, "/projects", "POST", { name: "zz-plan", isPublic: true, hourlyRate: { amount: 100 } }), 400, billable],
+        [await send(e, "/reports/summary", "POST", xlsx), 400,
+            { code: 501, message: "Export type: XLSX is not supported on current plan. Please upgrade your subscription plan." }],
+    ]) {
+        assert.equal(response.status, status);
+        assert.deepEqual(await response.json(), body);
+        assert.equal(response.headers.get("X-Clockify-Emulator"), "synthetic");
+        assert.equal(response.headers.get("X-Clockify-Emulator-Evidence"), "inferred");
+        assert.equal(response.headers.get("X-Clockify-Emulator-Plan"), "BASIC");
+    }
+    const entry = { start: "2026-12-14T09:00:00Z", end: "2026-12-14T10:00:00Z", description: "zz-plan" };
+    assert.equal((await send(e, "/time-entries", "POST", { ...entry, billable: true })).headers.get("X-Clockify-Emulator-Plan"), "BASIC");
+    assert.equal((await send(e, "/time-entries", "POST", { ...entry, billable: false })).status, 201);
+});
+
+test("an update on FREE is refused for a billable status that it changes, not for one that the record already has", async () => {
+    const e = createClockifyEmulator({ plan: "PRO", rateLimit: false });
+    const project = e.state.projects[0];
+    const at = "/projects/" + project.id;
+    for (const [stored, sent, refused] of [[true, true, false], [false, true, true], [false, false, false]]) {
+        e.configure({ plan: "PRO" });
+        assert.equal((await send(e, at, "PUT", { name: project.name, isPublic: true, billable: stored })).status, 200);
+        e.configure({ plan: "FREE" });
+        const response = await send(e, at, "PUT", { name: project.name, isPublic: true, billable: sent });
+        assert.equal(response.headers.get("X-Clockify-Emulator-Plan"), refused ? "BASIC" : null, `${stored} -> ${sent}`);
+        assert.equal(response.status, refused ? 403 : 200);
+    }
+});
+
+// One feature of each plan without a recorded refusal: the route and the lowest plan that has it.
+const unrecorded = [["/approval-requests", "STANDARD"], ["/time-off/policies", "STANDARD"], ["/expenses", "PRO"], ["/custom-fields", "PRO"]]
+    .filter(([route]) => !recorded.rows.some((row) => row.outcome === "refused" && row.path.endsWith(route)));
+
+for (const [route, minimum] of unrecorded) {
     for (const plan of plans) {
         const gated = plans.indexOf(plan) < plans.indexOf(minimum);
-        test(`${plan} ${gated ? "refuses" : "does not plan-gate"} ${route}`, async () => {
+        test(`${plan} ${gated ? "gives no invented refusal for" : "does not plan-gate"} ${route}`, async () => {
             const e = createClockifyEmulator({ plan, rateLimit: false });
             const response = await call(e, route);
-            if (!gated) {
-                assert.notEqual(response.headers.get("X-Clockify-Emulator-Plan"), minimum);
-                return;
-            }
-            assert.equal(response.status, 403);
-            assert.equal(response.headers.get("X-Clockify-Emulator-Plan"), minimum);
-            assert.equal(response.headers.get("X-Clockify-Emulator-Evidence"), label);
-            assert.deepEqual(await response.json(), body);
+            const { parameter, message } = await response.json();
+            if (!gated) return assert.notEqual(parameter, "plan");
+            assert.equal(response.status, 501);
+            assert.equal(parameter, "plan");
+            assert.match(message, new RegExp(`the ${plan} plan has no .*\\(it needs ${minimum}\\).*no recording`, "i"));
         });
     }
 }
@@ -37,8 +109,7 @@ test("the workspace carries the plan's Feature flags and a plan switch changes t
     const e = createClockifyEmulator({ plan: "FREE", rateLimit: false });
     const free = e.workspace;
     assert.equal(free.featureSubscriptionType, "FREE");
-    assert.ok(free.features.includes("TIME_TRACKING"));
-    assert.ok(!free.features.includes("APPROVAL"));
+    assert.deepEqual([...free.features].sort(), recorded.features);
     e.configure({ plan: "STANDARD" });
     const standard = e.workspace;
     assert.ok(standard.features.includes("APPROVAL"));
@@ -57,8 +128,6 @@ test("setting an unavailable setting is refused before anything changes", () => 
     assert.equal(e.workspace.workspaceSettings.timeTrackingMode, "STOPWATCH_ONLY");
 });
 
-const send = (e, url, method, body) => e.fetch("/workspaces/" + e.workspaceId + url, { method, body: JSON.stringify(body) });
-
 test("the body is validated (400) before the plan gate, as Clockify does", async () => {
     const e = createClockifyEmulator({ plan: "FREE", rateLimit: false });
     // The measured empty-body refusal (m-errors2, write-errors-people.json) answers before the plan gate.
@@ -66,24 +135,14 @@ test("the body is validated (400) before the plan gate, as Clockify does", async
     assert.equal(invalid.status, 400);
     assert.equal(invalid.headers.get("X-Clockify-Emulator"), "observed");
     assert.deepEqual(await invalid.json(), { code: 501, message: "User group name is required" });
-    const gated = await send(e, "/user-groups", "POST", { name: "zz-group" });
-    assert.equal(gated.status, 403);
-    assert.equal(gated.headers.get("X-Clockify-Emulator-Plan"), "BASIC");
 });
 
-test("a Free project PUT must send isPublic true (owner-stated)", async () => {
-    const e = createClockifyEmulator({ plan: "FREE", rateLimit: false });
-    const [project] = await (await call(e, "/projects")).json();
-    // The model's claim (updateProject.free-plan-public) leaves the refusal's status and text unknown, so the twin
-    // answers its synthetic 400 that says so (emulator-twin.test.mjs) before the plan gate.
-    const refused = await send(e, "/projects/" + project.id, "PUT", { name: project.name });
-    assert.equal(refused.status, 400);
-    assert.equal(refused.headers.get("X-Clockify-Emulator-Evidence"), "owner-stated");
-    assert.match((await refused.json()).message, /^unknown: .*updateProject\.free-plan-public/);
-    const allowed = await send(e, "/projects/" + project.id, "PUT", { name: project.name, isPublic: true });
-    assert.notEqual(allowed.headers.get("X-Clockify-Emulator-Evidence"), "owner-stated");
+test("a Free project PUT must send isPublic true, and another plan does not ask for it", async () => {
+    const free = createClockifyEmulator({ plan: "FREE", rateLimit: false });
+    const at = (e) => "/projects/" + e.state.projects[0].id;
+    const { name, billable } = free.state.projects[0];
+    assert.equal((await send(free, at(free), "PUT", { name })).status, 403);
+    assert.equal((await send(free, at(free), "PUT", { name, billable, isPublic: true })).status, 200);
     const basic = createClockifyEmulator({ plan: "BASIC", rateLimit: false });
-    const [own] = await (await call(basic, "/projects")).json();
-    const kept = await send(basic, "/projects/" + own.id, "PUT", { name: own.name });
-    assert.notEqual(kept.headers.get("X-Clockify-Emulator-Evidence"), "owner-stated");
+    assert.equal((await send(basic, at(basic), "PUT", { name })).headers.get("X-Clockify-Emulator-Plan"), null);
 });

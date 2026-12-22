@@ -5,7 +5,7 @@ import { expenseForm } from "./emulator-expenses.mjs";
 import { inputRefusal, storedInput } from "./emulator-input-limits.mjs";
 import { activeMembership, assertNever } from "./entry-shapes.mjs";
 import { emulatorPlans, environmentPatch, expiredTokenBody, roleBindings } from "./emulator-environment.mjs";
-import { bodyRefusal, ownerStatedRefusal, planAnswer, planFeatures, refuseUnavailableSettings } from "./emulator-plans.mjs";
+import { bodyRefusal, planFeatures, planRefusal, refuseUnavailableSettings } from "./emulator-plans.mjs";
 import { faultControls, prepareRate, staleRates } from "./emulator-faults.mjs";
 import { modelDecision, privateEntryFallback, settledDecision, stateFacts } from "./emulator-outcomes.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
@@ -13,7 +13,7 @@ import { rosterAssignment } from "./emulator-controls.mjs";
 import { explained } from "./emulator-values.mjs";
 import { createClock, limiter, measuredVisibilityMs, modeledQuota, quotaBody, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
-import { PAGING, PLAN_FIELDS } from "./emulator-behavior.generated.mjs";
+import { PAGING } from "./emulator-behavior.generated.mjs";
 import { EMPTY_BODY_REFUSALS, MISSING_ID_REFUSALS } from "./emulator-write-refusals.mjs";
 import { measuredRefusal } from "./emulator-measured-refusals.generated.mjs";
 import { lockProfile } from "./fixtures.mjs";
@@ -682,12 +682,19 @@ export function createClockifyEmulator(options = {}, addon) {
         const refusedEmpty = (prediction.http === null || prediction.http < 400) &&
             emptyBodyRefusal(route, request.body, seed, role);
         if (refusedEmpty) return rule(refusedEmpty);
-        const planField = PLAN_FIELDS.find(rule => rule.action === route.action && rule.plan === identity.plan &&
-            request.body?.[rule.field] !== rule.equals);
-        // Owner-stated, not measured: the refusal stands, its status and text are unknown (rule.refusal).
-        if (planField) {
-            return finish(budget.allow() ? json(400, { code: 400, message: `unknown: Clockify's refusal text is not recorded. ${planField.field} must be ${JSON.stringify(planField.equals)} on the ${planField.plan} plan (${planField.claim}, ${planField.label}).` },
-                { "X-Clockify-Emulator-Evidence": planField.label }, "synthetic") : quota(), prediction);
+        const gate = (prediction.http === null || prediction.http < 400) &&
+            planRefusal(route.action, identity.plan, { ...request, path: route.params, state: seed, userId, role });
+        if (gate) {
+            if (environment.planGates === "abstain") return finish(unknown(route.action, unmeasured({ requiredPlan: gate.requiredPlan }, role)), prediction);
+            // Clockify validates the body before the plan or feature gate.
+            const invalid = bodyRefusal(route.action, method, request.body);
+            const { status, body, label, source } = invalid ? { ...invalid } : gate.answer ?? {};
+            if (!status) {
+                return finish(refuse("The " + identity.plan + " plan has no " + gate.features.join(" and no ") + " feature (it needs " + gate.requiredPlan +
+                    "), and no recording shows how Clockify refuses this operation.", "plan"), prediction);
+            }
+            return finish(budget.allow() ? json(status, body, { ...(!invalid && { "X-Clockify-Emulator-Plan": gate.requiredPlan }),
+                "X-Clockify-Emulator-Evidence": label }, label === "recorded" ? "observed" : "synthetic") : quota(), source ? { source } : prediction);
         }
         // Measured input limits and duplicate names (owner API key); a recorded refusal of the request still comes first.
         const limited = (prediction.http === null || prediction.http < 400) && (role === "owner" || addon?.installation(token)) &&
@@ -732,24 +739,6 @@ export function createClockifyEmulator(options = {}, addon) {
             (missing.length === held.length || (route.action === "tasks.get" && missing.join() === "taskId"));
         const deleted = absent && held.find(key => removedIds.has(route.params[key]));
         if (deleted) return finish(refuse("No recording shows a read of a deleted record.", "path." + deleted), prediction);
-        const gated = http === null && status === "restricted" && prediction.requiredPlan;
-        const stated = environment.planGates === "refuse" && ownerStatedRefusal(route.action, identity.plan, request.body);
-        if ((gated || stated) && environment.planGates === "refuse") {
-            // Clockify validates the body before the plan or feature gate.
-            const invalid = bodyRefusal(route.action, method, request.body);
-            if (invalid) {
-                return finish(json(invalid.status, invalid.body, { "X-Clockify-Emulator-Evidence": invalid.label }, "synthetic"), prediction);
-            }
-        }
-        if (stated && !gated) {
-            return finish(json(stated.answer.status, stated.answer.body, { "X-Clockify-Emulator-Plan": stated.requiredPlan,
-                "X-Clockify-Emulator-Evidence": stated.answer.label }, "synthetic"), prediction);
-        }
-        if (gated && environment.planGates === "refuse") {
-            const answer = planAnswer(prediction.requiredFeatures);
-            return finish(json(answer.status, answer.body, { "X-Clockify-Emulator-Plan": prediction.requiredPlan,
-                "X-Clockify-Emulator-Evidence": answer.label }, "synthetic"), prediction);
-        }
         // Above the measured largest page-size, the list's recorded refusal, verbatim.
         const paging = PAGING.operations[route.action];
         const size = Number(request.query?.[paging?.sizeParam ?? "page-size"] ?? request.body?.[paging?.sizeParam]);

@@ -56,7 +56,7 @@ export {
 export {
     PlanUnavailableError, SettingsConflictError, checkPlan, checkSetting, checkSettings, featureAvailable, featureFlags,
     normalizePlan, planEntity, planFeatureFlags, planGuard, settingUsesFeature, settingsForPlan, unavailableAnswer, workspacePlanFacts,
-    type PlanGuard, type RequiredFieldFacts, type SettingsConflictReason, type UnavailableAnswer, type WorkspacePlanFacts,
+    type PlanGuard, type PlanNeed, type RequiredFieldFacts, type SettingsConflictReason, type UnavailableAnswer, type WorkspacePlanFacts,
 } from "./plan-guard.js";
 export {
     composedFetch,
