@@ -187,6 +187,25 @@ test("a time-off request, a decision or a withdrawal that no recording shows get
         ["path.requestId", "member", "PATCH", days + "/zz", { status: "APPROVED" }]]);
 });
 
+test("a person whom the policy names decides about its requests, also a plain member", async () => {
+    const run = session("live-other-roles"), { local, state, rows, users, same } = run;
+    // Clockify gives the people of a new policy an order of its own.
+    for (const { request, response } of [rows[46], rows[54]]) request.body.users.ids = response.userIds;
+    state.policies.length = state.timeOffRequests.length = 0;
+    await same(...between(46, 61));
+    // The second policy names the member. Here the member asks for time off too.
+    const [, policy] = state.policies, [, , approved] = state.timeOffRequests, own = { ...structuredClone(approved), id: "7".repeat(24), userId: users.member };
+    state.timeOffRequests.push(own);
+    const rejection = ({ id }) => ["PATCH", "/time-off/policies/" + policy.id + "/requests/" + id, { status: "REJECTED" }];
+    await unanswered(run, [["seed.timeOffRequests", "member", ...rejection(own)]]);
+    policy.approve.specificMembers = false;
+    await unanswered(run, [["seed.policies", "member", ...rejection(approved)]]);
+    const lead = local.asRole("project_manager"), [method, path, body] = rejection(approved);
+    Object.assign(policy.approve, { specificMembers: true, userIds: [lead.userId] });
+    const reply = await lead.fetch("/workspaces/" + local.workspaceId + path, { method, body: JSON.stringify(body) });
+    assert.deepEqual([reply.status, (await reply.json()).parameter], [501, "seed.policies"]);
+});
+
 test("a policy and the list of policies show each role what Clockify shows it", async () => {
     for (const options of [{}, { addon: true }]) {
         const { state, rows, same } = session("live-policy-readers", options), { userIds, userGroupIds } = rows[0].response;

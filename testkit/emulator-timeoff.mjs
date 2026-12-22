@@ -353,6 +353,15 @@ function withdraw({ params }, ctx) {
     });
 }
 
+/** Whether the policy names the caller as the one who decides (live-other-roles.json rows 46 to 61), or undefined with the reason. */
+function isNamed(record, { state, role, userId }) {
+    const { specificMembers, userIds } = find(state.policies, record.policyId)?.approve ?? {};
+    if (!userIds?.includes(userId)) return false;
+    if (record.userId === userId) return outside("No recording shows a named person who decides about its own request.", "seed.timeOffRequests");
+    return (specificMembers === true && role !== "project_manager") ||
+        outside("A named person is recorded only in a policy with specificMembers, and as a team manager or a member.", "seed.policies");
+}
+
 /** An approval or a rejection (live-time-off.json rows 95 to 114). An approved request can be rejected later. */
 function changeStatus({ params, body }, ctx) {
     const { state, role, userId, now } = ctx, approve = body.status === "APPROVED";
@@ -361,10 +370,12 @@ function changeStatus({ params, body }, ctx) {
     }
     if (!objectId(params.requestId)) return administers(role) ? noRequestId : outside("A malformed ID in this request is recorded only for the owner.", "path.requestId");
     if (body.note !== undefined && body.note !== null && typeof body.note !== "string") return outside("The note of a decision is recorded only as text.", "body.note");
-    if (role === "member" || role === "project_manager") return denied;
     const record = requestOf(params, state), status = record?.status?.statusType;
     if (!record) return denied;
-    if (!administers(role)) {
+    const decides = administers(role) || isNamed(record, ctx);
+    if (decides === undefined) return;
+    if (!decides && role !== "team_manager") return denied;
+    if (!decides) {
         const managed = manages(ctx, record.userId), approver = find(state.policies, record.policyId)?.approve?.teamManagers === true;
         if (managed === undefined) return;
         if (!managed && !approver) return denied;
