@@ -346,6 +346,20 @@ test("the walk reads the profile of each person as context, once the first entry
     ]);
 });
 
+test("the walk reads the custom fields of people beside those of time entries, because the plain list leaves them out", async () => {
+    // The public walk read only the plain list: a project shows fields that this list left out, and the list of people names exactly these.
+    const { rows } = JSON.parse(readFileSync(join(root, "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json"), "utf8"));
+    const ids = (items) => items.map(({ customFieldId }) => customFieldId);
+    const listed = new Set(rows[4].response.map((field) => field.id)), missing = ids(rows[181].response[0].customFields).filter((id) => !listed.has(id));
+    assert.equal(missing.length, 8);
+    assert.deepEqual(missing.sort(), [...new Set(rows[16].response.flatMap((user) => ids(user.customFields ?? [])))].sort());
+
+    const live = workspace();
+    await runWalk({ walk: walkOf([]), keys: KEYS, feature: "developer-walk", open: live.open });
+    assert.deepEqual(live.sent.filter((call) => call.tail.startsWith("/custom-fields")).map((call) => [call.role, call.tail, call.mark]),
+        [["owner", "/custom-fields", "context"], ["owner", "/custom-fields?entity-type=USER", "context"]]);
+});
+
 // The scripts, ended in the middle of a run. scripts/sealed/fake-clockify.mjs stands in for the network.
 
 function script(home, args, signals) {

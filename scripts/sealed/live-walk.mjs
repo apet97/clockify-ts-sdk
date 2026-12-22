@@ -285,6 +285,8 @@ export async function runWalk({ walk, keys, feature, signal, open = createSessio
             if ((await actors[role].get("")).status !== 200) throw new Error("workspace_not_read");
         }
         await actors.owner.get("/custom-fields");
+        // That list has the fields of time entries only. A project with its details also shows the fields of people.
+        await actors.owner.get("/custom-fields?entity-type=USER");
         if (walk.steps.some((step) => step.path === ROOT + "/webhooks")) await actors.owner.get("/webhooks");
         // A list without a filter is sent only when it shows the walk's own records, so the kind must be empty now.
         const crowded = new Set();
