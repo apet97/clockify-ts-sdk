@@ -30,8 +30,8 @@ function same(actual, recorded, ids, at) {
 }
 
 /** Sends the requests of a recorded session in their order and compares each reply. `skip` names the cases that the twin does not answer. */
-async function replay(e, name, { ids: known = {}, skip = [], before = {}, compare = same }) {
-    const rows = recording(name), ids = new Map([[rows[0].request.path.split("/")[2], e.workspaceId], ...Object.entries(known)]);
+async function replay(e, name, { ids: known = {}, skip = [], before = {}, compare = same, rows = recording(name) }) {
+    const ids = new Map([[rows[0].request.path.split("/")[2], e.workspaceId], ...Object.entries(known)]);
     const mapped = value => JSON.parse(JSON.stringify(value).replace(recordedId, id => ids.get(id) ?? "f".repeat(20) + id.slice(-4)));
     for (const [index, row] of rows.entries()) {
         const at = `${name}#rows/${index} ${row.case} ${row.role}`;
@@ -49,10 +49,11 @@ async function replay(e, name, { ids: known = {}, skip = [], before = {}, compar
             continue;
         }
         if (row.status >= 400) {
-            // A refusal of a request without both dates names one of them, and not always the same one (live-missing-fields.json).
-            const undated = body && !Date.parse(body.start) && !Date.parse(body.end);
-            const steady = ({ code, message }) => ({ code, message: undated ? message.replace(/\[(start|end)\]/g, "[date]") : message });
-            assert.deepEqual(steady(data), steady(mapped(row.response)), at);
+            // A refusal of a request that lacks several fields names one of them, and not always the same one: each text of live-missing-fields.json is right.
+            const undated = body && !Date.parse(body.start) && !Date.parse(body.end) && row.operationId;
+            const texts = undated ? recording("live-missing-fields").filter(({ operationId }) => operationId === row.operationId).map(({ response }) => response.message) : [];
+            if (texts.length) assert.ok(data.code === row.response.code && texts.includes(data.message), at + " " + data.message);
+            else assert.deepEqual({ code: data.code, message: data.message }, { code: row.response.code, message: mapped(row.response).message }, at);
         }
         else {
             if (row.lastPage !== undefined && compare === same) assert.equal(reply.headers.get("Last-Page"), String(row.lastPage), at);
@@ -97,6 +98,38 @@ test("assignments, their series and the schedule totals follow the recorded sess
     await replay(e, "admin-domain-series", { ids: { "000000000000000000000018": e.userId }, skip: ["roster", "project.gone"] });
     assert.deepEqual(e.state.assignments, []);
 });
+
+/** The people of a live recording in the twin, with the names, pictures and working times that they have there, and the map of their IDs. */
+function staffed(name) {
+    const e = createClockifyEmulator({ ...quiet, decisions: "model", plan: "ENTERPRISE" }), { context: { callers } } = evidence(`spec/evidence/recordings/${name}.json`), ids = {};
+    const { context: { callers: people }, rows: profiles } = evidence("spec/evidence/recordings/live-member-profiles.json");
+    for (const [role, id] of Object.entries(callers)) {
+        const { userId } = role === "owner" ? e : e.asRole(role), profile = profiles.find(row => row.request.path.endsWith("/member-profile/" + people[role])).response;
+        const { workCapacity, workingDays, weekStart } = profile;
+        Object.assign(e.state.users.find(user => user.id === userId), { name: profile.name, profilePicture: "https://example.invalid/image.png" });
+        e.state.memberProfiles.push({ id: userId, workingDays, ...(workCapacity && { workCapacity, weekStart }) });
+        ids[id] = userId;
+    }
+    return { e, ids };
+}
+const listLength = (actual, recorded, ids, at) => {
+    if (Array.isArray(recorded)) assert.equal(actual?.length, recorded.length, at);
+    same(actual, recorded, ids, at);
+};
+/** The recorder left out the days of a project that it read alone, because they name no record of the run (`dropped`). */
+const withoutDropped = ({ dropped, response, ...row }) => {
+    const { assignments, ...kept } = response ?? {};
+    return { ...row, response: dropped && assignments ? kept : response };
+};
+
+for (const name of ["live-assignment-filters", "live-capacity", "live-list-pages", "live-missing-fields", "live-plan-order", "live-plan-lists", "live-schedule-days"]) {
+    test("the schedule follows the recorded session " + name, async () => {
+        const { e, ids } = staffed(name), other = /^(managers|field|project-fields|invoice|payment|payments|tag|updated|deleted)\b/;
+        // The recording holds a letter that is in the name of one person only. Its replacement here has the same place in the name that the recording gives that person.
+        const rows = recording(name).filter(row => !other.test(row.case)).map(withoutDropped).map(row => JSON.parse(JSON.stringify(row).replace(/"(name|search)":"u"/, '"$1":"n 01"').replace('"name":"U"', '"name":"N 01"')));
+        await replay(e, name, { ids, rows, compare: listLength });
+    });
+}
 
 test("webhooks of any event follow the recorded session", async () => {
     const e = createClockifyEmulator(quiet);
@@ -477,33 +510,29 @@ test("an assignment write with a value that no recording shows changes nothing",
     const rows = await assigned(e, { recurringAssignment: { repeat: true, weeks: 3 } });
     const before = structuredClone(e.state.assignments);
     const create = { userId: e.userId, projectId: id, hoursPerDay: 1, ...span }, update = { hoursPerDay: 2, ...span };
-    const values = [{ hoursPerDay: 0.005 }, { note: 5 }, { billable: "x" }, { startTime: "99:99" }, { includeNonWorkingDays: "yes" }];
+    const values = [{ hoursPerDay: "2" }, { note: 5 }, { billable: "x" }, { startTime: "99:99" }, { includeNonWorkingDays: "yes" }];
     const one = "recurring/" + rows[0].id, series = "series/", copy = rows[0].id + "/copy", period = { start: "2099-06-01T00:00:00Z", end: "2099-06-30T00:00:00Z" };
     const cases = [
         ...values.map(value => ["recurring", "POST", { ...create, ...value }, value]),
         ...values.map(value => [one, "PATCH", { ...update, ...value }, value]),
-        [one, "PATCH", { ...update, seriesUpdateOption: "BOGUS" }, { seriesUpdateOption: 0 }],
-        [one, "PATCH", { ...update, seriesUpdateOption: "all" }, { seriesUpdateOption: 0 }],
-        [one, "PATCH", { ...update, taskId: unknown }, { taskId: 0 }],
-        [one, "PATCH", { ...update, start: "2099-06-18T00:00:00Z" }, { start: 0 }],
-        [copy, "POST", { userId: e.userId, seriesUpdateOption: "BOGUS" }, { seriesUpdateOption: 0 }],
-        ["publish", "PUT", { start: period.end, end: period.start }, { start: 0 }],
+        [one, "PATCH", { ...update, seriesUpdateOption: 5 }, { seriesUpdateOption: 0 }],
+        [copy, "POST", { userId: e.userId, seriesUpdateOption: 5 }, { seriesUpdateOption: 0 }],
         ["publish", "PUT", { ...period, viewType: "BOGUS" }, { viewType: 0 }],
         // Clockify ignores the two dates of this request. Only instants are recorded.
         [series + rows[0].id, "PUT", { repeat: true, weeks: 3, start: "2099-06-15" + "x" }, { start: 0 }],
         [series + rows[0].id, "PUT", { repeat: true, weeks: 3, end: 5 }, { end: 0 }],
-        // A publication with a search for a part of a name, and with a filter of a form that no recording has.
-        ["publish", "PUT", { ...period, search: e.fixtures.projects.public.name.slice(1) }, { search: 0 }],
+        // A publication with a search that is no text, with a filter of a form that no recording has, and for a group without members and a person.
+        ["publish", "PUT", { ...period, search: 5 }, { search: 0 }],
         ["publish", "PUT", { ...period, userFilter: { ids: [e.userId] } }, { userFilter: 0 }],
+        // The copy of the last row of a series with the rows after it.
+        [rows[2].id + "/copy", "POST", { userId: e.userId, seriesUpdateOption: "THIS_AND_FOLLOWING" }, { seriesUpdateOption: 0 }],
     ];
     for (const [path, method, body, field] of cases) {
         const { status, data } = await send(e, schedule(e) + path, method, body);
         assert.deepEqual([status, data.parameter], [501, "body." + Object.keys(field)[0]], method + " " + path + " " + JSON.stringify(body));
     }
-    assert.equal((await send(e, schedule(e) + one + "?seriesUpdateOption=BOGUS", "DELETE")).status, 501);
-    // THIS_AND_FOLLOWING is recorded from the second row of a series.
-    assert.equal((await send(e, schedule(e) + "recurring/" + rows[2].id, "PATCH", { ...rows[2].period, hoursPerDay: 2,
-        seriesUpdateOption: "THIS_AND_FOLLOWING" })).status, 501);
+    const both = { userFilter: { ids: [e.userId], contains: "CONTAINS" }, userGroupFilter: { ids: [unknown], contains: "CONTAINS" } };
+    assert.equal((await send(e, schedule(e) + "publish", "PUT", { ...period, ...both })).data.parameter, "body.userGroupFilter.ids");
     assert.deepEqual(e.state.assignments, before);
     const roles = `${root(e)}/users/${e.fixtures.otherUserId}/roles`;
     assert.equal((await send(e, roles, "POST", { role: "PROJECT_MANAGER", entityId: id, sourceType: "BOGUS" })).data.parameter, "body.sourceType");
@@ -591,6 +620,9 @@ test("a team manager is listed for the people it manages, and reads their hours"
     const caller = e.asUser(manager.userId, { settings: e.settings });
     await assigned(e, { userId: id });
     await assigned(e);
+    const drafts = await send(caller, schedule(e) + "user-filter/totals", "POST", span);
+    assert.deepEqual([drafts.status, drafts.data.parameter], [501, "seed.assignments"]);
+    assert.equal((await send(e, schedule(e) + "publish", "PUT", span)).status, 200);
     const hours = async (body, by = caller) => (await send(by, schedule(e) + "user-filter/totals", "POST", { ...span, ...body })).data.map(row => row.userId).sort();
     // Recorded: a team manager gets the own row and one more (reads-role-team-manager-nulls.json row 44).
     assert.deepEqual(await hours({}), [id, manager.userId].sort());

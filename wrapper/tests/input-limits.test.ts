@@ -169,6 +169,13 @@ describe("measured input limits", () => {
             .toEqual(["body.ccEmails: Number of additional emails must be less than 3 (Clockify 400, code 501)"]);
     });
 
+    it("names an empty name as Clockify does on that route", () => {
+        for (const [name, file, index] of [["timeOffPolicies.update", "live-policies.json", 47], ["holidays.create", "live-holidays.json", 17]] as const) {
+            const row = read(file)[index]!;
+            expect(inputLimitRefusal(name, row.request.body), name).toEqual({ status: row.status, ...row.response, at: "body.name" });
+        }
+    });
+
     it("stops the request before it is sent", () => {
         const sent: string[] = [];
         const client = createClockifyClient({ apiKey: "k", fetch: async (input) => { sent.push(String(input)); return new Response("{}"); } });

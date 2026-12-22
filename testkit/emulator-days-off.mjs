@@ -1,51 +1,62 @@
-// The days off in an attendance report: approved time off and holidays. Measured in spec/evidence/recordings/live-attendance-days.json:
-// rows 14 to 24 write one day off of each kind, rows 25 to 33 report them. A case outside these rows gets a reason instead of an answer.
+// The days off in an attendance report: approved time off and holidays. Measured in three recordings of spec/evidence/recordings/: live-attendance-days.json
+// (rows 14 to 33), live-attendance-more.json (rows 14 to 58) and live-automatic-days.json (rows 13 to 57). A case outside these rows gets a reason.
+import { datesBetween, holidaysOf } from "./emulator-holidays.mjs";
 import { localDate, localTime } from "./emulator-report-entries.mjs";
-import { find, refused } from "./emulator-values.mjs";
-import { wallClockInstant } from "./report-rows.mjs";
+import { daysOff as calendar } from "./emulator-timeoff.mjs";
+import { find, refused, text } from "./emulator-values.mjs";
 
 const unrecorded = (what, where = "seed.timeOffRequests") => refused("No recording shows the attendance of " + what + ".", where);
-
-/** How many seconds of a working day are off. A day without work, such as a Saturday inside a longer absence, has nothing to take. */
-const whole = (capacity) => capacity, half = (capacity) => capacity / 2;
-const hours = (seconds) => (capacity) => seconds <= capacity ? seconds : unrecorded("a day with more hours off than working time");
-
-/** An approved request as { start, end, part }, or a reason. A request in days covers whole days in the time zone of its person. */
-function absence({ id, policyId, timeUnit, timeOffPeriod: { period, halfDay } = {} }, own, state) {
-    const [start, end] = [period?.start, period?.end].map((time) => Date.parse(time));
-    if (!Number.isFinite(start) || !Number.isFinite(end)) return refused("Time-off request " + id + " needs timeOffPeriod.period with a start and an end.", "seed.timeOffRequests");
-    const covers = localTime(start, own).endsWith("T00:00:00") && localTime(end, own).endsWith("T23:59:59");
-    const unit = timeUnit ?? find(state.policies, policyId)?.timeUnit ?? (covers ? "DAYS" : "HOURS");
-    if (unit === "HOURS") return { start, end, part: hours((end - start) / 1000) };
-    return covers ? { start, end, part: halfDay ? half : whole } :
-        refused("Time-off request " + id + " is in days, so it runs from 00:00:00 to 23:59:59 in the time zone of its person.", "seed.timeOffRequests");
-}
-
-/** A holiday belongs to everyone, to the people that it names and to their groups. */
-const hasHoliday = (row, userId, groups) => row.everyoneIncludingNew || row.userIds?.includes(userId) ||
-    row.userGroupIds?.some((id) => groups.some((group) => group.id === id && group.userIds?.includes(userId)));
+const clock = (time) => Date.parse("1970-01-01T" + time.slice(11) + "Z") / 1000;
 
 /**
- * What a person has off on each of the dates: a map from the date to the function that takes it from the capacity of the day, or a reason.
- * `zone` is the time zone in which the report counts its days.
+ * The days of an approved request as { date, share, seconds }, the part of the working time and the seconds that are off, or a reason. A request in days
+ * stands on the dates of its person, whoever asks. Hours off stand on the day that their start has in the time zone of the person who asks:
+ * 2018-10-09T22:00Z is 10 October for the owner in Belgrade and 9 October for the admin in UTC, whatever time zone the report has
+ * (live-attendance-more.json rows 19 to 35). Hours over several days take the same hours from each working day (live-automatic-days.json rows 36 and 56).
  */
-export function daysOff(user, dates, zone, { state }) {
-    const own = user.settings?.timeZone ?? "UTC", [first, last] = [dates[0], dates.at(-1)], parts = new Map();
-    const within = (from, to) => from <= last && to >= first;
-    const requests = state.timeOffRequests.filter((row) => row.userId === user.id && row.status?.statusType === "APPROVED").map((row) => absence(row, own, state));
-    const holidays = state.holidays.filter((row) => hasHoliday(row, user.id, state.groups)).map(({ occursAnnually, datePeriod: { startDate, endDate } }) =>
-        occursAnnually && [first, last].some((date) => !startDate.startsWith(date.slice(0, 4))) ? unrecorded("a yearly holiday that began in another year", "seed.holidays") :
-            { start: wallClockInstant(startDate + "T00:00:00", own), end: wallClockInstant(endDate + "T23:59:59", own), part: whole });
-    for (const off of [...requests, ...holidays]) {
-        if (typeof off === "string") return off;
-        const [from, to] = [off.start, off.end].map((time) => localDate(time, own)), [seenFrom, seenTo] = [off.start, off.end].map((time) => localDate(time, zone));
-        if (!within(from, to) && !within(seenFrom, seenTo)) continue;
-        if (from !== seenFrom || to !== seenTo) return unrecorded("a person with a day off whose time zone has other days than the report", "body.timeZone");
-        if (off.part !== whole && from !== to) return unrecorded("half a day or hours off over more than one day");
-        for (const date of dates.filter((item) => from <= item && item <= to)) {
-            if (parts.has(date)) return unrecorded("a day with two kinds of time off");
-            parts.set(date, off.part);
+function absence({ id, policyId, timeUnit, timeOffPeriod: { period, halfDay } = {} }, user, asker, state) {
+    const zone = user.settings?.timeZone ?? "UTC", start = Date.parse(period?.start), end = Date.parse(period?.end);
+    if (!Number.isFinite(start) || !Number.isFinite(end)) return refused("Time-off request " + id + " needs timeOffPeriod.period with a start and an end.", "seed.timeOffRequests");
+    const [first, last] = [start, end].map((time) => localTime(time, zone)), covers = first.endsWith("T00:00:00") && last.endsWith("T23:59:59");
+    const { dates, worked } = calendar(first.slice(0, 10), last.slice(0, 10), user, state);
+    if ((timeUnit ?? find(state.policies, policyId)?.timeUnit ?? (covers ? "DAYS" : "HOURS")) === "DAYS") {
+        if (!covers) return refused("Time-off request " + id + " is in days, so it runs from 00:00:00 to 23:59:59 in the time zone of its person.", "seed.timeOffRequests");
+        return dates.map((date) => ({ date, share: halfDay ? 0.5 : 1, seconds: 0 }));
+    }
+    const seconds = clock(last) - clock(first);
+    if (seconds <= 0 || !worked.length) return unrecorded("hours off over midnight, or on a day without work");
+    return worked.map((date) => ({ date: localDate(start + Date.parse(date) - Date.parse(dates[0]), asker), share: 0, seconds }));
+}
+
+/**
+ * What a person has off on each of the dates: a map from the date to the share of the working time and the seconds, or a reason. `asker` is the time zone
+ * of the person who asks. The time off of a day adds up, also over the working time. A holiday inside a request counts once (live-attendance-more.json
+ * row 54).
+ */
+export function daysOff(user, dates, asker, { state }) {
+    const [first, last] = [dates[0], dates.at(-1)], free = new Set(), parts = new Map();
+    for (const holiday of holidaysOf(user.id, state)) {
+        const { startDate, endDate } = holiday.datePeriod ?? {};
+        if (!text(startDate) || !text(endDate)) return refused("Holiday " + holiday.id + " needs a datePeriod with a startDate and an endDate.", "seed.holidays");
+        for (const period of datesBetween(first, last, holiday)) {
+            if (period.startDate.slice(0, 4) !== startDate.slice(0, 4)) return unrecorded("a yearly holiday in another year than its first", "seed.holidays");
+            for (const date of dates.filter((item) => period.startDate <= item && item <= period.endDate)) {
+                if (free.has(date)) return unrecorded("a day with two holidays", "seed.holidays");
+                free.add(date);
+            }
         }
     }
+    for (const request of state.timeOffRequests.filter((row) => row.userId === user.id && row.status?.statusType === "APPROVED")) {
+        const days = absence(request, user, asker, state);
+        if (typeof days === "string") return days;
+        for (const { date, share, seconds } of days.filter((item) => item.date >= first && item.date <= last)) {
+            if (free.has(date) && share === 1) continue;
+            if (free.has(date)) return unrecorded("a holiday with half a day or hours off");
+            const before = parts.get(date) ?? { share: 0, seconds: 0 };
+            if (before.share === 1 || (share === 1 && before.share + before.seconds)) return unrecorded("a whole day off beside other time off");
+            parts.set(date, { share: before.share + share, seconds: before.seconds + seconds });
+        }
+    }
+    for (const date of free) parts.set(date, { share: 1, seconds: 0 });
     return parts;
 }

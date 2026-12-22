@@ -3,7 +3,8 @@ import { entrySecond, fixtureFieldValue, utcInstant } from "./entry-shapes.mjs";
 import {
     administers, assignedTask, conflictingCaller, creationRefused, emulatorRoles, holdsRole, managesProject, managesWork, outsideTaskControls, rosterAssignment, tasksReserved, timerStartAt,
 } from "./emulator-controls.mjs";
-import { compactSettingsKeys, completeManualControl, completeManualPost, entrySettings, isApproved, manualPostShape, ownerDeleteShape } from "./emulator-entry-controls.mjs";
+import { inApprovedWeek, isApproved } from "./emulator-approval-records.mjs";
+import { compactSettingsKeys, completeManualControl, completeManualPost, entrySettings, manualPostShape, ownerDeleteShape } from "./emulator-entry-controls.mjs";
 import { calendarAction, calendarFacts } from "./emulator-calendar.mjs";
 import { storedInput } from "./emulator-input-limits.mjs";
 import { projectControlFacts } from "./emulator-project-controls.mjs";
@@ -451,7 +452,7 @@ function entryFacts(action, entry, body, ctx) {
     if (stop) facts.running = true;
     if (update || bulk) {
         if ((Date.parse(body.start) < Date.parse(settings.lockTimeEntries)) !== locked ||
-            isApproved({ ...body, userId: entry.userId }, seed)) {
+            inApprovedWeek({ ...body, userId: entry.userId }, seed)) {
             return outside("No recording moves an entry across the lock date, or into an approved period.", "body.start");
         }
     }
@@ -707,7 +708,7 @@ const listQueries = {
     "tags.list": { ...searchable, archived: flag, "excluded-ids": singleId },
     "userGroups.list": { ...named, includeTeamManagers: flag },
     "timeEntries.listInProgress": page,
-    "timeEntries.listForUser": { ...page, page: value => value === "0" || positive(value), description: nonempty, start: listBound, end: listBound,
+    "timeEntries.listForUser": { ...page, page: fromMinusOne, description: nonempty, start: listBound, end: listBound,
         "get-week-before": listBound, project: singleId, task: singleId, tags: singleIds, "project-required": flag, "task-required": flag,
         "in-progress": flag, hydrated: flag,
         timeViewMode: value => value === "TIME_SENSITIVE_VIEW" },

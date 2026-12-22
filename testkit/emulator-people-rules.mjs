@@ -60,19 +60,6 @@ export function unless(refusals, where, answer) {
     return found[0] ?? answer;
 }
 
-/** The page of the rows, or a refusal of the page query (reads-role-owner-paging.json). */
-export function paged(rows, query = {}) {
-    const [page, size] = [query.page ?? "1", query["page-size"] ?? "50"].map(Number);
-    if (!Number.isSafeInteger(page) || !Number.isSafeInteger(size)) {
-        return outside("The page and the page size are recorded only as whole numbers.", "query.page");
-    }
-    if (size > 200) return refusal(400, 501, "Page size cannot be larger than 200");
-    if (size < 1) return withoutText(400, 501);
-    if (page < 0) return outside("No recording asks for a page below 0.", "query.page");
-    // Page 0 gives the same rows as page 1.
-    return { rows: rows.slice(Math.max(page - 1, 0) * size, Math.max(page, 1) * size) };
-}
-
 /**
  * What the workspace says about a member: the row of the workspace's own list, then the row of the person's record. Clockify shows one row
  * in both places: the rates in the context of the live-*.json recordings come from the list, and report-surface-people.json row 1 shows
@@ -80,6 +67,28 @@ export function paged(rows, query = {}) {
  */
 export const workspaceMember = (userId, { workspace, state }) => [workspace.memberships?.find(row => row.userId === userId),
     find(state.users, userId)?.memberships?.find(row => row.membershipType === "WORKSPACE" && row.targetId === workspace.id)].filter(Boolean);
+
+const rateSet = rate => rate != null && rate.amount !== 0;
+
+/**
+ * The rates an administrator reads on an entry (developer-walk-001-20261221210901542.json#rows/38, 40 and 138): each rate is the project's, or the
+ * member's in the workspace when the project has none (a zero rate counts as unset), and the hourly rate of an entry that
+ * is not billable is zero. The member's rate on the project comes before both (entry-rules-2026-12-22.json#rows/380).
+ */
+export function entryRates({ userId, projectId, taskId, billable }, { state, workspace }) {
+    const currency = workspace.currencies?.find(row => row.isDefault);
+    const project = find(state.projects, projectId);
+    const client = state.clients.find(row => row.id === project?.clientId);
+    const task = find(state.tasks, taskId);
+    const member = rows => rows?.find(row => row.userId === userId);
+    const levels = [member(project?.memberships), project, ...workspaceMember(userId, { workspace, state })];
+    const unmeasured = field => rateSet(task?.[field]) || (rateSet(workspace[field]) && !levels.some(row => rateSet(row?.[field])));
+    if (!currency || (client?.currencyId && client.currencyId !== currency.id) || unmeasured("hourlyRate") || unmeasured("costRate") ||
+        (levels.some(row => rateSet(row?.costRate)) && workspace.workspaceSettings.isCostRateActive !== true)) return {};
+    const rate = (field, shown = true) => ({
+        amount: shown ? levels.map(row => row?.[field]).find(rateSet)?.amount ?? 0 : 0, currency: currency.code });
+    return { hourlyRate: rate("hourlyRate", billable), costRate: rate("costRate") };
+}
 
 /** Whether the calling team manager manages the user. Undefined when the roster does not say whom the caller manages. */
 export function manages({ state, userId }, target) {
@@ -118,14 +127,14 @@ export function limitOrRole(action, body, allowed) {
  * The IDs that a user or user-group filter of a write assigns. Undefined, with a reason, for a filter without a
  * recording. A filter with status ACTIVE drops inactive users when `active` is set.
  */
-export function assigned(filter, rows, where, active) {
+export function assigned(filter, rows, where, { active = false, drop = false } = {}) {
     if (filter === undefined || filter === null) return [];
     if (!plain(filter) || !Array.isArray(filter.ids)) return outside("A " + where + " filter is recorded only as an object with a list of ids.", "body." + where);
     if (filter.ids.length && filter.contains !== "CONTAINS") {
         return outside("A " + where + " filter is recorded only with contains CONTAINS.", "body." + where + ".contains");
     }
-    const found = filter.ids.map(id => find(rows, id));
-    if (found.includes(undefined)) return outside("No recording assigns an ID that the workspace does not have.", "body." + where + ".ids");
+    const known = filter.ids.map(id => find(rows, id)), found = known.filter(Boolean);
+    if (!drop && known.includes(undefined)) return outside("No recording assigns an ID that the workspace does not have.", "body." + where + ".ids");
     if (filter.ids.length && !["ACTIVE", "ALL"].includes(filter.status)) {
         return outside("A " + where + " filter is recorded only with status ACTIVE or ALL.", "body." + where + ".status");
     }

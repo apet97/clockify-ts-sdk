@@ -7,6 +7,8 @@ import {
     measuredDefaultVisibility, measuredProjectVisibility, membershipStates,
 } from "./emulator-admission.mjs";
 import { administrationReads, administrationWrite } from "./emulator-administration.mjs";
+import { approvalFields, recordedChange } from "./emulator-approval-records.mjs";
+import { overdue } from "./emulator-automatic-entries.mjs";
 import { administers } from "./emulator-controls.mjs";
 import { changedEntries } from "./emulator-entry-controls.mjs";
 import { heldByInvoice, releaseEntry } from "./emulator-money.mjs";
@@ -18,26 +20,26 @@ import { entriesInListWindow } from "./report-rows.mjs";
 import { projectControl, projectReply } from "./emulator-project-controls.mjs";
 import { copiedProject, durationForm, estimatesAfter, hydratedProject, hydrationUnseen, isDuration, projectEstimate, projectNameTaken, projectRows, taskNameTaken, taskPlan, taskReply, taskRows, visibleProjects } from "./emulator-projects.mjs";
 import { memberProfile } from "./emulator-member-profiles.mjs";
-import { workspaceMember } from "./emulator-people-rules.mjs";
+import { entryRates } from "./emulator-people-rules.mjs";
 import { assignment } from "./emulator-assignments.mjs";
 import { unrecordedValue } from "./emulator-entry-rules.mjs";
 import { expenseCategory } from "./emulator-categories.mjs";
 import { invoice } from "./emulator-invoices.mjs";
 import { expense } from "./emulator-expenses.mjs";
 import { fieldResult } from "./emulator-fields.mjs";
-import { readablePolicies, timeOffRequests } from "./emulator-timeoff.mjs";
+import { balanceRows, readablePolicies, timeOffRequests } from "./emulator-timeoff.mjs";
 import { approvalList } from "./emulator-approval-list.mjs";
 import { directory, personView, rolesView } from "./emulator-directory.mjs";
 import { entityRequest } from "./emulator-entities.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
-import { outside, refused, unaccepted } from "./emulator-values.mjs";
+import { automatic, outside, refused, unaccepted } from "./emulator-values.mjs";
 
 const maxPageSize = 200;
 const defaultPageSize = 50;
 const timerSchemaDefault = 10;
-// The numbers that ask for the first page of a list, beside 1 (live-other-entries.json rows 48 to 50 for the entries, live-approval-requests.json
+// The numbers that ask for the first page of a list, beside 1 (live-project-details.json rows 80 to 86 for the entries, live-approval-requests.json
 // row 25 and live-approval-details.json row 32 for the approval requests). The page -1 of a list of policies does not come this far.
-const firstPageAlso = { "projects.list": ["0", "-1"], "tasks.list": ["0", "-1"], "timeOffPolicies.list": ["0"], "timeEntries.listForUser": ["0"],
+const firstPageAlso = { "projects.list": ["0", "-1"], "tasks.list": ["0", "-1"], "timeOffPolicies.list": ["0"], "timeEntries.listForUser": ["0", "-1"],
     "approvals.list": ["0", "-1"] };
 const stamp = (instant) => new Date(instant).toISOString().replace(/\.\d{3}Z$/, "Z");
 const only = (body, fields) => Object.keys(body).every((key) => fields.includes(key));
@@ -464,28 +466,6 @@ function rateWrite(action, params, body, ctx) {
     return store({ memberships: memberships.map(row => row.userId === params.userId ? { ...row, [key]: rate } : row) });
 }
 
-const rateSet = rate => rate != null && rate.amount !== 0;
-
-/**
- * The rates an administrator reads on an entry (developer-walk-001-20261221210901542.json#rows/38, 40 and 138): each rate is the project's, or the
- * member's in the workspace when the project has none (a zero rate counts as unset), and the hourly rate of an entry that
- * is not billable is zero. The member's rate on the project comes before both (entry-rules-2026-12-22.json#rows/380).
- */
-function entryRates({ userId, projectId, taskId, billable }, { state, workspace }) {
-    const currency = workspace.currencies?.find(row => row.isDefault);
-    const project = find(state.projects, projectId);
-    const client = state.clients.find(row => row.id === project?.clientId);
-    const task = find(state.tasks, taskId);
-    const member = rows => rows?.find(row => row.userId === userId);
-    const levels = [member(project?.memberships), project, ...workspaceMember(userId, { workspace, state })];
-    const unmeasured = field => rateSet(task?.[field]) || (rateSet(workspace[field]) && !levels.some(row => rateSet(row?.[field])));
-    if (!currency || (client?.currencyId && client.currencyId !== currency.id) || unmeasured("hourlyRate") || unmeasured("costRate") ||
-        (levels.some(row => rateSet(row?.costRate)) && workspace.workspaceSettings.isCostRateActive !== true)) return {};
-    const rate = (field, shown = true) => ({
-        amount: shown ? levels.map(row => row?.[field]).find(rateSet)?.amount ?? 0 : 0, currency: currency.code });
-    return { hourlyRate: rate("hourlyRate", billable), costRate: rate("costRate") };
-}
-
 /** A running entry that ends now, as a stop leaves it. */
 function stoppedTimer(timer, end, isLocked) {
     const { start, timeZone } = timer.timeInterval;
@@ -533,6 +513,17 @@ function fieldValues(timeEntryId, projectId, sent = [], held = [], { customField
                 first(projectDefaultValues, row => row.projectId === projectId) ?? workspaceDefaultValue ?? null, name, type }));
 }
 
+/**
+ * The stored entries that a write changes, each with the person and the start that it gets, or with nothing for a deletion. A bulk edit comes back to
+ * entries() for each of its entries.
+ */
+function changesOf(verb, params, { body, query }, state) {
+    const rows = verb === "updateForUser" ? state.entries.filter(row => row.userId === params.userId && row.timeInterval?.end === null) :
+        ["update", "markInvoiced", "delete", "deleteMany"].includes(verb) ? changedEntries("timeEntries." + verb, params, { body, query }).map(id => find(state.entries, id)) : [];
+    return rows.filter(Boolean).map(row => [row, verb.startsWith("delete") ? undefined :
+        { userId: row.userId, start: (verb === "update" && body.start) || row.timeInterval?.start }]);
+}
+
 function entries({ verb, params, body, query, page, headers, entity, source, fromTimer }, ctx) {
     const { state, view, nextId, workspaceId, userId, notVisible } = ctx;
     const { timeEntryId: id } = params;
@@ -552,8 +543,11 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     if (!recorded && changedEntries("timeEntries." + verb, params, { body, query }).some(key => heldByInvoice(state, key))) {
         return outside("No recording shows this write for a time entry that an invoice line holds.", "seed.invoices");
     }
+    if (!recordedChange(changesOf(verb, params, { body, query }, state), state)) return;
+    // Clockify calls its own entry for a day off or a holiday locked, except in the plain list (live-time-off-entries.json rows 47, 48 and 53).
+    const closed = reply => automatic(reply) ? { ...reply, isLocked: true } : reply;
     if (verb === "get") {
-        const reply = shown(find(visible, id));
+        const reply = closed(shown(find(visible, id)));
         return reply && query.hydrated === "true" ? hydratedEntry(reply, ctx) : reply ?? notVisible;
     }
     if (verb === "listInProgress") {
@@ -566,12 +560,10 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         return page(timers)?.map(shown);
     }
     if (verb === "listForUser") {
-        // The roster lacks the add-on's own user, whose list is empty (addon-user-tokens.json, a row of `installation`).
-        if (!find(state.users, params.userId) && !ctx.ownUser?.(params.userId)) {
-            return outside("The list of an unknown person's entries is recorded only for a member.", "path.userId");
-        }
+        const late = overdue(state, ctx.now());
+        if (late) return outside(...late);
         const hydrate = replies => {
-            const full = query.hydrated === "true" ? replies?.map(reply => hydratedEntry(reply, ctx)) : replies;
+            const full = query.hydrated === "true" ? replies?.map(reply => hydratedEntry(closed(reply), ctx)) : replies;
             return full?.every(Boolean) ? full : undefined;
         };
         // get-week-before replaces the page number and every other filter except in-progress=true (probe-entry-list-bounds.json).
@@ -723,15 +715,15 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         return outside("No recording shows whether this update keeps the custom field values that it does not send.", "body.customFields");
     }
     const held = unsent ? undefined : current?.customFieldValues;
+    const approval = verb === "update" && !fromTimer ? approvalFields(current, state) : {};
+    if (!approval) return;
     return () => {
         for (const row of stopped) view.write("entries", row.id, row);
         record.id = current?.id ?? nextId();
         record.customFieldValues = fieldValues(record.id, record.projectId, body.customFields, held, state);
         const own = ctx.role === "owner" && verb === "create" && record.userId === ctx.userId;
         view.write("entries", record.id, record, ctx.role, own ? "create" : undefined);
-        // An update reply reports both statuses as UNSUBMITTED; a later read of the same entry reports null.
-        return verb === "update" && !fromTimer ?
-            { ...entryReply(record), approvalStatus: "UNSUBMITTED", detailedApprovalStatus: "UNSUBMITTED" } : entryReply(record);
+        return { ...closed(entryReply(record)), ...approval };
     };
 }
 
@@ -787,6 +779,11 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
         // Page 0 is the first page, and the count is the count of all pages.
         const rows = timeOffRequests(request, ctx), shown = rows && page(rows, false, { ...body, page: Math.max(1, body.page ?? 1) });
         return shown && { count: rows.length, requests: shown };
+    }
+    if (action === "balances.listForPolicy" || action === "balances.getForUser") {
+        // The same, but a page after the last one has the count 0 (live-balances.json rows 57 to 60).
+        const rows = balanceRows(action, { params, query }, ctx), shown = rows && page(rows, false, { ...query, page: Math.max(1, Number(query.page ?? 1)) });
+        return shown && { count: shown.length && rows.length, balances: shown };
     }
     if (action === "approvals.list") return approvalList(request, page, ctx);
     const stated = fromState();

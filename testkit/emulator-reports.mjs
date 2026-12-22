@@ -1,5 +1,6 @@
 // The report replies of the twin, computed from its state. The rules and shapes come from the complete replies in
 // spec/evidence/recordings/report-surface-*.json (row.case names the request) unless a comment names another file.
+import { overdue } from "./emulator-automatic-entries.mjs";
 import { administers, holdsRole } from "./emulator-controls.mjs";
 import { daysOff } from "./emulator-days-off.mjs";
 import { workingTime } from "./emulator-member-profiles.mjs";
@@ -235,11 +236,11 @@ function weeklyReport(body, ctx) {
     if (typeof rows === "string") return rows;
     const dayOf = new Map(rows.map((row) => [row, localDate(row.start, timeZone)]));
     const first = localDate(from, timeZone), dates = Array.from({ length: 7 }, (_, index) => shift(first, index));
-    if (rows.some((row) => !dates.includes(dayOf.get(row)))) {
-        return refused("No recording shows a weekly report over an entry that starts outside its seven days, as at midnight of the eighth.", "body.dateRangeEnd");
-    }
+    // The end belongs to the range. An entry that starts at midnight of the eighth day counts in the totals and in its group, and only totalsByDay gets
+    // an eighth day for it (live-attendance-more.json row 61).
+    const later = [...new Set(dayOf.values())].filter((date) => !dates.includes(date));
     const label = (list) => visible ? list : list.map((item) => ({ ...item, currency: null, amount: 0 }));
-    const cells = (items, { nested = false, totals = false } = {}) => dates.map((date) => {
+    const cells = (items, { nested = false, totals = false } = {}) => (totals ? [...dates, ...later] : dates).map((date) => {
         const inDay = items.filter((row) => dayOf.get(row) === date), amount = total(inDay, (row) => row.values[measure]);
         if (!inDay.length || !(nested || hidden || amount !== 0)) return { date, duration: 0, amount: 0, ...(totals && { amountByCurrency: [] }) };
         return { date, duration: total(inDay, (row) => row.seconds), amount: visible ? Math.round(amount) : 0,
@@ -312,7 +313,7 @@ function expenseReport(body, page, ctx) {
         if (!kept) continue;
         if (!row.user || !row.category || !Number.isFinite(expense.total)) return refused("Expense " + expense.id + " needs a known user and category, and a total.", "seed.expenses");
         if (expense.locked || expense.invoiced || expense.invoiceId) return refused("Expense " + expense.id + " is locked or invoiced; no recording shows its row.", "seed.expenses");
-        const approval = approvalOf(expense, at, ctx, "EXPENSE");
+        const approval = approvalOf(expense, ctx);
         if (typeof approval === "string") return approval;
         if (!["ALL", undefined, null].includes(body.invoicingState) && Boolean(row.invoice) !== (body.invoicingState === "INVOICED")) continue;
         if (inApprovalState(body.approvalState, approval)) rows.push({ ...row, approval });
@@ -382,16 +383,17 @@ function attendanceFilter(filter) {
     return tests.find((test) => typeof test === "string") ?? ((row) => tests.every((test) => test(row)));
 }
 
-/** The entries that Clockify writes for a day off. Attendance counts them as time off and not as work: live-time-off-entries.json row 52. */
+/**
+ * The entries that Clockify writes for a day off. Attendance counts them as time off and not as work, and they belong to the hours of the day
+ * (live-time-off-entries.json row 52, live-attendance-more.json rows 67 and 69).
+ */
 const absences = ["TIME_OFF", "HOLIDAY"];
 
-/** The row of one day, or a reason. `part` gives the seconds of the capacity that are off. */
-function attendanceDay(user, date, { full, part, entries, zone }) {
-    const timeOff = part?.(full) ?? 0, written = entries.filter((entry) => absences.includes(entry.type));
-    if (typeof timeOff === "string") return timeOff;
-    if (written.length && (!part || entries.length > written.length)) {
-        return refused("An entry of type " + written[0].type + " is recorded in attendance alone, on a day with approved time off or a holiday.", "seed.entries");
-    }
+/** The row of one day, or a reason. `off` is the time off of the day. More hours off than working time make the capacity negative (row 54). */
+function attendanceDay(user, date, { full, off, entries, zone }) {
+    if (off?.seconds && !full) return refused("No recording shows the attendance of hours off on a day without work.", "seed.timeOffRequests");
+    const timeOff = off ? full * off.share + off.seconds : 0, written = entries.find((entry) => absences.includes(entry.type));
+    if (written && !off) return refused("An entry of type " + written.type + " is recorded in attendance on a day with approved time off or a holiday.", "seed.entries");
     const capacity = full - timeOff, done = entries.filter((entry) => entry.timeInterval.end), at = (entry, key) => Date.parse(entry.timeInterval[key]);
     const seconds = (rows) => rows.reduce((sum, entry) => sum + (at(entry, "end") - at(entry, "start")) / 1000, 0);
     const rests = seconds(done.filter((entry) => entry.type === "BREAK")), work = seconds(done.filter((entry) => !["BREAK", ...absences].includes(entry.type)));
@@ -416,7 +418,8 @@ function attendanceGroups(rows, [kind, inner], outer) {
     }));
 }
 
-const timeFilters = ["projects", "clients", "tasks", "tags", "billable", "description", "withoutDescription", "archived", "customFields", "approvalState", "invoicingState"];
+/** The filters that no recording has in this report. Clockify does not read a filter by project here (live-attendance-more.json rows 40 to 45). */
+const timeFilters = ["clients", "tasks", "tags", "billable", "description", "withoutDescription", "archived", "customFields", "approvalState", "invoicingState"];
 
 function attendanceReport(body, page, ctx) {
     const { view, role, workspace } = ctx, settings = workspace.workspaceSettings, filter = body.attendanceFilter;
@@ -447,17 +450,17 @@ function attendanceReport(body, page, ctx) {
     const dates = Array.from({ length: Math.round((Date.parse(last) - Date.parse(first)) / day) + 1 }, (_, index) => shift(first, index));
     const byDay = Map.groupBy(view.read("entries"), (entry) => entry.userId + " " + localDate(Date.parse(entry.timeInterval.start), zone));
     for (const user of people.filter((person) => chosen(person.id))) {
-        const capacity = scheduleOf(user, ctx), off = daysOff(user, dates, zone, ctx), unknown = [capacity, off].find((item) => typeof item === "string");
+        const capacity = scheduleOf(user, ctx), off = daysOff(user, dates, profile(ctx).timeZone ?? "UTC", ctx), unknown = [capacity, off].find((item) => typeof item === "string");
         if (unknown) return unknown;
         for (const date of dates) {
             const entries = byDay.get(user.id + " " + date) ?? [];
             if (entries.length > 1 && entries.some((entry) => !entry.timeInterval.end)) {
                 return refused("No recording shows a day with a running timer and other entries.", "seed.entries");
             }
-            const row = attendanceDay(user, date, { full: capacity(date), part: off.get(date), entries, zone });
+            const row = attendanceDay(user, date, { full: capacity(date), off: off.get(date), entries, zone });
             if (typeof row === "string") return row;
-            if (groups && hasTimeOff != null && row.timeOff) return refused("No recording asks for grouped attendance with or without time off.", "body.attendanceFilter.hasTimeOff");
-            // live-attendance-days.json rows 26 and 27: a Saturday inside an absence has no time off.
+            // live-attendance-days.json rows 26 and 27: a Saturday inside an absence has no time off. A group adds the days that are left
+            // (live-attendance-more.json rows 55 to 58).
             if (kept(row) && (hasTimeOff == null || hasTimeOff === row.timeOff > 0)) rows.push(row);
         }
     }
@@ -475,6 +478,8 @@ function attendanceReport(body, page, ctx) {
 export function report({ kind, query, body, page }, ctx) {
     if (Object.keys(query).length) return refused("Recorded reports send no query parameters.", "query." + Object.keys(query)[0]);
     if (!plain(body)) return refused("A report needs a body.", "body");
+    const late = kind === "expenses" ? undefined : overdue(ctx.state, ctx.now());
+    if (late) return refused(...late);
     switch (kind) {
         case "detailed": return detailedReport(body, page, ctx);
         case "summary": return summaryReport(body, ctx);

@@ -76,9 +76,12 @@ test("page 0 is a full page, and a page that is no number, a page size of 0 and 
     }
     // developer-walk-001-20261221210901542.json rows 1019 and 817 have the same status for the owner and an admin.
     for (const role of ["owner", "admin"]) assert.deepEqual((await twin(entries, role).list({ "page-size": 0 })).body.message, "Page size must be a positive value");
-    // No recording has page -1, or the list of an unknown person for another role than the member.
-    assert.deepEqual([await twin(entries).list({ page: -1 }), await twin(entries).list({}, "f".repeat(24)), await twin(entries, "team_manager").list({}, "f".repeat(24))]
-        .map(({ status, body }) => [status, body.parameter]), [[501, "query.page"], [501, "path.userId"], [501, "path.userId"]]);
+    // live-project-details.json rows 80 to 94: page -1 is the first page, and each role gets the same refusal of an unknown person.
+    assert.deepEqual((await twin(entries).list({ page: -1, "page-size": 1 })).body.map(row => row.id), ["two"]);
+    for (const role of ["owner", "admin", "team_manager"]) {
+        const { status, body } = await twin(entries, role).list({}, "f".repeat(24));
+        assert.deepEqual([status, body], [400, { code: 501, message: "User doesn't belong to Workspace" }], role);
+    }
 });
 
 test("tags sent more than once list the entries that have every tag", async () => {

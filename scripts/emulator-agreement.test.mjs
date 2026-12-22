@@ -105,7 +105,8 @@ const updatedSnapshot = call("workspaces.get", { settings: "after",
     response: { id: workspaceId, workspaceSettings: { ...largeProfile, forceDescription: true } } });
 const roster = call("users.list", { response: [{ id: actor, status: "ACTIVE",
     roles: [{ role: "WORKSPACE_OWN" }, { role: "WORKSPACE_ADMIN" }] }] });
-const noTransport = () => ({ configure() {}, fetch: async () =>
+const double = () => ({ configure() {}, state: { invoices: [], expenses: [] } });
+const noTransport = () => ({ ...double(), fetch: async () =>
     new Response(null, { status: 501, headers: { "X-Clockify-Emulator": "unknown" } }) });
 
 async function collect(rows, options = {}) {
@@ -113,7 +114,7 @@ async function collect(rows, options = {}) {
         recordedAt: options.recordedAt, rows };
     const { createClockifyEmulator = () => assert.fail("unexpected transport call"), ...answers } = options.model ?? {};
     const model = { predictClockifyResponse: () => abstain, predictClockifyRequest: () => abstain, ...answers,
-        createClockifyEmulator: (settings) => ({ configure() {}, state: { invoices: [], expenses: [] }, ...createClockifyEmulator(settings) }) };
+        createClockifyEmulator: (settings) => ({ ...double(), ...createClockifyEmulator(settings) }) };
     return Array.fromAsync(compareRecording({ run, source: options.recording, model, historical: options.historical, actionFor, claims: options.claims, wanted: options.wanted }));
 }
 
