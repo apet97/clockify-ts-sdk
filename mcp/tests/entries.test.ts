@@ -253,6 +253,75 @@ describe("clockify_entries_log", () => {
     });
 });
 
+// Two of start, end and a length give the third. A length that is dropped books other hours than the caller asked for.
+describe.each([
+    ["clockify_entries_log", "durationSeconds"],
+    ["clockify_log_work", "duration_seconds"],
+    ["clockify_log_work", "durationSeconds"],
+])("%s with %s beside start and end", (name, field) => {
+    const nine = "2026-12-20T09:00:00Z";
+    const log = async (given: Record<string, unknown>) => {
+        const create = vi.fn(async (_request: Record<string, unknown>) => ({ id: "e1" }));
+        const client = await connect({ workspaceId: "ws-1", client: { timeEntries: { create } } } as never);
+        const result = await client.callTool({ name, arguments: { description: "work", ...given } });
+        const sent = create.mock.calls.map(([request]) => {
+            const { start, end } = (request.body ?? request) as { start: string; end: string };
+            return { start: Date.parse(start), end: Date.parse(end) };
+        });
+        return { isError: (result as { isError?: boolean }).isError === true, envelope: envelope(result), sent };
+    };
+
+    it("ends the entry at start plus the length when no end is given", async () => {
+        const { isError, sent } = await log({ start: nine, [field]: 3600 });
+
+        expect(isError).toBe(false);
+        expect(sent).toEqual([{ start: Date.parse(nine), end: Date.parse("2026-12-20T10:00:00Z") }]);
+    });
+
+    it("refuses a length that start and end contradict, names the three values and sends nothing", async () => {
+        const { isError, envelope: refused, sent } = await log({ start: nine, end: "2026-12-20T17:00:00Z", [field]: 3600 });
+
+        expect(sent).toEqual([]);
+        expect(isError).toBe(true);
+        const { code, message } = refused.error as { code: string; message: string };
+        expect(code).toBe("invalid_request");
+        for (const value of [nine, "2026-12-20T17:00:00Z", `${field} 3600`]) expect(message).toContain(value);
+    });
+
+    it.each([
+        ["to the second", nine],
+        ["but for a part of a second, which a length in whole seconds cannot name", "2026-12-20T09:00:00.500Z"],
+    ])("books start and end as given when the length agrees %s", async (_case, start) => {
+        const { isError, sent } = await log({ start, end: "2026-12-20T17:00:00Z", [field]: 28_800 });
+
+        expect(isError).toBe(false);
+        expect(sent).toEqual([{ start: Date.parse(start), end: Date.parse("2026-12-20T17:00:00Z") }]);
+    });
+
+    it.each(["start", "end"])("refuses a %s without a zone, which it could only read in the zone of its own machine", async (bound) => {
+        const { isError, envelope: refused, sent } = await log({ [bound]: "2026-12-20T09:00:00", [field]: 3600 });
+
+        expect(sent).toEqual([]);
+        expect(isError).toBe(true);
+        expect((refused.error as { message: string }).message).toMatch(new RegExp(`invalid ${bound} .*with Z or an offset`));
+    });
+});
+
+describe("clockify_log_work with both spellings of the length", () => {
+    it("refuses two different lengths and sends nothing", async () => {
+        const create = vi.fn();
+        const client = await connect({ workspaceId: "ws-1", client: { timeEntries: { create } } } as never);
+
+        const result = await client.callTool({
+            name: "clockify_log_work",
+            arguments: { description: "work", start: "2026-12-20T09:00:00Z", duration_seconds: 3600, durationSeconds: 1800 },
+        });
+
+        expect(create).not.toHaveBeenCalled();
+        expect((envelope(result).error as { message: string }).message).toMatch(/duration_seconds 3600.*durationSeconds 1800/);
+    });
+});
+
 describe("clockify_entries_mark_invoiced", () => {
     it("rejects whitespace-only ids before the write", async () => {
         const markInvoiced = vi.fn(async () => ({}));

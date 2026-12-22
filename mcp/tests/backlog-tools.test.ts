@@ -414,6 +414,17 @@ describe("clockify_time_off_requests_create_for_user", () => {
         expect(calls.timeOffForUser).toBeUndefined();
     });
 
+    it("refuses end and days together, as the tools for one's own request do", async () => {
+        const calls: Calls = {};
+        const client = await connect(context(calls));
+        const res = await callGuarded(client, {
+            name: "clockify_time_off_requests_create_for_user",
+            arguments: { policyId: "PTO", userId: "Alice", start: "2099-06-01", end: "2099-06-05", days: 2 },
+        });
+        expect(res.isError).toBe(true);
+        expect(calls.timeOffForUser).toBeUndefined();
+    });
+
     it.each([
         ["DAYS start", { start: "2026-02-30", days: 1 }],
         [

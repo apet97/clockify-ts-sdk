@@ -34,6 +34,8 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- `clockify_entries_log` with `start` and `durationSeconds` ends the entry at the start plus the duration. It dropped the duration and booked all hours from the start up to now, without a warning, so entries that it logged this way are too long. `clockify_log_work` takes `start` with `duration_seconds` too, which it refused. When a start, an end and a duration do not agree, both tools name the three values and send nothing. They dropped the duration. Beside a duration, a time needs `Z` or an offset.
+- `clockify_time_off_requests_create_for_user` refuses `end` together with `days`, as the tools for one's own request do. It sent both.
 - `clockify_scheduling_assignments_list` gives its pages in the order of the ID, so a walk through them has each assignment once; without a sort, Clockify can repeat one and leave out another. The read after an uncertain publication asks for the same order.
 - The exact tools (`clockify_api_*`) accept `null` in 18 request fields in which Clockify accepts it, such as `clientId` of a project update or `automaticTimeEntryCreation` of a holiday. Their input schema refused it. The SDK changelog lists the fields.
 - `clockify_api_time_entries_create` and `clockify_api_time_entries_create_for_user` without an `end`, and `clockify_api_time_entries_update_for_user`, send their write once. Before, they sent it again after Clockify refused it for its rate limit, and the repeat could end a timer that the user started during the pause. Now the reply is `rate_limited` and not `retryable`: nothing was applied, so read the running timer again and start with a new preview.

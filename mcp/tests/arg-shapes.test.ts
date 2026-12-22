@@ -317,7 +317,7 @@ describe("arg-shapes — end-to-end coercion through the MCP server", () => {
         expect((log?.inputSchema.properties as Record<string, unknown>).durationSeconds).toEqual({
             type: "integer",
             minimum: 1,
-            description: "If set with `end`, computes start = end - durationSeconds.",
+            description: "Sets the end after `start` or the start before `end`; must agree with both.",
         });
         const docs = tools.find((t) => t.name === "clockify_docs_search");
         expect((docs?.inputSchema.properties as Record<string, unknown>).max_results).toEqual({
