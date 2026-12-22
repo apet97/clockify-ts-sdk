@@ -861,11 +861,15 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     if (table === "webhooks") return hooks.handle(verb, params, body, query, page, ctx.userId);
     switch (action) {
         case "workspaces.get": {
-            const memberships = workspaceMembers({ workspace, state });
-            if (administers(ctx.role)) return { ...workspace, memberships };
-            // Recorded non-admin reads show no member cost rates, and no member billable rates when only admins see them.
-            const billable = workspace.workspaceSettings?.onlyAdminsSeeBillableRates === true;
-            return { ...workspace, memberships: memberships.map(row => ({ ...row, costRate: null, ...(billable && { hourlyRate: null }) })) };
+            const memberships = workspaceMembers({ workspace, state }), hidden = workspace.workspaceSettings?.onlyAdminsSeeBillableRates;
+            // One setting decides for both rates of a person, also for the cost rate. Off, every role reads what the owner reads
+            // (capabilities-sweep-member-rates-on-20261214044552030.json rows 0, 37, 51 and 65). On, a role below admin reads null
+            // (live-settings-task-rates.json rows 81 and 114).
+            if (administers(ctx.role) || hidden === false) return { ...workspace, memberships };
+            if (hidden !== true && memberships.some(({ hourlyRate, costRate }) => hourlyRate || costRate)) {
+                return outside("The twin shows the rates of people to a role below admin only when onlyAdminsSeeBillableRates is true or false.", "settings.onlyAdminsSeeBillableRates");
+            }
+            return { ...workspace, memberships: memberships.map(row => ({ ...row, hourlyRate: null, costRate: null })) };
         }
         case "users.list": return listedUsers(query, "query", page, ctx, modeled, headers);
         case "users.filterWorkspaceUsers": {

@@ -1,5 +1,6 @@
 // Validate a live environment switch completely before anything changes.
 import { RATES } from "./emulator-behavior.generated.mjs";
+import { planOf } from "./emulator-plans.mjs";
 import { plain } from "./emulator-values.mjs";
 
 export const emulatorPlans = Object.freeze(Object.keys(RATES.apiKey));
@@ -39,7 +40,9 @@ export function environmentPatch(patch) {
     if (unknownKey !== undefined) throw new TypeError("Unknown environment switch " + JSON.stringify(unknownKey) + ".");
     const out = {};
     if (patch.plan !== undefined) {
-        if (!emulatorPlans.includes(patch.plan)) throw new TypeError("Use one of the modeled plans: " + emulatorPlans.join(", ") + ".");
+        if (!emulatorPlans.includes(planOf(patch.plan))) {
+            throw new TypeError("Use one of the modeled plans: " + emulatorPlans.join(", ") + ", or the name of a workspace on it, such as ENTERPRISE_YEAR_2021.");
+        }
         out.plan = patch.plan;
     }
     if (patch.settings !== undefined) {

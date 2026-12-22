@@ -223,8 +223,10 @@ function settingsOf(context) {
  */
 export async function replaySession(file, run, messages, accept) {
     if (!Array.isArray(run.rows)) return;
-    const context = run.context ?? {};
-    const options = { role: "owner", plan: context.plan ?? "ENTERPRISE", workspaceId, rateLimit: false, decisions: "model",
+    const context = run.context ?? {}, { plan = "ENTERPRISE" } = context;
+    // The recorder leaves the billing period out of the plan. The developer workspace shows ENTERPRISE_YEAR_2021 (plan-workspace-20261220.json).
+    const planName = run.environment === "developer" && plan === "ENTERPRISE" ? "ENTERPRISE_YEAR_2021" : plan;
+    const options = { role: "owner", plan: planName, workspaceId, rateLimit: false, decisions: "model",
         now: run.recordedAt ?? "2026-12-20T12:00:00Z",
         ...(settingsOf(context) && { settings: settingsOf(context) }) };
     const twin = createClockifyEmulator(options);

@@ -502,6 +502,41 @@ test("the list of workspaces holds the workspace, without the rates of its membe
     assert.equal((await send(e, "/workspaces?roles=OWNER")).status, 501);
 });
 
+test("two settings decide who reads the rates of the people in the workspace", async () => {
+    const elevation = name => evidence(`spec/evidence/cassettes/elevation/capabilities-${name}.json`).rows;
+    const people = { owner: 0, team_manager: 37, project_manager: 51, member: 65 }, live = { owner: 180, admin: 147, team_manager: 114, member: 81 };
+    const switched = elevation("spot-check-sweep-checks-20261216011301508"), rates = rows => rows.map(({ hourlyRate, costRate }) => [hourlyRate, costRate]);
+    // The rows of each role, and the row in which the owner read what the workspace holds. In the last recording the switch for cost rates goes off.
+    for (const [rows, at, settings, held = rows[at.owner]] of [
+        [elevation("sweep-member-rates-on-20261214044552030"), people, { onlyAdminsSeeBillableRates: false }],
+        [elevation("sweep-task-rates-off-20261214010011932"), people, { onlyAdminsSeeBillableRates: true }],
+        [recording("live-settings-rates"), live, { onlyAdminsSeeBillableRates: false }],
+        [recording("live-settings-task-rates"), live, { onlyAdminsSeeBillableRates: true }],
+        [switched, { owner: 53 }, { onlyAdminsSeeBillableRates: true, isCostRateActive: false }, switched[0]],
+    ]) {
+        const e = createClockifyEmulator({ ...quiet, decisions: "model", settings: { isCostRateActive: true, ...settings } });
+        const callers = ["owner", "admin", "team_manager", "project_manager", "member"].map(role => [role, role === "owner" ? e : e.asRole(role)]).slice(0, held.response.memberships.length);
+        const own = callers.map(([, { userId }]) => e.state.users.find(({ id }) => id === userId).memberships.find(row => row.membershipType === "WORKSPACE"));
+        for (const [i, [hourlyRate, costRate]] of rates(held.response.memberships).slice(0, own.length).entries()) Object.assign(own[i], { hourlyRate, costRate });
+        for (const [role, caller] of callers.filter(([role]) => Object.hasOwn(at, role))) {
+            const { status, data } = await send(caller, root(e)), recorded = rows[at[role]];
+            assert.deepEqual([status, recorded.role], [200, role]);
+            assert.deepEqual(rates(callers.map(([, { userId }]) => data.memberships.find(row => row.userId === userId))), rates(recorded.response.memberships).slice(0, own.length), JSON.stringify([role, settings]));
+        }
+    }
+    // The stored cost rate is not lost while cost rates are off (row 85 of the last recording). No recording leaves the other setting out.
+    const e = createClockifyEmulator({ ...quiet, decisions: "model", settings: { isCostRateActive: false, onlyAdminsSeeBillableRates: true } });
+    const member = e.asRole("member"), costRate = { amount: 500, currency: "USD" };
+    const read = async caller => (await send(caller, root(e))).data.memberships?.find(row => row.userId === member.userId).costRate;
+    e.state.users.find(({ id }) => id === member.userId).memberships[0].costRate = costRate;
+    assert.equal(await read(e), null);
+    e.workspace.workspaceSettings.isCostRateActive = true;
+    assert.deepEqual([await read(e), await read(member)], [costRate, null]);
+    delete e.workspace.workspaceSettings.onlyAdminsSeeBillableRates;
+    const { status, data } = await send(e.asRole("team_manager"), root(e));
+    assert.deepEqual([status, data.parameter], [501, "settings.onlyAdminsSeeBillableRates"]);
+});
+
 test("with the scheduling module off, every role is refused every scheduling request", async () => {
     const e = createClockifyEmulator(quiet);
     e.configure({ settings: { schedulingEnabled: false } });
