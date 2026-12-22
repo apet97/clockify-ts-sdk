@@ -10,7 +10,7 @@ import { comparable, recordedSession } from "./recorded-session.mjs";
  * about a record that the workspace had before is left out too.
  */
 const sessions = { "live-break-reports": undefined, "live-submissions": undefined, "live-approval-columns": /^owners-rejected/,
-    "live-empty-report-filters": undefined, "live-report-ranges": undefined, "live-attendance-days": /^(managers|today\.entries)/,
+    "live-empty-report-filters": undefined, "live-report-ranges": undefined, "live-attendance-days": /^(managers|today\.entries)/, "live-manager-attendance": /^managers/,
     "live-time-off-entries": /^(?!first\.report)/, "live-approval-details": /^(?!report\.)/, "live-pending-changes": /^(?!pending\.report)/ };
 
 for (const [name, left] of Object.entries(sessions)) {
