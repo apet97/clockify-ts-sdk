@@ -38,8 +38,8 @@ export function keyCount(value) {
 }
 
 // The retained field vocabulary comes from the recorder, never the expected reply.
-export function projectedReply(data, status, { reports = false, fullWorkspace = false } = {}) {
-    const { clean } = projectEvidence("000000000000000000000001", { reports });
+export function projectedReply(data, status, { reports = false, testWorkspace = false, fullWorkspace = false } = {}) {
+    const { clean } = projectEvidence("000000000000000000000001", { reports, testWorkspace });
     let body;
     if (status >= 200 && status < 300) {
         body = clean(data);

@@ -52,3 +52,16 @@ test("binary operations with error payloads and probes respect what was retained
     assert.equal(probe.requestBody,"probe");
     assert.equal(probe.responseBody,"probe");
 });
+
+test("a recording made before a key joined the recorder's vocabulary never proves that key absent",()=>{
+    // expenses, invoices and the like: scripts/twin/projection.mjs dates each key. The developer sessions use the report vocabulary.
+    const view=recordedAt=>retained({record:{feature:"developer-walk",cassette:"developer-walk-a-1.json"},
+        run:{recordedAt,settings:{}},row:{operationId:"addExpenseCategory",status:201,settings:"s",
+            request:{path:"/x",query:{},body:{name:"zz-sdk-test-a"}},response:{id:"000000000000000000000001"}}});
+    const before=view("2026-12-21T21:09:01.542Z"), after=view("2026-12-22T01:47:00.000Z");
+    for(const side of ["response","body"]) {
+        assert.equal(absence(before,side,["priceInCents"],{}),false,side);
+        assert.equal(absence(after,side,["priceInCents"],{}),true,side);
+        assert.equal(absence(before,side,["name"],{}),true,side);
+    }
+});
