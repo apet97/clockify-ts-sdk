@@ -67,6 +67,7 @@ export const privileged = {
     publishAssignments: "Publishes members' schedules.",
 };
 
+// For each PUT or PATCH that takes away a stored value which its body leaves out: the function of `/updates` that builds the body.
 export const replacingUpdates = {
     putWorkspacesWorkspaceIdClientsClientId: "clientUpdate",
     updateWorkspaceCustomField: "customFieldUpdate",
@@ -77,6 +78,10 @@ export const replacingUpdates = {
     updateProject: "projectUpdate",
     putWorkspacesWorkspaceIdSharedReportsSharedReportId: "sharedReportUpdate",
     putWorkspacesWorkspaceIdTagsTagId: "tagUpdate",
+    updateProjectCustomField: "projectCustomFieldUpdate",
+    updateProjectEstimate: "projectEstimateBody",
+    updateProjectMemberships: "projectMembershipsBody",
+    updateRecurringAssignment: "recurringAssignmentUpdate",
     updateTaskOnProject: "taskUpdate",
     putWorkspacesWorkspaceIdTimeEntriesTimeEntryId: "timeEntryUpdate",
     putWorkspacesWorkspaceIdUserUserIdTimeEntries: "timeEntriesBulkUpdate",

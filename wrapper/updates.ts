@@ -948,7 +948,8 @@ const ESTIMATE_FIELDS: Readonly<Record<EstimateKey, readonly string[]>> = {
  * other is sent off, because Clockify allows only one active estimate.
  */
 export function projectEstimateBody(current: unknown, patch: ProjectEstimateBody): ProjectEstimateBody {
-    const body: Json = {};
+    // No recording shows what a body without estimateReset does, so only a given one is sent.
+    const body: Json = patch.estimateReset === undefined ? {} : { estimateReset: patch.estimateReset };
     const patched = new Set<EstimateKey>();
     for (const key of ["timeEstimate", "budgetEstimate"] as const) {
         const stored = isRecord(current) && isRecord(current[key]) ? current[key] : undefined;

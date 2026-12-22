@@ -99,6 +99,9 @@ workspace. Account-level operations use the caller's credential.
 
 - Every exact write needs `dry_run: true`. Check the method, host, path, query and body. Then send the same business
   arguments with the one-use `confirm_token`.
+- Most `PUT` and four `PATCH` operations clear or reset what their body leaves out. The server sends the stored values
+  again and lists them in the preview (`carried`). A membership list is the whole member set: `removed` lists who loses the
+  project.
 - The receipt's `data` holds a JSON response. A binary response is an embedded resource. A response over 1 MiB fails with
   an error that names its size.
 - For `uploadImage`, give `body.filename`, `body.contentType` and `body.dataBase64`. For an expense attachment, give base64

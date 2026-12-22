@@ -172,7 +172,7 @@ for (const [path, item] of Object.entries(document.paths))
 for (const [policy, holds] of [
     [postReads, (op) => op.method === "POST"],
     [privileged, (op) => op.effect !== "read"],
-    [replacingUpdates, (op) => op.method === "PUT"],
+    [replacingUpdates, (op) => op.method === "PUT" || op.method === "PATCH"],
     [actsOnCurrent, (op) => op.effect !== "read"],
 ])
     for (const id of Object.keys(policy))

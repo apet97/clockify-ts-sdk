@@ -1,4 +1,6 @@
-import { findCustomField, findExpenseCategory, findHoliday, findSharedReport } from "@apet97/clockify115-sdk/lookup";
+import {
+    findAssignment, findCustomField, findExpenseCategory, findHoliday, findProjectCustomField, findSharedReport,
+} from "@apet97/clockify115-sdk/lookup";
 import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import {
     clientUpdate,
@@ -7,7 +9,11 @@ import {
     expenseUpdate,
     holidayUpdate,
     invoiceUpdate,
+    projectCustomFieldUpdate,
+    projectEstimateBody,
+    projectMembershipsBody,
     projectUpdate,
+    recurringAssignmentUpdate,
     sharedReportUpdate,
     tagUpdate,
     taskUpdate,
@@ -15,6 +21,7 @@ import {
     timeEntryUpdate,
     timeOffPolicyUpdate,
     webhookUpdate,
+    type ProjectMembershipsBody,
     type UpdateBodyOptions,
 } from "@apet97/clockify115-sdk/updates";
 
@@ -49,8 +56,11 @@ function entity<Patch>(
     };
 }
 
+const readProject = (ctx: Context, ref: Ref) =>
+    ctx.client.projects.get({ workspaceId: ref.workspaceId, projectId: param(ref, "projectId") });
+
 // Keyed by the builder names the operation catalog gives as `replacedBy`. Each reads the record, then builds the
-// whole PUT body the way the SDK's builder does, so fields the caller leaves out are carried instead of reset.
+// whole body the way the SDK's builder does, so fields the caller leaves out are carried instead of reset.
 const builders: Readonly<Record<string, Build>> = {
     clientUpdate: entity("client", clientUpdate, (ctx, ref) =>
         ctx.client.clients.get({ workspaceId: ref.workspaceId, clientId: param(ref, "clientId") })),
@@ -64,8 +74,24 @@ const builders: Readonly<Record<string, Build>> = {
         findHoliday(ctx.client, { workspaceId: ref.workspaceId, holidayId: param(ref, "holidayId") })),
     invoiceUpdate: entity("invoice", invoiceUpdate, (ctx, ref) =>
         ctx.client.invoices.get({ workspaceId: ref.workspaceId, invoiceId: param(ref, "invoiceId") })),
-    projectUpdate: entity("project", projectUpdate, (ctx, ref) =>
-        ctx.client.projects.get({ workspaceId: ref.workspaceId, projectId: param(ref, "projectId") }), { plan: true }),
+    projectCustomFieldUpdate: entity("project custom field", projectCustomFieldUpdate, async (ctx, ref) => {
+        const projectId = param(ref, "projectId"), customFieldId = param(ref, "customFieldId");
+        return (await findProjectCustomField(ctx.client, { workspaceId: ref.workspaceId, projectId, customFieldId })) ?? { projectId };
+    }),
+    projectEstimateBody: entity("project", { body: projectEstimateBody }, readProject),
+    projectUpdate: entity("project", projectUpdate, readProject, { plan: true }),
+    recurringAssignmentUpdate: async (ctx, ref, patch) => {
+        // Clockify has no read by ID: the assignment is found among those in the new start-end window.
+        const { start, end } = patch as { start: string; end: string };
+        const assignmentId = param(ref, "assignmentId");
+        const current = await findAssignment(ctx.client, { workspaceId: ref.workspaceId, assignmentId, start, end });
+        if (current === undefined)
+            throw new Error(
+                `invalid input: assignment ${assignmentId} was not found between ${start} and ${end}. The new dates must overlap its current ones, ` +
+                    "because Clockify has no read by ID. Move it in steps, or its hours, note, task and start time would be lost.",
+            );
+        return recurringAssignmentUpdate.body(current, patch);
+    },
     sharedReportUpdate: async (ctx, ref, { filter, type, ...patch }) => ({
         ...(await entity("shared report", sharedReportUpdate, () =>
             findSharedReport(ctx.client, { workspaceId: ref.workspaceId, sharedReportId: param(ref, "sharedReportId") }))(ctx, ref, patch) as object),
@@ -99,35 +125,52 @@ async function bulkTimeEntries(ctx: Context, ref: Ref, entries: unknown): Promis
     return timeEntriesBulkUpdate.body(current, items);
 }
 
-/** The fields the body carries from the current record because the caller left them out. */
-function carried(body: unknown, given: unknown): string[] {
-    if (Array.isArray(body)) {
-        return body.flatMap((entry, index) =>
-            carried(entry, Array.isArray(given) ? given[index] : undefined).map((key) => `[${index}].${key}`),
-        );
-    }
+/** The fields the body carries from the current record because the caller left them out, such as `timeEstimate.resetOption`. */
+function carried(body: unknown, given: unknown, path = ""): string[] {
+    if (Array.isArray(body))
+        return body.flatMap((entry, index) => carried(entry, Array.isArray(given) ? given[index] : undefined, `${path}[${index}]`));
     if (!isRecord(body)) return [];
-    return Object.keys(body).filter((key) => !isRecord(given) || !Object.hasOwn(given, key));
+    return Object.entries(body).flatMap(([key, value]) => {
+        const field = path === "" ? key : `${path}.${key}`;
+        return isRecord(given) && Object.hasOwn(given, key) ? carried(value, given[key], field) : [field];
+    });
+}
+
+export interface ExactBody {
+    body: unknown;
+    carried?: string[];
+    /** The IDs of the members that a given list takes off the project. */
+    removed?: string[];
+}
+
+/** The given list is the whole member set, as in Clockify. Each member of it keeps the stored rates that the caller left out. */
+async function projectMembers(ctx: Context, ref: Ref, given: Record<string, unknown>): Promise<ExactBody> {
+    const project = await readProject(ctx, ref);
+    const body = projectMembershipsBody(project, given as unknown as ProjectMembershipsBody, { replace: true });
+    const listed = new Set(body.memberships.map(({ userId }) => userId));
+    const removed = projectMembershipsBody(project, { memberships: [] }).memberships.map(({ userId }) => userId).filter((userId) => !listed.has(userId));
+    return { body, carried: carried(body, given), removed };
 }
 
 /**
- * The body an exact write sends. An operation the catalog marks `replacedBy` is a full-replace PUT: its body is built
- * by that update builder from the current record and the caller's fields (and, for projects, the Free-plan isPublic
- * rule), so nothing the caller leaves out is reset. Any other operation sends the caller's body unchanged.
+ * The body an exact write sends. An operation the catalog marks `replacedBy` takes away what its body leaves out: its
+ * body is built by that update builder from the current record and the caller's fields (and, for projects, the
+ * Free-plan isPublic rule), so nothing the caller leaves out is reset. Any other operation sends the caller's body unchanged.
  */
 export async function exactBody(
     ctx: Context,
     replacedBy: string | undefined,
     ref: Ref,
     given: unknown,
-): Promise<{ body: unknown; carried?: string[] }> {
+): Promise<ExactBody> {
     if (replacedBy === undefined || given === undefined) return { body: given };
     let body: unknown;
     if (replacedBy === "timeEntriesBulkUpdate") body = await bulkTimeEntries(ctx, ref, given);
     else {
+        if (!isRecord(given)) throw new Error("invalid input: body must be an object");
+        if (replacedBy === "projectMembershipsBody") return projectMembers(ctx, ref, given);
         const build = builders[replacedBy];
         if (build === undefined) throw new Error(`invalid input: no update builder ${replacedBy} for this operation`);
-        if (!isRecord(given)) throw new Error("invalid input: body must be an object");
         body = await build(ctx, ref, given);
     }
     return { body, carried: carried(body, given) };

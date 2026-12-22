@@ -107,9 +107,13 @@ function requestBody(ctx: Context, op: ExactOperation, args: Fields) {
 async function requestPreview(ctx: Context, op: ExactOperation, args: Fields) {
     const base = new URL(transport(ctx, op).baseUrl);
     const path = validateRequest(ctx, op, args);
-    const { body, carried } = await requestBody(ctx, op, args);
+    const { body, carried = [], removed = [] } = await requestBody(ctx, op, args);
     // The body sent can differ from the caller's: a replacing update carries fields from the current record.
     await validateBody(op, body);
+    const warnings = [
+        ...(carried.length ? [{ message: `Clockify resets fields a ${op.method} leaves out; ${carried.join(", ")} were carried from the current record.` }] : []),
+        ...(removed.length ? [{ message: `The list replaces the members of the project. It leaves out ${removed.join(", ")}, so they lose the project.` }] : []),
+    ];
     return {
         method: op.method,
         host: base.host,
@@ -117,7 +121,9 @@ async function requestPreview(ctx: Context, op: ExactOperation, args: Fields) {
         query: fields(args.query),
         ...(args.header ? { header: fields(args.header) } : {}),
         ...(body !== undefined ? { body } : {}),
-        ...(carried?.length ? { carried, warnings: [{ message: `Clockify resets fields a ${op.method} leaves out; ${carried.join(", ")} were carried from the current record.` }] } : {}),
+        ...(carried.length ? { carried } : {}),
+        ...(removed.length ? { removed } : {}),
+        ...(warnings.length ? { warnings } : {}),
     };
 }
 
@@ -334,9 +340,12 @@ export function registerExactOperation(server: McpServer, ctx: Context, op: Exac
                 if ("line" in stored) return checkedWrite(() => confirmLine(ctx, lineRef(args), stored), send);
                 const record = currentRecord(op, stored);
                 if (record !== undefined) return sentOnce(record, send);
-                // The fields carried from the record must still hold: the body is built again before each send.
+                // The fields carried from the record must still hold, and the members a list removes: the body is built again before each send.
                 return op.replacedBy === undefined ? dispatchedWrite(send) : checkedWrite(
-                    () => unchangedSincePreview("record", stored.path, stored.body, async () => (await requestBody(ctx, op, args)).body),
+                    () => unchangedSincePreview("record", stored.path, [stored.body, stored.removed ?? []], async () => {
+                        const { body, removed = [] } = await requestBody(ctx, op, args);
+                        return [body, removed];
+                    }),
                     send,
                 );
             },

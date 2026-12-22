@@ -62,8 +62,9 @@ report runs again without them and warns.
 2. Show the user what changes. If it deletes, invoices, invites or notifies, wait for the user's decision.
 3. Run the same command without `--dry-run`, then read the record back.
 
-Most Clockify `PUT` routes replace the whole record, and `operations show` prints `replacedBy` for them. Use the
-dedicated command (`clk115 projects update`, `clk115 tags update`): it keeps every field that you do not give.
+Most Clockify `PUT` routes and four `PATCH` routes clear what the body leaves out, and `operations show` prints
+`replacedBy` for them. Use the dedicated command (`clk115 projects update`, `clk115 tags update`): it keeps every field
+that you do not give. Without one, read the record first and send its values again.
 
 ## Check and review changes
 
