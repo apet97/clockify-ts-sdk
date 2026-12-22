@@ -110,3 +110,9 @@ test("where only administrators change the billable flag, a member's entry has t
     const right = (row, reply) => same(row, reply) && (row.status >= 400 || JSON.stringify(flags(reply.body)) === JSON.stringify(flags(row.response)));
     assert.deepEqual(await differences("live-settings-billable", entries, right), []);
 });
+
+test("an entry on a private project needs a member of it, by itself or through a group, and the form of the request decides the refusal", async () => {
+    for (const session of ["live-project-details", "live-outside-projects"]) {
+        assert.deepEqual(await differences(session, (row) => /(?:^|\.)entry(?:\.|$)/.test(row.case)), [], session);
+    }
+});

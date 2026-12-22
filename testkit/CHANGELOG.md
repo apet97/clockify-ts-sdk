@@ -145,6 +145,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- A member of a user group that is a member of a private project can put an entry on that project. The twin refused it with 400. A request for one's own entry through `/user/{userId}/time-entries` on a project that the caller may not use gets "Time entry couldn't be created. Project is either required field…" where each entry needs a project.
 - A template belongs to the person who made it: another person who reads or renames it gets 400 "Template doesn't belong to User". The twin answered 200 and stored the new name. The list of templates shows the newest one first, page 0 is the first page, and the `weekStart` of a new template is not stored. A new template without a project, or with an unknown one, is refused as recorded. The hydrated list answers 501.
 - The setting of a visible field for a project can be written without a status. A new one is then invisible, and the reply shows null. An eleventh visible `USER` field gets 400 with code 4033, and an update with `workspaceDefaultValue: null` takes the default of a field away.
 - A copy of a template project has the template's rates, note, time estimate and the rates of its members. The twin left them out. Its budget counts no expenses. A copy with a name that another project of the client has, or for an unknown client, gets 400, and where only administrators create projects a role without that right gets 403 for a copy and for the template mark.
