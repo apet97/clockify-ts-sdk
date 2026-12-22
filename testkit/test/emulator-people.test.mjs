@@ -583,8 +583,9 @@ test("a write with an ID that names no policy or holiday gets the recorded refus
 });
 
 test("a refusal whose text no recording keeps says so", async () => {
-    const { send } = await people(), { role, request: { body }, status, response: { code } } = recorded("live-time-off#90");
-    assert.deepEqual(await send(role, "POST", "/time-off/requests", body), { status, reply: { code, message: "unknown: Clockify's refusal text is not recorded." } });
+    // A policy for nobody. The recorder of that day kept only the code.
+    const { send } = await people(), { role, request: { body }, status, response: { code } } = recorded("spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#989");
+    assert.deepEqual(await send(role, "POST", "/time-off/policies", body), { status, reply: { code, message: "unknown: Clockify's refusal text is not recorded." } });
 });
 
 test("with the time-off module off, every recorded operation is refused for every role, before any other check", async () => {

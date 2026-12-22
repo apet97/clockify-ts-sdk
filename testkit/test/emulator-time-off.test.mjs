@@ -69,8 +69,6 @@ function session(file, { addon = false, others = {} } = {}) {
             const record = row.method !== "GET" && row.status < 300 && records().find(item => item.id === reply.body?.id);
             if (record) for (const item of [record, reply.body]) Object.assign(item, timed(item, row.response), row.method === "POST" && { id: row.response.id });
             assert.deepEqual([reply.status, reply.lastPage], [row.status, row.headers?.["last-page"] ?? null], at + " " + JSON.stringify(reply.body));
-            // The recorder kept no text of one refusal.
-            if (row.response?.message === "text") reply.body.message = "text";
             assert.deepEqual(reply.body ?? null, row.response, at);
         }
     }
