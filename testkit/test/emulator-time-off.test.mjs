@@ -2,21 +2,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
+import { callerIds as people, twinOfCallers } from "../../scripts/twin/callers.mjs";
 import { emulateAddon } from "../addon.mjs";
 import { createClockifyEmulator } from "../emulator.mjs";
-import { roleBindings } from "../emulator-environment.mjs";
 import { inSetOrder } from "../emulator-people-rules.mjs";
 import { instant } from "../emulator-values.mjs";
-import { activeMembership } from "../entry-shapes.mjs";
 
 // Time off, balances and holidays: the twin holds the workspace of a live recording and gets its requests. Whole replies are compared.
-
-/**
- * An ID for each caller. The order of the people of a policy and of a holiday follows from the place of each ID in a Java HashSet, so Java 21
- * chose IDs with the places of the real ones (live-rare-days.json, context.idBuckets). They also stand as the real ones do
- * (live-people-filters.json row 65).
- */
-const people = { owner: "6a0000000000000000000001", team_manager: "6a0000000000000000000009", admin: "6a000000000000000000000e", member: "6a0000000000000000000070" };
 
 /**
  * The rows of a recording with the callers of the twin in place of the recorded ones, and a twin whose people have the recorded names.
@@ -25,14 +17,10 @@ const people = { owner: "6a0000000000000000000001", team_manager: "6a00000000000
  */
 function session(file, { addon = false, others = {} } = {}) {
     const run = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + file + ".json", import.meta.url), "utf8"));
-    const { callers, timeZones, workspaceSettings: settings, plan } = run.context, workspaceId = "000000000000000000000001";
-    const users = Object.entries(people).filter(([role]) => role !== "owner").map(([role, id]) => ({ id, name: role, email: role + "@example.invalid", status: "ACTIVE",
-        roles: roleBindings(role), settings: { timeZone: "UTC" }, memberships: [activeMembership(workspaceId, id, "WORKSPACE")] }));
-    const options = { workspaceId, plan, settings, now: run.recordedAt, rateLimit: false, userId: people.owner, seed: { users } };
-    const local = addon ? emulateAddon({ ...options, manifest: { key: "example.time-off", scopes: ["TIME_OFF_READ", "TIME_OFF_WRITE"] },
-        developer: true, handler: () => new Response() }) : createClockifyEmulator(options);
-    // The twin has a member of its own.
-    local.state.users.splice(0, Infinity, ...local.state.users.filter(({ id }) => Object.values(people).includes(id)));
+    const { callers, timeZones, workspaceSettings: settings, plan } = run.context;
+    const options = { workspaceId: "000000000000000000000001", plan, settings, now: run.recordedAt, rateLimit: false };
+    const local = twinOfCallers(addon ? all => emulateAddon({ ...all, manifest: { key: "example.time-off", scopes: ["TIME_OFF_READ", "TIME_OFF_WRITE"] },
+        developer: true, handler: () => new Response() }) : createClockifyEmulator, options);
     const senders = Object.fromEntries(Object.keys(callers).map(role => [role, role === "owner" ? local : local.asRole(role)]));
     let text = JSON.stringify(run.rows);
     for (const [recorded, id] of [...Object.entries(callers).map(([role, id]) => [id, people[role]]), ...Object.entries(others)]) text = text.replaceAll(recorded, id);

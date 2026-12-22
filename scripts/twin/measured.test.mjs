@@ -317,7 +317,18 @@ test("the rows after a list of managers know whom the team manager manages, and 
     assert.deepEqual([...shown.values()], [[0, 1], [0, 1]]);
 });
 
-test("the rows after a policy know the order of its people, and those after the holidays of a person know the order of the IDs", async () => {
+test("the callers have IDs with the places of the real ones, so the people of a policy and of a holiday stand in the recorded order", async () => {
+    for (const [name, least] of [["live-rare-days", 4], ["live-balances", 4], ["live-holiday-days", 1]]) {
+        const file = "spec/evidence/recordings/" + name + ".json", orders = [];
+        await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), ({ index }, { response, status }, { body, recordedIds }) => {
+            if (status < 300 && response?.userIds?.length > 1) orders.push([index, body.userIds.map(id => recordedIds.get(id)), response.userIds]);
+        });
+        assert.ok(orders.length >= least, name + " has " + orders.length);
+        for (const [index, twin, recorded] of orders) assert.deepEqual(twin, recorded, name + " " + index);
+    }
+});
+
+test("lists by a value that several people share have the recorded order, and the rows after the holidays of a person know the order of the IDs", async () => {
     const differing = async (file, operations, valuesOf) => {
         const rows = [];
         await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), ({ index, operationId }, { request, response, status }, { body }) => {
