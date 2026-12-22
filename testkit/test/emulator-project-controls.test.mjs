@@ -71,7 +71,10 @@ test("unsupported membership writes of the owner abstain, a member is refused ea
         // Clockify refuses a member before it reads who is named (write-errors-member.json rows 39 to 41, and 55 rows of the sweeps with a group).
         await send(local, 403, "POST", path + "/memberships", { ...post, ...patch }, member);
     }
-    await send(local, 501, "PATCH", path + "/memberships", { ...body, memberships: [{ userId }] });
+    const { message } = await send(local, 501, "PATCH", path + "/memberships", { ...body, memberships: [{ userId }] });
+    assert.match(message, /decisions: "model"/);
+    const modeled = fixture({ decisions: "model" });
+    assert.deepEqual((await (await modeled.fetch("/workspaces/" + workspaceId + path + "/memberships", { method: "PATCH", body: JSON.stringify({ memberships: [{ userId: member.userId }] }) })).json()).memberships.map(row => row.userId), [member.userId]);
     await send(local, 501, "PATCH", path + "/memberships", { ...body, replace: true });
     const target = local.state.groups.find(item => item.id === group.id);
     for (const state of [{ teamManagers: undefined }, { userIds: [userId] }, { teamManagers: [{ userId }] }]) {
@@ -166,6 +169,28 @@ test("a seeded personal template is known to the behaviour model, which reads, r
     assert.deepEqual(await send("PATCH", { name: "Month" }), [200, "Month"]);
     assert.deepEqual(await send("DELETE"), [200, "Month"]);
     assert.equal((await send("GET"))[1], false);
+});
+
+test("the hydrated list of templates has no answer for a project or a task with a field that is recorded only empty", async () => {
+    const { workspaceId, userId } = createClockifyEmulator(), projectId = "a".repeat(24), taskId = "c".repeat(24), rate = { amount: 100, currency: "USD" };
+    const list = async (projectFields, taskFields) => {
+        const local = createClockifyEmulator({ decisions: "model", workspaceId, userId, seed: {
+            clients: [{ id: "d".repeat(24), workspaceId, name: "Client" }],
+            projects: [{ id: projectId, workspaceId, name: "Open", archived: false, public: true, memberships: [{ userId, membershipStatus: "ACTIVE" }], ...projectFields }],
+            tasks: [{ id: taskId, projectId, name: "Task", ...taskFields }],
+            templates: [{ id: "b".repeat(24), name: "Week", userId, workspaceId, projectsAndTasks: [{ projectId, taskId }], weekStart: null, entries: [] }],
+        } });
+        const response = await local.fetch("/workspaces/" + workspaceId + "/templates?hydrated=true");
+        return [response.status, (await response.json()).parameter];
+    };
+    assert.deepEqual(await list(), [200, undefined]);
+    for (const fields of [{ clientId: "d".repeat(24) }, { hourlyRate: rate }, { costRate: rate }, { memberships: [{ userId, membershipStatus: "ACTIVE", hourlyRate: rate }] },
+        { timeEstimate: { estimate: "PT5H", type: "MANUAL", active: true } }, { budgetEstimate: { estimate: 100, type: "MANUAL", active: true } }]) {
+        assert.deepEqual(await list(fields), [501, "seed.projects"], JSON.stringify(fields));
+    }
+    for (const fields of [{ assigneeIds: [userId] }, { estimate: "PT1H" }, { budgetEstimate: 100 }, { hourlyRate: rate }, { costRate: rate }]) {
+        assert.deepEqual(await list({}, fields), [501, "seed.tasks"], JSON.stringify(fields));
+    }
 });
 
 test("an empty personal template list must be explicit and is independent of project template flags", async () => {

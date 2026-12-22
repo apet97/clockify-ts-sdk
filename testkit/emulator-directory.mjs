@@ -6,6 +6,8 @@ import { changes } from "./emulator-changes.mjs";
 import { administers, holdsRole, managesProject, managesWork, sharesSchedule } from "./emulator-controls.mjs";
 import { workingTime, workweek } from "./emulator-member-profiles.mjs";
 import { workspaceMembers } from "./emulator-people-rules.mjs";
+import { projectFields } from "./emulator-project-controls.mjs";
+import { wholeTask } from "./emulator-projects.mjs";
 import { find, instant, outside, refused, text, unaccepted } from "./emulator-values.mjs";
 import { personSettings } from "./entry-shapes.mjs";
 
@@ -119,6 +121,32 @@ function template(body, userId, workspaceId, nextId) {
         weekStart: null, entries: [] };
 }
 
+/**
+ * A template of the list with hydrated=true: its projects and tasks as records, in a form that no other reply has (live-templates.json row 35). It is
+ * recorded for a project without a client, rates and an estimate, and for a task without assignees, rates and an estimate. The project had an entry
+ * of one hour, and its duration is PT0S.
+ */
+function hydratedTemplate(row, ctx) {
+    const { state, workspaceId } = ctx, sourceType = "PRODUCTION";
+    const projectsAndTasks = row.projectsAndTasks.map(({ projectId, taskId }) => {
+        const stored = find(state.projects, projectId), task = taskId ? find(state.tasks, taskId) : null;
+        if (!stored || task === undefined) return absent(stored ? "tasks" : "projects");
+        const project = projectFields(stored, ctx), { hourlyRate, costRate, clientId, timeEstimate, budgetEstimate, estimateReset, memberships } = project;
+        const priced = item => Boolean(item.hourlyRate || item.costRate);
+        if (hourlyRate?.amount || costRate || clientId || timeEstimate.active || timeEstimate.type !== "AUTO" || budgetEstimate || estimateReset || memberships.some(priced)) {
+            return outside("The hydrated list of templates is recorded only for a project without a client, rates and an estimate.", "seed.projects");
+        }
+        const shown = task && wholeTask(task, ctx);
+        if (task && (priced(shown) || shown.assigneeIds.length || shown.userGroupIds.length || shown.estimate !== "PT0S" || shown.budgetEstimate)) {
+            return outside("The hydrated list of templates is recorded only for a task without assignees, rates and an estimate.", "seed.tasks");
+        }
+        return { type: "REGULAR", project: { ...project, hourlyRate: { amount: 0 }, duration: "PT0S", currency: null, sourceType,
+            memberships: memberships.map(member => ({ ...member, sourceType, membershipTypeOrDefault: "PROJECT" })) },
+        task: task && { ...shown, workspaceId, assigneeId: "", progress: null, sourceType } };
+    });
+    return projectsAndTasks.every(Boolean) ? { ...row, projectsAndTasks } : undefined;
+}
+
 /** Compute a reply from local state. Undefined means the request is outside what state can answer. */
 export function directory(action, { params, query = {}, body = {} }, ctx) {
     const { state, workspaceId, userId, role, nextId, view, page } = ctx;
@@ -211,11 +239,14 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             return assignments.length ? projectTotals(project, assignments, query, state, workspaceId) : null;
         }
         case "templateDeprecated.getTemplates": {
-            if (query.hydrated === "true") return outside("The hydrated list is recorded for one plain project only, in a form of its own.", "query.hydrated");
-            // The newest template comes first, and page 0 is the first page (live-templates.json rows 29 to 37).
-            let rows = state.templates.filter(row => row.userId === userId).toReversed();
+            // The newest template comes first, in a hydrated list the oldest, and page 0 is the first page (live-templates.json rows 29 to 37).
+            const hydrated = query.hydrated === "true";
+            let rows = state.templates.filter(row => row.userId === userId);
+            if (!hydrated) rows.reverse();
             if (text(query.name)) rows = rows.filter(row => row.name.toLowerCase().includes(query.name.toLowerCase()));
-            return page(rows);
+            rows = page(rows);
+            if (hydrated) rows = rows.map(row => hydratedTemplate(row, ctx));
+            return rows.every(Boolean) ? rows : undefined;
         }
         case "templateDeprecated.createMany": {
             if (!Array.isArray(body) || !body.length || body.some(item => !text(item?.name))) {

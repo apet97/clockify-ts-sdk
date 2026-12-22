@@ -13,7 +13,7 @@ const only = (record, keys) => record !== null && typeof record === "object" && 
     Object.keys(record).every(key => keys.includes(key));
 const zeroRate = rate => only(rate, ["amount", "currency"]) && rate.amount === 0 && rate.currency === "USD";
 const table = "seed.projects", setting = "settings.onlyAdminsSeeBillableRates";
-const emptyList = field => outside("The request is recorded only with an empty " + field + " list.", "body." + field);
+const emptyList = field => outside("Recorded decisions know this request only with an empty " + field + " list.", "body." + field);
 function one(rows, id) {
     if (!Array.isArray(rows) || !text(id)) return;
     const matches = rows.filter(row => row?.id === id);
@@ -96,13 +96,13 @@ function emptyGroup(action, body, seed, workspaceId) {
     const keys = action === set ? ["remove", "userIds", "userGroups"] : ["memberships", "userGroups"];
     if (!only(body, keys)) return unaccepted("body", body, keys);
     if (action === set) {
-        if (body.remove !== false) return outside("The request is recorded only with remove false.", "body.remove");
+        if (body.remove !== false) return outside("Recorded decisions know this request only with remove false.", "body.remove");
         if (!empty(body.userIds)) return emptyList("userIds");
     } else if (!empty(body.memberships)) return emptyList("memberships");
     const target = body.userGroups;
     if (!only(target, ["contains", "status", "ids"]) || target.contains !== "CONTAINS" ||
         target.status !== "ACTIVE" || !Array.isArray(target.ids) || target.ids.length !== 1) {
-        return outside("The request is recorded only with userGroups that CONTAINS one ID and has the status ACTIVE.", "body.userGroups");
+        return outside("Recorded decisions know this request only with userGroups that CONTAINS one ID and has the status ACTIVE.", "body.userGroups");
     }
     const [id] = target.ids;
     const group = one(seed.groups, id);
@@ -145,7 +145,7 @@ function control(action, params, request, { workspaceId, userId, role, seed }) {
     if (!project) return;
     if (action === toggle) {
         if (only(body, ["isTemplate"]) && body.isTemplate === !project.template) return { project };
-        return outside("The template mark is recorded only as a change to the opposite of the mark of the seed project.", "body.isTemplate");
+        return outside("Recorded decisions know the template mark only as a change to the opposite of the mark of the seed project.", "body.isTemplate");
     }
     if (project.template) return outside("No recording changes the members of a template project.", table);
     const group = emptyGroup(action, body, seed, workspace);
@@ -157,8 +157,11 @@ function control(action, params, request, { workspaceId, userId, role, seed }) {
 const recorded = (probe, decide) => probe ? explained(decide)[0] : decide();
 
 export function projectControlFacts(action, params, request, ctx, facts) {
-    const result = recorded(action === list && ctx.decisions === "model", () => control(action, params, request, ctx));
-    if (!result) return;
+    const modeled = ctx.decisions === "model", [result, why] = explained(() => control(action, params, request, ctx));
+    if (!result && modeled && action === list) return;
+    // The other projects, groups and people are recorded too (reads-effect-e1-admin.json rows 5 to 62), and only model decisions answer them.
+    const hint = modeled ? "" : " With configure({ decisions: \"model\" }) the twin answers from its state.";
+    if (!result) return outside(why.reason + hint, why.parameter, why.closest);
     if (action === list) return {};
     if (facts?.visibility !== "public" || facts.archived !== false || facts.managed !== administers(ctx.role)) {
         return outside("The recorded caller is an administrator who manages the public, active project, or another role who does not.", "role");
