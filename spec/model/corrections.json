@@ -29398,8 +29398,8 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/lookup.ts",
-        "line": 72,
-        "anchor": "client.customFields.listForWorkspace({ workspaceId, page, \"page-size\": PAGE_SIZE }, request),"
+        "line": 84,
+        "anchor": "client.customFields.listForWorkspace({ workspaceId, page, \"page-size\": PAGE_SIZE, ...filter }, request),"
       },
       "wanted": "With at least two entries compare pages 1 and 2 at size 1 against the unpaged IDs and Last-Page. Verify any upper bound independently."
     },
