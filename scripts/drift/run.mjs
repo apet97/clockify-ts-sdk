@@ -16,6 +16,7 @@ import { parseArgs } from "node:util";
 import { createClockifyEmulator } from "../../testkit/index.mjs";
 import { coverage } from "./coverage.mjs";
 import { loadModel, plantExpectation } from "./expect.mjs";
+import { PLAN_PARTS } from "./plan-answers.mjs";
 import { buildReport, EXIT, renderMarkdown } from "./report.mjs";
 import { runSuite } from "./suite.mjs";
 import { DRIFT_TARGETS, DriftRefusal, resolveLiveTarget } from "./targets.mjs";
@@ -36,6 +37,15 @@ function redact(text, secrets) {
     let out = text;
     for (const secret of secrets) if (secret && secret.length >= 8) out = out.split(secret).join("[redacted]");
     return out;
+}
+
+/**
+ * The part of the suite for a live run on a plan with a small quota (suite.mjs). The weekly run checks the model.
+ * Runs that a person starts take turns by their GitHub run number, so successive runs, an hour apart, do every part.
+ */
+export function livePart(env) {
+    const run = Number(env.GITHUB_RUN_NUMBER);
+    return env.GITHUB_EVENT_NAME === "workflow_dispatch" && Number.isSafeInteger(run) ? run % PLAN_PARTS.length : 0;
 }
 
 /** Run once and return { report, markdown, exitCode }. Never throws for a refusal. */
@@ -65,7 +75,7 @@ export async function drift({ mode, env = process.env, plant = [], twinOptions =
                 report = buildReport({ mode, planted, inconclusive: resolved.inconclusive, startedAt, finishedAt: new Date().toISOString() });
             } else {
                 secrets = [resolved.apiKey, resolved.workspaceId];
-                const run = await runSuite({ fetch: globalThis.fetch, ...resolved, model, ...suiteOptions });
+                const run = await runSuite({ fetch: globalThis.fetch, ...resolved, model, part: livePart(env), ...suiteOptions });
                 report = buildReport({ mode, target: resolved.target, run, planted, startedAt, finishedAt: new Date().toISOString(), coverage: coverage(model, run) });
             }
         } else if (mode === "twin") {

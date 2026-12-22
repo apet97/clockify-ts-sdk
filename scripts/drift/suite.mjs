@@ -27,7 +27,7 @@ import { workspacePlanFacts } from "../../wrapper/dist/esm/plan-guard.js";
 import { diffOperation, responseSchemaFor } from "../lib/live-differential.mjs";
 import { assumptionCheck, SDK_ASSUMPTIONS, TRANSFERRED_CLAIMS, wallClockMs } from "./assumptions.mjs";
 import { compareReply, indexModel, isTransient, policyValue, refusalSentence } from "./expect.mjs";
-import { lackingFeatures, planAnswers } from "./plan-answers.mjs";
+import { lackingFeatures, PLAN_PARTS, planAnswers } from "./plan-answers.mjs";
 import { DriftRefusal, guardRequestUrl } from "./targets.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -80,6 +80,8 @@ const MINUTE = 60_000;
  * @param {string} options.workspaceId  already checked against the pin list
  * @param {object} options.target       the pinned target (environment, routing, host)
  * @param {object} options.model        the behaviour model bundle (possibly with a planted expectation)
+ * @param {number} [options.part]       the part of the suite (index of PLAN_PARTS) that a run does when the plan allows fewer requests
+ *                                      in an hour than the suite sends; undefined runs everything
  * @param {object} [options.projectBody] extra create fields for the marked project (billable true makes the clear meaningful)
  */
 export async function runSuite({
@@ -93,6 +95,7 @@ export async function runSuite({
     retryDelayMs = 1000,
     maxRequests = 120,
     maxPlanRequests,
+    part,
     deadlineMs = 300_000,
     visibilityAttempts = 4,
     excluded = {},
@@ -154,16 +157,19 @@ export async function runSuite({
             reason: `the workspace has no ${lacks.join(" or ")} feature` };
     }
 
+    const readHeaders = (headers) => {
+        for (const name of ["x-ratelimit-limit", "x-ratelimit-remaining", "x-ratelimit-reset", "retry-after", "last-page"]) {
+            if (headers?.get?.(name) != null) headersSeen.add(name);
+        }
+    };
+
     /** One SDK call as { status, body, headers }, or { failure } when no reply came. */
     async function replyOf(invoke, options = {}) {
         if (stop) return { failure: stop };
         try {
             const { data, rawResponse } = await invoke({ timeoutInSeconds: 30, ...options }).withRawResponse();
-            const headers = rawResponse.headers;
-            for (const name of ["x-ratelimit-limit", "x-ratelimit-remaining", "x-ratelimit-reset", "retry-after", "last-page"]) {
-                if (headers?.get?.(name) != null) headersSeen.add(name);
-            }
-            return { status: rawResponse.status, body: data, headers };
+            readHeaders(rawResponse.headers);
+            return { status: rawResponse.status, body: data, headers: rawResponse.headers };
         } catch (error) {
             const refusal = refusalIn(error);
             if (refusal) {
@@ -172,6 +178,7 @@ export async function runSuite({
                 return { failure: stop };
             }
             if (error?.name !== "ClockifyApiTimeoutError" && typeof error?.statusCode === "number") {
+                readHeaders(error.rawResponse?.headers);
                 return { status: error.statusCode, body: error.body };
             }
             return { failure: error?.name === "ClockifyApiTimeoutError" ? "timeout" : (error?.name ?? "error") };
@@ -219,6 +226,11 @@ export async function runSuite({
         return reply;
     }
 
+    /** A marked record that a crashed run left more than an hour ago. */
+    const stale = (row) => {
+        const made = typeof row?.name === "string" && typeof row.id === "string" && MARKER.exec(row.name);
+        return made && now() - Number(made[1]) > STALE_AFTER_MS;
+    };
     const stamp = now();
     const runPrefix = `${MARKER_PREFIX}${stamp}-`;
     const mark = () => `${runPrefix}${randomBytes(4).toString("hex")}`;
@@ -230,6 +242,7 @@ export async function runSuite({
     let leftovers = 0;
     let plan;
     let facts = workspacePlanFacts({});
+    let quota;
     const removed = new Set();
     let swept = 0;
     let createdId;
@@ -240,66 +253,20 @@ export async function runSuite({
         const info = await call("getWorkspaceInfo", { workspaceId });
         const settings = info.body?.workspaceSettings ?? {};
         facts = workspacePlanFacts(info.body ?? {});
-
-        // Tags: create, read-after-write, filters, two-page walk, change and delete.
-        const tag = await call("postWorkspacesWorkspaceIdTags", { workspaceId, name: marker }, { body: { name: marker } });
-        createdId = idOf(tag);
-        if (createdId) created.tags.push(createdId);
-
-        if (createdId) {
-            // Bounded read-after-write. The model gives no lag bound for tag creation,
-            // so failing to see the tag within the bound is inconclusive, never drift.
-            const strict = { name: marker, "strict-name-search": "true" };
-            const list = await readUntil(
-                () => call("getWorkspacesWorkspaceIdTags", { workspaceId, name: marker, "strict-name-search": true }, { query: strict }),
-                (reply) => listed(reply, createdId));
-            const visible = listed(list, createdId);
-            note({
-                operationId: "postWorkspacesWorkspaceIdTags",
-                check: "visibility",
-                result: visible ? "pass" : "inconclusive",
-                expected: "created tag listed",
-                observed: visible ? "listed" : `not listed after ${visibilityAttempts} bounded reads`,
-                ...(visible ? {} : { reason: "the model gives no lag bound for tag creation" }),
-            });
-            // Contains-filter read over marked names, now including this run's tag.
-            // Marked tags of crashed runs older than an hour are removed; nothing else is touched.
-            const prefixQuery = { name: MARKER_PREFIX, "strict-name-search": "false" };
-            const marked = await call("getWorkspacesWorkspaceIdTags", { workspaceId, name: MARKER_PREFIX, "strict-name-search": false }, { query: prefixQuery });
-            if (Array.isArray(marked.body)) {
-                for (const old of marked.body.slice(0, 10)) {
-                    const m = typeof old?.name === "string" && MARKER.exec(old.name);
-                    if (m && !created.tags.includes(old.id) && now() - Number(m[1]) > STALE_AFTER_MS && typeof old.id === "string") {
-                        await client.tags.delete({ workspaceId, tagId: old.id }).catch(() => undefined);
-                        swept += 1;
-                    }
-                }
-            }
-            await pageWalk();
-            await call("getWorkspacesWorkspaceIdTagsTagId", { workspaceId, tagId: createdId }, { state: { archived: false } });
-            await call("putWorkspacesWorkspaceIdTagsTagId", { workspaceId, tagId: createdId, name: marker, archived: true },
-                { state: { archived: false }, body: { name: marker, archived: true } });
-            const gone = await call("deleteWorkspacesWorkspaceIdTagsTagId", { workspaceId, tagId: createdId }, { state: { archived: true } });
-            if (ok(gone)) removed.add(createdId);
+        quota = model.shared.claims.find((c) => c.id === `rate.apiKey.${facts.plan}`)?.value;
+        // The FREE plan allows fewer requests in an hour than the suite sends, so there a run does one part.
+        if (part === undefined || !(quota?.limit < maxRequests && quota.seconds * 1000 > deadlineMs)) quota = undefined;
+        if (!quota || part === 0) await modelChecks({ userId, timeZone, settings });
+        else {
+            const reason = `this run is part ${part + 1} of ${PLAN_PARTS.length}, and part 1 checks the model (the ${facts.plan} plan allows ${quota.limit} requests in ${quota.seconds} s)`;
+            for (const { id } of SDK_ASSUMPTIONS) skip(id, reason);
         }
-
-        await errorShape();
-        await call("getWorkspacesWorkspaceIdClients", { workspaceId, "page-size": 5 });
-        const cap = policyValue(model, "paging.cap");
-        const projects = await call("getWorkspaceProjects", { workspaceId, "page-size": cap }, { assumption: "paging.cap" });
-        if (!projects.abstained) {
-            const fits = ok(projects) && Array.isArray(projects.body) && projects.body.length <= cap;
-            note(assumptionCheck("paging.cap", "getWorkspaceProjects", {
-                result: fits ? "pass" : isTransient(projects.status) || projects.failure ? "inconclusive" : "drift",
-                expected: `page-size ${cap} accepted, at most ${cap} rows`,
-                observed: projects.failure ?? (ok(projects) ? `${Array.isArray(projects.body) ? projects.body.length : "no"} rows` : `status ${projects.status}`),
-            }));
-        }
-
-        await projectLifecycle({ userId, timeZone, settings });
         const names = [info.body?.name, me.body?.name].filter((name) => typeof name === "string" && name);
         plan = await planAnswers({
             facts, userId, mark, now: now(),
+            ...(quota && { part }),
+            // One request of the quota read the workspace. The cases of part 1 go to hosts with a quota of their own.
+            ...(quota && part > 0 && { limit: quota.limit - 1 }),
             ...(maxPlanRequests !== undefined && { limit: maxPlanRequests }),
             send: (action, input) => replyOf((options) => callOperation(client, action, { workspaceId, ...input }, options), { maxRetries: 0 }),
             track: (calls) => planRecords.push(calls),
@@ -352,10 +319,70 @@ export async function runSuite({
         marker: { prefix: MARKER_PREFIX, cleanedUp: leftovers === 0 && mine.every((id) => removed.has(id)), sweptLeftovers: swept },
         stopped: stop ?? null,
         workspace: { plan: facts.supplied, features: facts.features && [...facts.features].sort() },
+        part: quota ? part : undefined,
         planAnswers: plan,
         unchecked: [...unchecked].map(([id, reason]) => ({ id, reason })),
         headers: [...headersSeen].sort(),
     };
+
+    /** Every check of a reply against the model: tags, one refusal, clients, and the life of a project, its task and an entry. */
+    async function modelChecks({ userId, timeZone, settings }) {
+        // Tags: create, read-after-write, filters, two-page walk, change and delete.
+        const tag = await call("postWorkspacesWorkspaceIdTags", { workspaceId, name: marker }, { body: { name: marker } });
+        createdId = idOf(tag);
+        if (createdId) created.tags.push(createdId);
+
+        if (createdId) {
+            // Bounded read-after-write. The model gives no lag bound for tag creation,
+            // so failing to see the tag within the bound is inconclusive, never drift.
+            const strict = { name: marker, "strict-name-search": "true" };
+            const list = await readUntil(
+                () => call("getWorkspacesWorkspaceIdTags", { workspaceId, name: marker, "strict-name-search": true }, { query: strict }),
+                (reply) => listed(reply, createdId));
+            const visible = listed(list, createdId);
+            note({
+                operationId: "postWorkspacesWorkspaceIdTags",
+                check: "visibility",
+                result: visible ? "pass" : "inconclusive",
+                expected: "created tag listed",
+                observed: visible ? "listed" : `not listed after ${visibilityAttempts} bounded reads`,
+                ...(visible ? {} : { reason: "the model gives no lag bound for tag creation" }),
+            });
+            // Contains-filter read over marked names, now including this run's tag.
+            // Marked tags of crashed runs older than an hour are removed; nothing else is touched. Under a small quota,
+            // two at most, so that the run stays inside it.
+            const prefixQuery = { name: MARKER_PREFIX, "strict-name-search": "false" };
+            const marked = await call("getWorkspacesWorkspaceIdTags", { workspaceId, name: MARKER_PREFIX, "strict-name-search": false }, { query: prefixQuery });
+            if (Array.isArray(marked.body)) {
+                for (const old of marked.body.filter(stale).slice(0, quota ? 2 : 10)) {
+                    await client.tags.delete({ workspaceId, tagId: old.id }).then(() => { swept += 1; }, () => undefined);
+                }
+            }
+            if (quota) {
+                for (const id of ["paging.origin", "paging.last-page"]) skip(id, `the page walk does not fit in ${quota.limit} requests in ${quota.seconds} s`);
+            } else await pageWalk();
+            await call("getWorkspacesWorkspaceIdTagsTagId", { workspaceId, tagId: createdId }, { state: { archived: false } });
+            await call("putWorkspacesWorkspaceIdTagsTagId", { workspaceId, tagId: createdId, name: marker, archived: true },
+                { state: { archived: false }, body: { name: marker, archived: true } });
+            const gone = await call("deleteWorkspacesWorkspaceIdTagsTagId", { workspaceId, tagId: createdId }, { state: { archived: true } });
+            if (ok(gone)) removed.add(createdId);
+        }
+
+        await errorShape();
+        await call("getWorkspacesWorkspaceIdClients", { workspaceId, "page-size": 5 });
+        const cap = policyValue(model, "paging.cap");
+        const projects = await call("getWorkspaceProjects", { workspaceId, "page-size": cap }, { assumption: "paging.cap" });
+        if (!projects.abstained) {
+            const fits = ok(projects) && Array.isArray(projects.body) && projects.body.length <= cap;
+            note(assumptionCheck("paging.cap", "getWorkspaceProjects", {
+                result: fits ? "pass" : isTransient(projects.status) || projects.failure ? "inconclusive" : "drift",
+                expected: `page-size ${cap} accepted, at most ${cap} rows`,
+                observed: projects.failure ?? (ok(projects) ? `${Array.isArray(projects.body) ? projects.body.length : "no"} rows` : `status ${projects.status}`),
+            }));
+        }
+
+        await projectLifecycle({ userId, timeZone, settings });
+    }
 
     /** Two marked tags walked one row per page from the model's first page number. */
     async function pageWalk() {
@@ -420,10 +447,11 @@ export async function runSuite({
     async function projectLifecycle({ userId, timeZone, settings }) {
         const name = mark();
         const create = (body) => call("createProject", { workspaceId, ...body }, { body, assumption: "clears.project-billable" });
-        let project = await create({ name, ...projectBody });
+        const lacks = lackingFeatures(facts, "projects.create", { body: projectBody });
+        const project = await create({ name, ...projectBody, ...(lacks && { billable: undefined }) });
         // Without the billable feature the project is created without the field, and the other steps still run.
-        const noBillable = projectBody.billable === true ? project.unavailable : undefined;
-        if (noBillable) project = await create({ name, ...projectBody, billable: undefined });
+        const noBillable = lacks && `billable was left out: the workspace has no ${lacks.join(" or ")} feature`;
+        if (noBillable) note({ operationId: "createProject", check: "plan", field: "billable", result: "unavailable", features: lacks, reason: noBillable });
         const projectId = idOf(project);
         if (!projectId) {
             for (const id of ["clears.project-billable", "money.minor-units", "entries.window", "entries.wall-clock"]) skip(id, "the marked project was not created");
@@ -466,8 +494,8 @@ export async function runSuite({
         const updated = await call("updateProject", { workspaceId, projectId, ...archive }, { state: open, body: archive, assumption: "clears.project-billable" });
         const clears = steps.at(-1).checks.find((c) => c.check === "clears");
         if (noBillable) {
-            skip("clears.project-billable", noBillable.reason);
-            if (clears) Object.assign(clears, { result: "unavailable", reason: noBillable.reason });
+            skip("clears.project-billable", noBillable);
+            if (clears) Object.assign(clears, { result: "unavailable", reason: noBillable });
         } else if (clears && before === false) clears.reason = "vacuous: the project was created with billable false";
         const after = await call("getProjectById", { workspaceId, projectId }, { state: { ...open, archived: true } });
         if (!noBillable && ok(updated) && ok(after) && typeof after.body?.billable === "boolean") {

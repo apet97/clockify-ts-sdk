@@ -231,7 +231,7 @@ export function compareReply(op, context, reply, transfer) {
         } else if (expected.includes(reply.status)) {
             add({ check: "status", claim: claim.id, label: claim.label, result: "pass", expected, observed: reply.status });
         } else if (isTransient(reply.status)) {
-            add({ check: "status", claim: claim.id, label: claim.label, result: "inconclusive", expected, observed: reply.status,
+            add({ check: "status", claim: claim.id, label: claim.label, result: "inconclusive", expected, observed: reply.status, ...observedCode,
                 reason: "transient or credential status; the model cannot be judged on it" });
             return checks;
         } else {

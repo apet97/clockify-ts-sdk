@@ -68,11 +68,23 @@ const UNDO = {
 };
 
 /**
- * The cases in the order of their value: what a plain write meets first, then each feature by a read and by a write.
- * [action, input, the plan condition of plans.json that the request meets].
- * The input reads { projectId, taskId, entryId, userId, name, entry }; `name` is a new marker.
+ * The cases: [action, input, the plan condition of plans.json that the request meets].
+ * The input reads { projectId, projectName, taskId, taskName, entryId, userId, name, entry, now }; `name` is a new marker.
+ *
+ * They are in three parts, because the FREE plan allows 30 requests in an hour for a workspace. The first part goes to
+ * the report and audit log hosts, which have their own quota (measured 2026-12-22), so it runs beside the model checks.
+ * Each other part fits in one hour with its own records.
  */
-export const PLAN_CASES = Object.freeze([
+const REPORT_CASES = [
+    ["reports.summary", () => ({ body: { ...range, amountShown: "EARNED", summaryFilter: { groups: ["PROJECT"] } } }), { measure: "EARNED" }],
+    ["reports.summary", () => ({ body: { ...range, exportType: "CSV", summaryFilter: { groups: ["PROJECT"] } } }), { exportType: "CSV" }],
+    ["sharedReports.list", () => ({})],
+    ["sharedReports.create", (c) => ({ body: { name: c.name, type: "SUMMARY", isPublic: false, filter: { ...range, exportType: "JSON_V1", summaryFilter: { groups: ["USER"] } } } })],
+    ["reports.attendance", () => ({ body: { ...range, attendanceFilter: { page: 1, pageSize: 1 } } })],
+    ["auditLogReport.search", (c) => ({ body: { start: new Date(c.now - DAY).toISOString(), end: new Date(c.now).toISOString(), actions: ["CREATE_PROJECT"], authors: {} } })],
+    ["expenseReport.generateDetailedReportV1", () => ({ body: range })],
+];
+const PROJECT_CASES = [
     ["projects.create", (c) => ({ body: { name: c.name, isPublic: true, billable: true } }), { billable: true }],
     ["projects.create", (c) => ({ body: { name: c.name, isPublic: false } }), { visibility: "private" }],
     ["projects.create", (c) => ({ body: { name: c.name, isPublic: true, hourlyRate: { amount: 100 } } }), { hourlyRate: true }],
@@ -83,11 +95,10 @@ export const PLAN_CASES = Object.freeze([
     ["projects.update", (c) => ({ path: { projectId: c.projectId }, body: { name: c.projectName } })],
     ["tasks.create", (c) => ({ path: { projectId: c.projectId }, body: { name: c.name, billable: true } }), { billable: true }],
     ["tasks.create", (c) => ({ path: { projectId: c.projectId }, body: { name: c.name, estimate: "PT1H" } }), { timeEstimate: true }],
+    ["tasks.update", (c) => ({ path: { projectId: c.projectId, taskId: c.taskId }, body: { name: c.taskName, billable: true } }), { changesBillable: true }],
     ["timeEntries.create", (c) => ({ body: { ...c.entry, description: c.name, billable: true } }), { billable: true }],
     ["timeEntries.create", (c) => ({ body: { ...c.entry, description: c.name, type: "BREAK" } }), { entryType: "BREAK" }],
     ["timeEntries.update", (c) => ({ path: { timeEntryId: c.entryId }, body: { ...c.entry, billable: true } }), { changesBillable: true }],
-    ["reports.summary", () => ({ body: { ...range, amountShown: "EARNED", summaryFilter: { groups: ["PROJECT"] } } }), { measure: "EARNED" }],
-    ["reports.summary", () => ({ body: { ...range, exportType: "CSV", summaryFilter: { groups: ["PROJECT"] } } }), { exportType: "CSV" }],
     ["projects.updateUserHourlyRate", (c) => ({ path: { projectId: c.projectId, userId: c.userId }, body: { amount: 100 } })],
     ["projects.updateUserCostRate", (c) => ({ path: { projectId: c.projectId, userId: c.userId }, body: { amount: 100 } })],
     ["tasks.updateBillableRate", (c) => ({ path: { projectId: c.projectId, taskId: c.taskId }, body: { amount: 100 } })],
@@ -97,10 +108,10 @@ export const PLAN_CASES = Object.freeze([
     ["projects.setMembers", (c) => ({ path: { projectId: c.projectId }, body: { userIds: [c.userId], remove: false } })],
     ["projects.updateTemplate", (c) => ({ path: { projectId: c.projectId }, body: { isTemplate: true } })],
     ["projects.createFromTemplate", (c) => ({ body: { name: c.name, templateProjectId: NO_RECORD } })],
+];
+const OTHER_CASES = [
     ["userGroups.list", () => ({})],
     ["userGroups.create", (c) => ({ body: { name: c.name } })],
-    ["sharedReports.list", () => ({})],
-    ["sharedReports.create", (c) => ({ body: { name: c.name, type: "SUMMARY", isPublic: false, filter: { ...range, exportType: "JSON_V1", summaryFilter: { groups: ["USER"] } } } })],
     ["timeEntries.deleteMany", (c) => ({ path: { userId: c.userId }, query: { "time-entry-ids": [NO_RECORD] } })],
     ["approvals.list", () => ({})],
     ["approvals.updateStatus", () => ({ path: { approvalRequestId: NO_RECORD }, body: { state: "APPROVED" } })],
@@ -116,19 +127,16 @@ export const PLAN_CASES = Object.freeze([
     ["holidays.list", () => ({})],
     ["holidays.create", (c) => ({ body: { name: c.name, datePeriod: { startDate: "2099-06-01", endDate: "2099-06-01" }, occursAnnually: false, everyoneIncludingNew: false } })],
     ["users.findUserTeamManagers", (c) => ({ path: { userId: c.userId } })],
-    ["reports.attendance", () => ({ body: { ...range, attendanceFilter: { page: 1, pageSize: 1 } } })],
-    ["auditLogReport.search", (c) => ({ body: { start: new Date(c.now - DAY).toISOString(), end: new Date(c.now).toISOString(), actions: ["CREATE_PROJECT"], authors: {} } })],
     ["expenses.list", () => ({})],
     ["expenses.create", (c) => ({ body: { userId: c.userId, categoryId: NO_RECORD, amount: 100, date: FAR.start, notes: c.name } })],
-    ["expenseCategories.list", () => ({})],
     ["expenseCategories.create", (c) => ({ body: { name: c.name } })],
-    ["expenseReport.generateDetailedReportV1", () => ({ body: range })],
     ["customFields.listForWorkspace", () => ({})],
     ["customFields.createForWorkspace", (c) => ({ body: { name: c.name, type: "TXT", entityType: "TIMEENTRY" } })],
-    ["customFields.listForProject", (c) => ({ path: { projectId: c.projectId } })],
+    ["customFields.listForProject", (c) => ({ path: { projectId: NO_RECORD } })],
     ["scheduling.list", () => ({ query: FAR })],
-    ["scheduling.createRecurring", (c) => ({ body: { userId: c.userId, projectId: c.projectId, ...FAR, hoursPerDay: 1 } })],
-]);
+    ["scheduling.createRecurring", (c) => ({ body: { userId: c.userId, projectId: NO_RECORD, ...FAR, hoursPerDay: 1 } })],
+];
+export const PLAN_PARTS = Object.freeze([REPORT_CASES, PROJECT_CASES, OTHER_CASES]);
 
 /** The features that this request needs and the workspace lacks, as Clockify's Feature flags where it has one; undefined when it lacks none. */
 export function lackingFeatures(facts, action, input, condition) {
@@ -147,13 +155,14 @@ export function lackingFeatures(facts, action, input, condition) {
 const phrase = (condition) => Object.entries(condition).map(([field, value]) => `${field} = ${value}`).join(", ");
 
 /**
- * Ask each case that the workspace cannot have, within `limit` requests.
+ * Ask each case that the workspace cannot have, within `limit` requests. `part` is the one part of PLAN_PARTS to ask, or undefined for all.
  * `send(action, input)` sends one request without retries and returns { status, body } or { failure }.
  * `track(calls)` takes the calls that remove a record of this run; they count as requests of this limit.
  */
-export async function planAnswers({ send, track, facts, userId, mark, now, limit = PLAN_REQUEST_LIMIT, scrub = (text) => text }) {
-    const cases = PLAN_CASES.map(([action, input, condition]) => ({ action, input, condition,
-        features: lackingFeatures(facts, action, input({ now }), condition) }));
+export async function planAnswers({ send, track, facts, userId, mark, now, part, limit = PLAN_REQUEST_LIMIT, scrub = (text) => text }) {
+    const cases = PLAN_PARTS.flatMap((rows, index) => rows.map(([action, input, condition]) => ({ action, input, condition, part: index,
+        features: lackingFeatures(facts, action, input({ now }), condition) })));
+    const asked = (c) => c.features && (part === undefined || c.part === part);
     const rows = [];
     const unmeasured = [];
     let requests = 0;
@@ -173,19 +182,26 @@ export async function planAnswers({ send, track, facts, userId, mark, now, limit
 
     const context = { userId, now };
     const own = async (action, input, name) => room(action) ? (await ask(action, input, name)).id : undefined;
-    if (cases.some((c) => c.features)) {
+    if (cases.some((c) => PLAN_PARTS[c.part] === PROJECT_CASES && asked(c))) {
         const start = Math.floor((now - DAY) / 60_000) * 60_000;
         context.entry = { start: new Date(start).toISOString(), end: new Date(start + 60_000).toISOString() };
         // The run's own records, in the form that a workspace without paid features accepts.
         context.projectName = mark();
         context.projectId = await own("projects.create", { body: { name: context.projectName, isPublic: true } }, context.projectName);
-        if (context.projectId) context.taskId = await own("tasks.create", { path: { projectId: context.projectId }, body: { name: mark() } });
+        context.taskName = mark();
+        if (context.projectId) context.taskId = await own("tasks.create", { path: { projectId: context.projectId }, body: { name: context.taskName } });
         context.entryId = await own("timeEntries.create", { body: { ...context.entry, description: mark() } });
     }
-    for (const { action, input, condition, features } of cases) {
+    let spent = false;
+    for (const each of cases) {
+        const { action, input, condition, features } = each;
         const about = { action, ...(condition && { condition: phrase(condition) }) };
         if (!features) {
             unmeasured.push({ ...about, reason: facts.features || facts.plan ? "the workspace has the feature" : "the workspace read gave no plan and no features" });
+            continue;
+        }
+        if (!asked(each)) {
+            unmeasured.push({ ...about, features, reason: `part ${each.part + 1} of ${PLAN_PARTS.length} asks it` });
             continue;
         }
         const name = mark();
@@ -193,21 +209,26 @@ export async function planAnswers({ send, track, facts, userId, mark, now, limit
         const missing = Object.entries(request.path ?? {}).find(([, value]) => value === undefined)?.[0];
         if (missing) {
             unmeasured.push({ ...about, features, reason: `the run has no record for ${missing}` });
+        } else if (spent) {
+            unmeasured.push({ ...about, features, reason: "the request quota of the workspace is spent (status 429)" });
         } else if (!room(action)) {
             unmeasured.push({ ...about, features, reason: `the limit of ${limit} requests was reached` });
         } else {
             const reply = await ask(action, request, name);
             const { method, path } = operations().get(action);
-            if (reply.failure || isTransient(reply.status)) unmeasured.push({ ...about, features, reason: `no answer: ${reply.failure ?? `status ${reply.status}`}` });
-            else {
-                const { code, message } = refusalSentence(reply);
+            const { code, message } = refusalSentence(reply);
+            spent = reply.status === 429;
+            if (reply.failure || isTransient(reply.status)) {
+                unmeasured.push({ ...about, features, reason: `no answer: ${reply.failure ??
+                    [`status ${reply.status}`, code !== undefined && `code ${code}`, message && scrub(message)].filter(Boolean).join(", ")}` });
+            } else {
                 rows.push({ ...about, features, method, path, request: { query: request.query, body: request.body }, status: reply.status,
                     ...(code !== undefined && { code }), ...(message !== undefined && { message: scrub(message) }) });
             }
         }
     }
     // Every other operation that plans.json gates gets its reason, so the report covers the whole table.
-    const listed = new Set(PLAN_CASES.map(([action]) => action));
+    const listed = new Set(cases.map(({ action }) => action));
     const measured = (feature) => rows.filter((row) => PLAN_REQUIREMENTS[row.action].features.includes(feature)).map((row) => row.action);
     for (const [action, rule] of Object.entries(PLAN_REQUIREMENTS)) {
         if (listed.has(action) || (rule.plan === "FREE" && !rule.when?.length)) continue;
@@ -216,7 +237,7 @@ export async function planAnswers({ send, track, facts, userId, mark, now, limit
         const has = rule.plan !== "FREE" && rule.features.every((name) => featureAvailable(facts, name, rule.plan));
         const same = rule.plan === "FREE" ? [] : measured(feature);
         unmeasured.push({ action, ...needs, reason: has ? "the workspace has the feature" : NEVER_SENT[action] ??
-            `outside the ${limit} requests of a run${same.length ? `; ${same.join(", ")} measured ${feature}` : ""}` });
+            `no part asks it${same.length ? `; ${same.join(", ")} measured ${feature}` : ""}` });
     }
     return { limit, requests: requests + reserved, rows: JSON.parse(maskText(JSON.stringify(rows))), unmeasured };
 }
