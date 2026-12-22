@@ -1,4 +1,5 @@
 import { REDELIVERY } from "./emulator-behavior.generated.mjs";
+import { firstPage } from "./emulator-money.mjs";
 import { outside, unaccepted as unacceptedKey } from "./emulator-values.mjs";
 import { assertNever } from "./entry-shapes.mjs";
 
@@ -217,7 +218,8 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
             if (logs) return { ...row, id: last.id };
             return { ...row, id: event.id, status: event.status,
                 retryCount: event.attempts.length - (event.status === "RETRYING" ? 0 : 1) };
-        }), true);
+            // Page 0 is page 1 (live-webhooks.json rows 47, 48, 58 and 59).
+        }), false, firstPage(query));
     }
 
     function handle(verb, { webhookId }, body, query, page, callerId = userId) {

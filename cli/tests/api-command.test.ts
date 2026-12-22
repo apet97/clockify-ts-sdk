@@ -250,7 +250,7 @@ describe("api command", () => {
         ["/workspaces/ws/entities/created", "limit", 1],
         ["/workspaces/ws/entities/updated", "limit", 1],
         ["/workspaces/ws/entities/deleted", "limit", 1],
-        ["/workspaces/ws/webhooks/64c777ddd3fcab07cfbb210c/statuses", "size", 0],
+        ["/workspaces/ws/webhooks/64c777ddd3fcab07cfbb210c/statuses", "size", 1],
         ["/workspaces/ws/webhooks/64c777ddd3fcab07cfbb210c/logs", "page-size", 1],
         ["/workspaces/ws/shared-reports", "pageSize", 1],
         ["/workspaces/ws/time-off/policies", "page-size", 1],
@@ -266,15 +266,19 @@ describe("api command", () => {
         expect(JSON.parse(logged[0] ?? "")).toHaveLength(5);
     });
 
-    it("reads each entity change once, although page 0 and page 1 are the same page", async () => {
-        // Measured: the first page is page 1, and page 0 answers it too (live-entity-changes.json, rows 19 to 23).
+    // Measured: the first page is page 1, and page 0 answers it too (live-entity-changes.json rows 19 to 23, live-webhooks.json
+    // rows 58 and 59).
+    it.each([
+        ["entity change", "/workspaces/ws/entities/created", "limit"],
+        ["delivery", "/workspaces/ws/webhooks/64c777ddd3fcab07cfbb210c/statuses", "size"],
+    ])("reads each %s once, although page 0 and page 1 are the same page", async (_name, path, sizeName) => {
         const changes = [{ id: "a" }, { id: "b" }, { id: "c" }];
         const { client } = makeClient((query) => {
-            const size = Number(query.get("limit"));
+            const size = Number(query.get(sizeName));
             const page = Math.max(1, Number(query.get("page")));
             return changes.slice((page - 1) * size, page * size);
         });
-        await run(client, ["GET", "/workspaces/ws/entities/created", "--all", "--page-size", "1"]);
+        await run(client, ["GET", path, "--all", "--page-size", "1"]);
         expect(JSON.parse(logged[0] ?? "")).toEqual(changes);
         expect(errored).toEqual([]);
     });

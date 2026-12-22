@@ -45,9 +45,10 @@
       "page of the time-off policy list, and page and limit of the three entity-change lists, are integers: the recordings hold the same query text for them as for every other list (page=1, limit=50; spec/evidence/recordings/reads-paging.json, reads-sweep-paging.json)",
       "every time entry type names TimeEntryType (REGULAR, BREAK, HOLIDAY, TIME_OFF), the list of the official document; the recordings hold REGULAR and BREAK only",
       "UserDtoV1.roles items have the four recorded role codes, and RoleAssignmentDtoV1.role is the recorded and documented object (id, name, source): spec/evidence/recordings/reads-effect-e1-admin.json",
-      "page of the three entity-change lists starts at 1 and defaults to 1, where the official document says 0: page 0 and page 1 answered the same first page (spec/evidence/recordings/live-entity-changes.json rows 19 to 30)"
+      "page of the three entity-change lists starts at 1 and defaults to 1, where the official document says 0: page 0 and page 1 answered the same first page (spec/evidence/recordings/live-entity-changes.json rows 19 to 30)",
+      "page of the two lists of a webhook's deliveries starts at 1 and defaults to 1, where the official document says 0: page 0 and page 1 answered the same first page (spec/evidence/recordings/live-webhooks.json rows 47, 48, 58 and 59)"
     ],
-    "sha256": "5e43f2d956efc0ced3adc4057c9358f92add9b5444f6cc6084bd00ea58ef1063",
-    "bytes": 852612
+    "sha256": "9f6c983e9668b96ab90b400691020a3b93770aa252aaa351e3284dca5b3870bc",
+    "bytes": 852666
   }
 }
