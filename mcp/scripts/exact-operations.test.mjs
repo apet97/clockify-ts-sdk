@@ -828,7 +828,12 @@ test("the exact tier preserves the legacy lean and full tool listings byte for b
         // entries_log, invoices_import_time, invoices_payments_create, scheduling_assignments_create and the four tools that set
         // a rate, and what turns an estimate on. Shorter ones: the reports, shared_reports_view, entries_list,
         // time_off_requests_submit and both lists of assignments. Nothing else differs.
-        full: "645832220b0bd69a668d206b1f878b726933e3faf5d861e48252eadddafefdf2",
+        // 2026-12-22: clockify_entries_update says that billable is kept, clockify_holidays_update and clockify_time_off_policies_update
+        // that new users leave the named groups in place and the other way round, clockify_time_off_policies_create that it needs
+        // users or groups, and clockify_scheduling_capacity and clockify_scheduling_publish that start and end need a time and a
+        // zone. The last two no longer describe extra, and clockify_scheduling_publish says whose drafts it publishes. Nothing
+        // else differs.
+        full: "95ba85918742af885a5f8c81de494be778d432d00f6b8dcd5fd60c4d2f3db6c1",
     };
     for (const [selector, digest] of Object.entries(snapshots)) {
         const entry = fileURLToPath(new URL("../src/index.ts", import.meta.url));
