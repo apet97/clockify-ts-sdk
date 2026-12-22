@@ -305,8 +305,9 @@ function missingReadRefusal({ action, params }, seed, role) {
     }
     if (project || !["projects.get", "tasks.list", "tasks.get"].includes(action)) return undefined;
     if (role === "owner" || role === "admin") return absentAnswer(["projectId"]);
-    // live-project-writes.json rows 229, 237 and 247 to 252. No recording shows another role one task of a missing project.
-    return action === "tasks.get" ? undefined : malformedId(params.projectId, "path.projectId", null) ?? denied();
+    // live-project-writes.json rows 229, 237 and 247 to 252, live-mixed-entries.json rows 36, 37, 63 and 64. No recording shows
+    // another role one task of a missing project.
+    return action === "tasks.get" ? undefined : foreignProject(params.projectId);
 }
 
 function emptyBodyRefusal(route, body, seed, role) {

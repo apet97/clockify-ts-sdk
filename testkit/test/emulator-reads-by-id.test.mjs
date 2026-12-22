@@ -55,8 +55,8 @@ test("a policy that holds everyone is read by every role, and only an administra
     local.state.policies.splice(0, Infinity, policy(local));
     for (const role of roles) {
         const response = await get(local, local.asRole(role), "/time-off/policies/policy"), body = await response.json();
-        // live-policy-readers.json rows 8, 13 and 18.
-        assert.deepEqual([response.status, body.everyoneIncludingNew, body.userIds], role === "admin" ? [200, true, []] : [200, false, null], role);
+        // live-policy-readers.json rows 8, 13 and 18. The administrator reads the IDs of all people.
+        assert.deepEqual([response.status, body.everyoneIncludingNew, body.userIds], role === "admin" ? [200, true, local.state.users.map(user => user.id)] : [200, false, null], role);
     }
 });
 

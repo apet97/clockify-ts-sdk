@@ -143,7 +143,7 @@ describe("a day reviewed in the user's own time zone", () => {
             const { call, mock } = await session("owner", { userTimeZone: "America/Santiago" });
             seedDay(mock, SANTIAGO.map(([description, start]) => [description, start, true] as const));
             // The week of the review is the account's own, not the workspace's.
-            Object.assign(mock.state.users.find((user) => user.id === mock.userId)!.settings!, { weekStart: "SUNDAY" });
+            Object.assign(mock.state.users!.find((user) => user.id === mock.userId)!.settings!, { weekStart: "SUNDAY" });
             const names = async (tool: string, args: Record<string, unknown>) => {
                 const result = await call(tool, { ...args, include_entries: true, max_rows: 50 });
                 expect(result.error).toBeUndefined();

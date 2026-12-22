@@ -151,6 +151,7 @@ const RULES: Readonly<Record<string, readonly Rule[]>> = {
         { kind: "length", at: "note", max: 1000, message: "Note length should not exceed 1000 characters" },
     ],
     "holidays.create": [
+        { kind: "length", at: "name", min: 1, message: "must not be blank" },
         ...holiday(2, 100, "Holiday name must be between 2 and 100 characters long"),
         { kind: "order", from: "datePeriod.startDate", to: "datePeriod.endDate" },
     ],
