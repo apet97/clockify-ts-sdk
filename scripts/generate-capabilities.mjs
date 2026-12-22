@@ -789,6 +789,8 @@ ${fields(Object.entries(plans.requirements))}
 export const PLAN_NAME_PATTERN = ${JSON.stringify(plans.planPattern)};
 /** Each official Feature flag and the tier that introduces it. null: no official page names its plan. */
 export const PLAN_FEATURE_FLAGS: Readonly<Record<string, { readonly feature: string; readonly plan: Tier } | null>> = ${JSON.stringify(plans.flags)};
+/** The whole list of Feature flags that a recorded workspace on the tier carried. */
+export const PLAN_RECORDED_FLAGS: Readonly<Partial<Record<Tier, readonly string[]>>> = ${JSON.stringify(plans.recordedFlags)};
 /** Each WorkspaceSettingsDtoV1 property: its first tier (null: not documented) and the values that use its feature. */
 export const PLAN_SETTINGS: Readonly<Record<string, {
     readonly plan: Tier | null; readonly feature?: string;
@@ -798,8 +800,8 @@ type Answer = { readonly status: number; readonly body: Readonly<Record<string, 
 /** What Clockify answers when a feature is unavailable: recorded with the feature off, and recorded on a plan without it. */
 export const PLAN_UNAVAILABLE: {
     readonly features: Readonly<Record<string, { readonly setting: string; readonly featureOff?: Answer; readonly settingOn?: Answer }>>;
-    /** The Feature flags of the recorded plan, and the refusals that it gave. */
-    readonly onPlan: { readonly plan: Tier; readonly features: readonly string[]; /** Operations that look an unknown record up before the plan gate. */
+    /** The recorded plan, and the refusals that it gave. */
+    readonly onPlan: { readonly plan: Tier; /** Operations that look an unknown record up before the plan gate. */
         readonly lookups: readonly { readonly action: OperationName; readonly status: number; readonly body?: Readonly<Record<string, unknown>>; readonly source: string }[];
         readonly rows: readonly {
         readonly action: OperationName; readonly field?: keyof CapabilityEntity; readonly value?: boolean | string; readonly feature: string;

@@ -10,7 +10,7 @@ import { createClockifyEmulator } from "../emulator.mjs";
 const recorded = file => JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + file, import.meta.url), "utf8"));
 const ids = { invoice: "6".repeat(24), other: "7".repeat(24), user: "4".repeat(24), manager: "5".repeat(24), project: "a1".repeat(12), task: "a2".repeat(12),
     category: "a3".repeat(12), entry: "a4".repeat(12), expense: "a5".repeat(12), unknown: "9".repeat(24) };
-const { userId, state: { clients: [{ id: clientId }] } } = createClockifyEmulator();
+const { userId, workspaceId, state: { clients: [{ id: clientId }] } } = createClockifyEmulator();
 const dates = { issuedDate: "2026-12-16T00:00:00Z", dueDate: "2099-12-31T00:00:00Z" };
 const header = { clientId, currency: "USD", number: "A-1", ...dates };
 const invoice = { ...header, id: ids.invoice, userId };
@@ -255,9 +255,9 @@ test("an expense request that no recording decides for the caller is not answere
     const category = { id: ids.category, name: "Trips", archived: false };
     const fields = { amount: "1", billable: "false", userId: ids.user, categoryId: ids.category, date: "2026-12-16T00:00:00Z", notes: "Bus" };
     const saved = { ...fields, id: ids.expense, amount: undefined, quantity: 1, total: 100, billable: false, fileId: ids.entry, projectId: ids.project, taskId: null, locked: false };
-    const as = (id, { project = {}, expense = {}, status = "ACTIVE", role, entities } = {}) => {
+    const as = (id, { project = {}, expense = {}, membershipStatus = "ACTIVE", role, entities } = {}) => {
         const local = twin({ expenseCategories: [category], projects: [{ id: ids.project, name: "Bridge", clientId: "", archived: false, public: true, ...project }], expenses: [{ ...saved, ...expense }],
-            users: [{ id: ids.user, name: "Member", status, roles: role ? [{ role, entities: [] }] : [] }, { id: ids.manager, name: "Manager", status: "ACTIVE", roles: [{ role: "TEAM_MANAGER", entities }] }] });
+            users: [{ id: ids.user, name: "Member", status: "ACTIVE", memberships: [{ membershipType: "WORKSPACE", targetId: workspaceId, membershipStatus }], roles: role ? [{ role, entities: [] }] : [] }, { id: ids.manager, name: "Manager", status: "ACTIVE", roles: [{ role: "TEAM_MANAGER", entities }] }] });
         // A new twin gives each seeded project a visibility.
         if ("public" in project) Object.assign(local.state.projects.find(row => row.id === ids.project), { public: project.public });
         return [local, id === userId ? local : local.asUser(id, { settings: local.settings })];
@@ -269,7 +269,7 @@ test("an expense request that no recording decides for the caller is not answere
         ["the list of a managed user", as(ids.manager, managed), "GET", "/expenses?user-id=" + ids.user, undefined, "scope.managedUser"],
         ["the list for a manager whose role names nobody", as(ids.manager), "GET", "/expenses?user-id=" + ids.user, undefined, "scope.managedUser"],
         ["the receipt of a managed user", as(ids.manager, managed), "GET", own + "/files/" + ids.entry, undefined, "scope.managedUser"],
-        ["the list of an inactive user", as(userId, { status: "INACTIVE" }), "GET", "/expenses?user-id=" + ids.user, undefined, "seed.users"],
+        ["the list of an inactive user", as(userId, { membershipStatus: "INACTIVE" }), "GET", "/expenses?user-id=" + ids.user, undefined, "seed.users"],
         ["a project that does not say who sees it", as(ids.user, { project: { public: undefined } }), "POST", "/expenses", form(create), "seed.projects"],
         ["a private project with user groups", as(ids.user, { project: { ...secret, userGroups: [{ id: ids.unknown }] } }), "POST", "/expenses", form(create), "seed.projects"],
         ["an update with another user", as(ids.user), "PUT", own, form({ ...fields, userId, changeFields: "NOTES" }), "body.userId"],

@@ -65688,6 +65688,18 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/TimeEntryDto/properties/type",
+   "value": {
+    "description": "Type of the time entry. Clockify writes HOLIDAY and TIME_OFF entries itself, for a holiday and for an approved day off.",
+    "allOf": [
+     {
+      "$ref": "#/components/schemas/TimeEntryType"
+     }
+    ]
+   }
+  },
+  {
    "op": "order",
    "path": "/components/schemas/TimeEntryDto/properties",
    "keys": [
@@ -65706,6 +65718,7 @@
     "taskId",
     "taskName",
     "timeInterval",
+    "type",
     "userEmail",
     "userId",
     "userName"

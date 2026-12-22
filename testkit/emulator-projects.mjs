@@ -2,7 +2,7 @@ import { administers, assignedTask, managesProject, rosterAssignment, tasksReser
 import { seesProject } from "./emulator-entities.mjs";
 import { noTimeEstimate } from "./emulator-project-controls.mjs";
 import { formatDuration, projectColor, projectDuration } from "./entry-shapes.mjs";
-import { find, malformedId, nameTaken, notInSet, outside, text as filled, unseen } from "./emulator-values.mjs";
+import { find, malformedId, nameTaken, notInSet, outside, plain, text as filled, unseen } from "./emulator-values.mjs";
 
 const text = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 export const seconds = duration => {
@@ -88,6 +88,72 @@ export function recordConflict(action, params, body, seed) {
     return projectNameTaken(seed, name, body.clientId, current) ? `${name} project for client ${client?.name ?? ""} already exists.` : undefined;
 }
 
+const probe = "probe-project-writes.json#/rows/", writes = "live-project-writes.json#/rows/", omitted = "omit-defaults-roles.json#/rows/", effects = "effects-w-e1.json#/rows/";
+const nulls = "reads-nulls.json#/rows/", manager = "reads-role-project-manager-nulls.json#/rows/", assigned = "has assignees", grouped = "has user groups";
+/**
+ * The first recording of an accepted request for each part beyond the plain fields of a task or a new project, by operation and role: a field of the body,
+ * or that the task has assignees or user groups. For a time entry the task of the entry counts.
+ */
+const fullRequests = {
+    "projects.create": { owner: { estimate: probe + 21, memberships: probe + 22, tasks: probe + 23 } },
+    "tasks.create": { owner: { assigneeIds: probe + 6, assigneeId: probe + 18, userGroupIds: probe + 12, estimate: probe + 7, budgetEstimate: probe + 8 } },
+    "tasks.update": {
+        owner: { [assigned]: omitted + 36, [grouped]: probe + 14, assigneeIds: writes + 203, assigneeId: probe + 17, userGroupIds: probe + 16, estimate: omitted + 26, budgetEstimate: probe + 16 },
+        admin: { [assigned]: omitted + 55, assigneeIds: "reads-effect-e1-admin.json#/rows/11", estimate: effects + 16 },
+        project_manager: { [assigned]: omitted + 96, assigneeIds: "reads-effect-e1-project-manager.json#/rows/11", estimate: effects + 76 },
+        // An update of a task with assignees that does not name them: see keepsAssignees.
+        team_manager: { assigneeIds: "reads-effect-e1-team-manager.json#/rows/9", estimate: effects + 51 },
+        member: { assigneeIds: "reads-effect-e1-member.json#/rows/10", estimate: effects + 94 },
+    },
+    "tasks.get": { owner: { [assigned]: omitted + 30, [grouped]: probe + 13 }, project_manager: { [assigned]: manager + 23 } },
+    "tasks.list": { owner: { [assigned]: writes + 212 }, admin: { [assigned]: writes + 220 }, project_manager: { [assigned]: manager + 21 },
+        team_manager: { [assigned]: writes + 228 }, member: { [assigned]: writes + 236 } },
+    "timeEntries.create": { owner: { [assigned]: nulls + 22 } },
+    "timeEntries.get": { owner: { [assigned]: nulls + 24 }, project_manager: { [assigned]: manager + 29 } },
+};
+const bodyParts = { tasks: ["assigneeIds", "assigneeId", "userGroupIds", "estimate", "budgetEstimate"], projects: ["estimate", "memberships", "tasks"] };
+/** The parts that the body of this write can have beyond the plain fields. */
+export const partsOf = action => ["tasks.create", "tasks.update", "projects.create", "projects.update"].includes(action) ? bodyParts[action.split(".")[0]] : [];
+
+/** Those of them that a recording shows for the role. A model decision takes an admin for the owner. */
+export const shownParts = (action, role, modeled) => partsOf(action).filter(key => fullRequests[action]?.[modeled && administers(role) ? "owner" : role]?.[key]);
+
+/** Gives the reason why no recording shows this part of a request: from nobody, or only from the roles in `closest`. */
+export function unshownPart(action, part) {
+    const roles = Object.entries(fullRequests[action] ?? {}).filter(([, parts]) => parts[part]).map(([role]) => role), field = partsOf(action).includes(part);
+    const what = field ? "with " + part + " in the body" : (action.startsWith("tasks.") ? "for a task that " : "for an entry on a task that ") + part;
+    return roles.length ? outside("No recording of this role has an accepted request of this operation " + what + ".", "role", roles) :
+        outside("No recording has an accepted request of this operation " + what + ".", field ? "body." + part : "seed.tasks");
+}
+
+/**
+ * The recording of a request with one of these parts: its row, false for a request without them, or undefined with the reason. The answer to a plain
+ * request says nothing about one with, for example, assignees.
+ */
+export function fullRequestRow(action, params, { body, query }, { role, userId, seed: { tasks = [], entries = [] } }) {
+    const inputs = [body].flat().filter(plain), ofTasks = action.startsWith("tasks."), parts = partsOf(action).filter(key => body?.[key] !== undefined);
+    const ids = new Set([params.timeEntryId, ...inputs.map(item => item.id), ...[body?.timeEntryIds, query?.["time-entry-ids"]].flat()].filter(Boolean));
+    const linked = !action.startsWith("timeEntries.") ? [] : [...inputs, ...entries.filter(entry => ids.has(entry.id) ||
+        (action === "timeEntries.updateForUser" && entry.userId === params.userId && entry.timeInterval?.end === null))].map(item => item.taskId);
+    const concerned = tasks.filter(task => !ofTasks ? linked.includes(task.id) : action === "tasks.list" ? task.projectId === params.projectId : task.id === params.taskId);
+    if (concerned.some(task => assignedTask({ ...task, userGroupIds: null }))) parts.push(assigned);
+    if (concerned.some(task => assignedTask({ userGroupIds: task.userGroupIds }))) parts.push(grouped);
+    if (!parts.length) return false;
+    const rows = fullRequests[action]?.[role] ?? {}, missing = parts.find(part => !rows[part]), empty = parts.find(key => body?.[key] === null || body?.[key]?.length === 0);
+    if (missing) return unshownPart(action, missing);
+    if (empty) return outside("No recording sends " + empty + " empty or as null.", "body." + empty);
+    if (action === "timeEntries.create" && !concerned.every(task => task.assigneeIds?.includes(userId))) {
+        return outside("No recording creates an entry on a task that only other people are assigned to.", "body.taskId");
+    }
+    if (action === "projects.create") {
+        const more = [body.tasks ?? []].flat().some(task => Object.keys(task ?? {}).some(key => key !== "name"));
+        if (more) return outside("No recording creates a project with a task that has more than a name.", "body.tasks");
+        const unlike = [body.memberships ?? []].flat().some(member => member?.userId === userId || member?.membershipStatus !== "ACTIVE" || member?.membershipType !== "PROJECT");
+        if (unlike) return outside("No recording creates a project with a membership of the caller, or with one that is not ACTIVE and PROJECT.", "body.memberships");
+    }
+    return "spec/evidence/recordings/" + rows[parts[0]];
+}
+
 /**
  * Whether the assignees of a task forbid this update of it. An update without `assigneeIds` takes them away (omit-defaults-roles.json rows
  * 36, 55 and 96: the owner, an admin and the project's manager), and a team manager and a member may not do that, not even the assignee: 403,
@@ -99,7 +165,7 @@ export function keepsAssignees({ projectId, taskId }, body, { role, userId, sett
         managesProject({ role, users: seed.users, userId }, projectId) !== false) return false;
     const named = ["assigneeIds", "assigneeId", "userGroupIds"].find(key => body[key] !== undefined);
     if (named) return outside("No recording shows whether this role may name the assignees of a task that has some.", "body." + named);
-    if (!["team_manager", "member"].includes(role)) return outside("Only a team manager and a member have a recording of this update of a task with assignees.", "role");
+    if (!["team_manager", "member"].includes(role)) return outside("No recording shows this update of a task with assignees by a project manager of other projects.", "role");
     if (!project.public || project.archived || task.status !== "ACTIVE" || !task.assigneeIds?.length || task.userGroupIds?.length) {
         return outside("A task with assignees is recorded for this role only while it is active, in a public project, and without user groups.", "seed.tasks");
     }

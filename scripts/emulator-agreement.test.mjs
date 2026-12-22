@@ -7,6 +7,7 @@ import { checkFiles, checkProvenance, compareTagDelivery, compareTimeEntryDelive
 import { outcomeClaims } from "./emulator-agreement-claims.mjs";
 import { compareRecording, entryReceipts, fieldReceipts, observedSupport, operationIndex, transientReply } from "./emulator-agreement-recordings.mjs";
 import { recordTotalVisibility, recordVisibility, visibilityTrial } from "./emulator-agreement-timing.mjs";
+import { createClockifyEmulator } from "../testkit/emulator.mjs";
 import { actorTiming } from "../testkit/test/actor-timing-fixture.mjs";
 
 const folder = "spec/evidence/cassettes/elevation/";
@@ -765,18 +766,21 @@ test("an entity annotation cannot admit nested tasks or override an assignment k
     const nested = call("projects.create", { entity: {} });
     nested.request.body = { name: "Parent", isPublic: true, tasks: [{ name: "Nested" }] };
     const assigned = call("tasks.create", { entity: { managed: true }, status: 201,
-        response: { id: task, projectId: project, status: "ACTIVE", userGroupIds: [] } });
+        response: { id: task, projectId: project, status: "ACTIVE", assigneeIds: [actor], userGroupIds: [] } });
     assigned.request.body = { name: "Assigned", assigneeIds: [actor] };
     const linked = call("timeEntries.create", { entity: { mode: "manual", taskStatus: "ACTIVE" } });
     linked.request.body = { start: "2026-12-14T07:00:00Z", end: "2026-12-14T07:01:00Z", projectId: project, taskId: task };
-    const rows = await collect([snapshot, roster, nested, assigned, linked], {
-        model: { predictClockifyResponse: () => assert.fail("unexpected bare permission") },
-    });
-    assert.equal(rows.length, 5);
-    for (const row of rows.slice(2)) {
-        assert.equal(row.results.support, "missing-or-conflicting-request-facts");
-        assert.equal(row.results.transport, "missing-or-conflicting-request-facts");
-    }
+    // The request itself is predicted, with what the replay knows, and not the annotation.
+    const asked = [];
+    await collect([snapshot, roster, nested, assigned, linked], { model: {
+        createClockifyEmulator: noTransport,
+        predictClockifyResponse: () => assert.fail("unexpected bare permission"),
+        predictClockifyRequest({ body }, { seed }) {
+            if (body) asked.push([body.name ?? body.taskId, seed.tasks.map(({ id, assigneeIds }) => [id, assigneeIds])]);
+            return abstain;
+        },
+    } });
+    assert.deepEqual(asked, [["Parent", []], ["Assigned", []], [task, [[task, [actor]]]]]);
 });
 
 test("only verified compact receipts opt in to replay across entity, wire and transport predictions", async () => {
@@ -2293,12 +2297,30 @@ test("an accepted status change is in the roster of the next request, also when 
     const seen = [];
     await collect([snapshot, people, change("INACTIVE"), { ...change("ACTIVE"), status: 403 }, change("ACTIVE"), change("INACTIVE")], { model: {
         predictClockifyRequest(request, { seed }) {
-            if (request.method === "PUT") seen.push(seed.users.find(user => user.id === project).status);
+            if (request.method !== "PUT") return abstain;
+            const { status, memberships } = seed.users.find(user => user.id === project);
+            seen.push([status, memberships?.map(({ targetId, membershipType, membershipStatus }) => [targetId, membershipType, membershipStatus])]);
             return abstain;
         },
         createClockifyEmulator: noTransport,
     } });
-    assert.deepEqual(seen, ["ACTIVE", "INACTIVE", "INACTIVE", "ACTIVE"]);
+    // The account of an inactive member stays active, and the membership has the new status (live-inactive-members.json rows 0 to 31).
+    const own = status => ["ACTIVE", [[workspaceId, "WORKSPACE", status]]];
+    assert.deepEqual(seen, [["ACTIVE", undefined], own("INACTIVE"), own("INACTIVE"), own("ACTIVE")]);
+});
+
+test("a person whose status the recorder masked is in the roster without one, and the emulator takes that roster", async () => {
+    const people = { ...roster, response: [...roster.response, { id: project, name: "redacted", status: "redacted", roles: [] }] }, seen = [];
+    await collect([snapshot, people, call("workspaces.updateUserStatus", { request: { path: `/workspaces/${workspaceId}/users/${project}`, query: {}, body: { status: "ACTIVE" } } })], { model: {
+        predictClockifyRequest(request, { seed }) {
+            if (request.method === "PUT") seen.push(seed.users);
+            return abstain;
+        },
+        createClockifyEmulator: noTransport,
+    } });
+    const [users] = seen, person = users.find(user => user.id === project);
+    assert.deepEqual(["status" in person, person.name, users.length], [false, "redacted", roster.response.length + 1]);
+    assert.doesNotThrow(() => createClockifyEmulator({ workspaceId, seed: { users } }));
 });
 
 test("a derived refusal needs its rule and every anchor, and never supplies HTTP", () => {

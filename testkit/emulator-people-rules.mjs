@@ -67,9 +67,36 @@ export function unless(refusals, where, answer) {
  */
 export const workspaceMember = (userId, { workspace, state }) => [workspace.memberships?.find(row => row.userId === userId),
     find(state.users, userId)?.memberships?.find(row => row.membershipType === "WORKSPACE" && row.targetId === workspace.id)].filter(Boolean);
-/** The list of members in a reply with the workspace: a copy of one row for each person who has one in either place. */
+/**
+ * The state of a person's membership: ACTIVE, INACTIVE, PENDING for an invited person, or DECLINED. A person for whom no row states one is an active
+ * member. Every rule asks here, because the account of a deactivated person stays ACTIVE (live-inactive-members.json row 0).
+ */
+export const membershipState = (userId, context) => workspaceMember(userId, context).map(row => row.membershipStatus).find(Boolean) ?? "ACTIVE";
+/**
+ * The list of members in a reply with the workspace: a copy of one row for each person who has one in either place. While cost rates are off
+ * it shows none, also to the owner. On again, the amounts are back (capabilities-spot-check-sweep-checks-20261216011301508.json rows 0, 53
+ * and 85).
+ */
 export const workspaceMembers = context => [...new Set([...(context.workspace.memberships ?? []).map(row => row.userId), ...context.state.users.map(user => user.id)])]
-    .flatMap(userId => workspaceMember(userId, context).slice(0, 1).map(row => ({ userId, ...row })));
+    .flatMap(userId => workspaceMember(userId, context).slice(0, 1).map(row => ({ userId, ...row,
+        ...(context.workspace.workspaceSettings?.isCostRateActive === false && { costRate: null }) })));
+
+/** Those of the people who are active in the workspace, without the deactivated ones. Undefined, with the reason, when one was invited or declined. */
+export function activePeople(userIds, context, where) {
+    const states = userIds.map(id => membershipState(id, context)), other = states.find(status => !["ACTIVE", "INACTIVE"].includes(status));
+    if (other) return outside("No recording has a person who was invited or who declined here. The membership of this one is " + other + ".", where);
+    return userIds.filter((_, index) => states[index] === "ACTIVE");
+}
+
+/** Gives the membership a new state in each place that has it, and on the person if neither has it. */
+export function setMembershipStatus(user, membershipStatus, context) {
+    const rows = workspaceMember(user.id, context);
+    if (!rows.length) {
+        rows.push({ userId: user.id, targetId: context.workspace.id, membershipType: "WORKSPACE" });
+        user.memberships = [...user.memberships ?? [], ...rows];
+    }
+    for (const row of rows) row.membershipStatus = membershipStatus;
+}
 
 const rateSet = rate => rate != null && rate.amount !== 0;
 
@@ -147,10 +174,10 @@ export function limitOrRole(action, body, allowed) {
 
 /**
  * The IDs that a user or user-group filter of a write assigns. Undefined, with a reason, for a filter without a
- * recording. A filter with status ACTIVE drops inactive users when `active` is set, and `drop` leaves out the IDs that
+ * recording. A filter with status ACTIVE keeps only the IDs that `active` gives back, and `drop` leaves out the IDs that
  * the workspace does not have.
  */
-export function assigned(filter, rows, where, { active = false, drop = false } = {}) {
+export function assigned(filter, rows, where, { active = ids => ids, drop = false } = {}) {
     if (filter === undefined || filter === null) return [];
     if (!plain(filter) || !Array.isArray(filter.ids)) return outside("A " + where + " filter is recorded only as an object with a list of ids.", "body." + where);
     if (filter.ids.length && filter.contains !== "CONTAINS") {
@@ -162,7 +189,8 @@ export function assigned(filter, rows, where, { active = false, drop = false } =
     if (filter.ids.length && !["ACTIVE", "ALL"].includes(filter.status)) {
         return outside("A " + where + " filter is recorded only with status ACTIVE or ALL.", "body." + where + ".status");
     }
-    return found.filter(row => !active || filter.status !== "ACTIVE" || row.status !== "INACTIVE").map(row => row.id);
+    const ids = found.map(row => row.id);
+    return filter.status === "ACTIVE" ? active(ids) : ids;
 }
 
 /**
@@ -197,5 +225,3 @@ export function inSetOrder(ids) {
  * policy for everyone (live-policy-readers.json row 0). They come in by their address.
  */
 export const listedInSetOrder = users => inSetOrder(users.toSorted((a, b) => a.email < b.email ? -1 : a.email > b.email ? 1 : 0).map(({ id }) => id));
-
-export { nameTaken } from "./emulator-values.mjs";

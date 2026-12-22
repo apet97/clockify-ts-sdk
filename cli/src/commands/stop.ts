@@ -4,20 +4,13 @@ import type { Command } from "commander";
 
 import { GuidedFailure, UsageError } from "../failure.js";
 import type { OutputOptions } from "../output.js";
-import { followUpCommand, printReceipt, shellWord } from "../receipt.js";
+import { followUpCommand, printReceipt, stopCommand } from "../receipt.js";
 import { checkedWrite, dispatchedWrite, replacingWrite } from "../write-outcome.js";
 
 import { requireCurrentUserId, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import { resolveProjectId, resolveTagIds, resolveTaskId } from "./resolve-refs.js";
 import type { Registrar } from "./types.js";
-
-const REPAIR_FLAGS: Record<RequiredEntryField, string> = {
-    project: "--project <project>",
-    task: "--task <task>",
-    tag: "--tag <tag>",
-    description: "--description <description>",
-};
 
 function fieldList(fields: readonly RequiredEntryField[]): string {
     const named = fields.map((field) => `a ${field}`);
@@ -34,8 +27,7 @@ async function refusedStop(
     if (refused.length === 0) return undefined;
     const missing = entryLacks([...refused, ...(await required().catch(() => []))], entry);
     if (missing.length === 0) return undefined;
-    const words = missing.flatMap((field) => REPAIR_FLAGS[field].split(" ")).map(shellWord).join(" ");
-    const command = followUpCommand(`clk115 stop --id ${shellWord(entry.id)} ${words}`, output);
+    const command = followUpCommand(stopCommand(missing, entry.id), output);
     return new GuidedFailure(
         `This workspace requires ${fieldList(missing)} on every time entry, so the timer was not stopped.`,
         `Set ${missing.length > 1 ? "them" : "it"} and stop the timer in one step: \`${command}\`. The rule is "Time entry required fields" (Workspace settings > Time tracking); only a workspace owner or admin can change it.`,

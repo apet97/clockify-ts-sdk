@@ -13,6 +13,9 @@ function matrix() {
 
 const tier = (plan) => matrix().normalizePlan(plan);
 
+/** The plan that decides for the name that a workspace shows: ENTERPRISE for ENTERPRISE_YEAR_2021 (live-roles.json row 4). An unknown name stays. */
+export const planOf = (name) => name === "TRIAL" ? name : tier(name) ?? name;
+
 /** WorkspaceDtoV1.features for a plan, or undefined for a plan without a documented tier. */
 export function planFeatures(plan) {
     const normalized = tier(plan);

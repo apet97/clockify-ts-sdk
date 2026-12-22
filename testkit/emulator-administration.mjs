@@ -4,7 +4,7 @@
 import { joinedKinds, listedAccounts, peopleColumns } from "./emulator-admission.mjs";
 import { administers, holdsRole, managesProject, sharesSchedule } from "./emulator-controls.mjs";
 import { EMPTY_BODY_REFUSALS } from "./emulator-write-refusals.mjs";
-import { workspaceMember, workspaceMembers } from "./emulator-people-rules.mjs";
+import { membershipState, setMembershipStatus, workspaceMember, workspaceMembers } from "./emulator-people-rules.mjs";
 import { costRatesOff, find, instant, nameTaken, outside, plain, text, unseen } from "./emulator-values.mjs";
 import { listedHookTypes } from "./emulator-webhooks.mjs";
 
@@ -156,10 +156,9 @@ const amount = message => ({ body }) => !plain(body) ? unrecorded : body.amount 
 const member = ({ params, seed }) => find(seed.users, params.userId) ? undefined : noUser;
 /** Each recorded rate of a member is one of an active member, so a stated other status gets no answer. */
 function ratedMember(input) {
-    const { workspace, params, seed } = input, [row] = workspaceMember(params.userId, { workspace, state: seed });
-    if (!row) return member(input);
-    return (row.membershipStatus ?? "ACTIVE") === "ACTIVE" ? undefined :
-        unseen("A member's rate is recorded only for an active member. This one is " + row.membershipStatus + ".", "path.userId");
+    const { workspace, params, seed } = input, context = { workspace, state: seed }, status = membershipState(params.userId, context);
+    if (!workspaceMember(params.userId, context).length) return member(input);
+    return status === "ACTIVE" ? undefined : unseen("A member's rate is recorded only for an active member. This one is " + status + ".", "path.userId");
 }
 function costRate({ workspace }) {
     const why = costRatesOff(workspace);
@@ -395,10 +394,8 @@ export function administrationWrite(action, { userId }, body, ctx) {
         case "workspaces.updateUserStatus": return () => {
             // The reply still has the old status, and the next read has the new one (row 2 of capabilities-new-actions-target-restore-20261216035229926.json,
             // and row 0 of the recording in the rule above, one minute later).
-            const reply = workspaceReply(ctx), own = membershipOf(user, workspaceId), listed = workspace.memberships?.find(row => row.userId === userId);
-            if (own) own.membershipStatus = body.status;
-            else user.status = body.status;
-            if (listed) listed.membershipStatus = body.status;
+            const reply = workspaceReply(ctx);
+            setMembershipStatus(user, body.status, ctx);
             return reply;
         };
         case "workspaces.updateBillableRate":

@@ -177,7 +177,9 @@ export function successResult(
     if (meta && Object.keys(meta).length > 0) envelope.meta = meta;
     const changed = cleanChangeSet(options.changed);
     if (changed) envelope.changed = changed;
-    if (options.warnings && options.warnings.length > 0) envelope.warnings = options.warnings;
+    const given = options.warnings ?? [];
+    const warnings = [...given, ...timerNotes().map(({ warning }) => warning).filter((warning) => !given.includes(warning))];
+    if (warnings.length > 0) envelope.warnings = warnings;
     if (options.clarification) envelope.clarification = options.clarification;
     const next = offeredActions(options.next ?? []);
     if (next.length > 0) envelope.next = next.map(routeDelegatedAction);
@@ -200,9 +202,31 @@ export function writeReceipt(
     return { entity, changed: { [kind]: [entityRef] }, ...extra };
 }
 
-const writeOutcome = new AsyncLocalStorage<{ needsVerification: boolean; errorReply?: boolean }>();
+interface TimerNote {
+    readonly warning: Warning;
+    /** The fields that the timer lacks (`TimerWarning.missing` of the SDK). */
+    readonly missing: readonly string[];
+}
+
+const writeOutcome = new AsyncLocalStorage<{ needsVerification: boolean; errorReply?: boolean; readonly timer: Map<string, TimerNote> }>();
+
+/** Keeps what the write guard says about the timer that this call starts. A start that is sent again is judged again, and the last judgement counts. */
+export function noteTimer(reason: string, note: TimerNote): void {
+    writeOutcome.getStore()?.timer.set(reason, note);
+}
+
+/** What the write guard said about the timer that this call started. `successResult` returns the warnings. */
+export function timerNotes(): readonly TimerNote[] {
+    return [...(writeOutcome.getStore()?.timer.values() ?? [])];
+}
+
 const VERIFY_WRITE =
     "The write may already have been applied. Read back the affected record or list matching records to verify its state before repeating the write.";
+
+/** Whether the failure of a write proves that nothing was applied: it was not sent, or Clockify's own rate limit refused it. */
+export function provesNotApplied(err: unknown): boolean {
+    return refusedByBudget(err) || classifyWriteOutcome(err) === "definitely-failed" || isClockifyRateLimitRefusal(err);
+}
 
 /**
  * Sends a write. While Clockify refuses it for its own rate limit (not applied), it is sent again after a pause through
@@ -217,8 +241,8 @@ export async function dispatchedWrite<T>(send: () => PromiseLike<T>, beforeResen
         try {
             return await send();
         } catch (cause) {
-            const outcome = refusedByBudget(cause) ? undefined : writeOutcome.getStore();
-            if (outcome && classifyWriteOutcome(cause) !== "definitely-failed" && !isClockifyRateLimitRefusal(cause)) {
+            const outcome = writeOutcome.getStore();
+            if (outcome && !provesNotApplied(cause)) {
                 outcome.needsVerification = true;
                 const status = (cause as { statusCode?: unknown } | null)?.statusCode;
                 outcome.errorReply = typeof status === "number" && status >= 400 && status < 500 && status !== 429;
@@ -777,7 +801,7 @@ async function invokeTool(
     };
     const surface = delegatingSurface.getStore() ?? server;
     const call = () => delegatingSurface.run(surface, () => readOnlyCall.run(isReadOnly(server), run));
-    return withRequestSignal(extra, () => withRateLimitBudget(() => risk === "read" ? call() : writeOutcome.run({ needsVerification: false }, call)));
+    return withRequestSignal(extra, () => withRateLimitBudget(() => risk === "read" ? call() : writeOutcome.run({ needsVerification: false, timer: new Map() }, call)));
 }
 
 function registerValidatedTool<Args>(

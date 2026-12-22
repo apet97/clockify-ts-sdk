@@ -320,15 +320,26 @@ export async function applyPlan(
     ws: Workspace, client: ClockifyApiClient, context: WorkspaceContext, plan: WorkspacePlan, options: ApplyOptions,
 ): Promise<ApplyResult> {
     const { budget, onProgress, journal = ws.planJournal, readBack = true, recoverPending = false, report = false } = options;
+    // For a change that builds on an earlier edit of this plan: whether Clockify still shows that edit.
+    const parents = new Map<PlannedChange, () => Promise<boolean>>();
     const confirm = async (item: PlannedChange) => {
         if (item.kind === "create") await confirmMatches(client, ws.workspaceId, context.userId, journal, plan.items, item);
         else await confirmFresh(client, ws.workspaceId, item, context.plan);
+        const parentMatches = parents.get(item);
+        if (parentMatches && !await parentMatches()) {
+            throw new MutationPlanError("stale", "An earlier project or task edit could not be confirmed.", item.change.key);
+        }
     };
     const env: Settle = {
         client, workspaceId: ws.workspaceId, userId: context.userId, journal, recoverPending, confirm,
         lag: options.lag ?? createClockifyLag(),
     };
     await validatePlan(ws, context, plan, budget);
+    const dependencies = planDependencies(ws);
+    for (const item of plan.items) {
+        const parent = dependencies(item.change, item);
+        if (parent) parents.set(item, parent.matches);
+    }
 
     const prior = new Map<PlannedChange, Outcome>();
     for (const item of plan.items) {
@@ -336,17 +347,13 @@ export async function applyPlan(
         if (record && record.state !== "failed") prior.set(item, known(record));
     }
 
-    const verify = new Map<PlannedChange, () => Promise<boolean>>();
     if (prior.size !== plan.items.length) {
         const { settings: _settings, historical: _historical, ...fresh } = context;
         const check = preflight(ws, await entryContext(ws, fresh));
-        const dependencies = planDependencies(ws);
         for (const item of plan.items) {
-            const parent = dependencies(item.change, item);
             if (prior.has(item)) continue;
-            if (parent) verify.set(item, parent.matches);
             const current = await confirmFresh(client, ws.workspaceId, item, context.plan);
-            const permission = await check(item.change, current, parent !== undefined);
+            const permission = await check(item.change, current, parents.has(item));
             if (permission.restriction !== undefined) {
                 throw new MutationPlanError("restricted", permission.restriction, item.change.key);
             }
@@ -362,13 +369,9 @@ export async function applyPlan(
             if (item.kind === "unchanged") {
                 outcome = { status: "unchanged" };
             } else {
-                // The loop above has just read the record of the first change. A create is checked under its reservation.
+                // The loop above has just read the record of an only change. A create is checked under its reservation.
                 const confirmed = item.kind !== "create";
-                if (index > 0 && confirmed) await confirm(item);
-                const confirmParent = verify.get(item);
-                if (confirmParent && !await confirmParent()) {
-                    throw new MutationPlanError("stale", "An earlier project or task edit could not be confirmed.", item.change.key);
-                }
+                if (confirmed && plan.items.length > 1) await confirm(item);
                 outcome = await dispatch(client, ws.workspaceId, journal, item, () => confirm(item), confirmed);
             }
         }

@@ -1,12 +1,13 @@
-import { classifyWriteOutcome, clockifyErrorDetail } from "@apet97/clockify115-sdk/errors";
+import { clockifyErrorDetail } from "@apet97/clockify115-sdk/errors";
 import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import { findRunningEntry as findEntry } from "@apet97/clockify115-sdk/timer";
 
 import type { Context } from "../client.js";
-import { dispatchedWrite, PartialWorkflowError } from "../result.js";
+import { dispatchedWrite, PartialWorkflowError, provesNotApplied } from "../result.js";
 import { GuidedError } from "../workspace-diagnostics.js";
 
 import { requireResolvedUserId } from "./user-refs.js";
+import { selfId } from "./workflows/resolve.js";
 
 export type StopOutcome =
     | {
@@ -22,21 +23,26 @@ export async function findRunningEntry(ctx: Context, userId: string): Promise<Cl
     return (await findEntry(ctx.client, { workspaceId: ctx.workspaceId, userId })) ?? null;
 }
 
+function timerChanged(message: string, hint: string): GuidedError {
+    return new GuidedError("conflict", message, { hint, tool: "clockify_status", retryable: false });
+}
+
+/** Clockify ends whatever timer runs when a stop arrives. A stop that waited is sent only while `expected` still runs. */
+export async function confirmRunning(ctx: Context, userId: string, expected: string): Promise<void> {
+    if ((await findRunningEntry(ctx, userId))?.id === expected) return;
+    throw timerChanged(`Entry ${expected} was stopped or replaced meanwhile. Nothing was stopped by this call.`,
+        "Read the running timer, then repeat the call if it is still needed.");
+}
+
 /**
- * Clockify ends whatever timer runs when a stop or a start arrives. A write that waited for the rate limit is sent again
- * only while the timer that was read before still runs; `expected` is its entry, or undefined when none ran.
+ * Runs before a start is sent again after the rate limit. Clockify ends the running timer when another one starts, and a
+ * start does not read it first. So a timer that runs now can be one that the user started during the pause.
  */
-export async function confirmRunning(ctx: Context, userId: string, expected: string | undefined): Promise<void> {
-    const now = (await findRunningEntry(ctx, userId))?.id;
-    if (now === expected) return;
-    const message = expected === undefined
-        ? `Entry ${now} was started meanwhile and still runs. The new timer was not started.`
-        : `Entry ${expected} was stopped or replaced meanwhile. Nothing was stopped by this call.`;
-    throw new GuidedError("conflict", message, {
-        hint: "Read the running timer, then repeat the call if it is still needed.",
-        tool: "clockify_status",
-        retryable: false,
-    });
+export async function confirmNoneRuns(ctx: Context): Promise<void> {
+    const running = await findRunningEntry(ctx, await selfId(ctx));
+    if (!running) return;
+    throw timerChanged(`Entry ${running.id} runs now, and a start would end it. The new timer was not started.`,
+        "Read the running timer. If the new timer should replace it, repeat the call.");
 }
 
 export async function stopRunningTimer(ctx: Context, userId: string, end: string): Promise<StopOutcome> {
@@ -55,7 +61,7 @@ export async function stopObservedTimer(
         );
         return { running: true, entry: { ...entry, id: entry?.id || running.id } };
     } catch (err) {
-        if (err instanceof GuidedError || classifyWriteOutcome(err) === "definitely-failed") throw err;
+        if (err instanceof GuidedError || provesNotApplied(err)) throw err;
         throw new PartialWorkflowError(
             `Entry ${running.id}: stop unconfirmed. Verify the running timer before another write. ${clockifyErrorDetail(err)}`,
             err,

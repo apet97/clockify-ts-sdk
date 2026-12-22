@@ -5,6 +5,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { cancelReaderWithoutWaiting, readStreamChunk, releaseReaderLock } from "../bounded-stream.js";
 import type { Context } from "../client.js";
 import { DEFAULT_BODY_LIMIT } from "../http-limits.js";
+import { confirmLine, lineToDelete, type LineRef } from "../invoice-line.js";
 import { isRecord } from "../is-record.js";
 import { currentRequestSignal, throwIfRequestAborted } from "../request-cancellation.js";
 import { AcknowledgedWriteError, checkedWrite, defineGuardedTool, defineTool, dispatchedWrite, successResult, unchangedSincePreview } from "../result.js";
@@ -88,6 +89,11 @@ async function validateBody(op: ExactOperation, body: unknown): Promise<void> {
         const url = fields(body).webhookUrl ?? fields(body).url;
         if (typeof url === "string") assertSafeWebhookUrl(url);
     }
+}
+
+function lineRef(args: Fields): LineRef {
+    const { invoiceId, order } = fields(args.path);
+    return { invoiceId: String(invoiceId), order: Number(order) };
 }
 
 function requestBody(ctx: Context, op: ExactOperation, args: Fields) {
@@ -289,9 +295,13 @@ export function registerExactOperation(server: McpServer, ctx: Context, op: Exac
                 validateRequest(ctx, op, args);
                 await validateBody(op, fields(args).body);
             },
-            preview: (args) => requestPreview(ctx, op, args),
+            preview: async (args) => ({
+                ...(operationId === "deleteInvoiceItem" && { line: await lineToDelete(ctx, lineRef(args)) }),
+                ...(await requestPreview(ctx, op, args)),
+            }),
             execute: (stored, _extra, args) => {
                 const send = () => execute(ctx, op, stored);
+                if ("line" in stored) return checkedWrite(() => confirmLine(ctx, lineRef(args), stored.line), send);
                 // The fields carried from the record must still hold: the body is built again before each send.
                 return op.replacedBy === undefined ? dispatchedWrite(send) : checkedWrite(
                     () => unchangedSincePreview("record", stored.path, stored.body, async () => (await requestBody(ctx, op, args)).body),

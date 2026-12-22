@@ -109,7 +109,7 @@
         {"layer": "sdk-runtime", "where": {"path": "wrapper/capabilities.ts", "symbol": "canPerform"}},
         {"layer": "twin", "where": {"path": "testkit/emulator-roles.generated.mjs", "symbol": "ROLE_DATA"}},
         {"layer": "twin", "where": {"path": "testkit/emulator-plans.mjs", "symbol": "planRefusal"}},
-        {"layer": "creator-check", "where": {"repository": "addon-ts-sdk", "path": "create-clockify-addon/src/ready.mjs", "symbol": "canPerform"}},
+        {"layer": "creator-check", "where": {"repository": "addon-ts-sdk", "path": "create-clockify-addon/src/spec-rules.mjs", "symbol": "canPerform"}},
         {"layer": "creator-check", "where": {"repository": "addon-ts-sdk", "path": "create-clockify-addon/src/compile.mjs", "symbol": "E_OPERATION_UNREACHABLE"}},
         {"layer": "docs", "where": {"path": "docs/api-behavior.md", "symbol": "## People and roles"}}
       ]

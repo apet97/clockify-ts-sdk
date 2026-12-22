@@ -6,6 +6,7 @@ import test from "node:test";
 
 import { missingIdFiles, missingIdTable } from "../live/write-errors-claims.mjs";
 import { MISSING_ID_REFUSALS } from "../../testkit/emulator-write-refusals.mjs";
+import { colleagues } from "./callers.mjs";
 import { measuredFiles, measuredPattern, measureRecorded, replaySession, summarize } from "./measured.mjs";
 import { splitOf } from "./split.mjs";
 
@@ -178,6 +179,30 @@ test("the ID of an entry that Clockify made by itself is the one that the twin m
     assert.deepEqual(found, [[["HOLIDAY"], ["HOLIDAY"]], [["TIME_OFF"], ["TIME_OFF"]]]);
 });
 
+/** Replays a recording and gives the number of the rows with such a case, and those of them that the twin answers in another way. */
+async function unlike(name, pattern) {
+    const file = "spec/evidence/recordings/" + name + ".json", found = [];
+    let rows = 0;
+    await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), ({ index, role, matched, unbound, twin }, row) => {
+        if (!pattern.test(row.case)) return;
+        rows++;
+        if (!matched || unbound) found.push([index, role, row.case, twin.status, twin.message].join(" "));
+    });
+    return [rows, ...found];
+}
+
+test("a bulk delete names the entry that a list showed before, and an entry that went with its day off stays gone", async () => {
+    assert.deepEqual(await unlike("live-day-off-writes", /^(?:day-off|own)\.bulk-delete/), [6]);
+    assert.deepEqual(await unlike("live-time-off-entries", /^fourth\./), [7]);
+});
+
+test("a project that the recorder archived without a row can be deleted, and the ID of nobody is that of no member", async () => {
+    // The list of the tasks of such a project gets one of two refusals at random (live-absent-projects.json).
+    assert.deepEqual(await unlike("live-project-writes", /^(?:gone\.delete|project\.gone)$/), [5]);
+    assert.deepEqual(await unlike("live-project-details", /^entries-of-nobody\./), [8]);
+    assert.deepEqual(await unlike("live-plan-lists", /^(?:people|refused)\..*unknown/), [8]);
+});
+
 test("a replayed attendance report has neither the twin's own time entries nor a managed person who has left the workspace", async () => {
     const counted = (body) => body.totals?.[0]?.entriesCount ?? body.totals, totals = async (name, rows) => {
         const file = "spec/evidence/recordings/" + name + ".json", found = [];
@@ -248,18 +273,55 @@ test("a request for approval of the current week does not hold the default twin'
     assert.deepEqual(lists, recorded);
 });
 
-test("the callers of a live recording have their recorded names and working time, except in the recording that shows them", async () => {
-    const ws = "000000000000000000000001", owner = "000000000000000000000002", member = "000000000000000000000003";
-    const row = { case: "profile", role: "owner", method: "GET", path: "/workspaces/{workspaceId}/member-profile/{userId}", status: 200, response: {},
-        request: { path: `/workspaces/${ws}/member-profile/${member}` } };
-    const profile = async (name, environment) => {
-        let found;
-        await replaySession("spec/evidence/recordings/" + name + ".json", { environment, context: { plan: "ENTERPRISE", callers: { owner, member } }, rows: [row] }, new Map(),
-            (score, recorded, { body }) => { found = [body.name, body.workCapacity]; });
+test("the callers of a live recording have their recorded names and working time, and those of the recording that shows them come from another one", async () => {
+    const ws = "000000000000000000000001", owner = "000000000000000000000002", member = "000000000000000000000003", admin = "000000000000000000000004";
+    const row = id => ({ case: "profile", role: "owner", method: "GET", path: "/workspaces/{workspaceId}/member-profile/{userId}", status: 200, response: {},
+        request: { path: `/workspaces/${ws}/member-profile/${id}` } });
+    const profiles = async (name, environment) => {
+        const found = [];
+        await replaySession("spec/evidence/recordings/" + name + ".json", { environment, context: { plan: "ENTERPRISE", callers: { owner, admin, member } }, rows: [member, owner, admin].map(row) }, new Map(),
+            (score, recorded, { body }) => found.push([body.name, body.workCapacity, body.weekStart]));
         return found;
     };
-    assert.deepEqual(await profile("live-example", "developer"), ["Person 01", "PT7H"]);
-    for (const [name, environment] of [["live-member-profiles", "developer"], ["live-example", "test"]]) assert.equal((await profile(name, environment))[1], null, name);
+    const own = [["Person 01", "PT7H", "MONDAY"], ["Person 04", "PT8H", "WEDNESDAY"]];
+    assert.deepEqual(await profiles("live-example", "developer"), [...own, ["Person 06", null, null]]);
+    // live-addon-week-starts.json rows 0 and 1 read the profiles of the owner and the member, and no other recording reads the administrator's.
+    const [first, second, [name]] = await profiles("live-member-profiles", "developer");
+    assert.deepEqual([first, second], own);
+    assert.notEqual(name, "Person 06");
+    assert.deepEqual((await profiles("live-example", "test")).map(([, hours]) => hours), [null, null, null]);
+});
+
+test("the webhook that the recorder deleted without a record is gone in the row after it", async () => {
+    const file = "spec/evidence/recordings/live-webhooks.json", shown = [];
+    await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), ({ index }, { case: name, response }, { status, body }) => {
+        if (/^(?:list|logs)\.after-delete$/.test(name)) shown.push([index, status, body.message ?? body.webhooks.length, response.message ?? response.webhooks.length]);
+    });
+    assert.deepEqual(shown, [[88, 200, 1, 1], [89, 400, "Webhook doesn't belong to Workspace", "Webhook doesn't belong to Workspace"]]);
+});
+
+test("each case of the recorded series begins without the series of the case before", async () => {
+    const file = "spec/evidence/recordings/live-series-update.json", recorded = [], shown = [];
+    await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), (score, { case: name, response }, { body, recordedIds }) => {
+        if (!name.endsWith(".list")) return;
+        recorded.push([name, ...response.map(({ id, period }) => id + " " + period.start)]);
+        shown.push([name, ...body.map(({ id, period }) => recordedIds.get(id) + " " + period.start)]);
+    });
+    assert.equal(recorded.length, 12);
+    assert.deepEqual(shown, recorded);
+});
+
+test("the callers of a live recording have the settings of their own pages, and those of the recording that shows them come from another one", async () => {
+    const owner = "000000000000000000000002", row = { case: "caller", role: "owner", method: "GET", path: "/user", status: 200, response: {}, request: { path: "/user" } };
+    const dashboard = async (name, environment) => {
+        let found;
+        await replaySession("spec/evidence/recordings/" + name + ".json", { environment, context: { plan: "ENTERPRISE", callers: { owner } }, rows: [row] }, new Map(),
+            (score, recorded, { body: { settings } }) => { found = [settings.dashboardSelection, settings.timeTrackingManual]; });
+        return found;
+    };
+    // live-roles.json row 0, and the same in live-addon-week-starts.json row 4.
+    for (const name of ["live-example", "live-roles"]) assert.deepEqual(await dashboard(name, "developer"), ["TEAM", true], name);
+    assert.deepEqual(await dashboard("live-example", "test"), ["ME", false]);
 });
 
 test("the team manager of a live recording manages none of the callers that the head names", async () => {
@@ -336,6 +398,46 @@ test("a text for an empty body is right when Clockify gave it for the same repea
     assert.deepEqual([row.request.body, texts.includes(row.response.message)], [{}, true]);
     await replaySession(file, { ...run, rows: texts.map(message => ({ ...row, response: { ...row.response, message } })) }, new Map(), ({ same }) => right.push(same.message));
     assert.deepEqual(right, [true, true, false]);
+});
+
+test("the replay knows the names of the other people, who of them administers the workspace, and who has left it", async () => {
+    const replies = new Map();
+    for (const name of ["live-settings-entries", "live-group-shared-report"]) {
+        const file = "spec/evidence/recordings/" + name + ".json";
+        await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), ({ index }, { response }, { body, recordedIds }) => {
+            replies.set(name + " " + index, [response, body, (id) => recordedIds.get(id)]);
+        });
+    }
+    // A report of all people has the eight who have not left the workspace, by name.
+    for (const row of [108, 137]) {
+        const [recorded, twin] = replies.get("live-settings-entries " + row).slice(0, 2).map(({ totals, entities }) => [totals.capacity, totals.entriesCount, entities.map(({ userName, date }) => userName + " " + date)]);
+        assert.deepEqual(twin, recorded, "row " + row);
+    }
+    // After the deletion of its group, a report belongs to the three administrators. The list has their names, and the link their IDs.
+    const [list, twinList] = replies.get("live-group-shared-report 33").slice(0, 2).map(({ reports: [{ visibleToUsers }] }) => visibleToUsers.map(({ name }) => name));
+    assert.deepEqual([twinList, list.length], [list, 3]);
+    const [link, twinLink, recordedId] = replies.get("live-group-shared-report 32");
+    assert.deepEqual(twinLink.filters.visibleToUsers.map(recordedId), link.filters.visibleToUsers);
+});
+
+test("the replay takes the custom fields that the workspace had before from the first link of a detailed report", async () => {
+    const file = "spec/evidence/recordings/live-shared-reports.json", replies = new Map();
+    await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), ({ index }, { response }, { body, recordedIds, learned }) => {
+        replies.set(index, { response, body, learned, recorded: (id) => recordedIds.get(id) });
+    });
+    assert.equal(replies.get(33).learned, true);
+    for (const row of [43, 62, 63, 64]) {
+        const { response, body, learned, recorded } = replies.get(row);
+        assert.deepEqual([learned, body.filters.exportVisibleCustomFieldIds.map(recorded)], [false, response.filters.exportVisibleCustomFieldIds], "row " + row);
+        assert.deepEqual(body.customFields.map((field) => ({ ...field, id: recorded(field.id) })), response.customFields, "row " + row);
+    }
+});
+
+test("a session that names nobody else still shows who the six others are: it asks for their managers in the order of the workspace's list", () => {
+    const { rows } = JSON.parse(readFileSync(new URL("spec/evidence/recordings/live-settings-overtime.json", root), "utf8")), who = colleagues(rows);
+    const others = rows.filter(({ case: name }) => /^managers\.of-person-\d$/.test(name)).map(({ request }) => who(request.path.split("/").at(-2)));
+    assert.deepEqual(others.map(({ name, membershipStatus, roles }) => [name, membershipStatus, ...roles.map(({ role }) => role)]), [["Person 07", "INACTIVE"], ["Person 03", "ACTIVE"],
+        ["Person 08", "INACTIVE"], ["Person 02", "ACTIVE"], ["Person 10", "ACTIVE", "WORKSPACE_ADMIN"], ["Person 09", "ACTIVE"]]);
 });
 
 test("lists by a value that several people share have the recorded order, and the rows after the holidays of a person know the order of the IDs", async () => {

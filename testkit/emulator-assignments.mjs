@@ -1,5 +1,6 @@
 import { isDeepStrictEqual as equal } from "node:util";
 import { sharesSchedule } from "./emulator-controls.mjs";
+import { membershipState } from "./emulator-people-rules.mjs";
 import { instant, outside, plain, text, unaccepted } from "./emulator-values.mjs";
 
 const period = { start: "2099-06-15T00:00:00Z", end: "2099-06-17T00:00:00Z" };
@@ -120,8 +121,6 @@ function recurrence(body = {}) {
 }
 
 const overlaps = (row, { start, end }) => Date.parse(row.period.end) >= Date.parse(start) && Date.parse(row.period.start) <= Date.parse(end);
-const active = (user, workspaceId) => (user.memberships?.find(row => row.membershipType === "WORKSPACE" && row.targetId === workspaceId)?.membershipStatus ??
-    user.status) === "ACTIVE";
 
 /** The names that hold a text. Clockify ignores the letter case and keeps a space at an end. An empty text is in every name. */
 export const contains = (name, part) => (name ?? "").toLowerCase().includes(part.toLowerCase());
@@ -134,8 +133,8 @@ export const alphabetical = new Intl.Collator("en", { sensitivity: "base" }).com
  * in a group of the userGroupFilter. A filter that names nobody who is there reaches everyone: an empty list, an unknown ID, a group without
  * members. So do CONTAINS_ONLY, and DOES_NOT_CONTAIN for groups. The status of a filter has no effect on an active person.
  */
-export function reachedPeople({ userFilter, userGroupFilter }, { users, groups }, workspaceId) {
-    const everyone = () => true, tests = [];
+export function reachedPeople({ userFilter, userGroupFilter }, ctx) {
+    const { users, groups } = ctx.state, everyone = () => true, tests = [];
     for (const [at, filter, keys, choices] of [["body.userFilter", userFilter, ["ids", "contains", "status", "sourceType"], ["CONTAINS", "DOES_NOT_CONTAIN", "CONTAINS_ONLY"]],
         ["body.userGroupFilter", userGroupFilter, ["ids", "contains", "status"], ["CONTAINS", "DOES_NOT_CONTAIN"]]]) {
         if (filter === undefined) continue;
@@ -145,7 +144,7 @@ export function reachedPeople({ userFilter, userGroupFilter }, { users, groups }
         }
         const named = filter === userFilter ? users.filter(({ id }) => filter.ids.includes(id)).map(({ id }) => id) :
             groups.filter(({ id }) => filter.ids.includes(id)).flatMap(({ userIds = [] }) => userIds);
-        if (![undefined, "ALL"].includes(filter.status) && named.some(id => !active(users.find(user => user.id === id) ?? {}, workspaceId))) {
+        if (![undefined, "ALL"].includes(filter.status) && named.some(id => !users.some(user => user.id === id) || membershipState(id, ctx) !== "ACTIVE")) {
             return outside("The status of a filter is recorded only for active people.", at + ".status");
         }
         if (!named.length && userFilter && userGroupFilter) return outside("Two filters are recorded together only when both name somebody who is there.", at + ".ids");
@@ -156,11 +155,11 @@ export function reachedPeople({ userFilter, userGroupFilter }, { users, groups }
 }
 
 /** The assignments that a publication reaches: those in the period, of the people of its filters, whose project or person has the text of `search` in its name. */
-function publication(body, state, workspaceId) {
+function publication(body, ctx) {
     const known = ["start", "end", "notifyUsers", "viewType", "userFilter", "userGroupFilter", "search"], { search = "" } = body;
     if (!only(body, known)) return unaccepted("body", body, known);
     if (typeof search !== "string") return outside("The search of a publication is recorded only as text.", "body.search");
-    const reached = reachedPeople(body, state, workspaceId);
+    const { state } = ctx, reached = reachedPeople(body, ctx);
     return reached && state.assignments.filter(row => {
         const { projectName, userName } = listed(row, state);
         return overlaps(row, body) && reached(row.userId) && (contains(projectName, search) || contains(userName, search));
@@ -189,7 +188,7 @@ export function assignment({ verb, params, query, body, page }, { state, workspa
     if (fields[verb] && !only(body, fields[verb])) return unaccepted("body", body, fields[verb]);
     if (verb === "list") return page(assignmentList(query, state, sharesSchedule(role, workspace.workspaceSettings)));
     if (verb === "publish") {
-        const drafts = publication(body, state, workspaceId);
+        const drafts = publication(body, { state, workspace });
         return drafts && (() => {
             for (const row of drafts) row.published = true;
             return null;
