@@ -13,7 +13,7 @@ const workspaceId = "workspace";
 const member = { workspaceId, userId: "user" };
 const dateRange = { start: "2026-05-19T00:00:00Z", end: "2026-05-25T23:59:59Z" };
 const entry = {
-    ...member, id: "entry", description: "", tagIds: ["tag"], projectId: null, taskId: null, billable: false,
+    ...member, id: "entry", description: "", projectId: null, billable: false,
     timeInterval: { ...dateRange, duration: "PT1H" },
 };
 const project = { ...named, workspaceId, clientId: null, clientName: null, duration: null, estimate: null };
@@ -21,7 +21,7 @@ const invoice = {
     id: "invoice", number: "1", status: "DRAFT", issuedDate: dateRange.start, dueDate: dateRange.end,
     subtotal: 1, discount: 0, tax: 0, tax2: 0, discountAmount: 0, taxAmount: 0, tax2Amount: 0, amount: 1,
     currency: "USD", subject: "", note: "", clientId: "client", clientName: "name", clientAddress: "", userId: "user",
-    items: [{ order: 1, quantity: 1, description: "", unitPrice: 1, amount: 1, itemType: null, timeEntryIds: ["entry"] }],
+    items: [{ order: 1, quantity: 1, description: "", unitPrice: 1, amount: 1, itemType: null, entityIds: ["entry"] }],
 };
 const user = { ...named, email: "user@example.com" };
 const approval = {
@@ -159,7 +159,7 @@ describe("webhook payload codecs", () => {
     it.each(["NEW_TIME_ENTRY", "NEW_TIMER_STARTED", "TIME_ENTRY_UPDATED", "TIME_ENTRY_DELETED", "TIME_ENTRY_RESTORED", "TIME_ENTRY_SPLIT"] as const)(
         "%s accepts an entry without a description, project, tags or task as Clockify sends it", event => {
             const bare = {
-                ...fullEntry, description: null, projectId: null, project: null, tagIds: undefined, taskId: undefined, task: null, tags: [],
+                ...fullEntry, description: null, projectId: null, project: null, task: null, tags: [],
             };
             expect(decodeWebhookPayload(event, bare).ok).toBe(true);
         },
@@ -168,8 +168,8 @@ describe("webhook payload codecs", () => {
     it("requires payload fields to come from the delivery itself", () => {
         const inherited: unknown = Object.create(named);
         expect(decodeWebhookPayload("NEW_TAG", inherited)).toMatchObject({ ok: false, reason: "invalid-payload" });
-        const sparse = new Array<string>(1);
-        expect(decodeWebhookPayload("NEW_TIME_ENTRY", { ...entry, tagIds: sparse }).ok).toBe(false);
+        const sparse = new Array<object>(1);
+        expect(decodeWebhookPayload("NEW_TIME_ENTRY", { ...entry, tags: sparse }).ok).toBe(false);
     });
 
     it("refuses an unknown or conflicting event before interpreting its payload", () => {
@@ -217,7 +217,7 @@ describe("webhook payload codecs", () => {
         ["NEW_APPROVAL_REQUEST", { ...approval, owner: { userId: "user" } }],
         ["APPROVAL_REQUEST_STATUS_UPDATED", { ...approval, status: { ...approval.status, updatedByUserName: 42 } }],
         ["TIME_OFF_REQUEST_STARTED", { ...timeOff, timeOffPeriod: { period: [] } }],
-        ["NEW_INVOICE", { ...invoice, items: [{ ...invoice.items[0], timeEntryIds: [1] }] }],
+        ["NEW_INVOICE", { ...invoice, items: [{ ...invoice.items[0], entityIds: [1] }] }],
         ["USER_EMAIL_CHANGED", user],
         ["COST_RATE_UPDATED", { ...rate, modifiedEntity: { ...rate.modifiedEntity, costRate: { amount: "1" } } }],
     ] as const)("rejects a malformed nested or event-specific field on %s", (event, payload) => {

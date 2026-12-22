@@ -4,6 +4,8 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
+import { entryLacks } from "../timer.js";
+import { timeEntryUpdate } from "../updates.js";
 import { decodeWebhookPayload, WEBHOOK_PAYLOAD_EVIDENCE } from "../webhook-codecs.js";
 import { CLOCKIFY_WEBHOOK_EVENT_NAMES, type WebhookEventName } from "../webhook-events.js";
 import { constructEvent } from "../webhooks.js";
@@ -64,5 +66,47 @@ describe("recorded webhook deliveries", () => {
         expect(of("NEW_INVOICE")).not.toHaveProperty("clientName");
         expect(of("NEW_PROJECT")).toMatchObject({ hourlyRate: { amount: expect.any(Number) } });
         expect(of("NEW_PROJECT")).not.toHaveProperty("hourlyRate.currency");
+    });
+});
+
+// Each change of one run with every delivery it raised, read from Clockify's delivery log (2026-12-22).
+const LOG = join(DIR, "../webhook-log");
+interface Logged {
+    steps: { action: string; label: string; deliveries: { event: WebhookEventName; body: Record<string, unknown> }[] }[];
+}
+const logged = readdirSync(LOG).flatMap((file) => (JSON.parse(readFileSync(join(LOG, file), "utf8")) as Logged).steps)
+    .flatMap(({ action, label, deliveries: rows }) => rows.map(({ event, body }) => ({ title: action + " (" + label + ") " + event, event, body })));
+const isEntry = (event: WebhookEventName) => /TIME_ENTRY|TIMER/.test(event);
+
+describe("deliveries of the webhook log", () => {
+    it("hold 74 deliveries", () => {
+        expect(logged).toHaveLength(74);
+    });
+
+    it.each(logged)("$title decodes", ({ event, body }) => {
+        expect(decodeWebhookPayload(event, body)).toEqual({ ok: true, event, payload: body, evidence: "recorded" });
+    });
+
+    const entries = [
+        ...deliveries.map(({ headers, payload }) => ({ event: headers["Clockify-Webhook-Event-Type"], body: payload })), ...logged,
+    ].filter(({ event }) => isEntry(event));
+
+    it("name the task and the tags of an entry only as records, and the helpers read them there", () => {
+        const seen = new Set<string>();
+        for (const { event, body } of entries) {
+            expect(body).not.toHaveProperty("taskId");
+            expect(body).not.toHaveProperty("tagIds");
+            const decoded = decodeWebhookPayload("TIME_ENTRY_UPDATED", body);
+            if (!decoded.ok) throw new Error(event + " " + decoded.message);
+            const { task, tags = [] } = decoded.payload;
+            seen.add([task ? "task" : "no task", tags.length ? "tags" : "no tags"].join(", "));
+            expect(entryLacks(["task", "tag"], decoded.payload)).toEqual([...(task ? [] : ["task"]), ...(tags.length ? [] : ["tag"])]);
+            // A full update from a delivery keeps the task and the tags.
+            const update = timeEntryUpdate.body(body, { description: "new" });
+            expect(update.taskId).toBe(task?.id);
+            expect(update.tagIds).toEqual(tags.map(({ id }) => id));
+            expect(timeEntryUpdate.changed(body, { taskId: task?.id, tagIds: tags.map(({ id }) => id!) })).toEqual([]);
+        }
+        expect([...seen].sort()).toEqual(["no task, no tags", "no task, tags", "task, no tags", "task, tags"]);
     });
 });

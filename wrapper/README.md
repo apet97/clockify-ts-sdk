@@ -1673,10 +1673,8 @@ const { headers, body } = createTestDelivery({
     payload: {
         id: "65f7c3a4b8e8a31234567891",
         description: "Support",
-        tagIds: [],
         userId: "65a3a1c8e8a31234567890ab",
         billable: true,
-        taskId: null,
         projectId: null,
         timeInterval: {
             start: "2026-05-24T10:00:00Z",

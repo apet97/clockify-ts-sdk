@@ -6,6 +6,8 @@ The next release of `@apet97/clockify115-sdk` is 1.0.0, with the CLI and the tes
 
 | Change | What to do |
 |---|---|
+| The payload types of time-entry deliveries have no `tagIds` and no `taskId`: no recorded delivery has them. | Read the IDs from `entry.tags` and `entry.task`. |
+| `modifiedEntity` of a rate delivery is a membership or a project, and an invoice item of a delivery has an optional `entityIds` in place of `timeEntryIds`. | Check `"userId" in modifiedEntity` before you read the membership. |
 | `@apet97/clockify115-sdk/lag` no longer exports its ten timing constants. | Read `policy.lag` from `@apet97/clockify115-sdk/behavior`, for example `policy.lag.uncertainCreate` for `UNCERTAIN_CREATE_SETTLE_MS`. The changelog maps all ten names. |
 | A write is never sent again after it was answered, including after a 429, except that `runWrite` (and the plan, CLI, MCP and add-on writers through `resendRefusedWrite`) resends a write Clockify refused with its own `Too many requests` 429, which applies nothing. `classifyWriteOutcome` calls an answered 4xx or 429 `possibly-committed`, not `definitely-failed`. | Read the record back (or use `runWrite` with `readBack`) before you send the write again, and branch on `runWrite`'s `cause` instead of the removed `proxy-rate-limit`. Plan items in this state go to reconcile. |
 | `retryMutationMethods` repeats a PUT or DELETE only with observed evidence that repeating it is harmless (`behavior(op).repeatSafe` measured `safe`); every other PUT or DELETE is sent once, and a 429 is never repeated by the transport. | Check `behavior(op).repeatSafe` for the operations you write. Remove the option if you set it only for 429 replays. |

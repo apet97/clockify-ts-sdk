@@ -1,11 +1,14 @@
 import { isRecord } from "./internal/is-record.js";
 import type { ClockifyApi } from "./src/index.js";
-import { CLOCKIFY_WEBHOOK_EVENT_NAMES, type WebhookEventName, type WebhookEventOf } from "./webhook-events.js";
+import {
+    CLOCKIFY_WEBHOOK_EVENT_NAMES, type WebhookEventName, type WebhookEventOf, type WebhookPayloadRatedMember, type WebhookPayloadRatedProject,
+} from "./webhook-events.js";
 
 export type PayloadEvidence = "recorded" | "documented" | "constructed" | "unverified";
 
 // Events with at least one redacted live delivery: tests/fixtures/webhook-events/new-tag.json and
-// new-time-entry.json, and one file per event under spec/evidence/webhook-deliveries (recorded 2026-12-20).
+// new-time-entry.json, one file per event under spec/evidence/webhook-deliveries (recorded 2026-12-20), and the
+// deliveries of each change of a run under spec/evidence/webhook-log (read from Clockify's delivery log, 2026-12-22).
 const recorded: readonly WebhookEventName[] = [
     "APPROVAL_REQUEST_STATUS_UPDATED", "ASSIGNMENT_CREATED", "ASSIGNMENT_DELETED", "ASSIGNMENT_PUBLISHED",
     "ASSIGNMENT_UPDATED", "BALANCE_UPDATED", "BILLABLE_RATE_UPDATED", "CLIENT_DELETED", "CLIENT_UPDATED",
@@ -84,7 +87,7 @@ const customFieldValues = list(shape({
     customFieldId: text, value: (value): value is unknown => value !== undefined, timeEntryId: maybeText, sourceType: maybeText,
 }));
 const entryFields = {
-    id: text, description: nullableText, tagIds: optional(strings), userId: text, billable: bool, taskId: optionalNullableText,
+    id: text, description: nullableText, userId: text, billable: bool,
     projectId: nullableText, workspaceId: text, timeInterval: shape({ start: text, end: nullableText, duration: nullableText }),
     project: optional(nullable(shape(project))), task: optional(nullable(shape(task))), tags: optional(list(shape(tag))),
     user: optional(shape({ ...named, email: maybeText, profilePicture: maybeText })),
@@ -110,7 +113,7 @@ const invoice = shape<Payload<"NEW_INVOICE">>({
     currency: text, subject: text, note: text, clientId: text, clientName: maybeText, clientAddress: maybeText, userId: text,
     items: list(shape({
         order: number, quantity: number, description: text, unitPrice: number, amount: number,
-        itemType: nullableText, timeEntryIds: strings,
+        itemType: nullableText, entityIds: optional(strings),
     })),
 });
 const userFields = { id: text, email: text, name: text, profilePicture: maybeText, settings: optional(isRecord) };
@@ -155,12 +158,14 @@ const assignment = shape<Payload<"ASSIGNMENT_CREATED">>({
 });
 const group = shape({ id: text, name: text, workspaceId: text, userIds: strings, teamManagers: strings });
 const amount = shape({ amount: number });
+const rates = { hourlyRate: nullable(amount), costRate: nullable(amount) };
+const ratedMember = shape<WebhookPayloadRatedMember>({
+    ...rates, userId: text, targetId: text, membershipType: text, membershipStatus: text,
+});
+const ratedProject = shape<WebhookPayloadRatedProject>({ ...project, ...rates, id: text, name: text });
 const rate = shape<Payload<"COST_RATE_UPDATED">>({
     workspaceId: text, rateChangeSource: text, currency: shape({ id: text, code: text }), amount: number, since: text,
-    modifiedEntity: shape({
-        userId: text, hourlyRate: nullable(amount), costRate: nullable(amount), targetId: text, membershipType: text,
-        membershipStatus: text,
-    }),
+    modifiedEntity: (value): value is WebhookPayloadRatedMember | WebhookPayloadRatedProject => ratedMember(value) || ratedProject(value),
 });
 
 const codecs: { [Name in WebhookEventName]: Guard<Payload<Name>> } = {

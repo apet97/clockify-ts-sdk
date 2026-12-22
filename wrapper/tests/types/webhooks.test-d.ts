@@ -1,12 +1,14 @@
 import { expectTypeOf, test } from "vitest";
 
 import type { ClockifyApi } from "@apet97/clockify115-sdk";
+import { entryLacks } from "@apet97/clockify115-sdk/timer";
 import type {
     CLOCKIFY_WEBHOOK_EVENT_NAMES,
     ClockifyWebhookEvent,
     WebhookEventName,
     WebhookEventOf,
     WebhookPayloadTag,
+    WebhookPayloadTimeEntry,
 } from "@apet97/clockify115-sdk/webhook-events";
 import { createTestDelivery, createWebhookReceiver } from "@apet97/clockify115-sdk/webhooks";
 
@@ -40,4 +42,26 @@ test("a test delivery only accepts the payload of its event", () => {
     createTestDelivery({ event: "NEW_TAG", payload: { id: "t1", name: "Urgent" }, token: "x" });
     // @ts-expect-error: name is a string
     createTestDelivery({ event: "NEW_TAG", payload: { name: 1 }, token: "x" });
+});
+
+test("a delivered entry has its task and tags only as records", () => {
+    createWebhookReceiver({
+        expectedToken: "token",
+        handlers: {
+            TIME_ENTRY_UPDATED: (entry) => {
+                // @ts-expect-error: no delivery has tagIds
+                void entry.tagIds;
+                // @ts-expect-error: no delivery has a taskId
+                void entry.taskId;
+                expectTypeOf(entry.tags?.[0]?.id).toEqualTypeOf<string | undefined>();
+                expectTypeOf(entry.task?.id).toEqualTypeOf<string | undefined>();
+                expectTypeOf(entryLacks(["tag"], entry)).toBeArray();
+            },
+            BILLABLE_RATE_UPDATED: ({ modifiedEntity }) => {
+                if ("userId" in modifiedEntity) expectTypeOf(modifiedEntity.targetId).toEqualTypeOf<string>();
+                else expectTypeOf(modifiedEntity.name).toEqualTypeOf<string>();
+            },
+        },
+    });
+    expectTypeOf<Extract<keyof WebhookPayloadTimeEntry, "tagIds" | "taskId">>().toEqualTypeOf<never>();
 });
