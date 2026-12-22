@@ -522,15 +522,20 @@ function eventPayload(local, event, { action, params }, row, body, before) {
     }
     if (action.startsWith("invoices.")) {
         const invoice = local.state.invoices.find(item => item.id === row.id);
-        const pick = ["id", "number", "status", "issuedDate", "dueDate", "currency", "clientId", "userId", "items"];
+        const pick = ["id", "number", "status", "issuedDate", "dueDate", "currency", "clientId", "userId"];
+        // The recorded deliveries hold no discount and no tax. The twin gives them the units of a read: without "Percent" in its
+        // name, a percentage is 100 times as large (money-settings.json).
+        const { amount = 0, subtotal = amount, discount = 0, tax = 0, tax2 = 0 } = invoice;
         return {
             ...Object.fromEntries(pick.map(key => [key, invoice[key]])), status: invoice.status ?? "UNSENT",
+            // Recorded for a line that was added by hand (webhook-log/records.json, step 5).
             items: (invoice.items ?? []).map((item, index) => ({ invoiceItemId: null, order: item.order ?? index + 1, description: item.description ?? "",
                 quantity: item.quantity, unitPrice: item.unitPrice, entityIds: [], invoiceItemEntityType: null, itemType: item.itemType ?? "",
-                applyTaxes: item.applyTaxes ?? "NONE", tax: false, tax2: false, entityType: null, amount: Math.round(item.quantity * item.unitPrice / 100) })),
-            subtotal: invoice.amount ?? 0, discount: 0, tax: 0, tax2: 0, discountPercent: 0, taxPercent: 0,
-            tax2Percent: 0, discountAmount: 0, taxAmount: 0, tax2Amount: 0, amount: invoice.amount ?? 0,
-            subject: invoice.subject ?? "", note: invoice.note ?? "", visibleZeroFields: [],
+                applyTaxes: item.applyTaxes ?? "NONE", tax: false, tax2: false, entityType: null,
+                amount: item.amount ?? Math.round(item.quantity * item.unitPrice / 100) })),
+            subtotal, discount, tax, tax2, discountPercent: discount / 100, taxPercent: tax / 100, tax2Percent: tax2 / 100,
+            discountAmount: subtotal - amount, taxAmount: 0, tax2Amount: 0, amount,
+            subject: invoice.subject ?? "", note: invoice.note ?? "", visibleZeroFields: invoice.visibleZeroFields ?? [],
             // Recorded: a new invoice has the company of the workspace, and an update that names none removes it.
             companyId: invoice.companyId ?? null,
             recurringSettingsId: null, recurringStatus: null, ccEmails: null, sourceType: event === "NEW_INVOICE" ? null : "PRODUCTION",
@@ -610,9 +615,19 @@ function raised(local, { action, params }, response, body, before) {
 
 const rateEvents = { "tasks.updateBillableRate": "BILLABLE_RATE_UPDATED", "tasks.updateCostRate": "COST_RATE_UPDATED" };
 
-/** Says that no recording has a task rate: a changed one, and the rate of an entry whose task has one. */
-function noteTaskRates(local, hooks, action, change) {
-    const note = (event, reason) => local.invented.set(event + " " + action + " task rate", { event, change: action, reason });
+/**
+ * Says what no recorded delivery has: a changed task rate, the rate of an entry whose task has one, and an invoice with a
+ * discount, a tax or an imported line.
+ */
+function noteGaps(local, hooks, action, change) {
+    const note = (event, reason) => local.invented.set(event + " " + action + " gap", { event, change: action, reason });
+    for (const [event, { id }] of action.startsWith("invoices.") ? change : []) {
+        const { discount, tax, tax2, items } = byId(local.state.invoices, id);
+        const imported = items?.some(item => item.timeEntryIds?.length || item.expenseIds?.length);
+        if ((discount || tax || tax2 || imported) && hooks.some(hook => hook.event === event)) {
+            note(event, "No recording holds a delivery of an invoice with a discount, a tax or an imported line. The twin gave them as a read does.");
+        }
+    }
     const event = rateEvents[action];
     if (event && hooks.some(hook => [event, "TASK_UPDATED", "PROJECT_UPDATED"].includes(hook.event))) {
         note(event, "No recording shows which events a task rate raises. The twin sent none.");
@@ -638,7 +653,7 @@ function notifications(local, hooks, route, response, body, before) {
         for (const { id } of response) local.unshown.set(id, { note: note ?? null });
     }
     const change = events[action] ? raised(local, route, response, body, before) : [];
-    noteTaskRates(local, hooks, action, change);
+    noteGaps(local, hooks, action, change);
     const deliveries = change.flatMap(([event, row]) => hooks.filter(hook => hook.event === event).map(hook => {
         if (WEBHOOK_PAYLOAD_EVIDENCE[event] !== "recorded") {
             local.invented.set(event + " " + action, { event, change: action,

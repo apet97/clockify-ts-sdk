@@ -129,7 +129,7 @@ export function expenseFacts(verb, params, request, { seed, settings, role }, re
 
 // The answers below come from spec/evidence/recordings/money-expenses.json, money-expense-lists.json and money-roles.json,
 // and from write-errors-expenses.json for the names of the refusals.
-const flags = { true: true, on: true, yes: true, 1: true, false: false, off: false, no: false, 0: false };
+const flags = { true: true, false: false };
 const changes = ["USER", "DATE", "PROJECT", "TASK", "CATEGORY", "NOTES", "AMOUNT", "BILLABLE", "FILE"];
 const receipts = ["image/png", "application/pdf"];
 const forbidden = refusal("You don't have permission to perform this action.", 403, 403);
@@ -154,6 +154,18 @@ function receiptRefusal(file) {
     }
     return receipts.includes(found) && receipts.includes(declared) ? undefined :
         refusal("Uploading files of type " + found + " is not allowed", 400, 4015);
+}
+
+/** Whether the form has a number or a flag in a spelling that no recording shows. Says so. */
+export function unreadForm({ amount, billable }) {
+    if (typeof amount === "string" && amount !== "" && !decimal(amount)?.status) {
+        outside("An amount is recorded only as a plain number, and as a word, which Clockify refuses.", "body.amount");
+        return true;
+    }
+    // Java also reads these words, in any letter case, as a flag.
+    if (typeof billable !== "string" || !/^(true|on|yes|1|false|off|no|0|)$/i.test(billable.trim())) return false;
+    outside("The billable flag is recorded only as true or false, and as another word, which Clockify refuses.", "body.billable");
+    return true;
 }
 
 function formRefusal(verb, body) {
@@ -195,17 +207,27 @@ const mayManage = (userId, target, users) =>
 
 /**
  * The refusal of an expense request. Undefined admits it, unless the check gave a reason through `outside`. Every role reads
- * each expense; a member or a manager writes only their own, and only on a project that they see.
+ * each expense; a member or a team manager writes only their own, and only on a project that they see. A project manager
+ * gets an answer only where a recording has one: money-roles.json and money-expense-lists.json have no project manager.
  */
 export function expenseRefusal(verb, params, { query = {}, body = {} }, { state, workspaceId, userId, role, settings, scope, recorded }) {
     const own = id => administers(role) || id === userId;
     const inactive = id => find(state.users, id) && !rosterAssignment(state.users, id, workspaceId);
     const noRole = () => outside("The user of the expense has no active role in the twin.", "seed.users");
+    // Only the recorded decisions say what a team manager may do for a user that they manage.
+    const refused = (holder, answer) => !holdsRole(role, "team_manager") || (scope?.managedUser === undefined && !mayManage(userId, holder, state.users)) ? answer :
+        outside("What a team manager may do for another user is known only for the recorded requests. Say in the seed whom the TEAM_MANAGER role covers, as entities.",
+            "scope.managedUser");
+    const unmeasured = () => role === "project_manager" &&
+        (outside("This request is recorded for a member and a team manager, and not for a project manager.", "role"), true);
     if (verb === "list") {
         const wanted = query["user-id"];
         if (settings.expensesEnabled === false) return denied;
         if (own(wanted) && inactive(wanted)) return noRole();
-        return pageRefusal(query["page-size"]) ?? (wanted !== undefined && (!own(wanted) || !find(state.users, wanted)) ? forbidden : undefined);
+        const invalid = pageRefusal(query["page-size"]);
+        if (invalid || wanted === undefined) return invalid;
+        if (own(wanted)) return find(state.users, wanted) ? undefined : forbidden;
+        return unmeasured() ? undefined : refused(wanted, forbidden);
     }
     const write = ["create", "update"].includes(verb), current = find(state.expenses, params.expenseId);
     const invalid = write && formRefusal(verb, body);
@@ -213,12 +235,9 @@ export function expenseRefusal(verb, params, { query = {}, body = {} }, { state,
     if (settings.expensesEnabled === false) return denied;
     if (verb !== "create" && !current) return verb === "get" ? refusal("Expense doesn't belong to Workspace") : missing(params.expenseId);
     if (verb === "get") return;
-    // Only the recorded decisions say what a team manager may do for a user that they manage.
-    const refused = (holder, answer) => !holdsRole(role, "team_manager") || (scope?.managedUser === undefined && !mayManage(userId, holder, state.users)) ? answer :
-        outside("What a team manager may do for another user is known only for the recorded requests. Say in the seed whom the TEAM_MANAGER role covers, as entities.",
-            "scope.managedUser");
     if (verb === "downloadReceipt") {
         // The recorded decision for a manager does not say whom the manager covers.
+        if (own(current.userId) && recorded !== 200 && unmeasured()) return;
         if (own(current.userId) || (recorded === 200 && scope?.managedUser)) return current.fileId === params.fileId ? undefined : forbidden;
         return refused(current.userId, forbidden);
     }
@@ -240,11 +259,14 @@ export function expenseRefusal(verb, params, { query = {}, body = {} }, { state,
     if (verb === "update" && moves && !body.projectId) return refusal("ProjectId cannot be null or empty.", 400, 404);
     if (administers(role)) return;
     if (body.userId !== userId) {
+        if (unmeasured()) return;
         return named.includes("USER") ? forbidden : outside("A member or manager is recorded only with their own user ID in the update.", "body.userId");
     }
     const seen = visible(find(state.projects, moves ? body.projectId : current.projectId), userId);
     if (seen === undefined) return outside("The twin does not know if this caller sees the project of the expense.", "seed.projects");
     if (!seen) {
+        // Without a project the refusal is recorded for a project manager too.
+        if (verb === "create" && body.projectId && unmeasured()) return;
         return verb === "create" ? refusal("User assigned to expense does not have permissions to view the expense's project", 403, 403) :
             outside("The refusal text is not recorded for a member or manager who changes an expense without a project that they see.", "body.projectId");
     }

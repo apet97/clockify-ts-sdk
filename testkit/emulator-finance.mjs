@@ -1,8 +1,9 @@
 // The operations with money: invoices, expenses and their categories. One table names the check of each, the status of its
 // success and the recording row that shows it. The answers themselves are built where the state is.
-import { categoryRefusal } from "./emulator-categories.mjs";
-import { expenseRefusal } from "./emulator-expenses.mjs";
-import { invoiceRefusal } from "./emulator-invoices.mjs";
+import { categoryRefusal, categoryShapes } from "./emulator-categories.mjs";
+import { expenseRefusal, unreadForm } from "./emulator-expenses.mjs";
+import { invoiceRefusal, invoiceShapes } from "./emulator-invoices.mjs";
+import { misshapen } from "./emulator-money.mjs";
 import { explained, outside, plain, unaccepted } from "./emulator-values.mjs";
 
 const recordings = "spec/evidence/recordings/";
@@ -50,6 +51,21 @@ function unknownInput(action, { query = {}, body }) {
     else if (body !== undefined && !withBody.test(action)) outside("This request is recorded only without a body.", "body");
 }
 
+const shapes = { ...invoiceShapes, ...categoryShapes };
+/** Whether the request holds a value that no recording lets the twin read. Clockify reads the whole request before any other check. */
+function unread(action, { query = {}, body }) {
+    // Only the statuses of the invoice list are recorded more than once.
+    const twice = Object.keys(query).find(key => Array.isArray(query[key]) && !(action === "invoices.list" && key === "statuses"));
+    if (twice) {
+        outside("No recording gives the query parameter " + twice + " more than once.", "query." + twice);
+        return true;
+    }
+    if (body === undefined) return false;
+    if (/^expenses\.(create|update)$/.test(action)) return unreadForm(body);
+    const [shape, closed] = shapes[action] ?? [{}];
+    return misshapen(body, shape, closed);
+}
+
 /**
  * What Clockify answers to a request of these operations, from the state of the twin: a refusal, the status and source of a
  * success, or the reason (`why`) that no recording decides it. Undefined for every other operation.
@@ -58,6 +74,8 @@ export function moneyDecision({ action, params }, request, ctx) {
     const answer = moneyAnswers[action];
     if (!answer) return;
     if (request.body !== undefined && !plain(request.body)) return { why: { reason: "The twin answers only a body that is a JSON object.", parameter: "body" } };
+    const [unknown, unreadWhy] = explained(() => unread(action, request));
+    if (unknown) return { why: unreadWhy };
     const [table, verb] = action.split(".");
     const [refusal, why] = explained(() => (table === "expenses" ? expenseRefusal(verb, params, request, ctx) :
         table === "expenseCategories" ? categoryRefusal(verb, params, request, ctx) : invoiceRefusal(action, params, request, ctx)) ?? unknownInput(action, request));

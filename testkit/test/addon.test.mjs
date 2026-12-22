@@ -1053,12 +1053,30 @@ test("expense, assignment and invoice events use the stored record even for empt
 
     const input = { clientId: local.state.clients[0].id, currency: "USD", number: "INV-01",
         issuedDate: "2026-12-16T11:50:00Z", dueDate: "2026-12-23T12:00:00Z" };
+    // Each recorded invoice delivery, for the same request. It names no workspace and no client name.
+    const recorded = file => {
+        const { payload } = JSON.parse(readFileSync(new URL("../../spec/evidence/webhook-deliveries/" + file, import.meta.url)));
+        return { ...payload, ...input, userId: local.userId };
+    };
     const [invoice] = await commit("/invoices", write(input), "NEW_INVOICE");
-    assert.equal(invoice.number, input.number);
-    // Recorded live: invoice deliveries name no workspace and no client name.
-    assert.equal(Object.hasOwn(invoice, "workspaceId"), false);
-    assert.equal(Object.hasOwn(invoice, "clientName"), false);
-    await commit("/invoices/" + invoice.id, write({ ...input, note: "Local review" }, "PUT"), "INVOICE_UPDATED");
+    const billing = "/invoices/" + invoice.id;
+    const { companyId } = await (await local.fetch(root(local) + billing)).json();
+    assert.deepEqual(invoice, { ...recorded("new-invoice.json"), id: invoice.id, companyId });
+    const [noted] = await commit(billing, write({ ...input, subject: "zz rec", note: "rec" }, "PUT"), "INVOICE_UPDATED");
+    assert.deepEqual(noted, { ...recorded("invoice-updated.json"), id: invoice.id });
+    assert.deepEqual(local.unrecorded(), []);
+    // No recorded delivery has a discount or a tax. A read gives the same names these units (money-items.json, money-settings.json).
+    await call(local, billing + "/items", write({ description: "Work", itemType: "Service", quantity: 150, unitPrice: 5000, applyTaxes: "NONE" }));
+    const [billed] = await commit(billing, write({ ...input, discountPercent: 12, taxPercent: 7.5, visibleZeroFields: ["TAX_2"], companyId }, "PUT"), "INVOICE_UPDATED");
+    const read = await (await local.fetch(root(local) + billing)).json();
+    for (const key of ["subtotal", "discount", "discountAmount", "tax", "tax2", "taxAmount", "amount", "visibleZeroFields", "companyId"]) {
+        assert.deepEqual(billed[key], read[key], key);
+    }
+    // The form of a line in a delivery is recorded (webhook-log/records.json, step 5).
+    assert.deepEqual(billed.items, [{ invoiceItemId: null, order: 1, description: "Work", quantity: 150, unitPrice: 5000, entityIds: [],
+        invoiceItemEntityType: null, itemType: "Service", applyTaxes: "NONE", tax: false, tax2: false, entityType: null, amount: 7500 }]);
+    assert.deepEqual(local.unrecorded().map(({ event, change }) => [event, change]), [["INVOICE_UPDATED", "invoices.update"]]);
+    assert.deepEqual([billed.subtotal, billed.discountAmount, billed.amount, billed.discountPercent, billed.taxPercent], [7500, 900, 6600, 12, 7.5]);
 });
 
 test("each automatic named record and user delivery decodes as the event on its signature path", async () => {

@@ -32,7 +32,7 @@
    "owner": "000000000000000000000002",
    "admin": "000000000000000000000003",
    "team_manager": "000000000000000000000004",
-   "project_manager": "000000000000000000000005",
+   "second_member": "000000000000000000000005",
    "member": "000000000000000000000006"
   },
   "calendars": {
@@ -51,7 +51,7 @@
     "timeZone": "Etc/UTC",
     "dateFormat": "DD/MM/YYYY"
    },
-   "project_manager": {
+   "second_member": {
     "weekStart": "MONDAY",
     "timeZone": "Etc/UTC",
     "dateFormat": "DD/MM/YYYY"
@@ -2732,6 +2732,9 @@
    "response": {
     "message": "Expense doesn't belong to Workspace",
     "code": 501
+   },
+   "entity": {
+    "malformedId": true
    }
   },
   {

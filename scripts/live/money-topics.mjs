@@ -610,7 +610,7 @@ async function expenseLists(ctx) {
     await add("owner", "2098-03-05", { amount: 1.11, projectId: project.id });
     await add("owner", "2098-03-07", { amount: 2.22, categoryId: priced.id });
     await add("owner", "2098-03-05", { amount: 3.33, billable: true });
-    for (const role of ["admin", "team_manager", "project_manager", "member"]) await add(role, "2098-03-06", { amount: 4.44, projectId: project.id });
+    for (const role of ["admin", "team_manager", "second_member", "member"]) await add(role, "2098-03-06", { amount: 4.44, projectId: project.id });
     await add("owner", "2098-03-16", { amount: 5.55 });
     await add("owner", "2098-03-18T23:30:00Z", { amount: 6.66, file: PNG });
     for (const role of Object.keys(users)) {
@@ -656,7 +656,7 @@ async function expenseLists(ctx) {
     await send("category.delete.used", "DELETE", "/expenses/categories/" + flat.id);
     await get("list.deleted-category", "/expenses", { "page-size": 3 });
 }
-expenseLists.description = "The expense list and the category list with each role key: whose expenses each role sees, the pages, the day and week totals, the filters, and category writes that carry a price.";
+expenseLists.description = "The expense list and the category list with each key: whose expenses each caller sees, the pages, the day and week totals, the filters, and category writes that carry a price. A second member key made the rows with a `user`.";
 
 async function settings(ctx) {
     const { send, get, as } = ctx, make = maker(ctx);
@@ -705,7 +705,7 @@ async function roles(ctx) {
     const [payment] = (await ctx.get("fixture.payments", "/invoices/" + invoice.id + "/payments")).data;
     const theirs = await make.expense({ userId: owner, categoryId: category.id, file: PNG });
     const full = { clientId: client.id, currency: "USD", number: invoice.number, ...DATES };
-    for (const role of ["admin", "team_manager", "project_manager", "member"]) {
+    for (const role of ["admin", "team_manager", "second_member", "member"]) {
         const actor = as(role), me = users[role], base = { userId: me, categoryId: category.id };
         const mine = await make.expense({ ...base, projectId: project.id, billable: true, file: PNG }, "expense.create.own", actor);
         await actor.get("expense.read.own", "/expenses/" + mine.id);
@@ -742,6 +742,6 @@ async function roles(ctx) {
         await actor.get("categories", "/expenses/categories", { name: ctx.tag });
     }
 }
-roles.description = "What an administrator, a team manager, a project manager and a member may do with their own and the owner's expenses, and with an invoice.";
+roles.description = "What an administrator, a team manager and two members may do with their own and the owner's expenses, and with an invoice. A second member key made the rows with a `user`.";
 
 export const topics = { invoices, items, payments, statuses, states, "status-writes": statusWrites, owners, lists, "list-sorts": listSorts, "list-orders": listOrders, imports, "import-ranges": importRanges, expenses, "expense-lists": expenseLists, settings, roles };

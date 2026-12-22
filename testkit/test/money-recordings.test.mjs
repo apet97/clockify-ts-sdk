@@ -18,7 +18,9 @@ const abstains = {
     "list-sorts": { "info.page-size-0": "The filter shows no rows for a page size of 0, and still counts them." },
 };
 const bindings = { admin: [{ role: "WORKSPACE_ADMIN" }], team_manager: [{ role: "TEAM_MANAGER", entities: [] }],
-    project_manager: [{ role: "PROJECT_MANAGER" }], member: [] };
+    project_manager: [{ role: "PROJECT_MANAGER" }], second_member: [], member: [] };
+/** The caller of a row. Two members have the same role, so the row names the user of the second one. */
+const callerOf = ({ role, user }, users) => user ? Object.keys(users).find(name => users[name] === user) : role;
 
 // In the order of the recording, where the owner's name comes before the admin's.
 const names = ["Local", "Local admin"];
@@ -136,7 +138,7 @@ async function replay(topic, decisions) {
         if (topic === "payments" && Array.isArray(row.response)) row.response = row.response.filter(item => item.amount !== null);
         // The twin did not make the record that this row removes.
         if (row.case.startsWith("cleanup") && row.request.path.split("/").some(part => isId(part) && part !== ids.get(part) && !ids.has(part) && part !== workspaceId)) continue;
-        const got = await send(actors[row.role], row, ids);
+        const got = await send(actors[callerOf(row, recording.context.users)], row, ids);
         got.body = settled(got.body);
         row.response = settled(row.response);
         if (got.status === 501) silent.add(row.case);

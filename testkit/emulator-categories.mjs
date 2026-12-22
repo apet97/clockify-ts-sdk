@@ -46,6 +46,9 @@ export function categoryFacts(verb, categoryId, query, body, seed) {
 
 // The answers below come from spec/evidence/recordings/money-expense-lists.json and write-errors-expenses.json.
 const missing = refusal("Category doesn't belong to Workspace");
+const fields = { name: "text", hasUnitPrice: "flag", priceInCents: "number", unit: "text" };
+/** The JSON types of the bodies that the recordings have. */
+export const categoryShapes = { "expenseCategories.create": [fields], "expenseCategories.update": [fields] };
 const unreadableFlag = value => refusal("JSON parse error: Cannot deserialize value of type `java.lang.Boolean` from String \"" + value +
     "\": only \"true\" or \"false\" recognized", 400, 3002);
 
@@ -57,14 +60,18 @@ export const categoryView = (row, workspaceId) => ({ id: row.id, name: row.name,
 export function categoryRefusal(verb, { categoryId }, { query = {}, body = {} }, { state, role, settings }) {
     const disabled = settings.expensesEnabled === false;
     if (verb === "list") {
-        return [undefined, "true", "false"].includes(query.archived) ? disabled ? denied : undefined :
+        // An empty value filters nothing (repeats-finance.json#/rows/1 and 22).
+        return [undefined, "", "true", "false"].includes(query.archived) ? disabled ? denied : undefined :
             refusal("Method parameter 'archived': Failed to convert value of type 'java.lang.String' to required type 'java.lang.Boolean'; Invalid boolean value [" +
                 query.archived + "]", 400, 3000);
     }
     const write = verb === "create" || verb === "update";
     if (write && !name(body.name)) return refusal("Category name is required");
     if (write && body.name.trim().length > maxNameLength) return refusal("Category name cannot be longer than 250.");
-    if (verb === "archive" && typeof body.archived === "string" && !["true", "false"].includes(body.archived)) return unreadableFlag(body.archived);
+    if (verb === "archive" && ![undefined, true, false].includes(body.archived)) {
+        return /^(?!true$|false$)[a-z]+$/i.test(body.archived) && typeof body.archived === "string" ? unreadableFlag(body.archived) :
+            outside("No recording shows body.archived as anything but true, false or another word.", "body.archived");
+    }
     if (disabled || !administers(role)) return denied;
     const current = find(state.expenseCategories, categoryId);
     if (verb !== "create" && !current) return missing;
@@ -72,7 +79,6 @@ export function categoryRefusal(verb, { categoryId }, { query = {}, body = {} },
     if (!write) return;
     if (current?.archived === true) return refusal("Archived category can not be updated.");
     if (state.expenseCategories.some(row => row !== current && row.name === body.name.trim())) return refusal("Category with name '" + body.name.trim() + "' already exists");
-    if (![undefined, null].includes(body.priceInCents) && typeof body.priceInCents !== "number") return outside("A unit price is recorded only as a number.", "body.priceInCents");
     if (body.unit || !(body.hasUnitPrice || body.priceInCents)) return;
     if (body.hasUnitPrice && body.priceInCents) {
         return refusal(verb === "create" ? "Cannot create category with price without unit" : "Cannot edit category with price without unit.");
@@ -91,7 +97,7 @@ export function expenseCategory({ verb, params, query, body, page }, { state, wo
         if (![undefined, "NAME"].includes(query["sort-column"])) return outside("The list is recorded only sorted by NAME.", "query.sort-column");
         // The filter matches inside a name, in any letter case. Without `archived` the list holds both kinds.
         const filter = (query.name ?? "").toLowerCase();
-        const items = rows.filter(row => row.name.toLowerCase().includes(filter) && (query.archived === undefined || String(row.archived) === query.archived))
+        const items = rows.filter(row => row.name.toLowerCase().includes(filter) && (!query.archived || String(row.archived) === query.archived))
             .sort((a, b) => byName(a.name, b.name) * (query["sort-order"] === "DESCENDING" ? -1 : 1));
         const shown = page(items, false, firstPage(query));
         return shown && { count: items.length, categories: shown.map(row => categoryView(row, workspaceId)) };
@@ -101,7 +107,7 @@ export function expenseCategory({ verb, params, query, body, page }, { state, wo
         rows.splice(index, 1);
         return null;
     };
-    if (verb === "archive") return () => rows[index] = categoryView({ ...rows[index], archived: String(body.archived ?? false) === "true" }, workspaceId);
+    if (verb === "archive") return () => rows[index] = categoryView({ ...rows[index], archived: body.archived === true }, workspaceId);
     // An update sets every field: one that the body leaves out goes back to its default.
     return () => {
         const item = categoryView({ id: rows[index]?.id ?? nextId(), name: body.name.trim(), hasUnitPrice: body.hasUnitPrice === true,

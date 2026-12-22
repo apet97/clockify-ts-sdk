@@ -208,11 +208,22 @@ function summary(row, ctx, filtered) {
         daysOverdue: full.status === "OVERDUE" ? Math.floor((ctx.now() - moment(row.dueDate)) / dayMs) : 0 }) };
 }
 
+const lineAmount = line => cents(line.quantity * line.unitPrice / 100);
+function totals({ discount = 0 }, amounts) {
+    const subtotal = amounts.reduce((sum, amount) => sum + amount, 0);
+    return { subtotal, amount: subtotal - cents(subtotal * discount / 10_000) };
+}
+
+/** Whether the amount of an invoice is what its lines give. A seed invoice can have an amount and no lines. */
+function counted(row) {
+    const { subtotal, amount } = totals(row, (row.items ?? []).map(line => line.amount ?? lineAmount(line)));
+    return amount === (row.amount ?? 0) && subtotal === (row.subtotal ?? subtotal);
+}
+
 function recount(row) {
     // A line of a seed invoice may have no amount.
-    row.items = row.items.map(line => ({ ...line, amount: line.amount ?? cents(line.quantity * line.unitPrice / 100) })).sort((a, b) => a.order - b.order);
-    row.subtotal = row.items.reduce((sum, item) => sum + item.amount, 0);
-    row.amount = row.subtotal - cents(row.subtotal * (row.discount ?? 0) / 10_000);
+    row.items = row.items.map(line => ({ ...line, amount: line.amount ?? lineAmount(line) })).sort((a, b) => a.order - b.order);
+    Object.assign(row, totals(row, row.items.map(line => line.amount)));
     row.containsImportedTimes = row.items.some(item => item.timeEntryIds?.length > 0);
     row.containsImportedExpenses = row.items.some(item => item.expenseIds?.length > 0);
 }
@@ -233,10 +244,13 @@ function settle(row, before, payments) {
 }
 
 const enumValue = (value, choices) => absent(value) || choices.includes(value);
-const percent = (value, name) => () => {
+const percent = (value, name, field) => () => {
     const read = absent(value) ? 0 : decimal(value);
-    if (read === undefined) return unclear(name.toLowerCase() + "Percent", "a number");
-    return read.status ? read : Math.abs(read) > 100 ? refusal(name + " must be a value between -100 and 100.") : undefined;
+    if (read === undefined) return unclear(field, "a number");
+    if (read?.status) return read;
+    if (Math.abs(read) > 100) return refusal(name + " must be a value between -100 and 100.");
+    // Clockify shows hundredths of a percent. The recorded values have an exact product in binary; 8.2 gives 819.9999999999999.
+    if (Number(read + "e2") !== read * 100) return outside("No recording shows how Clockify rounds the hundredths of this percentage.", "body." + field);
 };
 const count = (value, field) => () => {
     const read = whole(value);
@@ -260,7 +274,7 @@ function headerRefusal(verb, body) {
 function updateRefusal(body) {
     const { visibleZeroFields: shown } = body;
     return first(
-        percent(body.discountPercent, "Discount"), percent(body.taxPercent, "Tax"), percent(body.tax2Percent, "Tax"),
+        percent(body.discountPercent, "Discount", "discountPercent"), percent(body.taxPercent, "Tax", "taxPercent"), percent(body.tax2Percent, "Tax", "tax2Percent"),
         () => enumValue(body.taxType, taxTypes) ? undefined : refusal("JSON parse error: Cannot deserialize value of type `TaxType` from String \"" + body.taxType +
             "\": not one of the values accepted for Enum class: [NONE, SIMPLE, COMPOUND]", 400, 3002),
         () => typeof shown === "string" ? refusal("JSON parse error: Cannot construct instance of `java.util.HashSet` (although at least one Creator exists): " +
@@ -320,17 +334,61 @@ function filterRefusal(body) {
 }
 
 const named = value => absent(value) || value === "" ? [] : [value].flat().flatMap(part => part.split(","));
-const labels = ["totalAmountDue", ...Object.keys(defaultSettings.labels).filter(key => key !== "totalAmount")];
+// A read calls this label totalAmount, and an update calls it totalAmountDue. Clockify also takes the body of a read (repeats-finance.json#/rows/74).
+const amountLabels = ["totalAmountDue", "totalAmount"];
+const labels = Object.keys(defaultSettings.labels).filter(key => key !== "totalAmount");
+const settingIds = ["companyId", "itemTypeId", "defaultImportExpenseItemTypeId", "defaultImportTimeItemTypeId"];
 
 function settingsRefusal({ labels: names, defaults, exportFields }) {
     if (absent(names) || ["subject", "notes"].some(key => defaults && absent(defaults[key]))) return refusal("must not be null");
-    if (labels.some(key => absent(names[key]) || names[key] === "")) return refusal("must not be blank");
-    const long = labels.find(key => names[key].length > 20);
+    if ([...labels, ...amountLabels.filter(key => key in names)].some(key => absent(names[key]) || names[key] === "")) return refusal("must not be blank");
+    if (amountLabels.every(key => key in names) || !amountLabels.some(key => key in names)) {
+        return outside("An update is recorded with one label for the total amount: totalAmountDue, or totalAmount as in a read.", "body.labels.totalAmountDue");
+    }
+    const long = [...labels, ...amountLabels].find(key => names[key]?.length > 20);
     // The refusal names the label in words. Only the one for the amount is recorded.
     if (long) return long === "amount" ? refusal("'Amount' custom label can't be longer than 20 characters.") : outside("Only the refusal of a long amount label is recorded.", "body.labels");
     if (!defaults !== !exportFields) return outside("An update is recorded with labels alone, or with labels, defaults and exportFields.", "body");
-    return defaults && first(percent(defaults.taxPercent, "Tax"), percent(defaults.tax2Percent, "Tax"));
+    return defaults && first(percent(defaults.taxPercent, "Tax", "defaults.taxPercent"), percent(defaults.tax2Percent, "Tax", "defaults.tax2Percent"));
 }
+
+/** Whether an update of the settings has only values that a recorded update has. Otherwise it says which one is not recorded. */
+function recordedSettings({ labels: { totalAmount }, defaults, exportFields }, ctx) {
+    const stored = settingsOf(ctx);
+    const unrecorded = (field, reason) => outside(reason, "body." + field);
+    if (totalAmount !== undefined && (totalAmount !== stored.labels.totalAmount || totalAmount !== defaultSettings.labels.totalAmount)) {
+        return unrecorded("labels.totalAmount", "An update with the label totalAmount is recorded only with its stored first text. Send the new text as totalAmountDue.");
+    }
+    if (!defaults || !exportFields) return true;
+    const { taxPercent, tax2Percent, taxType, dueDays, tax = taxPercent * 100, tax2 = tax2Percent * 100 } = defaults;
+    if ([taxPercent, tax2Percent].some(value => typeof value !== "number")) return unrecorded("defaults.taxPercent", "An update is recorded only with both tax percentages as numbers.");
+    if (tax !== taxPercent * 100 || tax2 !== tax2Percent * 100) return unrecorded("defaults.tax", "The taxes tax and tax2 are recorded only as 100 times their percentages.");
+    if (!["SIMPLE", "COMPOUND"].includes(taxType)) return unrecorded("defaults.taxType", "The settings are recorded only with the tax type SIMPLE or COMPOUND.");
+    if (!Number.isInteger(dueDays)) return unrecorded("defaults.dueDays", "The settings are recorded only with a whole number of due days.");
+    const other = settingIds.find((key, index) => (index < 2 || !absent(defaults[key])) && defaults[key] !== stored.defaults[key]);
+    if (other) return unrecorded("defaults." + other, "The settings are recorded only with the stored " + other + ".");
+    const left = Object.keys(defaultSettings.exportFields).find(key => absent(exportFields[key]));
+    return left ? unrecorded("exportFields." + left, "The export fields are recorded only all together.") : true;
+}
+
+const shapeOf = (keys, kind) => Object.fromEntries(keys.map(key => [key, kind]));
+const headerShape = shapeOf(header, "text");
+/** The JSON types of the bodies that the recordings have. `true` after a shape: the recordings have no other field. */
+export const invoiceShapes = {
+    "invoices.create": [headerShape],
+    "invoices.update": [{ ...headerShape, ...shapeOf(["subject", "note", "companyId", "taxType"], "text"), ...shapeOf(["discountPercent", "taxPercent", "tax2Percent"], "percent") }],
+    "invoices.updateStatus": [{ invoiceStatus: "text" }],
+    "invoices.filter": [{ page: "number", pageSize: "number", clients: { contains: "text", ids: "list", status: "text" }, companies: { contains: "text", ids: "list", status: "text" },
+        statuses: "list", issueDate: { "issue-date-start": "text", "issue-date-end": "text" }, invoiceNumber: "text", strictSearch: "flag", sortColumn: "text", sortOrder: "text",
+        ...shapeOf(["exactAmount", "greaterThanAmount", "lessThanAmount", "exactBalance", "greaterThanBalance", "lessThanBalance"], "number") }, true],
+    "invoiceItems.create": [{ description: "text", itemType: "text", quantity: "whole", unitPrice: "whole", applyTaxes: "text" }],
+    "invoiceItems.import": [{ ...shapeOf(["from", "to", "timeEntryGroupType", "timeEntryPrimaryGroupBy", "timeEntrySecondaryGroupBy", "expensesGroupType", "expensesGroupBy"], "text"),
+        ...shapeOf(["importExpenses", "roundTimeEntryDuration"], "flag"), ...shapeOf(["timeEntryFieldsForDetailedGroup", "expenseFieldsForDetailedGroup"], "list"),
+        projectFilter: { contains: "text", ids: "list", status: "text" } }, true],
+    "invoicePayments.create": [{ amount: "whole", paymentDate: "text", note: "text" }],
+    "invoiceSettings.update": [{ labels: shapeOf([...amountLabels, ...labels], "text"), exportFields: shapeOf(Object.keys(defaultSettings.exportFields), "flag"),
+        defaults: { ...shapeOf(["subject", "notes", "taxType", ...settingIds], "text"), ...shapeOf(["tax", "tax2", "dueDays"], "number"), ...shapeOf(["taxPercent", "tax2Percent"], "percent") } }, true],
+};
 
 const bodyChecks = {
     "invoices.list": ({ query }) => listRefusal(query), "invoices.filter": ({ body }) => filterRefusal(body),
@@ -365,6 +423,7 @@ export function invoiceRefusal(action, params, { query = {}, body = {} }, ctx) {
         if (body.timeViewMode !== undefined) return outside("No recording creates an invoice with timeViewMode.", "body.timeViewMode");
         return find(state.clients, body.clientId) ? undefined : unknownClient(body.clientId);
     }
+    if (action === "invoiceSettings.update") return void recordedSettings(body, ctx);
     if (params.invoiceId === undefined) {
         if (!absent(body.companies)) return outside("No recording filters on companies.", "body.companies");
         return ["invoices.list", "invoices.filter"].includes(action) ? incomplete(state.invoices, ["number"]) : undefined;
@@ -383,7 +442,7 @@ export function invoiceRefusal(action, params, { query = {}, body = {} }, ctx) {
                     refusal("Invoice with this status cannot be updated.");
             }
             // An update without clientId keeps the client (omissions-invoice-owner.json#/rows/8).
-            if (body.clientId !== undefined && !find(state.clients, body.clientId)) return unknownClient(body.clientId);
+            if (!absent(body.clientId) && !find(state.clients, body.clientId)) return unknownClient(body.clientId);
             return absent(body.companyId) || body.companyId === settingsOf(ctx).defaults.companyId ? undefined : refusal("Company doesn't belong to Workspace");
         case "invoices.updateStatus":
             // Only an invoice with nothing to pay becomes paid without a payment.
@@ -511,10 +570,24 @@ function importedLines(body, current, ctx) {
         ![undefined, "DETAILED"].includes(body.expensesGroupType) || expenseFields.some(field => ![...expenseParts, "TASK"].includes(field)))) {
         return outside("No recording shows this grouping of the expenses.", "body.expensesGroupType");
     }
-    const name = (rows, id) => find(rows, id)?.name;
-    const value = { PROJECT: row => name(state.projects, row.projectId), TASK: row => name(state.tasks, row.taskId), USER: row => name(state.users, row.userId),
-        DESCRIPTION: row => row.description, NOTE: row => row.notes, CATEGORY: row => name(state.expenseCategories, row.categoryId),
-        TAGS: row => row.tagIds?.map(id => name(state.tags, id)).join(","),
+    const { currency } = current, home = workspace.currencies?.find(item => item.isDefault)?.code;
+    if (entries.some(({ hourlyRate }) => (hourlyRate.currency ?? home) !== currency) || (expenses.length && home !== currency)) {
+        return outside("An import is recorded only with rates and expenses in the currency of the invoice.", entries.length ? "seed.entries" : "seed.expenses");
+    }
+    if (expenses.some(({ categoryId, quantity = 1, total }) => {
+        const category = find(state.expenseCategories, categoryId);
+        return !category || (category.hasUnitPrice ? total !== cents(quantity * category.priceInCents) : quantity !== 1);
+    })) return outside("No recording imports an expense whose category is gone or has another unit price now.", "seed.expenseCategories");
+    // A record that is gone has no name for the line. An entry without a task has no ID.
+    let gone;
+    const name = (table, id) => {
+        const row = find(state[table], id);
+        if (id && !row) gone = table;
+        return row?.name;
+    };
+    const value = { PROJECT: row => name("projects", row.projectId), TASK: row => name("tasks", row.taskId), USER: row => name("users", row.userId),
+        DESCRIPTION: row => row.description, NOTE: row => row.notes, CATEGORY: row => name("expenseCategories", row.categoryId),
+        TAGS: row => row.tagIds?.map(id => name("tags", id)).join(","),
         DATE: row => zonedWallClock(row.date ?? row.timeInterval.start, timeZone).slice(0, 10).split("-").reverse().join("/") };
     const tagged = type === "DETAILED" && fields.includes("TAGS") && entries.some(row => row.tagIds?.length);
     if (tagged && fields.some(field => !["PROJECT", "TAGS"].includes(field))) {
@@ -537,18 +610,21 @@ function importedLines(body, current, ctx) {
     const lines = groups.map(rows => item(label(rows[0]), Math.round(rows.reduce((sum, row) => sum + length(row), 0) / 36), rate(rows[0]), "Service", "TAX1TAX2",
         { importType: "TIME_ENTRY_IMPORT", timeEntryIds: rows.map(row => row.id) }));
     const spent = (description, quantity, price, rows) => item(description, quantity, price, "Product", "TAX1TAX2", { importType: "EXPENSE_IMPORT", expenseIds: rows.map(row => row.id) });
+    const nameless = () => outside("A line of the import needs the name of a record that the twin does not hold.", "seed." + gone);
     if (body.expensesGroupType === "GROUPED") {
-        return [...lines, ...grouped(expenses, value[expensesGroupBy], () => 0)
+        const added = [...lines, ...grouped(expenses, value[expensesGroupBy], () => 0)
             .map(rows => spent(value[expensesGroupBy](rows[0]), 100, rows.reduce((sum, row) => sum + row.total, 0), rows))];
+        return gone ? nameless() : added;
     }
     if (expenses.some(row => (row.taskId && expenseFields.includes("TASK")) || !row.notes)) {
         return outside("Expense lines are recorded only for expenses with a note and without a task.", "seed.expenses");
     }
-    return [...lines, ...expenses.map(row => {
+    const added = [...lines, ...expenses.map(row => {
         const text = expenseParts.filter(field => expenseFields.includes(field)).map(field => value[field](row)).join(" - ");
         const category = find(state.expenseCategories, row.categoryId);
         return category?.hasUnitPrice ? spent(text, cents(row.quantity * 100), category.priceInCents, [row]) : spent(text, 100, row.total, [row]);
     }).sort((a, b) => compare(a.description, b.description))];
+    return gone ? nameless() : added;
 }
 
 /**
@@ -556,8 +632,11 @@ function importedLines(body, current, ctx) {
  * count up and keep their leading zeros, and another number takes "-1" (money-items.json, money-owners.json).
  */
 function nextNumber(rows) {
-    const { number } = rows.at(-1), digits = /\d*$/.exec(number)[0];
-    if (digits.length > 18) return outside("No recording explains the number after one with this many digits.", "seed.invoices");
+    const { number } = rows.at(-1);
+    if (typeof number !== "string") return outside("The newest invoice of the seed has no number, and the number of a copy follows it.", stored);
+    // Recorded with up to three digits. After twenty digits Clockify writes "Invoice1" in their place.
+    const digits = /\d*$/.exec(number)[0];
+    if (digits.length > 3) return outside("A copy is recorded only after a number that ends in at most three digits.", stored);
     return digits ? number.slice(0, -digits.length) + String(Number(digits) + 1).padStart(digits.length, "0") : number + "-1";
 }
 
@@ -568,7 +647,7 @@ export function invoice({ table, verb, params, query, body, page }, ctx) {
         const settings = settingsOf(ctx);
         if (verb === "get") return settings;
         return () => {
-            const { labels: { totalAmountDue, ...names }, defaults = {}, exportFields } = body;
+            const { labels: { totalAmount = settings.labels.totalAmount, totalAmountDue = totalAmount, ...names }, defaults = {}, exportFields } = body;
             const { taxPercent = 0, tax2Percent = 0 } = defaults;
             // Defaults and export fields that the body leaves out go back to the values of a new workspace.
             state.invoiceSettings = { labels: { ...settings.labels, ...names, totalAmount: totalAmountDue },
@@ -600,6 +679,10 @@ export function invoice({ table, verb, params, query, body, page }, ctx) {
         rows.splice(index, 1);
         return null;
     };
+    // Every write below but a payment and a status change counts the amount again from the lines.
+    if (table !== "invoicePayments" && verb !== "updateStatus" && !counted(current)) {
+        return outside("The amount of a seed invoice is not what its lines and its discount give, and this write counts it again.", stored);
+    }
     if (verb === "duplicate") {
         const number = nextNumber(rows);
         return number && (() => {

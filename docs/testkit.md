@@ -252,11 +252,19 @@ The recordings show some behavior that an add-on must expect:
 - **Lists.** Both lists order by the number of the invoice, as text and in any letter case. That is also the order of the column `ID`.
 - **Import.** The bounds are wall-clock times in the caller's time zone. The `Z` is ignored and the upper bound is exclusive. An empty `ids` list filters nothing.
 - **Taxes.** The answer keeps the percentages, but every tax amount is 0.
-- **Settings.** The settings of the workspace give a new invoice its subject, note, taxes and company. A settings PUT with only `labels` puts the defaults and the export fields back to their first values.
+- **Settings.** The settings of the workspace give a new invoice its subject, note, taxes and company. A settings PUT with only `labels` puts the defaults and the export fields back to their first values. A PUT accepts the body of a settings read, which names the total label `totalAmount`. To change that label, send it as `totalAmountDue`.
 
 An export answers a small PDF as `application/octet-stream`. It stands in for the document, whose content is not recorded.
 
-Seeded invoices can leave fields out. The payments of a seeded invoice that has a `paid` amount are unknown, so its payment list, new payments and payment deletions return the local unknown result. So do `companies` in a filter, `timeViewMode` in a create, a payment without an amount, an import that groups or rounds in a way that no recording shows, and a date without seconds. The recordings are the `money-*.json` files in [the recordings folder](../spec/evidence/recordings), and the [replay test](../testkit/test/money-recordings.test.mjs) compares every answer with them.
+Seeded invoices can leave fields out. The payments of a seeded invoice that has a `paid` amount are unknown, so its payment list, new payments and payment deletions return the local unknown result. A seeded invoice whose `amount` is not what its lines and discount give can be read and paid, but its header and lines take no write. These requests also return the local unknown result:
+
+- `companies` or an unknown field in a filter, `timeViewMode` in a create, a payment without an amount, and a date without seconds
+- a value of another JSON type than the recordings have, for example `"false"` for a flag
+- a percentage such as 8.2, whose hundredths have no exact binary value
+- a copy when the newest invoice has no number, or a number that ends in more than three digits
+- an import that groups or rounds in a way that no recording shows, that mixes currencies, or that takes an expense whose category has another unit price now
+
+The recordings are the `money-*.json` files in [the recordings folder](../spec/evidence/recordings), and the [replay test](../testkit/test/money-recordings.test.mjs) compares every answer with them.
 
 ### Custom field workflows
 

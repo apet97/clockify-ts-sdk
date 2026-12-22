@@ -86,6 +86,8 @@ live-harness-tests:
 		scripts/live/project-update-omission-probe.test.mjs scripts/lib/live-differential.test.mjs \
 		scripts/live/role-access-probe.test.mjs scripts/live/write-semantics-round.test.mjs \
 		scripts/live/invoice-units-probe.test.mjs scripts/live/directory-callers.test.mjs \
+		scripts/live/money-probe.test.mjs scripts/live/probe-queue.test.mjs scripts/live/report-measure-probe.test.mjs \
+		scripts/live/reads-import.test.mjs scripts/live/reads-probe.test.mjs scripts/live/reads-writes.test.mjs \
 		scripts/live/webhook-redelivery-probe.test.mjs \
 		scripts/live/webhook-events-probe.test.mjs \
 		scripts/live/developer-recording.test.mjs scripts/live/addon-user-token-probe.test.mjs \

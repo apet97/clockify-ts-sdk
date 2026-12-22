@@ -1,5 +1,5 @@
 {
- "description": "What an administrator, a team manager, a project manager and a member may do with their own and the owner's expenses, and with an invoice.",
+ "description": "What an administrator, a team manager and two members may do with their own and the owner's expenses, and with an invoice. A second member key made the rows with a `user`.",
  "environment": "developer",
  "recordedAt": "2026-12-22T00:31:26.150Z",
  "producer": "scripts/live/money-probe.mjs roles",
@@ -32,7 +32,7 @@
    "owner": "000000000000000000000002",
    "admin": "000000000000000000000003",
    "team_manager": "000000000000000000000004",
-   "project_manager": "000000000000000000000005",
+   "second_member": "000000000000000000000005",
    "member": "000000000000000000000006"
   },
   "calendars": {
@@ -51,7 +51,7 @@
     "timeZone": "Etc/UTC",
     "dateFormat": "DD/MM/YYYY"
    },
-   "project_manager": {
+   "second_member": {
     "weekStart": "MONDAY",
     "timeZone": "Etc/UTC",
     "dateFormat": "DD/MM/YYYY"
@@ -1513,7 +1513,8 @@
   },
   {
    "case": "expense.create.own",
-   "role": "project_manager",
+   "role": "member",
+   "user": "000000000000000000000005",
    "method": "POST",
    "path": "/workspaces/{workspaceId}/expenses",
    "request": {
@@ -1553,7 +1554,8 @@
   },
   {
    "case": "expense.read.own",
-   "role": "project_manager",
+   "role": "member",
+   "user": "000000000000000000000005",
    "method": "GET",
    "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
    "request": {
@@ -1579,7 +1581,8 @@
   },
   {
    "case": "expense.file.own",
-   "role": "project_manager",
+   "role": "member",
+   "user": "000000000000000000000005",
    "method": "GET",
    "path": "/workspaces/{workspaceId}/expenses/{expenseId}/files/{fileId}",
    "request": {
@@ -1593,7 +1596,8 @@
   },
   {
    "case": "expense.update.own",
-   "role": "project_manager",
+   "role": "member",
+   "user": "000000000000000000000005",
    "method": "PUT",
    "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
    "request": {
@@ -1631,7 +1635,8 @@
   },
   {
    "case": "expense.update.give-away",
-   "role": "project_manager",
+   "role": "member",
+   "user": "000000000000000000000005",
    "method": "PUT",
    "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
    "request": {
@@ -1657,7 +1662,8 @@
   },
   {
    "case": "expense.delete.own",
-   "role": "project_manager",
+   "role": "member",
+   "user": "000000000000000000000005",
    "method": "DELETE",
    "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
    "request": {
@@ -1669,7 +1675,8 @@
   },
   {
    "case": "expense.create.no-project",
-   "role": "project_manager",
+   "role": "member",
+   "user": "000000000000000000000005",
    "method": "POST",
    "path": "/workspaces/{workspaceId}/expenses",
    "request": {
@@ -1691,7 +1698,8 @@
   },
   {
    "case": "expense.create.private-project",
-   "role": "project_manager",
+   "role": "member",
+   "user": "000000000000000000000005",
    "method": "POST",
    "path": "/workspaces/{workspaceId}/expenses",
    "request": {
@@ -1781,7 +1789,8 @@
   },
   {
    "case": "expense.read.other",
-   "role": "project_manager",
+   "role": "member",
+   "user": "000000000000000000000005",
    "method": "GET",
    "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
    "request": {
@@ -1807,7 +1816,8 @@
   },
   {
    "case": "expense.file.other",
-   "role": "project_manager",
+   "role": "member",
+   "user": "000000000000000000000005",
    "method": "GET",
    "path": "/workspaces/{workspaceId}/expenses/{expenseId}/files/{fileId}",
    "request": {
@@ -1822,7 +1832,8 @@
   },
   {
    "case": "expense.create.other",
-   "role": "project_manager",
+   "role": "member",
+   "user": "000000000000000000000005",
    "method": "POST",
    "path": "/workspaces/{workspaceId}/expenses",
    "request": {
@@ -1844,7 +1855,8 @@
   },
   {
    "case": "expense.update.other",
-   "role": "project_manager",
+   "role": "member",
+   "user": "000000000000000000000005",
    "method": "PUT",
    "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
    "request": {
@@ -1869,7 +1881,8 @@
   },
   {
    "case": "expense.delete.other",
-   "role": "project_manager",
+   "role": "member",
+   "user": "000000000000000000000005",
    "method": "DELETE",
    "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
    "request": {
@@ -1884,7 +1897,8 @@
   },
   {
    "case": "invoice.read",
-   "role": "project_manager",
+   "role": "member",
+   "user": "000000000000000000000005",
    "method": "GET",
    "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
    "request": {
@@ -1899,7 +1913,8 @@
   },
   {
    "case": "invoice.read.unknown",
-   "role": "project_manager",
+   "role": "member",
+   "user": "000000000000000000000005",
    "method": "GET",
    "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
    "request": {
@@ -1914,7 +1929,8 @@
   },
   {
    "case": "invoice.create",
-   "role": "project_manager",
+   "role": "member",
+   "user": "000000000000000000000005",
    "method": "POST",
    "path": "/workspaces/{workspaceId}/invoices",
    "request": {
@@ -1936,7 +1952,8 @@
   },
   {
    "case": "invoice.create.unknown-client",
-   "role": "project_manager",
+   "role": "member",
+   "user": "000000000000000000000005",
    "method": "POST",
    "path": "/workspaces/{workspaceId}/invoices",
    "request": {
@@ -1958,7 +1975,8 @@
   },
   {
    "case": "invoice.update",
-   "role": "project_manager",
+   "role": "member",
+   "user": "000000000000000000000005",
    "method": "PUT",
    "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
    "request": {
@@ -1980,7 +1998,8 @@
   },
   {
    "case": "invoice.status",
-   "role": "project_manager",
+   "role": "member",
+   "user": "000000000000000000000005",
    "method": "PATCH",
    "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
    "request": {
@@ -1998,7 +2017,8 @@
   },
   {
    "case": "invoice.line",
-   "role": "project_manager",
+   "role": "member",
+   "user": "000000000000000000000005",
    "method": "POST",
    "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items",
    "request": {
@@ -2020,7 +2040,8 @@
   },
   {
    "case": "invoice.line.delete",
-   "role": "project_manager",
+   "role": "member",
+   "user": "000000000000000000000005",
    "method": "DELETE",
    "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items/{order}",
    "request": {
@@ -2035,7 +2056,8 @@
   },
   {
    "case": "invoice.payment",
-   "role": "project_manager",
+   "role": "member",
+   "user": "000000000000000000000005",
    "method": "POST",
    "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
    "request": {
@@ -2054,7 +2076,8 @@
   },
   {
    "case": "invoice.payment.zero",
-   "role": "project_manager",
+   "role": "member",
+   "user": "000000000000000000000005",
    "method": "POST",
    "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
    "request": {
@@ -2073,7 +2096,8 @@
   },
   {
    "case": "invoice.payment.delete",
-   "role": "project_manager",
+   "role": "member",
+   "user": "000000000000000000000005",
    "method": "DELETE",
    "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}",
    "request": {
@@ -2088,7 +2112,8 @@
   },
   {
    "case": "invoice.payments",
-   "role": "project_manager",
+   "role": "member",
+   "user": "000000000000000000000005",
    "method": "GET",
    "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
    "request": {
@@ -2103,7 +2128,8 @@
   },
   {
    "case": "invoice.export",
-   "role": "project_manager",
+   "role": "member",
+   "user": "000000000000000000000005",
    "method": "GET",
    "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/export",
    "request": {
@@ -2120,7 +2146,8 @@
   },
   {
    "case": "invoice.duplicate",
-   "role": "project_manager",
+   "role": "member",
+   "user": "000000000000000000000005",
    "method": "POST",
    "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/duplicate",
    "request": {
@@ -2135,7 +2162,8 @@
   },
   {
    "case": "invoice.delete",
-   "role": "project_manager",
+   "role": "member",
+   "user": "000000000000000000000005",
    "method": "DELETE",
    "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
    "request": {
@@ -2150,7 +2178,8 @@
   },
   {
    "case": "categories",
-   "role": "project_manager",
+   "role": "member",
+   "user": "000000000000000000000005",
    "method": "GET",
    "path": "/workspaces/{workspaceId}/expenses/categories",
    "request": {
