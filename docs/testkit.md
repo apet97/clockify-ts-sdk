@@ -208,7 +208,7 @@ Seeded invoices can omit fields. The payments of a seeded invoice with a `paid` 
 - a value of another JSON type than recorded, such as `"false"` for a flag
 - a percentage such as 8.2, whose hundredths have no exact binary value
 - a copy when the newest invoice has no number or a number that ends in more than three digits
-- `invoiced: false` for one of several time entries of an invoice, and `VOID` for an invoice with an imported expense
+- `VOID` for an invoice with an imported expense
 - an import that groups or rounds in an unrecorded way, mixes currencies or takes an expense whose category now has another unit price
 
 The recordings are the `money-*.json` files in [the recordings folder](../spec/evidence/recordings), and the [replay test](../testkit/test/money-recordings.test.mjs) compares every reply with them.

@@ -35,6 +35,8 @@ test("an invoice keeps its lines and its amount when its imported entry and expe
 test("an invoice holds imported expenses until the last one is deleted, and imported time also after that", () => sameAnswers("live-imported-expenses", invoiceReply));
 test("no write to an entry changes the invoice that holds it, and an entry that is not invoiced any more is imported again", () =>
     sameAnswers("live-invoice-entry-writes", invoiceReply));
+test("one of two entries leaves its invoice, which keeps the line and the other entry, and the next import takes it again", () =>
+    sameAnswers("live-invoiced-cases", (body, row) => row.request.path.includes("/reports/") ? invoicing(body) : invoiceReply(body, row), /^(?!pair\.)/));
 test("a read counts the lines anew after the delete of one, and a void invoice lets go of its time", () =>
     // Clockify names either missing field of an empty line.
     sameAnswers("live-invoice-parts", invoiceReply, /^line\.empty/));

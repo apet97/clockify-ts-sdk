@@ -676,11 +676,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         const marked = body.timeEntryIds.map(key => find(state.entries, key));
         if (!marked.every(Boolean)) return absent("entries");
         // An invoice that holds an entry stays as it is after every write to the entry but one: `invoiced: false` takes the entry off
-        // (live-invoice-entry-writes.json rows 15 to 47).
-        const holders = body.invoiced ? [] : [...new Set(marked.map(row => heldByInvoice(state, row.id)))].filter(Boolean);
-        if (holders.some(invoice => invoice.items.some(line => line.timeEntryIds?.some(key => !body.timeEntryIds.includes(key))))) {
-            return outside("No recording takes one of several time entries off an invoice.", "seed.invoices");
-        }
+        // (live-invoice-entry-writes.json rows 15 to 47, live-invoiced-cases.json rows 18 and 23).
         return () => {
             for (const { invoiced: _, ...row } of marked) {
                 const invoice = heldByInvoice(state, row.id);
