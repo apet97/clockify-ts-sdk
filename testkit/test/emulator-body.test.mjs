@@ -67,6 +67,13 @@ test("a value of another type counts as the right one where Clockify can read it
     }
 });
 
+test("the reason names the value itself where a recording sends the key in this type", () => {
+    // live-other-types.json has 5 for clientId (row 62), a text for userIds (row 76) and "true" for billable (row 53).
+    const cases = [["projects.create", "clientId", -5, "-5 for clientId"], ["projects.create", "clientId", 5.5, "5.5 for clientId"], ["projects.setMembers", "userIds", "  ", 'the text "  " for userIds'],
+        ["projects.create", "billable", "False", 'the text "False" for billable'], ["projects.create", "billable", 1, "billable as a number"], ["projects.create", "clientId", true, "clientId as true or false"]];
+    for (const [action, key, value, sent] of cases) assert.equal(readBody(action, { [key]: value }).answer.why.reason, "No recording sends " + sent + ".");
+});
+
 test("a value that no recording sends gets a 501 that names its key, and another role the owner's answer as inferred", async () => {
     const send = async (role, method, path, body) => {
         const twin = createClockifyEmulator({ role, decisions: "model" }), before = JSON.stringify(twin.state);

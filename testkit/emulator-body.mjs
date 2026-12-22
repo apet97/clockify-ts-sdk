@@ -180,8 +180,10 @@ const typeOf = (table, action, key) => Object.entries(table[action] ?? {}).filte
 function readValue(action, key, value) {
     if (value === undefined || value === null || value === "" || (key === "billable" && /^reports\./.test(action) && reportFlags.includes(value))) return undefined;
     const missing = { answer: unseen(`No recording sends ${key} as ${jsonType(value)}.`, "body." + key) };
+    const other = () => ({ answer: unseen(`No recording sends ${typeof value === "string" ? "the text " : ""}${JSON.stringify(value)} for ${key}.`, "body." + key) });
     if (texts[action]?.includes(key)) {
-        return typeof value === "string" ? undefined : Number.isSafeInteger(value) && value >= 0 ? { value: String(value) } : missing;
+        if (typeof value !== "number") return typeof value === "string" ? undefined : missing;
+        return Number.isSafeInteger(value) && value >= 0 ? { value: String(value) } : other();
     }
     if (ignored[action] && Object.hasOwn(ignored[action], key)) return typeof value === "string" ? { dropped: true } : undefined;
     const [filter, listRow] = typeOf(filters, action, key) ?? [];
@@ -189,10 +191,8 @@ function readValue(action, key, value) {
     const [java, row] = typeOf(types, action, key) ?? [];
     if (!java || typeof value === (flags[java] ? "boolean" : isNumber(java) ? "number" : "object")) return undefined;
     if (typeof value !== "string") return missing;
-    if (!flags[java] && !isNumber(java)) return value.trim() ? { answer: refusal(action, java, value, row) } : missing;
-    const read = readText(java, value);
-    return !read ? { answer: unseen(`No recording sends the text ${JSON.stringify(value)} for ${key}.`, "body." + key) } :
-        Object.hasOwn(read, "value") ? read : { answer: refusal(action, java, value, row) };
+    const read = flags[java] || isNumber(java) ? readText(java, value) : value.trim() ? {} : undefined;
+    return !read ? other() : Object.hasOwn(read, "value") ? read : { answer: refusal(action, java, value, row) };
 }
 
 /**

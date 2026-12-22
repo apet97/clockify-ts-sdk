@@ -204,7 +204,7 @@ Seeded invoices can omit fields. The payments of a seeded invoice with a `paid` 
 
 - `companies` or an unknown filter field, a filter date without seconds or zone, `timeViewMode` in a create, a payment without
   an amount
-- a value of another JSON type than recorded, such as `"false"` for a flag
+- a value of another JSON type than recorded, such as `1` for a flag
 - a percentage such as 8.2, whose hundredths have no exact binary value
 - a copy when the newest invoice has no number or a number that ends in more than three digits
 - `invoiced: false` for one of several time entries of an invoice, and `VOID` for an invoice with an imported expense
