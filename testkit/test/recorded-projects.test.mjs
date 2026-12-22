@@ -43,6 +43,11 @@ test("the date of a rate needs seconds and a zone: a project and its members ref
     }
 });
 
+test("a list of projects by client puts the projects of one client in the order of their names", async () => {
+    const order = (row, reply) => same(row, reply) && JSON.stringify(reply.body.map(({ id }) => id)) === JSON.stringify(row.response.map(({ id }) => id));
+    assert.deepEqual(await differences("live-page-sizes", (row) => /^projects(?:-by-client)?\./.test(row.case), order), []);
+});
+
 test("the reply to a write of members, a rate or an estimate counts no entries, and the reply to a PUT of the project counts them", async () => {
     const steps = /^step\.(?:project-(?:member|group|estimate|renamed)|member-rate|assignee-left)$/;
     const counted = (row, reply) => same(row, reply) && row.response.duration === reply.body.duration;
