@@ -138,11 +138,18 @@ Hosts that support MCP Apps show one self-contained time ledger for `clockify_re
 
 ## Remote HTTP service
 
-Install the package, link this checkout, or use the source-built container image:
+Install the package or link this checkout, which gives you two commands:
 
 ```sh
 clockify115-mcp-http --help
 clockify115-mcp-admin --help
+```
+
+Or run the container image, which Compose builds from a checkout. From the root of the repository:
+
+```sh
+docker compose -f deploy/mcp-remote/compose.yaml up -d --wait
+curl --fail http://127.0.0.1:3000/readyz
 ```
 
 - The default deployment takes `POST /mcp` with the caller's Clockify key in `Authorization: Bearer <key>` or `X-Api-Key`.
