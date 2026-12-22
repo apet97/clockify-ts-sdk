@@ -178,7 +178,7 @@ export function replica(clock, state, visibilityDelayMs = {}, samples = [], tota
     }
     // The tasks that a finished entry was ever on, each with "recorded" or "inferred".
     const timed = new Map(), finished = entry => entry?.taskId && entry.timeInterval?.end;
-    for (const entry of state.entries) if (finished(entry)) timed.set(entry.taskId, "recorded");
+    for (const entry of state.entries ?? []) if (finished(entry)) timed.set(entry.taskId, "recorded");
     /** Whether the task had finished entries and has none now. A list shows PT0S for it, and null for a task that never had one (`countAnew`). */
     const emptied = id => state.entries.some(entry => entry.taskId === id && finished(entry)) ? undefined : timed.get(id);
     /**

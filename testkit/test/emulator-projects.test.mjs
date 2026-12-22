@@ -272,8 +272,8 @@ test("a task shows the total of its completed entries, and a list shows null for
 test("a list shows PT0S for a task whose entries are gone, and null again after an update that gives the project another visibility", async () => {
     const at = "/projects/" + id(20), times = { start: "2026-12-08T11:00:00Z", end: "2026-12-08T11:07:00Z", description: "work", projectId: id(20), billable: false };
     const totals = async (local, path = at + "/tasks") => {
-        const reply = await local.fetch("/workspaces/" + local.workspaceId + path), [first, ...rest] = await reply.json();
-        const tasks = first.tasks ?? [first, ...rest], label = reply.headers.get("X-Clockify-Emulator-Evidence");
+        const reply = await local.fetch("/workspaces/" + local.workspaceId + path), rows = await reply.json(), label = reply.headers.get("X-Clockify-Emulator-Evidence");
+        const tasks = rows.find(row => row.id === id(20))?.tasks ?? rows;
         return [...[53, 28].map(number => tasks.find(row => row.id === id(number)).duration), ...(label ? [label] : [])];
     };
     const emptied = async remove => {

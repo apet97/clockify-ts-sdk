@@ -373,7 +373,7 @@ export function storedEntry(route, sent, ctx) {
     if (action === "timeEntries.startTimer" && Array.isArray(body) && body.every(plain)) return body.map(item => usableEntry(item, ctx));
     if (!plain(body)) return body;
     if (starts) {
-        return usableEntry(body.start === undefined ? { ...body, start: second(ctx.now) } : body, ctx);
+        return usableEntry(body.start === undefined ? { ...body, start: entryTime(stamp(ctx.now)) } : body, ctx);
     }
     if (action === "timeEntries.update" && !administers(ctx.role) && Array.isArray(body.tagIds)) {
         return { ...body, tagIds: body.tagIds.filter(id => find(ctx.state.tags, id)?.archived !== true) };
