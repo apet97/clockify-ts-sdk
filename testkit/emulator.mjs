@@ -99,8 +99,8 @@ function replaceRefusal(route, body, seed) {
     return json(400, { code: 501, message: need.message }, {}, "observed");
 }
 
-// Measured in the developer workspace with one workspace setting changed (spec/evidence/recordings/settings-variation.json).
-// A module that is off refuses its list read for every role; approvals off refuses the approval list.
+// A module that is off refuses its list for every role: capabilities-sweep-expenses-off-20261213220216570.json rows 1089, 1111, 1133 and 1155,
+// ...invoices-off-20261213234744239.json rows 1101, 1123, 1145 and 1167, ...targets-scheduling-20261214053235720.json rows 1160, 1182, 1204 and 1226.
 const moduleOff = {
     "expenses.list": s => s.expensesEnabled === false,
     "invoices.list": s => s.invoicingEnabled === false,

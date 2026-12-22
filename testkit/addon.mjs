@@ -15,9 +15,6 @@ import { amountOf, clientDocument, money, projectDocument, taskDocument } from "
 import { assertNever, isoDuration, personSettings, projectDuration, zonedInterval, zonedWallClock } from "./entry-shapes.mjs";
 
 const permissions = new Map(scopeMap.operations.map(({ operation, addonScope, service }) => [operation, { ...addonScope, service }]));
-/** The reads that were recorded with a user token and without the scope (addon-installation-token.json, `scopes`). */
-const scopedReads = ["projects.list", "clients.list", "tags.list", "users.list", "timeEntries.listInProgress", "customFields.listForWorkspace", "holidays.list",
-    "invoices.list", "expenses.list"];
 const regions = new Map([["eu", "euc1"], ["us", "use2"], ["uk", "euw2"], ["au", "apse2"]]);
 const globalApi = "https://api.clockify.me";
 const globalReports = "https://reports.api.clockify.me";
@@ -166,13 +163,11 @@ function receiver({ handler, addonUrl, manifest, dispatchTimeoutMs = maxDispatch
     return { url, dispatch, post };
 }
 
-// Measured (spec/evidence/recordings/addon-user-tokens.json): a user token names the owner and the admin; a team manager and a
+// Measured (spec/evidence/recordings/addon-user-tokens-closed.json, `exchange` 0 to 3): a user token names the owner and the admin; a team manager and a
 // member are both REGULAR_USER. A project manager was not measured: REGULAR_USER is inferred for that role.
 const roleClaims = { owner: "OWNER", admin: "ADMIN" };
 const elevated = role => role === "owner" || role === "admin";
 const plain = role => role === "team_manager" || role === "member";
-// The callers whose user token was recorded on webhooks.list, the only operation closed to add-ons that was tried with one.
-const triedWebhooks = role => elevated(role) || role === "member";
 const answer = (status, code, message) => ({ status, body: { code, message } });
 const denied = answer(403, 501, "Access Denied");
 const invalidToken = answer(401, 4017, "Token is not valid");
@@ -227,7 +222,7 @@ function scopeRefusal(operation, scopes, addonId) {
         case "recorded": {
             if (scopes.has(rule.scope)) return;
             const sentence = `Addon with id ${addonId} does not have permission ${rule.scope}.`;
-            // The regular service sends the sentence in quotation marks, and the reports service without them (addon-scopes.json).
+            // The regular service sends the sentence in quotation marks, and the reports service without them (addon-scopes-partial.json, `answers` 6 and 173).
             return rule.service === "reports" ? sentence : JSON.stringify(sentence);
         }
         case "unverified": return;
@@ -788,7 +783,8 @@ export function emulateAddon(options) {
     const tokens = signer(() => ({ ...ids, iss: issuer, sub: key, type: "addon" }), seconds, ttlOf, options.ownKeyPair);
     // The installation token names the add-on's own user, not the person who installed it (measured).
     const addonUserId = randomBytes(idBytes).toString("hex");
-    // A request with it acts as the workspace owner all the same (measured, addon-user-tokens.json). The owner had also
+    // A request with it acts as the workspace owner all the same: a request that it rejected names the owner, as with the owner's
+    // API key (addon-tokens-approvals.json rows 149 and 16). The owner had also
     // installed that add-on, so the recording does not tell the owner from the person who installs.
     const installationToken = owner => tokens.jwt("installation", { ...signedServices(urls), user: addonUserId }, { role: "owner" }, owner);
     function issueInstallation() {
@@ -810,14 +806,14 @@ export function emulateAddon(options) {
         own !== installation || status === "DELETED" ? removedAddon : status === "INACTIVE" ? "while the add-on is inactive" : undefined;
 
     /**
-     * The answer to a token that does not work now. Its own installation decides, and not the current one. Clockify activates the installation
-     * token when the add-on has answered INSTALLED, and ends it before it sends STATUS_CHANGED to INACTIVE or DELETED (addon-installation-token.json, `lifecycle`).
+     * The answer to a token that does not work now. Its own installation decides, and not the current one. A removal ends the
+     * installation token for good, and the next installation gets another one (addon-token.json, `reinstall`). The twin has no rule for the other states.
      */
     function closed({ kind, installation: own }) {
         const when = unusual(own);
         if (!when) return undefined;
-        return kind === "installation" && when !== failedInstall ? invalidToken : { parameter: "header.X-Addon-Token",
-            reason: `No recording shows the answer to ${kind === "installation" ? "the installation token" : "a user token"} ${when}.` };
+        return kind === "installation" && when === removedAddon ? invalidToken : { parameter: "header.X-Addon-Token",
+            reason: `The twin has no rule for the answer to ${kind === "installation" ? "the installation token" : "a user token"} ${when}.` };
     }
 
     function refusal(token, action, { query }) {
@@ -831,18 +827,14 @@ export function emulateAddon(options) {
         }
         const message = scopeRefusal(action, scopes, ids.addonId);
         if (message && kind === "viewer" && permissions.get(action).status !== "unreachable") {
-            // Recorded: the owner and a member get the answer of the installation token, but the member meets the refusal of the role first on invoices.
-            if (!["owner", "member"].includes(bearer.role) || !scopedReads.includes(action)) {
-                return { reason: "The manifest lacks the scope " + permissions.get(action).scope + ". No recording shows the answer of this operation to the user token of the role " +
-                    bearer.role + " for that.", parameter: "header.X-Addon-Token" };
-            }
-            if (bearer.role === "member" && action === "invoices.list") return denied;
+            return { reason: "The manifest lacks the scope " + permissions.get(action).scope + ". The twin has no rule for the answer to a user token then.",
+                parameter: "header.X-Addon-Token" };
         } else if (message && kind === "viewer") {
-            if (action !== "webhooks.list" || !triedWebhooks(bearer.role)) {
-                return { reason: "Clockify closes this operation to add-ons. No recording shows its answer to the user token of the role " +
+            if (action !== "webhooks.list" || !(elevated(bearer.role) || plain(bearer.role))) {
+                return { reason: "Clockify closes this operation to add-ons. The twin has no rule for its answer to the user token of the role " +
                     bearer.role + ".", parameter: "role" };
             }
-            // Recorded: a person without the right is refused before the add-on.
+            // A person without the right is refused before the add-on (addon-user-tokens-closed.json, `comparisons`).
             if (!elevated(bearer.role)) return denied;
         }
         if (message) return answer(401, 401, message);

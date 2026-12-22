@@ -306,17 +306,15 @@ test("the installation token gets a reason when the roster has an owner who cann
 });
 
 test("a user token gets no guessed answer for a missing scope or for an operation that is closed to add-ons", async () => {
-    // Recorded with a user token: webhooks.list only, for an owner, an admin and a member, with every scope.
+    // Recorded with a user token, for the four roles that the workspace of the recording has.
     const all = twin(), none = twin({ manifest: { key: "example.tokens", scopes: [], components: [{ path: "/page" }] } });
     const list = root(all.local) + "/webhooks";
-    for (const role of ["owner", "admin", "member"]) {
-        const { status, code, message } = recording.comparisons.find(row => row.role === role && row.operation === "webhooks.list").userToken;
+    for (const role of ["owner", "admin", "team_manager", "member"]) {
+        const { status, code, message } = closed.comparisons.find(row => row.role === role && row.operation === "webhooks.list").userToken;
         assert.deepEqual(await all.call(await all.page({ role }), list), { status, data: { code, message } }, role);
     }
-    for (const role of ["team_manager", "project_manager"]) {
-        const reply = await all.call(await all.page({ role }), list);
-        assert.deepEqual([reply.status, reply.data.parameter], [501, "role"], role);
-    }
+    const manager = await all.call(await all.page({ role: "project_manager" }), list);
+    assert.deepEqual([manager.status, manager.data.parameter], [501, "role"]);
     for (const role of ["owner", "member"]) {
         assert.equal((await all.call(await all.page({ role }), list + "/" + absentId)).status, 501, role);
         const reply = await none.call(await none.page({ role }), root(none.local) + "/user-groups");
@@ -326,20 +324,24 @@ test("a user token gets no guessed answer for a missing scope or for an operatio
     assert.equal((await none.call(none.local.authToken, root(none.local) + "/invoices")).status, 401);
 });
 
-test("a read without its scope gets the recorded answer for the installation token and for the user tokens of the owner and a member", async () => {
+test("a read without its scope gets the recorded answer for the installation token, and a user token gets no guessed one", async () => {
     const reads = life.scopes.filter(({ method, path }) => method === "GET" && path !== "/workspaces/{workspaceId}");
     const { local, page, call } = twin({ manifest: { key: "example.tokens", scopes: ["WORKSPACE_READ"], components: [{ path: "/page" }] } });
     const tokens = { installation: local.authToken, owner: await page({ role: "owner" }), member: await page({ role: "member" }) };
     assert.equal(reads.length, 27);
     for (const { token, path, status, code, message } of reads) {
         const reply = await call(tokens[token], path.replace("{workspaceId}", local.workspaceId));
+        if (token !== "installation") {
+            assert.deepEqual([reply.status, reply.data.parameter], [501, "header.X-Addon-Token"], token + " " + path);
+            continue;
+        }
         assert.deepEqual(reply, { status, data: { code, message: message.replace("<id>", local.addonId) } }, token + " " + path);
     }
     const other = await call(await page({ role: "admin" }), root(local) + "/tags");
     assert.deepEqual([other.status, other.data.parameter], [501, "header.X-Addon-Token"]);
 });
 
-test("the installation token works from the answer to INSTALLED until the add-on is switched off or removed, as recorded", async () => {
+test("the installation token works after the answer to INSTALLED until the add-on is removed, and in the other states the twin gives the recorded answer or none", async () => {
     let token, inside;
     const { local, call } = twin({ manifest: { key: "example.tokens", scopes: ["WORKSPACE_READ"] }, async handler(request) {
         token = (await request.json()).authToken ?? token;
@@ -348,12 +350,16 @@ test("the installation token works from the answer to INSTALLED until the add-on
     } });
     const read = async () => {
         const { status, data } = await call(token, root(local));
-        return { status, ...(status === 401 && { code: data.code, message: data.message }) };
+        return { status, ...(status === 401 && { code: data.code, message: data.message }), ...(status === 501 && { parameter: data.parameter }) };
     };
+    const open = { status: 501, parameter: "header.X-Addon-Token" };
     for (const { event, newStatus, calls } of life.lifecycle) {
         await local.sendLifecycle(event, event === "SETTINGS_UPDATED" ? { settings: [] } : { status: newStatus });
         const after = await read();
-        for (const { when, afterMs: _afterMs, ...expected } of calls) assert.deepEqual(when === "before the answer" ? inside : after, expected, `${event} ${newStatus ?? ""} ${when}`);
+        for (const { when, afterMs: _afterMs, ...recorded } of calls) {
+            const early = when === "before the answer", ruled = recorded.status === 200 || event === "DELETED";
+            assert.deepEqual(early ? inside : after, ruled ? recorded : open, `${event} ${newStatus ?? ""} ${when}`);
+        }
     }
 });
 
@@ -371,7 +377,7 @@ test("a token has no guessed answer after an INSTALLED that the add-on refused, 
     const [user] = seen, unknown = [501, "header.X-Addon-Token"];
     await local.sendLifecycle("STATUS_CHANGED", { status: "INACTIVE" });
     assert.deepEqual(await refused(user), unknown);
-    assert.equal((await answered(await exchange(auth(local.authToken), local.userId))).data.code, 4017);
+    assert.equal((await exchange(auth(local.authToken), local.userId)).status, 501);
     await local.sendLifecycle("STATUS_CHANGED", { status: "ACTIVE" });
     assert.equal((await call(user, root(local))).status, 200);
     await local.sendLifecycle("INSTALLED");
@@ -424,9 +430,9 @@ test("a token waits for the answer to every INSTALLED of its installation, and t
     for (const [one, two, end] of [[204, 204, works], [500, 204, works], [204, 500, noRecording]]) {
         const first = await install(), second = await install();
         assert.equal(first.token, second.token);
-        assert.deepEqual(await read(local.authToken), notValid);
+        assert.deepEqual(await read(local.authToken), noRecording);
         await first.done(one);
-        assert.deepEqual(await read(local.authToken), notValid, `${one}, and the second call is open`);
+        assert.deepEqual(await read(local.authToken), noRecording, `${one}, and the second call is open`);
         await second.done(two);
         assert.deepEqual(await read(local.authToken), end, `${one}, then ${two}`);
     }
@@ -439,7 +445,7 @@ test("the answer to INSTALLED does not undo an INACTIVE that went out after the 
         const call = await install();
         await change("INACTIVE");
         await call.done(204);
-        assert.deepEqual(await read(local.authToken), notValid, `removed before: ${removed}`);
+        assert.deepEqual(await read(local.authToken), noRecording, `removed before: ${removed}`);
         await change("ACTIVE");
         assert.deepEqual(await read(local.authToken), works);
         // An ACTIVE that follows the INACTIVE counts, and so does an INSTALLED that was sent after it.

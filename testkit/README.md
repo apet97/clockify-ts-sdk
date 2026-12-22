@@ -127,7 +127,7 @@ assert.equal(await received[3].text(), await hook.text());
 
 - The instances of one process sign with one RSA-2048 key. `ownKeyPair: true` gives an instance its own key, to test a token that a foreign key signed.
 - Verify `x-addon-lifecycle-token` against the manifest key. Read the service URLs from the verified `authToken` of the installation or the `auth_token` of the component. The lifecycle signature has none.
-- Call `sendLifecycle("STATUS_CHANGED", { status: "INACTIVE" })`, `sendLifecycle("SETTINGS_UPDATED", { settings: [{ id: "sync", name: "Sync", value: true }] })` or `sendLifecycle("DELETED")`. A deletion ends the issued credentials, whatever the add-on answers.
+- Call `sendLifecycle("STATUS_CHANGED", { status: "INACTIVE" })`, `sendLifecycle("SETTINGS_UPDATED", { settings: [{ id: "sync", name: "Sync", value: true }] })` or `sendLifecycle("DELETED")`. A deletion ends the issued credentials, whatever the add-on answers. While the add-on is inactive, or has not answered `INSTALLED` yet, a request with one of its tokens gets the local 501.
 
 **Components**
 
@@ -163,7 +163,7 @@ The other deliveries are compared with recorded ones. `ADDON_EMULATOR_EVENTS` na
 
 **Tokens and permissions**
 
-- The bundled scope map applies to requests with `X-Addon-Token`. An unknown or expired token gets 401 with code 4017. With the installation token, a missing scope or a closed operation gets 401, and the message names the scope. With a user token, both get the local 501, because no recording shows them, except `webhooks.list` for an owner, an admin and a member. Unverified operations go on to the normal emulator checks. Use `tokenTtlSeconds` or advance the clock to test expiry.
+- The bundled scope map applies to requests with `X-Addon-Token`. An unknown or expired token gets 401 with code 4017. With the installation token, a missing scope or a closed operation gets 401, and the message names the scope. With a user token, both get the local 501, except `webhooks.list` for an owner, an admin, a team manager and a member. Unverified operations go on to the normal emulator checks. Use `tokenTtlSeconds` or advance the clock to test expiry.
 - A user token acts as its viewer, with the rights of that role. The installation token acts as the workspace owner. So an add-on that passes a member token on gets the Clockify refusal, and an add-on that uses the installation token must check the rights of the viewer itself.
 - `role` picks a viewer with that role, `user` names one, and both together must agree. A viewer who is not an active member with one known role throws `TypeError`: a seeded person needs a `name`, `status: "ACTIVE"` and `roles` (`[]` for a member). The token has `workspaceRole` `OWNER`, `ADMIN` or `REGULAR_USER`. Read a manager role from the API.
 - `POST {backendUrl}/addon/user/{userId}/token` with the installation token answers the user token of that person as text. `backendUrl` is the token claim, without `/v1`.
