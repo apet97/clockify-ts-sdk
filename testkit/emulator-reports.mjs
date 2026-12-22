@@ -123,10 +123,11 @@ function detailedReport(body, page, headers, ctx) {
 
 const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const longDay = (date) => monthNames[Number(date.slice(5, 7)) - 1] + " " + Number(date.slice(8));
-const shift = (date, days) => new Date(Date.parse(date) + days * day).toISOString().slice(0, 10);
+export const shift = (date, days) => new Date(Date.parse(date) + days * day).toISOString().slice(0, 10);
 const named = (name) => ({ name, nameLowerCase: lower(name) });
 
-function weekOf(date, weekStart) {
+/** The first and the last day of the week that holds a date. */
+export function weekOf(date, weekStart) {
     const first = shift(date, -((new Date(date).getUTCDay() + 6 - weekdays.indexOf(weekStart) + 7) % 7));
     return [first, shift(first, 6)];
 }
