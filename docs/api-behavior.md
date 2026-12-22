@@ -745,14 +745,17 @@ PUT accepts, and applies only your change. A record without a field that the liv
   until the week is sent again: with a resubmission, or with a second `approvals.submit`, which answers 201 with the same
   request (`live-moved-records.json` rows 38 to 48). A second `approvals.submitWithType` for the same type answers 400 with
   code 501 and "Period already submitted.", also when the week has a new entry (`live-running-in-request.json` row 15).
+  After a request for both types, the person's own `approvals.submitWithType` with `TIMESHEET` also takes new expenses in, and
+  `submitForUserWithType` takes only the records of its type (`live-pending-records.json` rows 81 to 93).
 - A request holds no running timer. A week with nothing but a timer can be submitted, and the request is then empty (rows 12
   and 13 there). The stopped entry joins with a resubmission (rows 18 to 21).
 - A resubmission needs `type`, `TIMESHEET` or `EXPENSE`, in the body. Without it every role is answered 400 with code 501
   and "type is null but nullable is false". The submission itself needs no `type`.
-- A resubmission works only while the request is PENDING. After a rejection, a withdrawn submission or a withdrawn approval it
-  answers 400 with code 501 and `Cannot resubmit entries for user <userId>, workspace <workspaceId>, period <start> - <end>`
-  (`live-approval-requests.json` rows 127 to 130). An APPROVED period got the same answer in an unrecorded live run on
-  2026-12-18. After a rejection, submit again: that makes a new request with a new ID.
+- A resubmission works only while the request is PENDING, and it finds no request for the other type alone. After a rejection,
+  a withdrawn submission or a withdrawn approval it answers 400 with code 501 and
+  `Cannot resubmit entries for user <userId>, workspace <workspaceId>, period <start> - <end>` (`live-approval-requests.json`
+  rows 127 to 130, `live-pending-records.json` rows 98 and 104). An APPROVED period got the same answer in an unrecorded live
+  run on 2026-12-18. After a rejection, submit again: that makes a new request with a new ID.
 - When the last record of a pending request is deleted or moves to another week, Clockify withdraws the request by itself. It
   is gone from the list, and a withdrawal answers 400 with code 4006 (`live-moved-records.json` rows 13 to 34,
   `live-pending-records.json` rows 42 to 51).
