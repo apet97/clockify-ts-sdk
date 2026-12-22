@@ -20,8 +20,8 @@ Over all rows, the model matched HTTP on **208,969/212,160 (98.50%)**. Support w
 
 | What decided the HTTP status | Exact HTTP |
 |---|---:|
-| A recorded decision covers the request, its settings and its target | 206,654/206,726 (99.97%) |
-| The behaviour model decides from the replayed state (`decisions: "model"`) | 2,315/2,326 (99.53%) |
+| A recorded decision covers the request, its settings and its target | 208,006/208,078 (99.97%) |
+| The behaviour model decides from the replayed state (`decisions: "model"`) | 963/974 (98.87%) |
 
 ## Unscored rows
 
