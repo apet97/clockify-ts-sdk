@@ -199,7 +199,7 @@ function listedUsers(query, at, paged, ctx, modeled, headers) {
     }
     const shown = page(selected);
     // The roles of a team manager are recorded (live-roles.json), and those of a project manager follow their form.
-    if (shown?.some(user => user.roles?.some(({ role }) => role === "PROJECT_MANAGER"))) headers["X-Clockify-Emulator"] = "inferred";
+    if (shown?.some(user => user.roles?.some(({ role }) => role === "PROJECT_MANAGER"))) headers["X-Clockify-Emulator-Evidence"] = "inferred";
     return shown;
 }
 

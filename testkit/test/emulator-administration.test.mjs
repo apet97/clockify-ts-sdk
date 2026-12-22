@@ -191,10 +191,13 @@ test("a list of people finds a name in any letter case, starts each week on Mond
     const { data: found } = await list({ name: person.name.toUpperCase() }), { data: mailed } = await list({ email: person.email.toUpperCase() });
     assert.deepEqual([found, mailed].map(rows => rows.map(({ id, settings }) => [id, settings.weekStart])), [[[e.userId, "MONDAY"]], [[e.userId, "MONDAY"]]]);
     assert.equal(self.settings.weekStart, "SUNDAY");
-    const label = async () => (await e.fetch(`${root(e)}/users?include-roles=true`)).headers.get("X-Clockify-Emulator");
-    assert.equal(await label(), "observed");
+    const labels = async () => {
+        const { headers } = await e.fetch(`${root(e)}/users?include-roles=true`);
+        return ["X-Clockify-Emulator", "X-Clockify-Emulator-Evidence"].map(name => headers.get(name));
+    };
+    assert.deepEqual(await labels(), ["observed", null]);
     e.asRole("project_manager");
-    assert.equal(await label(), "inferred");
+    assert.deepEqual(await labels(), ["synthetic", "inferred"]);
 });
 
 test("webhooks of any event follow the recorded session", async () => {
