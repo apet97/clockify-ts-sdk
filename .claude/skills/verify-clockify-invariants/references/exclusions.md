@@ -31,13 +31,8 @@
 
 ## Testkit
 
-- Outside the models: token bytes, signatures, key discovery, subscription payloads, automatic webhook retries, handler side effects, disposal of late response bodies, listener changes and more than two installation identities. A timeout ends the modelled call, but it cannot force the handler to stop.
-- `AddonLifecycle` says when the emulator accepts the token of the current installation. Outside it: the tokens of older installations, what the emulator answers while the token is closed, user tokens, the bodies of lifecycle calls and deliveries, and whether Clockify behaves the same. `testkit/test/addon-tokens.test.mjs` replays the recorded lifecycle events (`addon-installation-token.json`), and `testkit/test/addon-deliveries.test.mjs` the recorded deliveries.
-- Open in the add-on emulator: four cases that no recording shows. The emulator answers them instead of returning 501.
-  1. The token of a failed installation works again after the next successful one. It also works while its own `INSTALLED` is still open, when a newer installation was answered.
-  2. With two open `INSTALLED` calls for one installation, the token works after the first answer.
-  3. The answer to `INSTALLED` makes the add-on active, also when `INACTIVE` was sent during that call.
-  4. A user token from before the removal gets 401 with code 4017, like the installation token.
+- Outside the models: token bytes, signatures, key discovery, subscription payloads, automatic webhook retries, handler side effects, disposal of late response bodies, listener changes and more than three installation identities. A timeout ends the modelled call, but it cannot force the handler to stop.
+- `AddonLifecycle` says when the emulator accepts a token that has not expired: the installation token and the user tokens of every installation. Outside it: what the emulator answers while a token is closed (the recorded 401 with code 4017, or 501 where no recording shows the answer), the scope and the role of a request, the bodies of lifecycle calls and deliveries, the events of an add-on that is not both installed and active, and whether Clockify behaves the same. `testkit/test/addon-tokens.test.mjs` replays the recorded lifecycle events (`addon-installation-token.json`) and tests the answers of each closed state, and `testkit/test/addon-deliveries.test.mjs` replays the recorded deliveries.
 - The fault model starts after admission. Outside it: competition between queued controls, resource routing, rate amounts, replica timing, immediate refusals, disconnects, before-write and after-write failures and page fault payloads. The add-on tests exercise those paths.
 
 ## MCP and CLI
