@@ -1,7 +1,7 @@
 // Topics of whole-reply-probe.mjs about values that the API documents and that no other topic sends, such as the forms of a date and time,
 // and about small cases that the builders of the twin asked for.
 import { HOURS, PAGE, emptyRange, iso, noNotices, noTimers, oneOf, reportOf, span } from "./whole-reply-helpers.mjs";
-import { asker, daysFrom, policyBody, policyMaker } from "./whole-reply-leave.mjs";
+import { asker, daysFrom, policyBody, policyMaker, scope, submissions } from "./whole-reply-leave.mjs";
 
 const dayAfter = (day, days = 1) => iso(Date.parse(day) + days * 24 * HOURS * 1000).slice(0, 10);
 
@@ -476,7 +476,41 @@ async function emptyTexts(run) {
  * null, or an empty list, in the fields of writes and filters that no recording sends so. Each request is a good one except for that field. It leaves out what
  * would change a person, a setting or the state of an approval, and the publication of planned work, because that can send a message to people.
  */
-async function nullValues(run) {
+/** null in each field, and an empty list in those of `lists`. */
+const NULLS = (fields, lists) => [...fields.map((field) => [field, "null", null, field]), ...lists.map((field) => [field, "empty-list", [], field + "-list"])];
+
+const FIELDS = {
+    boolean: "allowHalfDay allowNegativeBalance archived billable everyoneIncludingNew hasExpiration hasUnitPrice hydrated importExpenses includeNonWorkingDays invoiced isPublic isTemplate occursAnnually onlyAdminCanEdit remove repeat required roundTimeEntryDuration rounding sortByNewest strictSearch withoutDescription withoutNote",
+    number: "amount balance balanceChange discountPercent exactAmount exactBalance greaterThanAmount greaterThanBalance hoursPerDay lessThanAmount lessThanBalance page pageSize priceInCents quantity tax2Percent taxPercent unitPrice value weeks",
+    list: "allowedValues amounts assigneeIds ccEmails customFields expenseFieldsForDetailedGroup memberships statuses tagIds timeEntryFieldsForDetailedGroup timeEntryIds triggerSource userCustomFields userGroupIds userIds",
+    object: "approve attendanceFilter automaticAccrual automaticTimeEntryCreation categories clients companies costRate datePeriod dateRange detailedFilter estimateReset expensesGroupBy expensesGroupType filter hourlyRate issueDate negativeBalance projectFilter projects recurringAssignment summaryFilter tags timeEstimate timeOffPeriod userFilter userGroupFilter userGroups users weeklyFilter",
+};
+/** The documented JSON type of a field: from the good body, or from its name. Six names have two types. */
+function typeOfField(tail, good, field) {
+    const value = good[field];
+    if (value !== undefined && value !== null) return Array.isArray(value) ? "list" : typeof value;
+    const isReport = tail.startsWith("/reports"), isProject = tail === "/projects";
+    const both = { currency: isReport ? "object" : "string", estimate: isProject ? "object" : "string", tasks: isProject ? "list" : "object", budgetEstimate: tail.endsWith("/estimate") ? "object" : "number", ...(tail === "/time-off/requests" && { userGroups: "list" }) };
+    return both[field] ?? Object.keys(FIELDS).find((type) => FIELDS[type].split(" ").includes(field)) ?? "string";
+}
+/**
+ * A value of another JSON type in each field: true and a number as text, a word for both, a number for a text, one ID for a list, a list of IDs for a filter, and a
+ * text for any other object. The text keeps the meaning of the good value, so that nothing is made for more people than the run's. A name stays a name.
+ */
+const OTHER_TYPES = (fields, lists, tail, good) => [...new Set([...fields, ...Object.keys(good)])].filter((field) => !/^(?:name|number|description|id)$/.test(field) && !(field === "note" && typeof good.note === "string")).flatMap((field) => {
+    const type = typeOfField(tail, good, field), value = good[field], as = (kind, sent) => [field, kind, sent, field + "-" + kind];
+    if (type === "boolean") return [as("as-text", String(value ?? false)), as("as-word", "zz")];
+    if (type === "number") return [as("as-text", String(value ?? 2)), as("as-word", "zz")];
+    if (type === "list") return [as("as-text", typeof value?.[0] === "string" ? value[0] : "zz")];
+    if (type === "object") return [value?.ids ? as("as-list", value.ids) : as("as-text", "zz")];
+    return [as("as-number", 5)];
+});
+
+const nullValues = (run) => fieldValues(run, NULLS);
+const otherTypes = (run) => fieldValues(run, OTHER_TYPES);
+
+/** Good requests of 60 operations. Each goes out once for each value that `valuesFor` puts into one of its fields. */
+async function fieldValues(run, valuesFor) {
     const { call, make, claim, quiet, name, users, roster } = run;
     noNotices(roster);
     run.readable("Hours worked");
@@ -486,10 +520,10 @@ async function nullValues(run) {
     await noTimers(quiet, users);
     const { data: before } = await quiet("owner", "POST", "/reports/detailed", { body: { dateRangeStart: from, dateRangeEnd: to, exportType: "JSON", detailedFilter: { page: 1, pageSize: 50 } } });
     if (before.timeentries?.length) throw new Error("somebody has time in the week of this topic");
-    /** Sends the good body once for each field. `kind` names what a success makes. `lists` are the fields that also take an empty list. */
+    /** Sends the good body once for each value of a field. `kind` names what a success makes. `lists` are the fields that also take an empty list. */
     const each = async (label, method, tail, body, fields, { kind, more, lists = "", drop, after, ...options } = {}) => {
-        for (const [field, value] of [...fields.split(" ").map((field) => [field, null]), ...lists.split(" ").filter(Boolean).map((field) => [field, []])]) {
-            const said = label + "." + field + (value ? ".empty-list" : ".null"), good = typeof body === "function" ? body(field + (value ? "-list" : "")) : body, sent = { ...good, [field]: value };
+        for (const [field, suffix, value, mark] of valuesFor(fields.split(" "), lists.split(" ").filter(Boolean), tail, typeof body === "function" ? body("") : body)) {
+            const said = label + "." + field + "." + suffix, good = typeof body === "function" ? body(mark) : body, sent = { ...good, [field]: value };
             const { status, data } = await call("owner", said, method, tail, { body: options.inList ? [sent] : sent, all: options.all?.(field) });
             if (status >= 300) continue;
             if (kind) for (const { id, name: given } of [data].flat()) {
@@ -585,6 +619,12 @@ async function nullValues(run) {
     await each("webhook.logs", "POST", "/webhooks/" + listener.id + "/logs", { from, to, sortByNewest: true, status: "ALL" }, "from sortByNewest status to");
     const group = await make("group", "owner", "group", { name: name("group") });
     await each("group.add", "POST", "/user-groups/" + group.id + "/users", { userId: users.member }, "userId");
+    if (valuesFor === NULLS) return;
+    const tag = await make("tag", "owner", "tag", { name: name("tag") });
+    await each("tag.update", "PUT", "/tags/" + tag.id, { name: tag.name, archived: false }, "archived");
+    await each("client.create", "POST", "/clients", (label) => ({ name: name("client-" + label) }), "address ccEmails email note", { kind: "client" });
+    await each("category.create", "POST", "/expenses/categories", (label) => ({ name: name("category-" + label), hasUnitPrice: true, priceInCents: 100, unit: "km" }), "unit", { kind: "category" });
+    await each("assignment.repeat", "PUT", "/scheduling/assignments/series/" + planned[0].id, { repeat: true, weeks: 2 }, "repeat weeks", { kind: "assignment" });
 }
 
 /**
@@ -762,7 +802,289 @@ async function moreTimeForms(run) {
     for (const bound of ["from", "to"]) for (const [form, value] of eachForm(listed)) await call("owner", "deliveries." + bound + "." + form, "POST", "/webhooks/" + hook.id + "/logs", { body: { sortByNewest: true, status: "ALL", from: "2015-10-11T00:00:00Z", to: "2015-10-14T00:00:00Z", [bound]: value } });
 }
 
+/** A team manager takes the own user out of a group in which he and the member are. For the member the refusal is recorded already. */
+/** Each query parameter of each list, sent without a value (`?name=`), as a form with an empty field sends it. One record of each kind shows whether the filter then counts. */
+async function emptyFilters(run) {
+    const { call, make, quiet, name, users, roster } = run, { post } = submissions(run);
+    noNotices(roster);
+    await noTimers(quiet, users);
+    const day = "2019-02-05", start = day + "T08:00:00Z", window = { start: day + "T00:00:00Z", end: dayAfter(day) + "T00:00:00Z" }, plan = { start: "2094-02-01T00:00:00Z", end: "2094-02-08T00:00:00Z" };
+    await emptyRange(quiet, "2019-02-04", 7, [users.owner, users.member]);
+    if ((await quiet("owner", "GET", "/scheduling/assignments/all", { query: { ...PAGE, ...plan } })).data.length) throw new Error("the period holds assignments already");
+    const client = await make("client", "owner", "client", { name: name("client"), address: name("address"), note: name("note") }), category = await make("category", "owner", "category", { name: name("category") });
+    const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true, clientId: client.id }), at = "/projects/" + project.id;
+    const task = await make("task", "owner", "task", { name: name("task") }, { tail: at + "/tasks" }), tag = await make("tag", "owner", "tag", { name: name("tag") }), group = await make("group", "owner", "group", { name: name("group") });
+    await call("owner", "group.add", "POST", "/user-groups/" + group.id + "/users", { body: { userId: users.owner } });
+    const entry = await make("entry", "owner", "entry", { ...span(start, HOURS), description: name("entry"), projectId: project.id, taskId: task.id, tagIds: [tag.id], billable: true });
+    await make("expense", "owner", "expense", { amount: 10, date: day + "T00:00:00Z", notes: name("expense"), userId: users.owner, categoryId: category.id, projectId: project.id, billable: true });
+    const invoice = await make("invoice", "owner", "invoice", { number: name("invoice"), clientId: client.id, currency: "USD", issuedDate: start, dueDate: start }), bill = "/invoices/" + invoice.id;
+    await call("owner", "item", "POST", bill + "/items", { body: { description: name("item"), itemType: "Service", quantity: 100, unitPrice: 100_000, applyTaxes: "NONE" } });
+    await call("owner", "payment", "POST", bill + "/payments", { body: { amount: 100, paymentDate: start, note: name("payment") } });
+    await make("field", "owner", "field", { name: name("field"), type: "TXT", entityType: "TIMEENTRY", status: "VISIBLE" });
+    await make("holiday", "owner", "holiday", { name: name("holiday"), datePeriod: { startDate: day, endDate: day }, occursAnnually: false, ...scope(users.member) });
+    const policy = await make("policy", "owner", "policy", policyBody(run, "policy", { users: oneOf(users.member) }));
+    await make("assignment", "owner", "assignment", { userId: users.member, projectId: project.id, start: "2094-02-02T00:00:00Z", end: "2094-02-02T00:00:00Z", hoursPerDay: 2, note: name("plan"), published: false });
+    const range = { dateRangeStart: day + "T00:00:00.000Z", dateRangeEnd: day + "T23:59:59.999Z" };
+    const link = await make("sharedReport", "owner", "link", { name: name("link"), type: "SUMMARY", isPublic: true, filter: { ...range, exportType: "JSON", users: oneOf(users.owner), summaryFilter: { groups: ["PROJECT"] } } });
+    await make("entry", "member", "entry.of-member", { ...span(start, HOURS), description: name("submitted"), projectId: project.id, billable: true });
+    await post("member", "submit", "", { periodStart: "2019-02-04T00:00:00Z", period: "WEEKLY" });
+
+    const ours = (list) => list.filter(({ id }) => Object.values(users).includes(id)), people = { all: true, keep: ours };
+    const paging = ["page", "page-size"], sorting = ["sort-column", "sort-order"];
+    const lists = [
+        ["clients", "/clients", {}, ["name", "archived", "address", "note", ...sorting, ...paging]], ["categories", "/expenses/categories", {}, ["name", "archived", ...sorting, ...paging]],
+        // The workspace has more projects than one page holds, so these come with the last name first.
+        ["projects", "/projects", { "sort-column": "NAME", "sort-order": "DESCENDING" }, ["name", "strict-name-search", "archived", "billable", "clients", "contains-client", "client-status", "users", "contains-user", "user-status", "is-template", "hydrated", "access", "expense-limit", "expense-date", "userGroups", "contains-group", ...sorting, ...paging]],
+        ["project", at, {}, ["hydrated", "custom-field-entity-type", "expense-limit", "expense-date"]], ["project-fields", at + "/custom-fields", {}, ["status", "entity-type", ...paging]],
+        ["tasks", at + "/tasks", {}, ["name", "strict-name-search", "is-active", ...sorting, ...paging]], ["tags", "/tags", {}, ["name", "strict-name-search", "excluded-ids", "archived", ...sorting, ...paging]],
+        ["entries", "/user/" + users.owner + "/time-entries", window, ["description", "start", "end", "project", "task", "tags", "project-required", "task-required", "hydrated", "in-progress", "get-week-before", ...paging]],
+        ["entry", "/time-entries/" + entry.id, {}, ["hydrated", "consider-duration-format"]], ["running", "/time-entries/status/in-progress", {}, paging], ["expenses", "/expenses", {}, ["user-id", ...paging]],
+        ["invoices", "/invoices", {}, ["statuses", ...sorting, ...paging]], ["payments", bill + "/payments", {}, paging], ["groups", "/user-groups", {}, ["project-id", "name", "includeTeamManagers", ...sorting, ...paging]],
+        ["people", "/users", {}, ["email", "project-id", "status", "account-statuses", "name", "memberships", "include-roles", ...sorting, ...paging], people], ["managers", "/users/" + users.member + "/managers", {}, [...sorting, ...paging]],
+        ["fields", "/custom-fields", {}, ["name", "status", "entity-type", ...paging]], ["holidays", "/holidays", {}, ["assigned-to", ...paging]], ["holidays-in-period", "/holidays/in-period", { "assigned-to": users.member, ...window }, ["assigned-to", "start", "end"]],
+        // A policy for everybody takes the new group in, so it would count as a record of the run.
+        ["policies", "/time-off/policies", {}, ["name", "status", ...sorting, ...paging], { all: true, keep: (list) => list.filter(({ id }) => id === policy.id) }], ["balances-of-policy", "/time-off/balance/policy/" + policy.id, {}, ["sort", "sort-order", ...paging]],
+        ["balances-of-person", "/time-off/balance/user/" + users.member, {}, ["sort", "sort-order", ...paging]], ["assignments", "/scheduling/assignments/all", plan, ["name", "start", "end", ...sorting, ...paging]],
+        ["project-totals", "/scheduling/assignments/projects/totals", plan, ["search", "start", "end", ...paging]], ["project-total", "/scheduling/assignments/projects/totals/" + project.id, plan, ["start", "end"], { all: true }],
+        ["person-totals", "/scheduling/assignments/users/" + users.member + "/totals", plan, ["start", "end", ...paging], { all: true }], ["approvals", "/approval-requests", { status: "PENDING" }, ["status", "types", ...sorting, ...paging]],
+        ["links", "/shared-reports", {}, ["sharedReportsFilter", "page", "pageSize"]], ["link", "/shared-reports/" + link.id, {}, ["exportType", "dateRangeStart", "dateRangeEnd", "sortColumn", "sortOrder", "page", "pageSize"], { all: true, outside: true }],
+        ["webhooks", "/webhooks", {}, ["type"]], ["me", "/user", {}, ["include-memberships"], { all: true, outside: true, keep: (person) => ({ ...person, memberships: person.memberships?.length }) }],
+    ];
+    for (const [list, tail, base, parameters, more] of lists) {
+        // A name that begins with zz comes last, so the page must be large enough for all records of the workspace.
+        const whole = { ...base, ...(parameters.includes("page-size") && PAGE), ...(parameters.includes("pageSize") && list === "links" && { pageSize: "200" }) };
+        await call("owner", list + ".plain", "GET", tail, { query: whole, ...more });
+        for (const parameter of parameters) await call("owner", list + "." + parameter, "GET", tail, { query: { ...whole, [parameter]: "" }, ...more });
+    }
+}
+
+async function ownGroup({ call, make, name, users }) {
+    const group = await make("group", "owner", "group", { name: name("group") }), at = "/user-groups/" + group.id + "/users";
+    const show = (label) => call("owner", label, "GET", "/user-groups", { query: { name: group.name } });
+    for (const who of ["team_manager", "member"]) await call("owner", "add." + who, "POST", at, { body: { userId: users[who] } });
+    await show("group.before");
+    // A refused request goes out once more as the owner: only then does the refusal say something about the role.
+    for (const [label, who] of [["leave", "team_manager"], ["remove-another", "member"]]) {
+        if ((await call("team_manager", label, "DELETE", at + "/" + users[who])).status >= 300) await call("owner", label + ".as-owner", "DELETE", at + "/" + users[who]);
+        await show("group.after-" + label);
+    }
+}
+
+/**
+ * Requests in a policy whose balances expire: with one day for 2028 and three days for 2027, a request for two days in 2027 and one for two days in 2029,
+ * for which there is no balance. Then the same policy without a negative balance: two days, two more, and two in 2029. Each request goes again at the end.
+ */
+async function expiringBalances(run) {
+    const { call, name, users, roster } = run, policy = policyMaker(run), ask = asker(run), grants = "/time-off/balance/assignment", person = users.member;
+    noNotices(roster);
+    for (const [kind, allowNegativeBalance, requests] of [["negative", true, [["2027", "2027-06-07"], ["2029", "2029-06-04"]]], ["not-negative", false, [["2027", "2027-06-07"], ["2027-again", "2027-06-14"], ["2028", "2028-06-05"], ["2029", "2029-06-04"]]]]) {
+        const { id } = await policy(kind, { hasExpiration: true, allowNegativeBalance, approve: { requiresApproval: false, specificMembers: false, teamManagers: false, userIds: [] }, ...scope(person) });
+        const read = async (label) => {
+            await call("owner", kind + "." + label + ".assignments", "GET", grants + "/user/" + person + "/policy/" + id);
+            await call("owner", kind + "." + label + ".of-person", "GET", "/time-off/balance/user/" + person, { query: PAGE });
+            await call("owner", kind + "." + label + ".of-policy", "GET", "/time-off/balance/policy/" + id, { query: PAGE });
+        };
+        for (const [label, year, balance] of [["later-year", 2028, 1], ["first-year", 2027, 3]]) {
+            await call("owner", kind + ".grant." + label, "POST", grants, { body: { note: name(label), userIds: [person], policyId: id, balance, dateRange: { start: year + "-01-01", end: year + "-12-31" } } });
+        }
+        await read("granted");
+        const paths = [];
+        for (const [label, start] of requests) {
+            const path = await ask("member", kind + ".request." + label, id, daysFrom(start, 2), true);
+            if (path) paths.push([label, path]);
+            await read("after-" + label);
+        }
+        for (const [label, path] of paths) {
+            await call("owner", kind + ".remove." + label, "DELETE", path);
+            await read("without-" + label);
+        }
+    }
+}
+
+/** Bounds of the list of holidays in a period whose offset moves them to another day, for a holiday of the member on 2015-10-20, asked by the owner (Belgrade) and by the member (UTC). */
+async function offsetDays({ call, make, name, users, roster }) {
+    noNotices(roster);
+    await make("holiday", "owner", "holiday", { name: name("holiday"), datePeriod: { startDate: "2015-10-20", endDate: "2015-10-20" }, occursAnnually: false, ...scope(users.member) });
+    const before = "2015-10-18T00:00:00Z", after = "2015-10-23T00:00:00Z";
+    for (const role of ["owner", "member"]) for (const [label, start, end] of [
+        // The day in the text, and the day that the offset makes of it.
+        ["end.19-is-20", before, "2015-10-19T20:00:00-05:00"], ["end.20-is-19", before, "2015-10-20T00:30:00+05:00"], ["end.20-is-19-late", before, "2015-10-20T00:30:00+02:00"], ["end.19-plain", before, "2015-10-19T20:00:00Z"], ["end.19-late", before, "2015-10-19T22:30:00Z"],
+        ["start.20-is-21", "2015-10-20T23:00:00-05:00", after], ["start.21-is-20", "2015-10-21T01:00:00+05:00", after], ["start.21-is-20-late", "2015-10-21T00:30:00+02:00", after], ["start.21-plain", "2015-10-21T01:00:00Z", after], ["start.20-late", "2015-10-20T22:30:00Z", after],
+        ["turned", "2015-10-20T10:00:00+02:00", "2015-10-19T10:00:00.123456789Z"], ["turned-by-the-offset", "2015-10-20T00:30:00+05:00", "2015-10-19T22:00:00Z"],
+    ]) await call(role, "in-period." + label, "GET", "/holidays/in-period", { query: { "assigned-to": users.member, start, end } });
+}
+
+/**
+ * Time and expenses of invoices in cases that no recording has: one of two imported entries is taken off, an invoice with an expense becomes void, an
+ * invoiced entry is marked once more, an entry is marked without an invoice, an empty PDF as a receipt, and bounds with parts of a second.
+ */
+async function invoicedCases({ call, make, claim, quiet, name, users }) {
+    const day = (n) => "2015-09-" + String(n).padStart(2, "0"), body = (from, to, more) => ({ from, to, importExpenses: false, roundTimeEntryDuration: false, projectFilter: oneOf(project.id), timeEntryGroupType: "SINGLE_ITEM", ...more });
+    await emptyRange(quiet, day(7), 7, [users.owner]);
+    const client = await make("client", "owner", "client", { name: name("client") }), category = await make("category", "owner", "category", { name: name("category") });
+    const project = await make("project", "owner", "project", { name: name("project"), clientId: client.id, isPublic: true, billable: true, hourlyRate: { amount: 5000, since: "2015-01-01T00:00:00Z" } });
+    const work = (label, start, seconds = 600) => make("entry", "owner", "entry." + label, { ...span(start, seconds), projectId: project.id, description: name(label), billable: true });
+    const invoice = async (label) => "/invoices/" + (await make("invoice", "owner", "invoice." + label, { clientId: client.id, currency: "USD", number: name(label), issuedDate: "2015-09-30T00:00:00Z", dueDate: "2015-10-30T00:00:00Z" })).id;
+    const load = (label, at, from, to, more) => call("owner", label, "POST", at + "/items/import", { body: body(from, to, more) }), show = (label, at) => call("owner", label, "GET", at);
+    const mark = (label, invoiced, ...entries) => call("owner", label, "PATCH", "/time-entries/invoiced", { body: { timeEntryIds: entries.map(({ id }) => id), invoiced } });
+    const report = (label, date) => call("owner", label, "POST", "/reports/detailed", { body: { ...reportOf(date, 1, oneOf(users.owner)), detailedFilter: { page: 1, pageSize: 50 } }, all: true });
+    const whole = (date) => [date + "T00:00:00Z", date + "T23:59:59Z"], expenses = { importExpenses: true, expensesGroupType: "DETAILED", expenseFieldsForDetailedGroup: ["NOTE"] };
+
+    // (a) Two entries in one line, and one of them is taken off.
+    const first = await work("one-of-two", day(7) + "T08:00:00Z"), second = await work("two-of-two", day(7) + "T09:00:00Z", 1200), pair = await invoice("pair");
+    await load("pair.import", pair, ...whole(day(7)));
+    await show("pair.imported", pair);
+    await mark("pair.take-off", false, first);
+    await show("pair.taken-off", pair);
+    await report("pair.report", day(7));
+    await load("pair.import-again", pair, ...whole(day(7)));
+    await show("pair.imported-again", pair);
+    await mark("pair.take-off-both", false, first, second);
+    await show("pair.both-taken-off", pair);
+
+    // (b) An imported expense on an invoice that becomes void.
+    const spent = await make("expense", "owner", "expense", { amount: 20, date: day(8) + "T00:00:00Z", notes: name("spent"), userId: users.owner, categoryId: category.id, projectId: project.id, billable: true });
+    const late = await work("beside-the-expense", day(8) + "T08:00:00Z"), gone = await invoice("void"), next = await invoice("after-void");
+    await load("void.import", gone, ...whole(day(8)), expenses);
+    await show("void.imported", gone);
+    await call("owner", "void.status", "PATCH", gone + "/status", { body: { invoiceStatus: "VOID" } });
+    await show("void.after", gone);
+    await call("owner", "void.expense", "GET", "/expenses/" + spent.id);
+    await call("owner", "void.entry", "GET", "/time-entries/" + late.id);
+    await report("void.report", day(8));
+    await load("void.import-elsewhere", next, ...whole(day(8)), expenses);
+    await show("void.imported-elsewhere", next);
+
+    // (c) An invoiced entry is marked once more.
+    const twice = await work("marked-twice", day(9) + "T08:00:00Z"), marked = await invoice("marked");
+    await load("marked.import", marked, ...whole(day(9)));
+    await report("marked.report", day(9));
+    await mark("marked.once-more", true, twice);
+    await report("marked.report-once-more", day(9));
+    await show("marked.invoice", marked);
+
+    // (d) An entry is marked without an invoice, and then an import over its day.
+    const alone = await work("marked-alone", day(10) + "T08:00:00Z"), empty = await invoice("nothing-to-import");
+    await mark("alone.mark", true, alone);
+    await report("alone.report", day(10));
+    await load("alone.import", empty, ...whole(day(10)));
+    await show("alone.invoice", empty);
+    await mark("alone.free", false, alone);
+    await load("alone.import-freed", empty, ...whole(day(10)));
+    await show("alone.invoice-freed", empty);
+
+    // (e) An empty file as a receipt, in the types that a receipt can have.
+    for (const [label, type] of [["pdf", "application/pdf"], ["jpeg", "image/jpeg"], ["png", "image/png"]]) {
+        const { data } = await call("owner", "empty-" + label, "POST", "/expenses", { body: { amount: 10, date: day(9) + "T00:00:00Z", notes: name("empty-" + label), userId: users.owner, categoryId: category.id, projectId: project.id, billable: false, file: { name: "zz-receipt." + label, type, base64: "" } } });
+        if (data?.id) claim("expense", data.id, data.notes);
+    }
+
+    // (f) Bounds of an import with parts of a second, around an entry that starts at 08:00:00.
+    await work("on-the-second", day(11) + "T08:00:00Z");
+    for (const [label, from, to] of [["to-nanoseconds", day(11) + "T00:00:00Z", day(11) + "T08:00:00.000000001Z"], ["to-exact", day(11) + "T00:00:00Z", day(11) + "T08:00:00Z"], ["from-nanoseconds", day(11) + "T08:00:00.000000001Z", day(11) + "T23:59:59Z"], ["from-part-of-a-second", day(11) + "T08:00:00.750Z", day(11) + "T23:59:59Z"]]) {
+        const at = await invoice(label);
+        await load("bounds." + label, at, from, to);
+        await show("bounds." + label + ".invoice", at);
+        const { data } = await quiet("owner", "GET", at);
+        if (data?.items?.length) await call("owner", "bounds." + label + ".remove-line", "DELETE", at + "/items/" + data.items[0].order);
+    }
+
+    // (g) The bounds of the filter by the date of issue, in every form. All these invoices are issued on 2015-09-30T00:00:00Z.
+    const from = "2015-09-30T00:00:00Z", to = "2015-09-30T23:59:59Z", issued = (label, start, end) => call("owner", "issued." + label, "POST", "/invoices/info", { body: { page: 1, pageSize: 50, clients: oneOf(client.id), issueDate: { "issue-date-start": start, "issue-date-end": end } } });
+    for (const [label, start, end] of [["plain", from, to], ["start.nanoseconds", "2015-09-30T00:00:00.123456789Z", to], ["start.part-of-a-second", "2015-09-30T00:00:00.750Z", to], ["start.offset-east", "2015-09-30T00:00:00+02:00", to], ["start.offset-west", "2015-09-30T00:00:00-05:00", to], ["start.later-that-day", "2015-09-30T10:00:00Z", to],
+        ["end.exact", "2015-09-29T00:00:00Z", from], ["end.nanoseconds", "2015-09-29T00:00:00Z", "2015-09-29T23:59:59.999999999Z"], ["end.offset-east", "2015-09-29T00:00:00Z", "2015-09-30T01:00:00+02:00"], ["end.offset-west", "2015-09-29T00:00:00Z", "2015-09-29T20:00:00-05:00"], ["turned", to, from], ["turned-later", "2015-10-02T00:00:00Z", "2015-10-01T00:00:00Z"], ["turned-around", "2015-10-02T00:00:00Z", "2015-09-29T00:00:00Z"], ["only-start", from, undefined], ["only-a-later-start", "2015-10-01T00:00:00Z", undefined], ["only-end", undefined, to], ["only-an-earlier-end", undefined, "2015-09-29T00:00:00Z"]]) await issued(label, start, end);
+    for (const [form, start, end] of [["day", "2015-09-30", "2015-09-30"], ["no-zone", "2015-09-30T00:00:00", "2015-09-30T23:59:59"], ["no-seconds", "2015-09-30T00:00Z", "2015-09-30T23:59Z"], ["offset-without-colon", "2015-09-30T00:00:00+0200", "2015-09-30T23:59:59+0200"]]) {
+        await issued("start." + form, start, to);
+        await issued("end." + form, from, end);
+        for (const time of [1, 2, 3]) await issued("both." + form + "." + time, start, end);
+    }
+}
+
+/**
+ * Which parts of a shared report does an update take? Each update changes one part and sends the others as they are stored. The read after it shows the whole stored
+ * filter. When an update was taken, the first body goes out again, so that the next update also differs in one part.
+ */
+async function linkParts(run) {
+    const { call, make, name, users } = run;
+    const client = await make("client", "owner", "client", { name: name("client") });
+    const [project, second] = [await make("project", "owner", "project", { name: name("project"), isPublic: true }), await make("project", "owner", "second-project", { name: name("second"), isPublic: true })];
+    const task = await make("task", "owner", "task", { name: name("task") }, { tail: "/projects/" + project.id + "/tasks" }), tag = await make("tag", "owner", "tag", { name: name("tag") });
+    const groups = ["PROJECT", "USER"], filter = { dateRangeStart: "2024-04-01T00:00:00.000Z", dateRangeEnd: "2024-04-07T23:59:59.999Z", exportType: "JSON", amountShown: "EARNED", timeZone: "UTC", projects: oneOf(project.id), summaryFilter: { groups } };
+    const good = { name: name("parts"), type: "SUMMARY", isPublic: false, filter }, link = await make("sharedReport", "owner", "parts.create", good), at = "/shared-reports/" + link.id;
+    const read = async (label, query = { exportType: "JSON" }) => {
+        const { data } = await call("owner", label + ".read", "GET", at, { query, outside: true, all: true });
+        return JSON.stringify([data.filters.type, data.filters.filter]);
+    };
+    let stored = await read("parts.create");
+    const update = async (part, body, role = "owner") => {
+        const label = "parts.update." + part, { status } = await call(role, label, "PUT", at, { body });
+        const now = await read(label);
+        if (now === stored) return;
+        console.log("  taken: " + part + " " + status);
+        await call("owner", label + ".back", "PUT", at, { body: good });
+        stored = await read(label + ".back");
+    };
+    const { summaryFilter, ...rest } = filter;
+    await update("type", { ...good, type: "DETAILED" });
+    await update("type-with-its-filter", { ...good, type: "DETAILED", filter: { ...rest, detailedFilter: { page: 1, pageSize: 50 } } });
+    const parts = {
+        dateRangeStart: "2024-04-02T00:00:00.000Z", dateRangeEnd: "2024-04-06T23:59:59.999Z", projects: oneOf(second.id), clients: oneOf(client.id), users: oneOf(users.owner), billable: true,
+        "summaryFilter.groups": { groups: ["USER", "PROJECT"] }, "summaryFilter.sortColumn": { groups, sortColumn: "DURATION" }, "summaryFilter.summaryChartType": { groups, summaryChartType: "PROJECT" },
+        sortOrder: "ASCENDING", exportType: "CSV", amountShown: "COST", amounts: ["COST"], timeZone: "Europe/Belgrade", rounding: true, description: "zz-text", tags: { ...oneOf(tag.id), containedInTimeentry: "CONTAINS" },
+        approvalState: "APPROVED", invoicingState: "INVOICED", zoomLevel: "MONTH", weekStart: "SUNDAY", tasks: oneOf(task.id), withoutDescription: true, dateRangeType: "LAST_WEEK", timeFormat: "HOUR12", dateFormat: "YYYY-MM-DD",
+    };
+    for (const [part, value] of Object.entries(parts)) {
+        await update(part, { ...good, filter: { ...filter, [part.split(".")[0]]: value } });
+        if (part === "exportType") await read("parts.update.exportType.no-query", {});
+    }
+    await update("dateRangeStart.by-admin", { ...good, filter: { ...filter, dateRangeStart: parts.dateRangeStart } }, "admin");
+    await update("name-and-start-together", { ...good, name: name("parts-2"), fixedDate: true, filter: { ...filter, dateRangeStart: parts.dateRangeStart } });
+    await update("name-alone", { name: name("parts-3") });
+    // A name and the other fields beside the filter are taken. Does an update that leaves one of them out keep it?
+    await update("for-member-and-fixed", { ...good, visibleToUsers: [users.member], fixedDate: true });
+    await update("fixed-left-out", { ...good, visibleToUsers: [users.member] });
+    await update("for-member-again", { ...good, visibleToUsers: [users.member], fixedDate: true });
+    await update("people-left-out", { ...good, fixedDate: true });
+}
+
+/** Two estimates of one project, each with its own reset. What does an estimate keep when the update leaves it out, and what does an inactive one keep? */
+async function estimatesLeftOut(run) {
+    const { call, make, name } = run;
+    const project = await make("project", "owner", "project", { name: name("project"), isPublic: true }), at = "/projects/" + project.id;
+    const time = (resetOption) => ({ estimate: "PT10H", type: "MANUAL", active: true, ...(resetOption && { resetOption }) }), budget = (estimate, resetOption) => ({ estimate, type: "MANUAL", active: true, ...(resetOption && { resetOption }) });
+    for (const [label, body] of [
+        ["time-monthly", { timeEstimate: time("MONTHLY") }],
+        ["budget-monthly.time-left-out", { budgetEstimate: budget(100_000, "MONTHLY") }],
+        ["time-no-reset.budget-left-out", { timeEstimate: time() }],
+        ["time-weekly.budget-left-out", { timeEstimate: time("WEEKLY") }],
+        ["budget-active.time-inactive", { budgetEstimate: budget(100_000), timeEstimate: { active: false } }],
+        ["budget-changed.time-left-out", { budgetEstimate: budget(200_000) }],
+        ["budget-weekly.time-left-out", { budgetEstimate: budget(200_000, "WEEKLY") }],
+        ["time-active.budget-inactive", { timeEstimate: time(), budgetEstimate: { active: false } }],
+        ["time-again.budget-left-out", { timeEstimate: time("MONTHLY") }],
+    ]) {
+        await call("owner", "estimate." + label, "PATCH", at + "/estimate", { body });
+        await call("owner", "estimate." + label + ".read", "GET", at);
+    }
+}
+
 export const topics = {
+    "estimate-left-out": { description: "What does the estimate of a project keep when an update leaves it out? A time estimate and a budget with their own resets, each sent without the other one, and beside one that the update makes inactive. A read of the project follows each update.",
+        run: estimatesLeftOut },
+    "link-parts": { description: "Which parts of a shared report does an update take? Each update of a summary changes one part of the stored report: its type, 26 parts of its filter, and the fields beside the filter. A read of the whole stored report follows each one.",
+        run: linkParts },
+    "balances-that-expire": { description: "Requests of the member in a policy whose balances expire, with days for two years: which balance pays, what the lists say after each request, and a request for a year without a balance, with and without a negative balance.",
+        run: expiringBalances },
+    "own-group": { description: "A team manager takes himself and another person out of a user group. The owner sends each refused request again.",
+        run: ownGroup },
+    "other-types": { description: "A value of another JSON type in each field of a write or a filter: true and a number as text, a word instead of them, a number instead of a text, one ID instead of a list, a list of IDs instead of a filter, and a text instead of any other object. The requests are those of null-fields, and each is good except for that field. No name is sent as a number.",
+        run: otherTypes },
+    "empty-filters": { description: "Each query parameter of 31 lists and single reads, sent without a value, beside the same request without it. One record of each kind shows whether the empty filter counts: clients, projects, tasks, tags, time entries, expenses, invoices, groups, people, custom fields, holidays, time-off policies and balances, planned work, requests for approval, shared reports and webhooks.",
+        run: emptyFilters },
+    "offset-days": { description: "The list of holidays in a period with bounds whose offset moves them to another day, asked by the owner and by the member, and with a start after the end.",
+        run: offsetDays },
+    "invoiced-cases": { description: "Imported time and expenses of invoices: one of two entries taken off, a void invoice with an expense, an invoiced entry marked once more, a mark without an invoice, an empty receipt, and bounds with parts of a second.",
+        run: invoicedCases },
     "pages-of-people": { description: "Do the pages of these lists hold each record exactly once? People in five sorts and by the filter of people, groups, categories, time-off policies, custom fields, running entries of four people, time off and balances of four people, shared reports, and requests for approval by status: the whole list and pages of two.",
         run: pagesOfPeople },
     "null-fields": { description: "null, and an empty list, in every field of a write or a filter that no recording sends so: time entries, projects, tasks, clients, custom fields, five reports, shared reports, invoices, holidays, policies, time off, balances, planned work, webhooks and groups. Each request is good except for that field.",
