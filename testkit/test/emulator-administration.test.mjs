@@ -152,6 +152,15 @@ test("the schedule takes a time in each recorded form, and gives it back in UTC"
     await replay(e, "live-time-forms", { ids, rows, compare: listLength });
 });
 
+test("null in a field of an assignment or of the totals counts as left out, and an assignment keeps an empty task, as recorded", async () => {
+    for (const [name, count] of [["live-empty-texts", 15], ["live-null-fields", 28]]) {
+        const { e, ids } = staffed(name), rows = recording(name).filter(row => /^(client|project|task)$|^(assignment|totals)\b/.test(row.case));
+        assert.equal(rows.length, count, name);
+        // The totals of people hold nobody whom the run made, so the recorder left those rows out. The status is compared.
+        await replay(e, name, { ids, rows });
+    }
+});
+
 test("an update of an assignment, the lists of changes and the deliveries of a webhook take and refuse the recorded forms of a time", async () => {
     const { e, ids } = staffed("live-more-time-forms");
     const rows = recording("live-more-time-forms").filter(row => /^(client|project|webhook)$|^(assignment|changes|deliveries)\b/.test(row.case));
@@ -530,8 +539,9 @@ test("the list of people takes the same account statuses as the filter, so not t
         assert.deepEqual(await list(status), recorded, status);
         assert.equal((await send(e, root(e) + "/users/info", "POST", { accountStatuses: [status] })).status, recorded.status, status);
     }
-    // No recording sends the parameter without a value, or twice.
-    for (const query of ["account-statuses=", "account-statuses=ACTIVE&account-statuses=DELETED"]) assert.equal((await send(e, root(e) + "/users?" + query)).status, 501, query);
+    // Without a value the parameter counts as left out (live-empty-filters.json). No recording sends it twice.
+    assert.deepEqual(await list(""), await send(e, root(e) + "/users"));
+    assert.equal((await send(e, root(e) + "/users?account-statuses=ACTIVE&account-statuses=DELETED")).status, 501);
 });
 
 test("both lists of people show an inactive member with an active account, and its membership when the request asks for it", async () => {
@@ -731,13 +741,13 @@ test("an assignment write with a value that no recording shows changes nothing",
     const rows = await assigned(e, { recurringAssignment: { repeat: true, weeks: 3 } });
     const before = structuredClone(e.state.assignments);
     const create = { userId: e.userId, projectId: id, hoursPerDay: 1, ...span }, update = { hoursPerDay: 2, ...span };
-    const values = [{ hoursPerDay: "2" }, { note: 5 }, { billable: "x" }, { startTime: 9 }, { includeNonWorkingDays: "yes" }];
+    const values = [{ hoursPerDay: true }, { note: 5 }, { billable: 1 }, { startTime: 9 }, { includeNonWorkingDays: 1 }];
     const one = "recurring/" + rows[0].id, series = "series/", copy = rows[0].id + "/copy", period = { start: "2099-06-01T00:00:00Z", end: "2099-06-30T00:00:00Z" };
     const cases = [
         ...values.map(value => ["recurring", "POST", { ...create, ...value }, value]),
         ...values.map(value => [one, "PATCH", { ...update, ...value }, value]),
-        [one, "PATCH", { ...update, seriesUpdateOption: 5 }, { seriesUpdateOption: 0 }],
-        [copy, "POST", { userId: e.userId, seriesUpdateOption: 5 }, { seriesUpdateOption: 0 }],
+        [one, "PATCH", { ...update, seriesUpdateOption: true }, { seriesUpdateOption: 0 }],
+        [copy, "POST", { userId: e.userId, seriesUpdateOption: true }, { seriesUpdateOption: 0 }],
         ["publish", "PUT", { ...period, viewType: "BOGUS" }, { viewType: 0 }],
         // Clockify ignores the two dates of this request. Only instants are recorded.
         [series + rows[0].id, "PUT", { repeat: true, weeks: 3, start: "2099-06-15" + "x" }, { start: 0 }],
@@ -783,7 +793,7 @@ test("a list refuses a page, a size or a bound that no recording shows, also whe
     for (const path of [`all?${period}`, `projects/totals?${period}`, `users/${e.userId}/totals?${period}`]) {
         for (const query of ["page=abc", "page-size=abc"]) assert.equal((await send(e, schedule(e) + path + "&" + query)).status, 501, path + query);
     }
-    assert.equal((await send(e, schedule(e) + "projects/totals", "POST", { ...span, pageSize: "abc" })).status, 501);
+    assert.equal((await send(e, schedule(e) + "projects/totals", "POST", { ...span, pageSize: true })).status, 501);
 });
 
 test("a role grant follows the group source and the members of a private project", async () => {
@@ -980,9 +990,11 @@ test("the list of webhooks holds the type that the request names, as recorded", 
         assert.deepEqual(await list("?type=" + request.query.type), { status, data: response });
     }
     assert.equal((await list("?type=ADDON", e.asRole("member"))).status, 403);
+    // Without a value the type counts as left out (live-empty-filters.json).
+    assert.deepEqual(await list("?type="), { status: 200, data: all });
     // The recorded list of add-on webhooks (row 34) is cut, so no twin answers with the webhooks of users instead.
-    for (const twin of [e, createClockifyEmulator({ ...quiet, decisions: "model" })]) for (const type of ["ADDON", ""]) {
-        const { status, data } = await list("?type=" + type, twin);
+    for (const twin of [e, createClockifyEmulator({ ...quiet, decisions: "model" })]) {
+        const { status, data } = await list("?type=ADDON", twin);
         assert.deepEqual([status, data.parameter], [501, "query.type"]);
     }
 });

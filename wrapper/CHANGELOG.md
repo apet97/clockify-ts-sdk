@@ -143,6 +143,7 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
 
 - `projectEstimateBody` sends an amount for an active estimate as `type: "MANUAL"` unless the patch names the type, and throws a `TypeError` for a new amount that Clockify would drop: in an estimate that is off, or with `type: "AUTO"`. Clockify answers 200 to these and keeps the old amount, and a new project has its estimate off and on `AUTO`. To set an amount there, pass `active: true` with it. A patch that repeats the stored amount works as before.
 - `projectEstimateBody` sends an `estimateReset` that the patch gives. Before, it left it out without a message.
+- The meaning of the error code `entry_approved` names the writes that Clockify was measured to refuse: a member's edit and delete of an own entry in an approved period, and the owner's edit of it. It said that every role gets this refusal for an edit and a delete, but the owner's delete was not measured.
 - `findAssignment` asks for the list in the order of the ID. Without a sort, Clockify's pages can repeat one assignment and leave out another (`live-assignments-order.json` rows 39 to 42), and the function could then answer `undefined` for an assignment that exists. Send `"sort-column": "ID"` in your own walk of `scheduling.list` too.
 - 18 request fields take `null`, because Clockify accepted a recorded request with `null` there. Before, the request types, `operationInputProblems`, `callOperation` and the update helpers refused it before they sent.
   - `null` takes the client off a project, removes the address of a client and ends the automatic time entries of a holiday. A project and a member of a project then show no hourly or cost rate, automatic time entries no default project or task, and a scheduled assignment no hours. `projectMembershipsBody` sends the `null` for a rate; before, it put the stored rate there.
@@ -419,8 +420,8 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
   America/Asuncion on 2022-10-02), and the first of two midnights where midnight repeats. A day that a fall-back splits
   in two, such as 2010-03-05 in Antarctica/Casey, is not one interval; there it returns the start of one of its parts.
   Days of the years 0 to 99 are read as those years, not as 1900 to 1999.
-- The error code `entry_approved`: Clockify answers 403 code 4005 "Can't edit approved time entry." to the edit or
-  delete of an entry in an approved period, for every role, the owner included. `classifyClockifyError` gives it only
+- The error code `entry_approved`: Clockify answers 403 code 4005 "Can't edit approved time entry." to a member's edit or
+  delete of an own entry in an approved period and to the owner's edit of it. `classifyClockifyError` gives it only
   for HTTP 403 with code 4005, the refusal that was measured; a 403 with those words and no code, or another code, is
   `auth_or_permission`. Its recovery says to withdraw the approval first and who can.
 - `createRequestPacer` in `@apet97/clockify115-sdk/rate-limit` and the package root, with the `RequestPacer`,

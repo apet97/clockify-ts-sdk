@@ -629,9 +629,12 @@ function approvalGaps(local, action, change, pending) {
             "No recording shows whether Clockify sends this event when it withdraws a request itself, with its last record. The twin sent none."]] : [];
     }
     return change.flatMap(([event, { id }]) => {
-        const request = byId(local.state.approvals, id), gaps = [];
-        if (heldRecords(request, local.state).expenses.length || requestView(request, local).type !== "TIMESHEET_AND_EXPENSE") {
+        const request = byId(local.state.approvals, id), { entries, expenses } = heldRecords(request, local.state), gaps = [];
+        if (expenses.length || requestView(request, local).type !== "TIMESHEET_AND_EXPENSE") {
             gaps.push([event, "No recording holds a delivery of an approval request with expenses, or of one for the time or the expenses alone. The twin left the expenses out."]);
+        }
+        if (entries.some(({ projectId }) => !projectId)) {
+            gaps.push([event, "No recording holds a delivery of an approval request that has an entry without a project. The twin sent the project ID null."]);
         }
         if (action === "approvals.submit" && pending.includes(request)) {
             gaps.push([event, "No recording shows which event a second submission of a week raises. The twin sent this one."]);

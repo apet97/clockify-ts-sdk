@@ -149,6 +149,11 @@ Five operations are `unverified`: their answers left the scope requirement open.
 - HTTP 403 can also come from a workspace setting. Code 4030: [Force timer](./capabilities.md#force-timer) blocked
   the request (current timers could still be stopped). Code 1003: locked time entry. Code 1006: locked expense.
   Code 4005: approved period (see [Approvals](#approvals)). Code 501 can occur with disabled rates and other refusals.
+- Clockify takes some body values of another JSON type: `"true"` for a flag, `"5"` for a number, and `5` for a text, which
+  counts as `"5"`. It refuses another text for a flag or a number, a text for a list or an object, and a list for a filter:
+  400 with code 3002 and `JSON parse error: …`, in the reports 400 with code 400 and `Could not parse JSON`
+  ([recording](../spec/evidence/recordings/live-other-types.json)). It reads the JSON before the role, so a member gets this
+  400 also where a 403 would follow ([recording](../spec/evidence/recordings/input-limits-member.json)).
 - 400 can be a quota: code 4000 seats, 4033 custom fields, 40999 workspaces.
 - `X-Request-Id` is not echoed. `x-amz-cf-id` identifies a response.
 - Error texts repeat submitted values. `err.message` leaves the body out; `clockifyErrorDetail` includes it.
@@ -445,6 +450,7 @@ the PUT accepts, and applies only your change. It refuses a record without a fie
 | Tag | Resets `archived` to false, so a rename restores an archived tag |
 | Client | Clears `ccEmails`. Two observations of the currency contradict each other, so it is carried. |
 | Project | Resets `isPublic` and `billable` to false and keeps the rates. Color, note, client and archived flag are unconfirmed, so they are carried. |
+| Custom field | Makes the field `INACTIVE` without a `status`, resets `required` and `onlyAdminCanEdit` to false, clears description, placeholder and default value, keeps the type. Refuses a missing name, and missing `allowedValues` of a dropdown. `null` does the same. That is not recorded for a `required` or `onlyAdminCanEdit` that is true, nor for the options of a dropdown. |
 | Invoice | Clears note, subject and addresses, sets tax and discount to zero |
 | Holiday | Refuses a missing name, period or recurrence ("must not be null") and a holiday that applies to nobody. Whether a missing color is cleared is not known. |
 | Time-off policy | Accepts it without `hasExpiration`, `archived` and people. What it sets them to is not known. |
@@ -834,7 +840,8 @@ The period depends on the policy's unit (`live-time-off.json` rows 7 to 34).
 
 - The list takes PENDING, APPROVED and WITHDRAWN_APPROVAL, so it cannot list rejected requests or withdrawn
   submissions. Without `status` it has the pending requests. In each item the request is one level down, in
-  `approvalRequest`, beside its `entries` and `expenses`.
+  `approvalRequest`, beside its `entries` and `expenses`. An entry without a project has `"project": null` and
+  `"task": null` there (`live-settings-no-project.json` row 17).
 - Without `types` the list leaves out every EXPENSE request, also when nothing else is pending
   (`live-approval-details.json` rows 23 and 85). `types=TIMESHEET,EXPENSE,TIMESHEET_AND_EXPENSE` gives all requests.
 - `WITHDRAWN_APPROVAL` for a PENDING request answers 200 too (`addon-tokens-approvals.json` row 16). The request then
@@ -866,8 +873,9 @@ The period depends on the policy's unit (`live-time-off.json` rows 7 to 34).
 
 ### Entries in a period
 
-- An entry in an APPROVED period cannot be edited or deleted, also by the owner: on 2026-12-10 the member's PUT and
-  DELETE and the owner's PUT were answered 403 with code 4005 and "Can't edit approved time entry.".
+- An entry in an APPROVED period cannot be edited, also not by the owner: on 2026-12-10 the member's PUT and DELETE of an
+  own entry and the owner's PUT of it were answered 403 with code 4005 and "Can't edit approved time entry.". No other
+  write of such an entry was measured, the owner's DELETE neither, and the twin answers those with 501.
   `classifyClockifyError` says `entry_approved`. To edit, the approver of the timesheet first withdraws the approval
   (state `WITHDRAWN_APPROVAL`). A pending (submitted) entry can still be edited (200).
 - A GET of the entry does not tell: it says `isLocked: false`, and `approvalStatus`, `detailedApprovalStatus` and the

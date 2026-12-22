@@ -415,11 +415,12 @@ const assignees = ({ assigneeIds, assigneeId }) => assigneeIds ?? (assigneeId ? 
 /**
  * Why Clockify refuses the assignees of an administrator's task write, `{ message }`, `{ why }` when no recording shows it, or
  * undefined: write-errors-admin.json rows 62 and 63, probe-project-writes.json rows 3 to 6 and 15. A public project accepts
- * an assignee who is no member of it.
+ * an assignee who is no member of it. Only a create says of a wrong `assigneeId` that it is no ID (live-other-types.json rows 93 and 100).
  */
 export function assigneeRefusal(body, project, { users, groups }, creates) {
     const people = assignees(body), teams = body.userGroupIds ?? [];
     if (![people, teams].every(Array.isArray)) return undefined;
+    if (!creates && !body.assigneeIds && body.assigneeId && !/^[0-9a-f]{24}$/i.test(body.assigneeId)) return { message: "Assignee is not a member of workspace" };
     const strangers = people.filter(id => !find(users, id)), unknownTeams = teams.filter(id => !find(groups ?? [], id));
     const malformed = strangers.map(id => malformedId(id, "body.assigneeIds")).find(Boolean) ??
         unknownTeams.map(id => malformedId(id, "body.userGroupIds", null)).find(Boolean);

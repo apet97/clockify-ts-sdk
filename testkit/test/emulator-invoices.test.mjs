@@ -103,7 +103,7 @@ test("an invoice request outside the recordings is not answered and changes noth
     const { id } = await send(local, 201, "POST", base, input);
     const path = base + "/" + id, original = structuredClone(local.state.invoices);
     for (const [method, route, data, parameter] of [
-        ["POST", base, { ...input, issuedDate: "2026-02-31T12:00:00Z" }, "body.issuedDate"], ["POST", base, { ...input, timeViewMode: "DECIMAL" }, "body.timeViewMode"],
+        ["POST", base, { ...input, issuedDate: "2026-02-31T12:00:00Z" }, "body.issuedDate"], ["POST", base, { ...input, timeViewMode: "TIME_SENSITIVE_VIEW" }, "body.timeViewMode"],
         ["POST", base, [input], "body"], ["POST", base + "/info", { ...filter(input.clientId), companies: {} }, "body.companies"],
         ["POST", base + "/info", { clients: { contains: "CONTAINS", status: "ALL" } }, "body.clients.ids"],
         ["PUT", path, { ...input, visibleZeroFields: {} }, "body.visibleZeroFields"], ["POST", path + "/payments", { paymentDate: input.dueDate }, "body.amount"],
@@ -142,7 +142,7 @@ test("a seed invoice may leave fields out, and what the twin cannot know about i
 test("quota checks precede draft writes and abstentions leave the budget untouched", async () => {
     const local = createClockifyEmulator({ rateLimit: { limit: 1, windowMs: 5000 } });
     const base = url(local), input = form(local);
-    await send(local, 501, "POST", base, { ...input, timeViewMode: "DECIMAL" });
+    await send(local, 501, "POST", base, { ...input, timeViewMode: "TIME_SENSITIVE_VIEW" });
     const { id } = await send(local, 201, "POST", base, input);
     const path = base + "/" + id;
     await send(local, 429, "POST", base, { ...input, number: "INV-02" });

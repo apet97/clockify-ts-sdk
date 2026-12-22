@@ -5,7 +5,7 @@
 - Clockify does not stop a timer that lacks a required field. Pass the missing values to `clockify_stop_work`: it sets them and stops the timer in one call.
 - An omitted `date` or `week_start` means today in the account's time zone (UTC if unknown).
 - Only a Team manager with Edit time and expenses for others, for the users they manage, or an admin may add or change another user's time.
-- Editing or deleting an entry in an approved period is refused, the owner included (403, code 4005, `entry_approved`). New time in that period is accepted (201): add it, then `clockify_approvals_resubmit`. See [approvals](approvals.md).
+- Editing an entry in an approved period is refused, the owner included, and a Member cannot delete one (403, code 4005, `entry_approved`). The owner's delete was not measured: expect the same. New time in that period is accepted (201): add it, then `clockify_approvals_resubmit`. See [approvals](approvals.md).
 
 For a read-only export, the command line costs fewer tokens:
 

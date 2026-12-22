@@ -957,7 +957,7 @@ test("a request in a form that no recording has answers 501 and stores nothing",
     local.state.assignments.push({ id: id(52), projectId: id(5), taskId: id(8), userId: local.userId });
     const stored = () => structuredClone([local.state.projects, local.state.tasks, local.state.templates ?? []]), before = stored(), name = "new one";
     const cases = [
-        ["POST", "/projects", { name, isPublic: true, billable: "yes" }], ["POST", "/projects", { name, isPublic: "yes" }],
+        ["POST", "/projects", { name, isPublic: true, billable: 1 }], ["POST", "/projects", { name, isPublic: 1 }],
         ["POST", "/projects", { name, isPublic: true, estimate: { type: "AUTO", estimate: "PT1H" } }],
         ["POST", "/projects", { name, isPublic: true, estimate: { type: "MANUAL", estimate: "1h" } }],
         ["POST", "/projects", { name, isPublic: true, memberships: [{ userId: id(999) }] }],
@@ -966,8 +966,8 @@ test("a request in a form that no recording has answers 501 and stores nothing",
         ["PUT", "/projects/" + id(5), { name, memberships: [] }], ["PUT", "/projects/" + id(5), { name, note: 5 }],
         ["POST", "/projects/" + id(5) + "/tasks", { name, assigneeIds: id(9) }], ["POST", "/projects/" + id(5) + "/tasks", { name, estimate: "1h" }],
         ["POST", "/projects/" + id(5) + "/tasks", { name, budgetEstimate: 1.5 }],
-        ["POST", "/projects/from-template", { name, templateProjectId: id(4), isPublic: "yes" }],
-        ["POST", "/projects/from-template", { name, templateProjectId: id(4), color: "red" }],
+        ["POST", "/projects/from-template", { name, templateProjectId: id(4), isPublic: 1 }],
+        ["POST", "/projects/from-template", { name, templateProjectId: id(4), color: true }],
         ["POST", "/projects/from-template", { name, templateProjectId: id(4), clientId: id(2) }],
         ["DELETE", "/projects/" + id(6)], ["DELETE", "/projects/" + id(5) + "/tasks/" + id(8)],
     ];

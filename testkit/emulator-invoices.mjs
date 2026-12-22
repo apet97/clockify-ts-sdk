@@ -145,6 +145,7 @@ export function invoiceFacts(action, { workspaceId, invoiceId }, { body, query =
 const statuses = ["UNSENT", "SENT", "PAID", "PARTIALLY_PAID", "VOID", "OVERDUE"];
 const taxTypes = ["NONE", "SIMPLE", "COMPOUND"];
 const zeroFields = ["TAX", "TAX_2", "DISCOUNT"];
+const viewModes = ["TIME_SENSITIVE_VIEW", "AGGREGATED_TIME_VIEW"];
 const itemTaxes = ["TAX1", "TAX2", "TAX1TAX2", "NONE"];
 const columns = ["ID", "CLIENT", "DUE_ON", "ISSUE_DATE", "AMOUNT", "BALANCE"];
 const orders = ["ASCENDING", "DESCENDING"];
@@ -278,12 +279,20 @@ function headerRefusal(verb, body) {
             refusal("Start datetime " + stamp(body.issuedDate) + " is greater than end datetime " + stamp(body.dueDate) + ".") : undefined);
 }
 
+const unreadable = what => refusal("JSON parse error: Cannot deserialize value of type " + what, 400, 3002);
+
 function updateRefusal(body) {
-    const { visibleZeroFields: shown } = body;
+    const { taxType, visibleZeroFields: shown } = body;
     return first(
         percent(body.discountPercent, "Discount", "discountPercent"), percent(body.taxPercent, "Tax", "taxPercent"), percent(body.tax2Percent, "Tax", "tax2Percent"),
-        () => enumValue(body.taxType, taxTypes) ? undefined : refusal("JSON parse error: Cannot deserialize value of type `TaxType` from String \"" + body.taxType +
-            "\": not one of the values accepted for Enum class: [NONE, SIMPLE, COMPOUND]", 400, 3002),
+        () => {
+            if (enumValue(taxType, taxTypes)) return;
+            if (typeof taxType === "string") return unreadable("`TaxType` from String \"" + taxType + "\": not one of the values accepted for Enum class: [NONE, SIMPLE, COMPOUND]");
+            // live-other-types.json row 315. Clockify's text names the numbers of the three tax types, and no recording sends one of those.
+            return Number.isInteger(taxType) && taxType >= taxTypes.length ? unreadable("`TaxType` from number " + taxType + ": index value outside legal index range [0..2]") :
+                unclear("taxType", "text or a whole number above 2");
+        },
+        () => Number.isInteger(shown) ? unreadable("`java.util.HashSet<java.lang.String>` from Integer value (token `JsonToken.VALUE_NUMBER_INT`)") : undefined, // row 316
         () => typeof shown === "string" ? refusal("JSON parse error: Cannot construct instance of `java.util.HashSet` (although at least one Creator exists): " +
             "no String-argument constructor/factory method to deserialize from String value ('" + shown + "')", 400, 3002) : undefined,
         () => !absent(shown) && !Array.isArray(shown) ? unclear("visibleZeroFields", "a list") : absent(shown) || shown.every(field => zeroFields.includes(field)) ? undefined : invalidChoice("visibleZeroFields", zeroFields, true),
@@ -311,11 +320,18 @@ function paymentRefusal(body) {
 }
 
 const groupTypes = ["SINGLE_ITEM", "GROUPED", "DETAILED"];
+/** The other choices of an import, also where its group type does not read them (live-other-types.json rows 326, 327, 336 and 337). */
+const groupings = {
+    timeEntryPrimaryGroupBy: ["PROJECT", "USER", "DATE"], timeEntrySecondaryGroupBy: ["PROJECT", "USER", "TASK", "DATE", "DESCRIPTION", "NONE"],
+    expensesGroupType: ["GROUPED", "DETAILED"], expensesGroupBy: ["CATEGORY", "PROJECT", "USER"],
+};
 function importRefusal(body) {
     return first(
         required(body.projectFilter, "Project filter is required."), required(body.importExpenses, "Import expenses is required."),
         dated(body.from, "from"), dated(body.to, "to", { nanoseconds: false }),
-        () => groupTypes.includes(body.timeEntryGroupType) ? undefined : invalidChoice("timeEntryGroupType", groupTypes));
+        () => groupTypes.includes(body.timeEntryGroupType) ? undefined : invalidChoice("timeEntryGroupType", groupTypes),
+        ...Object.entries(groupings).map(([field, choices]) => () => absent(body[field]) || choices.includes(body[field]) ? undefined : refusal(
+            `You entered invalid value for field: [${field}]. This field can't be empty and can be null. Make sure that every value representing: [${field}] must be from the following set: ${choices.join(", ")}.`)));
 }
 
 function listRefusal(query) {
@@ -384,7 +400,7 @@ const headerShape = shapeOf(header, "text");
 /** The JSON types of the bodies that the recordings have. `true` after a shape: the recordings have no other field. */
 export const invoiceShapes = {
     "invoices.create": [headerShape],
-    "invoices.update": [{ ...headerShape, ...shapeOf(["subject", "note", "companyId", "taxType"], "text"), ...shapeOf(["discountPercent", "taxPercent", "tax2Percent"], "percent") }],
+    "invoices.update": [{ ...headerShape, ...shapeOf(["subject", "note", "companyId"], "text"), ...shapeOf(["discountPercent", "taxPercent", "tax2Percent"], "percent") }],
     "invoices.updateStatus": [{ invoiceStatus: "text" }],
     "invoices.filter": [{ page: "number", pageSize: "number", clients: { contains: "text", ids: "list", status: "text" }, companies: { contains: "text", ids: "list", status: "text" },
         statuses: "list", issueDate: { "issue-date-start": "text", "issue-date-end": "text" }, invoiceNumber: "text", strictSearch: "flag", sortColumn: "text", sortOrder: "text",
@@ -428,7 +444,9 @@ export function invoiceRefusal(action, params, { query = {}, body = {} }, ctx) {
         return missing && outside("A seed invoice has no " + missing + ", and the answer needs it.", stored);
     };
     if (action === "invoices.create") {
-        if (body.timeViewMode !== undefined) return outside("No recording creates an invoice with timeViewMode.", "body.timeViewMode");
+        // live-other-types.json row 301.
+        if (body.timeViewMode && !viewModes.includes(body.timeViewMode)) return invalidChoice("timeViewMode", viewModes, true);
+        if (!absent(body.timeViewMode)) return outside("No recording creates an invoice with a timeViewMode other than null.", "body.timeViewMode");
         return find(state.clients, body.clientId) ? undefined : unknownClient(body.clientId);
     }
     if (action === "invoiceSettings.update") return void recordedSettings(body, ctx);
@@ -576,7 +594,6 @@ function importedLines(body, current, ctx) {
     if (dateFormat !== "DD/MM/YYYY" && [primary, secondary, ...fields, ...expenseFields].includes("DATE")) {
         return outside("The dates of the lines are recorded only for a caller with the date format DD/MM/YYYY.", "seed.users");
     }
-    if (type === "GROUPED" && !["NONE", ...entryParts].includes(secondary)) return unclear("timeEntrySecondaryGroupBy", entryParts.join(", ") + " or NONE");
     if (type === "DETAILED" && fields.some(field => ![...entryParts, "TAGS"].includes(field))) return unclear("timeEntryFieldsForDetailedGroup", [...entryParts, "TAGS"].join(", "));
     if (body.importExpenses && (body.expensesGroupType === "GROUPED" ? !["CATEGORY", "PROJECT", "USER"].includes(expensesGroupBy) :
         ![undefined, "DETAILED"].includes(body.expensesGroupType) || expenseFields.some(field => ![...expenseParts, "TASK"].includes(field)))) {

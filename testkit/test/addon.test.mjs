@@ -826,7 +826,10 @@ test("workspaceProfile reads the seeded user preferences without requesting memb
     const get = suffix => local.fetch(local.backendUrl + "/user?include-memberships=" + suffix, { headers: auth(local.authToken) });
     assert.deepEqual((await (await get("true")).json()).memberships, local.state.users[0].memberships);
     assert.deepEqual((await (await get("false")).json()).memberships, []);
-    for (const invalid of ["", "yes", "true&include-memberships=false", "true&other=1"]) {
+    // Without a value the parameter counts as left out (live-empty-filters.json).
+    const plain = await local.fetch(local.backendUrl + "/user", { headers: auth(local.authToken) });
+    assert.deepEqual(await (await get("")).json(), await plain.json());
+    for (const invalid of ["yes", "true&include-memberships=false", "true&other=1"]) {
         assert.equal((await get(invalid)).status, 501);
     }
 });
@@ -1197,7 +1200,7 @@ test("app-only changes and time-off writes deliver decodable payloads in the rec
         return response.status === 204 ? null : response.json();
     };
     try {
-        const entry = await rest("/time-entries", write({ ...minute, start: "2026-12-16T09:00:00Z", end: "2026-12-16T10:00:00Z" }));
+        await rest("/time-entries", write({ ...minute, start: "2026-12-16T09:00:00Z", end: "2026-12-16T10:00:00Z" }));
         const { record: approval } = await local.act("approvals.submit");
         await local.act("approvals.updateStatus", { approvalRequestId: approval.id, state: "APPROVED" });
         const policy = await rest("/time-off/policies", write({ name: "Leave", timeUnit: "DAYS", allowNegativeBalance: true, approve: { requiresApproval: true }, everyoneIncludingNew: true }));
@@ -1221,6 +1224,8 @@ test("app-only changes and time-off writes deliver decodable payloads in the rec
         await local.act("workspaces.changeUserEmail", { userId: invited.id, email: "renamed@example.com" });
         await local.act("workspaces.removeMember", { userId: invited.id });
         await local.act("workspaces.addLimitedUsers", { names: ["Kiosk"] });
+        // No recording deletes an entry of the approved week.
+        const entry = await rest("/time-entries", write({ ...minute, start: "2026-12-02T09:00:00Z", end: "2026-12-02T10:00:00Z" }));
         const { record: halves } = await local.act("timeEntries.split", { timeEntryId: entry.id });
         assert.deepEqual(halves.map(row => row.timeInterval.duration), ["PT30M", "PT30M"]);
         await rest("/time-entries/" + entry.id, { method: "DELETE" });

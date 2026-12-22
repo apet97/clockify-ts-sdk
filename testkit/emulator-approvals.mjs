@@ -328,13 +328,14 @@ function updateStatus({ params, body }, ctx) {
     if (note !== undefined && (typeof note !== "string" || to === "WITHDRAWN_APPROVAL")) {
         return outside("A note is recorded only as text, and not with a withdrawn approval.", "body.note");
     }
-    return success(200, source, () => {
+    // No recording decides with an empty note, so its reply is a guess.
+    return { inferred: note === "" && !withdraws, ...success(200, source, () => {
         // Only a rejection keeps the note (row 121; row 118 and reads-effect-e1-admin.json row 109 have an empty one).
         row.status = { state: to, updatedBy: userId, updatedByUserName: find(state.users, userId)?.name ?? "", updatedAt: seconds(now),
             note: to === "REJECTED" ? note ?? null : withdraws || note !== undefined ? "" : null, currentApprovalLevel: 1 };
         if (to === "APPROVED" || to === "WITHDRAWN_APPROVAL") keepCovered(row, ctx);
         return row;
-    });
+    }) };
 }
 
 export function approvals(action, request, ctx) {

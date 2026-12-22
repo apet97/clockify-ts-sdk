@@ -29,10 +29,16 @@ const fieldSets = {
     sortOrder: ["ASCENDING", "DESCENDING"],
     approvalState: ["APPROVED", "UNAPPROVED", "ALL"],
     invoicingState: ["INVOICED", "UNINVOICED", "ALL"],
+    // live-other-types.json rows 162, 195, 228, 261 and 288, and rows 145, 178, 211, 244 and 269.
+    zoomLevel: ["WEEK", "MONTH", "YEAR"],
+    dateRangeType: ["ABSOLUTE", "TODAY", "YESTERDAY", "THIS_WEEK", "LAST_WEEK", "PAST_TWO_WEEKS", "THIS_MONTH", "LAST_MONTH", "THIS_YEAR", "LAST_YEAR"],
     "summaryFilter.sortColumn": ["GROUP", "DURATION", "AMOUNT", "EARNED", "COST", "PROFIT"],
     "detailedFilter.sortColumn": ["ID", "DESCRIPTION", "USER", "DURATION", "DATE", "ZONED_DATE", "NATURAL", "USER_DATE"],
     ...Object.fromEntries(idFilters.map((name) => [name + ".contains", contains])),
 };
+
+/** The column of an expense report (live-other-types.json row 278). */
+const expenseFields = { sortColumn: ["ID", "PROJECT", "USER", "CATEGORY", "DATE", "AMOUNT"] };
 
 /** The attendance filters whose value is a number of hours times 100. */
 const comparedColumns = ["workFilters", "breakFilters"];
@@ -59,7 +65,7 @@ function fieldErrors(kind, body) {
     const name = methods[kind] + ".arg1.";
     const missing = ["dateRangeStart", "dateRangeEnd"].filter((key) => body[key] == null)
         .map((key) => name + key + ": Field " + key + " is required");
-    const wrong = Object.entries(fieldSets).flatMap(([path, values]) => {
+    const wrong = Object.entries({ ...fieldSets, ...(kind === "expenses" && expenseFields) }).flatMap(([path, values]) => {
         const value = at(body, path);
         return value == null || values.includes(value) ? [] : [name + path + ": You entered invalid value for field : '" +
             path.split(".").at(-1) + "'. Value must be from the following set: [" + values.join(", ") + "]"];
@@ -123,6 +129,9 @@ export function answeredReport(kind, role, body, { overtimeCalculationPeriod }) 
     return answeredRows[role]?.[kind]?.[Number(amountReports.includes(kind) && reportMeasures(body)[0] !== "HIDE_AMOUNT")];
 }
 
+/** The rows of live-other-types.json with a weekStart that is no day, for the reports that no other recording has with one. */
+const strangeWeeks = { weekly: 225, attendance: 258, expenses: 285 };
+
 /** Whether a bound names an instant that the calendar and the clock have. */
 export const realInstant = (bound) => {
     const at = instant.test(bound) ? Date.parse(bound.replace(/Z?$/, "Z")) : NaN;
@@ -137,12 +146,15 @@ const unread = (reason, parameter) => outside(reason, parameter) ?? null;
 export function reportRefusal(kind, body, { role, settings = {} }) {
     if (!plain(body)) return unread("A report needs a body.", "body");
     if (typeof body.billable === "string" && !/^(true|false)?$/i.test(body.billable)) return refuse(400, "Could not parse JSON");
+    const blank = ["zoomLevel", "dateRangeType", "weekStart", ...(kind === "expenses" ? ["sortColumn"] : [])].find((key) => body[key] === "");
+    if (blank) return unread("No recording shows a report with an empty " + blank + ".", "body." + blank);
     const errors = fieldErrors(kind, body);
     if (errors.length) return refuse(400, errors.join(", "));
     if (kind === "detailed" && body.detailedFilter?.pageSize > maxReportPageSize) return refuse(400, "Maximum page size is 1,000");
     const { dateRangeStart, dateRangeEnd, timeZone } = body;
-    // live-more-time-forms.json rows 100 to 155: a time without a zone is accepted, and one without seconds is not.
-    if ([dateRangeStart, dateRangeEnd].some((bound) => zoneOffset.test(String(bound).slice(10)) || /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}Z)?$/.test(bound))) return refuse(501, invalidDate);
+    // live-more-time-forms.json rows 100 to 155: a time without a zone is accepted, and one without seconds is not. live-other-types.json rows 143, 144,
+    // 176, 177, 209, 210, 242, 243, 267 and 268: neither is a number.
+    if ([dateRangeStart, dateRangeEnd].some((bound) => zoneOffset.test(String(bound).slice(10)) || /^(\d+|\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}Z)?)$/.test(bound))) return refuse(501, invalidDate);
     const unreal = ["dateRangeStart", "dateRangeEnd"].find((key) => !realInstant(body[key]));
     if (unreal) return unread("No recording shows a report whose " + unreal + " is not an instant.", "body." + unreal);
     if (timeZone != null && !knownZone(timeZone)) return refuse(501, "The specified report time zone is invalid.");
@@ -192,7 +204,9 @@ export function reportRefusal(kind, body, { role, settings = {} }) {
             return { ...refuse(501, "Attendance report supports only following groups: USER,DATE"), source: "spec/evidence/recordings/live-attendance-groups.json#/rows/18" };
         }
     }
-    if (!amountReports.includes(kind)) return;
+    const noDay = body.weekStart != null && !weekdays.includes(body.weekStart) && { ...refuse(500, "Error occurred while generating report", 500),
+        ...(strangeWeeks[kind] && { source: "spec/evidence/recordings/live-other-types.json#/rows/" + strangeWeeks[kind] }) };
+    if (!amountReports.includes(kind)) return noDay || undefined;
     const measures = reportMeasures(body);
     if (settings.onlyAdminsSeeBillableRates === true && !administers(role)) {
         if (measures.some((measure) => measure !== "HIDE_AMOUNT")) return refuse(403, "You don't have a permission for that action", 403);
@@ -205,7 +219,5 @@ export function reportRefusal(kind, body, { role, settings = {} }) {
     if (body.detailedFilter?.auditFilter && body.detailedFilter.auditFilter.durationShorter == null) {
         return refuse(400, 'Cannot invoke "java.lang.Boolean.booleanValue()" because "durationShorter" is null');
     }
-    if (body.detailedFilter?.sortColumn === "USER_DATE" || (body.weekStart != null && !weekdays.includes(body.weekStart))) {
-        return refuse(500, "Error occurred while generating report", 500);
-    }
+    if (body.detailedFilter?.sortColumn === "USER_DATE" || noDay) return noDay || refuse(500, "Error occurred while generating report", 500);
 }
