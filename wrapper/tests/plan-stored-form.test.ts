@@ -82,7 +82,8 @@ describe("a create whose answer was lost, for values that Clockify stores in ano
     it.each([["a figure space", "\u2007"], ["a byte order mark", "\ufeff"], ["a control character", "\u0007"], ["half an emoji", "\ud83d"]])(
         "sends no second create when the search misses a text with %s, which no recording has", async (_case, character) => {
             for (const change of [
-                { key: "row-1", action: "tags.create", body: { name: `Field${character}work` } },
+                // A plan refuses half a character in a name, because a search with it is not possible.
+                ...(character === "\ud83d" ? [] : [{ key: "row-1", action: "tags.create", body: { name: `Field${character}work` } }]),
                 entry({ start: "2026-02-01T10:00:00Z", end: "2026-02-01T11:00:00Z", description: `import${character}row` }),
             ] as WorkspaceChange[]) {
                 const { sent, ws } = lost("POST", ({ state }) => {
@@ -153,6 +154,7 @@ describe("an update whose answer was lost, for values that Clockify stores in an
     const update = (local: Twin, patch: object): WorkspaceChange =>
         ({ key: "fix", action: "timeEntries.update", path: { timeEntryId: local.fixtures.entries.own.id }, patch });
     const own = (local: Twin) => local.state.entries.find((row) => row.id === local.fixtures.entries.own.id)!;
+    const setTimes = (local: Twin, times: object) => Object.assign(own(local).timeInterval as object, times);
     const settle = async (ws: ReturnType<typeof lost>["ws"], change: WorkspaceChange) => {
         const result = await ws.apply(await ws.plan([change]), { budget: 1, lag, report: true });
         return [result.results[0]!.status, result.report!.items[0]!.verdict];
@@ -161,7 +163,7 @@ describe("an update whose answer was lost, for values that Clockify stores in an
     // live-same-second.json rows 66 and 82: both parts of a second are cut when the end that was sent has one.
     it("reports it as applied when both times have a part of a second", async () => {
         const { local, sent, ws } = lost("PUT", (twin) => {
-            Object.assign(own(twin).timeInterval, { start: "2026-02-01T10:00:00Z", end: "2026-02-01T11:00:01Z" });
+            setTimes(twin, { start: "2026-02-01T10:00:00Z", end: "2026-02-01T11:00:01Z" });
         });
         expect(await settle(ws, update(local, { start: "2026-02-01T10:00:00.900Z", end: "2026-02-01T11:00:01.100Z" }))).toEqual(["applied", "match"]);
         expect(sent).toEqual([200]);
@@ -176,7 +178,7 @@ describe("an update whose answer was lost, for values that Clockify stores in an
 
     it("reports a trimmed name and tag IDs in another order as applied (input-limits-more.json row 4, developer-walk row 1389)", async () => {
         const tags = lost("PUT", (twin) => { twin.state.tags[0]!.name = "Renamed"; });
-        const rename: WorkspaceChange = { key: "fix", action: "tags.update", path: { tagId: tags.local.state.tags[0]!.id }, patch: { name: " Renamed " } };
+        const rename: WorkspaceChange = { key: "fix", action: "tags.update", path: { tagId: String(tags.local.state.tags[0]!.id) }, patch: { name: " Renamed " } };
         expect(await settle(tags.ws, rename)).toEqual(["applied", "match"]);
         const { local, sent, ws, other } = lost("PUT", (twin) => { (own(twin).tagIds as string[]).sort(); });
         const ids = [(await other.tags.create({ name: "One" })).id, (await other.tags.create({ name: "Two" })).id];
@@ -191,7 +193,7 @@ describe("an update whose answer was lost, for values that Clockify stores in an
         ["there is no end", { end: null }, { start: "2026-02-01T10:00:00.750Z" }],
     ])("sends an update again that never arrived, also when the old times look like the cut ones: %s", async (_name, before, patch) => {
         const { local, sent, ws } = lost("PUT", undefined, false);
-        Object.assign(own(local).timeInterval, { start: "2026-02-01T10:00:00Z", end: "2026-02-01T11:00:00Z", ...before });
+        setTimes(local, { start: "2026-02-01T10:00:00Z", end: "2026-02-01T11:00:00Z", ...before });
         expect(await settle(ws, update(local, patch))).toEqual(["applied", "match"]);
         expect(sent).toEqual([0, 200]);
     });
@@ -200,8 +202,8 @@ describe("an update whose answer was lost, for values that Clockify stores in an
         ["the end is written with .000", {}, { end: "2026-02-01T11:00:00.000Z" }],
         ["there is no end", { end: null }, {}],
     ])("does not take a cut start for its own where Clockify keeps the part (live-update-part-of-a-second.json): %s", async (_name, before, end) => {
-        const { local, sent, ws } = lost("PUT", (twin) => { Object.assign(own(twin).timeInterval, { start: "2026-02-01T10:00:00Z" }); });
-        Object.assign(own(local).timeInterval, { start: "2026-02-01T09:00:00Z", end: "2026-02-01T11:00:00Z", ...before });
+        const { local, sent, ws } = lost("PUT", (twin) => { setTimes(twin, { start: "2026-02-01T10:00:00Z" }); });
+        setTimes(local, { start: "2026-02-01T09:00:00Z", end: "2026-02-01T11:00:00Z", ...before });
         expect(await settle(ws, update(local, { start: "2026-02-01T10:00:00.750Z", ...end }))).toEqual(["reconcile", "unknown"]);
         expect(sent).toEqual([200]);
     });
@@ -209,7 +211,7 @@ describe("an update whose answer was lost, for values that Clockify stores in an
     it("counts a stored name as shown when Clockify answered the update, and not before it was sent", async () => {
         const { other: ws, local } = lost("PUT");
         const tag = local.state.tags[0]!;
-        const plan = await ws.plan([{ key: "fix", action: "tags.update", path: { tagId: tag.id }, patch: { name: ` ${tag.name} ` } }]);
+        const plan = await ws.plan([{ key: "fix", action: "tags.update", path: { tagId: String(tag.id) }, patch: { name: ` ${tag.name} ` } }]);
         const journal = new MemoryPlanJournal();
         expect((await ws.reconcile(plan, { journal })).items[0]!.verdict).toBe("not-applied");
         await ws.apply(plan, { budget: 1, lag, journal });
@@ -219,7 +221,7 @@ describe("an update whose answer was lost, for values that Clockify stores in an
     // live-same-second.json rows 90, 93 and 97: a start keeps its part of a second when the end has none, so a patch can take it out.
     it("sends a correction of less than a second, and again when the first one never arrived", async () => {
         const { local, sent, ws } = lost("PUT", undefined, false);
-        Object.assign(own(local).timeInterval, { start: "2026-02-01T10:00:00.750Z", end: "2026-02-01T11:00:00Z" });
+        setTimes(local, { start: "2026-02-01T10:00:00.750Z", end: "2026-02-01T11:00:00Z" });
         expect(await settle(ws, update(local, { start: "2026-02-01T10:00:00Z" }))).toEqual(["applied", "match"]);
         expect(sent).toEqual([0, 200]);
         expect(own(local).timeInterval).toMatchObject({ start: "2026-02-01T10:00:00Z" });

@@ -12,14 +12,14 @@ async function expense(amount: number, priced: boolean) {
     const mileage = await client.expenseCategories.create({ workspaceId, body: { name: "Mileage", hasUnitPrice: true, priceInCents: 73, unit: "km" } });
     const travel = await client.expenseCategories.create({ workspaceId, body: { name: "Travel 2", hasUnitPrice: false } });
     const { id } = await client.expenses.create({ workspaceId, body: {
-        amount, categoryId: priced ? mileage.id : travel.id, date: "2026-02-01T00:00:00Z", userId, notes: "Before", billable: true,
+        amount, categoryId: priced ? mileage.id! : travel.id!, date: "2026-02-01T00:00:00Z", userId, notes: "Before", billable: true,
     } });
-    const ref = { workspaceId, expenseId: id };
+    const ref = { workspaceId, expenseId: id! };
     const held = async () => {
         const { quantity, total, notes, billable, categoryId } = await client.expenses.get(ref);
         return { quantity, total, notes, billable, categoryId };
     };
-    return { client, ref, held, mileage: mileage.id, travel: travel.id, before: await held() };
+    return { client, ref, held, mileage: mileage.id!, travel: travel.id!, before: await held() };
 }
 
 describe("an expense update and the unit of the amount", () => {

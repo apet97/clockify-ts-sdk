@@ -40,7 +40,7 @@ describe("a task update and its lists of people and groups", () => {
     it("keeps the assignee and the group of a task when only the name changes", async () => {
         const { bodies, client, local, ref, read } = await task(true);
         const group = await client.userGroups.create({ workspaceId: local.workspaceId, name: "Crew" });
-        const both = { assigneeIds: [local.userId], userGroupIds: [group.id] };
+        const both = { assigneeIds: [local.userId], userGroupIds: [group.id!] };
         await taskUpdate.apply(client, ref, { userGroupIds: both.userGroupIds });
         expect(await read()).toMatchObject({ name: "Draft", ...both });
         await taskUpdate.apply(client, ref, { name: "Final" });
