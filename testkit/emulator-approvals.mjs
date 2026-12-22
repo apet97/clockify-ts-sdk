@@ -118,7 +118,7 @@ function wrongValues(action, type, period, start, { periodStart }) {
         start === "missing" && { first: true, alone: true, parameter: "body.periodStart", refused: refusal(400, 501, "The periodStart parameter is required.", periodStart === undefined ? row(48) : form(periodStart === "" ? 19 : 20)) },
         both && { alone: true, parameter: "path.type", refused: outOfSet("type", ["TIMESHEET", "EXPENSE"], {}, live + 89) },
         !typed && !["TIMESHEET", "EXPENSE", null].includes(type) && (isType(type) ?
-            { alone: true, parameter: "body.type", refused: refusal(400, 501, bodyType, bodyTypes + ((forOther ? 21 : 14) + ["TIMESHEET_AND_EXPENSE", type, ""].indexOf(type))) } :
+            { alone: true, parameter: "body.type", refused: refusal(400, 501, bodyType, bodyTypes + ((forOther ? 21 : 14) + (type === everything ? 0 : type === "" ? 2 : 1))) } :
             { parameter: "body.type", refused: tellsType(bodyTypes + (forOther ? 53 : 18)) }),
         !periods.includes(period) && { first: true, parameter: "body.period", refused: outOfSet("period", periods, { empty: true, none: true }, row(56)) },
         typed && !requestTypes.includes(type) && { first: true, parameter: "path.type", refused: refusal(403, 501, "Access Denied", live + (forOther ? 104 : 91)) },

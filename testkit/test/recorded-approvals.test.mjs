@@ -243,6 +243,12 @@ test("a wrong type gets one of the answers that Clockify gave to the same reques
             assert.ok(recorded.includes([status, body.code, body.message].join(" ")), [name, row.case, status, JSON.stringify(body)].join(" "));
         }
     }
+    // The twin names the row that has the same type in the body. Row 25 has the other message for an unknown type, so row 53 stands for it.
+    const { rows, send, twin } = recordedSession("live-type-in-body");
+    for (const [index, cited = index] of [[14], [15], [16], [18], [21], [22], [23], [25, 53]]) {
+        await send(rows[index]);
+        assert.equal(twin.requests.at(-1).source, "spec/evidence/recordings/live-type-in-body.json#/rows/" + cited);
+    }
 });
 
 test("a resubmission reads the start, the period and the type as Clockify does, and checks the role before the form of the start", async () => {
