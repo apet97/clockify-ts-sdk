@@ -104,7 +104,8 @@ function operationPath(url) {
     return url.pathname.replace(/^\/(?:api\/|report\/)?v1\//, "/");
 }
 
-function receiver({ handler, addonUrl, manifest, dispatchTimeoutMs = maxDispatchTimeoutMs }) {
+/** Sends requests to the add-on. `lastAnswer` gives the last entry of the twin's request log. */
+function receiver({ handler, addonUrl, manifest, dispatchTimeoutMs = maxDispatchTimeoutMs }, lastAnswer) {
     if (!Number.isSafeInteger(dispatchTimeoutMs) || dispatchTimeoutMs < 1 || dispatchTimeoutMs > maxDispatchTimeoutMs) {
         throw new RangeError(`Use a dispatchTimeoutMs value between 1 and ${maxDispatchTimeoutMs}.`);
     }
@@ -120,13 +121,23 @@ function receiver({ handler, addonUrl, manifest, dispatchTimeoutMs = maxDispatch
         }
         return new URL(base.href.replace(/\/+$/, "") + "/" + path.replace(/^\/+/, ""));
     }
+    /** The error for a request without an answer in time. An add-on often waits for the end of a Retry-After, so the text names one. */
+    function timedOut({ method, url: address }, call) {
+        const { status, retryAfter } = lastAnswer() ?? {};
+        const error = new globalThis.DOMException(`${method} ${new URL(address).pathname} did not answer in ${dispatchTimeoutMs / 1000} s.` +
+            (retryAfter === undefined ? "" : ` The last answer of Clockify was ${status} with Retry-After ${retryAfter}.`), "TimeoutError");
+        // The stack of the call names the line of the test. That of the timer names none.
+        error.stack = call.stack.replace("Error", `${error.name}: ${error.message}`);
+        return error;
+    }
     async function dispatch(request) {
         if (!handler && addonUrl === undefined) throw new TypeError("Supply handler or addonUrl to dispatch a request.");
         const controller = new AbortController();
         const { signal } = controller;
-        const error = new globalThis.DOMException("Add-on dispatch timed out.", "TimeoutError");
+        const call = new Error();
         const timeout = handler ? Promise.withResolvers() : undefined;
         const dispatchTimer = setTimeout(() => {
+            const error = timedOut(request, call);
             controller.abort(error);
             timeout?.reject(error);
         }, dispatchTimeoutMs);
@@ -675,7 +686,7 @@ export function emulateAddon(options) {
     const scopes = new Set(list(manifest.scopes ?? [], maxScopes, "scopes").map(scope => text(scope, "scope")));
     const lifecycle = new Map(list(manifest.lifecycle ?? [], maxLifecycle, "lifecycle hooks").map(({ type, path }) => [type, path]));
     const component = list(manifest.components ?? [], maxComponents, "components")[0]?.path ?? "/";
-    const receiverApi = receiver(options);
+    const receiverApi = receiver(options, () => local.requests.at(-1));
     const registrations = list(manifest.webhooks ?? [], maxWebhooks, "webhooks").map(({ event, path }) => {
         receiverApi.url(path);
         if (!CLOCKIFY_WEBHOOK_EVENT_NAMES.includes(event)) throw new TypeError("Unknown webhook event.");

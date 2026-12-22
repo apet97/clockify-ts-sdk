@@ -897,6 +897,21 @@ test("dispatch aborts the handler and loopback fetch with TimeoutError before re
     }
 });
 
+test("a timeout names the request, the wait and the Retry-After of Clockify's last answer", async () => {
+    const local = emulateAddon({ manifest, dispatchTimeoutMs: 20, async handler({ method }) {
+        if (method === "POST") await call(local, "/tags");
+        return Promise.withResolvers().promise;
+    } });
+    const failed = sent => sent.then(() => assert.fail("The add-on answered."), error => error);
+    const page = await failed(local.sendComponent());
+    assert.deepEqual([page.name, page.message], ["TimeoutError", "GET /addon/viewer did not answer in 0.02 s."]);
+    local.inject({ kind: "clockify-429", retryAfter: 30, remaining: 1 });
+    const action = await failed(local.sendFromComponent("/actions/save", { method: "POST", body: {} }));
+    assert.equal(action.message, "POST /addon/actions/save did not answer in 0.02 s. The last answer of Clockify was 429 with Retry-After 30.");
+    assert.match(action.stack, /^TimeoutError: POST .+ with Retry-After 30\.\n(?: .+\n)*? .+addon\.test\.mjs/);
+    assert.deepEqual(local.requests.map(({ status, retryAfter }) => [status, retryAfter]), [[429, 30]]);
+});
+
 test("an unresponsive handler times out and late and immediate automatic response bodies are released", async () => {
     for (const dispatchTimeoutMs of [0, 30_001, Infinity]) {
         assert.throws(() => emulateAddon({ manifest, dispatchTimeoutMs }), RangeError);
