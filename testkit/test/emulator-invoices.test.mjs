@@ -193,7 +193,10 @@ test("what no recording has in a date or in the number of an invoice is not answ
     assert.deepEqual(await answer("POST", path + "/items/import", { from: "2026-12-01T00:00:00Z", to: nanoseconds, importExpenses: false, roundTimeEntryDuration: false,
         projectFilter: { contains: "CONTAINS", ids: [project.id], status: "ALL" }, timeEntryGroupType: "SINGLE_ITEM" }), [501, "body.to"]);
     for (const bound of ["issue-date-start", "issue-date-end"]) {
-        const issueDate = { "issue-date-start": "2026-01-01T00:00:00Z", "issue-date-end": "2026-12-31T00:00:00Z", [bound]: nanoseconds };
-        assert.deepEqual(await answer("POST", base + "/info", { ...filter(project.clientId), issueDate }), [501, "body." + bound]);
+        const filtered = (value) => answer("POST", base + "/info", { ...filter(project.clientId),
+            issueDate: { "issue-date-start": "2026-01-01T00:00:00Z", "issue-date-end": "2026-12-31T00:00:00Z", [bound]: value } });
+        for (const value of [nanoseconds, "2026-12-01T09:00:00", "2026-12-01T09:00Z", "2026-12-01T10:00:00+0200"]) assert.deepEqual(await filtered(value), [501, "body." + bound], value);
+        // A day is recorded there (money-lists.json row 53).
+        assert.deepEqual(await filtered("2026-12-01"), [400, undefined]);
     }
 });

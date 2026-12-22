@@ -93,13 +93,16 @@ export function first(...checks) {
     }
 }
 export const required = (value, message) => () => absent(value) || value === "" ? refusal(message) : undefined;
-/** The forms that Clockify refuses: a day, no seconds, no zone, an offset without a colon (live-more-time-forms.json rows 189 to 271), and no digits. */
-const refusedForm = /^(\d{4}-\d\d-\d\d(T\d\d:\d\d(Z|:\d\d([+-]\d{4})?))?|\D*)$/;
-/** The check of a date. `nanoseconds: false` says that no recording has this one with nanoseconds, as it has the others. */
+/** Clockify refuses a day and a text without digits, and a time without seconds, without a zone or without the colon in its offset (live-more-time-forms.json rows 189 to 271). */
+const refusedDay = /^(\d{4}-\d\d-\d\d|\D*)$/, refusedTime = /^\d{4}-\d\d-\d\dT\d\d:\d\d(Z|:\d\d([+-]\d{4})?)$/;
+/**
+ * The check of a date. `optional` is for the bounds of a filter, where only a day is recorded as refused (money-lists.json row 53), and `nanoseconds: false`
+ * for a date that no recording has with nanoseconds.
+ */
 export const dated = (value, field, { optional = false, nanoseconds = true } = {}) => () => {
     if (moment(value) !== undefined) return nanoseconds || !/\.\d{9}/.test(value) ? undefined : outside("No recording shows this date with nanoseconds.", "body." + field);
     if (optional && absent(value)) return;
-    return absent(value) || refusedForm.test(value) ? invalidDate(field, optional) :
+    return absent(value) || refusedDay.test(value) || (!optional && refusedTime.test(value)) ? invalidDate(field, optional) :
         outside("A date is recorded only as an instant with seconds and Z or an offset, with 3 or 9 digits for the parts of a second, and in five forms that Clockify refuses.", "body." + field);
 };
 
