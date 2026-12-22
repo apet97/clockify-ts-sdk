@@ -675,7 +675,7 @@ describe("undeliveredWebhookEvents", () => {
         });
         const onPartialPage = vi.fn();
         await collect(source as unknown as ReturnType<typeof client>, { pageSize: 1, onPartialPage });
-        expect(onPartialPage).toHaveBeenCalledExactlyOnceWith({ page: 0, count: 1 });
+        expect(onPartialPage).toHaveBeenCalledExactlyOnceWith({ page: 1, count: 1 });
     });
 
     it.each([undefined, "not json"])("keeps a row whose body is %s", async (requestBody) => {

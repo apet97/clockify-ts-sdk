@@ -210,6 +210,11 @@ test("a resubmission reads the start, the period and the type as Clockify does, 
     await replay("live-pending-changes", between(84, 115), between(84, 115));
 });
 
+test("a request shows an entry from before the lock date as locked", async () => {
+    // The entries of the week are older than the lock. One was written before the lock was set, so the entry itself does not say that it is locked.
+    await replay("live-settings-lock", between(0, 218), [212, 213, 218]);
+});
+
 /** A twin without entries, and its pending requests: `[ID, person, first day, second of the last change, type]`. */
 function seeded(...requests) {
     const twin = createClockifyEmulator({ plan: "ENTERPRISE", rateLimit: false, now: "2026-12-21T12:00:00Z" }), { state } = twin;

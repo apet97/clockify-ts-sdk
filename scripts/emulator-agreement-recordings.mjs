@@ -836,9 +836,15 @@ function invoiceDifferences(action, trial, row, kept) {
         const items = filtered ? response?.invoices : response;
         if (!Array.isArray(items)) return;
         const predicted = filtered ? kept(trial.body)?.invoices : kept(trial.body);
-        const ordered = list => filtered && trial.unnumbered && Array.isArray(list) ? list.toSorted((a, b) => a.id < b.id ? -1 : 1) : list;
+        // The inventory of a probe has only the ID of each invoice (capabilities-sweep-targets-invoicing-20261213235709808.json row 100).
+        const bare = filtered && items.every(item => record(item) && Object.keys(item).join() === "id");
+        const comparable = list => {
+            if (!filtered || !Array.isArray(list)) return list;
+            const shown = bare ? list.map(({ id }) => ({ id })) : list;
+            return trial.unnumbered ? shown.toSorted((a, b) => a.id < b.id ? -1 : 1) : shown;
+        };
         const differences = [];
-        if (!isDeepStrictEqual(ordered(items), ordered(predicted))) differences.push(filtered ? "invoices" : "payments");
+        if (!isDeepStrictEqual(comparable(items), comparable(predicted))) differences.push(filtered ? "invoices" : "payments");
         if (filtered && response.total !== trial.body?.total) differences.push("total");
         if (row.lastPage !== undefined && String(row.lastPage) !== trial.lastPage) differences.push("Last-Page");
         return differences;

@@ -5,7 +5,7 @@ import { administers } from "./emulator-controls.mjs";
 import { reportRefusal } from "./emulator-report-rules.mjs";
 import { profile } from "./emulator-report-entries.mjs";
 import { report } from "./emulator-reports.mjs";
-import { find, nameTaken, outside, plain, refused, text } from "./emulator-values.mjs";
+import { find, nameTaken, outside, plain, refused, text, weekStartOf } from "./emulator-values.mjs";
 
 /** The report that a type of shared report opens. */
 const kinds = { SUMMARY: "summary", DETAILED: "detailed", WEEKLY: "weekly", EXPENSE_DETAILED: "expenses" };
@@ -112,8 +112,8 @@ export function sharedReportRefusal(verb, params, { query = {}, body }, { role, 
 }
 
 /**
- * The saved filter: every field, with Clockify's defaults and the time zone and formats of the author. The week starts on MONDAY, which every recorded
- * author has in the settings, also the one with WEDNESDAY in the member profile (live-shared-reports.json row 13, live-addon-week-starts.json rows 0 to 4).
+ * The saved filter: every field, with Clockify's defaults and the time zone and formats of the author. The week starts on MONDAY (live row 13), which the
+ * lists of people show in the settings of every recorded author, also of the one whose own week starts on WEDNESDAY (live-addon-week-starts.json rows 0 to 4).
  */
 function storedFilter(body, ctx) {
     const { filter, type } = body, { timeZone, timeFormat = "HOUR24", dateFormat = "DD/MM/YYYY" } = profile(ctx);
@@ -161,12 +161,22 @@ function listReports({ query, page }, ctx) {
 /** What Clockify adds to the saved filter of an opened link, the same in all 27 recorded links (live rows 27 to 79, reads-uncalled-*.json). */
 const opened = { schedulingFilter: null, userCustomFields: null, showEstimate: false, kioskIds: [], timeEntryType: [], includeUsersWithoutTime: false, sortUsersWithoutTime: false,
     colors: {}, timeViewMode: "TIME_SENSITIVE_VIEW" };
+/**
+ * The columns and charts that a link shows: one set for each type in all 27 recorded links, here in the order of live rows 27, 29 and 33. Clockify
+ * sends a set, in another order for another workspace (reads-uncalled-admin.json row 1).
+ */
+const visibleElements = { SUMMARY: "NOTES, DECIMAL_DURATION, BAR_CHART, PIE_CHART_3, PIE_CHART_2, PIE_CHART_1, DURATION", WEEKLY: "TOTAL, NOTES, SUBGROUP",
+    DETAILED: "START_TIME, BILLABLE_AMOUNT, APPROVAL, END_DATE, DECIMAL_DURATION, KIOSK, APPROVAL_SUBMISSION_TIME, EMAIL, INVOICED, " +
+        "NOTES, COST_RATE, GROUP, INVOICE_ID, END_TIME, BILLABLE, DESCRIPTION, BREAK, APPROVAL_TIME, TYPE, COST_AMOUNT, " +
+        "APPROVED_BY, PROJECT, TASK, APPROVAL_DATE, APPROVAL_SUBMISSION_DATE, PROFIT, START_DATE, USER, CLIENT, BILLABLE_RATE, " +
+        "TAGS, DURATION" };
 const openedParts = { summaryFilter: { page: 1, pageSize: 0 }, detailedFilter: { options: null, quickbooksSelectType: "ALL", addonKey: null, addonTimeEntriesSentStatus: null } };
 
 /**
  * The report behind a link, computed as its author sees it: reads-uncalled-member.json row 5 shows amounts to a role that may not see them itself.
- * A range, a page and an order in the query replace the saved ones for this reply (live rows 60 to 64). filters holds what the twin knows of the
- * report; Clockify adds the export columns and a copy of the workspace.
+ * A range, a page and an order in the query replace the saved ones for this reply (live rows 60 to 64). In filters the week starts on the author's own
+ * day (live rows 27 and 33). The twin leaves out three fields: timezone, which the recorder masked, and the plan and the copy of the workspace, which
+ * the recordings show in one state only.
  */
 function openReport(row, { query, page }, ctx) {
     if (!plain(row.filter)) return refused("Opening a shared report needs its saved filter: create it in the twin, or seed it with filter.", "seed.sharedReports");
@@ -188,9 +198,11 @@ function openReport(row, { query, page }, ctx) {
     if (!role) return refused("Recorded links open reports of an administrator.", "seed.users");
     const result = report({ kind: kinds[row.type], query: {}, body, page }, { ...ctx, userId: row.userId, role });
     if (typeof result === "string") return result;
-    const { workspaceId } = ctx, { id, userId, type } = row, parts = Object.entries(openedParts).filter(([part]) => body[part]).map(([part, extra]) => [part, { ...body[part], ...extra }]);
+    const { workspaceId } = ctx, { activeBillableHours, onlyAdminsCanChangeBillableStatus } = ctx.workspace.workspaceSettings, { id, userId, type } = row, parts = Object.entries(openedParts).filter(([part]) => body[part]).map(([part, extra]) => [part, { ...body[part], ...extra }]);
     return { ...result, ...(row.type === "DETAILED" && { customFields: [] }),
-        filters: { id, workspaceId, userId, ...envelope(row), type, filter: readBack({ ...body, ...Object.fromEntries(parts), ...opened, timeFormat, dateFormat }) } };
+        filters: { id, workspaceId, userId, ...envelope(row), type, exportVisibleCustomFieldIds: [], exportVisibleUserCustomFieldIds: [], exportVisibleElements: visibleElements[type].split(", "),
+            filter: readBack({ ...body, ...Object.fromEntries(parts), ...opened, timeFormat, dateFormat }), activeBillableHours, onlyAdminsCanChangeBillableStatus, notes: null, originalLang: "EN",
+            dateFormat, timeFormat, weekStart: weekStartOf(userId, ctx.state), isAdminOrOwner: true } };
 }
 
 /** The answer to a request that sharedReportRefusal accepts. A write is a function that makes the change. */
