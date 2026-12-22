@@ -844,9 +844,9 @@ test("only prior caller settings from this workspace and profile adjust actor-sp
         "prior:true", true, "prior:true", false, true, true]);
 });
 
-test("a sparse report list never supplies ownership and never erases a confirmed creator", async () => {
+test("a list supplies no maker of a report that others can see, and never erases a confirmed creator", async () => {
     const sparse = { id: project, name: "Synthetic", type: "SUMMARY", isPublic: false,
-        visibleToUsers: [], visibleToUserGroups: [] };
+        visibleToUsers: ["4".padStart(24, "0")], visibleToUserGroups: [] };
     const list = call("sharedReports.list", { response: { count: 1, reports: [sparse] } });
     const create = call("sharedReports.create", { response: {
         ...sparse, workspaceId, userId: actor, visibleToUsers: null, visibleToUserGroups: null,
@@ -863,6 +863,30 @@ test("a sparse report list never supplies ownership and never erases a confirmed
     // The saved report names its creator, so it names the caller of every other row, but not of its own. The list shows a report
     // without its creator.
     assert.deepEqual(seen, [[actor, []], [undefined, [undefined]], [actor, [actor]], [actor, [actor]], [actor, []]]);
+});
+
+test("a private report that names nobody belongs to the caller whose list shows it", async () => {
+    const item = { id: project, name: "Synthetic", type: "SUMMARY", isPublic: false, userId: null }, nobody = { visibleToUsers: null, visibleToUserGroups: [] };
+    const note = "isPrivate-true.emptyUsers-true.emptyGroups-true.linkPresent-true";
+    const maker = async (reports, observed) => {
+        let seen;
+        await collect([snapshot, roster, call("sharedReports.list", { response: { count: reports.length, reports }, observed }), call("sharedReports.delete", { status: 204 })], { model: {
+            createClockifyEmulator: noTransport,
+            predictClockifyRequest(request, context) {
+                seen = context.seed.sharedReports.find(report => report.id === project)?.userId;
+                return abstain;
+            },
+        } });
+        return seen;
+    };
+    assert.equal(await maker([{ ...item, ...nobody }]), actor);
+    assert.equal(await maker([item], note), actor);
+    // Somebody else can have made each of these.
+    const other = { ...item, ...nobody, id: "5".padStart(24, "0") };
+    for (const [reports, observed] of [[[{ ...item, ...nobody, isPublic: true }]], [[{ ...item, ...nobody, visibleToUsers: [actor] }]],
+        [[{ ...item, ...nobody, visibleToUserGroups: [actor] }]], [[item]], [[{ ...item, visibleToUsers: [] }]], [[item, other], note], [[item], note.replace("Users-true", "Users-false")]]) {
+        assert.equal(await maker(reports, observed), undefined, JSON.stringify([reports, observed]));
+    }
 });
 
 test("a successful group receipt with an unexpected member fails the field comparison", async () => {
