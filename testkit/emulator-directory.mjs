@@ -25,13 +25,19 @@ export function personView({ id, email, name, profilePicture = "", activeWorkspa
         defaultWorkspace: defaultWorkspace ?? workspaceId, settings: { ...personSettings("UTC"), ...settings }, status, customFields };
 }
 
+/** A person in a list. Every list shows MONDAY, and only the caller's own read shows the person's day (live-roles.json rows 0 and 8 to 13, live-approval-weeks.json rows 0 and 1). */
+export function listedPerson(user, workspaceId) {
+    const { settings, ...person } = personView(user, workspaceId);
+    return { ...person, settings: { ...settings, weekStart: "MONDAY" } };
+}
+
 /** The workspace in the list of the caller's workspaces: every role reads it without the rates of its members (live-roles.json, rows 4 to 7). */
 export const listedWorkspace = workspace => ({ ...workspace,
     memberships: (workspace.memberships ?? []).map(row => ({ ...row, hourlyRate: null, costRate: null })) });
 
 /**
  * The roles of a person as a list shows them (live-roles.json, rows 8 to 15). An administrator's role names the workspace.
- * No recording lists a project manager with its projects: that form follows the one of a team manager.
+ * No recording lists a project manager with its projects: that form follows the one of a team manager, and the reply has the label "inferred".
  */
 export function rolesView({ roles }, { state, workspaceId }) {
     return roles.map(({ role, entities = [] }) => role === "TEAM_MANAGER" || role === "PROJECT_MANAGER" ?
@@ -142,7 +148,7 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             const rows = state.users.filter(user => user.id !== params.userId && user.status === "ACTIVE" &&
                 user.roles?.some(binding => binding?.role === "TEAM_MANAGER" &&
                     (!Array.isArray(binding.entities) || binding.entities.some(item => item?.id === params.userId))));
-            return page(rows)?.map(user => personView(user, workspaceId));
+            return page(rows)?.map(user => listedPerson(user, workspaceId));
         }
         case "scheduling.getUserCapacity": {
             const user = find(state.users, params.userId);
