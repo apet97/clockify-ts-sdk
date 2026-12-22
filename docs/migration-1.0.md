@@ -8,8 +8,8 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 |---|---|
 | `timeOffPolicies.create` without `timeUnit` <!-- `timeOffPolicies.create` needs `timeUnit` (`Crea --> | `timeUnit: "DAYS"` or `"HOURS"`. |
 | A branch for a timeout that is separate from `isConnectionError`, or `body` read after that guard <!-- `isConnectionError` is true for `ClockifyApiTime --> | Put the timeout branch first, repeat only reads, and check `isClockifyApiError` before `body` or `rawResponse`. |
-| `UserDtoV1.roles` untyped, `users.giveRole` with a string `role` <!-- The roles of a user have a type. `UserDtoV1.role --> | Read `role.role` (`WORKSPACE_OWN`, not `OWNER`) and `assignment.role?.name`. |
-| `TimeEntry.type` compared with `TIMEOFF` or `OVERTIME` <!-- `TimeEntry.type` is `TimeEntryType` (`REGULAR`, --> | Compare with `TIME_OFF`. Delete the `OVERTIME` branch. |
+| `UserDtoV1.roles` untyped, `users.giveRole` with a string `role` <!-- The roles of a user have a type. `UserDtoV1.role --> | Read `role.role` (`WORKSPACE_OWN`, not `OWNER`). The role of an assignment is `{ id, name, source }`: read `assignment.role?.name`. |
+| `TimeEntry.type` compared with `TIMEOFF` or `OVERTIME` <!-- `TimeEntry.type` is `TimeEntryType` (`REGULAR`, --> | `type: TimeEntryType` on every time entry: compare with `TIME_OFF`, delete the `OVERTIME` branch. |
 | `page` or `limit` as a string in `timeOffPolicies.list` and the entity-change lists <!-- `page` of `timeOffPolicies.list`, and `page` and --> | A number: `page: 1`. |
 | `tagIds` and `taskId` in a time-entry delivery payload <!-- The payload types of time-entry deliveries no lo --> | `entry.tags` and `entry.task`. Only `TIME_ENTRY_SPLIT` has the two IDs. |
 | `modifiedEntity.userId` of a rate delivery <!-- `modifiedEntity` of `BILLABLE_RATE_UPDATED` and --> | Check `"userId" in modifiedEntity` first: it can be a project. |
@@ -117,7 +117,7 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | A second running timer, or 501 <!-- A timer that starts through `timeEntries.create` --> | The start stops the running entry: assert one, and `TIMER_STOPPED`. |
 | A copy of the workspace in `asRole` or `asUser` <!-- A caller of `asRole` or `asUser` sees later chan --> | Expect later changes of `local.workspace`. |
 | Deliveries with fewer fields <!-- Deliveries of clients, projects, tasks, invoices --> | Compare the recorded fields; expense `total` is amount times 100. |
-| The owner role `OWNER` <!-- The default owner holds the role `WORKSPACE_OWN` --> | `WORKSPACE_OWN` (with `WORKSPACE_ADMIN`). |
+| The owner role `OWNER` in `GET /users?include-roles=true` <!-- The default owner holds the role `WORKSPACE_OWN` --> | `WORKSPACE_OWN` (with `WORKSPACE_ADMIN`). |
 | Entry list bounds in the listed user's zone <!-- The time-entry list reads `start` and `end` as w --> | Set the caller's `settings.timeZone`; the bounds are the caller's wall-clock time. |
 | An entry that starts on `end` <!-- The time-entry list's `end` is exclusive: an ent --> | It is not listed: send a later `end`. |
 | 501 from `GET /users?status=ACTIVE` on the default seed <!-- The default seed has workspace members. Each of --> | Seed a user without `memberships` to test the 501; a mock user needs a `WORKSPACE` membership. |
