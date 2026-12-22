@@ -7,7 +7,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { cancelReaderWithoutWaiting, readStreamChunk, releaseReaderLock } from "../bounded-stream.js";
 import type { Context } from "../client.js";
 import { DEFAULT_BODY_LIMIT } from "../http-limits.js";
-import { confirmLine, lineToDelete, type LineRef } from "../invoice-line.js";
+import { confirmLine, lineToDelete, type LineRef, type PreviewedLine } from "../invoice-line.js";
 import { isRecord } from "../is-record.js";
 import { refusedByBudget } from "../rate-limit-budget.js";
 import { currentRequestSignal, throwIfRequestAborted } from "../request-cancellation.js";
@@ -121,6 +121,8 @@ async function requestPreview(ctx: Context, op: ExactOperation, args: Fields) {
     };
 }
 
+type RequestPreview = Awaited<ReturnType<typeof requestPreview>>;
+
 function multipart(op: ExactOperation, body: unknown) {
     const form = new FormData();
     if (op.operationId === "uploadImage") {
@@ -161,7 +163,7 @@ async function boundedBytes(response: Response) {
     }
 }
 
-async function execute(ctx: Context, op: ExactOperation, preview: Awaited<ReturnType<typeof requestPreview>>) {
+async function execute(ctx: Context, op: ExactOperation, preview: RequestPreview) {
     const { client, baseUrl } = transport(ctx, op);
     const url = new URL(baseUrl);
     if (preview.host !== url.host || !preview.path.startsWith(url.pathname.replace(/\/$/, "") + "/")) {
@@ -217,7 +219,7 @@ function decodeWebhookResponse(bytes: Buffer): unknown {
     }
 }
 
-async function responseResult(op: ExactOperation, preview: Awaited<ReturnType<typeof requestPreview>>, response: Response, url: URL) {
+async function responseResult(op: ExactOperation, preview: RequestPreview, response: Response, url: URL) {
     let bytes: Buffer;
     try {
         bytes = await boundedBytes(response);
@@ -323,13 +325,13 @@ export function registerExactOperation(server: McpServer, ctx: Context, op: Exac
                 validateRequest(ctx, op, args);
                 await validateBody(op, fields(args).body);
             },
-            preview: async (args) => ({
-                ...(operationId === "deleteInvoiceItem" && { line: await lineToDelete(ctx, lineRef(args)) }),
+            preview: async (args): Promise<RequestPreview | (RequestPreview & PreviewedLine)> => ({
+                ...(operationId === "deleteInvoiceItem" && (await lineToDelete(ctx, lineRef(args)))),
                 ...(await requestPreview(ctx, op, args)),
             }),
             execute: (stored, _extra, args) => {
                 const send = () => execute(ctx, op, stored);
-                if ("line" in stored) return checkedWrite(() => confirmLine(ctx, lineRef(args), stored.line), send);
+                if ("line" in stored) return checkedWrite(() => confirmLine(ctx, lineRef(args), stored), send);
                 const record = currentRecord(op, stored);
                 if (record !== undefined) return sentOnce(record, send);
                 // The fields carried from the record must still hold: the body is built again before each send.

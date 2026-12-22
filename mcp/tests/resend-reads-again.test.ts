@@ -229,12 +229,18 @@ describe.each([
     const line = (order: number, description: string, quantity: number) =>
         ({ order, description, itemType: "Service", quantity, unitPrice: 5000, amount: quantity * 50, applyTaxes: "NONE", timeEntryIds: [], expenseIds: [] });
     // Only the quantity tells line 2 from line 3.
-    const invoice = () => {
-        const record = { id: recordId, items: [line(1, "Design", 100), line(2, "Hosting", 100), line(3, "Hosting", 200)] };
+    const invoice = (items = [line(1, "Design", 100), line(2, "Hosting", 100), line(3, "Hosting", 200)]) => {
+        const record = { id: recordId, items };
         const deleteFirst = () => { record.items = record.items.slice(1).map((item) => ({ ...item, order: item.order - 1 })); };
-        return { records: { [`/invoices/${recordId}`]: record } as Records, deleteFirst };
+        const set = (now: typeof items) => { record.items = now; };
+        return { records: { [`/invoices/${recordId}`]: record } as Records, deleteFirst, set };
     };
-    const refused = { ok: false, error: { code: "conflict" }, recovery: { retryable: false } };
+    const twice = () => invoice([line(1, "Design", 100), line(2, "Hosting", 100), line(3, "Hosting", 100)]);
+    const refusedFor = (change: string) => ({
+        ok: false, error: { code: "conflict", message: `Invoice ${recordId} changed since the preview: ${change}. This call deleted nothing.` },
+        recovery: { retryable: false, hint: expect.stringContaining("run this tool again with dry_run:true") as string },
+    });
+    const refused = refusedFor("line 2 is no longer the line of the preview");
 
     it("does not delete another line when a colleague removes one while a rate limit holds the delete back", async () => {
         const { records, deleteFirst } = invoice();
@@ -252,10 +258,34 @@ describe.each([
         expect(sent).toEqual([]);
     });
 
+    it.each([
+        ["deletes the first", [line(1, "Design", 100), line(2, "Hosting", 100)]],
+        ["deletes the first and adds another line", [line(1, "Design", 100), line(2, "Hosting", 100), line(3, "Support", 100)]],
+    ])("keeps the second of two equal lines when a colleague %s", async (_what, now) => {
+        for (const refusals of [[1], []]) {
+            const { records, set } = twice();
+            const { call, preview, sent } = await session(records, () => { set(now); }, refusals);
+            const confirm_token = await preview(tool, args(2));
+            if (refusals.length === 0) set(now);
+            expect(await call(tool, { ...args(2), confirm_token })).toMatchObject(refusedFor("it had 2 lines like line 2, and now it has 1"));
+            expect(sent).toHaveLength(refusals.length);
+        }
+    });
+
+    it.each([["another line", "Support"], ["a third equal line", "Hosting"]])("deletes one of two equal lines when a colleague adds %s meanwhile", async (_what, description) => {
+        const { records, set } = twice();
+        const { call, preview, sent } = await session(records, () => {
+            set([line(1, "Design", 100), line(2, "Hosting", 100), line(3, "Hosting", 100), line(4, description, 100)]);
+        });
+        const reply = await call(tool, { ...args(2), confirm_token: await preview(tool, args(2)) });
+        expect(reply.ok, JSON.stringify(reply)).toBe(true);
+        expect(sent).toHaveLength(2);
+    });
+
     it("shows the line in the preview, and sends a refused delete again while it is the same", async () => {
         const { call, sent } = await session(invoice().records);
         const { data } = await call(tool, { ...args(2), dry_run: true });
-        expect(data?.preview).toMatchObject({ line: { description: "Hosting", quantity: 100 } });
+        expect(data?.preview).toMatchObject({ line: { description: "Hosting", quantity: 100 }, equalLines: 1 });
         const reply = await call(tool, { ...args(2), confirm_token: data?.confirm_token });
         expect(reply.ok, JSON.stringify(reply)).toBe(true);
         expect(sent.map(({ method, path }) => `${method} ${path}`)).toEqual(Array(2).fill(`DELETE /invoices/${recordId}/items/2`));
