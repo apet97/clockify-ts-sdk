@@ -767,7 +767,8 @@ test("the exact tier preserves the legacy lean and full tool listings byte for b
         // 2026-12-22: the same six texts as in lean, and nothing else.
         // 2026-12-22: clockify_time_off_balances_update says that value is added, clockify_time_off_balance_assignments_create
         // that balance is more than 0, and clockify_project_custom_fields_list that there are no pages. Nothing else differs.
-        full: "685262825c557448b85140333c6939775a53c5d58fcd2e6dc652dbb40369f38c",
+        // 2026-12-22: clockify_time_off_policies_create requires timeUnit and says so in its text. Nothing else differs.
+        full: "16db2c3be3c6249eb108cee36c6701140e8bcb8449bd6ef4b7b362d68f5eacde",
     };
     for (const [selector, digest] of Object.entries(snapshots)) {
         const entry = fileURLToPath(new URL("../src/index.ts", import.meta.url));
