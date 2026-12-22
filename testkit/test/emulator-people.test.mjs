@@ -747,7 +747,6 @@ test("the twin gives a 501 with its reason for each request that no recording de
     entry(local, admin, "2021-01-12T09:00:00Z");
     entry(local, member, "2021-01-12T09:00:00Z");
     const week = { period: "WEEKLY", periodStart: "2021-01-11T00:00:00Z" }, { id: submitted } = await made("POST", approval, week);
-    const again = approval + "/resubmit-entries-for-approval";
     for (const [parameter, role, ...request] of [
         ["body.timeUnit", "admin", "POST", off, { ...complete, timeUnit: "WEEKS" }], ["body.archived", "admin", "POST", off, { ...complete, archived: true }],
         ["seed.policies", "admin", "PUT", off + "/" + old, complete],
@@ -757,7 +756,6 @@ test("the twin gives a 501 with its reason for each request that no recording de
         ["body.userIds", "admin", "PATCH", "/time-off/balance/policy/" + policy, { userIds: [admin], value: 1 }],
         ["body.value", "admin", "PATCH", "/time-off/balance/policy/" + policy, { userIds: [member], value: "1" }],
         ["body.userIds", "admin", "POST", grant, { policyId: policy, userIds: [admin], balance: 1 }],
-        ["body.period", "admin", "POST", again, { ...week, type: "TIMESHEET", period: "MONTHLY" }],
         ["body.state", "admin", "PATCH", approval + "/" + submitted, { state: null }],
         ["seed.entries", "admin", "GET", approval],
     ]) await unrecorded(parameter, role, ...request);

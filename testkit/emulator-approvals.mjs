@@ -3,7 +3,7 @@
 // repeats-approvals.json, repeats-approvals3.json and reads-effect-e1-*.json. Clockify checks the body first, then the role.
 import { coveredApprovalPeriod } from "@apet97/clockify115-sdk/dates";
 import { administers } from "./emulator-controls.mjs";
-import { approver, keepCovered, listAnswer, requestView } from "./emulator-approval-list.mjs";
+import { approver, keepCovered, listAnswer, requestTypes, requestView } from "./emulator-approval-list.mjs";
 import { addRecords, newRecords, resubmitRecords } from "./emulator-approval-records.mjs";
 import { actsFor, denied, inCalendar, manages, onlyQuery, outOfSet, refusal, success } from "./emulator-people-rules.mjs";
 import { weekdays } from "./emulator-report-rules.mjs";
@@ -89,7 +89,7 @@ function wrongValues(action, type, { period = "WEEKLY", periodStart }) {
     }).filter(([, wrong]) => wrong);
 }
 
-/** Why no recording shows the values of a submission or a resubmission, or true. */
+/** Why no recording shows the values of a submission, or true. */
 function readable({ period, periodStart }) {
     if (period !== undefined && !text(period)) return outside("A period is recorded only as text or left out.", "body.period", periods);
     const dated = typeof periodStart === "string" && /^\d{4}-\d\d-\d\dT/.test(periodStart);
@@ -172,27 +172,56 @@ function submit(action, { params, body }, ctx) {
     });
 }
 
-/** A resubmission. The recording sends each refused body first for the caller and then for another person. */
+/**
+ * What Clockify reads in the start of a period: nothing, an instant, or a text in a wrong form. An instant needs seconds and a zone, and its day has to be
+ * in the calendar (live-pending-changes.json rows 84 to 94). Undefined for a form that no recording has.
+ */
+function startForm(value) {
+    if ((value ?? "") === "") return "missing";
+    const [instant, zone] = text(value) && /^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{3})?(Z|[+-]\d\d:\d\d)?$/.exec(value) || [];
+    if (instant ? !zone || !inCalendar(value) : text(value) && !/^\d{4}-\d\d-\d\d./.test(value)) return "malformed";
+    return instant ? "instant" : outside("The start of a period is recorded as an instant with seconds and a zone, such as 2026-12-07T00:00:00Z.", "body.periodStart");
+}
+
+/**
+ * Clockify's refusals of the values in a resubmission, in its order. `first` marks those that come before the role: every role gets them
+ * (write-errors-approvals.json rows 10 to 14 and 20 to 24, role-access-matrix.json rows 131, 314, 486 and 663, live-pending-changes.json rows 110 to 112).
+ */
+function wrongAgain({ type, period, periodStart }, start, forUser) {
+    // The recording sends each refused body first for the caller and then for another person. The period counts in any letter case, and none is WEEKLY.
+    const row = first => live + (first + (forUser ? 1 : 0)), word = (period ?? "") === "" ? "WEEKLY" : String(period).toUpperCase(), required = 'must match "TIMESHEET|EXPENSE"';
+    return [
+        !periods.includes(word) && { first: true, parameter: "body.period", refused: outOfSet("period", periods, { empty: true, none: true }, pending + (forUser ? 110 : 95)) },
+        start === "missing" && { first: true, parameter: "body.periodStart", refused: refusal(400, 501, "The periodStart parameter is required.", periodStart === undefined ? row(type === undefined ? 140 : 142) : pending + 93) },
+        (type ?? null) === null && { first: true, parameter: "body.type", refused: refusal(400, 501, "type is null but nullable is false", type === null ? pending + 105 : row(136)) },
+        type === everything && { parameter: "body.type", refused: refusal(400, 501, required, pending + 103) },
+        (type ?? null) !== null && !requestTypes.includes(type) && { parameter: "body.type", refused: forUser ? refusal(400, 501, required, live + 139) : outOfSet("type", requestTypes, { empty: true, none: true }, live + 138) },
+        start === "malformed" && { parameter: "body.periodStart", refused: refusal(400, 501, "You entered periodStart in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |", pending + (forUser ? 115 : 91)) },
+        word !== "WEEKLY" && periods.includes(word) && { parameter: "body.period", refused: refusal(400, 501, "Approval period has changed, please update your app version.", pending + 97) },
+    ].filter(Boolean);
+}
+
+/** A resubmission. */
 function resubmit(action, { params, body }, ctx) {
-    const { state, workspace, workspaceId, userId, now } = ctx, { type, period = "WEEKLY", periodStart } = body, forUser = params.userId !== undefined, target = params.userId ?? userId;
-    const row = first => live + (first + (forUser ? 1 : 0)), kinds = forUser ? ["TIMESHEET", "EXPENSE"] : [everything, "TIMESHEET", "EXPENSE"];
-    if (!readable(body)) return;
-    // Every role gets these two refusals (write-errors-approvals.json rows 10 to 14 and 20 to 24, role-access-matrix.json rows 131, 314, 486 and 663).
-    if (periodStart === undefined) return refusal(400, 501, "The periodStart parameter is required.", row(type === undefined ? 140 : 142));
-    if (type === undefined || type === null) return refusal(400, 501, "type is null but nullable is false", row(136));
-    const allowed = !forUser || actsFor(ctx, target);
-    if (allowed === undefined) return;
-    if (!kinds.includes(type)) {
-        if (!allowed) return outside("No recording shows whether Clockify checks this value or the role first.", "body.type", kinds);
-        return forUser ? refusal(400, 501, 'must match "TIMESHEET|EXPENSE"', live + 139) : outOfSet("type", kinds, { empty: true, none: true }, live + 138);
+    const { state, workspace, workspaceId, userId, now } = ctx, { type, period, periodStart } = body, forUser = params.userId !== undefined, target = params.userId ?? userId, start = startForm(periodStart);
+    if (!start) return;
+    if ((period ?? "") !== "" && !text(period)) return outside("A period is recorded only as text, null or left out.", "body.period", periods);
+    if ((type ?? null) !== null && !requestTypes.includes(type) && (!text(type) || requestTypes.includes(type.toUpperCase()))) {
+        return outside("A resubmission is recorded with a type in capital letters, an unknown word, null, or without a type.", "body.type", ["TIMESHEET", "EXPENSE"]);
     }
-    if (type === everything) return outside("A resubmission is recorded only with these types.", "body.type", ["TIMESHEET", "EXPENSE"]);
-    if (period !== "WEEKLY") return outside("A resubmission is recorded only with period WEEKLY.", "body.period", ["WEEKLY"]);
-    if (!periodStart.includes("T")) return outside("A resubmission is recorded only with an instant as its start.", "body.periodStart");
+    const wrong = wrongAgain(body, start, forUser), [{ first, parameter, refused } = {}, second] = wrong;
+    // An empty body lacks the start and the type (row 140). An unknown period comes before a malformed start (live-pending-changes.json row 106).
+    const pair = start === "missing" && (type ?? null) === null || parameter === "body.period" && start === "malformed" && type === "TIMESHEET";
+    if (second && !(pair && wrong.length === 2)) return outside("No recording sends these wrong values together.", parameter);
+    if (first) return refused;
     if ((workspace.workspaceSettings?.approvalSettings?.approvalPeriod ?? "WEEKLY") !== "WEEKLY") {
         return outside("Approval requests are recorded only in a workspace with weekly approval.", "settings.approvalSettings");
     }
-    if (!allowed) return denied;
+    const allowed = !forUser || actsFor(ctx, target);
+    if (allowed === undefined) return;
+    // The role comes before the form of the start (live-pending-changes.json rows 113 to 115).
+    if (!allowed) return refused && start === "instant" ? outside("No recording shows whether Clockify checks this value or the role first.", parameter) : denied;
+    if (refused) return refused;
     if (!find(state.users, target)) return refusal(400, 501, "User doesn't belong to Workspace", live + 155);
     const window = range(periodStart, target, ctx);
     if (!window) return;

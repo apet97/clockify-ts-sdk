@@ -203,6 +203,11 @@ test("a resubmission finds only a pending request of its type, and gets Clockify
         [...between(128, 130), ...between(133, 155)]);
 });
 
+test("a resubmission reads the start, the period and the type as Clockify does, and checks the role before the form of the start", async () => {
+    // Rows 84 to 106 send each form for the caller's own week, where the right ones find no request. Rows 107 to 115 are for the week of the owner.
+    await replay("live-pending-changes", between(84, 115), between(84, 115));
+});
+
 /** A twin without entries, and its pending requests: `[ID, person, first day, second of the last change, type]`. */
 function seeded(...requests) {
     const twin = createClockifyEmulator({ plan: "ENTERPRISE", rateLimit: false, now: "2026-12-21T12:00:00Z" }), { state } = twin;
@@ -361,8 +366,8 @@ test("the twin answers 501 for a resubmission that no recording shows", async ()
             { method: "POST", body: JSON.stringify({ periodStart: "2026-12-07T00:00:00Z", type: "TIMESHEET", ...body }) }), reply = await response.json();
         return response.status === 200 ? reply.id : [response.status, reply.parameter ?? reply.message];
     };
-    for (const [body, parameter] of [[{ type: "TIMESHEET_AND_EXPENSE" }, "body.type"], [{ period: "MONTHLY" }, "body.period"], [{ period: "ZZ" }, "body.period"], [{ periodStart: "zz" }, "body.periodStart"],
-        [{ periodStart: "2026-12-07" }, "body.periodStart"], [{ periodStart: "2026-12-07T00:00:00.000Z" }, "body.periodStart"]]) {
+    for (const [body, parameter] of [[{ type: "timesheet" }, "body.type"], [{ type: "" }, "body.type"], [{ type: "ZZ", periodStart: "zz" }, "body.type"], [{ period: "MONTHLY", periodStart: "zz" }, "body.periodStart"],
+        [{ period: 7 }, "body.period"], [{ periodStart: "2026-12-07T00:00Z" }, "body.periodStart"], [{ periodStart: 7 }, "body.periodStart"], [{ periodStart: null, type: "ZZ" }, "body.periodStart"]]) {
         assert.deepEqual(await send(body), [501, parameter], JSON.stringify(body));
     }
     assert.equal(await send(), id(11));
@@ -372,7 +377,7 @@ test("the twin answers 501 for a resubmission that no recording shows", async ()
     assert.deepEqual(await send(), [501, "seed.approvals"]);
     row.status.state = "APPROVED";
     assert.deepEqual(await send({ type: "EXPENSE" }), [501, "seed.approvals"]);
-    // Clockify's text of row 139 rules the third type out for another user. Whether the role comes first is not recorded.
+    // Clockify's text of row 139 rules the third type out for another user. Whether the role comes before a wrong type is not recorded.
     assert.deepEqual(await send({ type: "TIMESHEET_AND_EXPENSE" }, twin, "/users/" + other.userId), [400, 'must match "TIMESHEET|EXPENSE"']);
     assert.deepEqual(await send({ type: "ZZ" }, other, "/users/" + twin.userId), [501, "body.type"]);
     twin.settings.approvalSettings.approvalPeriod = "MONTHLY";
