@@ -152,6 +152,15 @@ test("the schedule takes a time in each recorded form, and gives it back in UTC"
     await replay(e, "live-time-forms", { ids, rows, compare: listLength });
 });
 
+test("null in a field of an assignment or of the totals counts as left out, and an assignment keeps an empty task, as recorded", async () => {
+    for (const [name, count] of [["live-empty-texts", 15], ["live-null-fields", 28]]) {
+        const { e, ids } = staffed(name), rows = recording(name).filter(row => /^(client|project|task)$|^(assignment|totals)\b/.test(row.case));
+        assert.equal(rows.length, count, name);
+        // The totals of people hold nobody whom the run made, so the recorder left those rows out. The status is compared.
+        await replay(e, name, { ids, rows });
+    }
+});
+
 test("an update of an assignment, the lists of changes and the deliveries of a webhook take and refuse the recorded forms of a time", async () => {
     const { e, ids } = staffed("live-more-time-forms");
     const rows = recording("live-more-time-forms").filter(row => /^(client|project|webhook)$|^(assignment|changes|deliveries)\b/.test(row.case));
