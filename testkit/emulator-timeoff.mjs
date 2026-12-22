@@ -7,8 +7,8 @@ import { entriesOfApproval, entriesOfRejection } from "./emulator-automatic-entr
 import { administers, holdsRole, namedOwner } from "./emulator-controls.mjs";
 import { dated, datesBetween, holidaysOf } from "./emulator-holidays.mjs";
 import { workingTime, workweek } from "./emulator-member-profiles.mjs";
-import { actsFor, assigned, day, denied, inCalendar, limitOrRole, manages, nameTaken, noSuchDay, objectId, onlyQuery, pageRefusals,
-    refusal, success, unless, withoutText } from "./emulator-people-rules.mjs";
+import { actsFor, assigned, day, denied, inCalendar, inSetOrder, limitOrRole, listedInSetOrder, manages, nameTaken, noSuchDay, objectId, onlyQuery,
+    pageRefusals, refusal, success, unless, withoutText } from "./emulator-people-rules.mjs";
 import { localDate, localTime } from "./emulator-report-entries.mjs";
 import { find, instant, outside, plain, text, unaccepted } from "./emulator-values.mjs";
 import { wallClockInstant } from "./report-rows.mjs";
@@ -46,7 +46,7 @@ function policyRecord(body, current, everyone, { userIds, userGroupIds }, { work
 
 /** The policy as an administrator reads it. One for everyone lists each user and group of the workspace (omissions-timeoff-owner.json row 18). */
 const shownPolicy = ({ hasExpiration: _, ...policy }, { users, groups }) => policy.everyoneIncludingNew !== true ? policy :
-    { ...policy, userIds: users.map(user => user.id), userGroupIds: groups.map(group => group.id) };
+    { ...policy, userIds: listedInSetOrder(users), userGroupIds: groups.map(group => group.id) };
 
 /** A new policy or an update of one (live-policies.json rows 33 to 60 and 90). */
 function writePolicy(create, { params, body }, ctx) {
@@ -75,7 +75,7 @@ function writePolicy(create, { params, body }, ctx) {
         nobody && (create ? withoutText(400, 400) : refusal(400, 400, "At least one user or user group must be assigned")),
         smallLetters && refusal(400, 400, "Policy time unit invalid or not provided. Should be of type [DAYS, HOURS]."),
     ], "body", success(create ? 201 : 200, create ? "live-policies.json#/rows/0" : "live-policies.json#/rows/35", () => {
-        const record = policyRecord(body, current, everyone, { userIds, userGroupIds }, ctx);
+        const record = policyRecord(body, current, everyone, { userIds: inSetOrder(userIds), userGroupIds }, ctx);
         if (current) Object.assign(current, record);
         else state.policies.push(record);
         return shownPolicy(record, state);

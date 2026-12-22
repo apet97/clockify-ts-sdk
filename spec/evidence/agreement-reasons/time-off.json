@@ -22,7 +22,7 @@
         "userIds"
       ]
     },
-    "reason": "Clockify returns the users of a policy in an order that is neither the order of the request nor the order of the IDs. The recording holds pseudonyms, so it cannot show the rule of that order.",
+    "reason": "Clockify gives the users of a policy in the order of a Java HashSet of their IDs, and so does the twin (spec/evidence/recordings/live-rare-days.json#/rows/10). This recording holds pseudonyms, and their text gives another order than the real IDs.",
     "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-targeted-admin-pages-project-core8-hooks-20261216062159960.json#rows/129"
   },
   {
