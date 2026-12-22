@@ -58,16 +58,15 @@ describe("a create whose answer was lost, for values that Clockify stores in ano
         expect(result.results).toMatchObject([{ status: "reconcile", candidate: made!.id }]);
     });
 
-    it("searches a name with a character inside that no recording shows as it was sent", async () => {
-        const { local, sent, ws } = lost("POST");
-        const result = await ws.apply(await ws.plan([{ key: "row-1", action: "tags.create", body: { name: "Field\u00a0work" } }]), { budget: 1, lag });
-        expect(sent).toEqual([201]);
-        expect(result.results).toMatchObject([{ status: "reconcile", candidate: local.state.tags.at(-1)!.id }]);
-    });
-
-    it("finds a tag whose name Clockify stored with a space for the line break (input-limits.json row 7)", async () => {
-        const { local, sent, ws } = lost("POST", (twin) => { twin.state.tags.at(-1)!.name = "Field work"; });
-        const result = await ws.apply(await ws.plan([{ key: "row-1", action: "tags.create", body: { name: "Field\nwork" } }]), { budget: 1, lag });
+    // input-limits.json row 7 and live-tag-spaces.json rows 10 to 18: the stored name has a space there, and only a search with it finds the tag.
+    // The last three are in no recording, so the tag must be found in both forms that are possible.
+    it.each([
+        ["a line break", "Field\nwork", "Field work"], ["a tab", "Field\twork", "Field work"], ["a no-break space", "Field\u00a0work", "Field work"],
+        ["a tab at the edge", "\tField work", "Field work"], ["a tab at the edge", "\tField work", " Field work"],
+        ["a no-break space at the edge", "Field work\u00a0", "Field work "],
+    ])("finds a tag whose name has %s: %j stored as %j", async (_case, name, stored) => {
+        const { local, sent, ws } = lost("POST", (twin) => { twin.state.tags.at(-1)!.name = stored; });
+        const result = await ws.apply(await ws.plan([{ key: "row-1", action: "tags.create", body: { name } }]), { budget: 1, lag });
         expect(sent).toEqual([201]);
         expect(result.results).toMatchObject([{ status: "reconcile", candidate: local.state.tags.at(-1)!.id }]);
     });

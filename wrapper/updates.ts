@@ -841,7 +841,7 @@ const optionalId: Field = { is: isName, optional: true };
 
 /**
  * An expense update. Clockify changes only the fields that `changeFields` names and ignores the values of the others
- * (money-expenses.json rows 43 to 62), so it names what the patch changes. The body still carries every field: Clockify refuses
+ * (money-expenses.json rows 43 to 61), so it names what the patch changes. The body still carries every field: Clockify refuses
  * one without amount, date, userId or categoryId.
  *
  * In a category with a unit price `amount` is the number of units, which the record holds as `quantity`. Without one the quantity

@@ -72,8 +72,9 @@ const second = (value: unknown) => {
 const held = (record: Json, key: string) =>
     (key === "start" || key === "end") && isRecord(record.timeInterval) ? record.timeInterval[key] : record[key];
 const blank = (value: unknown) => value === undefined || value === "" ? null : value;
-// Only for the line break and the space is it recorded what Clockify does with them in a name.
-const storedName = (name: unknown) => typeof name === "string" ? name.replace(/[\r\n]/gu, " ").replace(/^ +| +$/gu, "") : "";
+// Clockify trims a name and writes a space for a line break, a tab and a no-break space (input-limits.json row 7, live-tag-spaces.json
+// rows 10 to 16). A search with the name as it was sent then finds nothing (rows 12 and 17).
+const storedName = (name: unknown) => typeof name === "string" ? name.trim().replace(/\s/gu, " ") : "";
 const words = (value: unknown) => blank(typeof value === "string" ? value.trim().replace(/\s+/gu, " ") : value);
 
 /**
@@ -240,7 +241,8 @@ async function searchMatching(
             rows = await listAll(client, "timeEntries.listForUser", workspaceId, { userId },
                 entryListBounds({ start: String(body.start), end: String(body.end) }));
         } else {
-            const strict = resource === "clients" ? {} : { "strict-name-search": true };
+            // No recording has a tab or a no-break space at the edge of a name. If it stays as a space, only a search for a part finds it.
+            const strict = resource === "clients" || /^[^\S ]|[^\S ]$/u.test(String(body.name)) ? {} : { "strict-name-search": true };
             const where = resource === "tasks" ? { projectId: (change.path as { projectId?: string } | undefined)?.projectId } : {};
             rows = await listAll(client, `${resource}.list` as OperationName, workspaceId, where, { name, ...strict });
         }
