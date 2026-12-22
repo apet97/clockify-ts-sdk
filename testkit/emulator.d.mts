@@ -352,6 +352,8 @@ export interface ClockifyEmulator extends Omit<SeededWorkspace, "state" | "role"
     readonly requests: Array<MockRequest & {
         action: string; at: number; role: EmulatorRole; userId: UserId; kind: "observed" | "unknown" | "synthetic"; source?: string;
         httpSource?: string; entryReceiptSource?: string;
+        /** The seconds that the answer names in `Retry-After`, on an answer with that header. */
+        retryAfter?: number;
         /** Present on each refusal (`kind: "unknown"`). */
         refusal?: EmulatorRefusal;
     }>;

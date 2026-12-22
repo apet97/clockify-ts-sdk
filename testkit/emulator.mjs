@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile, measuredDefaultVisibility, untoldRefusal } from "./emulator-admission.mjs";
+import { accountRefusal, matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile, measuredDefaultVisibility, untoldRefusal } from "./emulator-admission.mjs";
 import { administrationDecision } from "./emulator-administration.mjs";
 import { inApprovedWeek, keepSubmissions } from "./emulator-approval-records.mjs";
 import { changedEntries, rememberEntryReceipt } from "./emulator-entry-controls.mjs";
@@ -577,6 +577,8 @@ function dataTables(mock, seed, scenarios) {
                 (row.workspaceId !== undefined && row.workspaceId !== workspaceId)) {
                 throw new TypeError("Invalid local " + key + " record.");
             }
+            const wrong = key === "users" && row.status !== undefined && accountRefusal(row, workspaceId);
+            if (wrong) throw new TypeError("seed.users: " + wrong);
             ids.add(row.id);
             const index = state[key].findIndex((item) => item.id === row.id);
             if (index < 0) state[key].push(row);
@@ -796,7 +798,8 @@ export function createClockifyEmulator(options = {}, addon) {
         requests.push({ method, role, userId, path, status: reply.status, action: action ?? "unknown",
             at: clock.now(), kind: reply.headers.get(marker) ?? "synthetic", ...(evidence?.source && { source: evidence.source }),
             ...(evidence?.httpSource && { httpSource: evidence.httpSource }),
-            ...(evidence?.entryReceiptSource && { entryReceiptSource: evidence.entryReceiptSource }), ...(refusal && { refusal }) });
+            ...(evidence?.entryReceiptSource && { entryReceiptSource: evidence.entryReceiptSource }), ...(refusal && { refusal }),
+            ...(reply.headers.has("Retry-After") && { retryAfter: Number(reply.headers.get("Retry-After")) }) });
         return reply;
     }
 

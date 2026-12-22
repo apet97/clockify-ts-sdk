@@ -7,7 +7,7 @@ import { createClockifyEmulator } from "./emulator.mjs";
 import { keepSubmissions } from "./emulator-approval-records.mjs";
 import { approvalPerson, weekly } from "./emulator-approvals.mjs";
 import { emulatorRoles, rosterAssignment } from "./emulator-controls.mjs";
-import { levelAmount, rateLevels, workspaceMember } from "./emulator-people-rules.mjs";
+import { levelAmount, membershipState, rateLevels, setMembershipStatus, workspaceMember } from "./emulator-people-rules.mjs";
 import { explained } from "./emulator-values.mjs";
 import { releaseDelivery } from "./emulator-webhooks.mjs";
 import { amountOf, clientDocument, money, projectDocument, taskDocument } from "./emulator-changes.mjs";
@@ -104,7 +104,8 @@ function operationPath(url) {
     return url.pathname.replace(/^\/(?:api\/|report\/)?v1\//, "/");
 }
 
-function receiver({ handler, addonUrl, manifest, dispatchTimeoutMs = maxDispatchTimeoutMs }) {
+/** Sends requests to the add-on. `lastAnswer` gives the last entry of the twin's request log. */
+function receiver({ handler, addonUrl, manifest, dispatchTimeoutMs = maxDispatchTimeoutMs }, lastAnswer) {
     if (!Number.isSafeInteger(dispatchTimeoutMs) || dispatchTimeoutMs < 1 || dispatchTimeoutMs > maxDispatchTimeoutMs) {
         throw new RangeError(`Use a dispatchTimeoutMs value between 1 and ${maxDispatchTimeoutMs}.`);
     }
@@ -120,13 +121,23 @@ function receiver({ handler, addonUrl, manifest, dispatchTimeoutMs = maxDispatch
         }
         return new URL(base.href.replace(/\/+$/, "") + "/" + path.replace(/^\/+/, ""));
     }
+    /** The error for a request without an answer in time. An add-on often waits for the end of a Retry-After, so the text names one. */
+    function timedOut({ method, url: address }, call) {
+        const { status, retryAfter } = lastAnswer() ?? {};
+        const error = new globalThis.DOMException(`${method} ${new URL(address).pathname} did not answer in ${dispatchTimeoutMs / 1000} s.` +
+            (retryAfter === undefined ? "" : ` The last answer of Clockify was ${status} with Retry-After ${retryAfter}.`), "TimeoutError");
+        // The stack of the call names the line of the test. That of the timer names none.
+        error.stack = call.stack.replace("Error", `${error.name}: ${error.message}`);
+        return error;
+    }
     async function dispatch(request) {
         if (!handler && addonUrl === undefined) throw new TypeError("Supply handler or addonUrl to dispatch a request.");
         const controller = new AbortController();
         const { signal } = controller;
-        const error = new globalThis.DOMException("Add-on dispatch timed out.", "TimeoutError");
+        const call = new Error();
         const timeout = handler ? Promise.withResolvers() : undefined;
         const dispatchTimer = setTimeout(() => {
+            const error = timedOut(request, call);
             controller.abort(error);
             timeout?.reject(error);
         }, dispatchTimeoutMs);
@@ -166,6 +177,9 @@ const denied = answer(403, 501, "Access Denied");
 const invalidToken = answer(401, 4017, "Token is not valid");
 const exchangePath = /^\/(api\/)?addon\/user\/([^/]+)\/token$/;
 
+const failedInstall = "after an INSTALLED that the add-on did not answer with success";
+const removedAddon = "after the add-on was removed";
+
 const newKeyPair = () => generateKeyPairSync("rsa", { modulusLength: rsaBits });
 /** Making an RSA pair is most of the cost of an emulator, so the emulators of a process share one, made for the first of them. */
 let sharedKeyPair;
@@ -173,8 +187,8 @@ let sharedKeyPair;
 function signer(context, seconds, ttlOf, ownKeyPair) {
     const { privateKey, publicKey } = ownKeyPair ? newKeyPair() : sharedKeyPair ??= newKeyPair();
     const credentials = new Map();
-    /** `bearer` says who a request with this token acts as; the claims hold no exact role. */
-    function jwt(kind, claims, bearer) {
+    /** `bearer` says who a request with this token acts as, and `installation` for which installation it was issued. The claims hold neither. */
+    function jwt(kind, claims, bearer, installation) {
         const iat = seconds();
         const exp = iat + ttlOf(kind);
         const input = header + "." + encode({ ...context(), iat, exp, jti: randomUUID(), ...claims });
@@ -184,10 +198,10 @@ function signer(context, seconds, ttlOf, ownKeyPair) {
             case "viewer":
             case "installation":
                 if (credentials.size >= maxCredentials) {
-                    for (const [key, record] of credentials) if (record.exp <= iat) credentials.delete(key);
+                    for (const [key, record] of credentials) if (record.exp <= iat || record.installation.removed) credentials.delete(key);
                     if (credentials.size >= maxCredentials) throw new RangeError("Too many active credentials.");
                 }
-                credentials.set(token, { kind, exp, bearer });
+                credentials.set(token, { kind, exp, bearer, installation });
                 return token;
             default: return assertNever(kind);
         }
@@ -195,12 +209,11 @@ function signer(context, seconds, ttlOf, ownKeyPair) {
     return {
         jwt, publicKeyPem: publicKey.export({ format: "pem", type: "spki" }),
         jwks: { keys: [{ ...publicKey.export({ format: "jwk" }), use: "sig", alg: "RS256" }] },
-        /** The kind and the bearer of a valid installation or user token. */
+        /** The kind, the bearer and the installation of an installation or user token that is signed here and not expired. */
         read(token) {
             const credential = credentials.get(token);
             return credential?.exp > seconds() ? credential : undefined;
         },
-        revoke: () => credentials.clear(),
     };
 }
 
@@ -307,6 +320,9 @@ function approvalPayload(local, row) {
     };
 }
 
+const administrators = ({ state }) => state.users.filter(user => user.roles?.some(binding => binding?.role === "WORKSPACE_ADMIN"));
+const isActive = (user, local) => user.status === "ACTIVE" && membershipState(user.id, local) === "ACTIVE";
+
 /** A time-off request as recorded for TIME_OFF_REQUESTED, _APPROVED, _REJECTED and _WITHDRAWN. */
 function timeOffPayload(local, event, row) {
     const user = findUser(local, row.userId);
@@ -317,9 +333,8 @@ function timeOffPayload(local, event, row) {
     const decider = status.changedByUserId ? findUser(local, status.changedByUserId) : undefined;
     // Recorded: each administrator receives the request with a count of 1. After the decision the requester stands
     // before them and each count is 0. A withdrawn request has no recipient, and its status is still PENDING.
-    const administrators = local.state.users.filter(item => item.status === "ACTIVE" &&
-        item.roles?.some(binding => binding?.role === "WORKSPACE_ADMIN")).map(item => item.id);
-    const recipients = withdrawn ? [] : decider ? [...new Set([row.userId, ...administrators])] : administrators;
+    const informed = administrators(local).filter(item => isActive(item, local)).map(item => item.id);
+    const recipients = withdrawn ? [] : decider ? [...new Set([row.userId, ...informed])] : informed;
     const changedAt = decider ? status.changedAt ?? new Date(local.now()).toISOString() : null;
     return {
         id: row.id, workspaceId: local.workspaceId, policyId: row.policyId, userId: row.userId,
@@ -607,7 +622,7 @@ const borrowed = {
 
 /**
  * Says what no recorded delivery has: the events of a change that no recording shows, the rate of an entry whose task has one,
- * and an invoice with a discount, a tax or an imported line.
+ * an invoice with a discount, a tax or an imported line, and an administrator who is not active among the recipients of a time-off request.
  */
 function noteGaps(local, hooks, action, change) {
     const note = (event, reason) => local.invented.set(event + " " + action + " gap", { event, change: action, reason });
@@ -619,6 +634,13 @@ function noteGaps(local, hooks, action, change) {
         const imported = items?.some(item => item.timeEntryIds?.length || item.expenseIds?.length);
         if ((discount || tax || tax2 || imported) && hooks.some(hook => hook.event === event)) {
             note(event, "No recording holds a delivery of an invoice with a discount, a tax or an imported line. The twin gave them as a read does.");
+        }
+    }
+    if (action.startsWith("timeOff.") && administrators(local).some(user => !isActive(user, local))) {
+        for (const [event] of change) {
+            if (event !== "TIME_OFF_REQUEST_WITHDRAWN" && hooks.some(hook => hook.event === event)) {
+                note(event, "No recording shows whether an administrator who is not active in the workspace is a recipient. The twin left them out.");
+            }
         }
     }
     if (!action.startsWith("timeEntries.")) return;
@@ -673,7 +695,7 @@ export function emulateAddon(options) {
     const scopes = new Set(list(manifest.scopes ?? [], maxScopes, "scopes").map(scope => text(scope, "scope")));
     const lifecycle = new Map(list(manifest.lifecycle ?? [], maxLifecycle, "lifecycle hooks").map(({ type, path }) => [type, path]));
     const component = list(manifest.components ?? [], maxComponents, "components")[0]?.path ?? "/";
-    const receiverApi = receiver(options);
+    const receiverApi = receiver(options, () => local.requests.at(-1));
     const registrations = list(manifest.webhooks ?? [], maxWebhooks, "webhooks").map(({ event, path }) => {
         receiverApi.url(path);
         if (!CLOCKIFY_WEBHOOK_EVENT_NAMES.includes(event)) throw new TypeError("Unknown webhook event.");
@@ -682,12 +704,27 @@ export function emulateAddon(options) {
     let urls = services(options.serviceOrigin === undefined ? serviceOrigin(region, developer) : localServices(options));
     let commit, holderOf;
     const trash = new Map(), changedAt = new Map(), unshown = new Map(), invented = new Map();
+    /** Notes a delivery that depends on a state of the add-on that no recording shows, once for each event and change. */
+    const note = (event, change, reason) => invented.set([event, change, reason].join(" "), { event, change, reason });
     const local = createClockifyEmulator({ ...options, region: "global", tokenType: "apiKey" }, {
         operationPath, refusal, exchange, send,
         ownUser: id => id === addonUserId,
         installation: token => tokens.read(token)?.kind === "installation",
         bearer: token => tokens.read(token)?.bearer,
-        notifications: (...args) => notifications({ ...local, changedAt, unshown, invented }, ...args),
+        notifications(hooks, route, ...change) {
+            const context = { ...local, changedAt, unshown, invented }, when = unusual(installation);
+            if (!when) return notifications(context, hooks, route, ...change);
+            // The twin sends an event while it has the status ACTIVE. No recording shows that Clockify does, or that it sends none in the other states.
+            const active = status === "ACTIVE", due = notifications(active ? context : { ...context, invented: new Map() }, installation.hooks, route, ...change);
+            for (const { hook } of due) note(hook.event, route.action, `No recording shows an event ${when}. The twin sent ${active ? "it" : "none"}.`);
+            return active ? due : [];
+        },
+        /** A delivery that was due when its add-on took none any more. */
+        cancelled(hook) {
+            const removed = installation.removed || !installation.hooks.includes(hook);
+            note(hook.event, removed ? "DELETED" : "STATUS_CHANGED",
+                `No recording shows what Clockify does with a delivery that is due ${removed ? removedAddon : unusual(installation)}. The twin cancelled it.`);
+        },
         connect(deliver, holder) {
             commit = deliver;
             holderOf = holder;
@@ -714,36 +751,41 @@ export function emulateAddon(options) {
     const addonUserId = randomBytes(idBytes).toString("hex");
     // A request with it acts as the workspace owner all the same (measured, addon-user-tokens.json). The owner had also
     // installed that add-on, so the recording does not tell the owner from the person who installs.
-    const installationToken = () => tokens.jwt("installation", { ...signedServices(urls), user: addonUserId }, { role: "owner" });
+    const installationToken = owner => tokens.jwt("installation", { ...signedServices(urls), user: addonUserId }, { role: "owner" }, owner);
     function issueInstallation() {
         const paths = new Map();
         const hooks = registrations.map(({ event, path }) => {
             if (!paths.has(path)) paths.set(path, { path, webhookType: "ADDON", authToken: tokens.jwt("signature") });
             return { kind: "addon", id: randomUUID(), event, path };
         });
-        return { authToken: installationToken(), paths, hooks };
+        // `calls` are the INSTALLED calls that the add-on has not answered yet, and `failed` says that its last answer was an error.
+        const issued = { paths, hooks, calls: new Set(), failed: false, removed: false };
+        return Object.assign(issued, { authToken: installationToken(issued) });
     }
     let installation = issueInstallation();
     // A new host is an add-on that was installed before.
     let status = "ACTIVE";
 
+    /** The words for the state of an installation, or undefined for one that is installed and active: the only one whose user tokens and events are recorded. */
+    const unusual = own => own.calls.size ? "while the add-on handles INSTALLED" : own.removed ? removedAddon : own.failed ? failedInstall :
+        own !== installation || status === "DELETED" ? removedAddon : status === "INACTIVE" ? "while the add-on is inactive" : undefined;
+
     /**
-     * The answer to a token while the add-on is not active. Clockify activates the installation token when the add-on has answered
-     * INSTALLED, and ends it before it sends STATUS_CHANGED to INACTIVE or DELETED (addon-installation-token.json, `lifecycle`).
+     * The answer to a token that does not work now. Its own installation decides, and not the current one. Clockify activates the installation
+     * token when the add-on has answered INSTALLED, and ends it before it sends STATUS_CHANGED to INACTIVE or DELETED (addon-installation-token.json, `lifecycle`).
      */
-    function closed(kind) {
-        const why = installation.handling ? "while the add-on handles INSTALLED" : installation.failed ? "after the add-on answered INSTALLED with an error" :
-            status === "INACTIVE" ? "while the add-on is inactive" : status === "DELETED" ? "after the add-on was removed" : undefined;
-        if (!why) return undefined;
-        return kind === "installation" && !installation.failed ? invalidToken : { parameter: "header.X-Addon-Token",
-            reason: `No recording shows the answer to ${kind === "installation" ? "the installation token" : "a user token"} ${why}.` };
+    function closed({ kind, installation: own }) {
+        const when = unusual(own);
+        if (!when) return undefined;
+        return kind === "installation" && when !== failedInstall ? invalidToken : { parameter: "header.X-Addon-Token",
+            reason: `No recording shows the answer to ${kind === "installation" ? "the installation token" : "a user token"} ${when}.` };
     }
 
     function refusal(token, action, { query }) {
         if (token === null) return;
         const credential = tokens.read(token);
         if (!credential) return invalidToken;
-        const { kind, bearer } = credential, inactive = closed(kind);
+        const { kind, bearer } = credential, inactive = closed(credential);
         if (inactive) return inactive;
         if (bearer.addonUser && action !== "users.getCurrentUser") {
             return { reason: "Only the current user was read with a user token of the add-on's own user." };
@@ -782,14 +824,12 @@ export function emulateAddon(options) {
         if (!unversioned) return answer(404, 3000, `No static resource v1/addon/user/${id}/token.`);
         const token = headers.get("X-Addon-Token");
         const apiKey = headers.get("X-Api-Key");
-        if (token !== null && apiKey !== null) {
-            return { reason: "No recording shows this exchange with two credentials, an add-on token and an API key.", parameter: "header.X-Api-Key" };
-        }
-        if (token === null && apiKey === null) return answer(401, 1000, "Multiple or none auth tokens present");
+        // Recorded without a credential, and with an API key beside the installation token or a user token (addon-user-tokens-closed.json, `exchange` 4 and 5).
+        if ((token === null) === (apiKey === null)) return answer(401, 1000, "Multiple or none auth tokens present");
         if (token === null) return denied;
         const credential = tokens.read(token), caller = credential?.bearer;
         if (!caller) return invalidToken;
-        const inactive = closed(credential.kind);
+        const inactive = closed(credential);
         if (inactive) return inactive;
         if (caller.addonUser || !(elevated(caller.role) || plain(caller.role))) {
             return { reason: "No recording shows this exchange with the user token of " + (caller.addonUser ? "the add-on's own user." : "a " + caller.role + ".") };
@@ -797,13 +837,15 @@ export function emulateAddon(options) {
         if (!elevated(caller.role)) return denied;
         if (id === addonUserId) {
             return { status: 200, text: tokens.jwt("viewer", { ...signedServices(urls), user: id, workspaceRole: "REGULAR_USER" },
-                { role: "owner", addonUser: true }) };
+                { role: "owner", addonUser: true }, installation) };
         }
         if (!local.state.users.some(user => user.id === id)) {
-            // Recorded for a lower-case hexadecimal ID that nobody has, and for an ID of another length.
-            if (/^[0-9a-f]{24}$/.test(id)) return answer(400, 501, "User doesn't belong to Workspace");
-            return id.length === 24 ? { reason: "No recording shows this exchange for an ID of 24 characters that is not lower-case hexadecimal." } :
-                answer(400, 501, "state should be: hexString has 24 characters");
+            if (id.length !== 24) return answer(400, 501, "state should be: hexString has 24 characters");
+            const [wrong, another] = new Set(id.match(/[^0-9a-f]/gi));
+            // Recorded for an ID that nobody has, for a person's ID in upper case, and for 24 times the letter z (addon-user-tokens-closed.json, `exchange` 6 and 7).
+            if (!wrong) return answer(400, 501, "User doesn't belong to Workspace");
+            return another ? { reason: "No recording shows which character Clockify names for an ID with two kinds of characters that are not hexadecimal.", parameter: "path.userId" } :
+                answer(400, 501, `invalid hexadecimal character: [${wrong}]`);
         }
         if (!roleOf(id)) return { reason: "No recording shows this exchange for a person who is not an active member with one known role." };
         return { status: 200, text: viewerToken({ user: id }) };
@@ -847,21 +889,30 @@ export function emulateAddon(options) {
             case "SETTINGS_UPDATED": return send();
             case "STATUS_CHANGED":
                 if (status !== "DELETED") status = payload.status;
+                for (const call of target.calls) call.status = payload.status;
                 return send();
             case "DELETED":
                 status = "DELETED";
-                tokens.revoke();
+                target.removed = true;
                 return send();
             case "INSTALLED": {
-                Object.assign(target, { handling: true, failed: false });
+                // `status` is the last STATUS_CHANGED that goes out while the add-on handles this call.
+                const call = {};
+                target.calls.add(call);
+                target.failed = false;
                 let result;
                 try {
                     result = await send();
                     return result;
                 } finally {
-                    Object.assign(target, { handling: false, failed: !result?.ok });
+                    target.calls.delete(call);
+                    target.failed = !result?.ok;
                     // The add-on can be removed before it answers.
-                    if (result?.ok && target === installation && tokens.read(target.authToken)) status = "ACTIVE";
+                    if (result?.ok && target === installation && !target.removed && tokens.read(target.authToken)) {
+                        // The answer does not undo an INACTIVE that went out after the call.
+                        if (call.status !== "INACTIVE") status = "ACTIVE";
+                        else if (status === "DELETED") status = "INACTIVE";
+                    }
                 }
             }
             default: return assertNever(type);
@@ -873,7 +924,7 @@ export function emulateAddon(options) {
     function viewerToken({ theme = "DEFAULT", language = "EN", timezone, ...viewer } = {}) {
         const { user, role } = viewerOf(viewer);
         return tokens.jwt("viewer", { ...signedServices(urls), user, workspaceRole: roleClaims[role] ?? "REGULAR_USER", theme, language,
-            ...(timezone !== undefined && { timezone }) }, { user, role });
+            ...(timezone !== undefined && { timezone }) }, { user, role }, installation);
     }
 
     const roleOf = id => {
@@ -1002,11 +1053,14 @@ export function emulateAddon(options) {
                 break;
             }
             case "workspaces.joinUser":
-            case "workspaces.updateUserStatus":
+            case "workspaces.updateUserStatus": {
+                const joins = change === "workspaces.joinUser";
                 row = member(input.userId);
                 if (row.id === userId) throw new TypeError("Choose another member than the caller.");
-                row.status = change === "workspaces.joinUser" ? "ACTIVE" : one(input.status, ["ACTIVE", "INACTIVE"], "a status");
+                if (joins) row.status = "ACTIVE";
+                setMembershipStatus(row, joins ? "ACTIVE" : one(input.status, ["ACTIVE", "INACTIVE"], "a status"), local);
                 break;
+            }
             case "workspaces.changeUserEmail":
                 row = member(input.userId ?? userId);
                 row.oldEmail = row.email;
@@ -1074,7 +1128,7 @@ export function emulateAddon(options) {
             if (!Number.isInteger(port) || port < 0 || port > maxPort) throw new RangeError("Specify a valid loopback port.");
             const url = await local.listen(port);
             urls = services(new URL(url).origin);
-            installation.authToken = installationToken();
+            installation.authToken = installationToken(installation);
             return url;
         },
     };

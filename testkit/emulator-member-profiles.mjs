@@ -180,7 +180,8 @@ function profile(user, state) {
  * manager who also manages a project comes here as a team manager and reads what `shown`, the recorded decision, admits.
  * Undefined without a reason leaves the request to the recorded decisions.
  */
-export function profileAnswer(action, { params, query, body }, { state, role, shown }) {
+export function profileAnswer(action, { params, query, body }, ctx) {
+    const { state, role, shown } = ctx;
     if (!administers(role)) return action === patch || (role !== "project_manager" && shown !== 200) ? denied : undefined;
     const user = find(state.users, params.userId);
     if (!user && action === get && onlyQuery(query)) {
@@ -193,6 +194,10 @@ export function profileAnswer(action, { params, query, body }, { state, role, sh
         return refusal(400, 501, "User doesn't belong to Workspace");
     }
     if (!user || user.status !== "ACTIVE" || !onlyQuery(query)) return;
+    // The profile of a deactivated person is read as any other (report-surface-people.json rows 2 and 5).
+    if (!(action === get ? ["ACTIVE", "INACTIVE"] : ["ACTIVE"]).includes(membershipState(user.id, ctx))) {
+        return outside(`No recording ${action === get ? "reads" : "changes"} the profile of a person who is not active in the workspace.`, "path.userId");
+    }
     if (action === get) return success(200, "reads-r13-admin.json#/rows/0", profile(user, state));
     const unknown = Object.keys(body).find(key => !Object.hasOwn(schedule, key) && key !== "userCustomFields");
     if (unknown) return outside("No recording changes a profile with " + unknown + ".", "body." + unknown);

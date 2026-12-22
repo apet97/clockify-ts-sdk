@@ -8324,8 +8324,7 @@
             "enum": [
               "DAYS",
               "HOURS"
-            ],
-            "description": "The unit in which the policy counts. Clockify requires it and has no default."
+            ]
           },
           "negativeBalanceAllowed": {
             "type": "boolean"

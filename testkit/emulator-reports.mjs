@@ -5,6 +5,7 @@ import { administers, holdsRole } from "./emulator-controls.mjs";
 import { daysOff } from "./emulator-days-off.mjs";
 import { workingTime } from "./emulator-member-profiles.mjs";
 import { heldByInvoice } from "./emulator-money.mjs";
+import { membershipState } from "./emulator-people-rules.mjs";
 import { approvalColumns, approvalOf, inApprovalState, recordedFormats } from "./emulator-report-approvals.mjs";
 import { weekdays } from "./emulator-report-rules.mjs";
 import {
@@ -352,9 +353,8 @@ function scheduleOf(user, { state, workspace }) {
 }
 
 /** Administrators see every active person, a team manager himself and the people he manages, and others themselves. */
-function attendees({ state, role, userId, workspaceId }) {
-    const membership = (user) => user.memberships?.find((item) => item.membershipType === "WORKSPACE" && item.targetId === workspaceId)?.membershipStatus ?? "ACTIVE";
-    const active = state.users.filter((user) => user.status === "ACTIVE" && membership(user) === "ACTIVE");
+function attendees(ctx) {
+    const { state, role, userId } = ctx, active = state.users.filter((user) => user.status === "ACTIVE" && membershipState(user.id, ctx) === "ACTIVE");
     if (administers(role)) return active;
     if (!holdsRole(role, "team_manager")) return active.filter((user) => user.id === userId);
     const managed = state.users.find((user) => user.id === userId)?.roles?.find((item) => item?.role === "TEAM_MANAGER")?.entities;

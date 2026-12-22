@@ -136,6 +136,28 @@ test("both reads of the workspace list each person once, whether the seed states
     await check("in both places");
 });
 
+test("a deactivated person counts as one in each rule, whether the seed states the membership with the person or with the workspace", async () => {
+    const period = { start: "2026-12-14T00:00:00Z", end: "2026-12-18T23:59:59.999Z" };
+    for (const place of ["person", "workspace"]) {
+        const e = createClockifyEmulator({ role: "owner", decisions: "model", now: "2026-12-21T12:00:00Z" });
+        const member = e.asRole("member").userId, manager = e.asRole("team_manager").userId, person = id => e.state.users.find(user => user.id === id);
+        const own = { userId: member, targetId: e.workspaceId, membershipType: "WORKSPACE", membershipStatus: "INACTIVE" };
+        e.workspace.memberships = place === "workspace" ? [own] : [];
+        person(member).memberships = place === "person" ? [own] : [];
+        person(manager).roles = [{ role: "TEAM_MANAGER", entities: [{ id: member }] }];
+        e.state.assignments.push({ id: "0000000000000000000000a1", workspaceId: e.workspaceId, userId: member, projectId: e.fixtures.projects.public.id,
+            period: { start: "2026-12-15T00:00:00Z", end: "2026-12-16T00:00:00Z" }, hoursPerDay: 4, published: true });
+        const send = async (path, body) => (await e.fetch("/workspaces/" + e.workspaceId + path, body && { method: "POST", body: JSON.stringify(body) })).json();
+        const attendance = await send("/reports/attendance", { dateRangeStart: period.start, dateRangeEnd: period.end, attendanceFilter: { page: 1, pageSize: 50 } });
+        assert.deepEqual([attendance.entities.length > 0, attendance.entities.some(({ userId }) => userId === member)], [true, false], place);
+        const totals = "/scheduling/assignments/user-filter/totals", page = { ...period, page: 1, pageSize: 50 };
+        assert.deepEqual((await send(totals, page)).filter(({ userId }) => userId === member).map(({ userStatus }) => userStatus), ["INACTIVE"], place);
+        assert.equal((await send(totals, { ...page, userFilter: { ids: [member], contains: "CONTAINS", status: "ACTIVE" } })).parameter, "body.userFilter.status", place);
+        const { roles: [{ entities: [managed] }] } = (await send("/users?include-roles=true")).find(({ id }) => id === manager);
+        assert.deepEqual([managed.id, managed.membershipStatus], [member, "INACTIVE"], place);
+    }
+});
+
 test("a member lists no user groups when only admins open the team page", async () => {
     // capabilities-sweep-member-team-off-20261214043658590.json rows 1122, 1144 and 1166.
     const twin = createClockifyEmulator({ settings: { ...emulatorSettings(), adminOnlyPages: ["TEAM"] } });

@@ -145,6 +145,41 @@ test("a request for another user is refused as Clockify refuses it", async () =>
     await check("effects-w-e2#747", "admin", "POST", path, { ...inDays, timeOffPeriod: { period: { start: "2027-06-12", end: "2027-06-12", days: 1 } } });
 });
 
+test("the team managers of a person and the change of a profile have no answer when that manager or person is deactivated", async () => {
+    const { local, users: { member, team_manager: manager } } = workspace(users => [users.member]);
+    const send = async (method, path, body) => {
+        const response = await local.fetch("/workspaces/" + local.workspaceId + path, { method, ...(body && { body: JSON.stringify(body) }) }), data = await response.json();
+        return [response.status, response.status === 501 ? data.parameter : data];
+    };
+    const managers = "/users/" + member + "/managers", profile = "/member-profile/" + manager;
+    assert.deepEqual((await send("GET", managers))[1].map(({ id }) => id), [manager]);
+    assert.equal((await send("PATCH", profile, { weekStart: "MONDAY" }))[0], 200);
+    assert.equal((await send("PUT", "/users/" + manager, { status: "INACTIVE" }))[0], 200);
+    assert.deepEqual(await send("GET", managers), [501, "seed.users"]);
+    assert.deepEqual(await send("PATCH", profile, { weekStart: "TUESDAY" }), [501, "path.userId"]);
+    // The read is recorded: report-surface-people.json rows 2 and 5 are the profiles of two people whom row 1 shows as INACTIVE.
+    const [status, { weekStart }] = await send("GET", profile);
+    assert.deepEqual([status, weekStart], [200, "MONDAY"]);
+});
+
+test("a member whom the workspace deactivates keeps the account, and takes no more time off", async () => {
+    const { local, users, callers, check } = workspace(), policy = await policyFor(check, [users.member, users.admin], { allowNegativeBalance: true });
+    const send = async (method, path, body) => {
+        const response = await callers.owner.fetch("/workspaces/" + local.workspaceId + path, { method, ...(body && { body: JSON.stringify(body) }) });
+        return { status: response.status, data: await response.json() };
+    };
+    const balances = async () => (await send("GET", "/time-off/balance/policy/" + policy)).data.balances.map(row => row.userId).toSorted();
+    assert.deepEqual(await balances(), [users.member, users.admin].toSorted());
+    assert.equal((await send("PUT", "/users/" + users.member, { status: "INACTIVE" })).status, 200);
+    // live-inactive-members.json row 0.
+    const { data: [person, ...others] } = await send("GET", "/users?status=INACTIVE&memberships=WORKSPACE");
+    assert.deepEqual([person.id, person.status, person.memberships[0].membershipStatus, others], [users.member, "ACTIVE", "INACTIVE", []]);
+    // effects-w-e2.json row 682.
+    const { status, data } = await send("POST", `/time-off/policies/${policy}/users/${users.member}/requests`, inDays("2027-06-16"));
+    assert.deepEqual([status, data.message], [400, recorded("effects-w-e2#682").response.message]);
+    assert.deepEqual(await balances(), [users.admin]);
+});
+
 test("a balance and its assignment change with Clockify's replies", async () => {
     const { local, users, check } = workspace();
     const policy = await policyFor(check, [users.member]), user = users.member;
@@ -631,7 +666,8 @@ test("each recorded refusal of time off, holidays and approvals has its status, 
     const { id: asked } = await made("POST", requests.replace("/requests", "/users/" + member + "/requests"), inDays("2027-06-16"));
     const { id: adminAsked } = await made("POST", "/time-off/policies/" + own.id + "/requests", inDays("2027-06-16"));
     const inactive = "1".repeat(24);
-    local.state.users.push({ ...local.state.users.find(({ id }) => id === member), id: inactive, email: "gone@example.com", name: "Gone", status: "INACTIVE" });
+    local.state.users.push({ ...local.state.users.find(({ id }) => id === member), id: inactive, email: "gone@example.com", name: "Gone",
+        memberships: [{ userId: inactive, targetId: local.workspaceId, membershipType: "WORKSPACE", membershipStatus: "INACTIVE" }] });
     local.state.policies.find(({ id }) => id === policy).userIds.push(inactive);
     entry(local, admin, "2021-01-12T09:00:00Z");
     const week = { period: "WEEKLY", periodStart: "2021-01-11T00:00:00Z" }, empty = { ...week, periodStart: "2021-01-18T00:00:00Z", type: "TIMESHEET" };

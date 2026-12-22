@@ -97,12 +97,13 @@ plain text.
 | The installation token, or the user token of an owner or an admin | 200. An admin also gets the owner's token. |
 | The user token of a team manager or a member, or an API key | 403, code 501, `Access Denied` |
 | An ID that no user of the workspace has | 400, code 501, `User doesn't belong to Workspace` |
+| A user's ID in upper case | 400, code 501, `User doesn't belong to Workspace` |
+| 24 characters that are not hexadecimal (24 times `z`) | 400, code 501, `invalid hexadecimal character: [z]` |
 | An ID of another length than 24 characters | 400, code 501, `state should be: hexString has 24 characters` |
 | A token that Clockify did not sign | 401, code 4017 |
-| No credential | 401, code 1000 |
+| No credential, or an add-on token and an API key together | 401, code 1000, `Multiple or none auth tokens present` |
 
-Not measured: whether the exchange needs a scope, the exchange with two credentials, the exchange for an ID of 24
-characters that is not lower-case hexadecimal, what a user token still allows after its person's role changes or the
+Not measured: whether the exchange needs a scope, what a user token still allows after its person's role changes or the
 person leaves, a user token without the scope of an operation, a user token on the operations other than `webhooks.list`
 that Clockify closes to add-ons, and the user token of a project manager.
 
