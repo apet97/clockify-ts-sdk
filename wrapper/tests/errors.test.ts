@@ -20,6 +20,7 @@ import {
     InternalServerError,
     isAbortError,
     isClockifyApiError,
+    isClockifyRateLimitRefusal,
     isConflictError,
     isConnectionError,
     isInternalServerError,
@@ -1588,6 +1589,21 @@ describe("PartialOperationError", () => {
         (err as { cause?: unknown }).cause = "other";
         expect(err.cause).toBe("other");
         expect(delete (err as { cause?: unknown }).cause).toBe(true);
+    });
+
+    const refused = { statusCode: 429, body: { message: "Too many requests!", code: 501 } };
+    it.each<[string, Error]>([
+        ["Clockify's rate limit refused it", new RateLimitError(refused)],
+        ["Clockify's rate limit refused it, as the generated client throws it", new ClockifyApiError(refused)],
+        ["the client's write policy refused it", Object.assign(new Error("No such feature."), { [Symbol.for("@apet97/clockify115-sdk.notSent")]: true })],
+    ])("does not prove that nothing was applied when a later step failed because %s", (_name, cause) => {
+        const provesNothingApplied = (err: unknown) => isClockifyRateLimitRefusal(err) || classifyWriteOutcome(err) === "definitely-failed";
+        const wrapped = (applied: string[]) => PartialOperationError.wrap(cause, "not deleted", { ...operation, applied });
+        expect(provesNothingApplied(cause)).toBe(true);
+        expect(provesNothingApplied(wrapped([]))).toBe(true);
+        expect(provesNothingApplied(wrapped(["archive"]))).toBe(false);
+        expect(provesNothingApplied(promoteApiError(wrapped(["archive"])))).toBe(false);
+        expect(classifyWriteOutcome(wrapped(["archive"]))).toBe("possibly-committed");
     });
 
     it("keeps the name of an error that cannot serve as a prototype, and lets it be replaced or removed", () => {

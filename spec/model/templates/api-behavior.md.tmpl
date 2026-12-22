@@ -452,9 +452,11 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - An active project, client or task cannot be deleted (400). Archive the project or client, or set the task to DONE,
   first. A time-off policy and an expense category are archived first as well.
   `archiveThenDeleteProject` and `archiveThenDeleteClient` do both steps. When the archive succeeds and the delete
-  fails, they throw a `PartialOperationError`: `operation.applied` is `["archive"]`, `operation.failedOutcome` says
-  whether the delete was refused (`not-applied`) or may have been applied (`unknown`), and `cause` is the delete's
-  error. The error still matches every `instanceof` check that matched the delete's error, and keeps its `statusCode`.
+  fails, they throw a `PartialOperationError`: `operation.applied` is `["archive"]`, and `cause` is the delete's error.
+  `operation.failedOutcome` is `not-applied` when the delete was never sent or Clockify's own rate limit refused it, and
+  `unknown` after every other answer or failure. The error still matches every `instanceof` check that matched the
+  delete's error, and keeps its `statusCode`. The archive stays, so `isClockifyRateLimitRefusal` is false for this error,
+  and `runWrite` calls the whole `possibly-committed` and does not repeat it.
 - Only a PENDING time-off request can be deleted, through its policy. An approved or rejected one stays.
 
 ## Time entries and the timer

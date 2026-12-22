@@ -36,8 +36,8 @@ export type WriteRefusalReason =
 
 /**
  * rate-limited: a 429 without Clockify's own rate-limit message, which may come from something in front of
- * Clockify, or one after an earlier ambiguous attempt. error-reply: another 4xx answer. Neither proves the write
- * was not applied.
+ * Clockify, or one after an earlier ambiguous attempt or an applied step of the same operation. error-reply: another
+ * 4xx answer. Neither proves the write was not applied.
  */
 export type PossiblyCommittedCause =
     | "timeout" | "io" | "server-error" | "redirect" | "body-too-large"

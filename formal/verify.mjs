@@ -948,6 +948,7 @@ const ANCHORS = [
             "    new WeakSet<object>()) as WeakSet<object>;",
         'const AMBIGUOUS_WRITE = Symbol.for("@apet97/clockify115-sdk.ambiguousWrite");',
         "(ambiguousWrites.has(value) || (value as Record<symbol, unknown>)[AMBIGUOUS_WRITE] === true);",
+        "if (err instanceof PartialOperationError && err.operation.applied.length > 0) return true;",
         "return marked(err) || (err instanceof ClockifyApiError && marked(err.rawResponse));",
     ]),
     a("wrapper/errors.ts", "Classify handles prior marks, pre-dispatch denial, returned redirects, NOT_SENT and size errors", [

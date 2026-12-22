@@ -1,4 +1,4 @@
-import { classifyWriteOutcome, PartialOperationError } from "./errors.js";
+import { classifyWriteOutcome, isClockifyRateLimitRefusal, PartialOperationError } from "./errors.js";
 import { nameKey } from "./internal/name-key.js";
 import { matchByName } from "./resolve.js";
 
@@ -166,7 +166,7 @@ async function archiveThenDelete<TCurrent extends object>(
             id: opts.id,
             applied: ["archive"],
             failed: "delete",
-            failedOutcome: classifyWriteOutcome(err) === "definitely-failed" ? "not-applied" : "unknown",
+            failedOutcome: classifyWriteOutcome(err) === "definitely-failed" || isClockifyRateLimitRefusal(err) ? "not-applied" : "unknown",
         });
     }
     return {
