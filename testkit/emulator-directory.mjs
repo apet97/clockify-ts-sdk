@@ -96,12 +96,16 @@ function totalsTime(userId, { state, workspace }) {
         refused("The totals of a person without an own working time are recorded only in a workspace that works 8 hours from Monday to Friday.", "settings.workCapacity");
 }
 
-/** The hours of one person on each assigned day of a period, as the two capacity reads answer them. */
+/**
+ * The hours of one person on each assigned day of a period, as the two capacity reads answer them. Clockify gives the days in another order
+ * from call to call (live-schedule-days.json rows 32 and 33), so the first day is the last one here: code that takes the first one for the
+ * earliest fails as it does there.
+ */
 function capacity(user, hours, ctx) {
     const { workspaceId, state } = ctx, userStatus = membershipStatus(user, workspaceId), time = totalsTime(user.id, ctx);
     return typeof time === "string" ? undefined : { userId: user.id, workspaceId, userName: user.name ?? "", userImage: user.profilePicture ?? "", userStatus,
         capacityPerDay: hours.length || find(state.memberProfiles, user.id)?.workCapacity ? time.seconds : null, workingDays: userStatus === "ACTIVE" ? time.days : null,
-        totalHoursPerDay: hours.map(({ date, total }) => ({ date: date + "T00:00:00Z", totalHours: total })) };
+        totalHoursPerDay: [...hours.slice(1), ...hours.slice(0, 1)].map(({ date, total }) => ({ date: date + "T00:00:00Z", totalHours: total })) };
 }
 
 /** One project's schedule: first each date of an assignment, then the dates between them. */

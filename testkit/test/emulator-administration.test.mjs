@@ -715,6 +715,19 @@ test("a team manager is listed for the people it manages, and reads their hours"
     assert.deepEqual(await hours(only([e.userId])), []);
 });
 
+test("the days of a person's hours stand in no order, as Clockify gives them", async () => {
+    // Two recorded reads of one schedule give two orders (live-schedule-days.json rows 32 and 33).
+    const e = createClockifyEmulator(quiet), { otherUserId: id } = e.fixtures;
+    await assigned(e, { userId: id });
+    const { data: [people] } = await send(e, schedule(e) + "user-filter/totals", "POST", span);
+    const { data: own } = await send(e, `${schedule(e)}users/${id}/totals?${new URLSearchParams(span)}`);
+    for (const { totalHoursPerDay } of [people, own]) {
+        const days = totalHoursPerDay.map(({ date }) => date);
+        assert.deepEqual(days.toSorted(), [span.start, "2099-06-16T00:00:00Z", span.end]);
+        assert.notEqual(days[0], span.start);
+    }
+});
+
 test("the project totals search the name of a project", async () => {
     // Recorded: effects-r13-effect.json row 52.
     const e = createClockifyEmulator(quiet), { name } = e.fixtures.projects.public;
