@@ -265,15 +265,13 @@ const count = (value, field) => () => {
 
 /** The checks of a header, in one fixed order. Only a creation needs the client and compares the two dates. */
 function headerRefusal(verb, body) {
-    // Nanoseconds are recorded for a new invoice (live-time-forms.json rows 160 and 165), and not for a change.
-    const form = { nanoseconds: verb === "create" };
     return first(
         verb === "create" ? required(body.clientId, "Client id is required") :
             () => body.clientId === null ? outside("No recording updates an invoice with clientId null.", "body.clientId") : undefined,
         required(body.currency, "Currency is required"),
         required(body.number, "Invoice number is required"),
         () => text(body.number) || typeof body.number !== "string" ? undefined : outside("No recording has an invoice number of spaces only.", "body.number"),
-        dated(body.issuedDate, "issuedDate", form), dated(body.dueDate, "dueDate", form),
+        dated(body.issuedDate, "issuedDate"), dated(body.dueDate, "dueDate"),
         () => String(body.currency).length > 100 ? refusal("Currency has to be between 1 and 100 characters long.") : undefined,
         () => String(body.number).length > 3000 ? refusal("Invoice ID has to be between 1 and 3000 characters long") : undefined,
         () => verb === "create" && moment(body.dueDate) < moment(body.issuedDate) ?
@@ -307,7 +305,7 @@ function paymentRefusal(body) {
         return outside("Clockify answers 500 to a payment without an amount, and stores a payment without one.", "body.amount");
     }
     return first(
-        dated(body.paymentDate, "paymentDate", { nanoseconds: true }), count(body.amount, "amount"),
+        dated(body.paymentDate, "paymentDate"), count(body.amount, "amount"),
         () => whole(body.amount) < 1 ? atLeastOne : undefined,
         () => body.note?.length > 1000 ? refusal("Note length should not exceed 1000 characters") : undefined);
 }
@@ -316,7 +314,7 @@ const groupTypes = ["SINGLE_ITEM", "GROUPED", "DETAILED"];
 function importRefusal(body) {
     return first(
         required(body.projectFilter, "Project filter is required."), required(body.importExpenses, "Import expenses is required."),
-        dated(body.from, "from", { nanoseconds: true }), dated(body.to, "to"),
+        dated(body.from, "from"), dated(body.to, "to", { nanoseconds: false }),
         () => groupTypes.includes(body.timeEntryGroupType) ? undefined : invalidChoice("timeEntryGroupType", groupTypes));
 }
 
@@ -340,7 +338,7 @@ function filterRefusal(body) {
                 "provided with: [statuses] must be from the following set: " + statuses.join(", ") + "."),
         () => enumValue(body.sortColumn, columns) ? undefined : invalidChoice("sortColumn", columns, true),
         () => enumValue(body.sortOrder, orders) ? undefined : invalidChoice("sortOrder", orders, true),
-        dated(issueDate?.["issue-date-end"], "issue-date-end", { optional: true }), dated(issueDate?.["issue-date-start"], "issue-date-start", { optional: true }));
+        ...["issue-date-end", "issue-date-start"].map(bound => dated(issueDate?.[bound], bound, { optional: true, nanoseconds: false })));
 }
 
 const named = value => absent(value) || value === "" ? [] : [value].flat().flatMap(part => part.split(","));
@@ -538,8 +536,8 @@ function grouped(rows, label, price) {
 
 /**
  * What an import takes: billable time and expenses of everybody, on the client's projects that the filter names, that no
- * invoice holds yet. Clockify reads both bounds as wall-clock times of the caller (money-import-ranges.json), and `from`
- * without its parts of a second (live-time-forms.json rows 185 and 188).
+ * invoice holds yet. Clockify reads both bounds as wall-clock times of the caller (money-import-ranges.json), without their
+ * parts of a second (live-time-forms.json rows 185 and 188, live-more-time-forms.json row 256).
  */
 function importable(body, current, { state, userId }) {
     const { projectFilter: { contains: mode, ids = [], status = "ALL" } } = body;
@@ -552,14 +550,11 @@ function importable(body, current, { state, userId }) {
             (!ids.length || ids.includes(project.id) === (mode === "CONTAINS")) && (status === "ALL" || (project.archived === true) === (status === "ARCHIVED"));
     };
     const second = date => stamp(Math.floor(moment(date) / 1000) * 1000), zone = find(state.users, userId)?.settings?.timeZone;
-    const until = (rows, end) => entriesInListWindow(rows, { start: second(body.from), end }, zone);
-    const worked = state.entries.filter(row => row.timeInterval?.end && free(row));
-    const spent = body.importExpenses ? state.expenses.filter(free).map(row => ({ row, timeInterval: { start: row.date } })) : [];
-    const entries = until(worked, body.to), expenses = until(spent, body.to), refused = entries.refused ?? expenses.refused;
+    const window = { start: second(body.from), end: second(body.to) };
+    const entries = entriesInListWindow(state.entries.filter(row => row.timeInterval?.end && free(row)), window, zone);
+    const expenses = entriesInListWindow(body.importExpenses ? state.expenses.filter(free).map(row => ({ row, timeInterval: { start: row.date } })) : [], window, zone);
+    const refused = entries.refused ?? expenses.refused;
     if (refused) return outside(...refused);
-    if (until([...worked, ...spent], second(body.to)).rows.length !== entries.rows.length + expenses.rows.length) {
-        return outside("No recorded import has parts of a second in `to`, so nothing says whether it takes what starts in that second.", "body.to");
-    }
     if (entries.rows.some(row => row.invoiced)) return outside("No recording imports time that is marked as invoiced.", "seed.entries");
     if (entries.rows.some(row => !Number.isFinite(row.hourlyRate?.amount))) {
         return outside("The import needs the hourly rate of each time entry, and the twin does not know one of them.", "seed.entries");
@@ -688,10 +683,9 @@ export function invoice({ table, verb, params, query, body, page }, ctx) {
         return { ...header, billFrom: workspace.name };
     };
     if (table === "invoicePayments" && verb === "list") {
-        // The order is that of the text: 08:00:00Z, 08:00:00.750Z, 08:00:00.123456789Z (live-time-forms.json row 173).
-        const payments = paymentsOf(current).map((payment, order) => ({ payment, order }))
-            .sort((a, b) => compare(b.payment.date, a.payment.date) || b.order - a.order);
-        return page(payments.map(({ payment }) => payment));
+        // By the text of the date: 08:00:00Z, 08:00:00.750Z, 08:00:00.123456789Z (live-time-forms.json row 173). Payments of one date stand by their ID,
+        // the greatest first (live-page-sizes.json rows 111 to 115).
+        return page(paymentsOf(current).toSorted((a, b) => compare(b.date, a.date) || compare(b.id, a.id)));
     }
     if (table === "invoices" && verb === "get") return view(current, ctx);
     // The export is the invoice as a PDF document. Its bytes are not recorded; this stands in for them.

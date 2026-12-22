@@ -187,20 +187,13 @@ test("what no recording has in a date or in the number of an invoice is not answ
         return response.ok ? reply.items?.flatMap((line) => line.timeEntryIds) ?? reply.id : [response.status, reply.parameter];
     };
     const path = base + "/" + await answer("POST", base, input);
-    const change = { ...input, note: "", visibleZeroFields: [] };
-    assert.deepEqual(await answer("PUT", path, { ...change, dueDate: nanoseconds }), [501, "body.dueDate"]);
     // Clockify refuses an empty number. One of spaces only is not recorded.
-    assert.deepEqual([await answer("POST", base, { ...input, number: "  " }), await answer("PUT", path, { ...change, number: "  " })], [[501, "body.number"], [501, "body.number"]]);
-    // An entry that starts in the very second of `to`. The recorded imports have no parts of a second there, so nothing says whether they count.
-    const [own] = local.state.entries, start = "2026-12-01T09:00:00Z";
-    local.state.users.find(({ id }) => id === local.userId).settings.timeZone = "UTC";
-    local.state.entries.splice(0, Infinity, { ...own, projectId: project.id, billable: true, hourlyRate: { amount: 5000, currency: "USD" },
-        timeInterval: { start, end: "2026-12-01T10:00:00Z", duration: "PT1H" } });
-    const range = (from, to) => answer("POST", path + "/items/import", { from, to, importExpenses: false, roundTimeEntryDuration: false,
-        projectFilter: { contains: "CONTAINS", ids: [project.id], status: "ALL" }, timeEntryGroupType: "SINGLE_ITEM" });
-    assert.deepEqual(await range("2026-12-01T00:00:00Z", nanoseconds), [501, "body.to"]);
-    assert.deepEqual(await range("2026-12-01T00:00:00Z", "2026-12-01T09:00:00.750Z"), [501, "body.to"]);
-    assert.deepEqual(await range("2026-12-01T00:00:00Z", start), []);
-    assert.deepEqual(await range("2026-12-01T09:00:01.750Z", "2026-12-02T00:00:00.750Z"), []);
-    assert.deepEqual(await range("2026-12-01T09:00:00.750Z", "2026-12-02T00:00:00.750Z"), [own.id]);
+    assert.deepEqual([await answer("POST", base, { ...input, number: "  " }), await answer("PUT", path, { ...input, number: "  " })], [[501, "body.number"], [501, "body.number"]]);
+    // The other dates of these requests are recorded with nanoseconds.
+    assert.deepEqual(await answer("POST", path + "/items/import", { from: "2026-12-01T00:00:00Z", to: nanoseconds, importExpenses: false, roundTimeEntryDuration: false,
+        projectFilter: { contains: "CONTAINS", ids: [project.id], status: "ALL" }, timeEntryGroupType: "SINGLE_ITEM" }), [501, "body.to"]);
+    for (const bound of ["issue-date-start", "issue-date-end"]) {
+        const issueDate = { "issue-date-start": "2026-01-01T00:00:00Z", "issue-date-end": "2026-12-31T00:00:00Z", [bound]: nanoseconds };
+        assert.deepEqual(await answer("POST", base + "/info", { ...filter(project.clientId), issueDate }), [501, "body." + bound]);
+    }
 });

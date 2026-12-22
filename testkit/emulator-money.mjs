@@ -97,12 +97,14 @@ export function first(...checks) {
     }
 }
 export const required = (value, message) => () => absent(value) || value === "" ? refusal(message) : undefined;
-/** The check of a date. `nanoseconds` says that a recording has this date with nanoseconds. */
-export const dated = (value, field, { optional = false, nanoseconds = false } = {}) => () => {
+/** The forms that Clockify refuses: a day, no seconds, no zone, an offset without a colon (live-more-time-forms.json rows 189 to 271), and no digits. */
+const refusedForm = /^(\d{4}-\d\d-\d\d(T\d\d:\d\d(Z|:\d\d([+-]\d{4})?))?|\D*)$/;
+/** The check of a date. `nanoseconds: false` says that no recording has this one with nanoseconds, as it has the others. */
+export const dated = (value, field, { optional = false, nanoseconds = true } = {}) => () => {
     if (moment(value) !== undefined) return nanoseconds || !/\.\d{9}/.test(value) ? undefined : outside("No recording shows this date with nanoseconds.", "body." + field);
     if (optional && absent(value)) return;
-    return absent(value) || /^(\d{4}-\d\d-\d\d|\D*)$/.test(value) ? invalidDate(field, optional) :
-        outside("A date is recorded only as an instant with seconds and Z or an offset, and as a day or a text without digits, which Clockify refuses.", "body." + field);
+    return absent(value) || refusedForm.test(value) ? invalidDate(field, optional) :
+        outside("A date is recorded only as an instant with seconds and Z or an offset, with 3 or 9 digits for the parts of a second, and in five forms that Clockify refuses.", "body." + field);
 };
 
 /** The page check of the lists: an empty page size is refused. */
