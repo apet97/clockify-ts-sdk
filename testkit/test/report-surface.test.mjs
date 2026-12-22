@@ -6,6 +6,7 @@ import test from "node:test";
 
 import { createClockifyEmulator } from "../emulator.mjs";
 import { MOCK_ROLE_FIXTURES } from "../mock-clockify-server.mjs";
+import { currencyForms } from "./recorded-session.mjs";
 
 /** Two members sent requests. The context of a recording lists the rows of the second one, so each row gets the key of its caller. */
 const recording = (name) => {
@@ -106,7 +107,7 @@ function twinOf(document) {
  * and the colour of a group without a colour of its own. The twin has no internal currency ID.
  */
 function comparable(value, key = "") {
-    if (key === "workspaceCurrencies") return value.map(({ code }) => code);
+    if (key === "workspaceCurrencies") return currencyForms(value);
     if (Array.isArray(value)) {
         const items = value.map((item) => comparable(item));
         if (key === "exportFields") return items.sort();
