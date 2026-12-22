@@ -142,7 +142,7 @@ test("a time-off request leaves out weekends and holidays, and takes hours and h
     state.memberProfiles.push(worksSeven(users));
     await same(...between(12, 75));
     // Friday 21:30 to 22:30 in UTC is Saturday in Belgrade, where the owner is (row 18), and not for the member (row 28). Row 51 is a Saturday.
-    const attendance = session("live-attendance-more"), { rows: written } = attendance;
+    const attendance = session("live-attendance-more");
     attendance.state.memberProfiles.push(worksSeven(attendance.users));
     await attendance.same(...between(12, 15), 17, 18, 24, 25, 27, 28, ...between(46, 52));
     // From 09:57 to 10:57: the length counts, not the minute (row 16). The policy names a project for its automatic entries.
@@ -205,7 +205,7 @@ test("a time-off request, a decision or a withdrawal that no recording shows get
 });
 
 test("a person whom the policy names decides about its requests, also a plain member", async () => {
-    const run = session("live-other-roles"), { local, state, rows, users, same } = run;
+    const run = session("live-other-roles"), { local, state, users, same } = run;
     state.policies.length = state.timeOffRequests.length = 0;
     await same(...between(46, 61));
     // The second policy names the member. Here the member asks for time off too.
@@ -437,7 +437,7 @@ test("a value below 0 lowers a balance to 0 at the least, and no list shows an a
 });
 
 test("a value may take time that a request uses: the balance is 0 then, and the request stays", async () => {
-    const { state, rows, same } = session("live-used-balances");
+    const { state, same } = session("live-used-balances");
     state.policies.length = 0;
     // Six policies in days: with and without a negative balance, and a pending or an approved request for one day.
     await same(...between(10, 108));
