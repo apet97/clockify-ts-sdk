@@ -143,12 +143,6 @@ function workspace(events, settings, { at, option = "fixture-text", now }) {
  */
 const noRate = { reason: "The recorded workspace refuses a task rate, and the twin has no setting for that.", twin: ["answered 200, recorded 403"],
     mend({ local }) { local.state.tasks = local.state.tasks.map(row => ({ ...row, hourlyRate: null, costRate: null })); } };
-const settings = ["alerts", "approval", "collapseAllProjectLists", "darkTheme", "dashboardPinToTop", "dashboardSelection", "dashboardViewType", "dateFormat",
-    "groupSimilarEntriesDisabled", "invoiceReminders", "isCompactViewOn", "lang", "longRunning", "multiFactorEnabled", "myStartOfDay", "onboarding",
-    "projectListCollapse", "projectPickerSpecialFilter", "pto", "reminders", "scheduledReports", "scheduling", "sendNewsletter",
-    "showOnlyWorkingDays", "summaryReportSettings", "theme", "timeTrackingManual", "weeklyUpdates"];
-const fewSettings = event => ({ reason: "A user of the twin holds few of the settings.", twin: settings
-    .map(key => event + " settings." + key + ({ lang: ": en, recorded EN", dateFormat: ": YYYY-MM-DD, recorded DD/MM/YYYY" }[key] ?? ": missing")) });
 const EXCEPTIONS = {
     "timeEntries.startTimer (a bulk edit of two entries)": { reason: "The twin edits one entry in one request, not two.", twin: ["answered 501, recorded 200"],
         mend({ local }, [, , , edits]) {
@@ -165,8 +159,6 @@ const EXCEPTIONS = {
     "new-time-entry": { reason: "Only this recording ends the time of the zone with a Z. The other entry deliveries, later and from the test workspace, do not. " +
         "And its entry has the rate 1200, while the project and the user have 5000: the recording does not hold where 1200 comes from.",
         twin: ["NEW_TIME_ENTRY hourlyRate: 5000, recorded 1200", "NEW_TIME_ENTRY timeInterval.zonedEnd: local time, recorded instant", "NEW_TIME_ENTRY timeInterval.zonedStart: local time, recorded instant"] },
-    "user-deactivated-on-workspace": fewSettings("USER_DEACTIVATED_ON_WORKSPACE"),
-    "user-activated-on-workspace": fewSettings("USER_ACTIVATED_ON_WORKSPACE"),
 };
 
 const settingsOf = recording => ({ ...recording.workspaceSettings, forceProjects: recording.workspaceSettings.forceProjects ?? false });

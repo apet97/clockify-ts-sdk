@@ -488,6 +488,56 @@ test("automatic time entries without default entities fail an update, and a crea
     await check("omissions-holiday-admin#39", "admin", "PUT", "/holidays/" + made, holiday);
 });
 
+test("a list of people shows the rates of a membership to an owner and an admin only", async () => {
+    // live-people-rates.json: a member (rows 2 to 5) and a team manager (rows 6 to 9) get null for both rates in every membership, also in
+    // the own one. An admin (rows 10 to 13) and the owner (rows 14 to 17) get the amounts. Only administrators saw billable rates there.
+    const local = createClockifyEmulator({ plan: "ENTERPRISE", rateLimit: false }), { state, workspaceId, fixtures } = local;
+    const roles = ["owner", "admin", "team_manager", "project_manager", "member"], callers = new Map(roles.map(role => [role, local.asRole(role)]));
+    const rate = amount => ({ amount, currency: "USD" });
+    const ask = async (role, memberships) => Promise.all([
+        ["/users?" + new URLSearchParams({ memberships })], ["/users/info", { method: "POST", body: JSON.stringify({ memberships }) }],
+    ].map(async ([path, init]) => {
+        const response = await callers.get(role).fetch("/workspaces/" + workspaceId + path, init);
+        return { status: response.status, data: await response.json() };
+    }));
+    const project = state.projects.find(({ id }) => id === fixtures.projects.public.id), people = roles.map(role => callers.get(role).userId);
+    state.projects = [project];
+    project.memberships = people.map((userId, i) => ({ userId, hourlyRate: rate(4000 + i), costRate: i ? rate(1000 + i) : null, targetId: project.id,
+        membershipType: "PROJECT", membershipStatus: "ACTIVE" }));
+    for (const [i, userId] of people.entries()) {
+        Object.assign(state.users.find(({ id }) => id === userId).memberships.find(row => row.membershipType === "WORKSPACE"), { hourlyRate: rate(50 + i), costRate: rate(0) });
+    }
+    for (const role of roles) for (const [type, targetId, hourly, cost] of [
+        ["WORKSPACE", workspaceId, i => rate(50 + i), () => rate(0)], ["PROJECT", project.id, i => rate(4000 + i), i => i ? rate(1000 + i) : null],
+    ]) for (const { status, data } of await ask(role, type)) {
+        assert.equal(status, 200, role + " " + type);
+        const sees = ["owner", "admin"].includes(role);
+        for (const [i, userId] of people.entries()) {
+            assert.deepEqual(data.find(({ id }) => id === userId).memberships, [{ userId, hourlyRate: sees ? hourly(i) : null, costRate: sees ? cost(i) : null,
+                targetId, membershipType: type, membershipStatus: "ACTIVE" }], [role, type, userId].join(" "));
+        }
+        assert.deepEqual(data.filter(({ id }) => !people.includes(id)).flatMap(user => user.memberships).filter(row => row.membershipType !== type), []);
+    }
+    for (const role of roles) for (const { data } of await ask(role, "NONE")) assert.ok(data.every(user => user.memberships.length === 0), role);
+    // Not recorded: what other roles see while everyone sees billable rates, the other types, who is in a private project of others, and
+    // the order of several projects.
+    const parameters = replies => replies.map(({ status, data }) => [status, data.parameter]), refused = [[501, "query.memberships"], [501, "body.memberships"]];
+    for (const type of ["ALL", "USERGROUP", "BOGUS"]) assert.deepEqual(parameters(await ask("owner", type)), refused, type);
+    const { memberships } = project;
+    Object.assign(project, { public: false, memberships: memberships.filter(({ userId }) => userId !== callers.get("member").userId) });
+    assert.deepEqual(parameters(await ask("member", "PROJECT")), refused);
+    Object.assign(project, { public: true, memberships });
+    state.projects.push({ ...structuredClone(project), id: "5eed00000000000000000001" });
+    assert.deepEqual(parameters(await ask("owner", "PROJECT")), refused);
+    state.projects.pop();
+    local.workspace.workspaceSettings.onlyAdminsSeeBillableRates = false;
+    for (const role of roles) callers.set(role, local.asRole(role)); // Each caller holds a copy of the settings.
+    for (const type of ["WORKSPACE", "PROJECT"]) {
+        for (const role of ["owner", "admin"]) assert.deepEqual((await ask(role, type)).map(({ status }) => status), [200, 200], role);
+        for (const role of ["team_manager", "project_manager", "member"]) assert.deepEqual(parameters(await ask(role, type)), refused, role);
+    }
+});
+
 test("the list of time-off requests answers only the recorded filters", async () => {
     const { users, send, check, unrecorded, requests } = await people({ allowNegativeBalance: true }), path = "/time-off/requests";
     assert.equal((await send("member", "POST", requests, inDays("2027-06-16"))).status, 200);

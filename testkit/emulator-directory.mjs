@@ -2,14 +2,14 @@
 // scheduling capacity, deprecated templates.
 // Admission and the behaviour model decide the status; these handlers compute the body.
 import { managesProjects } from "./emulator-administration.mjs";
+import { changes } from "./emulator-changes.mjs";
 import { administers, holdsRole } from "./emulator-controls.mjs";
 import { workingTime, workweek } from "./emulator-member-profiles.mjs";
 import { find, instant, outside, refused, text, unaccepted } from "./emulator-values.mjs";
+import { personSettings } from "./entry-shapes.mjs";
 
 const day = 86_400_000;
 const only = (record, keys) => Object.keys(record).every(key => keys.includes(key));
-
-const changeTables = { PROJECTS: "projects", TAGS: "tags", CLIENTS: "clients", TASKS: "tasks", TIME_ENTRY: "entries" };
 
 // Reasons for a request that state cannot answer. Each returns undefined, as `outside` does.
 const absent = (table) => outside("The seed holds no record in " + table + " with this ID.", "seed." + table);
@@ -18,24 +18,29 @@ const whole = "a whole number from 1";
 const wants = (parameter, form) => outside("The twin answers this request only when " + parameter + " is " + form + ".", parameter);
 const period = (input, at) => wants(at + (instant(input.start) ? ".end" : ".start"), "an instant");
 
-/** The records of one change type that this twin created and still holds, as they are now. A seeded record has no creation time. */
-function createdRecords(type, { journal, view }) {
-    const table = changeTables[type];
-    if (!table) return [];
-    const at = (id, kind) => journal.findLast(row => row.table === table && row.id === id && row.kind === kind)?.at;
-    const shown = time => time === undefined ? null : new Date(time).toISOString().replace(/\.\d{3}Z$/, "Z");
-    return (view.read(table)).flatMap(({ id, ...record }) => {
-        const createdAt = at(id, "created");
-        // Recorded: a client carries its ID as _id here, and as id everywhere else.
-        return createdAt === undefined ? [] : [{ createdAt, row: { auditMetadata: { updatedAt: shown(at(id, "updated")), createdAt: shown(createdAt) },
-            documentCode: type, [type === "CLIENTS" ? "_id" : "id"]: id, ...record } }];
-    });
+/** A person as each read shows one: the caller, a row of a list, a team manager (live-roles.json, rows 0 to 28). */
+export function personView({ id, email, name, profilePicture = "", activeWorkspace, defaultWorkspace, settings, status, customFields = [] }, workspaceId) {
+    return { id, email, name, memberships: [], profilePicture, activeWorkspace: activeWorkspace ?? workspaceId,
+        defaultWorkspace: defaultWorkspace ?? workspaceId, settings: { ...personSettings("UTC"), ...settings }, status, customFields };
 }
 
-/** A workspace member as user lists show one. */
-export function memberView(user) {
-    const shown = Object.fromEntries(Object.entries(user).filter(([key]) => key !== "memberships" && key !== "roles"));
-    return { customFields: [], ...shown, memberships: [] };
+/** The workspace in the list of the caller's workspaces: every role reads it without the rates of its members (live-roles.json, rows 4 to 7). */
+export const listedWorkspace = workspace => ({ ...workspace,
+    memberships: (workspace.memberships ?? []).map(row => ({ ...row, hourlyRate: null, costRate: null })) });
+
+/**
+ * The roles of a person as a list shows them (live-roles.json, rows 8 to 15). An administrator's role names the workspace.
+ * No recording lists a project manager with its projects: that form follows the one of a team manager.
+ */
+export function rolesView({ roles }, { state, workspaceId }) {
+    return roles.map(({ role, entities = [] }) => role === "TEAM_MANAGER" || role === "PROJECT_MANAGER" ?
+        { formatterRoleName: role === "TEAM_MANAGER" ? "Team manager" : "Project manager", role,
+            entities: entities.map(({ id, name = "", source = null }) => {
+                const person = role === "TEAM_MANAGER" ? find(state.users, id) : undefined;
+                return { id, name, membershipStatus: person ? membershipStatus(person, workspaceId) : "", source };
+            }) } :
+        { formatterRoleName: "Admin", role: role === "OWNER" ? "WORKSPACE_OWN" : role,
+            entities: [{ id: workspaceId, name: "", membershipStatus: "", source: null }] });
 }
 
 /** One page of rows, or undefined when the page or its size is not valid. `at` is query or body, where the request holds them. */
@@ -120,44 +125,14 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
     const overlaps = (row, start, end) => Date.parse(row.period.end) >= Date.parse(start) && Date.parse(row.period.start) <= Date.parse(end);
     const hoursOf = (user, input) => assignedHours(state.assignments.filter(row => row.userId === user.id), input);
     switch (action) {
-        case "entityChangesExperimental.listCreated":
-        case "entityChangesExperimental.listUpdated":
-        case "entityChangesExperimental.listDeleted": {
-            const types = [query.type].flat();
-            const from = query.start === undefined ? -Infinity : Date.parse(query.start);
-            const to = query.end === undefined ? Infinity : Date.parse(query.end);
-            if (Number.isNaN(from)) return wants("query.start", "an instant");
-            if (Number.isNaN(to)) return wants("query.end", "an instant");
-            const size = Number(query.limit ?? 50), number = Number(query.page ?? 1);
-            if (!Number.isSafeInteger(size) || size < 1) return wants("query.limit", whole);
-            if (!Number.isSafeInteger(number) || number < 0) return wants("query.page", "a whole number from 0");
-            // Every recorded list of updated or deleted records is empty: over four years of the developer workspace, and right
-            // after an update and a delete (admin-domain-changes.json).
-            if (action !== "entityChangesExperimental.listCreated") return [];
-            if (types.some(type => !changeTables[type]) && !(to < ctx.journal.since)) {
-                return outside("The twin follows new records of the types " + Object.keys(changeTables).join(", ") + " only. " +
-                    "For another documented type it answers only a period that ends before the twin started.", "query.type");
-            }
-            const rows = types.flatMap(type => createdRecords(type, ctx)).filter(({ createdAt }) => createdAt >= from && createdAt <= to);
-            if (rows.length && number < 1) return wants("query.page", whole);
-            return rows.slice((number - 1) * size, number * size).map(({ row }) => row);
-        }
-        case "users.filterWorkspaceUsers": {
-            const known = ["page", "pageSize", "name", "email", "status", "includeRoles"];
-            if (!only(body, known)) return unaccepted("body", body, known);
-            const status = body.status ?? "ALL";
-            let rows = state.users.filter(user => status === "ALL" || membershipStatus(user, workspaceId) === status);
-            if (text(body.email)) rows = rows.filter(user => user.email?.includes(body.email));
-            if (text(body.name)) rows = rows.filter(user => user.name?.toLowerCase().includes(body.name.toLowerCase()));
-            // Page 0 and a page below it answer the first page, as recorded.
-            return page(rows, false, { ...body, page: Math.max(1, Number(body.page ?? 1)) })?.map(user =>
-                body.includeRoles === true ? { ...memberView(user), roles: user.roles ?? [] } : memberView(user));
-        }
+        case "entityChangesExperimental.listCreated": return changes("created", query, ctx);
+        case "entityChangesExperimental.listUpdated": return changes("updated", query, ctx);
+        case "entityChangesExperimental.listDeleted": return changes("deleted", query, ctx);
         case "users.findUserTeamManagers": {
             const rows = state.users.filter(user => user.id !== params.userId && user.status === "ACTIVE" &&
                 user.roles?.some(binding => binding?.role === "TEAM_MANAGER" &&
                     (!Array.isArray(binding.entities) || binding.entities.some(item => item?.id === params.userId))));
-            return page(rows)?.map(memberView);
+            return page(rows)?.map(user => personView(user, workspaceId));
         }
         case "holidays.listInPeriod": {
             const target = query["assigned-to"] ?? userId;
@@ -218,13 +193,20 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             const known = ["start", "end", "page", ...at === "body" ? ["pageSize", "search", "statusFilter"] : ["page-size"]];
             if (!only(input, known)) return unaccepted(at, input, known);
             const { search, statusFilter = "ALL" } = input;
-            if (statusFilter !== "ALL") return outside("The statusFilter of this list is recorded only as ALL.", "body.statusFilter");
+            if (!["ALL", "PUBLISHED", "UNPUBLISHED"].includes(statusFilter)) {
+                return outside("The statusFilter of this list is recorded only as ALL, PUBLISHED or UNPUBLISHED.", "body.statusFilter");
+            }
             const named = search === undefined ? view.read("projects") : view.read("projects").filter(project => project.name.includes(search));
             if (search !== undefined && !named.some(project => project.name === search)) {
                 return outside("The search of this list is recorded only with the whole name of a project.", "body.search");
             }
-            const assignments = state.assignments.filter(row => overlaps(row, input.start, input.end));
+            // live-scheduling-publish.json rows 8 and 9: a project is listed for its assignments in the state that the filter names.
+            const planned = state.assignments.filter(row => overlaps(row, input.start, input.end));
+            const assignments = statusFilter === "ALL" ? planned : planned.filter(row => row.published === (statusFilter === "PUBLISHED"));
             const projects = named.filter(project => assignments.some(row => row.projectId === project.id));
+            if (projects.some(project => planned.some(row => row.projectId === project.id && !assignments.includes(row)))) {
+                return outside("No recording filters by status when a project has a draft and a published assignment in the period.", "body.statusFilter");
+            }
             return page(projects.map(project => projectTotals(project, assignments, input, state, workspaceId)), false, input);
         }
         case "scheduling.listOnProject": {

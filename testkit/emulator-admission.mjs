@@ -698,7 +698,7 @@ const listQueries = {
     "users.list": { ...named, page: value => /^-?\d+$/.test(value) && Number.isSafeInteger(Number(value)),
         "page-size": value => positive(value) && Number(value) <= PAGING.operations["users.list"].maxPageSize, email: nonempty, "include-roles": flag,
         status: value => value === "ALL" || membershipStates.includes(value),
-        memberships: value => value === "NONE" || value === "WORKSPACE",
+        memberships: oneOf("NONE", "WORKSPACE", "PROJECT"),
         "account-statuses": value => accountStates.includes(value) },
     "tasks.list": { ...searchable, page: fromMinusOne, "page-size": positive, "is-active": flag, "sort-column": oneOf("ID", "NAME"), "sort-order": direction },
     "projects.list": { ...searchable, page: fromMinusOne, "page-size": positive, archived: value => value === "" || flag(value), "is-template": flag, billable: flag,
