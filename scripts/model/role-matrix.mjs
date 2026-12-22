@@ -9,6 +9,7 @@ import {transformSync} from "esbuild";
 import {citableCassettes} from "./measured-refusals.mjs";
 import {lackedRole} from "./lacked-roles.mjs";
 import {loadCapture} from "../spec/official.mjs";
+import {splitOf} from "../twin/split.mjs";
 
 const root=join(dirname(fileURLToPath(import.meta.url)),"../..");
 export const ROLES=["owner","admin","project_manager","team_manager","member"];
@@ -267,6 +268,22 @@ function sweeps(match) {
     return sweepRows;
 }
 
+// The first refusals of a role in the sweeps, by operation and role, for each operation that the role got accepted in no sweep. Only runs count
+// that show that the key had the role: the role read the plan of everybody there, and a member was refused.
+export function sweepRefusals(match=matcher(catalog())) {
+    const runs=Map.groupBy(sweeps(match),r=>r.answer.source.split("#")[0]),refusals=new Map(),accepted=new Set();
+    for(const [file,rows] of runs) {
+        const plan=(role,gate)=>rows.some(r=>r.operation==="getAllAssignments"&&r.role===role&&r.gate===gate);
+        for(const r of rows) {
+            const k=r.operation+"\u0000"+r.role;
+            if(r.gate==="passed")accepted.add(k);
+            else if(r.role==="project_manager"&&splitOf(file)!=="held-out"&&plan(r.role,"passed")&&!plan(r.role,"denied")&&plan("member","denied"))refusals.set(k,[...(refusals.get(k)??[]),r]);
+        }
+    }
+    for(const k of accepted)refusals.delete(k);
+    return refusals;
+}
+
 // The cells that answer for these settings, as in the generated lookup: the most specific states that apply (`here`), or every state when
 // none does.
 function answering(all,settings) {
@@ -386,7 +403,7 @@ function settle(cells,{pairs,about}) {
 
 export function build() {
     const ops=catalog(),match=matcher(ops),byId=new Map(ops.map(o=>[o.operationId,o]));
-    const cells=new Map(),unmatched=[],days=new Map(),without=new Map();
+    const cells=new Map(),unmatched=[],days=new Map(),without=new Map(),lost=new Map();
     for(const row of measuredRows()) {
         days.set(row.source,row.day);
         const op=byId.get(row.operationId)??match(row.method,row.path);
@@ -394,6 +411,7 @@ export function build() {
         const k=key(op.operationId,row.role,row.when);
         // The key did not have the role: no answer of the role. But what it got without the role, the role does not take away (`without`).
         if(row.lacked) {
+            lost.set(k,{operation:op.operationId,action:op.action,role:row.role,when:row.when,answers:[]});
             if(gateOf(row.status,row.response,row.when)==="passed"&&!without.has(k))without.set(k,row.source);
             continue;
         }
@@ -414,6 +432,12 @@ export function build() {
         cell.answers.push(answer);
     }
     for(const [k,source] of without)if(cells.has(k)&&!passedOf(cells.get(k)).length)cells.get(k).without=source;
+    // An operation that has no other row of the role gets the refusal of a sweep under the same settings, whose key had the role.
+    const answered=new Set([...cells.values()].map(c=>c.operation+"\u0000"+c.role)),refusals=sweepRefusals(match);
+    for(const [k,cell] of lost) {
+        const pair=cell.operation+"\u0000"+cell.role,found=!answered.has(pair)&&!without.has(k)&&refusals.get(pair)?.find(r=>stateApplies(cell.when,r.settings));
+        if(found)cells.set(k,{...cell,answers:[found.answer]});
+    }
     const {conflicts,filled}=ownerStated(cells);
     const shown=addSweeps(cells,sweeps(match));
     const {settings}=read(DEVELOPER_SNAPSHOT).snapshot;
@@ -606,8 +630,9 @@ function operationRows(states) {
     ];
 }
 
-// The operations whose only answers to a project manager are refusals from the night in which the key may have lost the role.
-export const DOUBTED=["getAddonWebhooks","getDeletedEntityInfo","getInvoiceSettings","updateInvoiceSettings","updateInvoice","exportInvoice","getPaymentsForInvoice"];
+// The operations whose only answers to a project manager are refusals from the night in which the key may have lost the role, without a sweep
+// that shows such a refusal of a key with the role.
+export const DOUBTED=["updateInvoiceSettings"];
 export function renderDocs(t) {
     const c=counts(t),sdkCall=operation=>t.rows.find(r=>r.operation===operation)?.action??operation;
     const lines=[
@@ -622,11 +647,8 @@ export function renderDocs(t) {
         "Three recordings name a project manager whose key did not have the role. Their rows with that label do not count (`lacked` in",
         "[live-agreement.json](../spec/evidence/live-agreement.json)). Inferred: the key of the project manager may have lost the role in the",
         "evening of 2026-12-20, because one read of the plan turns from 200 to 403 between rows 17 and 19 of",
-        "[`omissions-scheduling-project_manager.json`](../spec/evidence/recordings/omissions-scheduling-project_manager.json). The refusals of a",
-        `project manager for ${DOUBTED.map(id=>"`"+(t.rows.find(r=>r.operation===id).action??id)+"`").join(", ")} rest only on later recordings of that night.`,
-        "",
-        "`entityChangesExperimental.listCreated` is `unknown` for a project manager here, and the twin refuses it. The sweeps show that refusal, and",
-        "this table takes only accepted requests from them.",
+        "[`omissions-scheduling-project_manager.json`](../spec/evidence/recordings/omissions-scheduling-project_manager.json). For",
+        `${DOUBTED.map(id=>"`"+(t.rows.find(r=>r.operation===id).action??id)+"`").join(", ")}, no recorded refusal of a project manager comes from a key that is known to have had the role.`,
         "",
         `Coverage: ${c.cited} of ${c.cells} operation x role cells have a recorded row (${c.measured} measured for that role, ${c.ownerStated} owner-stated;`+
         ` ${c.citedDecided} where a request reached the role gate, ${c.citedGateNotReached} where none did); ${c.unknown} are unknown.`+
@@ -759,7 +781,7 @@ export function compact(t,{decisionOf=sdkDecision,whenOf=guarded,acceptedOf=()=>
 
 // The twin answers a request in a recorded state, after its rule model, which knows whose record the request is about and has its rules
 // from the sweeps. So the twin keeps each recorded refusal. The SDK's guard must not take every one of them for a rule.
-const unswept=({answers})=>answers.filter(a=>!a.source.startsWith(SWEEPS));
+const unswept=({answers})=>answers.filter(a=>a.gate==="denied"||!a.source.startsWith(SWEEPS));
 const decideRecorded=r=>decide(unswept(r).map(a=>["target","switch","unproven"].includes(a.refused)?{...a,refused:undefined}:a));
 // A key without the role was accepted, so the refusals of the role have another cause.
 const recorded=r=>r.without&&decideRecorded(r)==="deny"?"varies":decideRecorded(r);

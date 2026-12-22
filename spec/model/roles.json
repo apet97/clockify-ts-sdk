@@ -31113,8 +31113,30 @@
    "operation": "getCreatedEntityInfo",
    "action": "entityChangesExperimental.listCreated",
    "role": "project_manager",
-   "when": {},
-   "answer": "unknown"
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null
+   },
+   "decision": "deny",
+   "proof": {
+    "by": "role",
+    "refused": "spec/evidence/cassettes/elevation/capabilities-sweep-member-projects-off-20261214031244350.json#/rows/62",
+    "accepted": "spec/evidence/cassettes/elevation/capabilities-sweep-member-projects-off-20261214030447839.json#/rows/34"
+   },
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "gate": "denied",
+     "plan": "TRIAL",
+     "case": "probe",
+     "source": "spec/evidence/cassettes/elevation/capabilities-sweep-member-projects-off-20261214031244350.json#/rows/62"
+    }
+   ]
   },
   {
    "operation": "getCreatedEntityInfo",

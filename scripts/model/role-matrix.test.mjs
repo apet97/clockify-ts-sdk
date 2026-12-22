@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import { compact, DOUBTED, table, citationFindings, checkRoleMatrix, normalPath, recordingState, renderTwin, stateApplies, stateOf, decide, gateOf, PLANNING, ROLES, renderDocs, MEMBERS } from "./role-matrix.mjs";
+import { compact, DOUBTED, sweepRefusals, table, citationFindings, checkRoleMatrix, normalPath, recordingState, renderTwin, stateApplies, stateOf, decide, gateOf, PLANNING, ROLES, renderDocs, MEMBERS } from "./role-matrix.mjs";
 import { measuredRoleAnswer, presumesRefusal, roleOperationId, teamUnrecorded } from "../../testkit/emulator-role-answers.mjs";
 import {createRoleLookup} from "../../testkit/emulator-role-lookup.generated.mjs";
 import { loadCapture } from "../spec/official.mjs";
@@ -326,17 +326,24 @@ test("a key that did not have the role of its label gives no answer of that role
     for(const {lacked:role,recordings} of lacked)assert.deepEqual(of(role,recordings),[]);
     // The rows of the others in such a recording count.
     for(const role of ["owner","member","team_manager"])assert.ok(of(role,["admin-domain-reads.json"]).length,role);
-    // Only that key was asked for the created records, and it was refused. So nobody knows the answer to a project manager.
-    assert.deepEqual(rows.filter(r=>r.operation==="getCreatedEntityInfo"&&r.role==="project_manager").map(r=>r.answer),["unknown"]);
+    // Beside those recordings only the sweeps ask for the created records, and a key that had the role was refused there.
+    const [created,...others]=rows.filter(r=>r.operation==="getCreatedEntityInfo"&&r.role==="project_manager");
+    assert.deepEqual([created.decision,created.proof?.by,created.answers.map(a=>a.status),others],["deny","role",[403],[]]);
+    const [file,row]=created.answers[0].source.split("#/rows/"),sweep=JSON.parse(readFileSync(new URL("../../"+file,import.meta.url),"utf8")).rows;
+    assert.deepEqual([sweep[row].role,sweep[row].status,/entities\/created$/.test(sweep[row].path)],["project_manager",403,true]);
+    const plan=role=>new Set(sweep.filter(r=>r.role===role&&r.method==="GET"&&r.path.endsWith("/scheduling/assignments/all")).map(r=>r.status));
+    assert.deepEqual([[...plan("project_manager")],[...plan("member")]],[[200],[403]]);
     assert.deepEqual(rows.filter(r=>r.operation==="getProjectTotals"&&r.role==="project_manager").map(r=>r.decision),["allow"]);
 });
 
-test("the page names each operation whose only refusals of a project manager are from the night of the doubt", () => {
+test("the page names each operation whose refusals of a project manager are from the night of the doubt, or from a key whose role no sweep shows", () => {
     const from="2026-12-20T22:43:27",to="2026-12-21T04",times=new Map();
     const time=({source})=>{const file=source.split("#")[0];if(!times.has(file))times.set(file,JSON.parse(readFileSync(new URL("../../"+file,import.meta.url),"utf8")).recordedAt??"");return times.get(file);};
     const cells=Map.groupBy(table().rows.filter(r=>r.role==="project_manager"&&r.answers),r=>r.operation);
     const doubted=[...cells].filter(([,rows])=>rows.every(r=>r.decision==="deny")&&rows.flatMap(r=>r.answers).filter(a=>a.gate!=="not-reached").every(a=>time(a)>=from&&time(a)<to)).map(([operation])=>operation);
-    assert.deepEqual([...DOUBTED].sort(),doubted.sort());
+    const shown=sweepRefusals();
+    assert.ok(doubted.length>DOUBTED.length);
+    assert.deepEqual([...DOUBTED].sort(),doubted.filter(operation=>!shown.has(operation+"\u0000project_manager")).sort());
 });
 
 test("a second role takes no right away: what one role may do in the role-test workspace holds beside a refusal of another role", () => {

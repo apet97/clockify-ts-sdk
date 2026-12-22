@@ -9,13 +9,10 @@ table applies only once the plan allows the operation. In code, use `checkRole`.
 Three recordings name a project manager whose key did not have the role. Their rows with that label do not count (`lacked` in
 [live-agreement.json](../spec/evidence/live-agreement.json)). Inferred: the key of the project manager may have lost the role in the
 evening of 2026-12-20, because one read of the plan turns from 200 to 403 between rows 17 and 19 of
-[`omissions-scheduling-project_manager.json`](../spec/evidence/recordings/omissions-scheduling-project_manager.json). The refusals of a
-project manager for `webhooks.listForAddon`, `entityChangesExperimental.listDeleted`, `invoiceSettings.get`, `invoiceSettings.update`, `invoices.update`, `invoices.export`, `invoicePayments.list` rest only on later recordings of that night.
+[`omissions-scheduling-project_manager.json`](../spec/evidence/recordings/omissions-scheduling-project_manager.json). For
+`invoiceSettings.update`, no recorded refusal of a project manager comes from a key that is known to have had the role.
 
-`entityChangesExperimental.listCreated` is `unknown` for a project manager here, and the twin refuses it. The sweeps show that refusal, and
-this table takes only accepted requests from them.
-
-Coverage: 853 of 875 operation x role cells have a recorded row (851 measured for that role, 2 owner-stated; 852 where a request reached the role gate, 1 where none did); 22 are unknown. 172 of 175 operations have a measured row.
+Coverage: 854 of 875 operation x role cells have a recorded row (852 measured for that role, 2 owner-stated; 853 where a request reached the role gate, 1 where none did); 21 are unknown. 172 of 175 operations have a measured row.
 
 | Answer | Meaning |
 |---|---|
@@ -131,7 +128,7 @@ and every proof (`rows[].proof`).
 | `customFields.removeFromProject` | start settings (and 1 more) | allow | varies: target | deny | deny | `recordings/effects-m-gap2b#13` |
 | `customFields.updateForProject` | start settings (and 1 more) | allow | varies: target | deny | deny | `recordings/clears-roles-member#7` |
 | `customFields.updateForWorkspace` | start settings (and 1 more) | allow | deny | deny | deny | `recordings/clears-roles-member#6` |
-| `entityChangesExperimental.listCreated` | start settings | owner: allow (hourlyRate hidden or visible, costRate hidden or visible); admin: allow (costRate hidden) | unknown | deny | deny | `recordings/admin-domain-reads#19` |
+| `entityChangesExperimental.listCreated` | start settings | owner: allow (hourlyRate hidden or visible, costRate hidden or visible); admin: allow (costRate hidden) | deny | deny | deny | `recordings/admin-domain-reads#19` |
 | `entityChangesExperimental.listDeleted` | start settings | allow | deny | deny | deny | `recordings/admin-domain-reads#29` |
 | `entityChangesExperimental.listUpdated` | start settings | owner: allow (hourlyRate hidden or visible, costRate hidden); admin: allow | deny | deny | deny | `recordings/admin-domain-reads#24` |
 |  | roleProfile=a | allow | = | = | = | `role-access-matrix#265` |

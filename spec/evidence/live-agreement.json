@@ -4025,7 +4025,7 @@
         "reads-role-project-manager-paging.json"
       ],
       "lacked": "project_manager",
-      "reason": "The key of the project manager had no such role on that day, so no script counts these rows as answers to a project manager. Clockify refuses them what it gives to a project manager: in repeats-project-manager-r13.json, row 2 gives the role, and then rows 80, 82 and 84 list the plan with 200."
+      "reason": "The key of the project manager had no such role on that day, so the role table, this agreement and the coverage do not count these rows as answers to a project manager. Claims of the model, scripts/model/measured-refusals.mjs and rules of the twin still cite them. Clockify refuses them what it gives to a project manager: in repeats-project-manager-r13.json, row 2 gives the role, and then rows 80, 82 and 84 list the plan with 200."
     },
     {
       "recordings": [
