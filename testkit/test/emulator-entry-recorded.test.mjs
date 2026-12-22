@@ -170,7 +170,7 @@ test("a request whose answer no recording shows gets 501 and changes nothing", a
         "timer over one that starts later": [{ state: { entries: [entry(9100, own, { timeInterval: { start: "2027-01-01T00:00:00Z", end: null } })] } }, "POST", all, { start }],
         "timer over another where durations show whole minutes": [{ ...running, settings: { durationFormat: "COMPACT" } }, "POST", all, { start }],
         "a plan that was not measured": [{ plan: "PRO" }, "POST", all, { start, end, billable: true }],
-        "member's flag without a task": [{ role: "member", settings: { onlyAdminsCanChangeBillableStatus: true }, state: { projects: [project(2, { billable: true })] }, decisions: "model" }, "POST", all, { start, end, projectId: id(2) }],
+        "member's timer where only administrators change the flag": [{ role: "member", settings: { onlyAdminsCanChangeBillableStatus: true }, state: { projects: [project(2, { billable: true })] }, decisions: "model" }, "POST", all, { start, projectId: id(2) }],
         "tags as an object": [held, "POST", all, { ...complete, tagIds: {} }], "tags as an object in an update": [held, "PUT", one, { ...complete, tagIds: {} }],
         "tags as text in a bulk edit": [held, "PUT", bulk, [{ id: e1, ...complete, tagIds: "x" }]], "tags as an object in a bulk edit": [held, "PUT", bulk, [{ id: e1, ...complete, tagIds: {} }]],
         "a field value of null": [held, "POST", all, { ...complete, customFields: [null] }],

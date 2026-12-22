@@ -19,7 +19,7 @@ import { entriesInListWindow } from "./report-rows.mjs";
 import { projectControl, projectReply } from "./emulator-project-controls.mjs";
 import { copiedProject, durationForm, estimatesAfter, hydratedProject, hydrationUnseen, isDuration, projectEstimate, projectNameTaken, projectRows, taskNameTaken, taskPlan, taskReply, taskRows, visibleProjects } from "./emulator-projects.mjs";
 import { memberProfile } from "./emulator-member-profiles.mjs";
-import { entryRates } from "./emulator-people-rules.mjs";
+import { datedTaskRate, entryRates } from "./emulator-people-rules.mjs";
 import { alphabetical, assignment } from "./emulator-assignments.mjs";
 import { unrecordedValue } from "./emulator-entry-rules.mjs";
 import { expenseCategory } from "./emulator-categories.mjs";
@@ -488,6 +488,7 @@ function rateWrite(action, params, body, ctx) {
         const updated = { ...task, [key]: rate }, reply = taskReply(updated, ctx);
         return reply && (() => {
             view.write("tasks", task.id, updated);
+            datedTaskRate(state, updated, key, body.since);
             return reply;
         });
     }
@@ -532,8 +533,9 @@ function endedByStart(verb, targetId, { state, workspace, now }, locked) {
  * time-entry field of the workspace that is not inactive, with the value sent, the value held before, or the default of
  * the project or the workspace. A value for any other field is dropped. A field made later shows only after the next write.
  * An update keeps a value that it does not send, for the owner and a member alike (live-entry-replacements.json rows 14, 15, 35, 36, 73, 74,
- * 94 and 95). For the roles between them and for a bulk edit this is inferred: there the recordings hold no value but the default. The
- * webhook of the same update shows the default in its place (addon.mjs, `raised`).
+ * 94 and 95), and so does the owner's bulk edit (entry-rules-2026-12-22.json row 368: the checkbox stays false and the number 5, neither one the
+ * default). For the roles between them, and for the bulk edit of another role, this is inferred. The webhook of the same update shows the
+ * default in its place (addon.mjs, `raised`).
  */
 function fieldValues(timeEntryId, projectId, sent = [], held = [], { customFields = [] }) {
     const first = (rows, match) => rows?.find(row => match(row) && row.value !== undefined)?.value;
@@ -565,7 +567,10 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     const masked = !administers(ctx.role) && settings.onlyAdminsSeeBillableRates === true;
     // Clockify keeps an entry written without a description as an empty one: a create and an update echo null, and
     // recorded reads, copies and bulk deletes show a string.
-    const read = row => row?.description === null ? { ...row, description: "" } : row;
+    // Every role sees an entry that starts before the lock date as locked, also one from before the lock was set (live-settings-lock.json rows
+    // 41 to 49). An entry that still runs is not locked.
+    const read = row => row && { ...row, ...(row.description === null && { description: "" }),
+        ...(row.timeInterval?.end != null && locked(row.timeInterval.start) && { isLocked: true }) };
     const shown = row => entryReply(read(masked && row ? { ...row, hourlyRate: null, costRate: null } : row));
     if (!recordedChange(changesOf(verb, params, { body, query }, state), state)) return;
     // Clockify calls an entry for a day off or a holiday locked, except in the plain list (live-time-off-entries.json rows 47, 48 and 53).
@@ -717,12 +722,12 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     const end = body.end ? stamp(body.end) : null;
     const stopped = end || verb === "update" ? [] : endedByStart(verb, params.userId ?? userId, ctx, locked);
     if (!stopped) return;
-    // Where only administrators change the flag, a member's new entry is billable like its project and task (four recorded
-    // manual entries, for example capabilities-spot-check-sweep-checks-20261216010821390.json#rows/16).
-    const inherits = verb !== "update" && body.billable === undefined && ctx.role === "member" &&
+    // Where only administrators change the flag, a member's new entry is billable like its project, whatever the request says
+    // (live-settings-billable.json rows 29 to 31 and 43), and with a task like the task too (capabilities-spot-check-sweep-checks-20261216010821390.json#rows/16).
+    const inherits = verb !== "update" && ctx.role === "member" &&
         settings.onlyAdminsCanChangeBillableStatus === true && find(state.projects, body.projectId)?.billable === true;
-    if (inherits && !(end && find(state.tasks, body.taskId)?.billable === true)) {
-        return outside("Where only administrators change the billable flag, a member's entry on a billable project is recorded only with an end and a billable task.",
+    if (inherits && !(end && (!body.taskId || find(state.tasks, body.taskId)?.billable === true))) {
+        return outside("Where only administrators change the billable flag, a member's entry on a billable project is recorded only with an end, and with no task or a billable one.",
             "settings.onlyAdminsCanChangeBillableStatus");
     }
     // An update keeps the zone of the entry, also when its caller has another one.
@@ -731,7 +736,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         userId: current?.userId ?? params.userId ?? userId, workspaceId,
         description: body.description ?? null,
         // A PUT without billable keeps the entry's flag (for example omit-defaults-roles.json#rows/31, 54, 82 and 100).
-        billable: measuredEntryBillable(source) ?? body.billable ?? current?.billable ?? inherits,
+        billable: measuredEntryBillable(source) ?? (inherits || (body.billable ?? current?.billable ?? false)),
         type: body.type ?? current?.type ?? "REGULAR",
         projectId: body.projectId ?? null, taskId: body.taskId ?? null,
         // In the order of the IDs, whatever the request's (developer-walk-001-20261221210901542.json rows 32 and 1389).
