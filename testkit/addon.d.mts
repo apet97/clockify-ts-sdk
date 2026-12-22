@@ -112,6 +112,7 @@ export interface AddonEmulator extends Omit<ClockifyEmulator, "listen"> {
     /**
      * Make a change as the workspace user does in Clockify's app, change twin state and deliver the signed
      * webhooks it causes to subscribed manifest paths. Plan and role are not checked: ask canPerform first.
+     * `approvals.submit` takes the `userId` of the person who submits the own week and a `start` in that week. Both are optional.
      */
     act(change: AddonEmulatorChange, input?: Readonly<Record<string, unknown>>): Promise<{ change: AddonEmulatorChange; record: unknown }>;
 }

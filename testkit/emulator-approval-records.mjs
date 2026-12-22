@@ -110,6 +110,9 @@ export const isApproved = (record, state) => record.approved === true || record.
 /** Whether an approval may refuse a write of the record: it is approved, or it lies in an approved week whose request does not hold it. */
 export const inApprovedWeek = (record, state) => isApproved(record, state) || (state.approvals ?? []).some(request => isIn(request, "APPROVED") && inWeekAndType(request, record));
 
+/** Whether the record lies in the week of a pending or an approved request for its kind. */
+export const inSubmittedWeek = (record, state) => state.approvals.some(request => isIn(request, "PENDING", "APPROVED") && inWeekAndType(request, record));
+
 /**
  * Whether recordings show what a change of records does to their requests: true, or undefined with the reason. A change is the stored record, and the
  * person and the time that it gets, or nothing for a deletion.

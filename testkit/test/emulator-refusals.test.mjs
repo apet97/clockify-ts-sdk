@@ -79,7 +79,7 @@ test("a refusal from each part of the twin names its operation and the parameter
         ["admission", member, own + "?project=" + absent, undefined, "timeEntries.listForUser", "query.project", /seed holds no single record in projects/],
         ["admission", local, ws + "/time-entries", json({ ...entry, zzExtra: 1 }), "timeEntries.create", "body.zzExtra", /body key zzExtra/],
         ["admission", local, ws + "/projects", json({ name: "zz-refusal", memberships: [{ userId: local.userId }] }),
-            "projects.create", "body.memberships", /memberships in the body/],
+            "projects.create", "body.memberships", /a membership of the caller/],
         // The capability model: the role has recordings, none with this workspace setting.
         ["capabilities", manager, "/workspaces/" + manager.workspaceId + "/time-entries", json({ ...entry, description: "x", projectId: manager.fixtures.projects.public.id }),
             "timeEntries.create", "settings.timeTrackingMode", /settings prevent a match.*timeTrackingMode/],

@@ -765,18 +765,21 @@ test("an entity annotation cannot admit nested tasks or override an assignment k
     const nested = call("projects.create", { entity: {} });
     nested.request.body = { name: "Parent", isPublic: true, tasks: [{ name: "Nested" }] };
     const assigned = call("tasks.create", { entity: { managed: true }, status: 201,
-        response: { id: task, projectId: project, status: "ACTIVE", userGroupIds: [] } });
+        response: { id: task, projectId: project, status: "ACTIVE", assigneeIds: [actor], userGroupIds: [] } });
     assigned.request.body = { name: "Assigned", assigneeIds: [actor] };
     const linked = call("timeEntries.create", { entity: { mode: "manual", taskStatus: "ACTIVE" } });
     linked.request.body = { start: "2026-12-14T07:00:00Z", end: "2026-12-14T07:01:00Z", projectId: project, taskId: task };
-    const rows = await collect([snapshot, roster, nested, assigned, linked], {
-        model: { predictClockifyResponse: () => assert.fail("unexpected bare permission") },
-    });
-    assert.equal(rows.length, 5);
-    for (const row of rows.slice(2)) {
-        assert.equal(row.results.support, "missing-or-conflicting-request-facts");
-        assert.equal(row.results.transport, "missing-or-conflicting-request-facts");
-    }
+    // The request itself is predicted, with what the replay knows, and not the annotation.
+    const asked = [];
+    await collect([snapshot, roster, nested, assigned, linked], { model: {
+        createClockifyEmulator: noTransport,
+        predictClockifyResponse: () => assert.fail("unexpected bare permission"),
+        predictClockifyRequest({ body }, { seed }) {
+            if (body) asked.push([body.name ?? body.taskId, seed.tasks.map(({ id, assigneeIds }) => [id, assigneeIds])]);
+            return abstain;
+        },
+    } });
+    assert.deepEqual(asked, [["Parent", []], ["Assigned", []], [task, [[task, [actor]]]]]);
 });
 
 test("only verified compact receipts opt in to replay across entity, wire and transport predictions", async () => {
