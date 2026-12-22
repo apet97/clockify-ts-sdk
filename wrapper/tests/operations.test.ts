@@ -436,7 +436,7 @@ describe("operationInputProblems", () => {
             "live-holiday-parts": [2, 5, 7, 10], "live-time-off-entries": [22], "live-project-details": [13],
             "probe-project-lists": [64, 65, 66], "report-surface-detailed": [90], "live-empty-report-filters": [64, 65], "directory-clients": [90],
             "live-project-writes": [175], "live-plan-lists": [144], "live-tag-null": [11, 15],
-            "live-rates-after-updates": [74],
+            "live-rates-after-updates": [74], "live-plan-forms": [71, 76, 83, 121],
         };
         type Row = { operationId: string; status: number; request: { body: object } };
         const hasNull = (value: unknown): boolean => value === null || (typeof value === "object" && Object.values(value).some(hasNull));
@@ -449,6 +449,16 @@ describe("operationInputProblems", () => {
                 expect(operationInputProblems(operation, { workspaceId: "w", path, body } as OperationInput), `${name} ${index}`).toEqual([]);
             }
         }
+    });
+
+    it("refuses null where a publication then reached another person too, or where its effect is unknown", () => {
+        const dates = { start: "2093-03-02T00:00:00Z", end: "2093-03-08T00:00:00Z" };
+        const publish = (body: object) => problems("scheduling.publish", { workspaceId: "w", body: { ...dates, ...body } });
+        // live-plan-forms.json rows 77 to 79: userFilter null published the drafts of both people.
+        expect(publish({ userFilter: null })).toEqual(["body.userFilter must be object"]);
+        expect(publish({ notifyUsers: null })).toEqual(["body.notifyUsers must be boolean"]);
+        expect(publish({ viewType: null })).toHaveLength(1);
+        expect(publish({ search: null, userGroupFilter: null })).toEqual([]);
     });
 
     it("takes a recorded null of a create and a filter, and of a change that then shows no value", () => {

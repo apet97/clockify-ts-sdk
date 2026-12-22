@@ -61803,11 +61803,17 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ProjectTotalsRequest/properties/search/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ProjectTotalsRequest/properties/search",
    "keys": [
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
   },
   {
@@ -61976,11 +61982,17 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/PublishAssignmentsRequest/properties/search/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/PublishAssignmentsRequest/properties/search",
    "keys": [
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
   },
   {
@@ -62006,6 +62018,11 @@
     "format",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/PublishAssignmentsRequest/properties/userGroupFilter/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -66836,6 +66853,14 @@
    "value": true
   },
   {
+   "op": "add",
+   "path": "/components/schemas/TimeEntryDto/properties/_id",
+   "value": {
+    "description": "Time entry identifier.",
+    "type": "string"
+   }
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/TimeEntryDto/properties/approvalRequestId/example",
    "was": "17bf289deef4a3c1"
@@ -66961,6 +66986,14 @@
    "value": {
     "description": "Not in any recorded answer: Clockify sends the identifier as `_id`.",
     "type": "string"
+   }
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/TimeEntryDto/properties/isLocked",
+   "value": {
+    "description": "Whether the time entry is locked.",
+    "type": "boolean"
    }
   },
   {
@@ -67167,22 +67200,6 @@
     "description",
     "type"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/TimeEntryDto/properties/_id",
-   "value": {
-    "description": "Time entry identifier.",
-    "type": "string"
-   }
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/TimeEntryDto/properties/isLocked",
-   "value": {
-    "description": "Whether the time entry is locked.",
-    "type": "boolean"
-   }
   },
   {
    "op": "order",
@@ -71993,6 +72010,11 @@
   {
    "op": "add",
    "path": "/components/schemas/UserCapacityTotalsRequest/properties/statusFilter/nullable",
+   "value": true
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/UserCapacityTotalsRequest/properties/userFilter/nullable",
    "value": true
   },
   {

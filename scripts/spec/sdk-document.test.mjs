@@ -161,8 +161,10 @@ const neverNull = new Map([]);
 const fieldsOf = lists => Object.entries(lists).flatMap(([schema, names]) => names.split(" ").map(name => schema + "." + name));
 // Clockify accepts null there in a change, and the answer then shows another value or nothing of the field: `billable: null` makes a project
 // non-billable and `status: null` a custom field INACTIVE. The SDK keeps refusing it. Where the answer shows null, the document declares it.
+// A publication answers with an empty body. For `userFilter: null` Clockify published the drafts of both people (live-plan-forms.json rows 77 to
+// 79), and no row shows what null does for `viewType` and `notifyUsers` (rows 61 and 62).
 const notNoValue = fieldsOf({
-    BulkEditTimeEntryRequest: "billable", ClientUpdate: "archived", RateRequest: "since", TimeEntryUpdate: "billable customFields tagIds type",
+    BulkEditTimeEntryRequest: "billable", ClientUpdate: "archived", PublishAssignmentsRequest: "notifyUsers userFilter viewType", RateRequest: "since", TimeEntryUpdate: "billable customFields tagIds type",
     TaskUpdateRequest: "assigneeIds billable budgetEstimate estimate status userGroupIds", UpdateBalanceAssignmentV1Request: "balanceChange dateRange note",
     SharedReportUpdate: "isPublic", UpdateBalanceRequest: "note value", UpdateCustomFieldRequest: "allowedValues onlyAdminCanEdit required status type",
     UpdateHolidayRequest: "color everyoneIncludingNew occursAnnually userGroups",
@@ -229,6 +231,19 @@ test("a field that an accepted request sends as null is declared so", () => {
     assert.ok(compared > 10_000, "the check reads the recorded requests: " + compared);
     assert.deepEqual([...found].filter(([field]) => !refusedNulls.has(field)), []);
     assert.deepEqual([...refusedNulls].filter(field => !found.has(field)), [], "a reason without a field");
+});
+
+test("a publication takes null only where null publishes for nobody else", () => {
+    // Each case has a draft of the person in `userFilter` and one of another person. The deletion of a draft answers whether it was published.
+    const { properties } = schemas.PublishAssignmentsRequest, seen = {};
+    const all = [...recordings().runs([...derivationPools, "measured"])].find(({ record }) => record.cassette.endsWith("/live-plan-forms.json")).run.rows;
+    for (const field of ["search", "userFilter", "userGroupFilter"]) {
+        const published = all.filter(row => row.case === field + ".null.delete").map(({ response }) => [response].flat()[0].published);
+        assert.equal(published.length, 2, field);
+        seen[field] = published[1];
+        assert.equal(properties[field].nullable === true, !published[1], field);
+    }
+    assert.deepEqual(seen, { search: false, userFilter: true, userGroupFilter: false });
 });
 
 test("the SDK refuses a recorded null only where the answer does not show it", () => {

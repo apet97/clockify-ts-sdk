@@ -54,6 +54,15 @@ test("an update of a shared report needs its name alone, and a call with a type 
     expectTypeOf<{ isPublic: boolean }>().not.toExtend<Body>();
 });
 
+test("a publication refuses a user filter of null, which published the drafts of another person too, and the capacity totals take it", () => {
+    type Publish = ClockifyApi.PublishAssignmentsRequest;
+    type Dates = { start: string; end: string };
+    expectTypeOf<Dates>().toExtend<Publish>();
+    expectTypeOf<Dates & { userFilter: null }>().not.toExtend<Publish>();
+    expectTypeOf<Dates & { search: null; userGroupFilter: null }>().toExtend<Publish>();
+    expectTypeOf<Dates & { userFilter: null }>().toExtend<ClockifyApi.UserCapacityTotalsRequest>();
+});
+
 test("createClockifyClient accepts enhancement options alongside auth", () => {
     const c = createClockifyClient({
         apiKey: "x",
