@@ -109,7 +109,8 @@ export interface ErrorEnvelope {
         status?: number;
         serverCode?: number;
         confirmation?: ConfirmationError["confirmation"];
-        stage?: "applied_render_failed";
+        /** `partially_applied`: an earlier write of the call was applied and was not undone; `changed` names the records. */
+        stage?: "applied_render_failed" | "partially_applied";
     };
     recovery?: RecoveryHint;
 }
@@ -326,6 +327,13 @@ export function deleteAfterUpdateError(action: string, err: unknown, update: Ent
     });
 }
 
+const PARTIALLY_APPLIED = "Part of this call was applied and stays. Read back the affected records before repeating the call.";
+
+function staysApplied(changed: ChangeSet | undefined): boolean {
+    const undone = new Set(changed?.deleted?.map(({ type, id }) => `${type} ${id}`));
+    return [...(changed?.created ?? []), ...(changed?.updated ?? [])].some(({ type, id }) => !undone.has(`${type} ${id}`));
+}
+
 export function errorCodeForError(err: unknown): ClockifyErrorCode {
     const message = clockifyErrorDetail(err);
     const status = (err as { statusCode?: number } | null)?.statusCode;
@@ -376,6 +384,10 @@ export function errorResult(
     const changed = cleanChangeSet(partial?.changed);
     if (changed) envelope.changed = changed;
     if (partial?.plan) envelope.plan = partial.plan;
+    if (staysApplied(changed)) {
+        envelope.error.stage = "partially_applied";
+        if (envelope.recovery.retryable) envelope.recovery = { retryable: false, hint: PARTIALLY_APPLIED };
+    }
     const outcome = writeOutcome.getStore();
     if (!acknowledged && outcome?.needsVerification) {
         const { tool, args, hint } = envelope.recovery ?? {};
