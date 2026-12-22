@@ -152,6 +152,21 @@ test("ten USER fields may be visible, the next one is refused, and an update can
     assert.equal((await send(e, 200, "PUT", workspace + "/" + number.id, rows[18].request.body)).workspaceDefaultValue, null);
 });
 
+test("four time-entry fields may be visible, and the twin has no answer to the next one", async () => {
+    // Rows 30, 33, 37 and 39 make four visible fields, and rows 77 to 80 delete them. No readable recording shows the limit.
+    const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216011056865.json", import.meta.url), "utf8"));
+    const e = createClockifyEmulator({ decisions: "model", rateLimit: false }), bodies = [30, 33, 37, 39].map(index => rows[index].request.body);
+    const made = [];
+    for (const [index, body] of bodies.entries()) made.push(await send(e, 201, "POST", workspace, { ...body, name: "Field " + index }));
+    const next = { ...bodies[0], name: "Next" };
+    assert.equal((await send(e, 501, "POST", workspace, next)).parameter, "body.status");
+    // An invisible field does not count. An update that shows it needs the same answer.
+    const hidden = await send(e, 201, "POST", workspace, { ...next, status: "INVISIBLE" });
+    assert.equal((await send(e, 501, "PUT", workspace + "/" + hidden.id, next)).parameter, "body.status");
+    await send(e, 204, "DELETE", workspace + "/" + made[0].id);
+    assert.equal((await send(e, 200, "PUT", workspace + "/" + hidden.id, next)).status, "VISIBLE");
+});
+
 test("removing an overridden globally visible field fails without removing its default or the field", async () => {
     const e = createClockifyEmulator();
     const field = await send(e, 201, "POST", workspace, text);

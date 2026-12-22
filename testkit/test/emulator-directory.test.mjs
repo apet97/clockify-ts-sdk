@@ -36,11 +36,9 @@ const memberIds = record => record?.memberships ? { ...record, memberships: reco
  * IDs that the twin gives to new records take the place of the recorded ones. A record of these kinds must hold every
  * recorded value and, where the recording leaves out the currency code, none. Of another record the test compares only `others`,
  * from the state for a read, and of a list of other records nothing. A project's member change is no operation of these
- * kinds, so the rows in `applied` write the recorded members into the state. `visibleFields` is the number of visible
- * time-entry fields that the workspace had before the run: the recording leaves them out and counts them in `dropped`.
- * `userFields` is the number of visible USER fields that it had. A list by ID must have the recorded order.
+ * kinds, so the rows in `applied` write the recorded members into the state. A list by ID must have the recorded order.
  */
-async function replay(name, { users = {}, others = [], applied = [], visibleFields = 0, userFields = 0 }) {
+async function replay(name, { users = {}, others = [], applied = [] }) {
     const { rows, context } = read(name);
     const twin = createClockifyEmulator({ settings: { ...emulatorSettings(), ...context.workspaceSettings }, plan: context.plan,
         rateLimit: false, visibilityDelayMs: {}, decisions: "model" });
@@ -58,8 +56,6 @@ async function replay(name, { users = {}, others = [], applied = [], visibleFiel
     };
     const tables = ["projects", "tasks", "entries", "invoices"];
     for (const table of ["clients", "tags", "groups", "customFields", ...tables]) twin.state[table].length = 0;
-    twin.state.customFields.push(...Array.from({ length: visibleFields + userFields }, (_, i) => ({ id: "field-" + i, workspaceId: twin.workspaceId,
-        name: "Other " + i, type: "TXT", entityType: i < visibleFields ? "TIMEENTRY" : "USER", status: "VISIBLE", required: false })));
     const failures = [];
     for (const [index, row] of rows.entries()) {
         if (applied.includes(row.case)) {
@@ -117,7 +113,6 @@ test("user groups answer as recorded", () => replay("directory-user-groups.json"
 test("custom fields answer as recorded", () => replay("directory-custom-fields.json", {}));
 test("each role's field lists, and the defaults of an update, answer as recorded", () => replay("directory-custom-field-use.json", {}));
 test("required fields and the statuses that a project gives answer as recorded", () => replay("directory-custom-field-required.json", {}));
-test("the sixth visible time-entry field is refused as recorded", () => replay("directory-custom-field-limit.json", { visibleFields: 2, userFields: 7 }));
 test("both reads of the workspace list each person once, whether the seed states the membership with the person or with the workspace", async () => {
     // live-roles.json rows 4 to 7: the rows have this form, and the list of workspaces shows no role a rate.
     const form = ["costRate", "hourlyRate", "membershipStatus", "membershipType", "targetId", "userId"], rate = { amount: 5000, currency: "USD" };

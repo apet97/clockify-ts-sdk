@@ -248,8 +248,11 @@ export function fieldDefaults(verb, params, body, field, prior) {
 }
 
 const statuses = ["INACTIVE", "VISIBLE", "INVISIBLE"], entities = ["TIMEENTRY", "USER"];
-/** How many fields of an entity type may be visible at once (directory-custom-field-limit.json row 12, live-user-field-defaults.json row 13). */
-const maxVisible = { TIMEENTRY: 5, USER: 10 };
+/**
+ * How many USER fields may be visible at once (live-user-field-defaults.json row 13), and how many visible time-entry fields are recorded
+ * (capabilities-spot-check-sweep-checks-20261216011056865.json rows 30 to 39). No readable recording shows the limit of these.
+ */
+const maxVisible = 10, recordedVisible = 4;
 const fits = {
     NUMBER: value => typeof value === "number", CHECKBOX: value => typeof value === "boolean", DROPDOWN_MULTIPLE: Array.isArray,
 };
@@ -312,8 +315,7 @@ const successes = {
 
 /**
  * Clockify's measured answer to a custom-field request, in the form of `entityAnswer`. Each check has its recorded place
- * (spec/evidence/recordings/directory-custom-fields.json, directory-custom-field-use.json, directory-custom-field-required.json,
- * directory-custom-field-limit.json).
+ * (spec/evidence/recordings/directory-custom-fields.json, directory-custom-field-use.json, directory-custom-field-required.json).
  */
 export function fieldAnswer({ action, params }, { query, body }, ctx) {
     const [resource, verb] = action.split(".");
@@ -355,10 +357,13 @@ export function fieldAnswer({ action, params }, { query, body }, ctx) {
     if (body?.status != null && !statuses.includes(upper(body.status))) return wrongChoice("status", ["'t", ""], statuses);
     if (create && body.entityType != null && !entities.includes(upper(body.entityType))) return wrongChoice("entityType", ["'t", ""], entities);
     // Only the fields of the same entity type count, and a visible field stays visible.
-    const kind = upper(field?.entityType ?? body?.entityType) === "USER" ? "USER" : "TIMEENTRY", most = maxVisible[kind];
-    if ((create || update) && upper(body.status) === visible && field?.status !== visible &&
-        seed.customFields.filter(row => row.entityType === kind && row.status === visible).length >= most) {
-        return refused(`You reached the limit of ${most} visible custom fields.`, 4033);
+    const kind = upper(field?.entityType ?? body?.entityType) === "USER" ? "USER" : "TIMEENTRY";
+    if ((create || update) && upper(body.status) === visible && field?.status !== visible) {
+        const shown = seed.customFields.filter(row => row.entityType === kind && row.status === visible).length;
+        if (kind === "USER" && shown >= maxVisible) return refused(`You reached the limit of ${maxVisible} visible custom fields.`, 4033);
+        if (kind !== "USER" && shown >= recordedVisible) {
+            return unseen(`No readable recording shows how many time-entry fields may be visible at once. ${recordedVisible} are recorded.`, "body.status");
+        }
     }
     // A name is taken inside one entity type (row 14). An update to a name of the other entity type passes (row 121).
     const namesakes = create || (update && field.name !== body.name) ? seed.customFields.filter(row => row !== field && row.name === body.name) : [];

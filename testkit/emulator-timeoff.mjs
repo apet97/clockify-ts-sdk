@@ -25,9 +25,12 @@ function members(policy, state) {
     return [...new Set([...(policy.userIds ?? []), ...fromGroups])];
 }
 
-/** The policy after a write, which replaces it: an omitted field goes back to its default. */
+/**
+ * The policy after a write, which replaces it: an omitted field goes back to its default. Only `automaticTimeEntryCreation` stays
+ * (omissions-timeoff-owner.json rows 63 to 65).
+ */
 function policyRecord(body, current, everyone, { userIds, userGroupIds }, { workspaceId, nextId }) {
-    const { approve, negativeBalance: negative, automaticTimeEntryCreation: entries } = body;
+    const { approve, negativeBalance: negative } = body, entries = body.automaticTimeEntryCreation ?? current?.automaticTimeEntryCreation ?? null;
     const timeUnit = current?.timeUnit ?? body.timeUnit;
     return {
         id: current?.id ?? nextId(), workspaceId, name: body.name, allowNegativeBalance: flag(body.allowNegativeBalance),
@@ -38,7 +41,7 @@ function policyRecord(body, current, everyone, { userIds, userGroupIds }, { work
         approve: { requiresApproval: flag(approve.requiresApproval), teamManagers: flag(approve.teamManagers),
             specificMembers: flag(approve.specificMembers), userIds: Array.isArray(approve.userIds) ? approve.userIds : [] },
         // live-time-off-entries.json rows 21 and 22.
-        automaticAccrual: body.automaticAccrual ?? null, projectId: entries?.defaultEntities?.projectId ?? null, automaticTimeEntryCreation: entries ?? null,
+        automaticAccrual: body.automaticAccrual ?? null, projectId: entries?.defaultEntities?.projectId ?? null, automaticTimeEntryCreation: entries,
         // No reply has this flag, so no recording shows what an update without it does to a policy whose balances expire.
         hasExpiration: body.hasExpiration === undefined && current?.hasExpiration ? undefined : flag(body.hasExpiration),
     };
@@ -73,16 +76,22 @@ function writePolicy(create, { params, body }, ctx) {
     if (!create && !current) return objectId(params.policyId) ? noPolicy(params.policyId) : unknownPolicy();
     if (create && body.archived === true) return outside("No recording creates an archived policy.", "body.archived");
     if (current?.archived) return outside("No recording updates an archived policy.", "seed.policies");
+    if (body.automaticTimeEntryCreation === null && current?.automaticTimeEntryCreation) {
+        return outside("No recording sends null for the automatic time entries of a policy that has them. An update without the field keeps them.", "body.automaticTimeEntryCreation");
+    }
     // Row 52: an update leaves an unknown user out, and the policy may then hold nobody. A new policy is refused (live-leave-answers.json rows 66 and 67).
-    const userIds = assigned(body.users, state.users, "users", { drop: true }), userGroupIds = assigned(body.userGroups, state.groups, "userGroups");
+    // A new policy that is not for everyone takes active people from a filter without a status (reads-effect-e3-admin.json row 0).
+    const { ids: named, status } = plain(body.users) ? body.users : {}, everyone = flag(body.everyoneIncludingNew);
+    const statusless = create && !everyone && status === undefined && Array.isArray(named) && activePeople(named, ctx, "body.users.status")?.length === named.length;
+    const userIds = assigned(body.users, state.users, "users", { drop: true, statusless }), userGroupIds = assigned(body.userGroups, state.groups, "userGroups");
     if (!userIds || !userGroupIds) return;
     const unknown = create ? (body.users?.ids ?? []).filter(id => !find(state.users, id)) : [];
-    if (unknown.length > 1 || (unknown.length && (body.users.status !== "ALL" || flag(body.everyoneIncludingNew)))) {
+    if (unknown.length > 1 || (unknown.length && (body.users.status !== "ALL" || everyone))) {
         return outside("A new policy with an unknown user is recorded only for one such user, with the status ALL and not for everyone.", "body.users.ids");
     }
     const blank = ["icon", "toilSyncMethod"].find(key => body[key] === "");
     if (blank) return outside("No recording has an empty " + blank + ".", "body." + blank);
-    const everyone = flag(body.everyoneIncludingNew), nobody = !everyone && !body.users?.ids.length && !userGroupIds.length;
+    const nobody = !everyone && !body.users?.ids.length && !userGroupIds.length;
     return unless([
         body.archived === true && refusal(400, 400, "Updating policy status is not allowed"),
         nameTaken(state.policies, body.name, current) && refusal(400, 501, `Policy with name ${body.name} already exists.`),
@@ -289,7 +298,7 @@ export function daysOff(first, last, user, state) {
 /**
  * A request in days. Clockify counts `days` from the start and does not read the end. The period runs from midnight to midnight in the time
  * zone of the person, and only the working days count (live-time-off.json rows 7 to 30, live-time-off-details.json rows 21 to 27). It looks
- * at `days` before the start. A start with a time is no date (reads-effect-e2-admin.json rows 98 and 115).
+ * at `days` before the start. A start with a time is no date (live-time-off-days-with-time.json row 13).
  */
 function inDays({ start, end, days }, user, state) {
     if (days === undefined || days === null || days === 0) return { refused: noDays };
@@ -869,8 +878,8 @@ function list({ body: sent }, ctx) {
 export function timeOffRequests({ body = {} }, ctx) {
     const { state, role, userId } = ctx, { start, end, statuses, users = [], userGroups = [] } = withoutNull(body), rows = [];
     const named = [...users, ...userGroups.flatMap(id => find(state.groups, id)?.userIds ?? [])], everybody = !users.length && !userGroups.length;
-    // Without statuses the list holds the pending requests only (reads-effect-e2-admin.json row 131: an approved request of the period is
-    // not there; reads-r13-admin.json row 28).
+    // Without statuses the list holds the pending requests only (live-time-off-days-with-time.json rows 10 and 11: the approved request
+    // of the period is not there; reads-r13-admin.json row 28).
     const wanted = statuses?.length ? statuses : ["PENDING"], began = row => Date.parse(row.timeOffPeriod?.period?.start);
     for (const row of state.timeOffRequests.toReversed()) {
         if (!wanted.includes("ALL") && !wanted.includes(row.status?.statusType)) continue;

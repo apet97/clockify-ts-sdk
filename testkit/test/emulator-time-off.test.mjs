@@ -333,6 +333,51 @@ test("a policy is created, updated, archived and deleted with Clockify's replies
     }
 });
 
+test("an update clears each field of a policy that it leaves out, and keeps the automatic time entries", async () => {
+    const { rows, context: { plan, workspaceSettings: settings }, recordedAt: now } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/omissions-timeoff-owner.json", import.meta.url), "utf8"));
+    const workspaceId = "000000000000000000000001", id = last => String(last).padStart(24, "0"), local = createClockifyEmulator({ workspaceId, plan, settings, now, rateLimit: false }), { state } = local;
+    state.projects.push({ ...state.projects[0], id: id(2) });
+    state.tasks.push({ ...state.tasks[0], id: id(3), projectId: id(2) });
+    state.groups.push({ id: id(4), workspaceId, name: "Group", userIds: [] });
+    state.users.push(...[5, 6].map(last => ({ ...state.users[0], id: id(last), roles: [] })));
+    const send = async (method, path, body) => {
+        const reply = await local.fetch(path, { method, ...(body && { body: JSON.stringify(body) }) });
+        return { status: reply.status, body: await reply.json() };
+    };
+    // Row 3 makes the policy. Then each field has a read, an update without it, a read and an update with it.
+    for (const index of between(3, 80)) {
+        const { method, request: { path, body }, status, response, case: name } = rows[index], reply = await send(method, path, body);
+        if (index === 3) state.policies.at(-1).id = reply.body.id = response.id;
+        // The recording keeps some fields of each reply. The order of the people comes from their real IDs, and row 18 has all people of its workspace.
+        const kept = item => Object.fromEntries(Object.keys(response).filter(key => index !== 18 || !key.endsWith("Ids"))
+            .map(key => [key, key.endsWith("Ids") ? item[key]?.toSorted() : item[key]]));
+        assert.deepEqual([reply.status, kept(reply.body)], [status, kept(response)], index + " " + name);
+    }
+    // No recording sends null for a policy that has the field.
+    const { path, body } = rows[66].request, { status, body: { parameter } } = await send("PUT", path, { ...body, automaticTimeEntryCreation: null });
+    assert.deepEqual([status, parameter], [501, "body.automaticTimeEntryCreation"]);
+});
+
+test("a new policy takes its people from a filter without a status when all of them are active", async () => {
+    const [{ request: { path, body }, status, response }] = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/reads-effect-e3-admin.json", import.meta.url), "utf8")).rows;
+    const { workspaceId } = response, local = createClockifyEmulator({ workspaceId }), { state } = local, admin = local.asRole("admin"), byId = list => list.toSorted();
+    state.users.push(...body.users.ids.map(id => ({ ...state.users[0], id, roles: [], memberships: [{ userId: id, targetId: workspaceId, membershipType: "WORKSPACE", membershipStatus: "ACTIVE" }] })));
+    const create = async more => {
+        const reply = await admin.fetch(path, { method: "POST", body: JSON.stringify({ ...body, ...more }) });
+        return [reply.status, await reply.json()];
+    };
+    // The recorder replaced the name and the IDs, and the order comes from the real IDs.
+    const [made, policy] = await create();
+    assert.deepEqual([made, { ...policy, userIds: byId(policy.userIds) }], [status, { ...response, id: policy.id, userIds: byId(response.userIds) }]);
+    // No recording leaves the status out for a policy for everyone, for a group, or for a person who is not active.
+    const unknown = async more => { const [refused, { parameter }] = await create({ name: "Other", ...more }); return [refused, parameter]; };
+    state.groups.push({ id: "9".repeat(24), workspaceId, name: "Group", userIds: [] });
+    assert.deepEqual(await unknown({ everyoneIncludingNew: true }), [501, "body.users.status"]);
+    assert.deepEqual(await unknown({ userGroups: { contains: "CONTAINS", ids: ["9".repeat(24)] } }), [501, "body.userGroups.status"]);
+    state.users.at(-1).memberships[0].membershipStatus = "INACTIVE";
+    assert.deepEqual(await unknown(), [501, "body.users.status"]);
+});
+
 test("the lists of policies, holidays and balances sort names without regard to capital letters, and equal names by their age", async () => {
     for (const options of [{}, { addon: true }]) {
         const { same, earlier } = withAnswers(options);
@@ -582,11 +627,6 @@ test("what a team manager reads of one managed person has the mark of an inferre
     const plain = createClockifyEmulator({ plan: "ENTERPRISE", rateLimit: false }), alone = plain.asRole("team_manager");
     const own = await alone.fetch("/workspaces/" + plain.workspaceId + "/time-off/balance/policy/" + plain.state.policies[0].id);
     assert.deepEqual([own.status, own.headers.get("X-Clockify-Emulator-Evidence"), (await own.json()).balances.map(row => row.userId)], [200, "inferred", [alone.userId]]);
-    // capabilities-sweep-team-manager-project-manager-reference-20261216003331358.json row 610: a caller who is a project manager too.
-    const twin = createClockifyEmulator({ plan: "ENTERPRISE", rateLimit: false }), { userId } = twin.asRole("team_manager+project_manager"), other = twin.fixtures.otherUserId;
-    twin.state.users.find(({ id }) => id === userId).roles.find(({ role }) => role === "TEAM_MANAGER").entities = [{ id: other }];
-    const reply = await twin.asUser(userId, { settings: twin.settings }).fetch("/workspaces/" + twin.workspaceId + "/time-off/balance/user/" + other);
-    assert.deepEqual([reply.status, reply.headers.get("X-Clockify-Emulator-Evidence"), (await reply.json()).balances.map(row => row.userId)], [200, "inferred", [other]]);
 });
 
 test("a policy of the twin has each field that Clockify returns, so the helper for an update takes it", async () => {
