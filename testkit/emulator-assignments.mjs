@@ -2,7 +2,7 @@ import { isDeepStrictEqual as equal } from "node:util";
 import { administers, mayManage, planners, sharesSchedule } from "./emulator-controls.mjs";
 import { onWeekdays } from "./emulator-member-profiles.mjs";
 import { inCalendar, membershipState } from "./emulator-people-rules.mjs";
-import { outside, plain, stamp, text, unaccepted } from "./emulator-values.mjs";
+import { only, outside, stamp, text, unaccepted } from "./emulator-values.mjs";
 
 const period = { start: "2099-06-15T00:00:00Z", end: "2099-06-17T00:00:00Z" };
 const single = { seriesUpdateOption: "THIS_ONE" };
@@ -74,7 +74,6 @@ export function assignmentFacts(verb, params, query, body, ctx, projectFacts) {
     return { ...facts, subject: "self", published: false, recurring: false };
 }
 
-const only = (value, keys) => plain(value) && Object.keys(value).every(key => keys.includes(key));
 const details = ["start", "end", "hoursPerDay", "startTime", "note", "includeNonWorkingDays", "billable", "taskId"];
 const fields = { createRecurring: ["userId", "projectId", "recurringAssignment", "published", ...details], updateRecurring: ["seriesUpdateOption", ...details],
     copy: ["userId", "seriesUpdateOption"] };

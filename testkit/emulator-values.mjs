@@ -11,6 +11,8 @@ export function stamp(time, by = 0) {
     return second + (digits && "." + digits) + "Z";
 }
 export const plain = value => value !== null && typeof value === "object" && !Array.isArray(value);
+/** Whether the value is an object without a key outside the list. */
+export const only = (value, keys) => plain(value) && Object.keys(value).every(key => keys.includes(key));
 export const find = (rows, id) => rows?.find(row => row.id === id);
 /**
  * The first day of a person's week: the one of the member profile, else the one of the user's settings. GET /user shows it, and the weeks of approval

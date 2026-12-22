@@ -25,7 +25,7 @@ import { sharedReportRefusal } from "./emulator-shared-reports.mjs";
 import { loadEmulatorModel } from "./emulator-model.mjs";
 import { catalogued } from "./emulator-plans.mjs";
 import { enabledWebhook, modeledWebhookInput } from "./emulator-webhooks.mjs";
-import { basePaths, explained, nameTaken, operationPath, outside, plain, templateProjects, unaccepted, unseen } from "./emulator-values.mjs";
+import { basePaths, explained, nameTaken, only, operationPath, outside, plain, templateProjects, unaccepted, unseen } from "./emulator-values.mjs";
 
 let compiled;
 function model() {
@@ -293,7 +293,6 @@ export function bodyAnswer(action, body, caller, modeled) {
 }
 
 const nonempty = (text) => typeof text === "string" && text.trim().length > 0;
-const only = (value, keys) => plain(value) && Object.keys(value).every((key) => keys.includes(key));
 // Reasons for a request outside the recordings (emulator-values.mjs, `outside`).
 const absent = (table, parameter = "seed." + table) => outside("The seed holds no single record in " + table + " with this ID.", parameter);
 const unstated = (key) => outside("The answer depends on a permission that the roster does not show. State it in scope." + key + ".", "scope." + key);
