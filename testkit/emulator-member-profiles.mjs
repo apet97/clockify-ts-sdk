@@ -162,6 +162,12 @@ const schedule = {
 };
 
 /**
+ * Whether neither the seed nor a change says what a part of the own schedule is. The profile then shows what a person without own values has. That is a
+ * guess, because recorded people have WEDNESDAY, MONDAY and null there (live-member-profiles.json rows 1 to 4), so the reply has the label "inferred".
+ */
+const undescribed = own => Object.keys(schedule).some(part => own?.[part] === undefined);
+
+/**
  * One field of a person, with the whole field in it (live-member-profiles.json row 1). Without an own value, the person has the default of
  * the workspace, and Clockify names the workspace as its source (reads-sweep-nulls.json row 17). No recording shows the source of an own value.
  */
@@ -218,7 +224,7 @@ export function profileAnswer(action, { params, query, body }, ctx) {
     if (!(body?.workingDays ?? find(state.memberProfiles, user.id)?.workingDays) && !isWorkweek(workspace.workspaceSettings.workingDays ?? workweek)) {
         return outside("No recording reads the profile of a person without own working days in a workspace that works on other days than Monday to Friday.", "settings.workingDays");
     }
-    if (action === get) return success(200, "reads-r13-admin.json#/rows/0", profile(user, state));
+    if (action === get) return { ...success(200, "reads-r13-admin.json#/rows/0", profile(user, state)), inferred: undescribed(find(state.memberProfiles, user.id)) };
     const unknown = Object.keys(body).find(key => !Object.hasOwn(schedule, key) && key !== "userCustomFields");
     if (unknown) return outside("No recording changes a profile with " + unknown + ".", "body." + unknown);
     for (const [key, valid] of Object.entries(schedule)) if (body[key] !== undefined && valid(body[key]) !== true) return;
@@ -233,11 +239,11 @@ export function profileAnswer(action, { params, query, body }, ctx) {
         }
         Object.assign(changes, { customFieldId: field.id, value });
     }
-    return success(200, "reads-r13-admin.json#/rows/1", () => {
+    return { ...success(200, "reads-r13-admin.json#/rows/1", () => {
         if (saved) Object.assign(saved, changes);
         else state.memberProfiles.push({ id: user.id, ...changes });
         return profile(user, state);
-    });
+    }), inferred: undescribed({ ...saved, ...changes }) };
 }
 
 export function profileFacts(action, params, request, ctx) {

@@ -228,13 +228,15 @@ const timeOfDay = /^([01]\d|2[0-3])(:[0-5]\d){1,2}$/;
 /** A new assignment refuses a startTime that is no time of day (live-edges-of-a-period.json rows 73 to 76). No recording has one with parts of a second. */
 const clock = ({ body: { startTime } }) => typeof startTime === "string" && !timeOfDay.test(startTime.replace(/\.\d+$/, "")) ?
     invalid("You entered invalid value for field : [startTime]. Please make sure that the value for this field is a valid time format") : undefined;
+/** A field that counts as left out when it is null (live-empty-texts.json rows 242, 243, 248 and 249, live-null-fields.json rows 399 to 407). */
+const orNull = ([test, words]) => [value => value === null || test(value), "null or " + words];
 /** The optional fields of an assignment write and of a publish. */
 const assignmentForms = recordedForms({
-    note: [value => typeof value === "string", "text"],
+    note: orNull([value => typeof value === "string", "text"]),
     // Clockify keeps this time as it was sent (live-time-forms.json rows 104 to 110).
-    startTime: [value => typeof value === "string" && timeOfDay.test(value), "a time HH:mm or HH:mm:ss"],
-    billable: [flag, "true or false"],
-    includeNonWorkingDays: [flag, "true or false"],
+    startTime: orNull([value => typeof value === "string" && timeOfDay.test(value), "a time HH:mm or HH:mm:ss"]),
+    billable: orNull([flag, "true or false"]),
+    includeNonWorkingDays: orNull([flag, "true or false"]),
     // live-capacity.json rows 13 to 15. A new assignment is a draft.
     published: [value => value === false, "false"],
     notifyUsers: [flag, "true or false"],
@@ -258,10 +260,12 @@ function scheduled(allowed, shared) {
 }
 const schedule = (source, rule) => ({ http: 200, source, ...rule, role: scheduled(rule.role ?? admins, rule.shared) });
 const assignment = ({ params, seed }) => find(seed.assignments, params.assignmentId) ? undefined : denied;
+/** No task: Clockify checks no empty ID, and keeps it as it was sent (live-empty-texts.json rows 244 and 245). */
+const noTask = ({ taskId }) => taskId == null || taskId === "";
 function assignmentTask({ params, body, seed }) {
     const task = find(seed.tasks, body.taskId), projectId = find(seed.assignments, params.assignmentId)?.projectId;
     // A seeded assignment can lack its project.
-    return body.taskId == null || (task && (projectId === undefined || task.projectId === projectId)) ? undefined : !task ? invalid("Task doesn't belong to Workspace") :
+    return noTask(body) || (task && (projectId === undefined || task.projectId === projectId)) ? undefined : !task ? invalid("Task doesn't belong to Workspace") :
         unseen("No recording updates an assignment to a task that its project does not hold.", "body.taskId");
 }
 
@@ -328,7 +332,7 @@ const rules = {
         assignmentPeriod(input.body, name => undated(name === "start" ? emptyStart : name), wrong => wrong.join() === "start" ? undated(emptyStart) : undefined),
         hoursPerDay(input), clock(input), assignmentForms(input)),
         state: ({ body, seed }) => first(find(seed.projects, body.projectId) ? undefined : noProject, member({ params: body, seed }),
-            body.taskId == null || find(seed.tasks, body.taskId)?.projectId === body.projectId ? undefined : invalid("Task doesn't belong to Project"),
+            noTask(body) || find(seed.tasks, body.taskId)?.projectId === body.projectId ? undefined : invalid("Task doesn't belong to Project"),
             reversed(body)) }),
     "scheduling.updateRecurring": schedule("reads-effect-e3-admin.json#/rows/111", { fields: input => first(
         // An update takes any hours: 0, -1, 25 and 0.005 are stored (live-plan-lists.json rows 140 to 144).

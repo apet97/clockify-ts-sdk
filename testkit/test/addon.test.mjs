@@ -826,7 +826,10 @@ test("workspaceProfile reads the seeded user preferences without requesting memb
     const get = suffix => local.fetch(local.backendUrl + "/user?include-memberships=" + suffix, { headers: auth(local.authToken) });
     assert.deepEqual((await (await get("true")).json()).memberships, local.state.users[0].memberships);
     assert.deepEqual((await (await get("false")).json()).memberships, []);
-    for (const invalid of ["", "yes", "true&include-memberships=false", "true&other=1"]) {
+    // Without a value the parameter counts as left out (live-empty-filters.json).
+    const plain = await local.fetch(local.backendUrl + "/user", { headers: auth(local.authToken) });
+    assert.deepEqual(await (await get("")).json(), await plain.json());
+    for (const invalid of ["yes", "true&include-memberships=false", "true&other=1"]) {
         assert.equal((await get(invalid)).status, 501);
     }
 });

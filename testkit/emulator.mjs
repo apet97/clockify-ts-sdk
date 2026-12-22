@@ -852,7 +852,7 @@ export function createClockifyEmulator(options = {}, addon) {
         const { role, userId, settings } = identity;
         const finish = (reply, evidence) => logged(reply, { ...request, role, userId, route }, evidence);
         const refuse = (reason, parameter, closest) => unknown(route?.action ?? null, { reason, parameter, closest });
-        const inferred = sent.ownerOnly && (role !== "owner" || token !== null) ? { "X-Clockify-Emulator-Evidence": "inferred" } : {};
+        const inferred = sent.inferredFor(token === null ? role : undefined) ? { "X-Clockify-Emulator-Evidence": "inferred" } : {};
         if (!bytes) return finish(refuse("The request body is larger than " + maxBodyBytes + " bytes, the most that the twin reads.", "body"));
         // A refusal that a measured rule of the twin decides, not a recorded decision: it cites the first recording row
         // that shows Clockify answering this operation with the same status and body code. The prediction's own source
@@ -873,6 +873,8 @@ export function createClockifyEmulator(options = {}, addon) {
             if (own) return own;
             if (!budget.allow()) return finish(quota());
             store();
+            // The refusal of an empty query value is recorded for the owner only. A 403 does not rest on that value.
+            if (reply.status === 400) for (const [name, value] of Object.entries(inferred)) reply.headers.set(name, value);
             return finish(reply, { source });
         };
         /**
@@ -1068,7 +1070,7 @@ export function createClockifyEmulator(options = {}, addon) {
         const modelUpdate = environment.decisions !== "model" && prediction.http === null && !approved &&
             ((fullUpdates.has(route.action) && recordedTimes(request.body) && [undefined, "DEFAULT"].includes(settings.timeTrackingMode)) ||
                 (["TRIAL", "ENTERPRISE"].includes(identity.plan) && entryAdmission(route, request, entryRules)));
-        const refusedQuery = sent.refusal ? json(400, { code: sent.refusal.code, message: sent.refusal.message }, inferred, "observed") :
+        const refusedQuery = sent.refusal ? json(400, { code: sent.refusal.code, message: sent.refusal.message }, {}, "observed") :
             listQueryRefusal(route.action, request.query);
         // The rules of the shared reports say what no recording answers. The model knows their roles only, so it answers no other open question.
         const ignored = (strictQueries.has(route.action) && prediction.parameter?.startsWith("query.") && !refusedQuery) ||
@@ -1116,7 +1118,7 @@ export function createClockifyEmulator(options = {}, addon) {
         }
         if (noAnswer && status !== "restricted") return finish(unknown(route.action, noAnswer), prediction);
         if (http === null && !absent) return finish(unknown(route.action, unmeasured(prediction, role)), prediction);
-        const headers = { ...inferred };
+        const headers = { ...inferred, ...(answer?.inferred && { "X-Clockify-Emulator-Evidence": "inferred" }) };
         let prepared;
         if (route.action === "workspaces.list") {
             prepared = [listedWorkspace(workspace, state)];

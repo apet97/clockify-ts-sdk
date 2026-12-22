@@ -6,10 +6,11 @@ import test from "node:test";
 import { isDeepStrictEqual } from "node:util";
 
 import { matchRoute } from "../emulator-admission.mjs";
-import { leftOut, others } from "../emulator-query.mjs";
+import { leftOut, others, withArchived } from "../emulator-query.mjs";
 import { createClockifyEmulator } from "../emulator.mjs";
 
-const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/live-empty-filters.json", import.meta.url), "utf8"));
+const recording = name => JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + name + ".json", import.meta.url), "utf8"));
+const { rows } = recording("live-empty-filters");
 const routeOf = row => matchRoute({ method: row.method, path: row.request.path });
 /** The request without the parameter, by the name of its list. */
 const without = new Map(rows.filter(row => row.case.endsWith(".plain")).map(row => [row.case.slice(0, -".plain".length), row]));
@@ -36,6 +37,17 @@ test("the tables of the empty query values are the ones of the recording", () =>
 });
 
 const roles = ["owner", "admin", "project_manager", "team_manager", "member"];
+
+test("the roles beside the owner that are recorded with archived= are the ones of the recordings", () => {
+    const names = ["admin", "member", "project-manager", "team-manager"].flatMap(role => ["repeats-roles-" + role, "repeats-" + role + "-projects"]);
+    const found = {};
+    for (const name of [...names, "repeats-admin-finance", "repeats-project-manager-finance", "repeats-team-manager-finance"]) {
+        const { rows, context } = recording(name);
+        for (const row of rows.filter(({ request, status }) => request?.query?.archived === "" && status === 200)) (found[routeOf(row).action] ??= new Set()).add(row.role ?? context.role);
+    }
+    assert.deepEqual(Object.fromEntries(Object.entries(found).map(([action, set]) => [action, [...set].toSorted()])), withArchived);
+});
+
 /** A twin with one record for each path of the recording, and a request that takes the path and the query of a recorded row. */
 async function prepared(changed = {}) {
     const options = { rateLimit: false, decisions: "model", now: "2026-12-22T12:00:00Z" };
@@ -74,8 +86,7 @@ test("a parameter without a value that counts as left out changes no reply, and 
                 const plain = await send(role, row, query), empty = await send(role, row, { ...query, [name]: "" });
                 assert.deepEqual(empty.reply, plain.reply, at);
                 if (role === "owner") assert.equal(plain.reply[0], 200, at + " " + JSON.stringify(plain.reply[1]));
-                // Every role is recorded with archived=.
-                const inferred = plain.reply[0] === 200 && role !== "owner" && name !== "archived";
+                const inferred = plain.reply[0] === 200 && role !== "owner" && !(name === "archived" && withArchived[action]?.includes(role));
                 assert.equal(empty.label, inferred ? "inferred" : plain.label, at);
             }
         }
@@ -88,13 +99,20 @@ test("the other parameters without a value get their recorded answer", async () 
     assert.equal((await send("owner", entries, entries.request.query)).reply[1].length, 1);
     for (const [action, names] of Object.entries(others)) {
         for (const [name, index] of Object.entries(names)) {
-            const row = rows[index], { reply } = await send("owner", row, row.request.query);
-            if (name === "exportType") {
-                // The form with a chart of the days is recorded once, for one entry.
-                assert.equal(reply[0], 501);
-                assert.match(reply[1].message, /query\.exportType.*chart of its days/);
-            } else {
-                assert.deepEqual(reply, [row.status, row.response], action + " " + name);
+            const row = rows[index];
+            for (const role of roles) {
+                const { reply, label } = await send(role, row, row.request.query), at = [role, action, name].join(" ");
+                if (name === "exportType") {
+                    // The form with a chart of the days is recorded once, for one entry.
+                    assert.equal(reply[0], 501);
+                    assert.match(reply[1].message, /query\.exportType.*chart of its days/);
+                } else if (reply[0] === 403 && !["owner", "admin"].includes(role)) {
+                    // The refusal of the role comes first, and it is the one of the request without the parameter.
+                    const { [name]: _, ...query } = row.request.query;
+                    assert.deepEqual({ reply, label }, await send(role, row, { ...query, ...(["start", "end"].includes(name) && { [name]: "2019-02-05T00:00:00Z" }) }), at);
+                } else {
+                    assert.deepEqual([reply, label], [[row.status, row.response], role === "owner" ? null : "inferred"], at);
+                }
             }
         }
     }

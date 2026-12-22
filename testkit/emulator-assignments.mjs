@@ -255,7 +255,7 @@ export function assignment({ verb, params, query, body, page, headers }, { state
     // the request left out as null; the assignment then holds 0. One row leaves its series, and a row with those after it becomes a new one.
     if (verb === "updateRecurring") {
         const project = state.projects.find(row => row.id === target.projectId);
-        if (body.billable === undefined && !project) return outside("The seed holds no project for this assignment, and the billable flag comes from it.", table);
+        if (body.billable == null && !project) return outside("The seed holds no project for this assignment, and the billable flag comes from it.", table);
         if (!datable(target.userId, body.includeNonWorkingDays)) return undefined;
         return () => {
             const { start } = target.period, move = row => span(body, Date.parse(row.period.start) - Date.parse(start));
