@@ -13,7 +13,7 @@ import { isDeepStrictEqual } from "node:util";
 
 import { operations } from "@apet97/clockify115-sdk/operations";
 import { matchRoute } from "../../testkit/emulator-admission.mjs";
-import { isDirectInvocation, writeFileAtomic } from "../live/live-evidence-attestation.mjs";
+import { isDirectInvocation, writeFileAtomic } from "../lib/script-files.mjs";
 import { probed, recordedBody, templatePath } from "./coverage-replay.mjs";
 import { measureRecorded } from "./measured.mjs";
 import { splitOf } from "./split.mjs";

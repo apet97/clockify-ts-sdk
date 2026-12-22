@@ -11,7 +11,7 @@ import {resourceNames} from "../../model/resources.mjs";
 import {check} from "../../model/check.mjs";
 import {publicAudit} from "../../model/audit.mjs";
 import {validate} from "../../model/schema.mjs";
-import {sha256Hex} from "../../live/live-evidence-attestation.mjs";
+import {sha256Hex} from "../../lib/script-files.mjs";
 import {BUNDLE,LEDGER,MODEL_ID,MODEL_INPUTS} from "../paths.mjs";
 
 function authoredInputs(root) {

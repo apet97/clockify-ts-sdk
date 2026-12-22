@@ -3,7 +3,7 @@
 // checked inputs, returns file contents; nothing here writes or reads the
 // previous output.
 import { HTTP_METHODS } from "../official-openapi-report.mjs";
-import { sha256Hex } from "../live/live-evidence-attestation.mjs";
+import { sha256Hex } from "../lib/script-files.mjs";
 import { formatPointer, get, parsePointer } from "./patch.mjs";
 
 export const HANDOVER={

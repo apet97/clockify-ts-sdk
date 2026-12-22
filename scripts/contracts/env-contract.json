@@ -114,34 +114,6 @@
       "evidence": ["scripts/live/project-update-omission-probe.mjs"]
     },
     {
-      "name": "CLOCKIFY_TEST_USER_ID",
-      "surfaces": ["live-tests"],
-      "secret": false,
-      "requiredFor": ["optional live-evidence discovery fallback; must be unset for a broad campaign unless deliberately pinned"],
-      "evidence": ["scripts/live/generate-live-evidence-manifest.mjs"]
-    },
-    {
-      "name": "CLOCKIFY_TEST_PROJECT_ID",
-      "surfaces": ["live-tests"],
-      "secret": false,
-      "requiredFor": ["optional live-evidence discovery fallback; must be unset for a broad campaign unless deliberately pinned"],
-      "evidence": ["scripts/live/generate-live-evidence-manifest.mjs"]
-    },
-    {
-      "name": "CLOCKIFY_LIVE_EVIDENCE_WORKER",
-      "surfaces": ["live-tests"],
-      "secret": false,
-      "requiredFor": ["campaign-launcher recursion guard; launcher-owned and not an operator input"],
-      "evidence": ["scripts/live/run-live-evidence-campaign.mjs", "scripts/live/generate-live-evidence-manifest.mjs"]
-    },
-    {
-      "name": "CLOCKIFY_LIVE_BASE_COMMIT",
-      "surfaces": ["live-tests"],
-      "secret": false,
-      "requiredFor": ["campaign-launcher candidate provenance; launcher-owned and not an operator input"],
-      "evidence": ["scripts/live/run-live-evidence-campaign.mjs", "scripts/live/generate-live-evidence-manifest.mjs"]
-    },
-    {
       "name": "CLOCKIFY_LIVE_OPTIONAL_DOMAINS",
       "surfaces": ["live-tests"],
       "secret": false,

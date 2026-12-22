@@ -7,7 +7,7 @@ This is unofficial tooling for the Clockify API, not affiliated with Clockify or
 ## Hard limits
 
 - **Secrets.** Never commit `CLOCKIFY_API_KEY`, `CLOCKIFY_WORKSPACE_ID`, an add-on token or any other secret, and never print one. `make secret-hygiene` scans the tree.
-- **Live calls.** The checks under "Commands" run offline, without credentials. `make perfect-live`, `make live-evidence-campaign`, `make mcp-remote-live-proof`, `npm run drift:live` and the probes in `scripts/live/` call Clockify, and they create and delete records. Run one only when your task says so, and only against a disposable workspace.
+- **Live calls.** The checks under "Commands" run offline, without credentials. `make perfect-live`, `make mcp-remote-live-proof`, `npm run drift:live` and the probes in `scripts/live/` call Clockify, and they create and delete records. Run one only when your task says so, and only against a disposable workspace.
 - **Generated files.** Never edit one by hand. Change its source and run its generator ("Generated files").
 - **History.** Do not force-push. Do not rewrite `main`. Commit only when you are asked to. Push only when you are asked to.
 - **Ask first** before you change a package version, a release or publish workflow, CI or the security policy.

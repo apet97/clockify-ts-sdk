@@ -1,7 +1,7 @@
 import {lstatSync,readFileSync,readdirSync} from "node:fs";
 import {join,relative} from "node:path";
 import {ROOT} from "../official-openapi-report.mjs";
-import {writeFileAtomic} from "../live/live-evidence-attestation.mjs";
+import {writeFileAtomic} from "../lib/script-files.mjs";
 import {validate} from "./schema.mjs";
 
 export const modelRoot=join(ROOT,"spec/model");

@@ -1,5 +1,5 @@
 .PHONY: help perfect-fast perfect-full contract-gates model-gates release-proof formal-verify formal-anchors \
-	perfect-live live-differential live-evidence-campaign live-evidence-tests live-harness-tests \
+	perfect-live live-differential live-harness-tests \
 	mcp-remote-proof mcp-remote-live-proof mcp-container-service-proof \
 	lint pack-snapshot pack-snapshot-check pack-smoke mcpb mcpb-validate mcpb-smoke \
 	sdk-codegen sdk-codegen-sync sdk-wrapper-build mcp-build testkit-build sdk-codegen-drift \
@@ -9,7 +9,7 @@
 	operation-parity operation-parity-drift mcp-tool-manifest mcp-tool-manifest-drift \
 	mcp-tool-manifest-drift-run mcp-tool-schemas mcp-schema-parity operation-coverage-run \
 	openapi-lint pagination-coverage service-routing-matrix \
-	official-openapi-drift official-openapi-fetch openapi-source-lock \
+	official-openapi-drift official-openapi-fetch \
 	generator-comparison \
 	package-contract sdk-public-api examples-contract examples-run snippet-compile \
 	env-contract dependency-boundary tag-hygiene version-consistency secret-hygiene container-hardening gitleaks-config \
@@ -36,7 +36,7 @@ help:
 	'  make operational-qualification  operational-benchmark' \
 	'' \
 	'Credentialed (sandbox only, never in an offline aggregate):' \
-	'  make perfect-live  live-differential  live-evidence-campaign  mcp-remote-live-proof' \
+	'  make perfect-live  live-differential  mcp-remote-live-proof' \
 	'' \
 	'Regenerate committed truth surfaces:' \
 	'  npm run regenerate    What follows from the recordings and the behaviour model, in the right order.' \
@@ -55,7 +55,7 @@ perfect-full: contract-gates release-proof
 contract-gates: \
 	model-gates generated-edit-check openapi-lint pagination-coverage service-routing-matrix \
 	official-openapi-drift openapi-operations-drift operation-parity-drift product-surface-drift helper-operations-drift \
-	generator-comparison live-evidence-tests \
+	generator-comparison \
 	mock-contract testkit-check replay-fixtures cassettes-run fixture-mock-parity \
 	package-contract sdk-public-api examples-contract examples-run snippet-compile \
 	env-contract dependency-boundary mcp-contract mcp-schema-parity mcp-write-safety-run mcp-context-budget \
@@ -94,13 +94,6 @@ perfect-live: live-harness-tests sdk-wrapper-build
 live-differential:
 	node --test scripts/lib/live-differential.test.mjs
 	node scripts/live/check-live-differential.mjs
-
-live-evidence-campaign: live-harness-tests
-	node scripts/live/run-live-evidence-campaign.mjs
-
-live-evidence-tests:
-	node --test scripts/check-live-evidence-manifest.test.mjs scripts/import-live-evidence-manifest.test.mjs \
-		scripts/openapi-source-lock.test.mjs scripts/openapi-source-lock-verify.test.mjs
 
 sandbox-key-health:
 	node scripts/check-sandbox-key-health.mjs
@@ -150,9 +143,6 @@ official-openapi-drift:
 
 official-openapi-fetch:
 	node scripts/official-openapi-drift.mjs --fetch
-
-openapi-source-lock:
-	node scripts/verify-openapi-source-lock.mjs
 
 openapi-operations:
 	node scripts/generate-openapi-operations.mjs --write
@@ -356,7 +346,8 @@ changelog-drift:
 
 ci-contract:
 	node --test scripts/release-workflow-rules.test.mjs scripts/lib/verify-plan.test.mjs scripts/ship.test.mjs \
-		scripts/verify-quick.test.mjs scripts/test-targets.test.mjs scripts/check-scripts-spaced-path.test.mjs
+		scripts/verify-quick.test.mjs scripts/test-targets.test.mjs scripts/check-scripts-spaced-path.test.mjs \
+		scripts/lib/script-files.test.mjs
 
 release-scripts:
 	node --test scripts/release-state.test.mjs scripts/release-boundaries.test.mjs scripts/registry-smoke.test.mjs

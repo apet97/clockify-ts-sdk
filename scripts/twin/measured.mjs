@@ -23,7 +23,7 @@
 // the others. split.mjs says what each line proves.
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { isDirectInvocation, writeFileAtomic } from "../live/live-evidence-attestation.mjs";
+import { isDirectInvocation, writeFileAtomic } from "../lib/script-files.mjs";
 import { matchRoute } from "../../testkit/emulator-admission.mjs";
 import { inSetOrder } from "../../testkit/emulator-people-rules.mjs";
 import { activeMembership } from "../../testkit/entry-shapes.mjs";

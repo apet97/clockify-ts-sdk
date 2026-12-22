@@ -70,7 +70,7 @@ function check(name, text) {
 test("probe rewrites are accounted for and a new response assignment breaks the inventory", () => {
     const dir = new URL("../live/", import.meta.url);
     const files = readdirSync(dir).filter(n => n.endsWith(".mjs") && !n.endsWith(".test.mjs")).map(n => n.slice(0,-4));
-    assert.ok(files.includes("elevation-testkit") && files.includes("live-evidence-attestation"));
+    assert.ok(files.includes("elevation-testkit") && files.includes("cleanup"));
     for (const name of new Set([...Object.keys(exclusions),...rules.map(r=>r.file)])) assert.ok(files.includes(name),name);
     for (const name of files) check(name, readFileSync(new URL(name+".mjs", dir), "utf8"));
     for (const lhs of ["last().response","a.response[0].nested", "last().request.body"]) {
