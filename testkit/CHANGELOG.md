@@ -159,6 +159,7 @@ Each item below is also listed, in context, with the change that made it. A test
 - In a workspace or for a person that works on other days than Monday to Friday, requests that count the days without work answer 501, where most had an answer. Migration: give the person `workingDays` from Monday to Friday in `seed.memberProfiles`, send `includeNonWorkingDays: true` for an assignment, or expect the 501.
 - A request of a team manager for a person whom the manager has only through a user group answers 501, where it answered 403. Migration: give the manager a role for that person in the seed (`roles[].entities`), or expect the 501.
 - A new invoice with a blank currency is refused with 400 "Currency is required", as recorded; it got 201. The update of an invoice to an empty or a blank currency answers 501, because no recording shows it; it got 400 and 200. Migration: send a currency of 1 to 100 characters.
+- `scheduling.list` answers 501 to a page before the last one that holds equal assignments: of one project if the request sorts by `PROJECT`, else of one person. Clockify gives them in another order on each page, so its pages can repeat one assignment and leave out another (`live-assignments-order.json` rows 34 to 42), and the twin gave each one once. Migration: send `sort-column=ID`, with which Clockify's pages hold each assignment once, or a page size that holds the whole list.
 
 ### Changes
 
