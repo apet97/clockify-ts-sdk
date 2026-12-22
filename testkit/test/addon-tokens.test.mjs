@@ -341,7 +341,7 @@ test("a read without its scope gets the recorded answer for the installation tok
     assert.deepEqual([other.status, other.data.parameter], [501, "header.X-Addon-Token"]);
 });
 
-test("the installation token works after the answer to INSTALLED until the add-on is removed, and in the other states the twin gives the recorded answer or none", async () => {
+test("the installation token works from the answer to INSTALLED until the add-on is switched off or removed, as recorded", async () => {
     let token, inside;
     const { local, call } = twin({ manifest: { key: "example.tokens", scopes: ["WORKSPACE_READ"] }, async handler(request) {
         token = (await request.json()).authToken ?? token;
@@ -350,16 +350,12 @@ test("the installation token works after the answer to INSTALLED until the add-o
     } });
     const read = async () => {
         const { status, data } = await call(token, root(local));
-        return { status, ...(status === 401 && { code: data.code, message: data.message }), ...(status === 501 && { parameter: data.parameter }) };
+        return { status, ...(status === 401 && { code: data.code, message: data.message }) };
     };
-    const open = { status: 501, parameter: "header.X-Addon-Token" };
     for (const { event, newStatus, calls } of life.lifecycle) {
         await local.sendLifecycle(event, event === "SETTINGS_UPDATED" ? { settings: [] } : { status: newStatus });
         const after = await read();
-        for (const { when, afterMs: _afterMs, ...recorded } of calls) {
-            const early = when === "before the answer", ruled = recorded.status === 200 || event === "DELETED";
-            assert.deepEqual(early ? inside : after, ruled ? recorded : open, `${event} ${newStatus ?? ""} ${when}`);
-        }
+        for (const { when, afterMs: _afterMs, ...expected } of calls) assert.deepEqual(when === "before the answer" ? inside : after, expected, `${event} ${newStatus ?? ""} ${when}`);
     }
 });
 
@@ -377,7 +373,7 @@ test("a token has no guessed answer after an INSTALLED that the add-on refused, 
     const [user] = seen, unknown = [501, "header.X-Addon-Token"];
     await local.sendLifecycle("STATUS_CHANGED", { status: "INACTIVE" });
     assert.deepEqual(await refused(user), unknown);
-    assert.equal((await exchange(auth(local.authToken), local.userId)).status, 501);
+    assert.equal((await answered(await exchange(auth(local.authToken), local.userId))).data.code, 4017);
     await local.sendLifecycle("STATUS_CHANGED", { status: "ACTIVE" });
     assert.equal((await call(user, root(local))).status, 200);
     await local.sendLifecycle("INSTALLED");
@@ -430,12 +426,35 @@ test("a token waits for the answer to every INSTALLED of its installation, and t
     for (const [one, two, end] of [[204, 204, works], [500, 204, works], [204, 500, noRecording]]) {
         const first = await install(), second = await install();
         assert.equal(first.token, second.token);
-        assert.deepEqual(await read(local.authToken), noRecording);
+        assert.deepEqual(await read(local.authToken), notValid);
         await first.done(one);
-        assert.deepEqual(await read(local.authToken), noRecording, `${one}, and the second call is open`);
+        assert.deepEqual(await read(local.authToken), notValid, `${one}, and the second call is open`);
         await second.done(two);
         assert.deepEqual(await read(local.authToken), end, `${one}, then ${two}`);
     }
+});
+
+// Add-ons depend on this answer, so it stays although its only recording is held out: a job that starts on INSTALLED, or while the add-on is
+// switched off, asks again as long as it gets code 4017, and any other refusal ends it.
+test("a job that waits while its installation token gets code 4017 finishes once the add-on is active", async () => {
+    const { local, call, install } = installing();
+    async function job(token) {
+        for (let waits = 0; ; waits++) {
+            const { status, data } = await call(token, root(local));
+            if (status === 200) return waits;
+            assert.deepEqual([status, data.code], notValid);
+            await setImmediate();
+        }
+    }
+    const started = await install(), first = job(started.token);
+    await setImmediate();
+    await started.done(204);
+    assert.ok(await first > 0, "The job started before the answer to INSTALLED.");
+    await local.sendLifecycle("STATUS_CHANGED", { status: "INACTIVE" });
+    const second = job(local.authToken);
+    await setImmediate();
+    await local.sendLifecycle("STATUS_CHANGED", { status: "ACTIVE" });
+    assert.ok(await second > 0, "The job started while the add-on was inactive.");
 });
 
 test("the answer to INSTALLED does not undo an INACTIVE that went out after the call", async () => {
@@ -445,7 +464,7 @@ test("the answer to INSTALLED does not undo an INACTIVE that went out after the 
         const call = await install();
         await change("INACTIVE");
         await call.done(204);
-        assert.deepEqual(await read(local.authToken), noRecording, `removed before: ${removed}`);
+        assert.deepEqual(await read(local.authToken), notValid, `removed before: ${removed}`);
         await change("ACTIVE");
         assert.deepEqual(await read(local.authToken), works);
         // An ACTIVE that follows the INACTIVE counts, and so does an INSTALLED that was sent after it.

@@ -807,12 +807,14 @@ export function emulateAddon(options) {
 
     /**
      * The answer to a token that does not work now. Its own installation decides, and not the current one. A removal ends the
-     * installation token for good, and the next installation gets another one (addon-token.json, `reinstall`). The twin has no rule for the other states.
+     * installation token for good, and the next installation gets another one (addon-token.json, `reinstall`). Clockify activates the token when the
+     * add-on has answered INSTALLED, and ends it before it sends STATUS_CHANGED to INACTIVE or DELETED (addon-installation-token.json, `lifecycle`).
+     * That recording is held out. The answer stays because add-ons depend on it: a job that starts on INSTALLED waits while it gets code 4017.
      */
     function closed({ kind, installation: own }) {
         const when = unusual(own);
         if (!when) return undefined;
-        return kind === "installation" && when === removedAddon ? invalidToken : { parameter: "header.X-Addon-Token",
+        return kind === "installation" && when !== failedInstall ? invalidToken : { parameter: "header.X-Addon-Token",
             reason: `The twin has no rule for the answer to ${kind === "installation" ? "the installation token" : "a user token"} ${when}.` };
     }
 

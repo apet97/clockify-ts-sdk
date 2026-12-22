@@ -127,7 +127,7 @@ assert.equal(await received[3].text(), await hook.text());
 
 - The instances of one process sign with one RSA-2048 key. `ownKeyPair: true` gives an instance its own key, to test a token that a foreign key signed.
 - Verify `x-addon-lifecycle-token` against the manifest key. Read the service URLs from the verified `authToken` of the installation or the `auth_token` of the component. The lifecycle signature has none.
-- Call `sendLifecycle("STATUS_CHANGED", { status: "INACTIVE" })`, `sendLifecycle("SETTINGS_UPDATED", { settings: [{ id: "sync", name: "Sync", value: true }] })` or `sendLifecycle("DELETED")`. A deletion ends the issued credentials, whatever the add-on answers. While the add-on is inactive, or has not answered `INSTALLED` yet, a request with one of its tokens gets the local 501.
+- Call `sendLifecycle("STATUS_CHANGED", { status: "INACTIVE" })`, `sendLifecycle("SETTINGS_UPDATED", { settings: [{ id: "sync", name: "Sync", value: true }] })` or `sendLifecycle("DELETED")`. A deletion ends the issued credentials, whatever the add-on answers. While the add-on is inactive, or has not answered `INSTALLED` yet, the installation token gets 401 with code 4017, and a user token the local 501.
 
 **Components**
 
