@@ -1,6 +1,6 @@
 // Topics of whole-reply-probe.mjs about projects, custom fields, user groups, profiles, templates, webhooks, capacity,
 // shared reports and time entries: each operation as every role, its refusals, and the read that shows a change.
-import { ALL_ROLES, HOURS, PAGE, UNKNOWN, emptyRange, iso, noTimers, nowPlus, oneOf, pause, reportOf, span } from "./whole-reply-helpers.mjs";
+import { ALL_ROLES, HOURS, PAGE, UNKNOWN, emptyRange, iso, noNotices, noTimers, nowPlus, oneOf, pause, reportOf, span } from "./whole-reply-helpers.mjs";
 import { projectsWithAmounts } from "./whole-reply-settings.mjs";
 
 const LOWER_ROLES = ["team_manager", "member"];
@@ -303,6 +303,26 @@ async function capacity({ call, make, name, users }) {
     await call("owner", "change.empty", "PATCH", base + "/recurring/" + week.id, { body: {} });
 }
 
+/** A private shared report for a user group: who opens it and who finds it, while the member is in the group, after he left it, and after the group is deleted. */
+async function groupSharedReport({ call, make, claim, name, users, roster }) {
+    noNotices(roster);
+    const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true }), group = await make("group", "owner", "group", { name: name("group") });
+    await make("entry", "member", "entry", { ...span("2024-04-02T08:00:00Z", 2 * HOURS), projectId: project.id, billable: true, description: name("work") });
+    await call("owner", "group.add-member", "POST", "/user-groups/" + group.id + "/users", { body: { userId: users.member } });
+    const filter = { dateRangeStart: "2024-04-01T00:00:00.000Z", dateRangeEnd: "2024-04-07T23:59:59.999Z", exportType: "JSON", amountShown: "EARNED", timeZone: "UTC", projects: { ids: [project.id], contains: "CONTAINS", status: "ALL" }, summaryFilter: { groups: ["PROJECT", "USER"] } };
+    const { data } = await call("admin", "create.for-group", "POST", "/shared-reports", { body: { name: name("for-group"), type: "SUMMARY", isPublic: false, visibleToUsers: [], visibleToUserGroups: [group.id], filter } });
+    claim("sharedReport", data.id, data.name, { role: "admin" }); // only its author may delete it
+    const read = async (role, label) => {
+        await call(role, label + ".view", "GET", "/shared-reports/" + data.id, { query: { exportType: "JSON" }, outside: true, all: true });
+        for (const [kind, query] of [["all", {}], ["shared-with-me", { sharedReportsFilter: "SHARED_WITH_ME" }]]) await call(role, label + ".list." + kind, "GET", "/shared-reports", { query: { pageSize: 200, ...query } });
+    };
+    for (const role of ALL_ROLES) await read(role, "in-the-group");
+    await call("owner", "group.remove-member", "DELETE", "/user-groups/" + group.id + "/users/" + users.member);
+    await read("member", "after-the-group");
+    await call("owner", "group.delete", "DELETE", "/user-groups/" + group.id);
+    for (const role of ["owner", "admin"]) await read(role, "without-a-group");
+}
+
 /** Shared reports of one week with two entries: made, listed, read, changed and deleted by each role. */
 async function sharedReports({ call, make, claim, name, users }) {
     const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true, hourlyRate: { amount: 6000 } });
@@ -311,7 +331,7 @@ async function sharedReports({ call, make, claim, name, users }) {
     const filters = { SUMMARY: { ...week, summaryFilter: { groups: ["PROJECT", "USER"] } }, DETAILED: { ...week, detailedFilter: { page: 1, pageSize: 50 } }, WEEKLY: { ...week, weeklyFilter: { group: "PROJECT", subgroup: "TIME" } } };
     const create = async (role, label, type, more) => {
         const { data } = await call(role, "create." + label, "POST", "/shared-reports", { body: { name: name(label), type, isPublic: false, filter: filters[type], ...more } });
-        if (data?.id) claim("sharedReport", data.id, data.name);
+        if (data?.id) claim("sharedReport", data.id, data.name, { role });
         return data?.id;
     };
     const summary = await create("owner", "summary", "SUMMARY"), shown = await create("admin", "for-member", "DETAILED", { visibleToUsers: [users.member], fixedDate: true }), open = await create("owner", "public", "WEEKLY", { isPublic: true });
@@ -678,6 +698,7 @@ export const topics = {
     templates: { description: "Templates of the weekly timesheet: made, listed, read, renamed and deleted by each role.", run: templates },
     webhooks: { description: "Webhooks: each operation as every role, and the log of deliveries to an address that does not exist.", run: webhooks },
     capacity: { description: "The hours that are planned for people and for projects, read by each role, with the refused windows and plans.", run: capacity },
+    "group-shared-report": { description: "A private shared report for a user group: read and listed by each role, by the member after he left the group, and by the owner and the administrator after the group was deleted.", run: groupSharedReport },
     "shared-reports": { description: "Shared reports: made, listed, read, changed and deleted by each role.", run: sharedReports },
     timers: { description: "Running timers of each role, and the requests about several time entries: a person's own ones, those of another person, and what is refused.", run: timers },
     "user-field-defaults": { description: "User fields with a default value: what a profile, the list of people and a person's own record show, before and after the default changes. No value of a person is set.", run: userFieldDefaults },
