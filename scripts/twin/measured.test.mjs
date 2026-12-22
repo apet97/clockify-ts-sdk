@@ -161,6 +161,20 @@ test("the head of a recording names its callers with their time zones and rates"
     assert.deepEqual((await replay({}))[0], ["member", []]);
 });
 
+test("the callers of a live recording have their recorded names and working time, except in the recording that shows them", async () => {
+    const ws = "000000000000000000000001", owner = "000000000000000000000002", member = "000000000000000000000003";
+    const row = { case: "profile", role: "owner", method: "GET", path: "/workspaces/{workspaceId}/member-profile/{userId}", status: 200, response: {},
+        request: { path: `/workspaces/${ws}/member-profile/${member}` } };
+    const profile = async (name, environment) => {
+        let found;
+        await replaySession("spec/evidence/recordings/" + name + ".json", { environment, context: { plan: "ENTERPRISE", callers: { owner, member } }, rows: [row] }, new Map(),
+            (score, recorded, { body }) => { found = [body.name, body.workCapacity]; });
+        return found;
+    };
+    assert.deepEqual(await profile("live-example", "developer"), ["Person 01", "PT7H"]);
+    for (const [name, environment] of [["live-member-profiles", "developer"], ["live-example", "test"]]) assert.equal((await profile(name, environment))[1], null, name);
+});
+
 test("the team manager of a live recording manages none of the callers that the head names", async () => {
     const owner = "000000000000000000000002", lead = "000000000000000000000004", ask = {};
     const row = { case: "list", role: "team_manager", method: "POST", path: "/workspaces/{workspaceId}/time-off/requests", status: 401,
