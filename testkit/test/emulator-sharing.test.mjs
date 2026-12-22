@@ -13,7 +13,7 @@ async function json(e, method, path, body, status = 200) {
     return result.json();
 }
 
-test("an empty group can be renamed and removed, while participant and manager operations abstain", async () => {
+test("an empty group can be renamed and removed, while a group with team managers abstains", async () => {
     const e = createClockifyEmulator({ seed: { groups: [
         { id: "assigned", name: "Managed", userIds: [], teamManagers: [{ userId: "manager" }] },
     ] } });
@@ -24,15 +24,8 @@ test("an empty group can be renamed and removed, while participant and manager o
     const selected = await json(e, "GET", base + "?name=Staging&includeTeamManagers=true&page-size=200");
     assert.deepEqual(selected, [group]);
     const path = base + "/" + group.id;
-    for (const [method, route, body] of [
-        ["POST", base, { name: "Unmeasured", userIds: [e.userId] }],
-        ["POST", path + "/users", { userIds: [e.userId] }],
-        ["DELETE", base + "/assigned"],
-        ["DELETE", base + "/" + before.find((item) => item.userIds.length).id],
-    ]) {
-        const refusal = await json(e, method, route, body, 501);
-        assert.equal(refusal.code, "emulator_unknown");
-    }
+    const refusal = await json(e, "DELETE", base + "/assigned", undefined, 501);
+    assert.equal(refusal.code, "emulator_unknown");
     const edited = await json(e, "PUT", path, { name: "Archived copy" });
     assert.deepEqual(edited, { ...group, name: "Archived copy" });
     assert.deepEqual(await json(e, "DELETE", path), edited);

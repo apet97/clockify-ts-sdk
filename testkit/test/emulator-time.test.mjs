@@ -111,8 +111,8 @@ test("a rename cannot enable a disabled or incompletely recorded webhook", async
 test("unsupported requests stay unknown on both sides of a quota boundary", async () => {
     const rateLimit = { limit: 1, windowMs: 1000 };
     const e = createClockifyEmulator({ rateLimit });
-    const tags = structuredClone(e.state.tags);
-    const unsupported = () => request(e, "/tags", "POST", { name: "No projection", extra: true });
+    const { projects, tags } = structuredClone(e.state);
+    const unsupported = () => request(e, "/projects", "POST", { name: "No projection", isPublic: true, extra: true });
     assert.equal((await unsupported()).status, 501);
     const hook = await sample(e, "/webhooks", "POST", hookInput);
     assert.equal((await unsupported()).status, 501);
@@ -120,7 +120,7 @@ test("unsupported requests stay unknown on both sides of a quota boundary", asyn
     assert.equal((await request(e, "/webhooks/" + hook.id + "/token", "PATCH")).status, 429);
     assert.equal((await request(e, "/webhooks/" + hook.id, "DELETE")).status, 429);
     assert.deepEqual(e.state.webhooks, [hook]);
-    assert.deepEqual(e.state.tags, tags);
+    assert.deepEqual([e.state.projects, e.state.tags], [projects, tags]);
     assert.deepEqual(e.events, []);
     await e.advance(1000);
     await sample(e, "/tags", "POST", { name: "Now created" });

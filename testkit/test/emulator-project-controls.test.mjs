@@ -46,10 +46,7 @@ test("POST adds an empty group, PATCH replaces the owner, and both survive a fre
         assert.deepEqual(await send(local, 200, "GET", resource), saved);
         assert.deepEqual(local.state.groups.find(row => row.id === created.id), created);
         await send(local, 501, method, resource + "/memberships", input);
-        await send(local, 501, "PUT", groupPath, { name: "Renamed" });
-        await send(local, 501, "DELETE", groupPath);
         await send(local, 200, "PUT", resource, { name: fresh.name, archived: true, isPublic: true });
-        await send(local, 501, "DELETE", groupPath);
         await send(local, 200, "DELETE", resource);
     }
     await send(local, 200, "DELETE", groupPath);

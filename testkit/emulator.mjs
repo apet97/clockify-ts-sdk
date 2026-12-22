@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import { matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile, measuredDefaultVisibility } from "./emulator-admission.mjs";
 import { changedEntries, rememberEntryReceipt } from "./emulator-entry-controls.mjs";
 import { expenseForm } from "./emulator-expenses.mjs";
+import { entityAnswer } from "./emulator-entities.mjs";
 import { inputRefusal, storedInput } from "./emulator-input-limits.mjs";
 import { activeMembership, assertNever } from "./entry-shapes.mjs";
 import { emulatorPlans, environmentPatch, expiredTokenBody, roleBindings } from "./emulator-environment.mjs";
@@ -48,8 +49,8 @@ const heldTables = { timeEntryId: "entries", expenseId: "expenses", clientId: "c
     projectId: "projects", taskId: "tasks", invoiceId: "invoices" };
 // Measured with the owner's API key: a well-formed or malformed ID that names no record answers 400, code 501,
 // "<Record> doesn't belong to Workspace" (spec/evidence/recordings/unknown-ids.json, malformed-ids.json).
-const absentNames = { timeEntryId: "Time entry", clientId: "Client", tagId: "Tag", projectId: "Project", invoiceId: "Invoice" };
-const heldReads = new Set(["timeEntries.get", "expenses.get", "clients.get", "tags.get", "projects.get", "tasks.get",
+const absentNames = { timeEntryId: "Time entry", projectId: "Project", invoiceId: "Invoice" };
+const heldReads = new Set(["timeEntries.get", "expenses.get", "projects.get", "tasks.get",
     "tasks.list", "customFields.listForProject", "scheduling.listOnProject", "invoices.get", "invoices.export",
     "invoicePayments.list"]);
 
@@ -62,13 +63,11 @@ function absentAnswer(missing) {
 }
 
 // Measured with the owner's API key (spec/evidence/recordings/replace-updates.json): a PUT that omits the field the
-// replace needs answers 400, code 501, and changes nothing. A tag's empty name is refused the same way.
+// replace needs answers 400, code 501, and changes nothing.
 const replaceStart = "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be " +
     "empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the " +
     "[start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z.";
 const replaceNeeds = {
-    "tags.update": { field: "name", table: "tags", id: "tagId", message: "Tag name is required", empty: true },
-    "clients.update": { field: "name", table: "clients", id: "clientId", message: "Client name is required" },
     "tasks.update": { field: "name", table: "tasks", id: "taskId", message: "Task name is required" },
     "timeEntries.update": { field: "start", table: "entries", id: "timeEntryId", message: replaceStart },
 };
@@ -78,7 +77,7 @@ function replaceRefusal(route, body, seed) {
     const need = replaceNeeds[route.action];
     if (!need || !body || typeof body !== "object" || Array.isArray(body)) return undefined;
     const value = body[need.field];
-    if (value !== undefined && !(need.empty && value === "")) return undefined;
+    if (value !== undefined) return undefined;
     if (!seed[need.table].some(row => row.id === route.params[need.id])) return undefined;
     return json(400, { code: 501, message: need.message }, {}, "observed");
 }
@@ -130,12 +129,11 @@ export function settingRefusal(route, body, settings, { role, userId, workspaceN
     return undefined;
 }
 
-// Measured with each role's API key (spec/evidence/recordings/write-errors*.json): writes on clients, tags, projects,
+// Measured with each role's API key (spec/evidence/recordings/write-errors*.json): writes on projects,
 // tasks and time entries that name no record, leave out the name, reuse a taken name, delete an active record or name an
 // archived client or tag answer 400, code 501, and change nothing. A task update of an unknown task answers 404, no body.
-// Owner and admin get every answer. For every role Clockify checks a create's name, a tag name already taken and the
+// Owner and admin get every answer. For every role Clockify checks a create's name and the
 // records a new entry names before the role: those answers ("first") come before a recorded role refusal.
-const kinds = { clients: "Client", tags: "Tag", projects: "Project" };
 const measuredFirst = Symbol("checked before the role");
 const refused = message => json(400, { code: 501, message }, {}, "observed");
 const named = value => typeof value === "string" && value !== "";
@@ -147,28 +145,21 @@ function writeRefusal(route, body, seed, role) {
     const { params } = route;
     const input = body && typeof body === "object" && !Array.isArray(body) ? body : undefined;
     const find = (rows, id) => rows.find(row => row.id === id);
-    if (["clients", "tags", "projects"].includes(table) && ["create", "update", "delete"].includes(verb)) {
-        const kind = kinds[table], self = params[table.slice(0, -1) + "Id"];
-        const record = self === undefined ? undefined : find(seed[table], self);
-        if (verb === "create" && input && !named(input.name)) return first(refused(`${kind} name is required`));
-        if (verb === "create" && table === "tags" && input && sameName(seed.tags, input.name)) {
-            return first(refused(`Tag with name '${input.name}' already exists`));
-        }
+    if (table === "projects" && ["create", "update", "delete"].includes(verb)) {
+        const record = params.projectId === undefined ? undefined : find(seed.projects, params.projectId);
+        if (verb === "create" && input && !named(input.name)) return first(refused("Project name is required"));
         if (!elevated) return undefined;
-        if (verb !== "create" && !record) return refused(`${kind} doesn't belong to Workspace`);
-        if (verb === "delete") return record.archived === true || table === "tags" ? undefined : refused(`Cannot delete an active ${kind.toLowerCase()}`);
+        if (verb !== "create" && !record) return refused("Project doesn't belong to Workspace");
+        if (verb === "delete") return record.archived === true ? undefined : refused("Cannot delete an active project");
         if (!input) return undefined;
-        if (table === "projects" && named(input.clientId)) {
+        if (named(input.clientId)) {
             const client = find(seed.clients, input.clientId);
             if (!client) return refused("Client doesn't belong to Workspace");
             if (client.archived === true) return refused(verb === "create" ? "You can not create entities for archived client." : "Can't set archived client.");
         }
-        if (named(input.name) && table !== "projects" && sameName(seed[table], input.name, self)) {
-            return refused(`${kind} with name '${input.name}' already exists`);
-        }
         // Only a project without a client was measured.
-        if (named(input.name) && table === "projects" && !named(input.clientId) && !named(record?.clientId) &&
-            sameName(seed.projects, input.name, self, row => !named(row.clientId))) {
+        if (named(input.name) && !named(input.clientId) && !named(record?.clientId) &&
+            sameName(seed.projects, input.name, params.projectId, row => !named(row.clientId))) {
             return refused(`${input.name} project for client  already exists.`);
         }
         return undefined;
@@ -178,14 +169,6 @@ function writeRefusal(route, body, seed, role) {
     // delete answered 404 with no body (repeats-member-entries.json); the twin does not model it.
     if (route.action === "timeEntries.delete" && elevated && !find(seed.entries ?? [], params.timeEntryId)) {
         return refused("Time entry doesn't belong to Workspace");
-    }
-    // Measured with the owner's and the admin's API keys (spec/evidence/recordings/repeats-core.json,
-    // repeats-admin-core.json): a group create whose name another group holds, and a rename of a group to the name it
-    // already has (the repeated update), are refused. A rename to another group's name is not measured here.
-    if (table === "userGroups" && elevated && input && named(input.name) && (verb === "create" ?
-        (seed.groups ?? []).some(group => group.name === input.name) :
-        verb === "update" && find(seed.groups ?? [], params.groupId)?.name === input.name)) {
-        return refused(`User group with name '${input.name}' already exists`);
     }
     if (table === "tasks" && verb === "create" && input && !named(input.name) && find(seed.projects, params.projectId)) {
         return first(refused("Task name is required"));
@@ -665,6 +648,11 @@ export function createClockifyEmulator(options = {}, addon) {
             return finish(refuse("No recording shows a time-entry value for a custom field the workspace does not have.",
                 "body.customFields"), prediction);
         }
+        const entity = prediction.requiredPlan ? undefined : entityAnswer(route, request, { seed, settings, ...local }, prediction.http);
+        if (entity?.message) return rule(json(entity.status, { code: entity.code, message: entity.message }, {}, "observed"));
+        if (entity && prediction.http !== entity.status) {
+            prediction = { action: route.action, status: "supported", http: entity.status, code: null, source: entity.source };
+        }
         // Only an owner's refusal was measured; a recorded refusal of the request still comes first.
         const owner = role === "owner" || addon?.installation(token);
         const refusedMissing = !prediction.requiredPlan && missingIdRefusal(route, seed, owner ? "owner" : role);
@@ -795,7 +783,7 @@ export function createClockifyEmulator(options = {}, addon) {
         const fault = faults.take(route.action, prepared, page, role, caller);
         const marked = fault.kind === "none" ? {} : { [faultMarker]: fault.kind };
         const failure = () => json(fault.status, { code: fault.status, message: "Service unavailable." }, marked, "synthetic");
-        const invisible = () => json(400, { code: 501, message: (fault.resource === "clients" ? "Client" : "Record") +
+        const invisible = () => json(400, { code: 501, message: ({ clients: "Client", tags: "Tag" }[route.action.split(".")[0]] ?? "Record") +
             " doesn't belong to Workspace" }, marked, "synthetic");
         switch (fault.kind) {
             case "clockify-429": return finish(quota(fault.retryAfter, fault.kind));

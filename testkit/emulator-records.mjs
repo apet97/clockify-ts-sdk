@@ -16,6 +16,7 @@ import { expense } from "./emulator-expenses.mjs";
 import { prepareField } from "./emulator-fields.mjs";
 import { timeOff } from "./emulator-timeoff.mjs";
 import { directory } from "./emulator-directory.mjs";
+import { entityRequest } from "./emulator-entities.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
 import { outside, refused, unaccepted } from "./emulator-values.mjs";
 
@@ -69,7 +70,6 @@ function listed(rows, query, table) {
         if (rows.some(row => !["ACTIVE", "DONE"].includes(row.status))) return unfiltered("status", table, "ACTIVE or DONE");
         rows = rows.filter(row => row.status === (query["is-active"] === "true" ? "ACTIVE" : "DONE"));
     }
-    if (query["excluded-ids"]) rows = rows.filter(row => row.id !== query["excluded-ids"]);
     return matching(rows, "name", query.name, table, query["strict-name-search"] === "true");
 }
 
@@ -140,10 +140,10 @@ function projectFromTemplate(body, { state, view, workspace, workspaceId, userId
 }
 
 function namedRecord({ table, verb, params, body, query, page, source, modeled }, ctx) {
-    const { state, view, nextId, workspaceId, userId, hooks, role } = ctx;
+    const { state, view, nextId, workspaceId, userId, role } = ctx;
     const tasks = table === "tasks";
     const projects = table === "projects";
-    const id = params.taskId ?? params.projectId ?? params.tagId ?? params.clientId ?? params.groupId;
+    const id = params.taskId ?? params.projectId;
     const withDuration = (row) => ({ ...row, duration: projectDuration(row.id, view.totals("projects")) });
     const statusSetting = ctx.workspace.workspaceSettings.onlyAdminsSeeProjectStatus;
     const hidden = role === "member" && statusSetting === true;
@@ -151,12 +151,6 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
     const present = (row) => {
         const visible = projects ? projectRateView(row, ctx) : row;
         return visible && hidden && (projects || tasks) ? { ...visible, duration: null } : visible;
-    };
-    // Recorded client reads and creates name the currency; updates and deletes return its ID only.
-    const coded = (row) => {
-        if (table !== "clients" || !row || row.currencyId == null) return row;
-        const code = ctx.workspace.currencies?.find(currency => currency.id === row.currencyId)?.code;
-        return code ? { ...row, currencyCode: code } : row;
     };
     if (verb === "list") {
         let rows = view.read(table);
@@ -174,13 +168,12 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
                 "settings.onlyAdminsSeeProjectStatus");
         }
         rows = listed(rows, query, table);
-        if (!rows) return;
-        return page(rows)?.map(coded);
+        return rows && page(rows);
     }
     if (missingStatus) return statusUnset();
     if (verb === "get") {
         const row = find(view.read(table), id);
-        return row ? coded(present(projects ? withDuration(row) : row)) ?? ratesUnseen() : ctx.notVisible;
+        return row ? present(projects ? withDuration(row) : row) ?? ratesUnseen() : ctx.notVisible;
     }
     const current = !tasks || params.taskId ? find(state[table], id) : undefined;
     if (projects && current && !present(current)) return ratesUnseen();
@@ -190,11 +183,9 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
         if (projects && !cascade && state.tasks.some(task => task.projectId === id)) {
             return outside("The twin deletes a project that has seeded tasks only when the project is archived.", "path.projectId");
         }
-        if (projects || tasks) {
-            const field = projects ? "projectId" : "taskId";
-            if ([state.entries, ...(cascade ? [] : [state.assignments]), state.expenses].some(rows => rows.some(row => row[field] === id))) {
-                return inUse("time entry, assignment or expense", field);
-            }
+        const field = projects ? "projectId" : "taskId";
+        if ([state.entries, ...(cascade ? [] : [state.assignments]), state.expenses].some(rows => rows.some(row => row[field] === id))) {
+            return inUse("time entry, assignment or expense", field);
         }
         if (cascade) return () => {
             for (const table of ["tasks", "assignments"]) {
@@ -203,10 +194,6 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
             view.write(table, id, null);
             return present(current);
         };
-        if (table === "clients" && [state.projects, state.invoices].some(rows => rows.some(row => row.clientId === id))) {
-            return inUse("project or invoice", "clientId");
-        }
-        if (table === "tags" && state.entries.some(row => row.tagIds?.includes(id))) return inUse("time entry", "tagId");
         return () => {
             view.write(table, id, null);
             return projects ? present(current) : current;
@@ -219,7 +206,7 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
     // name stays as it was; the other fields follow the PUT rules below.
     if (projects && current && verb === "update" && only(body, ["archived"]) && typeof body.archived === "boolean" &&
         typeof current.name === "string") body = { ...body, name: current.name };
-    const fields = tasks ? ["name", "status"] : projects ? ["name", "isPublic", "archived"] : ["name", "archived"];
+    const fields = tasks ? ["name", "status"] : ["name", "isPublic", "archived"];
     if (projects && !current && administers(role)) fields.push("billable", ...(modeled ? ["clientId", "hourlyRate", "costRate"] : []));
     // A new project's rates are an amount in the default currency, from a date; only the amount shows.
     const rate = (value) => value === undefined || (value !== null && typeof value === "object" && only(value, ["amount", "since"]) &&
@@ -266,13 +253,9 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
         record.costRate ??= null;
         // Measured (reads-nulls.json): a task without an assignee answers assigneeId null.
         record.assigneeId ??= null;
-    } else if (table === "groups") {
-        record.workspaceId = workspaceId;
-        record.userIds = [];
-        record.teamManagers = [];
     } else {
         record.workspaceId = workspaceId;
-        record.archived = body.archived ?? (table === "tags" ? false : Boolean(current?.archived));
+        record.archived = body.archived ?? Boolean(current?.archived);
         if (projects) {
             record.public = visibility;
             // A new project carries unset member rates. An admin's project shows a zero rate in the default
@@ -302,21 +285,14 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
             record.clientId ??= "";
             // Measured (reads-nulls.json): a new project answers these unset estimates as null.
 
-        } else if (table === "clients" && !current) {
-            const currency = ctx.workspace.currencies?.find(row => row.isDefault);
-            if (currency?.id) record.currencyId = currency.id;
-            // Measured (reads-nulls.json): omitted contact fields and ccEmails come back null.
-            for (const key of ["email", "address", "note"]) record[key] = body[key] ?? null;
-            record.ccEmails = body.ccEmails ?? null;
         }
     }
     return () => {
         record.id ??= nextId();
         if (projects) record.duration = projectDuration(record.id, state.entries);
         view.write(table, record.id, record);
-        if (table === "tags" && verb === "create") hooks.newTag(record);
         if (verb !== "create") return present(record);
-        const reply = coded(present(record));
+        const reply = present(record);
         // Measured (reads-nulls.json): a new project answers its unset estimates as null.
         return projects && reply ? { timeEstimate: { estimate: "PT0S", type: "AUTO", resetOption: null, active: false, includeNonBillable: true },
             budgetEstimate: null, estimateReset: null, ...reply } : reply;
@@ -582,8 +558,8 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     if (modeled && /^(projects\.updateUser(Hourly|Cost)Rate|tasks\.update(Billable|Cost)Rate|projects\.updateEstimate)$/.test(action)) {
         return rateWrite(action, params, body, ctx);
     }
-    if (["clients", "tags", "projects", "tasks"].includes(table)) return namedRecord({ ...input, modeled }, ctx);
-    if (table === "userGroups") return namedRecord({ ...input, table: "groups" }, ctx);
+    if (["clients", "tags", "userGroups"].includes(table)) return entityRequest(input, table, ctx);
+    if (["projects", "tasks"].includes(table)) return namedRecord({ ...input, modeled }, ctx);
     if (calendarAction(action)) return calendarRequest(action, params, request, ctx);
     if (table === "memberProfiles" || action === "users.updateUserCustomFieldValue") return memberProfile(action, params, request, ctx);
     if (table === "reports") return report(input, ctx, measuredReport(input.source));

@@ -11,7 +11,7 @@ const expanded = capture("sweep-full-baseline-20261214001756817");
 const current = existsSync(expanded) ? workspace(expanded) : undefined;
 const replay = { recordedSettings: "0.11" };
 const actor = { role: "member", tokenType: "apiKey", plan: "TRIAL", region: "global", workspaceId: "example" };
-const request = { method: "GET", path: "/workspaces/example/tags" };
+const request = { method: "GET", path: "/workspaces/example/users" };
 const post = (e, path, body) => e.fetch("/workspaces/" + e.workspaceId + path, { method: "POST", body: JSON.stringify(body) });
 
 test("the emulator returns isolated copies of its exact unlocked workspace receipt", async () => {
@@ -34,7 +34,7 @@ test("the compact replay marker travels separately through both predictors and t
     assert.deepEqual(settings, compact);
     assert.equal(Object.hasOwn(settings, "recordedSettings"), false);
     const context = { ...actor, settings, ...replay };
-    const direct = predictClockifyResponse("tags.list", context);
+    const direct = predictClockifyResponse("users.list", context);
     assert.equal(direct.http, 200);
     assert.equal(predictClockifyRequest(request, context).source, direct.source);
     for (const e of [createClockifyEmulator({ ...actor, ...replay }), createClockifyEmulator(context)]) {
@@ -46,26 +46,26 @@ test("the compact replay marker travels separately through both predictors and t
     const raw = { ...actor, settings: structuredClone(compact) };
     const unmarked = createClockifyEmulator(raw);
     assert.equal(unmarked.recordedSettings, undefined);
-    assert.equal(predictClockifyResponse("tags.list", raw).status, current ? "unknown" : "supported");
+    assert.equal(predictClockifyResponse("users.list", raw).status, current ? "unknown" : "supported");
     assert.equal(predictClockifyRequest(request, raw).http, current ? null : 200);
     assert.equal((await unmarked.fetch(request.path)).status, current ? 501 : 200);
     if (current) {
         assert.ok(direct.match.unrecordedSettings.includes("timeOff.active"));
         const mixed = { ...context, settings: { ...compact, timeOff: current.timeOff } };
-        assert.equal(predictClockifyResponse("tags.list", mixed).status, "unknown");
+        assert.equal(predictClockifyResponse("users.list", mixed).status, "unknown");
         assert.equal(predictClockifyRequest(request, mixed).http, null);
-        const expandedResponse = predictClockifyResponse("tags.list", { ...context, settings: current });
+        const expandedResponse = predictClockifyResponse("users.list", { ...context, settings: current });
         assert.equal(expandedResponse.http, 200);
         assert.equal(expandedResponse.match.unrecordedSettings, undefined);
     }
 });
 
 test("missing settings and incomplete projections cannot borrow a recorded answer", async () => {
-    assert.equal(predictClockifyResponse("tags.list", actor).status, "unknown");
+    assert.equal(predictClockifyResponse("users.list", actor).status, "unknown");
     assert.equal(predictClockifyRequest(request, actor).status, "unknown");
     for (const context of [{ ...actor, settings: emulatorSettings() }, { ...actor, ...replay, settings: emulatorSettings(replay) }]) {
         delete context.settings.lockTimeZone;
-        assert.equal(predictClockifyResponse("tags.list", context).status, "unknown");
+        assert.equal(predictClockifyResponse("users.list", context).status, "unknown");
         assert.equal(predictClockifyRequest(request, context).http, null);
         assert.equal((await createClockifyEmulator(context).fetch(request.path)).status, 501);
     }
