@@ -1,7 +1,7 @@
 // The recorded rules of the user, workspace, webhook, scheduling and entity change operations.
 // Clockify checks a request in one order, whatever the operation: first its fields (the same answer for every role),
 // then the role of the caller, then the records that the request names, then the change. Each rule below follows that order.
-import { administers, holdsRole } from "./emulator-controls.mjs";
+import { administers, managesProject } from "./emulator-controls.mjs";
 import { EMPTY_BODY_REFUSALS } from "./emulator-write-refusals.mjs";
 import { find, instant, nameTaken, outside, plain, text, unseen } from "./emulator-values.mjs";
 
@@ -34,13 +34,6 @@ const memberState = value => text(value) && !memberStates.includes(value) ?
 /** The person's binding of one role, as the roster holds it. */
 const roleBinding = (user, role) => user.roles?.find(row => row?.role === role);
 
-/** Whether the caller manages a project. Undefined when the roster does not say which projects it manages. */
-export function managesProjects({ role, seed, userId }) {
-    if (!holdsRole(role, "project_manager")) return false;
-    const entities = roleBinding(find(seed.users, userId) ?? {}, "PROJECT_MANAGER")?.entities;
-    return Array.isArray(entities) ? entities.length > 0 : undefined;
-}
-
 const admins = ({ role }) => administers(role) ? undefined : denied;
 const everyone = () => undefined;
 /** Everyone reads the people of the workspace, except a member while the Team page is for administrators only. */
@@ -49,8 +42,7 @@ const teamPage = ({ role, settings }) => role === "member" && settings.adminOnly
 const ownPerson = input => input.params.userId === input.userId || administers(input.role) ? undefined : projectManagers(input);
 /** Administrators, and a project manager while the roster gives it a project. */
 function projectManagers(input) {
-    if (administers(input.role)) return undefined;
-    const manages = managesProjects(input);
+    const manages = managesProject({ ...input, users: input.seed.users });
     return manages === undefined ? unrecorded : manages ? undefined : denied;
 }
 

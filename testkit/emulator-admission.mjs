@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { entrySecond, fixtureFieldValue, utcInstant } from "./entry-shapes.mjs";
 import {
-    administers, assignedTask, conflictingCaller, creationRefused, emulatorRoles, holdsRole, managesWork, outsideTaskControls, rosterAssignment, tasksReserved, timerStartAt,
+    administers, assignedTask, conflictingCaller, creationRefused, emulatorRoles, holdsRole, managesProject, managesWork, outsideTaskControls, rosterAssignment, tasksReserved, timerStartAt,
 } from "./emulator-controls.mjs";
 import { compactSettingsKeys, completeManualControl, completeManualPost, entrySettings, isApproved, manualPostShape, ownerDeleteShape } from "./emulator-entry-controls.mjs";
 import { calendarAction, calendarFacts } from "./emulator-calendar.mjs";
@@ -226,17 +226,8 @@ function projectFacts(project, { userId, role, seed }, management = true) {
     }
     const facts = { visibility: project.public ? "public" : "private", archived: project.archived };
     if (management) {
-        if (administers(role)) facts.managed = true;
-        else if (holdsRole(role, "project_manager")) {
-            const roles = byId(seed, "users", userId)?.roles;
-            const manager = Array.isArray(roles) && roles.find((r) => r?.role === "PROJECT_MANAGER");
-            if (!Array.isArray(manager?.entities) || !manager.entities.every(item => nonempty(item?.id) &&
-                (item.type === undefined || item.type === "PROJECT") &&
-                (item.entityType === undefined || item.entityType === "PROJECT"))) {
-                return outside("The caller's PROJECT_MANAGER role in the seed must list its projects as entities with an id.", "seed.users");
-            }
-            facts.managed = manager.entities.some(item => item.id === project.id);
-        } else facts.managed = false;
+        facts.managed = managesProject({ role, users: seed.users, userId }, project.id);
+        if (facts.managed === undefined) return outside("The caller's PROJECT_MANAGER role in the seed must list its projects as entities with an id.", "seed.users");
     }
     if (!project.public) {
         if (!userId || !Array.isArray(project.memberships) || project.userGroups?.length ||
