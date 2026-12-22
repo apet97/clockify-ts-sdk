@@ -266,8 +266,10 @@ function remember(state, action, row, run, index) {
                 state.switches.clear();
                 state.entryReceipts.clear();
             }
-            const singleUsd = response?.id === workspaceId && response.currencies?.length === 1 &&
-                response.currencies[0].code === "USD" && response.currencies[0].isDefault === true;
+            const listed = response?.id === workspaceId ? response.currencies ?? [] : [];
+            const singleUsd = listed.length === 1 && listed[0].code === "USD" && listed[0].isDefault === true;
+            // Some recorders left out which currency is the default one. The twin gets a list only when each row is whole.
+            const currencies = listed.length && listed.every(row => id(row.id) && typeof row.isDefault === "boolean") ? listed : undefined;
             const profile = recordedProfile(run, row);
             if (!profile.settings) {
                 Object.assign(state, memory());
@@ -278,8 +280,7 @@ function remember(state, action, row, run, index) {
                 isDeepStrictEqual(entrySettings(profile.settings), entrySettings(raw)) &&
                 (!compact(raw) || profile.recordedSettings === "0.11");
             if (!confirmed) state.entryReceipts.clear();
-            state.workspace = { ...profile, plan: row.plan, label: row.settings, workspaceId, singleUsd, confirmed,
-                currencyId: singleUsd ? response.currencies[0].id : undefined, createdClients: new Set(),
+            state.workspace = { ...profile, plan: row.plan, label: row.settings, workspaceId, singleUsd, currencies, confirmed, createdClients: new Set(),
                 createdProjects: same && confirmed ? current.createdProjects : new Set(),
                 unlinked: same && confirmed ? current.unlinked : new Map(),
                 listedTemplates: same && confirmed ? current.listedTemplates : new Set(),
@@ -710,14 +711,14 @@ async function transport({ model, claims }, action, request, context, workspace,
         return { reason: "actor-not-established" };
     }
     if (unknownTarget) return { reason: "unrecorded-state" };
-    if (drafts.has(action) && (!workspace.confirmed || !workspace.singleUsd || !id(workspace.currencyId))) {
+    if (drafts.has(action) && (!workspace.confirmed || !workspace.singleUsd || !workspace.currencies)) {
         return { reason: "unrecorded-state" };
     }
     if (action === "invoices.filter" && request.body?.clients &&
         !workspace.createdClients.has(request.body.clients.ids?.[0])) return { reason: "unrecorded-state" };
     const emulator = model.createClockifyEmulator({ ...context, rateLimit: false });
-    if (drafts.has(action)) {
-        emulator.workspace.currencies[0].id = workspace.currencyId;
+    if (workspace.currencies && (drafts.has(action) || request.body?.currencyId)) {
+        emulator.workspace.currencies.splice(0, Infinity, ...workspace.currencies);
     }
     const params = new URLSearchParams();
     for (const [key, values] of Object.entries(request.query)) {
@@ -1098,7 +1099,8 @@ async function answered({ model, claims }, state, action, row, run, { body, with
  * about the emulator.
  */
 function completed({ prediction, permission, trial }) {
-    if (prediction.http !== null) return { prediction, permission, decision: "recorded" };
+    // The admission can know the answer to a request and not know the permission alone. The answer then decides both.
+    if (prediction.http !== null) return { prediction, permission: permission?.status === "unknown" ? undefined : permission, decision: "recorded" };
     if (trial.http === undefined) return { prediction, permission };
     return {
         prediction: { status: ok(trial.http) ? "supported" : "restricted", http: trial.http, code: trial.code, source: trial.source,

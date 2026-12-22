@@ -56,10 +56,13 @@ function mayCreate({ creation }, { role, settings, scope }) {
     return role === "member" || settings.entityCreationPermissions?.[policy] === "ADMINS" ? false : undefined;
 }
 
-/** A caller who is no administrator sees a public project, and a private one that names it or one of its groups as an active member. */
+/**
+ * A caller who is no administrator sees a public project, and a private one that names it or one of its groups as an active member. A
+ * seeded membership without a status is active.
+ */
 export function seesProject(project, { groups = [] }, userId) {
     const own = new Set([userId, ...groups.filter(group => group.userIds?.includes(userId)).map(group => group.id)]);
-    return project.public === true || Boolean(project.memberships?.some(row => own.has(row.userId) && row.membershipStatus === "ACTIVE"));
+    return project.public === true || Boolean(project.memberships?.some(row => own.has(row.userId) && (row.membershipStatus ?? "ACTIVE") === "ACTIVE"));
 }
 
 /** Whether the caller holds a role on a private project without being a member of it. No recording shows what it sees of the project. */

@@ -32,6 +32,7 @@ const routes = [
     ["scheduling.list", "GET", "/scheduling/assignments/all"],
     ["scheduling.createRecurring", "POST", "/scheduling/assignments/recurring"],
     ["clients.create", "POST", "/clients"],
+    ["clients.update", "PUT", "/clients/{clientId}"],
     ["invoices.filter", "POST", "/invoices/info"],
     ["invoices.get", "GET", "/invoices/{invoiceId}"],
     ["invoicePayments.list", "GET", "/invoices/{invoiceId}/payments"],
@@ -640,6 +641,26 @@ test("invoice reads check paid, items and the payments page against prior eviden
     assert.equal(missing[2].results.transport, "unrecorded-state");
 });
 
+test("a write that names a currency reaches a twin with the currencies that the workspace read showed", async () => {
+    const [usd, eur] = [["4", "USD", true], ["5", "EUR", false]].map(([key, code, isDefault]) => ({ id: key.padStart(24, "0"), code, isDefault }));
+    const read = currencies => call("workspaces.get", { response: { ...snapshot.response, featureSubscriptionType: "TRIAL", currencies } });
+    const create = call("clients.create", { status: 201, response: { id: project, name: "Drafts", workspaceId, archived: false } });
+    create.request.body = { name: "Drafts" };
+    const update = call("clients.update", { response: { ...create.response, currencyId: eur.id } });
+    update.request = { path: update.request.path.replace("{clientId}", project), query: {}, body: { name: "Drafts", archived: false, currencyId: eur.id } };
+    for (const [recorded, held] of [[[usd, eur], [usd, eur]], [[usd, { ...eur, isDefault: undefined }], [{ id: "fixture" }]]]) {
+        let given;
+        await collect([read(recorded), roster, create, update], { model: { createClockifyEmulator() {
+            const workspace = { currencies: [{ id: "fixture" }] };
+            return { workspace, requests: [], fetch: async path => {
+                if (path.includes("/clients/")) given = [...workspace.currencies];
+                return noTransport().fetch();
+            } };
+        } } });
+        assert.deepEqual(given, held);
+    }
+});
+
 test("an empty invoice filter needs a client created earlier in the same recording", async () => {
     const workspace = call("workspaces.get", { response: { ...snapshot.response,
         featureSubscriptionType: "TRIAL", currencies: [{ id: "4".padStart(24, "0"), code: "USD", isDefault: true }] } });
@@ -1050,6 +1071,16 @@ test("dated weekly requests check wire eligibility separately from permission, e
     });
     assert.equal(missing.results.http, "actor-not-established");
     assert.equal(missing.results.support, true);
+});
+
+test("a weekly report whose permission alone is unknown is scored by the answer to the whole request", async () => {
+    const weekly = call("reports.weekly", { entity: { subject: "other" } });
+    weekly.request.body = { dateRangeStart: "2026-01-05T00:00:00Z", dateRangeEnd: "2026-01-11T23:59:59.999Z" };
+    const score = async answer => (await collect([snapshot, roster, weekly], { model: { createClockifyEmulator: noTransport,
+        predictClockifyResponse: () => abstain, predictClockifyRequest: ({ method }) => method === "POST" ? answer : abstain } })).at(-1);
+    const { results, permission } = await score(reply("supported", 200));
+    assert.deepEqual([results.http, results.support, permission], [true, true, undefined]);
+    assert.equal((await score(reply("restricted", 403))).results.support, false);
 });
 
 test("report field checks catch leaked amounts and daily drift despite matching HTTP and totals", async () => {

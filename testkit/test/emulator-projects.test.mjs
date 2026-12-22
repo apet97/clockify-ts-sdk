@@ -348,6 +348,42 @@ test("a caller who cannot see a project is refused its task list before the page
     }
 });
 
+test("one rule decides who sees a private project: an active membership of the caller or of one of its groups", async () => {
+    // The lists of projects, tasks and fields, and the clients of the caller, follow the same rule. The refusals: developer walk row 1585.
+    const member = (userId, membershipStatus = "ACTIVE") => ({ memberships: [{ userId, membershipStatus, hourlyRate: null, costRate: null }] });
+    for (const role of ["member", "team_manager"]) {
+        const { userId } = twin().asRole(role);
+        const kinds = [["no membership", {}, false], ["active", member(userId), true], ["inactive", member(userId, "INACTIVE"), false],
+            ["no status", { memberships: [{ userId }] }, true], ["own group", member(id(70)), true], ["another group", member(id(71)), false]];
+        for (const [kind, memberships, seen] of kinds) {
+            const local = twin({ seed: { projects: [project(25, "closed", { public: false, ...memberships })] } }), caller = local.asRole(role);
+            local.state.groups.push({ id: id(70), name: "own", userIds: [userId] }, { id: id(71), name: "other", userIds: [] });
+            const read = path => send(local, "GET", "/projects" + path, undefined, caller);
+            assert.deepEqual([(await read("")).data.some(row => row.id === id(25)), (await read("/" + id(25) + "/tasks?page-size=0")).status,
+                (await read("/" + id(25) + "/custom-fields")).status], seen ? [true, 400, 200] : [false, 403, 403], role + " " + kind);
+        }
+    }
+});
+
+test("a member and a team manager read a private project that they belong to, and its tasks, as recorded", async () => {
+    for (const [role, file] of [["member", "reads-role-member-nulls"], ["team_manager", "reads-role-team-manager-nulls"]]) {
+        const { rows } = JSON.parse(readFileSync(new URL(`../../spec/evidence/recordings/${file}.json`, import.meta.url)));
+        const recorded = rows[20].response, [first] = rows[21].response;
+        for (const decisions of ["recorded", "model"]) {
+            const { userId } = twin().asRole(role), own = { ...recorded.memberships[0], userId };
+            const local = twin({ decisions, seed: { projects: [project(25, "closed", { public: false, memberships: [own] })], tasks: [task(26, 25, "step")] } });
+            const caller = local.asRole(role);
+            const read = async path => ({ ...await send(local, "GET", "/projects/" + id(25) + path, undefined, caller), source: local.requests.at(-1).source });
+            const [one, list, step] = [await read(""), await read("/tasks"), await read("/tasks/" + id(26))];
+            for (const [reply, row] of [[one, 20], [list, 21], [step, 23]]) {
+                assert.deepEqual([reply.status, reply.source], [200, `spec/evidence/recordings/${file}.json#/rows/${row}`], [role, decisions, row].join(" "));
+            }
+            const shown = ["public", "archived", "hourlyRate", "costRate"], plan = ["status", "hourlyRate", "costRate"];
+            assert.deepEqual([pick(one.data, shown), list.data.map(row => pick(row, plan)), pick(step.data, plan)], [pick(recorded, shown), [pick(first, plan)], pick(rows[23].response, plan)]);
+        }
+    }
+});
+
 test("a role that the workspace leaves out creates no project", async () => {
     // capabilities-creation-20261213063218389.json rows 37 to 39 (ADMINS, no grant), ...063328538.json rows 42 to 47 (ADMINS, grant),
     // ...063057786.json rows 40 to 45 (project managers, no grant), ...062936918.json rows 45 to 53 (project managers, grant).

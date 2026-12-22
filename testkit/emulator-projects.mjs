@@ -1,4 +1,5 @@
 import { administers, rosterAssignment } from "./emulator-controls.mjs";
+import { seesProject } from "./emulator-entities.mjs";
 import { formatDuration, projectDuration } from "./entry-shapes.mjs";
 import { find, outside } from "./emulator-values.mjs";
 
@@ -75,9 +76,19 @@ export function hydratedProject({ clientName, estimateReset, ...row }, ctx, enti
         ...(currency && { currency: { id: currency.id, code: currency.code } }), expenses, favorite: false };
 }
 
+// The rows of reads-role-<role>-nulls.json in which a member and a team manager read an active private project of their own.
+const ownReads = { "projects.get": 20, "tasks.list": 21, "tasks.get": 23 }, ownReaders = { member: "member", team_manager: "team-manager" };
+
+/** The recorded answer to a member or a team manager who reads an active private project that it belongs to. */
+export function ownProjectAnswer({ action, params }, { seed, role, userId }) {
+    const project = ownReads[action] && ownReaders[role] && find(seed.projects, params.projectId);
+    if (project?.public !== false || project.archived !== false || !seesProject(project, seed, userId)) return undefined;
+    if (params.taskId && find(seed.tasks, params.taskId)?.projectId !== project.id) return undefined;
+    return { status: 200, source: `spec/evidence/recordings/reads-role-${ownReaders[role]}-nulls.json#/rows/${ownReads[action]}` };
+}
+
 /** The projects that the caller sees: an administrator every one, another role the public ones and its own. */
-export const visibleProjects = (rows, { role, userId }) => administers(role) ? rows : rows.filter(project => project.public ||
-    project.memberships?.some(row => row.userId === userId && row.membershipStatus === "ACTIVE"));
+export const visibleProjects = (rows, { role, userId, state }) => administers(role) ? rows : rows.filter(project => seesProject(project, state, userId));
 
 /**
  * The projects of a list, by the client, user and group filters of the request and in its order. Names order them by
