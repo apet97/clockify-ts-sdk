@@ -38,6 +38,12 @@ const needed = {
 };
 
 /**
+ * The same for a field inside a part of the body. The part for automatic entries needs its default entities, also when it switches the
+ * entries off (live-holiday-parts.json rows 1, 3, 6 and 8). The recorders dropped the empty object that the probes sent.
+ */
+const neededInside = { automaticTimeEntryCreation: { defaultEntities: {} } };
+
+/**
  * The body to replay for a recorded request. Where the recorder dropped or masked a needed field, `body` has a valid value in its
  * place. `withheld` names the lost fields that have none: such a row says nothing about the twin. The recorder's own field list
  * decides, so a needed field that the recorder keeps and the body lacks was not sent. After a 400 or a server error the lost field
@@ -56,6 +62,11 @@ export function sentBody(row, mode = {}, index = 0) {
     const lost = Object.entries(needed[action]?.(body, index) ?? {}).filter(([key, value]) =>
         (!Object.hasOwn(body, key) || body[key] === "redacted") && !keeps(key, value));
     sent.withheld = lost.filter(([, value]) => value === undefined).map(([key]) => key);
+    for (const [part, fields] of Object.entries(neededInside)) {
+        const inside = Object.entries(fields).filter(([key, value]) =>
+            body[part] && typeof body[part] === "object" && !Object.hasOwn(body[part], key) && !Object.hasOwn(clean({ [part]: { [key]: value } })[part] ?? {}, key));
+        if (inside.length) lost.push([part, { ...body[part], ...Object.fromEntries(inside) }]);
+    }
     if (lost.length && !sent.withheld.length) sent.body = { ...body, ...Object.fromEntries(lost) };
     return sent;
 }
