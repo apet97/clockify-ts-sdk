@@ -8742,13 +8742,6 @@
       "calls": 1
     },
     {
-      "cassette": "wrapper/tests/fixtures/webhook-events/timer-stopped.json",
-      "sha256": "111ac6a9decc3332e5997eb39bf588bbac27e7a6bb71e0e97705ec88b255960d",
-      "feature": "control",
-      "pool": "synthetic",
-      "calls": 0
-    },
-    {
       "cassette": "spec/evidence/recordings/reads-paging.json",
       "sha256": "26629f094eaa1be8e57c71a3bd0a1765db20bd15de385a4f3f58e0f025835414",
       "feature": "paging",
@@ -10381,35 +10374,35 @@
     },
     {
       "cassette": "spec/evidence/recordings/report-surface-attendance-expenses-shared.json",
-      "sha256": "b87696e31aa27e11f0d34b9e3bfd9493445f3dba15a21ed5a643cccdb919e8e7",
+      "sha256": "3b547a7fa300175e3b2dd73a3f831814275d455f1875046fbdab75f81574a885",
       "feature": "outcomes",
       "pool": "measured",
       "calls": 247
     },
     {
       "cassette": "spec/evidence/recordings/report-surface-detailed.json",
-      "sha256": "0566f419c22898e9135b2227b86d8838a570f953efd583b03dfa6e9c67daccf4",
+      "sha256": "ce96012f388bef03bf6df026d907d89482b0249966408d5edb567b0fa941423e",
       "feature": "outcomes",
       "pool": "measured",
       "calls": 197
     },
     {
       "cassette": "spec/evidence/recordings/report-surface-edges.json",
-      "sha256": "16eb3de9e39dfd12a1e2e32c0a373859e28d09ba655dd50a18e3eab172d7a068",
+      "sha256": "517f1bdd5242335d78f0ebe28bd09623134b7f2362637ac7ce0144b47524ea3c",
       "feature": "outcomes",
       "pool": "measured",
       "calls": 152
     },
     {
       "cassette": "spec/evidence/recordings/report-surface-people.json",
-      "sha256": "6c94de4dc7bfc8abac866a04856f269c85ab4262b255634fac4e1326ea84b9a4",
+      "sha256": "72b5ec7975e965349fc8eef2a793a0feb95715fa2d156dc52f155ea4cc5dfe90",
       "feature": "outcomes",
       "pool": "measured",
       "calls": 29
     },
     {
       "cassette": "spec/evidence/recordings/report-surface-summary-weekly.json",
-      "sha256": "881d05a2f61e2f0034bc6577664e5e4a8d582b4fe3537a4fe37d4881e6751051",
+      "sha256": "91c164cafe10571200f130b1d771576d300ce108159cf2a4c751a4b0da303766",
       "feature": "outcomes",
       "pool": "measured",
       "calls": 171

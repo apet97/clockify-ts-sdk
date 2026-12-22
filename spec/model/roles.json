@@ -128592,34 +128592,6 @@
      "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
-     "case": "world.entry-e7",
-     "source": "spec/evidence/recordings/report-surface-attendance-expenses-shared.json#/rows/22"
-    },
-    {
-     "status": 201,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "world.entry-e7",
-     "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/22"
-    },
-    {
-     "status": 201,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "world.entry-e7",
-     "source": "spec/evidence/recordings/report-surface-edges.json#/rows/22"
-    },
-    {
-     "status": 201,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "world.entry-e7",
-     "source": "spec/evidence/recordings/report-surface-summary-weekly.json#/rows/22"
-    },
-    {
-     "status": 201,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
      "case": "seed.e6",
      "source": "spec/evidence/recordings/reports.json#/rows/10"
     },
@@ -130609,6 +130581,13 @@
      "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "world.entry-e7",
+     "source": "spec/evidence/recordings/report-surface-attendance-expenses-shared.json#/rows/22"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "world.entry-e10",
      "source": "spec/evidence/recordings/report-surface-attendance-expenses-shared.json#/rows/25"
     },
@@ -130630,6 +130609,13 @@
      "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "world.entry-e7",
+     "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/22"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "world.entry-e10",
      "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/25"
     },
@@ -130646,6 +130632,13 @@
      "plan": "ENTERPRISE",
      "case": "world.entry-e5",
      "source": "spec/evidence/recordings/report-surface-edges.json#/rows/20"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "world.entry-e7",
+     "source": "spec/evidence/recordings/report-surface-edges.json#/rows/22"
     },
     {
      "status": 201,
@@ -130695,6 +130688,13 @@
      "plan": "ENTERPRISE",
      "case": "world.entry-e5",
      "source": "spec/evidence/recordings/report-surface-summary-weekly.json#/rows/20"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "world.entry-e7",
+     "source": "spec/evidence/recordings/report-surface-summary-weekly.json#/rows/22"
     },
     {
      "status": 201,
@@ -193021,55 +193021,6 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
-     "case": "attendance.role",
-     "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/178"
-    },
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "attendance.edge-others",
-     "source": "spec/evidence/recordings/report-surface-edges.json#/rows/138"
-    },
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "attendance.edge-own",
-     "source": "spec/evidence/recordings/report-surface-edges.json#/rows/139"
-    },
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "attendance.people-all",
-     "source": "spec/evidence/recordings/report-surface-people.json#/rows/20"
-    },
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "attendance.people-USER",
-     "source": "spec/evidence/recordings/report-surface-people.json#/rows/21"
-    },
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "attendance.people-DATE",
-     "source": "spec/evidence/recordings/report-surface-people.json#/rows/22"
-    },
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "attendance.people-DATE-USER",
-     "source": "spec/evidence/recordings/report-surface-people.json#/rows/23"
-    },
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
      "case": "attendance.role.project_manager.page-size-201",
      "source": "spec/evidence/recordings/reports.json#/rows/120"
     }
@@ -193223,7 +193174,28 @@
      "gate": "passed",
      "plan": "ENTERPRISE",
      "case": "attendance.role",
+     "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/178"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "attendance.role",
      "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/195"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "attendance.edge-others",
+     "source": "spec/evidence/recordings/report-surface-edges.json#/rows/138"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "attendance.edge-own",
+     "source": "spec/evidence/recordings/report-surface-edges.json#/rows/139"
     },
     {
      "status": 200,
@@ -193238,6 +193210,34 @@
      "plan": "ENTERPRISE",
      "case": "attendance.edge-own",
      "source": "spec/evidence/recordings/report-surface-edges.json#/rows/141"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "attendance.people-all",
+     "source": "spec/evidence/recordings/report-surface-people.json#/rows/20"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "attendance.people-USER",
+     "source": "spec/evidence/recordings/report-surface-people.json#/rows/21"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "attendance.people-DATE",
+     "source": "spec/evidence/recordings/report-surface-people.json#/rows/22"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "attendance.people-DATE-USER",
+     "source": "spec/evidence/recordings/report-surface-people.json#/rows/23"
     },
     {
      "status": 200,
@@ -195632,74 +195632,6 @@
      "source": "spec/evidence/recordings/repeats-roles-project-manager.json#/rows/29"
     },
     {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "detailed.role-HIDE_AMOUNT",
-     "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/162"
-    },
-    {
-     "status": 403,
-     "code": 403,
-     "message": "You don't have a permission for that action",
-     "gate": "denied",
-     "refused": "amounts",
-     "plan": "ENTERPRISE",
-     "case": "detailed.role-EARNED",
-     "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/165"
-    },
-    {
-     "status": 403,
-     "code": 403,
-     "message": "You don't have a permission for that action",
-     "gate": "denied",
-     "refused": "amounts",
-     "plan": "ENTERPRISE",
-     "case": "detailed.role-COST",
-     "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/168"
-    },
-    {
-     "status": 403,
-     "code": 403,
-     "message": "You don't have a permission for that action",
-     "gate": "denied",
-     "refused": "amounts",
-     "plan": "ENTERPRISE",
-     "case": "detailed.role-undefined",
-     "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/171"
-    },
-    {
-     "status": 403,
-     "code": 403,
-     "message": "You don't have a permission for that action",
-     "gate": "denied",
-     "refused": "amounts",
-     "plan": "ENTERPRISE",
-     "case": "detailed.role-amounts",
-     "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/174"
-    },
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "detailed.role-own",
-     "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/175"
-    },
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "detailed.role-other",
-     "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/176"
-    },
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "detailed.edge-role-zone",
-     "source": "spec/evidence/recordings/report-surface-edges.json#/rows/96"
-    },
-    {
      "status": 403,
      "code": 403,
      "message": "You don't have a permission for that action",
@@ -196626,6 +196558,67 @@
      "gate": "passed",
      "plan": "ENTERPRISE",
      "case": "detailed.role-HIDE_AMOUNT",
+     "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/162"
+    },
+    {
+     "status": 403,
+     "code": 403,
+     "message": "You don't have a permission for that action",
+     "gate": "denied",
+     "refused": "amounts",
+     "plan": "ENTERPRISE",
+     "case": "detailed.role-EARNED",
+     "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/165"
+    },
+    {
+     "status": 403,
+     "code": 403,
+     "message": "You don't have a permission for that action",
+     "gate": "denied",
+     "refused": "amounts",
+     "plan": "ENTERPRISE",
+     "case": "detailed.role-COST",
+     "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/168"
+    },
+    {
+     "status": 403,
+     "code": 403,
+     "message": "You don't have a permission for that action",
+     "gate": "denied",
+     "refused": "amounts",
+     "plan": "ENTERPRISE",
+     "case": "detailed.role-undefined",
+     "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/171"
+    },
+    {
+     "status": 403,
+     "code": 403,
+     "message": "You don't have a permission for that action",
+     "gate": "denied",
+     "refused": "amounts",
+     "plan": "ENTERPRISE",
+     "case": "detailed.role-amounts",
+     "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/174"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "detailed.role-own",
+     "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/175"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "detailed.role-other",
+     "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/176"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "detailed.role-HIDE_AMOUNT",
      "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/179"
     },
     {
@@ -196681,6 +196674,13 @@
      "plan": "ENTERPRISE",
      "case": "detailed.role-other",
      "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/193"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "detailed.edge-role-zone",
+     "source": "spec/evidence/recordings/report-surface-edges.json#/rows/96"
     },
     {
      "status": 200,
@@ -197379,13 +197379,6 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
-     "case": "expenses/detailed.role",
-     "source": "spec/evidence/recordings/report-surface-attendance-expenses-shared.json#/rows/164"
-    },
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
      "case": "expense.role.project_manager.detailed",
      "source": "spec/evidence/recordings/reports.json#/rows/122"
     }
@@ -197638,6 +197631,13 @@
      "plan": "ENTERPRISE",
      "case": "repeat.report.expenses.second",
      "source": "spec/evidence/recordings/repeats-member-reads.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "expenses/detailed.role",
+     "source": "spec/evidence/recordings/report-surface-attendance-expenses-shared.json#/rows/164"
     },
     {
      "status": 200,
@@ -199584,64 +199584,6 @@
      "source": "spec/evidence/recordings/repeats-roles-project-manager.json#/rows/31"
     },
     {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "summary.role-HIDE_AMOUNT",
-     "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/163"
-    },
-    {
-     "status": 403,
-     "code": 403,
-     "message": "You don't have a permission for that action",
-     "gate": "denied",
-     "refused": "amounts",
-     "plan": "ENTERPRISE",
-     "case": "summary.role-EARNED",
-     "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/166"
-    },
-    {
-     "status": 403,
-     "code": 403,
-     "message": "You don't have a permission for that action",
-     "gate": "denied",
-     "refused": "amounts",
-     "plan": "ENTERPRISE",
-     "case": "summary.role-COST",
-     "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/169"
-    },
-    {
-     "status": 403,
-     "code": 403,
-     "message": "You don't have a permission for that action",
-     "gate": "denied",
-     "refused": "amounts",
-     "plan": "ENTERPRISE",
-     "case": "summary.role-undefined",
-     "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/172"
-    },
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "summary.role-date",
-     "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/177"
-    },
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "summary.edge-role-WEEK",
-     "source": "spec/evidence/recordings/report-surface-edges.json#/rows/94"
-    },
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "summary.edge-role-MONTH",
-     "source": "spec/evidence/recordings/report-surface-edges.json#/rows/95"
-    },
-    {
      "status": 403,
      "code": 403,
      "message": "You don't have a permission for that action",
@@ -200552,6 +200494,50 @@
      "gate": "passed",
      "plan": "ENTERPRISE",
      "case": "summary.role-HIDE_AMOUNT",
+     "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/163"
+    },
+    {
+     "status": 403,
+     "code": 403,
+     "message": "You don't have a permission for that action",
+     "gate": "denied",
+     "refused": "amounts",
+     "plan": "ENTERPRISE",
+     "case": "summary.role-EARNED",
+     "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/166"
+    },
+    {
+     "status": 403,
+     "code": 403,
+     "message": "You don't have a permission for that action",
+     "gate": "denied",
+     "refused": "amounts",
+     "plan": "ENTERPRISE",
+     "case": "summary.role-COST",
+     "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/169"
+    },
+    {
+     "status": 403,
+     "code": 403,
+     "message": "You don't have a permission for that action",
+     "gate": "denied",
+     "refused": "amounts",
+     "plan": "ENTERPRISE",
+     "case": "summary.role-undefined",
+     "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/172"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "summary.role-date",
+     "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/177"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "summary.role-HIDE_AMOUNT",
      "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/180"
     },
     {
@@ -200590,6 +200576,20 @@
      "plan": "ENTERPRISE",
      "case": "summary.role-date",
      "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/194"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "summary.edge-role-WEEK",
+     "source": "spec/evidence/recordings/report-surface-edges.json#/rows/94"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "summary.edge-role-MONTH",
+     "source": "spec/evidence/recordings/report-surface-edges.json#/rows/95"
     },
     {
      "status": 200,
@@ -201108,43 +201108,6 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
-     "case": "weekly.role-HIDE_AMOUNT",
-     "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/164"
-    },
-    {
-     "status": 403,
-     "code": 403,
-     "message": "You don't have a permission for that action",
-     "gate": "denied",
-     "refused": "amounts",
-     "plan": "ENTERPRISE",
-     "case": "weekly.role-EARNED",
-     "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/167"
-    },
-    {
-     "status": 403,
-     "code": 403,
-     "message": "You don't have a permission for that action",
-     "gate": "denied",
-     "refused": "amounts",
-     "plan": "ENTERPRISE",
-     "case": "weekly.role-COST",
-     "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/170"
-    },
-    {
-     "status": 403,
-     "code": 403,
-     "message": "You don't have a permission for that action",
-     "gate": "denied",
-     "refused": "amounts",
-     "plan": "ENTERPRISE",
-     "case": "weekly.role-undefined",
-     "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/173"
-    },
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
      "case": "weekly.role.project_manager.user-time",
      "source": "spec/evidence/recordings/reports.json#/rows/118"
     }
@@ -201279,6 +201242,43 @@
      "plan": "ENTERPRISE",
      "case": "imported.generateWeeklyReport",
      "source": "spec/evidence/recordings/reads-uncalled-member.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "weekly.role-HIDE_AMOUNT",
+     "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/164"
+    },
+    {
+     "status": 403,
+     "code": 403,
+     "message": "You don't have a permission for that action",
+     "gate": "denied",
+     "refused": "amounts",
+     "plan": "ENTERPRISE",
+     "case": "weekly.role-EARNED",
+     "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/167"
+    },
+    {
+     "status": 403,
+     "code": 403,
+     "message": "You don't have a permission for that action",
+     "gate": "denied",
+     "refused": "amounts",
+     "plan": "ENTERPRISE",
+     "case": "weekly.role-COST",
+     "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/170"
+    },
+    {
+     "status": 403,
+     "code": 403,
+     "message": "You don't have a permission for that action",
+     "gate": "denied",
+     "refused": "amounts",
+     "plan": "ENTERPRISE",
+     "case": "weekly.role-undefined",
+     "source": "spec/evidence/recordings/report-surface-detailed.json#/rows/173"
     },
     {
      "status": 200,
@@ -202208,41 +202208,6 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
-     "case": "shared.list-ALL",
-     "source": "spec/evidence/recordings/report-surface-attendance-expenses-shared.json#/rows/202"
-    },
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "shared.list-ALL_ADMIN",
-     "source": "spec/evidence/recordings/report-surface-attendance-expenses-shared.json#/rows/203"
-    },
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "shared.list-CREATED_BY_ME",
-     "source": "spec/evidence/recordings/report-surface-attendance-expenses-shared.json#/rows/204"
-    },
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "shared.list-SHARED_WITH_ME",
-     "source": "spec/evidence/recordings/report-surface-attendance-expenses-shared.json#/rows/205"
-    },
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "shared.list-undefined",
-     "source": "spec/evidence/recordings/report-surface-attendance-expenses-shared.json#/rows/206"
-    },
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
      "case": "shared.role.project_manager.list",
      "source": "spec/evidence/recordings/reports.json#/rows/123"
     }
@@ -202655,6 +202620,41 @@
      "gate": "passed",
      "plan": "ENTERPRISE",
      "case": "shared.list-ALL",
+     "source": "spec/evidence/recordings/report-surface-attendance-expenses-shared.json#/rows/202"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "shared.list-ALL_ADMIN",
+     "source": "spec/evidence/recordings/report-surface-attendance-expenses-shared.json#/rows/203"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "shared.list-CREATED_BY_ME",
+     "source": "spec/evidence/recordings/report-surface-attendance-expenses-shared.json#/rows/204"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "shared.list-SHARED_WITH_ME",
+     "source": "spec/evidence/recordings/report-surface-attendance-expenses-shared.json#/rows/205"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "shared.list-undefined",
+     "source": "spec/evidence/recordings/report-surface-attendance-expenses-shared.json#/rows/206"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "shared.list-ALL",
      "source": "spec/evidence/recordings/report-surface-attendance-expenses-shared.json#/rows/207"
     },
     {
@@ -202993,15 +202993,6 @@
      "plan": "ENTERPRISE",
      "case": "repeat.shared-report.create.second",
      "source": "spec/evidence/recordings/repeats-project-manager-misc.json#/rows/6"
-    },
-    {
-     "status": 403,
-     "code": 403,
-     "message": "You don't have a permission for that action",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "shared.create-role",
-     "source": "spec/evidence/recordings/report-surface-attendance-expenses-shared.json#/rows/185"
     }
    ]
   },
@@ -203203,6 +203194,15 @@
      "plan": "ENTERPRISE",
      "case": "repeat.shared-report.create.second",
      "source": "spec/evidence/recordings/repeats-member-misc.json#/rows/6"
+    },
+    {
+     "status": 403,
+     "code": 403,
+     "message": "You don't have a permission for that action",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "shared.create-role",
+     "source": "spec/evidence/recordings/report-surface-attendance-expenses-shared.json#/rows/185"
     },
     {
      "status": 403,
@@ -203499,15 +203499,6 @@
      "plan": "ENTERPRISE",
      "case": "imported.deleteWorkspacesWorkspaceIdSharedReportsSharedReportId.admin-created shared report",
      "source": "spec/evidence/recordings/reads-effect-e1-project-manager.json#/rows/13"
-    },
-    {
-     "status": 403,
-     "code": 403,
-     "message": "You don't have a permission for that action",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "shared.delete-of-owner",
-     "source": "spec/evidence/recordings/report-surface-attendance-expenses-shared.json#/rows/232"
     }
    ]
   },
@@ -203639,6 +203630,15 @@
      "plan": "ENTERPRISE",
      "case": "imported.deleteWorkspacesWorkspaceIdSharedReportsSharedReportId.admin-created shared report",
      "source": "spec/evidence/recordings/reads-effect-e1-member.json#/rows/14"
+    },
+    {
+     "status": 403,
+     "code": 403,
+     "message": "You don't have a permission for that action",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "shared.delete-of-owner",
+     "source": "spec/evidence/recordings/report-surface-attendance-expenses-shared.json#/rows/232"
     },
     {
      "status": 403,
@@ -204176,15 +204176,6 @@
      "plan": "ENTERPRISE",
      "case": "imported.putWorkspacesWorkspaceIdSharedReportsSharedReportId.full body; refusal repeat 5/5",
      "source": "spec/evidence/recordings/reads-effect-e2-project-manager.json#/rows/111"
-    },
-    {
-     "status": 403,
-     "code": 403,
-     "message": "You don't have a permission for that action",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "shared.update-of-owner",
-     "source": "spec/evidence/recordings/report-surface-attendance-expenses-shared.json#/rows/228"
     }
    ]
   },
@@ -204624,6 +204615,15 @@
      "plan": "ENTERPRISE",
      "case": "imported.putWorkspacesWorkspaceIdSharedReportsSharedReportId.full body; refusal repeat 5/5",
      "source": "spec/evidence/recordings/reads-effect-e2-member.json#/rows/115"
+    },
+    {
+     "status": 403,
+     "code": 403,
+     "message": "You don't have a permission for that action",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "shared.update-of-owner",
+     "source": "spec/evidence/recordings/report-surface-attendance-expenses-shared.json#/rows/228"
     },
     {
      "status": 403,
