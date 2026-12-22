@@ -474,6 +474,11 @@ PUT accepts, and applies only your change. A record without a field that the liv
   Clockify returned a two-minute interval for 65- and 66-second requests.
 - `timeEntries.updateForUser` with an `end` stops the running timer. `findRunningEntry` and `stopRunningEntry` look only
   at one user, because the workspace-wide list answers 403 to members where only admins see all time entries.
+- With a lock date (`lockTimeEntries`), the start of an entry decides. A member or a team manager gets 403 with code 1003, "Can't edit
+  locked time entry.", for a write that touches an own entry before the date or that starts one there: create, update, copy, stop and
+  delete. A bulk update or deletion with one such entry changes none of its entries. An entry after the date passes. Owner and admin may
+  do all of this, and an entry that they move out of the locked time is no longer locked
+  ([lock date](../spec/evidence/recordings/live-settings-lock.json)).
 - `timeViewMode=AGGREGATED_TIME_VIEW` and the type BREAK need their workspace settings, otherwise 400 with code 501.
 - A required description applies to API updates: updating an entry that has none answers 400 with code 501 and
   "Description is required field". Entries saved before the requirement keep their empty description.
@@ -525,7 +530,8 @@ PUT accepts, and applies only your change. A record without a field that the liv
   and in its group, and only `totalsByDay` has an eighth day for it.
 - The detailed, summary, expense and attendance reports have no longest range: 130 years answered 200 in the same recording.
 - An attendance report needs `attendanceFilter`; an empty object is enough. It needs whole weeks when the overtime period
-  is weekly.
+  is weekly (400 with code 501 otherwise). It then counts overtime above the capacity of the week, not of the day
+  ([overtime by the week](../spec/evidence/recordings/live-settings-overtime.json)).
 - A detailed report names its rows `timeEntries` or `timeentries`. `detailedEntries` reads both.
 - A summary report takes one to three groups.
 - Detailed reports and exports can run for minutes, so the SDK sets no timeout unless you do.
@@ -542,6 +548,8 @@ PUT accepts, and applies only your change. A record without a field that the liv
   [entries](../spec/evidence/recordings/live-time-off-entries.json)).
 - `isLocked` in a detailed report and in an expense report says whether the record starts before the lock date of the workspace,
   for every role ([lock date](../spec/evidence/recordings/live-settings-lock.json)).
+- The expense report shows a member and a team manager the expenses of everybody, also while only administrators see all time entries
+  ([entries of others](../spec/evidence/recordings/live-settings-entries.json)).
 - `GET /shared-reports/{id}` returns the rendered report with its author's rights. A public report opens for everybody in the
   workspace. A private one opens for its author and the people in `visibleToUsers`, and for nobody else: the owner of the
   workspace gets 403 too. `dateRangeStart` and `dateRangeEnd` in the query show another range, unless the report has
@@ -604,6 +612,9 @@ PUT accepts, and applies only your change. A record without a field that the liv
 
 - Create and update are multipart. The receipt file is optional in both.
 - `expenseChangeFields` derives `changeFields` from the fields you pass.
+- With a lock date, a read and the list say `locked: true` for an expense before it, for every role. Only the answer to a create says
+  false. A member or a team manager gets 403 with code 1006 there: "Can't edit locked expense." for a create and a deletion, "Can't set
+  expense to locked date." for an update ([lock date](../spec/evidence/recordings/live-settings-lock.json)).
 
 ## Time off
 
