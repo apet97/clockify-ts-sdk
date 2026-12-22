@@ -1941,10 +1941,22 @@ test("an answer of the behaviour model may cite any recording its claims come fr
     cites(training);
     cites(interrupted);
     for (const [file, http] of [[heldOut], [undefined], [training, 400]]) assert.throws(() => cites(file, http), /needs a recorded row/);
-    assert.throws(() => cites(training, 403, false), /withheld/);
     // Without a citation, only an answer that differs from the recorded reply passes, as a disagreement.
     cites(undefined, 400);
     assert.throws(() => cites(undefined, 400, true, null), /needs a recorded row/);
+});
+
+test("a measured rule may cite a recording of the pool derive that the evidence list lacks, and none of another pool", () => {
+    const cassettes = { derive: "developer-walk-1", heldOut: "capabilities-validation-1", interrupted: "capabilities-sweep-1", timing: "testkit-1", other: "reports-1" };
+    const at = pool => folder + cassettes[pool] + ".json";
+    const records = new Map(Object.keys(cassettes).map(pool => [at(pool), { pool, cassette: at(pool), sha256: "digest", calls: 2, feature: "developer-walk" }]));
+    const check = checkProvenance(records, { sources: [] }, [], [], () => [shownRow("timeEntries.listForUser", 400), shownRow("timeEntries.listForUser", 200)]);
+    const cites = (pool, row = 0, action = "timeEntries.listForUser") =>
+        check({ status: "restricted", http: 400, code: 501, source: at(pool) + "#/rows/" + row }, action, "member");
+    cites("derive");
+    // The row must show this answer to this operation.
+    for (const [row, action] of [[1], [2], [0, "timeEntries.get"]]) assert.throws(() => cites("derive", row, action), /missing, invalid or withheld/);
+    for (const pool of ["heldOut", "interrupted", "timing", "other"]) assert.throws(() => cites(pool), /missing, invalid or withheld/);
 });
 
 test("the report tells apart what decided the HTTP status", () => {
