@@ -64,7 +64,7 @@ test("every answer about a report cites a recorded row of the same operation wit
         assert.deepEqual([routes.get(shown.method + " " + shown.path), shown.status], [routes.get(method + " " + path), status], label + " cites " + source);
         seen.add(label.split(" ")[0] + " " + status);
     };
-    const wrong = [{}, { amountShown: "HIDE_AMOUNT" }, { amountShown: "EARNED" }, { amountShown: "COST" }, { amountShown: "ALL" }, { billable: "maybe" }, { dateRangeStart: null }, { timeZone: "Mars" },
+    const wrong = [{}, { amountShown: "HIDE_AMOUNT" }, { amountShown: "EARNED" }, { amountShown: "COST" }, { amountShown: "ALL" }, { billable: "maybe" }, { dateRangeStart: null }, { dateRangeStart: "2026/12/01" }, { timeZone: "Mars" },
         { dateRangeStart: "2027-01-01T00:00:00.000Z" }, { weekStart: "NEVER" }, { users: { ids: [self], contains: "CONTAINS", status: "GONE" } }, { detailedFilter: null, summaryFilter: null, weeklyFilter: null, attendanceFilter: null },
         { detailedFilter: { sortColumn: "USER_DATE" }, attendanceFilter: { sortColumn: "GROUP" } }, { attendanceFilter: { workFilters: [{ value: "x" }] }, detailedFilter: { pageSize: 1001 } }];
     for (const role of Object.keys(grants)) {
@@ -400,6 +400,24 @@ test("a report counts the full seconds of an entry with a part of a second, and 
     }
 });
 
+test("a detailed report gives its first page for a page of 0 or -1, and all its entries for a page size of 0", async () => {
+    const rows = recording("reports"), ids = ({ timeentries }) => timeentries.map((row) => row._id);
+    const seeded = rows[33].response.timeentries.map(({ _id: id, timeInterval: { start, end } }) => entry({ id, timeInterval: { start, end, timeZone: "UTC" } }));
+    for (const index of [33, 35, 36, 37, 38, 39, 40, 43, 44]) {
+        const { request: { body: { dateRangeStart, dateRangeEnd, detailedFilter } }, response } = rows[index];
+        const { status, body } = await ask(twin({ entries: seeded }), "detailed", { dateRangeStart, dateRangeEnd, detailedFilter });
+        assert.equal(status, 200, body.message);
+        assert.deepEqual([ids(body), body.totals[0].entriesCount], [ids(response), 8], "row " + index);
+    }
+    // The recorded report has 8 entries, so it does not show how many a page size of 0 gives of a longer one.
+    const many = Array.from({ length: 51 }, (_, index) => entry({ id: hex(100 + index) }));
+    for (const [detailedFilter, entries] of [[{ pageSize: 0 }, many], [{ page: 2, pageSize: 0 }, seeded], [{ pageSize: -1 }, seeded], [{ page: -2 }, seeded], [{ page: 0.5 }, seeded]]) {
+        const { status, body } = await ask(twin({ entries }), "detailed", { detailedFilter });
+        assert.deepEqual([status, body.code], [501, "emulator_unknown"], JSON.stringify(detailedFilter));
+    }
+    assert.equal((await ask(twin({ entries: many.slice(1) }), "detailed", { detailedFilter: { pageSize: 0 } })).body.timeentries.length, 50);
+});
+
 test("an empty list of amounts shows no amounts, as HIDE_AMOUNT does", async () => {
     // live-null-fields.json rows 153, 185 and 218.
     const caller = twin({ entries: [entry()] }), none = { totalBillableTime: 0, amounts: [], totalAmount: 0, totalAmountByCurrency: {} };
@@ -537,6 +555,32 @@ test("a report, a saved report and an opened link each take their own forms of a
     }
 });
 
+test("a report refuses each recorded wrong form of a date, and another text gets a 501, also with model decisions", async () => {
+    const mark = "X-Clockify-Emulator-Evidence", message = "Invalid date! dateRangeStart and dateRangeEnd must be present; dateRangeStart and dateRangeEnd must be in ISO date format [1996-03-15T23:59:59.999Z]";
+    for (const decisions of ["recorded", "model"]) {
+        const caller = twin({ decisions }), post = async (path, sent) => {
+            const response = await caller.fetch("/workspaces/" + caller.workspaceId + path, { method: "POST", body: JSON.stringify(sent) });
+            return { status: response.status, body: await response.json(), mark: response.headers.get(mark) };
+        };
+        const report = (kind, changes) => post("/reports/" + kind, { ...week, ...filters[kind], ...changes }), refusal = { status: 400, body: { code: 501, message } };
+        for (const kind of kinds) for (const key of ["dateRangeStart", "dateRangeEnd"]) {
+            const label = decisions + " " + kind + " " + key + " ";
+            // live-more-time-forms.json rows 101 to 155 have these forms, but none as the end of a weekly or an attendance report. No recording has the next ones.
+            const shown = key === "dateRangeStart" || !["weekly", "attendance"].includes(kind) ? null : "inferred";
+            for (const bound of ["2026-12-01", "2026-12-01T08:00Z", "2026-12-01T10:00:00+02:00"]) assert.deepEqual(await report(kind, { [key]: bound }), { ...refusal, mark: shown }, label + bound);
+            for (const bound of ["2026-12-01 10:00", "2026/12/01", "Dec 1 2026", "garbage", "", "2026-02-30T00:00:00Z", "2026-12-01t08:00:00z"]) {
+                const { status, body } = await report(kind, { [key]: bound });
+                assert.deepEqual([status, body.code, body.parameter], [501, "emulator_unknown", "body." + key], label + bound);
+            }
+        }
+        // Nothing shows a week that ends at noon of its seventh day.
+        const noon = await report("weekly", { dateRangeEnd: "2026-12-06T12:00:00.000Z" });
+        assert.deepEqual([noon.status, noon.body.parameter], [501, "body.dateRangeEnd"], decisions);
+        const { status } = await post("/shared-reports", { name: "Saved", type: "SUMMARY", filter: { ...week, ...filters.summary, dateRangeStart: "2026/12/01" } });
+        assert.deepEqual([status, caller.state.sharedReports], [501, []], decisions);
+    }
+});
+
 test("a link with locked dates refuses a range that Clockify can read, and what it says to another is not recorded", async () => {
     // live-shared-reports.json row 61. A link without the lock reads an offset and refuses a time without a zone (live-more-time-forms.json rows 179 to 185).
     const caller = twin(), day = "2026-12-01", range = { dateRangeStart: day + "T00:00:00.000Z", dateRangeEnd: day + "T23:59:59.999Z" };
@@ -572,6 +616,28 @@ test("a shared report takes a name of two characters, and its update refuses an 
     for (const reply of [update("A"), share(caller, "", { ...saved, name: "A" })]) assert.equal((await reply).status, 501);
 });
 
+test("a link with an empty exportType has a chart of its days, and gets a 501 for what no link in that form shows", async () => {
+    // live-small-gaps.json rows 24 to 26 stand in recorded-reports.test.mjs.
+    const lasting = (id, day, hours, changes) => entry({ id: hex(id), timeInterval: { start: day + "T08:00:00Z", end: day + "T" + (10 + hours) + ":00:00Z", duration: "PT" + (2 + hours) + "H", timeZone: "UTC" }, ...changes });
+    const open = async (entries, { type = "SUMMARY", filter = filters.summary, ...seed } = {}) => {
+        const caller = twin({ entries, settings: recordedCopy, ...seed }), { body: { id } } = await share(caller, "", { name: "Link", type, isPublic: true, filter: { ...week, ...filter } });
+        const [plain, response] = [await caller.fetch("/shared-reports/" + id), await caller.fetch("/shared-reports/" + id + "?exportType=")], mark = "X-Clockify-Emulator-Evidence";
+        assert.deepEqual([plain.status, plain.headers.get(mark)], [200, null]);
+        return { status: response.status, body: await response.json(), mark: response.headers.get(mark) };
+    };
+    const days = ({ status, body, mark }) => [status, mark, body.chart?.map(({ _id, totalTime }) => _id + " " + totalTime)];
+    assert.deepEqual(days(await open([lasting(16, "2026-12-01", 0), lasting(17, "2026-12-02", 1)])), [200, null, ["2026-12-02 10800", "2026-12-01 7200"]]);
+    // Both recorded charts would also fit an order by time.
+    assert.deepEqual(days(await open([lasting(16, "2026-12-01", 1), lasting(17, "2026-12-02", 0)])), [200, "inferred", ["2026-12-02 7200", "2026-12-01 10800"]]);
+    const one = [lasting(16, "2026-12-01", 0)], billing = { id: project, name: "Billing", public: true, clientId: null };
+    for (const [entries, options] of [[[...one, lasting(17, "2026-12-01", 1, { projectId: hex(4) })], { projects: [billing, { ...billing, id: hex(4), name: "Other" }] }], [[lasting(16, "2026-12-01", 0, { projectId: null })]],
+        [one, { projects: [{ ...billing, timeEstimate: { estimate: "PT5H", type: "MANUAL", active: true, resetOption: null, includeNonBillable: true } }] }], [one, { filter: { ...filters.summary, amountShown: "HIDE_AMOUNT" } }],
+        [one, { filter: { summaryFilter: { groups: ["USER"] } } }], [one, { type: "DETAILED", filter: filters.detailed }], [[]]]) {
+        const { status, body } = await open(entries, options);
+        assert.deepEqual([status, body.parameter], [501, "query.exportType"], JSON.stringify(options) + body.message);
+    }
+});
+
 test("a shared report that no recording covers is not saved, listed or opened", async () => {
     const saved = { name: "Saved", type: "SUMMARY", isPublic: false, filter: { ...week, ...filters.summary } }, kept = { id: hex(48), name: "Kept", type: "SUMMARY", isPublic: true, filter: { ...saved.filter, ...week } };
     const missing = async (reply, reason) => {
@@ -581,7 +647,7 @@ test("a shared report that no recording covers is not saved, listed or opened", 
     };
     const owner = twin();
     for (const [type, filter] of [["SUMMARY", filters.summary], ["DETAILED", filters.detailed], ["WEEKLY", filters.weekly], ["EXPENSE_DETAILED", {}]]) {
-        await missing(share(owner, "", { ...saved, type, filter: { ...week, ...filter, dateRangeStart: "garbage" } }), /dateRangeStart is not an instant/);
+        await missing(share(owner, "", { ...saved, type, filter: { ...week, ...filter, dateRangeStart: "2026-02-30T00:00:00Z" } }), /dateRangeStart is not an instant/);
     }
     assert.deepEqual(owner.state.sharedReports, []);
     // A twin that asks the model saves no part of a filter that it would leave out later.

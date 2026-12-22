@@ -1,7 +1,7 @@
 import { administers, rosterAssignment } from "./emulator-controls.mjs";
 import { fieldRequest } from "./emulator-fields.mjs";
 import { denied, membershipState, objectId, onlyQuery, refusal, refusedId, success } from "./emulator-people-rules.mjs";
-import { explained, find, malformedId, outside, refused, unaccepted } from "./emulator-values.mjs";
+import { explained, find, malformedId, only, outside, refused, unaccepted } from "./emulator-values.mjs";
 
 const get = "memberProfiles.get";
 const patch = "memberProfiles.update";
@@ -9,8 +9,6 @@ const put = "users.updateUserCustomFieldValue";
 const methods = { [get]: "GET", [patch]: "PATCH", [put]: "PUT" };
 const text = value => typeof value === "string" && value.trim() === value && value !== "" && value !== "redacted" &&
     !/[\r\n]/.test(value);
-const only = (object, keys) => object !== null && typeof object === "object" && !Array.isArray(object) &&
-    Object.keys(object).every(key => keys.includes(key));
 function change(action, params, body, field) {
     if (action === put) {
         if (params.customFieldId !== field.id) return outside("The one custom field of the seed has another ID.", "path.customFieldId");

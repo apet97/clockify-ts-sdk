@@ -3,10 +3,9 @@ import { administers, holdsRole, mayManage, rosterAssignment } from "./emulator-
 import { categoryView } from "./emulator-categories.mjs";
 import { seesProject } from "./emulator-entities.mjs";
 import { absent, cents, dated, decimal, denied, first, heldByInvoice, invalidChoice, pageRefusal, refusal, required } from "./emulator-money.mjs";
-import { find, outside, stamp, weekStartOf } from "./emulator-values.mjs";
+import { find, only, outside, stamp, weekStartOf } from "./emulator-values.mjs";
 
 const nonempty = value => typeof value === "string" && value.trim() !== "";
-const only = (record, keys) => Object.keys(record).every(key => keys.includes(key));
 const maxNotesLength = 3000;
 const validNotes = value => nonempty(value) && value.length <= maxNotesLength;
 const table = "seed.expenses";

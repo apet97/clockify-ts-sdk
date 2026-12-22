@@ -22,7 +22,7 @@ import { wireForm } from "./wire-form.mjs";
 import { formatPointer, get, has, overlaps, parsePointer, within } from "./patch.mjs";
 import { canonical, isText, object } from "./schema.mjs";
 import { buildSdkSpec, markConstants } from "./sdk-spec.mjs";
-import { isDirectInvocation } from "../live/live-evidence-attestation.mjs";
+import { isDirectInvocation } from "../lib/script-files.mjs";
 
 export const REFINEMENTS="spec/model/sdk-refinements.json";
 export const SDK_SPEC="spec/corrected/clockify.corrected.openapi.yaml";

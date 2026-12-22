@@ -24,20 +24,12 @@ export const LIVE_CLEANUP_RANGE_START = "2000-01-01T00:00:00.000Z";
 export const LIVE_CLEANUP_RANGE_END = "2100-01-01T00:00:00.000Z";
 export const LIVE_REQUEST_TIMEOUT_SECONDS = 30;
 export const LIVE_CLEANUP_BUDGET_MS = 3 * 60_000;
-export const LIVE_CAMPAIGN_CLEANUP_GRACE_MS = 5 * 60_000;
 const PREFIX_RANDOM_BYTES = 4;
 const LOCK_NONCE_BYTES = 16;
 const RUN_ID_HEX_CHARS = 16;
 const SURFACE_OUTPUT_LIMIT_BYTES = 2 * 1024 * 1024;
 const SURFACE_COMMAND_TIMEOUT_MS = 15 * 60_000;
 const SURFACE_TERMINATION_GRACE_MS = 5_000;
-
-if (
-    LIVE_CLEANUP_BUDGET_MS + 2 * LIVE_REQUEST_TIMEOUT_SECONDS * 1_000 >=
-    LIVE_CAMPAIGN_CLEANUP_GRACE_MS
-) {
-    throw new Error("live cleanup timing budget exceeds the launcher grace period");
-}
 
 export const GOVERNED_LEGACY_PREFIXES = Object.freeze([
     "clockify115-live-",
@@ -232,63 +224,6 @@ export function createLivePrefix({ now = new Date(), randomBytes = nodeRandomByt
     }
     const stamp = now.toISOString().replaceAll("-", "").replaceAll(":", "").replace(".", "");
     return `clockify115-live-${stamp}-${random.subarray(0, PREFIX_RANDOM_BYTES).toString("hex")}-`;
-}
-
-export function createLiveCancellationController() {
-    let signal;
-    let cleanupPhase = false;
-
-    const cancellationError = () =>
-        Object.assign(new Error("live evidence campaign cancelled"), {
-            code: "live_campaign_cancelled",
-            signal,
-        });
-
-    return Object.freeze({
-        request(nextSignal) {
-            signal ??= nextSignal;
-        },
-        beginCleanup() {
-            cleanupPhase = true;
-        },
-        throwIfRequested() {
-            if (signal && !cleanupPhase) throw cancellationError();
-        },
-        isCancellation(error) {
-            return error?.code === "live_campaign_cancelled";
-        },
-        get requested() {
-            return signal !== undefined;
-        },
-        get signal() {
-            return signal;
-        },
-    });
-}
-
-export function guardLiveClientForCancellation(target, cancellation) {
-    const proxies = new WeakMap();
-    const wrap = (value) => {
-        if ((typeof value !== "object" && typeof value !== "function") || value === null) {
-            return value;
-        }
-        if (proxies.has(value)) return proxies.get(value);
-        const proxy = new Proxy(value, {
-            get(owner, property, receiver) {
-                const member = Reflect.get(owner, property, receiver);
-                if (typeof member === "function") {
-                    return (...args) => {
-                        cancellation.throwIfRequested();
-                        return Reflect.apply(member, owner, args);
-                    };
-                }
-                return wrap(member);
-            },
-        });
-        proxies.set(value, proxy);
-        return proxy;
-    };
-    return wrap(target);
 }
 
 export function createBoundedLiveClient(createClient, apiKey) {

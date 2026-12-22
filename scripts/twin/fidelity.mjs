@@ -1,7 +1,7 @@
 // npm run twin:fidelity — replay every recorded exchange through the twin and
 // print one fidelity score. Exit 0 when measured, 2 when it could not run.
 import { fileURLToPath } from "node:url";
-import { isDirectInvocation, writeFileAtomic } from "../live/live-evidence-attestation.mjs";
+import { isDirectInvocation, writeFileAtomic } from "../lib/script-files.mjs";
 import { checkPools, measure } from "./baseline.mjs";
 import { baselineSources } from "./sources.mjs";
 

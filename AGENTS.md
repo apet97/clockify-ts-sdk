@@ -7,7 +7,7 @@ This is unofficial tooling for the Clockify API, not affiliated with Clockify or
 ## Hard limits
 
 - **Secrets.** Never commit `CLOCKIFY_API_KEY`, `CLOCKIFY_WORKSPACE_ID`, an add-on token or any other secret, and never print one. `make secret-hygiene` scans the tree.
-- **Live calls.** The checks under "Commands" run offline, without credentials. `make perfect-live`, `make live-evidence-campaign`, `make mcp-remote-live-proof`, `npm run drift:live` and the probes in `scripts/live/` call Clockify, and they create and delete records. Run one only when your task says so, and only against a disposable workspace.
+- **Live calls.** The checks under "Commands" run offline, without credentials. `make perfect-live`, `make mcp-remote-live-proof`, `npm run drift:live` and the probes in `scripts/live/` call Clockify, and they create and delete records. Run one only when your task says so, and only against a disposable workspace.
 - **Generated files.** Never edit one by hand. Change its source and run its generator ("Generated files").
 - **History.** Do not force-push. Do not rewrite `main`. Commit only when you are asked to. Push only when you are asked to.
 - **Ask first** before you change a package version, a release or publish workflow, CI or the security policy.
@@ -19,11 +19,11 @@ Run them from the repository root. Use Node 22.13 or later.
 | Command | Purpose |
 | --- | --- |
 | `npm ci` | Install the locked dependencies. |
-| `make sdk-codegen` | Generate the SDK core into `wrapper/src/` (ignored by Git). Run it after a clone and after a change to the spec or the generator. |
+| `make sdk-codegen` | Generate the SDK core into `wrapper/src/` (ignored by Git). Run it after a clone and after a spec or generator change. |
 | `npm run build` | Build the four packages. The CLI and the MCP server import the SDK's `dist/`: build before you test them against a changed SDK. |
-| `npm run verify:quick` | The edit loop: only the tests, type checks and gates that the changed files can affect. `-- --dry-run` prints the plan. `-- --base <ref>` compares with a branch. `-- --deep` also follows imports through widely imported files such as `wrapper/index.ts`. |
+| `npm run verify:quick` | The edit loop: only the tests, type checks and gates that the changed files can affect. `-- --dry-run` prints the plan. `-- --base <ref>` compares with a branch. `-- --deep` also follows imports through widely imported files. |
 | `cd wrapper && npx vitest run tests/<file>.test.ts` | Run one Vitest file. The same form works in `cli/` and `mcp/`. |
-| `node --test testkit/test/<file>.test.mjs` | Run one testkit test file. `node --test scripts/<file>.test.mjs` runs one script test. |
+| `node --test testkit/test/<file>.test.mjs` | Run one testkit test file. The same form works in `scripts/`. |
 | `npm run lint -w <package>` and `npm run type-check -w <package>` | Lint or type-check one package, for example `-w @apet97/clockify115-testkit`. |
 | `npm run model:check` | Check the links and the evidence rules of the behaviour model. |
 | `npm run model:explain -- <claim or action>` | Show a claim with its evidence, for example `updateProject.omit.billable`. |
@@ -32,7 +32,7 @@ Run them from the repository root. Use Node 22.13 or later.
 | `npm run verify:full` | Before a push: codegen, builds, every test, the contract gates and the formal models. It needs much memory and time. CI runs the same checks. |
 | `npm run proofs` | List every check with its purpose. `make help` lists the Makefile targets. |
 
-`npm test -w @apet97/clockify115-sdk -- <file>` runs the whole suite first: it does not select one file. On a busy machine, run `VERIFY_MAX_WORKERS=2 npm run verify:quick -- --serial`: it caps the test workers and runs one step at a time.
+`npm test -w @apet97/clockify115-sdk -- <file>` runs the whole suite first: it does not select one file. On a busy machine, run `VERIFY_MAX_WORKERS=2 npm run verify:quick -- --serial`: two test workers, one step at a time.
 
 ## Layout
 
@@ -71,7 +71,7 @@ Run them from the repository root. Use Node 22.13 or later.
 | `wrapper/src/**` | `spec/corrected/`, `scripts/generate-sdk-from-openapi.mjs` | `make sdk-codegen` | `make generated-edit-check` |
 | `spec/corrected/clockify.corrected.openapi.yaml` | `corrections.json`, `sdk-names.json` and `sdk-refinements.json` in `spec/model/`. To change a type: edit a copy, then `node scripts/spec/refinements.mjs --from <copy>` | `npm run model:generate` | `npm run model:drift` |
 | `docs/api-behavior.md`, `spec/model/derived/**`, `spec/model/behavior-model.json`, `wrapper/generated/behavior-*.ts`, `testkit/emulator-behavior.generated.mjs` | `spec/model/`, `spec/evidence/`, `scripts/generate/` | `npm run model:generate` | `npm run model:drift` |
-| `spec/model/roles.json`, `docs/roles-and-permissions.md`, `testkit/emulator-roles.generated.mjs`, `wrapper/internal/role-matrix.generated.ts` | The measured rows, `scripts/model/role-matrix.mjs` | `npm run model:roles` | `npm run model:roles:check` |
+| `spec/model/roles.json`, `docs/roles-and-permissions.md`, `testkit/emulator-role*.generated.mjs`, `wrapper/internal/role-matrix.generated.ts` | The measured rows, `scripts/model/role-matrix.mjs`, `wrapper/internal/role-lookup.ts` | `npm run model:roles` | `npm run model:roles:check` |
 | `testkit/emulator-measured-refusals.generated.mjs` | The measured rows, `scripts/model/measured-refusals.mjs` | `npm run model:refusals` | `npm run model:refusals:check` |
 | `docs/twin-coverage.md`, `spec/evidence/twin-coverage.json` | The recordings, the twin, `spec/evidence/twin-coverage-reasons.json` | `node scripts/twin/coverage.mjs --write` | `node scripts/twin/coverage.mjs --check` |
 | `spec/evidence/live-agreement.json`, except the reasons in it | The live recordings, the twin | `node scripts/twin/live-agreement.mjs --write` | `node scripts/twin/live-agreement.mjs --check` |

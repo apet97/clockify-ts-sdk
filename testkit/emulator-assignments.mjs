@@ -2,7 +2,7 @@ import { isDeepStrictEqual as equal } from "node:util";
 import { administers, mayManage, planners, sharesSchedule } from "./emulator-controls.mjs";
 import { onWeekdays } from "./emulator-member-profiles.mjs";
 import { inCalendar, membershipState } from "./emulator-people-rules.mjs";
-import { outside, plain, stamp, text, unaccepted } from "./emulator-values.mjs";
+import { only, outside, stamp, text, unaccepted } from "./emulator-values.mjs";
 
 const period = { start: "2099-06-15T00:00:00Z", end: "2099-06-17T00:00:00Z" };
 const single = { seriesUpdateOption: "THIS_ONE" };
@@ -74,7 +74,6 @@ export function assignmentFacts(verb, params, query, body, ctx, projectFacts) {
     return { ...facts, subject: "self", published: false, recurring: false };
 }
 
-const only = (value, keys) => plain(value) && Object.keys(value).every(key => keys.includes(key));
 const details = ["start", "end", "hoursPerDay", "startTime", "note", "includeNonWorkingDays", "billable", "taskId"];
 const fields = { createRecurring: ["userId", "projectId", "recurringAssignment", "published", ...details], updateRecurring: ["seriesUpdateOption", ...details],
     copy: ["userId", "seriesUpdateOption"] };
@@ -85,7 +84,7 @@ const span = (row, by = 0) => ({ start: stamp(row.start, by), end: stamp(row.end
  * without a zone and a day that no calendar has (live-edges-of-a-period.json rows 57 to 72).
  */
 export const isTime = value => inCalendar(value) && /^.{10}T(?:(?:[01]\d|2[0-3])(?::[0-5]\d){2}(?:\.\d{1,9})?|24:00:00)(?:Z|[+-]\d\d:\d\d)$/.test(value);
-/** The Saturdays and Sundays of an assignment that does not include days without work. */
+/** The Saturdays and Sundays of an assignment that does not include days without work. Clockify gives them in no fixed order (live-plan-forms.json rows 152 to 157). */
 function weekends({ period: { start, end }, includeNonWorkingDays }) {
     const dates = [];
     if (includeNonWorkingDays !== true) for (let at = Date.parse(start.slice(0, 10)); at <= Date.parse(end); at += week / 7) {
@@ -134,14 +133,15 @@ export const alphabetical = new Intl.Collator("en", { sensitivity: "base" }).com
 /**
  * The people that the filters of a publication and of the totals of people reach, as a test of a user ID, or undefined for a form without a
  * recording (live-assignment-filters.json rows 85 to 174, live-plan-lists.json rows 53 to 138). A person counts who is in the userFilter or
- * in a group of the userGroupFilter. A filter that names nobody who is there reaches everyone: an empty list, an unknown ID, a group without
- * members. So do CONTAINS_ONLY, and DOES_NOT_CONTAIN for groups. The status of a filter has no effect on an active person.
+ * in a group of the userGroupFilter. A filter counts as left out when it is null or names nobody who is there: an empty list, an unknown ID, a group
+ * without members (live-plan-forms.json rows 68 to 109). CONTAINS_ONLY reaches everyone, and so does DOES_NOT_CONTAIN for groups. The status of a
+ * filter has no effect on an active person.
  */
 export function reachedPeople({ userFilter, userGroupFilter }, ctx) {
     const { users, groups } = ctx.state, everyone = () => true, tests = [];
     for (const [at, filter, keys, choices] of [["body.userFilter", userFilter, ["ids", "contains", "status", "sourceType"], ["CONTAINS", "DOES_NOT_CONTAIN", "CONTAINS_ONLY"]],
         ["body.userGroupFilter", userGroupFilter, ["ids", "contains", "status"], ["CONTAINS", "DOES_NOT_CONTAIN"]]]) {
-        if (filter === undefined) continue;
+        if (filter == null) continue;
         if (!only(filter, keys)) return unaccepted(at, filter, keys);
         if (!Array.isArray(filter.ids) || !choices.includes(filter.contains) || ![undefined, "ALL", "ACTIVE", "INACTIVE"].includes(filter.status)) {
             return outside("This filter is recorded only with a list ids, contains " + choices.join(", ") + " and status ALL, ACTIVE or INACTIVE.", at);
@@ -151,9 +151,12 @@ export function reachedPeople({ userFilter, userGroupFilter }, ctx) {
         if (![undefined, "ALL"].includes(filter.status) && named.some(id => !users.some(user => user.id === id) || membershipState(id, ctx) !== "ACTIVE")) {
             return outside("The status of a filter is recorded only for active people.", at + ".status");
         }
-        if (!named.length && userFilter && userGroupFilter) return outside("Two filters are recorded together only when both name somebody who is there.", at + ".ids");
+        if (!named.length) {
+            if (filter.contains !== "CONTAINS" && userFilter && userGroupFilter) return outside("A filter that names nobody is recorded beside another one only with CONTAINS.", at + ".contains");
+            continue;
+        }
         const chosen = filter.contains === "CONTAINS" || (filter === userFilter && filter.contains === "DOES_NOT_CONTAIN");
-        tests.push(named.length && chosen ? id => named.includes(id) === (filter.contains === "CONTAINS") : everyone);
+        tests.push(chosen ? id => named.includes(id) === (filter.contains === "CONTAINS") : everyone);
     }
     return tests.length ? id => tests.some(test => test(id)) : everyone;
 }
@@ -166,9 +169,9 @@ function named(row, part, state) {
 
 /** The assignments that a publication reaches: those in the period, of the people of its filters, whose project or person has the text of `search` in its name. */
 function publication(body, ctx) {
-    const known = ["start", "end", "notifyUsers", "viewType", "userFilter", "userGroupFilter", "search"], { search = "" } = body;
+    const known = ["start", "end", "notifyUsers", "viewType", "userFilter", "userGroupFilter", "search"], search = body.search ?? "";
     if (!only(body, known)) return unaccepted("body", body, known);
-    if (typeof search !== "string") return outside("The search of a publication is recorded only as text.", "body.search");
+    if (typeof search !== "string") return outside("The search of a publication is recorded only as text, null or left out.", "body.search");
     const { state } = ctx, reached = reachedPeople(body, ctx);
     return reached && state.assignments.filter(row => overlaps(row, body) && reached(row.userId) && named(row, search, state));
 }
@@ -266,6 +269,10 @@ export function assignment({ verb, params, query, body, page, headers }, { state
     if (verb === "updateRecurring") {
         const project = state.projects.find(row => row.id === target.projectId);
         if (body.billable == null && !project) return outside("The seed holds no project for this assignment, and the billable flag comes from it.", table);
+        // An administrator's update without the flag left it false on a billable project (omissions-scheduling-admin.json rows 22 and 23).
+        if (body.billable == null && role !== "owner" && chosen.some(row => row.billable !== project.billable)) {
+            return outside("An owner's update without billable takes the flag of the project. The one recorded update of an administrator kept another flag.", "body.billable");
+        }
         if (!datable(target.userId, body.includeNonWorkingDays)) return undefined;
         return () => {
             const { start } = target.period, move = row => span(body, Date.parse(row.period.start) - Date.parse(start));
@@ -279,28 +286,27 @@ export function assignment({ verb, params, query, body, page, headers }, { state
             return updated.map(row => ({ ...row, hoursPerDay: body.hoursPerDay ?? null }));
         };
     }
-    // The copies of several rows are drafts and a series of their own, which counts them (live-assignment-filters.json rows 207 to 214).
+    // The copies of a part of a series are drafts and a series of their own, which counts them, also with one row (live-assignment-filters.json rows 207 to 214,
+    // live-plan-forms.json rows 161 and 162).
     if (verb === "copy") {
-        if (chosen.length === 1 && target.recurring && option !== "THIS_ONE" && option !== undefined) {
-            return outside("No recording copies the last row of a series with " + option + ".", "body.seriesUpdateOption");
-        }
         if (!datable(body.userId, ...chosen.map(row => row.includeNonWorkingDays))) return undefined;
         return () => {
-            const from = chosen.toSorted((a, b) => Date.parse(a.period.start) - Date.parse(b.period.start)), several = from.length > 1;
-            const recurring = several ? { ...target.recurring, weeks: from.length, occurrences: from.length, until: from.at(-1).period.start, seriesId: nextId() } : null;
+            const from = chosen.toSorted((a, b) => Date.parse(a.period.start) - Date.parse(b.period.start));
+            const recurring = target.recurring && ["THIS_AND_FOLLOWING", "ALL"].includes(option) ? { ...target.recurring, weeks: from.length, occurrences: from.length, until: from.at(-1).period.start, seriesId: nextId() } : null;
             const made = from.map(row => ({ ...structuredClone(row), id: nextId(), userId: body.userId, published: false, recurring: recurring && { ...recurring } }));
             rows.push(...made);
             return made;
         };
     }
     // live-series-update.json: Clockify builds the series again from its first assignment, whichever one the path names (rows 17 to 36). The
-    // first one keeps its ID and its days, also when the body has a start and an end (rows 11, 14 and 32), and the others are new.
+    // first one keeps its ID and its days, also when the body has a start and an end (rows 11, 14 and 32) that are no time (live-plan-forms.json rows 163
+    // and 164), and the others are new.
     if (verb === "changeRecurringPeriod") {
         // A series of 0 weeks has its first one (live-plan-lists.json row 152).
         const { start, end, ...rule } = body, recurring = recurrence({ ...rule, ...(rule.repeat === true && rule.weeks === 0 && { weeks: 1 }) });
         if (recurring === undefined) return undefined;
-        const undated = Object.entries({ start, end }).find(([, value]) => value !== undefined && !isTime(value));
-        if (undated) return outside("The " + undated[0] + " of this request is recorded only as a time with seconds and with Z or an offset.", "body." + undated[0]);
+        const other = Object.entries({ start, end }).find(([, value]) => value !== undefined && typeof value !== "string");
+        if (other) return outside("The " + other[0] + " of this request is recorded only as text.", "body." + other[0]);
         const first = series.toSorted((a, b) => Date.parse(a.period.start) - Date.parse(b.period.start))[0];
         if (!datable(first.userId, first.includeNonWorkingDays)) return undefined;
         return () => {

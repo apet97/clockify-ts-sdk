@@ -6,7 +6,7 @@ import { join, resolve } from "node:path";
 import { ROOT } from "../official-openapi-report.mjs";
 import { wireForm } from "./wire-form.mjs";
 import { compareManifests, manifestText } from "./migration/history.mjs";
-import { sha256Hex } from "../live/live-evidence-attestation.mjs";
+import { sha256Hex } from "../lib/script-files.mjs";
 import { loadFixture, reproduce } from "./migration/old-wire.mjs";
 import { buildOldClient, summary } from "./migration/old-client.mjs";
 import frozen from "../../spec/migration/fixtures.json" with { type: "json" };

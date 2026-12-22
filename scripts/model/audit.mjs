@@ -7,7 +7,7 @@ import {reviewList} from "./audit-list.mjs";
 import {modelRoot} from "./files.mjs";
 import {families} from "./schema.mjs";
 import {sealedAudit} from "./recordings.mjs";
-import {writeFileAtomic} from "../live/live-evidence-attestation.mjs";
+import {writeFileAtomic} from "../lib/script-files.mjs";
 
 // Provenance the model's own inputs cannot show. Sprint 1.1, contract review 01 (E3).
 const AUDIT_NOTES=[

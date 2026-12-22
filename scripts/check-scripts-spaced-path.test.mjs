@@ -23,7 +23,7 @@ for (const [script, inputs, passed] of [
         const parent = mkdtempSync(path.join(tmpdir(), "spaced checkout-"));
         t.after(() => rmSync(parent, { recursive: true, force: true }));
         const copy = path.join(parent, "clockify ts sdk");
-        for (const file of [`scripts/${script}`, "scripts/lib/direct-invocation.mjs", ...inputs]) {
+        for (const file of [`scripts/${script}`, "scripts/lib/script-files.mjs", ...inputs]) {
             mkdirSync(path.dirname(path.join(copy, file)), { recursive: true });
             cpSync(path.join(root, file), path.join(copy, file));
         }

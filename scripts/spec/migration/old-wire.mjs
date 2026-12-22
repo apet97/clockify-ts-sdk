@@ -10,7 +10,7 @@ import { ROOT, parseSpec } from "../../official-openapi-report.mjs";
 import { canonical } from "../schema.mjs";
 import { wireForm } from "../wire-form.mjs";
 import { CouldNotRun, blob, exportTree } from "./history.mjs";
-import { isDirectInvocation, sha256Hex } from "../../live/live-evidence-attestation.mjs";
+import { isDirectInvocation, sha256Hex } from "../../lib/script-files.mjs";
 import frozen from "../../../spec/migration/fixtures.json" with { type: "json" };
 
 const pin=frozen.oldWire;

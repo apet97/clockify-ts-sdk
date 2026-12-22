@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, lstatSync } from "no
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { ROOT } from "../../official-openapi-report.mjs";
-import { sha256Hex } from "../../live/live-evidence-attestation.mjs";
+import { sha256Hex } from "../../lib/script-files.mjs";
 
 export class CouldNotRun extends Error {
     constructor(message,options) {

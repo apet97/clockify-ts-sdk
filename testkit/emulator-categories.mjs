@@ -1,10 +1,9 @@
 import { administers } from "./emulator-controls.mjs";
 import { denied, refusal } from "./emulator-money.mjs";
-import { find, nameTaken, outside, unaccepted } from "./emulator-values.mjs";
+import { find, nameTaken, only, outside, unaccepted } from "./emulator-values.mjs";
 
 const maxNameLength = 250;
 const name = value => typeof value === "string" && value.trim() !== "";
-const only = (value, fields) => Object.keys(value).every(key => fields.includes(key));
 const table = "seed.expenseCategories";
 export function categoryFacts(verb, categoryId, query, body, seed) {
     if (verb === "list") {

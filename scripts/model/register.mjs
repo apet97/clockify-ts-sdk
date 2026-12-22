@@ -9,7 +9,7 @@
 // scripts/live/elevation-evidence.mjs --register <pool>. Run this one after it, to pin the changed ledger.
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { isDirectInvocation } from "../live/live-evidence-attestation.mjs";
+import { isDirectInvocation } from "../lib/script-files.mjs";
 import { verifyPools } from "./pools.mjs";
 import { evidenceFiles, supplement } from "./recordings.mjs";
 

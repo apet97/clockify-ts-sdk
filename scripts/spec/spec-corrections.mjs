@@ -17,7 +17,7 @@ import { buildSdkSpec, namesProblems } from "./sdk-spec.mjs";
 import { createHash } from "node:crypto";
 import { canonical } from "./schema.mjs";
 import { wireForm } from "./wire-form.mjs";
-import { isDirectInvocation } from "../live/live-evidence-attestation.mjs";
+import { isDirectInvocation } from "../lib/script-files.mjs";
 
 const finding=(check,f)=>new Finding({check,ran:true,...f});
 

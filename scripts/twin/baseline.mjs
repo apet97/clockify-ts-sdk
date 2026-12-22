@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { isDirectInvocation, writeFileAtomic } from "../live/live-evidence-attestation.mjs";
+import { isDirectInvocation, writeFileAtomic } from "../lib/script-files.mjs";
 import { baselineSources, measureDeliveries } from "./sources.mjs";
 import { projection, checkRetained, showsExtension, unretained } from "./projection.mjs";
 import { recorderChange } from "../model/retained.mjs";

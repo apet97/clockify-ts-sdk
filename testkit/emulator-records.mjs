@@ -34,7 +34,7 @@ import { approvalList } from "./emulator-approval-list.mjs";
 import { directory, markFields, personView, rolesView } from "./emulator-directory.mjs";
 import { entityRequest } from "./emulator-entities.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
-import { automatic, costRatesOff, outside, refused, storedName, unaccepted } from "./emulator-values.mjs";
+import { automatic, costRatesOff, only, outside, refused, storedName, unaccepted } from "./emulator-values.mjs";
 
 const maxPageSize = 200;
 const defaultPageSize = 50;
@@ -44,7 +44,6 @@ const timerSchemaDefault = 10;
 // live-project-details.json, live-approval-details.json, directory-clients.json, directory-tags.json and directory-user-groups.json).
 const minusOneAlso = new Set(["users.list", "projects.list", "tasks.list", "timeEntries.listForUser", "approvals.list", "clients.list", "tags.list", "userGroups.list"]);
 const stamp = (instant) => new Date(instant).toISOString().replace(/\.\d{3}Z$/, "Z");
-const only = (body, fields) => Object.keys(body).every((key) => fields.includes(key));
 const find = (rows, id) => rows.find((row) => row.id === id);
 /** Whether a project is private and does not hold this person. */
 const isClosedTo = (project, userId) => project && !project.public && !project.memberships?.some(row => row.userId === userId);
@@ -334,7 +333,7 @@ function namedRecord({ table, verb, params, body, query, page, headers, source, 
         if (body.budgetEstimate !== undefined && !Number.isSafeInteger(body.budgetEstimate)) return wants("budgetEstimate", "a whole amount");
     }
     if (projects && !current && administers(role)) {
-        const rows = (key, keys) => body[key] === undefined || (Array.isArray(body[key]) && body[key].every(row => row && only(row, keys)));
+        const rows = (key, keys) => body[key] === undefined || (Array.isArray(body[key]) && body[key].every(row => only(row, keys)));
         if (body.estimate !== undefined && (body.estimate?.type !== "MANUAL" || !isDuration(body.estimate.estimate))) return wants("estimate", "of type MANUAL with " + durationForm);
         if (!rows("memberships", ["userId", "membershipStatus", "membershipType"]) || body.memberships?.some(row => !find(state.users, row.userId))) {
             return wants("memberships", "a list of seeded users without rates");
@@ -345,7 +344,7 @@ function namedRecord({ table, verb, params, body, query, page, headers, source, 
     }
     // A project's rates are an amount in the default currency, from a date; only the amount shows. A fraction is cut off
     // (input-limits.json row 41, input-limits-more.json row 8).
-    const rate = (value) => value === undefined || (value === null && current) || (value !== null && typeof value === "object" && only(value, ["amount", "since"]) &&
+    const rate = (value) => value === undefined || (value === null && current) || (only(value, ["amount", "since"]) &&
         Number.isFinite(value.amount) && value.amount >= 0 && (value.since === undefined || Number.isFinite(Date.parse(value.since))));
     if (projects && !(rate(body.hourlyRate) && rate(body.costRate))) {
         return wants(rate(body.hourlyRate) ? "costRate" : "hourlyRate", "an object with an amount from 0 and an optional since date");

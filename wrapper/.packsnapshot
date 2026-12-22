@@ -146,6 +146,8 @@ dist/cjs/internal/report-reconciliation.d.ts
 dist/cjs/internal/report-reconciliation.js
 dist/cjs/internal/response-page.d.ts
 dist/cjs/internal/response-page.js
+dist/cjs/internal/role-lookup.d.ts
+dist/cjs/internal/role-lookup.js
 dist/cjs/internal/role-matrix.generated.d.ts
 dist/cjs/internal/role-matrix.generated.js
 dist/cjs/internal/routing.d.ts
@@ -1821,6 +1823,8 @@ dist/esm/internal/report-reconciliation.d.ts
 dist/esm/internal/report-reconciliation.js
 dist/esm/internal/response-page.d.ts
 dist/esm/internal/response-page.js
+dist/esm/internal/role-lookup.d.ts
+dist/esm/internal/role-lookup.js
 dist/esm/internal/role-matrix.generated.d.ts
 dist/esm/internal/role-matrix.generated.js
 dist/esm/internal/routing.d.ts

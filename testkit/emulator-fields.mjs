@@ -2,12 +2,10 @@ import { isDeepStrictEqual } from "node:util";
 import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
 import { administers, holdsRole } from "./emulator-controls.mjs";
 import { denied, refused, seesProject, unseenProject, unseenRepeat, unseenType } from "./emulator-entities.mjs";
-import { find, outside, plain, unaccepted, unseen } from "./emulator-values.mjs";
+import { find, only, outside, plain, unaccepted, unseen } from "./emulator-values.mjs";
 
 const entryTypes = new Set(["TXT", "NUMBER", "DROPDOWN_SINGLE", "DROPDOWN_MULTIPLE", "CHECKBOX", "LINK"]);
 const text = value => typeof value === "string" && Boolean(value.trim()) && value !== "redacted";
-const only = (row, names) => row && typeof row === "object" && !Array.isArray(row) &&
-    Object.keys(row).every(key => names.includes(key));
 const dropdown = type => type === "DROPDOWN_SINGLE" || type === "DROPDOWN_MULTIPLE";
 const choices = list => Array.isArray(list) && list.length === 2 && text(list[0]) && text(list[1]) &&
     list[0].trim().toLowerCase() !== list[1].trim().toLowerCase();

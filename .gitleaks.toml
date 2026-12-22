@@ -23,11 +23,11 @@ useDefault = true
 description = "Generated attestation artifacts, credential-leak test fixtures, and untracked agent transcripts"
 paths = [
     # SHA-256 digests of every campaign input; a bare 64-hex string trips the
-    # generic-api-key entropy rule. The campaign runner writes the receipt and
-    # the manifest from fixed templates of hashes and timestamps. No code path
-    # puts a credential in them. The first two paths are of a deleted file of
-    # the same kind: gitleaks scans old commits too, so their narrow exclusion
-    # stays.
+    # generic-api-key entropy rule. The receipt and the manifest are the record
+    # of a campaign of 2 December 2026, made of hashes and timestamps. Its
+    # scripts are deleted, and nothing writes these files any more. The first
+    # two paths are of a deleted file of the same kind: gitleaks scans old
+    # commits too, so their narrow exclusion stays.
     '''spec/evidence/live-evidence-currentness\.json''',
     '''docs/live-evidence-currentness\.json''',
     '''spec/evidence/live-evidence-campaign-receipt\.json''',

@@ -26,7 +26,7 @@ export function boundRefusal(query = {}) {
     if (wrong.length) return { code: 501, message: wrong.map(([key]) => badBound(key)).join(",") };
 }
 
-const only = (row, shown) => Object.fromEntries(Object.entries(row).map(([key, value]) => [key, shown.includes(key) ? value : null]));
+const nullExcept = (row, shown) => Object.fromEntries(Object.entries(row).map(([key, value]) => [key, shown.includes(key) ? value : null]));
 
 /**
  * One entry with hydrated=true: its tags, task, project and user as records, and no approval fields. An administrator
@@ -57,9 +57,9 @@ export function hydratedEntry(reply, ctx) {
         const seen = (open ? projectReply : projectFields)(project, ctx);
         if (!seen) return undefined;
         const full = { ...seen, duration: "PT0S" };
-        shownProject = open ? full : only(full, ["id", "name", "clientId", "workspaceId", "color", "clientName"]);
+        shownProject = open ? full : nullExcept(full, ["id", "name", "clientId", "workspaceId", "color", "clientName"]);
     }
-    const shownTask = !task ? null : open ? taskReply(task, ctx) : only(taskFields(task, ctx), ["id", "name", "projectId"]);
+    const shownTask = !task ? null : open ? taskReply(task, ctx) : nullExcept(taskFields(task, ctx), ["id", "name", "projectId"]);
     if (shownTask === undefined) return undefined;
     return { ...entry, tagIds, kiosk: null, project: shownProject,
         tags: tags.map(({ id, name, workspaceId = ctx.workspaceId, archived = false }) => ({ id, name, workspaceId, archived })),

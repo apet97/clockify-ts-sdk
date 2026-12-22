@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { exactOperationName } from "./lib/exact-operation-name.mjs";
 import { clientPath, explicitlyNamed, namingProblems } from "./lib/operation-parity-contract.mjs";
 import { isDeepStrictEqual } from "node:util";
-import { writeFileAtomic } from "./live/live-evidence-attestation.mjs";
+import { writeFileAtomic } from "./lib/script-files.mjs";
 import { goMcpSource, withoutGoMcpProvenance } from "./lib/operation-parity-provenance.mjs";
 import { candidateTools } from "./lib/operation-parity-aliases.mjs";
 import { scanCliLeafCallSites, cliLeafByClientPath } from "./lib/operation-parity-cli.mjs";

@@ -108,7 +108,8 @@ function request(
 ): PromiseLike<readonly unknown[]> {
     const base = { workspaceId, page, "page-size": paging.lookupSize };
     const trimmed = name.trim();
-    const filter = /^[ -~]*$/.test(trimmed) ? { name: trimmed } : {};
+    // Clockify compares the filter with the stored name, in which two spaces are one. The match by name knows both forms.
+    const filter = /^(?!.* {2})[ -~]*$/.test(trimmed) ? { name: trimmed } : {};
     switch (input.kind) {
         case "user": return client.users.list({ ...base, ...(!name.includes("@") && filter), "include-roles": false });
         case "client": return client.clients.list({ ...base, ...filter });

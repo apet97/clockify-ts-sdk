@@ -14,7 +14,7 @@ import { profileFacts } from "./emulator-member-profiles.mjs";
 import { fieldRequest } from "./emulator-fields.mjs";
 import { roleMatrix } from "./fixtures.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
-import { measuredRoleAnswer, presumesRefusal, roleOperationId, teamUnrecorded } from "./emulator-roles.generated.mjs";
+import { measuredRoleAnswer, presumesRefusal, roleOperationId, teamUnrecorded } from "./emulator-role-answers.mjs";
 import { assignmentFacts } from "./emulator-assignments.mjs";
 import { categoryFacts } from "./emulator-categories.mjs";
 import { invoiceFacts } from "./emulator-invoices.mjs";
@@ -25,7 +25,7 @@ import { sharedReportRefusal } from "./emulator-shared-reports.mjs";
 import { loadEmulatorModel } from "./emulator-model.mjs";
 import { catalogued } from "./emulator-plans.mjs";
 import { enabledWebhook, modeledWebhookInput } from "./emulator-webhooks.mjs";
-import { basePaths, explained, nameTaken, operationPath, outside, plain, templateProjects, unaccepted, unseen } from "./emulator-values.mjs";
+import { basePaths, explained, nameTaken, only, operationPath, outside, plain, templateProjects, unaccepted, unseen } from "./emulator-values.mjs";
 
 let compiled;
 function model() {
@@ -293,7 +293,6 @@ export function bodyAnswer(action, body, caller, modeled) {
 }
 
 const nonempty = (text) => typeof text === "string" && text.trim().length > 0;
-const only = (value, keys) => plain(value) && Object.keys(value).every((key) => keys.includes(key));
 // Reasons for a request outside the recordings (emulator-values.mjs, `outside`).
 const absent = (table, parameter = "seed." + table) => outside("The seed holds no single record in " + table + " with this ID.", parameter);
 const unstated = (key) => outside("The answer depends on a permission that the roster does not show. State it in scope." + key + ".", "scope." + key);
@@ -1038,9 +1037,9 @@ function reportDecision(action, body, { role, plan, settings }) {
     const kind = reportKind(action), [refusal, why] = explained(() => reportRefusal(kind, body, { role, settings }));
     if (refusal === null) return unexplained(action, why);
     if (refusal) {
-        const { status: http, code, message: reason, source = measuredRefusal(action, http, code) } = refusal;
+        const { status: http, code, message: reason, source = measuredRefusal(action, http, code), inferred } = refusal;
         if (!source) return unknown("Clockify refuses this request in another report, and no recording shows it for this one: " + reason, action, "body");
-        return { action, status: "restricted", evidence: "observed", source, http, code, reason, text: reason };
+        return { action, status: "restricted", evidence: inferred ? "inferred" : "observed", source, http, code, reason, text: reason };
     }
     const { decision } = measuredRoleAnswer(roleOperationId(action), role, settings), source = answeredReport(kind, role, body, settings);
     if (["deny", "unknown"].includes(decision) || !source) return unknown("No recording shows this report for this role in these settings.", action, "role");
@@ -1054,8 +1053,8 @@ function sharedReportDecision(action, params, request, options) {
     const [refusal, why] = explained(() => sharedReportRefusal(action.split(".")[1], params, request, options));
     if (refusal === null) return unexplained(action, why);
     if (refusal) {
-        const { http, code, message: reason } = refusal;
-        return { action, status: "restricted", evidence: "observed", source: measuredRefusal(action, http, code), http, code, reason, text: reason };
+        const { http, code, message: reason, inferred } = refusal;
+        return { action, status: "restricted", evidence: inferred ? "inferred" : "observed", source: measuredRefusal(action, http, code), http, code, reason, text: reason };
     }
     const target = byId(seed, "sharedReports", params.sharedReportId);
     const { isPublic = false } = target ?? (action === "sharedReports.create" ? request.body : { isPublic: true });

@@ -711,10 +711,10 @@ test("the twin's missing-id table reads no held-out session", () => {
     assert.deepEqual(missingIdTable(files), MISSING_ID_REFUSALS);
 });
 
-test("the summary counts a held-out recording that a hand-written rule cites apart from the others", () => {
+test("the summary counts a held-out recording that a module or a test names apart from the others", () => {
     const row = (file, split, matched, unbound = false) => ({ file, split, unbound, matched, same: { status: matched }, binding: [] });
     const results = [row("a", "tuning", false, true), row("b", "held-out", true), row("b", "held-out", true), row("c", "held-out", false), row("d", "held-out", true)];
-    const { splits } = summarize(results, 25, new Set(["a", "b"]));
+    const { splits } = summarize(results, 25, new Map([["a", "named by a module"], ["b", "named by a module"], ["c", "named only by a test"], ["d", "named by none"]]));
     assert.deepEqual(Object.entries(splits).map(([name, { recordings, unbound, scored, matched }]) => [name, recordings, unbound, scored, matched]),
-        [["tuning", 1, 1, 0, 0], ["held-out, cited", 1, 0, 2, 2], ["held-out, not cited", 2, 0, 2, 1]]);
+        [["tuning", 1, 1, 0, 0], ["held-out, named by a module", 1, 0, 2, 2], ["held-out, named only by a test", 1, 0, 1, 0], ["held-out, named by none", 1, 0, 1, 1]]);
 });

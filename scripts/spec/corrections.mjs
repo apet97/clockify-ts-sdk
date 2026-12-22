@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { ROOT } from "../official-openapi-report.mjs";
-import { sha256Hex } from "../live/live-evidence-attestation.mjs";
+import { sha256Hex } from "../lib/script-files.mjs";
 import { loadCapture } from "./official.mjs";
 import { PatchError, applyOperation, formatPointer, get, overlaps, parsePointer, within } from "./patch.mjs";
 import { reapply } from "./patch-oracle.mjs";

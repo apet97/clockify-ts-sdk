@@ -6,8 +6,7 @@ import {
     checkSettings, judgePlan, planGuard, readRequiredFields, readsRequiredFields, SettingsConflictError,
     type PlanUnavailableError, type RequiredFieldFacts, type TimerWarning, type WorkspacePlanFacts,
 } from "./plan-guard.js";
-import { roleAction } from "./internal/role-matrix.generated.js";
-import { checkRole, type RoleCheck } from "./role-guard.js";
+import { checkRole, roleAction, type RoleCheck } from "./role-guard.js";
 import type { WritePolicy, WriteRequest } from "./src/core/index.js";
 import { brandErrorClass } from "./src/errors/brand.js";
 import type { ClockifyApiClient } from "./src/index.js";
