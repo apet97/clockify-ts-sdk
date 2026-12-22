@@ -54,13 +54,14 @@ test("a change to the template empty-array helper removes credit from its stored
     assert.equal(probeKinds("capabilities/audit-owner",{operationId:"searchAuditLogs",request:{}}).has("uncited"),false);
 });
 
-test("an accepted {} body Clockify would refuse as empty is a withheld request, outside the score", async () => {
-    const { withheldBody } = await import("./replay.mjs");
+test("a {} body without its needed period is a withheld request, outside the score, unless Clockify refused it with 400", async () => {
+    const { withheldBody } = await import("./sent-body.mjs");
     const path = "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000035/requests";
     const row = { method: "POST", status: 200, request: { path, query: {}, body: {} }, response: { id: "x" } };
     assert.equal(withheldBody(row), true);
     assert.equal(withheldBody({ ...row, status: 400 }), false);
-    assert.equal(withheldBody({ ...row, request: { ...row.request, body: { note: "n" } } }), false);
+    assert.equal(withheldBody({ ...row, status: 403 }), true);
+    assert.equal(withheldBody({ ...row, request: { ...row.request, body: { timeOffPeriod: { period: {} } } } }), false);
     assert.equal(withheldBody({ ...row, request: { ...row.request, path: "/workspaces/000000000000000000000001/tags" } }), false);
     const reply = { status: 400, body: { code: 501 }, provenance: "observed" };
     const scored = compare(row, reply, { bodyWithheld: true });
@@ -68,49 +69,22 @@ test("an accepted {} body Clockify would refuse as empty is a withheld request, 
     assert.equal(scored.reason, "request-body-withheld");
 });
 
-test("a {} body that Clockify answers otherwise than it answers {} is a withheld request, also when it refuses", async () => {
-    const { withheldBody } = await import("./replay.mjs");
-    const path = "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000035/users/000000000000000000000036/requests";
-    const row = { method: "POST", role: "member", status: 403, request: { path, query: {}, body: {} }, response: { code: 501, message: "Access Denied" } };
-    // Clockify answers a true {} with 400, code 501, for this role, so the recorded 403 belongs to another body.
-    assert.equal(withheldBody(row), true);
-    // The refusal of {} itself, and a role whose answer to {} is not measured, stay in the score.
-    assert.equal(withheldBody({ ...row, status: 400, response: { code: 501, message: "must not be null" } }), false);
-    assert.equal(withheldBody({ ...row, role: "team_manager+project_manager" }), false);
-});
-
-test("a body without the field that the recorder drops is a withheld request, unless Clockify refuses that body", async () => {
-    const { withheldBody } = await import("./replay.mjs");
-    const nobody = { contains: "CONTAINS", ids: [], status: "ACTIVE" };
-    // The probe sends datePeriod (scripts/live/capability-spot-fixtures.mjs); the recording of the member's 403 has a body without it.
-    const holiday = { method: "POST", role: "member", status: 403, response: { code: 501 },
-        request: { path: "/workspaces/000000000000000000000001/holidays", query: {}, body: { name: "Office closed", users: nobody, userGroups: nobody } } };
-    assert.equal(withheldBody(holiday), true);
-    // Clockify refuses a holiday without dates with 400 for every role (omissions-holiday-<role>.json row 10).
-    assert.equal(withheldBody({ ...holiday, status: 400 }), false);
-    const dated = { ...holiday.request.body, datePeriod: { startDate: "2099-06-01", endDate: "2099-06-01" } };
-    assert.equal(withheldBody({ ...holiday, request: { ...holiday.request, body: dated } }), false);
-    const assignment = { method: "POST", role: "owner", status: 201, response: null, request: { query: {},
-        path: "/workspaces/000000000000000000000001/time-off/balance/assignment",
-        body: { policyId: "000000000000000000000035", userIds: ["000000000000000000000036"] } } };
-    assert.equal(withheldBody(assignment), true);
-    assert.equal(withheldBody({ ...assignment, request: { ...assignment.request, body: { ...assignment.request.body, balance: 1 } } }), false);
-});
-
-test("the withheld-body exclusion covers exactly the time-off and holiday writes it was measured on", async () => {
-    const { withheldBody } = await import("./replay.mjs");
+test("the withheld-body exclusion covers exactly the rows whose lost field has no knowable value", async () => {
+    const { withheldBody } = await import("./sent-body.mjs");
+    const { projection, unretained } = await import("./projection.mjs");
     const { baselineSources } = await import("./sources.mjs");
     const sources = baselineSources(), counts = {};
     for (const record of sources.records.values()) {
         if (record.pool === "historical") continue;
-        for (const row of sources.load(record).rows) {
-            if (row.status == null || !withheldBody(row)) continue;
+        const run = sources.load(record);
+        for (const row of run.rows) {
+            const mode = projection(record, row, run.settings);
+            mode.unretained = unretained(run.recordedAt, mode.reports);
+            if (!withheldBody(row, mode)) continue;
             const key = record.pool + " " + sources.actionFor(row);
             counts[key] = (counts[key] ?? 0) + 1;
         }
     }
-    assert.deepEqual(counts, { "derive timeOff.submit": 67, "derive timeOff.submitForUser": 233, "heldOut timeOff.submit": 23,
-        "heldOut timeOff.submitForUser": 71, "interrupted timeOff.submitForUser": 2, "other timeOff.submit": 1,
-        "derive holidays.create": 2, "derive holidays.update": 2, "heldOut holidays.create": 2, "heldOut holidays.update": 2,
-        "other holidays.create": 3, "derive balanceAssignment.createBalanceAssignment": 7, "other balanceAssignment.createBalanceAssignment": 8 });
+    assert.deepEqual(counts, { "derive timeEntries.getMultipleTimeEntries": 1, "derive timeOff.submit": 65,
+        "derive timeOff.submitForUser": 232, "heldOut timeOff.submit": 21, "heldOut timeOff.submitForUser": 70, "interrupted timeOff.submitForUser": 2, "other timeOff.submit": 1 });
 });
