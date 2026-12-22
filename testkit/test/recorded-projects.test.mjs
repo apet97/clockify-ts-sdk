@@ -68,3 +68,11 @@ test("the templates of a person are written, listed and refused as recorded, for
     const judged = (row) => /^(?:create|list|get|update|delete)\./.test(row.case) && row.case !== "list.hydrated" && row.response?.message !== "Template doesn't belong to Workspace";
     assert.deepEqual(await differences("live-templates", judged, right), []);
 });
+
+test("the list of projects by a person, a group, the budget, the progress and the total is the recorded one, for an owner and a member", async () => {
+    // The copies of a template also have a copy of its task, and only the hydrated list shows the ID of that one.
+    const plain = (projects) => projects.map((project) => project.tasks ? { ...project, tasks: project.tasks.map(({ id: _, ...task }) => task) } : project);
+    const ids = (projects) => JSON.stringify(projects.map((project) => project.id));
+    const order = (row, reply) => right({ ...row, response: plain(row.response) }, { ...reply, body: plain(reply.body) }) && ids(reply.body) === ids(row.response);
+    assert.deepEqual(await differences("live-project-writes", (row) => /^list\.(?:of|without|by|hydrated)/.test(row.case), order), []);
+});
