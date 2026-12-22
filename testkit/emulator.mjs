@@ -108,33 +108,48 @@ const moduleOff = {
     "projects.updateUserCostRate": s => s.isCostRateActive === false,
 };
 const memberRates = new Set(["projects.updateUserHourlyRate", "projects.updateUserCostRate"]);
-const lockedRoles = new Set(["member", "team_manager", "project_manager"]);
+const lockedRoles = new Map([["team_manager", 0], ["project_manager", 70], ["member", 140]]);
 const futureSince = "You entered invalid value for field : [since]. Values that represent [since] can be null and can't be empty and " +
     "can't be in future. Please make sure that the [since] date is not greater than 9999-12-31 and not less than 0001-01-01. " +
     "Ensure that the [since] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z.";
 const lockedEntry = { status: 403, code: 1003, message: deniedText[1003] };
 
-/** The writes that a lock date refuses, each with its row of live-settings-lock.json for a member and for a team manager. */
-const lockRows = { create: [50, 81], update: [55, 88], startTimer: [61, 94], duplicate: [64, 97], deleteMany: [65, 98], updateForUser: [68, 103], delete: [224, 228] };
+/**
+ * The writes that a lock date refuses, each with its row for a team manager in capabilities-sweep-locks-fixed-20261215210326909.json. The sweep of the
+ * date that an automatic lock sets has the same rows. A project manager's request stands 70 rows later (lockedRoles), and a member's 140.
+ */
+const lockRows = { create: 96, createForUser: 97, update: 99, delete: 101, deleteMany: 104, startTimer: 106, duplicate: 108, updateForUser: 114 };
+/** The rows of live-settings-lock.json where a new timer from before a fixed lock date is refused while another one from before it runs. */
+const lockedTimers = { member: 70, team_manager: 105 };
 
 /**
  * The refusal of a write that touches an own entry from before the lock date, or that gives an entry such a start: one of several is enough
- * (rows 61 and 65), and a move out of the locked time is refused too (row 57). No recording shows a project manager's change of an entry.
+ * (live-settings-lock.json rows 61 and 65), and a move out of the locked time is refused too (row 57). A new timer may start before the date while no
+ * other one runs (rows 112, 182 and 252 of the sweep).
  */
 function lockRefusal({ action, params }, { body, query }, settings, { role, userId, seed }, cutoff) {
-    const [table, verb] = action.split("."), rows = table === "timeEntries" && lockRows[verb];
-    if (!rows || (role === "project_manager" && verb !== "create")) return undefined;
-    const writes = [body].flat().filter(item => item && typeof item === "object"), early = start => Date.parse(start) < cutoff;
+    const [table, verb] = action.split("."), row = table === "timeEntries" ? lockRows[verb] : undefined, early = start => Date.parse(start) < cutoff;
+    if (row === undefined || (verb === "createForUser" && (params.userId !== userId || body?.end == null))) return undefined;
+    const running = seed.entries.filter(item => item.userId === userId && item.timeInterval?.end == null), fixed = settings.automaticLock == null;
+    let source = "spec/evidence/cassettes/elevation/capabilities-sweep-locks-" + (fixed ? "fixed-20261215210326909" : "automatic-20261215210538862") + ".json#/rows/" +
+        (row + lockedRoles.get(role));
+    if (verb === "create" && body?.end == null) {
+        const sides = new Set([body?.start, ...running.map(item => item.timeInterval?.start)].map(early));
+        if (!running.length || !sides.has(true)) return undefined;
+        if (sides.size > 1 || !fixed || !lockedTimers[role]) {
+            return unseen("No recording starts this role's timer under this lock while another one runs and one of the two starts lies before the lock date.", "settings.lockTimeEntries");
+        }
+        source = "spec/evidence/recordings/live-settings-lock.json#/rows/" + lockedTimers[role];
+    }
+    const writes = [body].flat().filter(item => item && typeof item === "object");
     const ids = [params.timeEntryId ?? query?.["time-entry-ids"] ?? writes.map(item => item.id)].flat();
-    const touched = seed.entries.filter(row => row.userId === userId && (verb === "updateForUser" ?
-        params.userId === userId && row.timeInterval?.end == null : ids.includes(row.id)));
-    const own = verb === "create" || touched.length > 0;
-    if (!own || !(touched.some(row => early(row.timeInterval?.start)) || writes.some(item => early(item.start)))) return undefined;
+    const touched = verb === "updateForUser" ? running.filter(() => params.userId === userId) : seed.entries.filter(item => item.userId === userId && ids.includes(item.id));
+    const own = verb.startsWith("create") || touched.length > 0;
+    if (!own || !(touched.some(item => early(item.timeInterval?.start)) || writes.some(item => early(item.start)))) return undefined;
     // No recording says which refusal comes first for an entry that also lacks a field that the workspace asks for.
     const kept = verb.startsWith("delete") ? [] : ["duplicate", "updateForUser"].includes(verb) ? touched : writes;
     if (kept.some(item => missingField(item, settings))) return undefined;
-    return { ...lockedEntry, source: role === "project_manager" ? "spec/evidence/role-rows/settings-one.json#/rows/37" :
-        "spec/evidence/recordings/live-settings-lock.json#/rows/" + rows[Number(role === "team_manager")] };
+    return { ...lockedEntry, source };
 }
 
 /**
@@ -171,12 +186,7 @@ export function settingRefusal(route, { body, query }, settings, { role, userId,
     }
     const cutoff = Date.parse(settings.lockTimeEntries);
     if (!Number.isFinite(cutoff) || !lockedRoles.has(role)) return undefined;
-    // Recorded with a fixed lock date and with the date that an automatic lock sets.
-    if (action === "timeEntries.createForUser" && route.params.userId === userId && manual && Date.parse(body.start) < cutoff) {
-        return { ...lockedEntry, source: "spec/evidence/cassettes/elevation/capabilities-sweep-locks-" +
-            (settings.automaticLock == null ? "fixed-20261215210326909" : "automatic-20261215210538862") + ".json#/rows/97" };
-    }
-    return settings.automaticLock == null ? lockRefusal(route, { body, query }, settings, { role, userId, seed }, cutoff) : undefined;
+    return lockRefusal(route, { body, query }, settings, { role, userId, seed }, cutoff);
 }
 
 // Measured with each role's API key (spec/evidence/recordings/write-errors*.json): writes on projects,

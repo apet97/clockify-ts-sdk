@@ -1,7 +1,10 @@
 // The twin against sessions with time entries that scripts/live/whole-reply-probe.mjs recorded with one API key for each role.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
+import { replay } from "../../scripts/twin/replay.mjs";
+import { createClockifyEmulator, emulatorSettings } from "../emulator.mjs";
 import { differences, recordedSession, same } from "./recorded-session.mjs";
 
 test("a request about several entries, or about a deleted one, is refused as Clockify refuses it, for each role", async () => {
@@ -22,6 +25,42 @@ test("a lock date refuses every write below administrator that touches an entry 
     const right = (row, reply) => same(row, reply) && (row.status >= 300 || reads(row) || locks(reply.body) === locks(row.response));
     // The expenses and the reports have their own tests.
     assert.deepEqual(await differences("live-settings-lock", (row) => !/^(managers|expense|category|report|request)/.test(row.case), right), []);
+});
+
+/** The sweeps of the entry writes of each role under a fixed lock date and under the date that an automatic lock sets. */
+const lockSweeps = ["fixed-20261215210326909", "automatic-20261215210538862"].map((name) => "capabilities-sweep-locks-" + name + ".json")
+    .map((cassette) => [cassette, JSON.parse(readFileSync(new URL("../../spec/evidence/cassettes/elevation/" + cassette, import.meta.url), "utf8"))]);
+
+test("a fixed and an automatic lock date refuse the same writes of a member, a project manager and a team manager, and take a new timer from before it", async () => {
+    for (const [cassette, run] of lockSweeps) {
+        const rows = run.rows.values(), wrong = [], code = (body, http) => http >= 400 ? body?.code : undefined;
+        await replay({ feature: run.feature, cassette }, run, ({ reply }) => {
+            const { role, method, path, status, response } = rows.next().value;
+            if (role !== "owner" && path.includes("/time-entries") && (reply.status !== status || code(reply.data, reply.status) !== code(response, status))) {
+                wrong.push([role, method, path, status, reply.status].join(" "));
+            }
+        });
+        assert.deepEqual(wrong, [], cassette);
+    }
+});
+
+test("a new timer from before the lock date is refused only as recorded: for a member and a team manager with another locked timer under a fixed date", async () => {
+    const lockTimeEntries = "2026-12-21T23:00:00Z", before = "2026-12-21T22:00:00Z", after = "2026-12-22T08:00:00Z";
+    const automaticLock = Object.values(lockSweeps[1][1].settings)[0].automaticLock;
+    assert.ok(automaticLock);
+    for (const role of ["member", "project_manager", "team_manager"]) for (const automatic of [false, true]) {
+        const locked = automatic || role === "project_manager" ? 501 : 403;
+        for (const [running, start, status] of [[null, before, 201], [before, before, locked], [before, after, 501], [after, before, 501], [after, after, 201]]) {
+            const settings = { ...emulatorSettings(), lockTimeEntries, ...(automatic && { automaticLock }) }, label = [role, automatic, running, start].join(" ");
+            const twin = createClockifyEmulator({ role, settings, now: "2026-12-22T09:00:00Z", decisions: "model", rateLimit: false });
+            const begin = async (from) => (await twin.fetch("/workspaces/" + twin.workspaceId + "/time-entries", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ start: from }) })).status;
+            twin.state.entries.length = 0;
+            if (running) twin.state.entries.push({ id: "f".repeat(24), userId: twin.userId, workspaceId: twin.workspaceId, type: "REGULAR", timeInterval: { start: running, end: null, duration: null } });
+            assert.equal(await begin(start), status, label);
+            if (status === 403) assert.equal(twin.requests.at(-1).source, "spec/evidence/recordings/live-settings-lock.json#/rows/" + (role === "member" ? 70 : 105));
+            await twin.close();
+        }
+    }
 });
 
 test("a lock date locks each expense before it, and refuses every write below administrator that touches one", async () => {
