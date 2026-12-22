@@ -185,6 +185,8 @@ const changes = source => ({ http: 200, source, state: ({ query }) => query.type
 
 // Clockify's refusal of a new assignment without a start puts this sentence where the name of the field belongs.
 const emptyStart = "You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |";
+/** The start and the end of an assignment write. An empty text counts as a missing one (live-assignments.json rows 6, 7, 12 and 13). */
+const assignmentPeriod = ({ start, end }, missing) => period({ start: start === "" ? undefined : start, end: end === "" ? undefined : end }, "body", missing);
 const wrongHours = refusal(400, "Hours per day must contain a value between 0.01 and 24", 400);
 const hoursPerDay = ({ body }) => typeof body.hoursPerDay !== "number" || body.hoursPerDay === 0 ? unrecorded :
     body.hoursPerDay < 0 ? invalid("Assignment hours per day should be greater than zero.") : body.hoursPerDay > 24 ? wrongHours : undefined;
@@ -201,8 +203,8 @@ const assignmentForms = recordedForms({
     billable: [flag, "true or false"],
     includeNonWorkingDays: [flag, "true or false"],
     notifyUsers: [flag, "true or false"],
-    // ALL: webhook-log/records.json, step 11.
-    viewType: [value => ["PROJECTS", "ALL"].includes(value), "PROJECTS or ALL"],
+    // ALL: webhook-log/records.json, step 11. TEAM: live-scheduling-publish.json row 47.
+    viewType: [value => ["PROJECTS", "TEAM", "ALL"].includes(value), "PROJECTS, TEAM or ALL"],
 });
 const leastHours = ({ body }) => body.hoursPerDay > 0 && body.hoursPerDay < 0.01 ?
     unseen("No recording shows hoursPerDay between 0 and 0.01.", "body.hoursPerDay") : undefined;
@@ -283,11 +285,14 @@ const rules = {
     "scheduling.createRecurring": schedule("reads-effect-e2-admin.json#/rows/4", { http: 201, fields: input => first(
         required(input, "projectId", "Project id is required"), required(input, "userId", "User id is required"),
         required(input, "hoursPerDay", "Assignment hours per day is required."),
-        period(input.body, "body", name => invalid(dateRefusal(name === "start" ? emptyStart : name))), hoursPerDay(input), leastHours(input), assignmentForms(input)),
+        assignmentPeriod(input.body, name => invalid(dateRefusal(name === "start" ? emptyStart : name))), hoursPerDay(input), leastHours(input), assignmentForms(input)),
         state: ({ body, seed }) => first(find(seed.projects, body.projectId) ? undefined : noProject, member({ params: body, seed }),
             body.taskId == null || find(seed.tasks, body.taskId)?.projectId === body.projectId ? undefined : invalid("Task doesn't belong to Project"),
             reversed(body)) }),
-    "scheduling.updateRecurring": schedule("reads-effect-e3-admin.json#/rows/111", { fields: input => first(bodyPeriod(input.body),
+    "scheduling.updateRecurring": schedule("reads-effect-e3-admin.json#/rows/111", { fields: input => first(
+        // An empty body names the start (write-errors-calendar.json rows 20 to 24), a body with other fields and no date the end
+        // (live-assignments.json rows 15 and 17).
+        assignmentPeriod(input.body, name => invalid(dateRefusal(Object.keys(input.body).length && !input.body.end ? "end" : name))),
         input.body.hoursPerDay == null || (input.body.hoursPerDay > 0 && input.body.hoursPerDay <= 24) ? undefined : unrecorded,
         leastHours(input), assignmentForms(input), seriesOption(input.body.seriesUpdateOption, "body"), forward(input)),
         state: input => first(assignment(input), assignmentTask(input)) }),

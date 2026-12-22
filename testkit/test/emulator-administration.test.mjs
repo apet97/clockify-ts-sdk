@@ -458,19 +458,19 @@ test("an assignment write with a value that no recording shows changes nothing",
         [copy, "POST", { userId: e.userId, seriesUpdateOption: "BOGUS" }, { seriesUpdateOption: 0 }],
         ["publish", "PUT", { start: period.end, end: period.start }, { start: 0 }],
         ["publish", "PUT", { ...period, viewType: "BOGUS" }, { viewType: 0 }],
-        // The answers to these keys were not kept (omissions-series-owner.json rows 4 to 12), so their effect is unknown.
-        [series + rows[0].id, "PUT", { repeat: true, weeks: 3, start: span.start }, { start: 0 }],
-        [series + rows[0].id, "PUT", { repeat: true, weeks: 3, end: span.end }, { end: 0 }],
+        // Clockify ignores the two dates of this request. Only instants are recorded.
+        [series + rows[0].id, "PUT", { repeat: true, weeks: 3, start: "2099-06-15" + "x" }, { start: 0 }],
+        [series + rows[0].id, "PUT", { repeat: true, weeks: 3, end: 5 }, { end: 0 }],
+        // A publication with a search for a part of a name, and with a filter of a form that no recording has.
+        ["publish", "PUT", { ...period, search: e.fixtures.projects.public.name.slice(1) }, { search: 0 }],
+        ["publish", "PUT", { ...period, userFilter: { ids: [e.userId] } }, { userFilter: 0 }],
     ];
     for (const [path, method, body, field] of cases) {
         const { status, data } = await send(e, schedule(e) + path, method, body);
         assert.deepEqual([status, data.parameter], [501, "body." + Object.keys(field)[0]], method + " " + path + " " + JSON.stringify(body));
     }
     assert.equal((await send(e, schedule(e) + one + "?seriesUpdateOption=BOGUS", "DELETE")).status, 501);
-    // A series is recorded as changed from its first row, and THIS_AND_FOLLOWING from its second.
-    for (const body of [{ repeat: true, weeks: 1 }, { repeat: true, weeks: 2 }, {}]) {
-        assert.equal((await send(e, schedule(e) + series + rows[1].id, "PUT", body)).status, 501);
-    }
+    // THIS_AND_FOLLOWING is recorded from the second row of a series.
     assert.equal((await send(e, schedule(e) + "recurring/" + rows[2].id, "PATCH", { ...rows[2].period, hoursPerDay: 2,
         seriesUpdateOption: "THIS_AND_FOLLOWING" })).status, 501);
     assert.deepEqual(e.state.assignments, before);
@@ -599,6 +599,28 @@ test("the list of created records has a range, pages, and the ID of a client as 
     assert.deepEqual(pages.map(page => page.length), [1, 1]);
     assert.notEqual(pages[0][0].name, pages[1][0].name);
     assert.deepEqual(await created("type=CLIENTS&limit=50&page=1000"), []);
+});
+
+test("an update of a series builds it again from its first assignment, whichever assignment the request names", async () => {
+    const rows = recording("live-series-update"), e = createClockifyEmulator(quiet), { otherUserId } = e.fixtures;
+    e.state.users.find(user => user.id === otherUserId).name = rows[3].response[0].userName;
+    // The probe deleted the assignments of each case, and its recording does not show that.
+    const clear = () => { e.state.assignments.length = 0; };
+    const before = Object.fromEntries(rows.filter(row => row.case.endsWith(".create")).map(row => [row.case, clear]));
+    await replay(e, "live-series-update", { ids: { "000000000000000000000003": e.userId, "000000000000000000000004": otherUserId }, before });
+});
+
+test("a publish takes the drafts that its filters name, and the project totals tell drafts from published assignments", async () => {
+    const [, , , , , , , { response: list }] = recording("live-scheduling-publish"), e = createClockifyEmulator(quiet), member = e.asRole("member");
+    for (const [index, id] of [member.userId, e.userId].entries()) e.state.users.find(user => user.id === id).name = list[index].userName;
+    await replay(e, "live-scheduling-publish", { ids: { "000000000000000000000003": e.userId, "000000000000000000000005": member.userId } });
+    assert.deepEqual(e.state.assignments, []);
+});
+
+test("an assignment without a start or an end is refused, and the assignments of a deleted project are gone", async () => {
+    const rows = recording("live-assignments"), e = createClockifyEmulator(quiet), { otherUserId } = e.fixtures;
+    e.state.users.find(user => user.id === otherUserId).name = rows[18].response[0].userName;
+    await replay(e, "live-assignments", { ids: { "000000000000000000000003": e.userId, "000000000000000000000004": otherUserId } });
 });
 
 test("publish changes the assignments of its period only", async () => {

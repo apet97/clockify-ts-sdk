@@ -193,13 +193,20 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             const known = ["start", "end", "page", ...at === "body" ? ["pageSize", "search", "statusFilter"] : ["page-size"]];
             if (!only(input, known)) return unaccepted(at, input, known);
             const { search, statusFilter = "ALL" } = input;
-            if (statusFilter !== "ALL") return outside("The statusFilter of this list is recorded only as ALL.", "body.statusFilter");
+            if (!["ALL", "PUBLISHED", "UNPUBLISHED"].includes(statusFilter)) {
+                return outside("The statusFilter of this list is recorded only as ALL, PUBLISHED or UNPUBLISHED.", "body.statusFilter");
+            }
             const named = search === undefined ? view.read("projects") : view.read("projects").filter(project => project.name.includes(search));
             if (search !== undefined && !named.some(project => project.name === search)) {
                 return outside("The search of this list is recorded only with the whole name of a project.", "body.search");
             }
-            const assignments = state.assignments.filter(row => overlaps(row, input.start, input.end));
+            // live-scheduling-publish.json rows 8 and 9: a project is listed for its assignments in the state that the filter names.
+            const planned = state.assignments.filter(row => overlaps(row, input.start, input.end));
+            const assignments = statusFilter === "ALL" ? planned : planned.filter(row => row.published === (statusFilter === "PUBLISHED"));
             const projects = named.filter(project => assignments.some(row => row.projectId === project.id));
+            if (projects.some(project => planned.some(row => row.projectId === project.id && !assignments.includes(row)))) {
+                return outside("No recording filters by status when a project has a draft and a published assignment in the period.", "body.statusFilter");
+            }
             return page(projects.map(project => projectTotals(project, assignments, input, state, workspaceId)), false, input);
         }
         case "scheduling.listOnProject": {
