@@ -305,7 +305,7 @@ test("a seeded entry reads back with the recorded duration form", async () => {
     assert.deepEqual([read.projectId, read.taskId, read.type, read.customFieldValues], [null, null, "REGULAR", []]);
 });
 
-test("an owner's API-key read of a missing or malformed ID answers the measured 400, a member's entry read answers it too and its other reads abstain", async () => {
+test("an owner's API-key read of a missing or malformed ID answers the measured 400, and a member's entry and project reads answer as recorded", async () => {
     const e = createClockifyEmulator();
     const project = e.fixtures.projects.public.id;
     for (const id of ["64b7f0c0000000000000dead", "not-an-id"]) {
@@ -317,7 +317,8 @@ test("an owner's API-key read of a missing or malformed ID answers the measured 
     }
     const member = createClockifyEmulator({ role: "member" });
     assert.equal((await json(get(member, "/time-entries/64b7f0c0000000000000dead"), 400)).message, "Time entry doesn't belong to Workspace");
-    assert.equal((await json(get(member, "/projects/64b7f0c0000000000000dead"), 501)).code, "emulator_unknown");
+    assert.deepEqual(await json(get(member, "/projects/64b7f0c0000000000000dead"), 403), { code: 501, message: "Access Denied" });
+    assert.equal((await json(get(member, "/projects/64b7f0c0000000000000dead/tasks"), 501)).code, "emulator_unknown");
 });
 
 test("an owner's replace update without its needed field answers the measured 400 and changes nothing", async () => {

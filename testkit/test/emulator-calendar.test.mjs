@@ -119,7 +119,9 @@ test("a seeded time-off request is known to the behaviour model, which can withd
     const withdraw = () => local.fetch("/workspaces/" + workspaceId + policies + "/" + policy + "/requests/" + request, { method: "DELETE" });
     const first = await withdraw();
     assert.equal(first.status, 200, await first.clone().text());
-    assert.equal((await first.json()).status.statusType, "WITHDRAWN");
+    // The reply shows the request as it was before the withdrawal (reads-r13-owner.json row 2).
+    assert.equal((await first.json()).status.statusType, "PENDING");
+    assert.equal(local.state.timeOffRequests.some(row => row.id === request), false);
     assert.equal((await withdraw()).ok, false);
     assert.throws(() => createClockifyEmulator({ seed: { timeOff: [] } }), /Unknown or invalid emulator seed timeOff/);
 });

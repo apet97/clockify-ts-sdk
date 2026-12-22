@@ -28,14 +28,14 @@ test("a refusal writes one line with the form of the question and no value of it
     const { twin, ask, text, lines } = await queued(t);
     const secret = "Private Client Ltd", other = "abcdefabcdefabcdefabcdef";
     const send = () => ask("/user/" + twin.userId + "/time-entries?colour=mauve", { method: "POST", body: JSON.stringify(
-        { start: "2026-12-01T08:00:00Z", billable: false, projectId: other, note: secret, parts: [1, 2, { of: secret, [other]: null }] }) });
+        { start: "2026-12-01T08:00:00Z", billable: false, projectId: twin.fixtures.projects.public.id, note: secret, parts: [1, 2, { of: secret, [other]: null }] }) });
     assert.equal(await send(), 501);
     assert.deepEqual(lines().map(({ reason, parameter, ...line }) => line), [{ operation: "timeEntries.createForUser", method: "POST",
         path: "/workspaces/{workspaceId}/user/{userId}/time-entries", query: ["colour"], role: "owner",
         body: { billable: "boolean", note: "string", parts: ["number", { "<key>": "null", of: "string" }], projectId: "string", start: "string" } }]);
     assert.equal(lines()[0].parameter, "body.note");
     assert.ok(lines()[0].reason.length > 10);
-    for (const value of [secret, other, "mauve", "2026-12-01", twin.workspaceId, twin.userId]) assert.ok(!text().includes(value), value);
+    for (const value of [secret, other, "mauve", "2026-12-01", twin.workspaceId, twin.userId, twin.fixtures.projects.public.id]) assert.ok(!text().includes(value), value);
     assert.equal(await send(), 501);
     assert.equal(lines().length, 1);
 });

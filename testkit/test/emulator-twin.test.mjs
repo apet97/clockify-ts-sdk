@@ -206,18 +206,18 @@ test("asRole binds a roster member that holds the requested role", async () => {
 });
 
 test("model decisions answer a context the recordings do not cover, from state and the model's observed outcomes", async () => {
-    const missingId = "c".repeat(24);
+    const stranger = "/member-profile/" + "c".repeat(24);
     const strict = createClockifyEmulator({ rateLimit: false, role: "member" });
     const modeled = createClockifyEmulator({ rateLimit: false, role: "member", decisions: "model" });
-    assert.equal((await call(strict, "/tags/" + missingId)).status, 501);
-    const answered = await call(modeled, "/tags/" + missingId);
-    assert.equal(answered.status, 400);
+    assert.equal((await call(strict, stranger)).status, 501);
+    const answered = await call(modeled, stranger);
+    assert.equal(answered.status, 403);
     assert.equal(answered.headers.get("X-Clockify-Emulator"), "synthetic");
     assert.equal((await answered.json()).code, 501);
     assert.throws(() => modeled.configure({ decisions: "guess" }), TypeError);
     assert.equal(modeled.environment().decisions, "model");
     modeled.configure({ decisions: "recorded" });
-    assert.equal((await call(modeled, "/tags/" + missingId)).status, 501);
+    assert.equal((await call(modeled, stranger)).status, 501);
 });
 
 test("a two-currency report prices each currency separately and adds the scalar total without conversion", async () => {
