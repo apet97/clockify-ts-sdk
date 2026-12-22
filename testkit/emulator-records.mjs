@@ -28,7 +28,7 @@ import { expense } from "./emulator-expenses.mjs";
 import { fieldResult } from "./emulator-fields.mjs";
 import { balanceRows, readablePolicies, timeOffRequests } from "./emulator-timeoff.mjs";
 import { approvalList } from "./emulator-approval-list.mjs";
-import { directory, listedPerson, rolesView } from "./emulator-directory.mjs";
+import { directory, personView, rolesView } from "./emulator-directory.mjs";
 import { entityRequest } from "./emulator-entities.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
 import { automatic, outside, refused, unaccepted } from "./emulator-values.mjs";
@@ -159,7 +159,7 @@ function listedUsers(query, at, paged, ctx, modeled, headers) {
     const selected = [];
     const filterMembership = query.status && query.status !== "ALL";
     for (const row of rows) {
-        const { memberships, roles } = row, user = listedPerson(row, workspaceId);
+        const { memberships, roles } = row, user = personView(row, workspaceId);
         let bindings = [];
         if (filterMembership || kinds.includes("WORKSPACE")) {
             bindings = Array.isArray(memberships)
@@ -560,7 +560,8 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     const { state, view, nextId, workspaceId, userId, notVisible } = ctx;
     const { timeEntryId: id } = params;
     const settings = ctx.workspace.workspaceSettings;
-    const locked = start => entity.locked === true || Date.parse(start) < Date.parse(settings.lockTimeEntries);
+    // The new start decides: an administrator's move out of the locked time unlocks the entry (live-settings-lock.json rows 125 and 129).
+    const locked = start => settings.lockTimeEntries == null ? entity.locked === true : Date.parse(start) < Date.parse(settings.lockTimeEntries);
     const visible = view.read("entries");
     // A new entry and a copy have the caller's zone, not that of the person they are for.
     const callerZone = find(state.users, userId)?.settings?.timeZone;

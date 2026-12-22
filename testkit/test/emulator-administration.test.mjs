@@ -184,13 +184,14 @@ test("the lists of people stand in the order that the request asks for, as recor
     }
 });
 
-test("a list of people finds a name in any letter case, starts each week on Monday, and marks the roles of a project manager as inferred", async () => {
+test("a list of people finds a name in any letter case, shows the settings and not the day of the member profile, and marks the roles of a project manager as inferred", async () => {
     const e = createClockifyEmulator(quiet), person = e.state.users.find(({ id }) => id === e.userId);
-    person.settings = { ...person.settings, weekStart: "SUNDAY" };
+    e.state.memberProfiles.push({ id: e.userId, weekStart: "WEDNESDAY" });
     const { data: self } = await send(e, "/user"), list = async query => send(e, `${root(e)}/users?${new URLSearchParams(query)}`);
     const { data: found } = await list({ name: person.name.toUpperCase() }), { data: mailed } = await list({ email: person.email.toUpperCase() });
     assert.deepEqual([found, mailed].map(rows => rows.map(({ id, settings }) => [id, settings.weekStart])), [[[e.userId, "MONDAY"]], [[e.userId, "MONDAY"]]]);
-    assert.equal(self.settings.weekStart, "SUNDAY");
+    // live-addon-week-starts.json rows 0 to 4: the profile and the caller's own read have the day, the lists do not.
+    assert.equal(self.settings.weekStart, "WEDNESDAY");
     const label = async () => (await e.fetch(`${root(e)}/users?include-roles=true`)).headers.get("X-Clockify-Emulator");
     assert.equal(await label(), "observed");
     e.asRole("project_manager");

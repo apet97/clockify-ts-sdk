@@ -102,8 +102,8 @@ test("an approval week follows the person's own time zone and first day of the w
     await replay("live-pending-changes", [109], [109]);
 });
 
-test("a person's week needs the same first day in the profile and in the settings, and a week from Sunday answers 501", async () => {
-    const { twin, state } = seeded(), { workspaceId, userId } = twin, person = state.users.find(user => user.id === userId), days = { start: "2016-08-10T08:00:00Z", end: "2016-08-10T09:00:00Z" };
+test("a person's week follows the first day of the member profile, and a week from Sunday answers 501", async () => {
+    const { twin, state } = seeded(), { workspaceId, userId } = twin, days = { start: "2016-08-10T08:00:00Z", end: "2016-08-10T09:00:00Z" };
     const send = async (method, path, body) => {
         const response = await twin.fetch("/workspaces/" + workspaceId + path, { method, body: JSON.stringify(body) }), reply = await response.json();
         return response.ok ? reply.dateRange ?? response.status : [response.status, reply.parameter ?? reply.message];
@@ -111,19 +111,16 @@ test("a person's week needs the same first day in the profile and in the setting
     const submit = date => send("POST", "/approval-requests", { periodStart: date + "T00:00:00Z", period: "WEEKLY" });
     const week = (from, to) => ({ start: "2016-08-" + from + "T00:00:00Z", end: "2016-08-" + to + "T23:59:59Z" });
     assert.equal(await send("POST", "/time-entries", { ...days, projectId: state.projects[0].id }), 201);
-    // The profile names another day than the settings, which no recording shows.
+    assert.deepEqual(await submit("2016-08-08"), week("08", 14));
+    state.approvals.splice(0);
+    // The settings go on saying MONDAY. 8 August and Sunday, 7 August, ask for the week from 10 August (live-approval-week-edges.json row 33).
     assert.equal(await send("PATCH", "/member-profile/" + userId, { weekStart: "WEDNESDAY" }), 200);
-    assert.deepEqual([await submit("2016-08-08"), await send("POST", "/approval-requests/resubmit-entries-for-approval", { periodStart: "2016-08-08T00:00:00Z", type: "TIMESHEET" })],
-        [[501, "seed.memberProfiles"], [501, "seed.memberProfiles"]]);
-    // Both name Wednesday: 8 August and Sunday, 7 August, ask for the week from 10 August (live-approval-week-edges.json row 33).
-    person.settings.weekStart = "WEDNESDAY";
     for (const date of ["2016-08-08", "2016-08-07"]) {
         assert.deepEqual(await submit(date), week(10, 16));
         state.approvals.splice(0);
     }
     assert.equal(await send("PATCH", "/member-profile/" + userId, { weekStart: "SUNDAY" }), 200);
-    person.settings.weekStart = "SUNDAY";
-    assert.deepEqual(await submit("2016-08-08"), [501, "seed.users"]);
+    assert.deepEqual(await submit("2016-08-08"), [501, "seed.memberProfiles"]);
 });
 
 test("a submission gets Clockify's refusals, and the time and the expenses of a week are separate requests", async () => {
