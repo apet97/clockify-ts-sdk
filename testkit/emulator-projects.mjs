@@ -1,4 +1,5 @@
 import { administers, rosterAssignment } from "./emulator-controls.mjs";
+import { seesProject } from "./emulator-entities.mjs";
 import { formatDuration, projectDuration } from "./entry-shapes.mjs";
 import { find, outside } from "./emulator-values.mjs";
 
@@ -76,8 +77,7 @@ export function hydratedProject({ clientName, estimateReset, ...row }, ctx, enti
 }
 
 /** The projects that the caller sees: an administrator every one, another role the public ones and its own. */
-export const visibleProjects = (rows, { role, userId }) => administers(role) ? rows : rows.filter(project => project.public ||
-    project.memberships?.some(row => row.userId === userId && row.membershipStatus === "ACTIVE"));
+export const visibleProjects = (rows, { role, userId, state }) => administers(role) ? rows : rows.filter(project => seesProject(project, state, userId));
 
 /**
  * The projects of a list, by the client, user and group filters of the request and in its order. Names order them by

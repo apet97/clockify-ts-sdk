@@ -96,6 +96,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- One rule decides who sees a private project: an active membership of the caller, or of a user group that it is in. The project list, the reads of a project and its tasks, the custom fields, the task writes and the expenses use it. An inactive membership counted in some of these places and not in others, and most of them left out user groups.
 - The two totals of `scheduling` (`users/{userId}/totals` and `user-filter/totals`) show the working time of the member's profile. They showed 8 hours, Monday to Friday, for each person. A person without an own capacity has 7 hours there, as recorded, also in a workspace with 8 hours. In a workspace with another working time the twin answers 501 for such a person, because no recording shows that case.
 - A time entry or an expense that a line of an invoice holds is not changed, deleted or marked as invoiced: the twin answers 501, because no recording shows Clockify's answer. It deleted the record, and the invoice kept the ID.
 - The task list of a private project refuses a caller who is no member of it with 403 before it checks the page size, as recorded. The twin answered 400 for a page size of 0 with recorded decisions, and for one above 5,000 in both modes.

@@ -2,6 +2,7 @@
 // outcomes in the behaviour model and facts read from local state.
 import { OUTCOMES } from "./emulator-behavior.generated.mjs";
 import { administers, creationRefused, holdsRole } from "./emulator-controls.mjs";
+import { seesProject } from "./emulator-entities.mjs";
 import { entryAdmission } from "./emulator-entry-rules.mjs";
 import { find, templateProjects } from "./emulator-values.mjs";
 
@@ -101,11 +102,11 @@ function entryDecision(route, request, local, settings) {
     return admitted && { ...admitted, code: null };
 }
 
-// Visibility, archive state and, for a private project, whether the caller is a member.
-function projectFacts(facts, project, userId) {
+// Visibility, archive state and, for a private project, whether the caller sees it as a member.
+function projectFacts(facts, project, state, userId) {
     facts.visibility = project.public ? "public" : "private";
     facts.archived = project.archived === true;
-    if (!project.public) facts.projectMember = project.memberships?.some(m => m.userId === userId) ?? false;
+    if (!project.public) facts.projectMember = seesProject(project, state, userId);
 }
 
 // Whether the caller manages the project: administrators always, a project manager only for the projects
@@ -142,7 +143,7 @@ export function stateFacts({ action, params }, { body, query }, { state, userId,
             const projectId = body?.projectId ?? entry?.projectId;
             facts.project = has(projectId);
             const project = find(state.projects, projectId);
-            if (project) projectFacts(facts, project, userId);
+            if (project) projectFacts(facts, project, state, userId);
             const taskId = body?.taskId ?? entry?.taskId;
             facts.task = has(taskId);
             const task = find(state.tasks, taskId);
@@ -180,7 +181,7 @@ export function stateFacts({ action, params }, { body, query }, { state, userId,
         if (subject) facts.subject = subject;
         const project = find(state.projects, body?.projectId ?? assignment?.projectId);
         if (project) {
-            projectFacts(facts, project, userId);
+            projectFacts(facts, project, state, userId);
             managedFact(facts, project, role, state, userId);
         }
         if (assignment) {
@@ -195,14 +196,14 @@ export function stateFacts({ action, params }, { body, query }, { state, userId,
         // create projects; with that setting off it does not apply, so claims that carry it do not match.
         const template = find(state.projects, body?.templateProjectId);
         if (template) {
-            projectFacts(facts, template, userId);
+            projectFacts(facts, template, state, userId);
             facts.template = template.template === true;
         }
         if (workspace?.workspaceSettings?.onlyAdminsCreateProject === false) facts.teamManagerCreation = null;
     } else if (["projects", "tasks"].includes(entity) || action === "customFields.listForProject") {
         const project = find(state.projects, params.projectId);
         if (project) {
-            projectFacts(facts, project, userId);
+            projectFacts(facts, project, state, userId);
             managedFact(facts, project, role, state, userId);
         }
         // As for projects: teamManagerCreation is recorded only where only admins create tasks.

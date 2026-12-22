@@ -5,7 +5,7 @@ import { changedEntries, isApproved, rememberEntryReceipt } from "./emulator-ent
 import { entryAdmission, entryRefusal, storedEntry } from "./emulator-entry-rules.mjs";
 import { expenseForm } from "./emulator-expenses.mjs";
 import { fieldAnswer } from "./emulator-fields.mjs";
-import { entityAnswer } from "./emulator-entities.mjs";
+import { entityAnswer, seesProject } from "./emulator-entities.mjs";
 import { moneyDecision } from "./emulator-finance.mjs";
 import { inputRefusal, limitForEveryRole, storedInput } from "./emulator-input-limits.mjs";
 import { activeMembership, assertNever } from "./entry-shapes.mjs";
@@ -263,8 +263,7 @@ function writeRefusal(route, body, seed, role, { settings, userId }) {
             return !task ? refused("Task doesn't belong to Project") : task.status === "ACTIVE" ? refused("Cannot delete an active task") : undefined;
         }
         // A taken name is refused after the role: only a caller who may write tasks in this project sees it.
-        const writes = elevated || (settings.onlyAdminsCreateTask === false && !tasksReserved(settings) &&
-            (project.public === true || project.memberships?.some(row => row.userId === userId)));
+        const writes = elevated || (settings.onlyAdminsCreateTask === false && !tasksReserved(settings) && seesProject(project, seed, userId));
         if (writes && input && named(input.name) && sameName(tasks, input.name, params.taskId)) return refused(`Task with name '${input.name}' already exists`);
         return undefined;
     }
@@ -323,10 +322,6 @@ class CommittedTimeout extends DOMException {
 const fullUpdates = new Set(["projects.update", "timeEntries.update"]);
 // Every query parameter of these reads is measured or refused with a 501.
 const strictQueries = new Set(["projects.get", "projects.list", "tasks.list"]);
-// A caller who is no member of a private project cannot see it. Its task list is refused before the query is checked (developer walk, rows
-// 1585, 2085 and 2211). A user group on the project leaves the membership open.
-const closedProject = (project, role, userId) => project?.public === false && !administers(role) && !project.userGroups?.length &&
-    !project.memberships?.some(row => row.userId === userId);
 // probe-project-lists.json rows 26, 32, 35 and 61.
 function listQueryRefusal(action, query) {
     if (!["projects.list", "tasks.list"].includes(action)) return undefined;
@@ -945,8 +940,9 @@ export function createClockifyEmulator(options = {}, addon) {
         const paging = PAGING.operations[route.action];
         const size = Number(request.query?.[paging?.sizeParam ?? "page-size"] ?? request.body?.[paging?.sizeParam]);
         const tooLarge = paging?.aboveMax === "refused" && paging.refusal && Number.isFinite(size) && size > paging.maxPageSize;
-        if (status !== "restricted" && (refusedQuery || tooLarge) && route.action === "tasks.list" &&
-            closedProject(seed.projects.find(row => row.id === route.params.projectId), owner ? "owner" : role, userId)) return rule(denied());
+        // The task list of a project that the caller cannot see is refused before its query (developer walk, rows 1585, 2085 and 2211).
+        const listed = route.action === "tasks.list" && !owner && !administers(role) && seed.projects.find(row => row.id === route.params.projectId);
+        if (status !== "restricted" && (refusedQuery || tooLarge) && listed && !seesProject(listed, seed, userId)) return rule(denied());
         if (status !== "restricted" && refusedQuery) return rule(refusedQuery);
         if (status !== "restricted" && tooLarge) {
             const { status: refused, code: refusedCode, message } = paging.refusal;

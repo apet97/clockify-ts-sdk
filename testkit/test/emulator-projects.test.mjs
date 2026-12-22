@@ -348,6 +348,23 @@ test("a caller who cannot see a project is refused its task list before the page
     }
 });
 
+test("one rule decides who sees a private project: an active membership of the caller or of one of its groups", async () => {
+    // The lists of projects, tasks and fields, and the clients of the caller, follow the same rule. The refusals: developer walk row 1585.
+    const member = (userId, membershipStatus = "ACTIVE") => ({ memberships: [{ userId, membershipStatus, hourlyRate: null, costRate: null }] });
+    for (const role of ["member", "team_manager"]) {
+        const { userId } = twin().asRole(role);
+        const kinds = [["no membership", {}, false], ["active", member(userId), true], ["inactive", member(userId, "INACTIVE"), false],
+            ["no status", { memberships: [{ userId }] }, true], ["own group", member(id(70)), true], ["another group", member(id(71)), false]];
+        for (const [kind, memberships, seen] of kinds) {
+            const local = twin({ seed: { projects: [project(25, "closed", { public: false, ...memberships })] } }), caller = local.asRole(role);
+            local.state.groups.push({ id: id(70), name: "own", userIds: [userId] }, { id: id(71), name: "other", userIds: [] });
+            const read = path => send(local, "GET", "/projects" + path, undefined, caller);
+            assert.deepEqual([(await read("")).data.some(row => row.id === id(25)), (await read("/" + id(25) + "/tasks?page-size=0")).status,
+                (await read("/" + id(25) + "/custom-fields")).status], seen ? [true, 400, 200] : [false, 403, 403], role + " " + kind);
+        }
+    }
+});
+
 test("a role that the workspace leaves out creates no project", async () => {
     // capabilities-creation-20261213063218389.json rows 37 to 39 (ADMINS, no grant), ...063328538.json rows 42 to 47 (ADMINS, grant),
     // ...063057786.json rows 40 to 45 (project managers, no grant), ...062936918.json rows 45 to 53 (project managers, grant).

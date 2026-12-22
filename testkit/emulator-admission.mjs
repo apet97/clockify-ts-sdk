@@ -6,6 +6,7 @@ import {
 import { compactSettingsKeys, completeManualControl, completeManualPost, entrySettings, isApproved, manualPostShape, ownerDeleteShape } from "./emulator-entry-controls.mjs";
 import { calendarAction, calendarFacts } from "./emulator-calendar.mjs";
 import { projectControlFacts } from "./emulator-project-controls.mjs";
+import { seesProject } from "./emulator-entities.mjs";
 import { profileFacts } from "./emulator-member-profiles.mjs";
 import { fieldRequest } from "./emulator-fields.mjs";
 import { roleMatrix } from "./fixtures.mjs";
@@ -240,7 +241,7 @@ function projectFacts(project, { userId, role, seed }, management = true) {
             !project.memberships.every(item => nonempty(item?.userId) && item.membershipStatus === "ACTIVE")) {
             return outside("A private project is recorded only with a memberships list of ACTIVE users and no user groups.", "seed.projects");
         }
-        facts.projectMember = project.memberships.some(item => item.userId === userId);
+        facts.projectMember = seesProject(project, seed, userId);
     }
     return facts;
 }
