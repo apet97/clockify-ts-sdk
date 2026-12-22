@@ -197,9 +197,10 @@ export function reportRefusal(kind, body, { role, settings = {} }) {
             return { ...refuse(400, "WEEK group cannot be subgroup of DATE group"), source: "spec/evidence/recordings/live-attendance-groups.json#/rows/21" };
         }
         if (["USER_GROUP", "PROJECT", weekly ? "DATE" : "WEEK"].includes(first)) {
-            // The order of the two names changes from one request to the next: live-settings-overtime.json rows 29 and 31.
-            return { ...refuse(501, "When overtime calculation period is set to " + (weekly ? "WEEKLY, first group must be from the following groups WEEK,USER" :
-                "DAILY, first group must be from the following groups USER,DATE")), ...(weekly && { source: "spec/evidence/recordings/live-settings-overtime.json#/rows/29" }) };
+            // The one that the request has as its second group stands first in the text (live-attendance-groups.json row 20, live-settings-overtime.json row 31).
+            const allowed = (weekly ? ["WEEK", "USER"] : ["USER", "DATE"]).toSorted((a, b) => (b === second) - (a === second));
+            return { ...refuse(501, "When overtime calculation period is set to " + (weekly ? "WEEKLY" : "DAILY") + ", first group must be from the following groups " + allowed),
+                ...(weekly && { source: "spec/evidence/recordings/live-settings-overtime.json#/rows/29" }) };
         }
         if (!weekly && ["USER_GROUP", "PROJECT", "WEEK"].includes(second)) {
             return { ...refuse(501, "Attendance report supports only following groups: USER,DATE"), source: "spec/evidence/recordings/live-attendance-groups.json#/rows/18" };
