@@ -29,6 +29,29 @@
   },
   {
     "match": {
+      "action": "customFields.createForWorkspace",
+      "metrics": [
+        "transport",
+        "fields"
+      ],
+      "observed": 201,
+      "transport": 500,
+      "fields": [
+        "workspaceId",
+        "type",
+        "entityType",
+        "name",
+        "status",
+        "required",
+        "onlyAdminCanEdit",
+        "description"
+      ]
+    },
+    "reason": "The probe sent allowedValues (scripts/live/elevation-entry-field.mjs), but the recorder left that field out of the saved request. Without it Clockify refuses a dropdown with 500, and so does the twin.",
+    "evidence": "spec/evidence/recordings/directory-custom-fields.json#rows/24"
+  },
+  {
+    "match": {
       "action": "customFields.listForProject",
       "metrics": [
         "fields"
@@ -38,8 +61,8 @@
         "length"
       ]
     },
-    "reason": "The request before this one created a visible field with status 201, and the list does not show it. The next requests change that field with status 200, so the recording cannot say when a new field becomes visible to a list.",
-    "evidence": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-fields-20261214150735917.json#rows/207"
+    "reason": "A request just before created the field, or showed it on the project, and the list does not hold it yet. In one recording the next list, sent right after, holds it, so the recording cannot say when a write becomes visible to a list.",
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-default-billability-off-fields-20261214091130893.json#rows/38"
   },
   {
     "match": {
@@ -54,6 +77,30 @@
     },
     "reason": "The request before this one deleted the field and answered 204, and the list still shows it. The recording cannot say how long the list reads the earlier state.",
     "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-checkbox-20261214005442032.json#rows/374"
+  },
+  {
+    "match": {
+      "action": "customFields.updateForWorkspace",
+      "metrics": [
+        "transport",
+        "fields"
+      ],
+      "observed": 200,
+      "transport": 400,
+      "fields": [
+        "workspaceId",
+        "type",
+        "entityType",
+        "name",
+        "status",
+        "required",
+        "onlyAdminCanEdit",
+        "description",
+        "id"
+      ]
+    },
+    "reason": "The probe sent allowedValues (scripts/live/elevation-entry-field.mjs), but the recorder left that field out of the saved request. Without it Clockify refuses a dropdown with 400, and so does the twin.",
+    "evidence": "spec/evidence/recordings/directory-custom-fields.json#rows/117"
   },
   {
     "match": {
