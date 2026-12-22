@@ -222,12 +222,12 @@ function checkScope(workspaceId, value, key = "", response = false) {
     }
 }
 
-const clones = new WeakMap();
+const lastClone = new WeakMap();
 
-/** An older Node, such as 22.13.0, cancels the body of the original when its clone is garbage-collected. So the original keeps it. */
+/** Node before 22.21, and 23.0 to 24.6, cancels the body of the original when its last clone is garbage-collected. So the original keeps it. */
 function keptClone(original) {
     const clone = original.clone();
-    clones.set(original, clone);
+    lastClone.set(original, clone);
     return clone;
 }
 

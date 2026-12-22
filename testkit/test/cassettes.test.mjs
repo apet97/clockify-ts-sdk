@@ -119,7 +119,7 @@ test("fails closed before dispatch for unscoped or non-JSON requests and never e
 test("a recorded request and its answer stay readable when their clones are collected", async () => {
     setFlagsFromString("--expose-gc");
     const gc = runInNewContext("gc");
-    // Node 22.13.0 cancels the body of the original when a clone of it is collected.
+    // Node before 22.21, and 23.0 to 24.6, cancels the body of the original when a clone of it is collected.
     const collect = async () => { for (let turn = 0; turn < 10; turn++) { gc(); await delay(5); } };
     const seen = [];
     const recorder = createRecorder({
@@ -133,7 +133,7 @@ test("a recorded request and its answer stay readable when their clones are coll
     const expense = {
         amount: "1", billable: "false", categoryId: other, userId: other, notes: "zz-sdk-test-20260314090000000-owner-self", date: "2026-03-14T09:00:00Z",
     };
-    const form = new FormData();
+    const form = new globalThis.FormData();
     for (const [key, value] of Object.entries(expense)) form.set(key, value);
     for (const [path, init] of [
         ["/tags", { ...post({ name: "Tag" }), headers: { "content-type": "application/json" } }],

@@ -2,9 +2,11 @@ import { beforeEach, expect, it } from "vitest";
 
 import { createClockifyClient, type CreateClockifyClientOptions } from "../create-client.js";
 import { runWrite } from "../write-outcome.js";
+
 import { gc } from "./abort-after-gc.helpers.js";
 
-// Node 22.13.0 cancels the body of an answer when a clone of it is collected. The answer then reads as empty.
+// Node before 22.21, and 23.0 to 24.6, cancels the body of an answer when a clone of it is collected. The answer then
+// reads as empty.
 const collect = async () => {
     for (let turn = 0; turn < 10; turn += 1) {
         gc();
@@ -53,22 +55,24 @@ it("the error of a refused raw write keeps a readable answer", async () => {
     await expect(error.rawResponse.json()).resolves.toEqual(refusal);
 });
 
-it("a raw answer is still the answer of the fetch", async () => {
-    const fetched = Response.json(user);
-    const answer = await client({ fetch: async () => fetched }).fetch("/v1/user");
-    expect(answer).toBe(fetched);
-    expect(Object.keys(answer)).toEqual([]);
+it("a raw answer is still the answer of the fetch, also a frozen one", async () => {
+    for (const fetched of [Response.json(user), Object.freeze(Response.json(user))]) {
+        const answer = await client({ fetch: async () => fetched }).fetch("/v1/user");
+        expect(answer).toBe(fetched);
+        expect(Object.keys(answer)).toEqual([]);
+        await expect(answer.json()).resolves.toEqual(user);
+    }
 });
 
-it("a raw answer keeps its clones alive exactly as long as it lives", async () => {
+it("a clone lives as long as its answer, and no longer", async () => {
     const cloneOfAnAnswer = async () => {
         const answer = await client({}).fetch("/v1/user");
         const clone = new WeakRef(answer.clone());
         await collect();
-        expect(clone.deref()).toBeDefined();
+        expect(clone.deref() !== undefined).toBe(true);
         await expect(answer.json()).resolves.toEqual(user);
         return clone;
     };
     const clone = await cloneOfAnAnswer();
-    await expect.poll(() => { gc(); return clone.deref(); }, { timeout: 2_000 }).toBeUndefined();
+    await expect.poll(() => { gc(); return clone.deref() === undefined; }, { timeout: 2_000 }).toBe(true);
 });

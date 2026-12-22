@@ -197,9 +197,9 @@ describe("a general call that does not name the record that it changes, when a r
         const parts = ['{"code":429,"message":"Too many', ' requests!"}'].map((part) => new TextEncoder().encode(part));
         const answer = new Response(new ReadableStream({
             async pull(stream) {
-                // Node 22.13.0 cancels the body of an answer when a clone of it is collected.
+                // Node before 22.21, and 23.0 to 24.6, cancels the body of an answer when a clone of it is collected.
                 for (let turn = 0; turn < 10; turn += 1) { gc(); await new Promise((resolve) => setTimeout(resolve, 5)); }
-                stream.enqueue(parts.shift());
+                stream.enqueue(parts.shift()!);
                 if (parts.length === 0) stream.close();
             },
         }, { highWaterMark: 0 }), { status: 429, headers: { "Content-Type": "application/json" } });
