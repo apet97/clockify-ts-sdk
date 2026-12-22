@@ -856,7 +856,8 @@ function provenance({ status, source, evidence, rule, derivedFrom }) {
     return { status, source, ...(evidence === "derived" && { evidence, rule, derivedFrom }) };
 }
 
-export async function* compareRecording({ run, historical = false, actionFor, model }) {
+/** With `wanted`, a row of another operation only changes what the replay remembers. It gets no prediction. */
+export async function* compareRecording({ run, historical = false, actionFor, model, wanted = () => true }) {
     const state = memory();
     for (const [index, row] of run.rows.entries()) {
         const action = actionFor(row);
@@ -871,6 +872,10 @@ export async function* compareRecording({ run, historical = false, actionFor, mo
             results: Object.fromEntries(metrics.map((key) => [key, reason])) });
         if (row.status === null) {
             yield skip(historical ? "prerequisite-missing" : "no-response");
+            continue;
+        }
+        if (historical && !wanted(action)) {
+            yield skip("not-selected");
             continue;
         }
         let prediction, permission, unmodeled;
@@ -903,6 +908,11 @@ export async function* compareRecording({ run, historical = false, actionFor, mo
             if (action === "reports.weekly" && row.entity?.subject === "self" &&
                 body?.users?.contains === "CONTAINS" && body.users.ids?.length === 1) {
                 rememberActor(state, role, body.users.ids[0]);
+            }
+            if (!wanted(action)) {
+                yield skip("not-selected");
+                remember(state, action, row, run);
+                continue;
             }
             const userId = state.actor.get(role);
             const seed = snapshot(state);
