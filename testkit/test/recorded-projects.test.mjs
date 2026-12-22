@@ -150,7 +150,7 @@ test("without model decisions too, a request about a task with assignees is answ
         const reply = await twin.fetch("/workspaces/" + twin.workspaceId + tail, { method, ...(body && { body: JSON.stringify(me(body)) }) });
         const answer = await reply.json(), { source } = twin.requests.at(-1);
         await twin.close();
-        return { status: reply.status, answer, source };
+        return { status: reply.status, answer, source, decision: reply.headers.get("X-Clockify-Emulator-Decision") };
     }
     const mine = { assigneeIds: ["me"] }, none = {}, name = "zz new", create = { ...times, description: "zz", projectId: project.id, taskId: task.id };
     for (const [request, own, statuses, assignees] of [
@@ -193,10 +193,11 @@ test("without model decisions too, a request about a task with assignees is answ
         if (part) assert.ok(seen.request.body[part], what + " " + source);
         else if (request[0] === "GET") assert.ok([seen.response].flat().some((item) => item.assigneeIds.length || item.userGroupIds?.length), what + " " + source);
     }
-    // A model decision also takes the empty lists that no recording of the role has.
-    for (const [role, body, own] of [...roles.map((role) => [role, { name, assigneeIds: [] }, none]), ["owner", { name, userGroupIds: [] }, { userGroupIds: [group] }]]) {
-        const { status, answer } = await send(role, ["PUT", one, body], own, "model");
-        assert.deepEqual([status, answer.assigneeIds, answer.userGroupIds], [200, [], []], role + " " + JSON.stringify(answer));
+    // A model decision also takes the empty lists that no recording of the role has, and only such a reply says that the model decided.
+    for (const [role, body, own, decided] of [...roles.map((role, index) => [role, { name, assigneeIds: [] }, none, index < 2 ? null : "model"]),
+        ["owner", { name, userGroupIds: [] }, { userGroupIds: [group] }, "model"]]) {
+        const { status, answer, decision } = await send(role, ["PUT", one, body], own, "model");
+        assert.deepEqual([status, answer.assigneeIds, answer.userGroupIds, decision], [200, [], [], decided], role + " " + JSON.stringify(answer));
     }
     // A rule about the read of every entry answers the other roles.
     for (const [role, row] of [["owner", "reads-nulls.json#/rows/24"], ["project_manager", "reads-role-project-manager-nulls.json#/rows/29"]]) {
