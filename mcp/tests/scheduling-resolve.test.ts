@@ -219,7 +219,7 @@ describe("scheduling assignments resolve NAME -> id", () => {
             },
         });
         expect(res.isError).toBeFalsy();
-        expect((envelope(res).meta as { published?: boolean }).published).toBe(true);
+        expect(envelope(res)).toMatchObject({ data: [{ published: true }], meta: { published: true } });
         expect(captured.publish).toEqual({
             workspaceId: "ws-1",
             start: "2026-06-01",
