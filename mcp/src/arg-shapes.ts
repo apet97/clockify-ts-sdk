@@ -33,6 +33,9 @@ export const zTimeViewMode = z
         "Server default TIME_SENSITIVE_VIEW when omitted; AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace (else 400 code 501).",
     );
 
+/** Clockify refuses a plain date where it takes a timestamp, so a day is sent as one of its times. */
+export const dayBound = (value: string, time = "T00:00:00Z") => (/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}${time}` : value);
+
 /** Input of the set-rate tools: a rate in major units, stored by Clockify as integer minor units. */
 export const rateInput = {
     rateKind: z.enum(["HOURLY", "COST"]).describe("HOURLY = billable rate; COST = internal cost rate."),

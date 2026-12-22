@@ -76372,6 +76372,21 @@
     "x-clockify-generation",
     "x-clockify-source-quarantine"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1memberships/patch/description",
+   "value": "Replaces the member list: a member left out loses the project."
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/UpdateProjectMembershipsRequest/properties/memberships/description",
+   "was": "2484cb3e8cc1b0d5"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/UserIdWithRatesRequest/description",
+   "was": "5f02b37b28f8fb7a"
   }
  ]
 }

@@ -728,6 +728,8 @@ Three more calls replace a set:
   loses the project rate. `projectMembershipsBody(project, body)` keeps current members and their rates. `{ replace: true }`
   sends your list as the whole set.
 - `projects.updateEstimate` turns off an estimate that is left out. `projectEstimateBody(project, patch)` keeps it.
+  Clockify keeps a new amount only with `active: true` and `type: "MANUAL"` and drops it otherwise, with a 200. The
+  helper sends `MANUAL` for you and throws when the amount would be lost.
 
 ```typescript
 import { projectMembershipsBody } from "@apet97/clockify115-sdk/updates";
@@ -975,7 +977,8 @@ const tags = await callOperation(client, "tags.list", { workspaceId, query: { ar
 
 `findOperation` takes the SDK name, the operationId or the exact MCP name. `callOperation` throws `OperationInputError`
 before any request when the input does not match the schema. `effect` is `read`, `business_write`,
-`external_side_effect`, `privileged` or `destructive`. `replacedBy` names the builder on `/updates`.
+`external_side_effect`, `privileged` or `destructive`. `replacedBy` names the builder on `/updates` for a `PUT` or
+`PATCH` that clears or resets what its body leaves out.
 `matchOperation(method, path)` finds the operation of a raw request.
 
 `actsOnCurrent` marks a write that does not name the record that it changes: a start or a stop of a timer, and the delete

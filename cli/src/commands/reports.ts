@@ -1,16 +1,19 @@
 import { policy } from "@apet97/clockify115-sdk/behavior";
 import {
     REPORT_PERIODS,
+    dayIn,
     isExactWeeklyRange,
+    localPeriod,
     parseWeeklyDateTime,
     type ReportPeriod,
     resolveInstant,
     resolvePeriod,
 } from "@apet97/clockify115-sdk/dates";
 import { detailedFilter, runTimeReport, summaryFilter, weeklyFilter } from "@apet97/clockify115-sdk/reports";
-import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
+import { DAYS_OF_WEEK, type ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import type { Command } from "commander";
 
+import type { ClockifyClient } from "../client.js";
 import { UsageError } from "../failure.js";
 import { printData, printObject, printWarning, type OutputOptions } from "../output.js";
 
@@ -40,60 +43,124 @@ interface RangeOpts {
     to?: string;
 }
 
-function resolveRange(opts: RangeOpts): { dateRangeStart: string; dateRangeEnd: string } {
-    const now = new Date();
-    const periodInput = (opts.period ?? "this_month")
-        .trim()
-        .toLowerCase()
-        .replace(/[\s-]+/g, "_");
-    if (!(REPORT_PERIODS as readonly string[]).includes(periodInput)) {
+/**
+ * The caller's own clock. Clockify reads the bounds of a report as what a clock in `timeZone` shows, whatever a `Z`
+ * says, so each date and time here is kept in that form: the digits of the clock with a `Z`.
+ */
+interface AccountClock {
+    readonly now: Date;
+    readonly timeZone: string;
+    readonly weekStart: ClockifyApi.DayOfWeek;
+}
+
+const utcClock = (): AccountClock => ({ now: new Date(), timeZone: "UTC", weekStart: "MONDAY" });
+
+function onClock(instant: Date, timeZone: string): Date {
+    const time = new Intl.DateTimeFormat("en-GB", { timeZone, timeStyle: "medium" }).format(instant);
+    return new Date(`${dayIn(instant, timeZone)}T${time}${instant.toISOString().slice(-5)}`);
+}
+
+async function accountClock(client: ClockifyClient, output: OutputOptions): Promise<AccountClock> {
+    const utc = utcClock();
+    try {
+        const { settings } = await client.users.getCurrentUser();
+        const timeZone = settings?.timeZone ?? "";
+        const weekStart = DAYS_OF_WEEK.find((day) => day === settings?.weekStart) ?? utc.weekStart;
+        return { now: onClock(utc.now, timeZone), timeZone, weekStart };
+    } catch {
+        printWarning("Your Clockify time zone could not be read. The dates and periods of this report are in UTC.", output);
+        return utc;
+    }
+}
+
+interface ReportRange {
+    readonly dateRangeStart: string;
+    readonly dateRangeEnd: string;
+    readonly timeZone: string;
+}
+
+const WEEK_OFFSETS: Partial<Record<ReportPeriod, number>> = { last_week: -7, this_week: 0, next_week: 7 };
+
+function periodName(raw: string): ReportPeriod | undefined {
+    const name = raw.trim().toLowerCase().replace(/[\s-]+/g, "_");
+    return REPORT_PERIODS.find((period) => period === name);
+}
+
+function namedPeriod(name: ReportPeriod, { now, weekStart }: AccountClock): { start: string; end: string } {
+    const { dateRangeStart: start, dateRangeEnd: end } = resolvePeriod(now, name);
+    const offset = WEEK_OFFSETS[name];
+    if (offset === undefined) return { start, end };
+    const day = new Date(now.getTime() + offset * 86_400_000).toISOString().slice(0, 10);
+    const week = localPeriod(day, { timeZone: "UTC", period: "week", weekStart });
+    return { start: week.start, end: offset === 0 ? end : `${week.through}T23:59:59.999Z` };
+}
+
+const TIME_WITH_ZONE = /^\d{4}-\d{2}-\d{2}[Tt ].*(?:[Zz]|[+-]\d{2}:?\d{2})$/;
+
+function resolveBound(raw: string, edge: "start" | "end", clock: AccountClock): string | undefined {
+    const period = periodName(raw);
+    if (period) return namedPeriod(period, clock)[edge];
+    const bound = resolveInstant(clock.now, raw, edge);
+    return bound && TIME_WITH_ZONE.test(raw.trim()) ? onClock(new Date(bound), clock.timeZone).toISOString() : bound;
+}
+
+/** The range of a report. Without a clock it only checks the input, so that a wrong one costs no request. */
+function resolveRange(opts: RangeOpts, clock = utcClock()): ReportRange {
+    const period = periodName(opts.period ?? "this_month");
+    if (!period) {
         throw new UsageError(
             `Unknown --period "${opts.period}". Provide one of: ${REPORT_PERIODS.join(", ")}.`,
         );
     }
-    const range = resolvePeriod(now, periodInput as ReportPeriod);
-    let { dateRangeStart, dateRangeEnd } = range;
-    if (opts.from) {
-        const start = resolveInstant(now, opts.from, "start");
-        if (!start)
-            throw new UsageError(
-                `--from "${opts.from}" is not a valid date, ISO timestamp, or period; provide YYYY-MM-DD, an ISO timestamp, or a period name.`,
-            );
-        dateRangeStart = start;
-    }
-    if (opts.to) {
-        const end = resolveInstant(now, opts.to, "end");
-        if (!end)
-            throw new UsageError(
-                `--to "${opts.to}" is not a valid date, ISO timestamp, or period; provide YYYY-MM-DD, an ISO timestamp, or a period name.`,
-            );
-        dateRangeEnd = end;
-    }
-    return { dateRangeStart, dateRangeEnd };
+    const { start, end } = namedPeriod(period, clock);
+    const dateRangeStart = opts.from ? resolveBound(opts.from, "start", clock) : start;
+    if (!dateRangeStart)
+        throw new UsageError(
+            `--from "${opts.from}" is not a valid date, ISO timestamp, or period; provide YYYY-MM-DD, an ISO timestamp, or a period name.`,
+        );
+    const dateRangeEnd = opts.to ? resolveBound(opts.to, "end", clock) : end;
+    if (!dateRangeEnd)
+        throw new UsageError(
+            `--to "${opts.to}" is not a valid date, ISO timestamp, or period; provide YYYY-MM-DD, an ISO timestamp, or a period name.`,
+        );
+    return { dateRangeStart, dateRangeEnd, timeZone: clock.timeZone };
 }
 
-function resolveWeeklyRange(opts: RangeOpts): { dateRangeStart: string; dateRangeEnd: string } {
-    const parsedFrom = inspectWeeklyInput(opts.from, "--from");
-    const parsedTo = inspectWeeklyInput(opts.to, "--to");
-    const resolved = resolveRange(opts);
+/** Attendance takes whole days only, so a period that runs until now ends with today, and N days back from now are N days with today. */
+function resolveWholeDays(opts: RangeOpts, clock: AccountClock): ReportRange {
+    const lastMoment = "T23:59:59.999Z";
+    const range = resolveRange(opts, { ...clock, now: new Date(clock.now.toISOString().slice(0, 10) + lastMoment) });
+    if (!range.dateRangeStart.endsWith(lastMoment)) return range;
+    return { ...range, dateRangeStart: new Date(Date.parse(range.dateRangeStart) + 1).toISOString() };
+}
+
+function weeklyInputs(opts: RangeOpts) {
+    return { from: inspectWeeklyInput(opts.from, "--from"), to: inspectWeeklyInput(opts.to, "--to") };
+}
+
+function resolveWeeklyRange(opts: RangeOpts, clock: AccountClock): ReportRange {
+    const { from, to } = weeklyInputs(opts);
+    const { timeZone, ...resolved } = resolveRange(opts, clock);
+    const given = ({ raw }: WeeklyInput) =>
+        raw.endsWith("Z") ? onClock(new Date(raw.toUpperCase()), timeZone).toISOString().slice(0, 19) + raw.slice(19) : raw;
     const dateRangeStart =
-        parsedFrom === undefined
+        from === undefined
             ? resolved.dateRangeStart
-            : parsedFrom.dateOnly
-              ? `${parsedFrom.raw}T00:00:00.000Z`
-              : parsedFrom.raw;
-    let dateRangeEnd = parsedTo === undefined ? resolved.dateRangeEnd : parsedTo.raw;
-    if (parsedTo?.dateOnly === true) {
-        const exclusive = `${parsedTo.raw}T00:00:00.000Z`;
-        const inclusive = `${parsedTo.raw}T23:59:59.999Z`;
+            : from.dateOnly
+              ? `${from.raw}T00:00:00.000Z`
+              : given(from);
+    let dateRangeEnd = to === undefined ? resolved.dateRangeEnd : given(to);
+    if (to?.dateOnly === true) {
+        const exclusive = `${to.raw}T00:00:00.000Z`;
+        const inclusive = `${to.raw}T23:59:59.999Z`;
         dateRangeEnd = isExactWeeklyRange(dateRangeStart, exclusive) ? exclusive : inclusive;
     }
     if (!isExactWeeklyRange(dateRangeStart, dateRangeEnd)) {
         throw new UsageError(
-            "Weekly reports require one exact seven-day interval (exclusive next-midnight end or inclusive final-day 23:59:59 end). Provide --from and --to for one Monday-Sunday window or use --period last_week.",
+            `Weekly reports require one exact seven-day interval in ${timeZone} (exclusive next-midnight end or inclusive final-day 23:59:59 end). Provide the first and the last day as --from and --to, or use --period last_week.`,
         );
     }
-    return { dateRangeStart, dateRangeEnd };
+    return { dateRangeStart, dateRangeEnd, timeZone };
 }
 
 interface WeeklyInput {
@@ -191,7 +258,10 @@ function parseWeeklySubgroup(raw: unknown): WeeklySubgroup {
     return subgroup;
 }
 
-const PERIOD_HELP = `Named period: ${REPORT_PERIODS.join(", ")} (default this_month).`;
+const PERIOD_HELP = `Named period in your Clockify time zone: ${REPORT_PERIODS.join(", ")} (default this_month).`;
+const FROM_HELP =
+    "Range start: a date (YYYY-MM-DD), day or period in your Clockify time zone, or a timestamp, where Z or an offset counts; overrides --period.";
+const TO_HELP = "Range end, in the same forms; a date includes that day; overrides --period.";
 
 function optionalTimeViewMode(opts: { timeViewMode?: unknown }): ClockifyApi.TimeViewMode | undefined {
     return opts.timeViewMode === undefined ? undefined : parseTimeViewMode(opts.timeViewMode);
@@ -209,8 +279,8 @@ export const registerReportsCommand: Registrar = (program, services) => {
                 "  $ clk115 reports summary --from 2026-06-01 --to 2026-06-30 --groups PROJECT,TASK\n",
         )
         .option("--period <p>", PERIOD_HELP)
-        .option("--from <date>", "Range start (YYYY-MM-DD, ISO, or a period); overrides --period.")
-        .option("--to <date>", "Range end (YYYY-MM-DD, ISO, or a period); overrides --period.")
+        .option("--from <date>", FROM_HELP)
+        .option("--to <date>", TO_HELP)
         .option(
             "--groups <list>",
             "Comma-separated summary groups (e.g. PROJECT,TASK,CLIENT).",
@@ -221,14 +291,13 @@ export const registerReportsCommand: Registrar = (program, services) => {
         .option("--client <name|id...>", "Scope to one or more client names or ids.")
         .option("--time-view-mode <mode>", TIME_VIEW_MODE_HELP)
         .action(async function (this: Command, opts) {
-            const { dateRangeStart, dateRangeEnd } = resolveRange(opts);
+            resolveRange(opts);
             const groups = parseSummaryGroups(opts.groups);
             const timeViewMode = optionalTimeViewMode(opts);
             const { client, workspaceId, output } = await resolveContext(this, services);
             const req: ClockifyApi.SummaryReportsRequest = {
                 workspaceId,
-                dateRangeStart,
-                dateRangeEnd,
+                ...resolveRange(opts, await accountClock(client, output)),
                 summaryFilter: summaryFilter(groups),
             };
             if (timeViewMode !== undefined) req.timeViewMode = timeViewMode;
@@ -257,21 +326,20 @@ export const registerReportsCommand: Registrar = (program, services) => {
             "\nExamples:\n" + "  $ clk115 reports detailed --period this_week\n",
         )
         .option("--period <p>", PERIOD_HELP)
-        .option("--from <date>", "Range start; overrides --period.")
-        .option("--to <date>", "Range end; overrides --period.")
+        .option("--from <date>", FROM_HELP)
+        .option("--to <date>", TO_HELP)
         .option("--page <n>", "Page number.", parseIntArg, 1)
         .option("--page-size <n>", `Entries per page (max ${MAX_REPORT_PAGE_SIZE}).`, parseIntArg, DEFAULT_REPORT_PAGE_SIZE)
         .option("--time-view-mode <mode>", TIME_VIEW_MODE_HELP)
         .action(async function (this: Command, opts) {
+            resolveRange(opts);
             const timeViewMode = optionalTimeViewMode(opts);
             const { client, workspaceId, output } = await resolveContext(this, services);
-            const { dateRangeStart, dateRangeEnd } = resolveRange(opts);
             const { page } = opts as { page: number };
             const pageSize = clampPageSize(opts.pageSize, MAX_REPORT_PAGE_SIZE);
             const req: ClockifyApi.DetailedReportsRequest = {
                 workspaceId,
-                dateRangeStart,
-                dateRangeEnd,
+                ...resolveRange(opts, await accountClock(client, output)),
                 detailedFilter: detailedFilter({
                     page,
                     pageSize,
@@ -290,20 +358,20 @@ export const registerReportsCommand: Registrar = (program, services) => {
         .description("Weekly report for one exact seven-day interval.")
         .addHelpText("after", "\nExamples:\n" + "  $ clk115 reports weekly\n")
         .option("--period <p>", "Named period (default last_week).", "last_week")
-        .option("--from <date>", "Range start; overrides --period.")
-        .option("--to <date>", "Range end; overrides --period.")
+        .option("--from <date>", FROM_HELP)
+        .option("--to <date>", TO_HELP)
         .option("--group <group>", "Top grouping: USER or PROJECT.", "USER")
         .option("--subgroup <subgroup>", "Subgrouping (TIME).", "TIME")
         .option("--time-view-mode <mode>", TIME_VIEW_MODE_HELP)
         .action(async function (this: Command, opts) {
-            const { dateRangeStart, dateRangeEnd } = resolveWeeklyRange(opts);
+            weeklyInputs(opts);
+            resolveRange(opts);
             const timeViewMode = optionalTimeViewMode(opts);
             const filter = weeklyFilter(parseWeeklyGroup(opts.group), parseWeeklySubgroup(opts.subgroup));
             const { client, workspaceId, output } = await resolveContext(this, services);
             const req: ClockifyApi.WeeklyReportsRequest = {
                 workspaceId,
-                dateRangeStart,
-                dateRangeEnd,
+                ...resolveWeeklyRange(opts, await accountClock(client, output)),
                 weeklyFilter: filter,
                 ...(timeViewMode !== undefined ? { timeViewMode } : {}),
             };
@@ -319,17 +387,16 @@ export const registerReportsCommand: Registrar = (program, services) => {
             "\nExamples:\n" + "  $ clk115 reports attendance --period this_month\n",
         )
         .option("--period <p>", PERIOD_HELP)
-        .option("--from <date>", "Range start; overrides --period.")
-        .option("--to <date>", "Range end; overrides --period.")
+        .option("--from <date>", FROM_HELP)
+        .option("--to <date>", TO_HELP)
         .option("--time-view-mode <mode>", TIME_VIEW_MODE_HELP)
         .action(async function (this: Command, opts) {
+            resolveRange(opts);
             const timeViewMode = optionalTimeViewMode(opts);
             const { client, workspaceId, output } = await resolveContext(this, services);
-            const { dateRangeStart, dateRangeEnd } = resolveRange(opts);
             const req: ClockifyApi.AttendanceReportsRequest = {
                 workspaceId,
-                dateRangeStart,
-                dateRangeEnd,
+                ...resolveWholeDays(opts, await accountClock(client, output)),
                 attendanceFilter: {},
                 ...(timeViewMode !== undefined ? { timeViewMode } : {}),
             };

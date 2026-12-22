@@ -331,7 +331,7 @@ describe("project templates and estimates", () => {
         expect(calls.estimate?.[0]).toEqual({
             workspaceId: "ws-1",
             projectId: PROJECT,
-            body: { timeEstimate: { estimate: "PT40H", active: true } },
+            body: { timeEstimate: { estimate: "PT40H", type: "MANUAL", active: true } },
         });
     });
 
@@ -396,7 +396,6 @@ describe("clockify_time_off_requests_create_for_user", () => {
                 note: "",
                 timeOffPeriod: {
                     isHalfDay: false,
-                    halfDayPeriod: "NOT_DEFINED",
                     period: { start: "2099-06-01", days: 2 },
                 },
             },
@@ -409,6 +408,17 @@ describe("clockify_time_off_requests_create_for_user", () => {
         const res = await client.callTool({
             name: "clockify_time_off_requests_create_for_user",
             arguments: { policyId: "PTO", userId: "Alice", start: "2099-06-01", dry_run: true },
+        });
+        expect(res.isError).toBe(true);
+        expect(calls.timeOffForUser).toBeUndefined();
+    });
+
+    it("refuses end and days together, as the tools for one's own request do", async () => {
+        const calls: Calls = {};
+        const client = await connect(context(calls));
+        const res = await callGuarded(client, {
+            name: "clockify_time_off_requests_create_for_user",
+            arguments: { policyId: "PTO", userId: "Alice", start: "2099-06-01", end: "2099-06-05", days: 2 },
         });
         expect(res.isError).toBe(true);
         expect(calls.timeOffForUser).toBeUndefined();
