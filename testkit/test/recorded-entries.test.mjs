@@ -275,9 +275,10 @@ test("each role makes, changes, copies and deletes its own entries in a workspac
     }
 });
 
-test("the read of an entry shows the new name of a custom field, also when nobody wrote the entry since", async () => {
+test("the read of an entry shows the new name of a custom field and says that it is inferred, and a list, a copy and a stopped timer keep the stored name", async () => {
     // live-change-links.json: row 16 makes the field, row 17 the entry, row 23 renames the field, and row 44 reads the entry.
-    const e = createClockifyEmulator({ decisions: "model" }), { userId } = e;
+    // There the entry lost its tag, task and project in between. Here nothing changes it, so the reply is inferred.
+    const e = createClockifyEmulator({ decisions: "model", now: "2026-12-22T09:00:00Z" }), { userId } = e;
     const send = async (method, path, body) => {
         const reply = await e.fetch("/workspaces/" + e.workspaceId + path, { method, ...(body && { body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }) });
         assert.ok(reply.ok, method + " " + path + " " + reply.status);
@@ -285,12 +286,19 @@ test("the read of an entry shows the new name of a custom field, also when nobod
     };
     const [field] = await send("POST", "/custom-fields", { name: "before", type: "TXT", entityType: "TIMEENTRY", status: "INVISIBLE" });
     const [entry] = await send("POST", "/time-entries", { start: "2018-03-05T08:00:00Z", end: "2018-03-05T09:00:00Z", description: "work" });
+    await send("POST", "/time-entries", { start: "2026-12-22T08:00:00Z", description: "timer" });
     const value = { customFieldId: field.id, timeEntryId: entry.id, value: null, name: "before", type: "TXT" }, list = "/user/" + userId + "/time-entries";
     assert.deepEqual(entry.customFieldValues, [value]);
     const [, before] = await send("GET", list);
     await send("PUT", "/custom-fields/" + field.id, { name: "after", type: "TXT", status: "INVISIBLE" });
-    for (const query of ["", "?hydrated=true"]) assert.deepEqual((await send("GET", "/time-entries/" + entry.id + query))[0].customFieldValues.map(({ name }) => name), ["after"], query);
-    // No recording lists entries after a rename.
+    for (const query of ["", "?hydrated=true"]) {
+        const [read, evidence] = await send("GET", "/time-entries/" + entry.id + query);
+        assert.deepEqual([read.customFieldValues.map(({ name }) => name), evidence], [["after"], "inferred"], query);
+    }
+    // No recording that a rule may use has one of these replies after a rename.
     const [listed, evidence] = await send("GET", list);
     assert.deepEqual([before, listed.find(({ id }) => id === entry.id).customFieldValues, evidence], [null, [value], "inferred"]);
+    const names = ([reply, mark]) => [reply.customFieldValues.map(({ name }) => name), mark];
+    assert.deepEqual(names(await send("POST", list + "/" + entry.id + "/duplicate")), [["before"], "inferred"]);
+    assert.deepEqual(names(await send("PATCH", list, { end: "2026-12-22T08:30:00Z" })), [["before"], "inferred"]);
 });
