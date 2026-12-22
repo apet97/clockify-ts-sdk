@@ -94,7 +94,8 @@ function failure(error: unknown): Refused | Uncertain {
     const promoted = promoteApiError(error);
     const classification = classifyClockifyError(promoted);
     const status = classification?.statusCode;
-    if (classifyWriteOutcome(promoted) === "definitely-failed") {
+    // The error itself and not its promoted copy, which does not carry the mark of a call that was not sent.
+    if (classifyWriteOutcome(error) === "definitely-failed") {
         return { status: "refused", reason: { kind: "not-sent" }, statusCode: 0, error };
     }
 

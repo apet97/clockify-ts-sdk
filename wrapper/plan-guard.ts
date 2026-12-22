@@ -10,9 +10,11 @@ import { includesPlan } from "./internal/capability-result.js";
 import { canonical } from "./internal/plan-digest.js";
 import { iterAll, readCompleteRecord } from "./iter.js";
 import { callOperation, type OperationCall, type OperationInput, type OperationName } from "./operations.js";
+import { latch } from "./src/core/request.js";
 import { brandErrorClass } from "./src/errors/brand.js";
 import { ClockifyApiError, type ClockifyApiClient } from "./src/index.js";
 
+const NOT_SENT = Symbol.for("@apet97/clockify115-sdk.notSent");
 const planName = new RegExp(PLAN_NAME_PATTERN);
 
 /** The tier of a featureSubscriptionType such as ENTERPRISE_YEAR_2021, or null when it names no known tier. */
@@ -419,7 +421,7 @@ export interface PlanGuard {
     facts(): Promise<WorkspacePlanFacts>;
     /** Throw PlanUnavailableError or SettingsConflictError for a call the workspace cannot do. */
     check(action: Action, input?: OperationInput, entity?: CapabilityEntity): Promise<void>;
-    /** Check, then send the call through callOperation. */
+    /** Check, then send the call through callOperation. An error of the check proves that nothing was sent. */
     call<Name extends OperationName>(action: Name, input?: OperationInput): OperationCall<Name> extends PromiseLike<unknown>
         ? Promise<Awaited<OperationCall<Name>>> : Promise<unknown>;
 }
@@ -449,7 +451,13 @@ export function planGuard(client: ClockifyApiClient, workspaceId: string): PlanG
         facts,
         check,
         call: (async (action: OperationName, input: OperationInput = {}) => {
-            await check(action, input);
+            try {
+                await check(action, input);
+            } catch (error) {
+                // The mark of a client's write policy: this error came before the call was sent.
+                latch(error, NOT_SENT, true);
+                throw error;
+            }
             return await callOperation(client, action, { workspaceId, ...input });
         }) as PlanGuard["call"],
     };

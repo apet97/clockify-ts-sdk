@@ -981,7 +981,7 @@ const ANCHORS = [
     a("wrapper/write-outcome.ts", "Refused requires a definite failure. Other write failures require verification", [
         "function failure(error: unknown): Refused | Uncertain {",
         "const promoted = promoteApiError(error);",
-        'if (classifyWriteOutcome(promoted) === "definitely-failed") {',
+        'if (classifyWriteOutcome(error) === "definitely-failed") {',
         'return { status: "refused", reason: { kind: "not-sent" }, statusCode: 0, error };',
         'if (limit instanceof ResponseTooLargeError) return uncertain("body-too-large", error, status ?? limit.statusCode);',
         'if (error instanceof RedirectNotAllowedError) return uncertain("redirect", error, error.status);',
