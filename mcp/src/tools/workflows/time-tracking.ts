@@ -14,7 +14,7 @@ import {
     ROLE_SETTINGS,
     type RequiredField,
 } from "../../workspace-diagnostics.js";
-import { confirmRunning, findRunningEntry, stopObservedTimer, stopRunningTimer, type StopOutcome } from "../timer-stop.js";
+import { confirmNoneRuns, confirmRunning, findRunningEntry, stopObservedTimer, stopRunningTimer, type StopOutcome } from "../timer-stop.js";
 
 import {
     arrayOfStrings,
@@ -134,8 +134,8 @@ function prepareTimer(ctx: Context, args: AnyRecord) {
     return prepareEntryBody(ctx, { ...args, start: str(args.start) || new Date().toISOString() }, false);
 }
 
-async function startPreparedTimer(ctx: Context, body: CreateTimeEntryRequest, startWasDefaulted: boolean, beforeResend?: () => Promise<void>) {
-    const entry = await createEntry(ctx, body, beforeResend);
+async function startPreparedTimer(ctx: Context, body: CreateTimeEntryRequest, startWasDefaulted: boolean) {
+    const entry = await createEntry(ctx, body, () => confirmNoneRuns(ctx));
     const ids = entryIds(ctx, entry, { ...body });
     const missing = await requiredFieldsMissing(ctx, body);
     return successResult(
@@ -319,9 +319,7 @@ export async function switchWork(ctx: Context, args: AnyRecord) {
     }
     let started: SuccessEnvelope;
     try {
-        // Clockify stops the running timer when another one starts, so a start that is sent again checks that none runs.
-        const noneRuns = stopPhase.kind === "stop_failed" ? undefined : () => confirmRunning(ctx, userId, undefined);
-        started = (await startPreparedTimer(ctx, body, !str(args.start), noneRuns)).structuredContent;
+        started = (await startPreparedTimer(ctx, body, !str(args.start))).structuredContent;
     } catch (err) {
         const stopNote =
             stopPhase.kind === "stop_failed"

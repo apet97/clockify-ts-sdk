@@ -316,6 +316,26 @@ describe("a timer that changes while a rate limit holds the write back", () => {
         expect(sent.map(({ method }) => method)).toEqual(["PATCH", "POST"]);
     });
 
+    describe.each(["clockify_timer_start", "clockify_start_work"])("%s", (tool) => {
+        const none = (): Records => ({ ...base(), [timers]: [] });
+
+        it("does not end the timer that the user started by hand meanwhile", async () => {
+            const records = none();
+            const { call, sent } = await session(records, () => { records[timers] = [running(otherId, "2026-12-01T11:00:00Z")]; });
+            const reply = await call(tool, { description: "ours" });
+            expect(reply).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining(otherId) as string }, recovery: { retryable: false } });
+            expect(sent).toHaveLength(1);
+        });
+
+        it("sends a refused start again when no timer runs", async () => {
+            const { call, sent } = await session(none());
+            const reply = await call(tool, { description: "ours" });
+            expect(reply.ok, JSON.stringify(reply)).toBe(true);
+            expect(sent).toHaveLength(2);
+            expect(sent[1]).toEqual(sent[0]);
+        });
+    });
+
     it("clockify_stop_work with a field keeps the end that the user gave the entry meanwhile, and does not stop another timer", async () => {
         const records = base();
         const { call, sent } = await session(records, () => {
