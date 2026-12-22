@@ -327,7 +327,8 @@ function expenseReport(body, page, ctx) {
     reportName: null, exportFields, customFields: [] };
 }
 
-// Attendance report: one row for each person and day, and a day belongs to the time zone of the caller.
+// Attendance report: one row for each person and day. A day belongs to the time zone of the request (live-break-reports.json row 10), else to
+// the one of the caller.
 
 /** What the person's member profile says about the working week, else the workspace's settings, else Clockify's default of eight hours from Monday to Friday. */
 function scheduleOf(user, { state, workspace }) {
@@ -408,9 +409,9 @@ function attendanceReport(body, page, ctx) {
     const { view, state, role, workspace } = ctx, settings = workspace.workspaceSettings, filter = body.attendanceFilter;
     const window = { page: filter.page ?? 1, pageSize: filter.pageSize ?? defaultReportPageSize };
     if (!wholePage(window)) return refused("attendanceFilter needs a page and pageSize of 1 or more.", "body.attendanceFilter");
-    const named = timeFilters.find((name) => body[name] != null), zone = profile(ctx).timeZone;
+    const named = timeFilters.find((name) => body[name] != null), zone = body.timeZone ?? profile(ctx).timeZone;
     if (named) return refused("No recording filters an attendance report by " + named + ".", "body." + named);
-    if (!text(zone)) return refused("An attendance report counts days in the time zone of the caller, and the seeded caller has none.", "seed.users");
+    if (!text(zone)) return refused("Without timeZone an attendance report counts days in the time zone of the caller, and the seeded caller has none.", "body.timeZone");
     if ((settings.overtimeCalculationPeriod ?? "DAILY") !== "DAILY") return refused("Attendance is recorded with overtime counted by day.", "settings.overtimeCalculationPeriod");
     const people = attendees(ctx), chosen = peopleFilter(body, ctx), kept = attendanceFilter(filter), unrecorded = unrecordedField(body);
     const invalid = [unrecorded, people, chosen, kept].find((item) => typeof item === "string");

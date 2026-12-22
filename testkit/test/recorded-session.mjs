@@ -5,7 +5,9 @@ import { emulateAddon } from "../addon.mjs";
 import { roleBindings } from "../emulator-environment.mjs";
 import { createClockifyEmulator } from "../index.mjs";
 
-const id = /[0-9a-f]{24}/g;
+const id = /[0-9a-f]{24}/g, read = (name) => JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + name + ".json", import.meta.url), "utf8"));
+/** The own working time of the person with each role, who is the same one in every session: rows 1 to 4, "of-owner" to "of-member". */
+const profiles = Object.fromEntries(read("live-member-profiles").rows.slice(1, 5).map((row) => [row.case.slice(3), row.response]));
 
 /** The name and the address of each person that a reply of the session names. */
 function peopleOf(rows) {
@@ -25,7 +27,7 @@ function peopleOf(rows) {
  * With the `scopes` of an add-on, a row that was sent with an installation token is sent with one again.
  */
 export function recordedSession(name, { scopes } = {}) {
-    const { context, recordedAt, rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + name + ".json", import.meta.url), "utf8"));
+    const { context, recordedAt, rows } = read(name);
     const workspaceId = rows.find(({ request }) => request.path.startsWith("/workspaces/")).request.path.split("/")[2], { callers, rates, timeZones, plan, workspaceSettings } = context, people = peopleOf(rows);
     const create = scopes ? options => emulateAddon({ ...options, developer: true, manifest: { key: "example.recorded", scopes }, handler: () => new Response() }) : createClockifyEmulator;
     const twin = create({ role: "owner", userId: callers.owner, workspaceId, plan, decisions: "model", now: recordedAt, settings: workspaceSettings, rateLimit: false, seed: {
@@ -33,7 +35,8 @@ export function recordedSession(name, { scopes } = {}) {
             settings: { timeZone: timeZones[role] },
             // The team manager of the workspace manages two people, and neither of them is a caller (live-roles.json row 8).
             roles: roleBindings(role).map((binding) => binding.role === "TEAM_MANAGER" ? { ...binding, entities: [] } : binding),
-            memberships: [{ userId, targetId: workspaceId, membershipType: "WORKSPACE", membershipStatus: "ACTIVE", ...rates[role] }] })) } });
+            memberships: [{ userId, targetId: workspaceId, membershipType: "WORKSPACE", membershipStatus: "ACTIVE", ...rates[role] }] })),
+        memberProfiles: Object.entries(callers).map(([role, userId]) => ({ id: userId, workCapacity: profiles[role].workCapacity, workingDays: profiles[role].workingDays })) } });
     const local = new Map(), recorded = new Map(), swap = (text, ids) => text.replace(id, (found) => ids.get(found) ?? found), began = Date.parse(recordedAt);
     return { rows, twin, async send({ role, method, observed, credential, request: { path, query, body }, response }) {
         const caller = role === "owner" ? twin : twin.asUser(callers[role], { settings: twin.settings });

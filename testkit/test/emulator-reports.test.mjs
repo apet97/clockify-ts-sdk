@@ -139,6 +139,16 @@ test("a report outside the recordings names the fact that is missing", async () 
     assert.match((await report(custom, { rounding: true }, 501)).body.message, /round/);
 });
 
+test("an attendance report counts its days in the time zone of the request, else in the one of the caller", async () => {
+    const local = seeded({}, [{ ...paid, timeInterval: { ...paid.timeInterval, start: "2026-12-01T23:30:00Z", end: "2026-12-02T00:30:00Z", duration: "PT1H" } }]);
+    local.state.users.find((user) => user.id === local.userId).settings.timeZone = "Europe/Belgrade";
+    const worked = async (timeZone) => (await report(local, { attendanceFilter: {}, timeZone })).body.entities.filter((row) => row.totalDuration > 0)
+        .map((row) => [row.date.slice(0, 10), row.totalDuration, row.zonedStart, row.zonedEnd]);
+    const [utc, belgrade] = [["2026-12-01", 3600, "2026-12-01T23:30:00", "2026-12-02T00:30:00"], ["2026-12-02", 3600, "2026-12-02T00:30:00", "2026-12-02T01:30:00"]];
+    // live-break-reports.json row 10: the same caller asks in UTC. report-surface-attendance-expenses-shared.json row 86: without timeZone.
+    for (const [timeZone, expected] of [["UTC", utc], ["Europe/Belgrade", belgrade], [undefined, belgrade]]) assert.deepEqual(await worked(timeZone), [expected], timeZone);
+});
+
 test("an attendance report abstains only when a person of the report has approved time off in its range", async () => {
     const local = seeded();
     local.state.timeOffRequests.push({ id: "b".repeat(24), userId: other, status: { statusType: "APPROVED" },
