@@ -1624,25 +1624,6 @@
       "reason": "Bound incoming requests."
     },
     {
-      "id": "deadlines.mcpDefault",
-      "source": [
-        {
-          "repo": "C",
-          "file": "mcp/src/http-limits.ts",
-          "hash": "81c91a078a079491816c6347f5e292e13ceff11564bc1842099634c57f5f0286"
-        }
-      ],
-      "value": 180,
-      "unit": "seconds",
-      "usedBy": [
-        "MCP HTTP transport"
-      ],
-      "respondsTo": [
-        "rest.deadline"
-      ],
-      "reason": "Set the Clockify request budget for one client call."
-    },
-    {
       "id": "deadlines.mcpMax",
       "source": [
         {
