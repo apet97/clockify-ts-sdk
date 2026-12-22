@@ -1508,6 +1508,7 @@ const COVERAGE = [
     ["wrapper/write-guard.ts", "writeGuard, decideWrite, identify, readWorkspace", SDK, "PolicyRefuses"],
     ["wrapper/plan-guard.ts", "planGuard, checkPlan, checkSettings, readRequiredFields", SDK, "PolicyRefuses"],
     ["wrapper/role-guard.ts", "checkRole", SDK, "PolicyRefuses"],
+    ["wrapper/internal/role-lookup.ts", "createRoleLookup, applies", SDK, "PolicyRefuses"],
     ["wrapper/errors.ts", "classifyWriteOutcome, promoteApiError, promoteUnlatched, mapAddonTokenRestriction, preserveAmbiguousAttempt, hadAmbiguousAttempt", SDK, "Classify, CRespond, RefusalEvidence, WriteOutcomeSound"],
     ["wrapper/rate-limit.ts", "createRequestPacer, release, send, rejectUnsent, markSent", SDK, "CDispatch, TimerFires, Classify"],
     ["wrapper/bounded-fetch.ts", "boundedFetch, oversized, finish, abort", SDK, "CDispatch, CRespond, ReadFault, TimerFires, GBodyReadFailed, GErrorBodyReadFailed"],
