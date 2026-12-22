@@ -1,7 +1,7 @@
 import { InvalidToolArguments } from "../result.js";
 
 /** A date and time with Z or a numeric offset. */
-const INSTANT = /^\d{4}-\d{2}-\d{2}T.*(?:[zZ]|[+-]\d{2}:?\d{2})$/;
+const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}.*(?:[zZ]|[+-]\d{2}:?\d{2})$/;
 
 /** The milliseconds of an instant. A time without a zone is refused: here it would mean the zone of this machine. */
 export function instantMs(name: string, value: string): number {

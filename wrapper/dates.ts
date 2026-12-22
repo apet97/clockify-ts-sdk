@@ -323,7 +323,7 @@ interface PreciseInstant {
 /** A bound of an entry window. JavaScript reads a date as midnight UTC and a time without a zone in the zone of this computer. */
 function windowBound(window: { readonly start?: string; readonly end?: string }, name: "start" | "end"): PreciseInstant {
     const value = window[name];
-    const instant = typeof value === "string" && /(?:z|[+-]\d{2}:?\d{2})$/i.test(value) ? preciseInstant(value) : undefined;
+    const instant = typeof value === "string" && /^\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}.*(?:[zZ]|[+-]\d{2}:?\d{2})$/.test(value) ? preciseInstant(value) : undefined;
     if (instant === undefined || Number.isNaN(instant.ms)) {
         throw new RangeError(
             `${name}: ${JSON.stringify(value)} is not an instant with Z or an offset. Pass instants, such as localPeriod(day, { timeZone, period })`,

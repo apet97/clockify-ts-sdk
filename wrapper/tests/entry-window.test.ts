@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { entryListBounds, entryStartsIn, startOfDayIn } from "../dates.js";
+import { entryListBounds, entryStartsIn, localPeriod, startOfDayIn } from "../dates.js";
 
 const at = (start: string) => ({ timeInterval: { start } });
 
@@ -94,16 +94,22 @@ describe("entryListBounds and entryStartsIn", () => {
     });
 
     it.each([
-        ["2026-12-01"], ["2026-12-01T00:00:00"], ["2026-12-01T00:00:00.000"], ["2026-12-01 00:00"], ["soon"], [undefined],
+        ["2026-12-01"], ["2026-12-01T00:00:00"], ["2026-12-01T00:00:00.000"], ["2026-12-01 00:00"], ["12-01-2026"], ["1 Dec-2026"], ["Dec 1 2026 10:00 +0100"], ["soon"], [undefined],
     ])("refuses the bound %j, which names no instant, and says what to pass", (bound) => {
         const day = { start: "2026-12-01T00:00:00Z", end: "2026-12-02T00:00:00Z" };
         for (const name of ["start", "end"] as const) {
             const window = { ...day, [name]: bound } as typeof day;
-            const refusal = new RegExp(`^${name}: ${bound === undefined ? "undefined" : JSON.stringify(bound)} is not an instant with Z or an offset. Pass instants, such as localPeriod`);
+            const refusal = `${name}: ${JSON.stringify(bound)} is not an instant with Z or an offset. Pass instants, such as localPeriod`;
             expect(() => entryListBounds(window)).toThrow(refusal);
             // A bound left out does not limit entryStartsIn.
             if (bound !== undefined) for (const entry of [at("2026-12-01T08:00:00Z"), {}]) expect(() => entryStartsIn(entry, window)).toThrow(refusal);
         }
+    });
+
+    it("takes each written form of one instant: from Clockify, toISOString, localPeriod and RFC 3339", () => {
+        const end = "2026-12-02T00:00:00Z", expected = entryListBounds({ start: "2026-12-01T00:00:00Z", end });
+        const forms = [new Date("2026-12-01").toISOString(), localPeriod("2026-12-01", { timeZone: "UTC" }).start, "2026-12-01t00:00:00z", "2026-12-01T00:00Z", "2026-12-01T01:00:00.000000+01:00"];
+        for (const start of forms) expect(entryListBounds({ start, end }), start).toEqual(expected);
     });
 
     it("takes a bound with an offset as the same instant with Z", () => {
