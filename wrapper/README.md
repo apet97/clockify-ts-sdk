@@ -698,6 +698,9 @@ The builders are `clientUpdate`, `customFieldUpdate`, `expenseCategoryUpdate`, `
 `update.changed(record, patch)` previews a change and `update.body(record, patch)` gives the body. The `clears`
 claims of each update in `behavior()`, from `/behavior`, show what Clockify resets.
 
+- A plain `timeEntries.update` without `end` turns a finished entry into a running timer, and `tasks.update` without
+  `assigneeIds` removes the assignees. `timeEntryUpdate` and `taskUpdate` keep them. `end: null` in `timeEntryUpdate`
+  starts the timer again.
 - Nothing is sent when each given field already has that value. A reordered list counts as a change, and so does
   `hasExpiration`, which no read returns.
 - A list in the patch replaces the list. An object is merged: `approve`, `automaticAccrual`,
@@ -749,7 +752,8 @@ before anything is sent, and `call(action, input)` checks and sends.
   reads the fields once, before `timeEntries.create` or `createForUser`, and skips inactive fields and fields with a
   default. A 401 or 403 on that read (an add-on without `CUSTOM_FIELDS_READ`) skips only this check.
 - Clockify starts a timer without a required field and then refuses to stop it. So `check` returns a `TimerWarning` with
-  `missing` and `text`. Set the fields with `timeEntries.update` before you stop the timer.
+  `missing` and `text`. Set the fields with `timeEntryUpdate` before you stop the timer: a plain
+  `timeEntries.update` clears the other fields of the timer.
 
 ```typescript
 import { PlanUnavailableError, SettingsConflictError, planGuard } from "@apet97/clockify115-sdk";
