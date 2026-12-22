@@ -319,12 +319,14 @@ export async function readBackChange(
         const excluded = item.existing && new Set([...item.existing, ...claimed]);
         const found = await resolveUncertainWrite(() => searchCreated(client, workspaceId, userId, change, excluded), { lag });
         const { name, description }: Json = isRecord(change.body) ? change.body : {};
+        if (found.status === "absent" && [name, description].some((text) => typeof text === "string" && unrecorded.test(text))) {
+            return { outcome: "unknown", reason: UNRECORDED_REASON };
+        }
         switch (found.status) {
             // Clockify records nothing that ties a record to the request that made it, so another
             // client's identical create is indistinguishable from ours: offer it, never adopt it.
             case "found": return { outcome: "unknown", reason: CANDIDATE_REASON, candidate: String(found.value.id) };
-            case "absent": return [name, description].some((text) => typeof text === "string" && unrecorded.test(text))
-                ? { outcome: "unknown", reason: UNRECORDED_REASON } : { outcome: "not-applied" };
+            case "absent": return { outcome: "not-applied" };
             case "unreadable": return { outcome: "unknown", reason: found.reason };
         }
     }
