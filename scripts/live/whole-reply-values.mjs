@@ -292,17 +292,24 @@ async function emptyNames(run) {
     }
 }
 
-/** The order of the list of assignments: two people, two projects, an assignment that began before the period, one that is written later, and the documented sorts. */
+/**
+ * The order of the list of assignments: two people, two projects, an assignment that began before the period, one that is written later, the documented sorts,
+ * and pages. `idRanks` gives the place of each assignment in the order of the real IDs, which is not always the order in which they were made.
+ */
 async function assignmentsOrder({ call, make, claim, name, users, roster }) {
     noNotices(roster);
-    const base = "/scheduling/assignments", recurring = base + "/recurring", at = (index, clock) => dayAfter("2095-10-03", index) + "T" + clock + "Z";
+    const base = "/scheduling/assignments", recurring = base + "/recurring", at = (index, clock) => dayAfter("2095-10-03", index) + "T" + clock + "Z", ids = [];
     const later = await make("project", "owner", "project.b", { name: name("b"), isPublic: true, billable: true }), earlier = await make("project", "owner", "project.a", { name: name("a"), isPublic: true, billable: true });
     const assign = async (label, who, project, start, end) => {
         const { data } = await call("owner", label, "POST", recurring, { body: { userId: users[who], projectId: project.id, start, end, hoursPerDay: 2, note: name(label) } });
         for (const { id } of data) claim("assignment", id);
+        ids.push(data[0].id);
         return data[0].id;
     };
-    const list = (label, query) => call("owner", label, "GET", base + "/all", { query: { ...PAGE, start: at(1, "00:00:00"), end: at(4, "00:00:00"), ...query } });
+    const list = async (label, query) => {
+        const { data, row } = await call("owner", label, "GET", base + "/all", { query: { ...PAGE, start: at(1, "00:00:00"), end: at(4, "00:00:00"), ...query } }), order = [...ids].sort();
+        row.idRanks = data.map(({ id }) => order.indexOf(id));
+    };
     const first = await assign("day-1", "member", later, at(1, "00:00:00"), at(1, "07:00:00"));
     await assign("day-2", "member", earlier, at(2, "09:00:00"), at(2, "18:00:00"));
     await assign("day-3", "member", later, at(3, "00:00:00"), at(3, "07:00:00"));
@@ -320,11 +327,13 @@ async function assignmentsOrder({ call, make, claim, name, users, roster }) {
     for (const column of ["PROJECT", "USER", "ID"]) for (const order of ["ASCENDING", "DESCENDING"]) await list("list.sort." + column + "." + order, { "sort-column": column, "sort-order": order });
     await list("list.sort.only-column", { "sort-column": "PROJECT" });
     await list("list.sort.only-order", { "sort-order": "DESCENDING" });
-    for (const page of ["1", "2", "3", "9"]) await list("list.page-" + page + "-of-3", { page, "page-size": "3" });
+    for (let round = 1; round < 3; round++) for (const size of ["3", "2", "7"]) for (const page of ["1", "2", "3", "4", "9"]) await list("list.pages-of-" + size + ".page-" + page + ".round-" + round, { page, "page-size": size });
+    await list("list.pages-of-3.from-day-0", { page: "1", "page-size": "3", start: at(0, "00:00:00") });
+    await list("list.pages-of-3.by-project", { page: "1", "page-size": "3", "sort-column": "PROJECT" });
 }
 
 export const topics = {
-    "assignments-order": { description: "The order of the list of assignments of two people in two projects: with one that began before the period, one that is made later, and one that is updated, then the documented sorts and pages of three.",
+    "assignments-order": { description: "The order of the list of assignments of two people in two projects: with one that began before the period, one that is made later, and one that is updated, then the documented sorts, and pages of three, two and seven, each read twice.",
         run: assignmentsOrder },
     "empty-names": { description: "An empty and a blank name for a new and for an existing project, task, custom field, holiday and time-off policy, and for a project from a template, each five times. Then an invoice with an empty currency, five times, and with other currencies than the one of the workspace.",
         run: emptyNames },
