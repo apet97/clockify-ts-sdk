@@ -1,6 +1,6 @@
 import { administers, rosterAssignment } from "./emulator-controls.mjs";
 import { fieldRequest } from "./emulator-fields.mjs";
-import { denied, objectId, onlyQuery, refusal, success } from "./emulator-people-rules.mjs";
+import { denied, objectId, onlyQuery, refusal, success, workspaceMember } from "./emulator-people-rules.mjs";
 import { explained, find, outside, refused, unaccepted } from "./emulator-values.mjs";
 
 const get = "memberProfiles.get";
@@ -212,11 +212,13 @@ export function profileFacts(action, params, request, ctx) {
  * that is there (repeats-projects.json rows 73 and 75), and a body without a value clears it (clears-admin.json rows 37 to 40, with a dropdown field).
  * Clockify refuses each other role before it reads the body, also for the own value (effects-w-e1.json rows 188 to 190, 192 and 193).
  */
-export function fieldValueAnswer(action, { params, query, body }, { state, role }) {
+export function fieldValueAnswer(action, { params, query, body }, ctx) {
+    const { state, role } = ctx;
     if (!administers(role)) return denied;
     if (!onlyQuery(query)) return;
     const user = find(state.users, params.userId), field = find(state.customFields, params.customFieldId), { value = null } = body;
-    if (user?.status !== "ACTIVE") return outside("No recording writes a field of a person who is not active in the workspace.", "path.userId");
+    const { membershipStatus = "ACTIVE" } = workspaceMember(params.userId, ctx)[0] ?? {};
+    if (user?.status !== "ACTIVE" || membershipStatus !== "ACTIVE") return outside("No recording writes a field of a person who is not active in the workspace.", "path.userId");
     if (field?.entityType !== "USER" || !["TXT", "DROPDOWN_SINGLE"].includes(field.type) || field.status !== "VISIBLE" || field.required) {
         return outside("The value of a person is recorded only for a visible field of the kind USER with the type TXT or DROPDOWN_SINGLE that is not required.", "path.customFieldId");
     }

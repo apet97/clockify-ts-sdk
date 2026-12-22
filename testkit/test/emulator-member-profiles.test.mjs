@@ -110,6 +110,10 @@ test("an administrator writes and clears the value of a person's field, and ever
     assert.equal(await shown(), null);
 });
 
+/** The people of the first list in live-inactive-members.json whose membership has this status. */
+const recordedPeople = wanted => JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/live-inactive-members.json", import.meta.url), "utf8")).rows[0]
+    .response.filter(({ memberships }) => memberships.some(({ membershipStatus }) => membershipStatus === wanted));
+
 test("a field value that no recording shows is not written", async () => {
     const local = createClockifyEmulator({ rateLimit: false }), root = "/workspaces/" + local.workspaceId, target = local.fixtures.otherUserId;
     const send = async (method, path, body) => {
@@ -125,6 +129,14 @@ test("a field value that no recording shows is not written", async () => {
         const { status, body } = await write(...request);
         assert.deepEqual([status, body.parameter], [501, parameter], JSON.stringify(request));
     }
+    // An inactive member keeps an active account (live-inactive-members.json row 0). The status stands in the membership.
+    const [account] = recordedPeople("INACTIVE"), away = createClockifyEmulator({ rateLimit: false });
+    const person = away.state.users.find(({ id }) => id === away.fixtures.otherUserId);
+    assert.equal(account.status, "ACTIVE");
+    person.memberships = [{ userId: person.id, targetId: away.workspaceId, membershipType: "WORKSPACE", membershipStatus: "INACTIVE" }];
+    away.state.customFields.push({ ...definition, workspaceId: away.workspaceId });
+    const refused = await away.fetch(`/workspaces/${away.workspaceId}/users/${person.id}/custom-field/${customFieldId}/value`, { method: "PUT", body: JSON.stringify({ value: "West" }) });
+    assert.deepEqual([refused.status, (await refused.json()).parameter], [501, "path.userId"]);
     assert.deepEqual(local.state.memberProfiles, []);
     assert.equal((await write(site, { value: "North" })).status, 201);
     assert.deepEqual(await write(text, { value: "West" }).then(({ status, body }) => [status, body.parameter]), [501, "seed.memberProfiles"]);
