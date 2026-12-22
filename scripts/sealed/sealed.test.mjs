@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 
 import { operationIndex } from "../emulator-agreement-recordings.mjs";
 import { cleanWalk, requestFor, runWalk } from "./live-walk.mjs";
+import { replayWalk } from "./replay-walk.mjs";
 import { scoreSet } from "./score.mjs";
 import { ROLES, generateWalk } from "./walk.mjs";
 
@@ -404,6 +405,14 @@ test("the scorer shows counts and no row content", async () => {
     assert.equal(failed.status, 1);
     assert.match(failed.stderr, /could not be scored/);
     assert.ok(!(failed.stdout + failed.stderr).includes("zz-marked"));
+});
+
+test("a result names the error code of the twin's own refusal beside the recorded one", async () => {
+    const folder = mkdtempSync(join(tmpdir(), "sealed-"));
+    sealedSet(folder);
+    const run = JSON.parse(readFileSync(join(folder, "rows.json"), "utf8"));
+    const refused = (await replayWalk(run, operationIndex(catalog.operations))).find(({ operation }) => operation === "tags.delete");
+    assert.deepEqual([refused.live, refused.twin], [{ status: 418, code: 90919 }, { status: 403, code: 501 }]);
 });
 
 test("the first score of a set is its first contact, and a later score is a repeat", async () => {

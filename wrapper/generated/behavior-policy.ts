@@ -372,8 +372,8 @@ export const paging = /* @__PURE__ */ deepFreeze({
     "expenseMaxPages": 1000,
     /** Reject an excessive start page. Unit: page-number. Policy `paging.expenseLast`. */
     "expenseLast": 1000000,
-    /** Request page zero first for webhook delivery history. Verify the endpoint before generalizing this choice. Unit: page-number. Policy `paging.deliveryStart`. */
-    "deliveryStart": 0,
+    /** Clockify counts the pages of the delivery log from 1 and takes page 0 as page 1 (live-webhooks.json rows 47, 48, 58 and 59). Unit: page-number. Policy `paging.deliveryStart`. */
+    "deliveryStart": 1,
     /** Default delivery page size. Unit: rows. Policy `paging.deliveryDefault`. */
     "deliveryDefault": 50,
     /** Bound the size of each recovery page. Unit: rows. Policy `paging.deliveryCap`. */

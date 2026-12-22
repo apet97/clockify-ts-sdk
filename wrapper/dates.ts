@@ -366,10 +366,10 @@ export interface LocalPeriod {
 
 /**
  * The local day, week or month that contains `day` (YYYY-MM-DD) in `timeZone`. A week starts on `weekStart`, default
- * MONDAY: pass the user's own setting (`settings.weekStart` of `users.getCurrentUser`, or `workspaceProfile(...).weekStart`),
- * since Clockify lets each user choose it. The instants come from {@link startOfDayIn}, so a day is 23 or 25 hours long
- * across a daylight-saving change. Throws a RangeError for a day that is not in the calendar, a zone that does not
- * exist, an unknown period or an unknown week start.
+ * MONDAY: pass the user's own setting, since Clockify lets each user choose it ({@link ApprovalPerson} says where to
+ * read it). The instants come from {@link startOfDayIn}, so a day is 23 or 25 hours long across a daylight-saving
+ * change. Throws a RangeError for a day that is not in the calendar, a zone that does not exist, an unknown period or an
+ * unknown week start.
  */
 export function localPeriod(
     day: string,
@@ -380,11 +380,7 @@ export function localPeriod(
     let from = day;
     let next = addDays(day, 1);
     if (period === "week") {
-        const first = DAYS_OF_WEEK.indexOf(weekStart);
-        if (first < 0) throw new RangeError(`localPeriod: ${JSON.stringify(weekStart)} is not a day of the week`);
-        // DAYS_OF_WEEK starts on MONDAY; getUTCDay counts from Sunday.
-        const weekday = (new Date(`${day}T00:00:00.000Z`).getUTCDay() + 6) % 7;
-        from = addDays(day, -((weekday - first + 7) % 7));
+        from = addDays(day, -((daysAfterSunday(day) - weekStartAfterSunday(weekStart, "localPeriod") + 7) % 7));
         next = addDays(from, 7);
     } else if (period === "month") {
         from = `${day.slice(0, 8)}01`;
@@ -395,13 +391,72 @@ export function localPeriod(
         // The type rules this out; a JavaScript caller can still pass anything.
         throw new RangeError(`localPeriod: ${JSON.stringify(period)} is not day, week or month`);
     }
-    return {
-        from,
-        through: addDays(next, -1),
-        timeZone,
-        start: startOfDayIn(from, timeZone),
-        end: startOfDayIn(next, timeZone),
-    };
+    return wholeDays(from, next, timeZone);
+}
+
+const daysAfterSunday = (day: string): number => new Date(`${day}T00:00:00.000Z`).getUTCDay();
+
+/** How many days after a Sunday a week starts. DAYS_OF_WEEK starts on MONDAY. */
+function weekStartAfterSunday(weekStart: ClockifyApi.DayOfWeek, caller: string): number {
+    const first = DAYS_OF_WEEK.indexOf(weekStart);
+    if (first < 0) throw new RangeError(`${caller}: ${JSON.stringify(weekStart)} is not a day of the week`);
+    return (first + 1) % 7;
+}
+
+/** The local days from `from` up to, but not including, `next`. */
+function wholeDays(from: string, next: string, timeZone: string): LocalPeriod {
+    return { from, through: addDays(next, -1), timeZone, start: startOfDayIn(from, timeZone), end: startOfDayIn(next, timeZone) };
+}
+
+/**
+ * The person that an approval request belongs to, with that person's own settings. The workspace's week start and time
+ * zone do not count. Read them from `settings` of `users.getCurrentUser` (the caller), or, as an owner, an admin or an
+ * add-on, `weekStart` from `memberProfiles.get`. `users.list` and `users.filter` show MONDAY for everybody.
+ */
+export interface ApprovalPerson {
+    readonly timeZone: string;
+    readonly weekStart: ClockifyApi.DayOfWeek;
+}
+
+/** The local days that an approval request covers, and the value that asks Clockify for them. */
+export interface ApprovalWindow extends LocalPeriod {
+    /** The `periodStart` to send: the first day at 00:00 UTC. Do not send `start`, which can be the day before in UTC. */
+    readonly periodStart: string;
+}
+
+/**
+ * The approval period that holds `day` (YYYY-MM-DD, in the person's time zone): send its `periodStart`. WEEKLY is a week
+ * from the person's `weekStart`, SEMI_MONTHLY the days 1 to 15 or 16 to the end of the month, MONTHLY the month.
+ * Only WEEKLY is recorded (live-approval-weeks.json and live-approval-week-edges.json); the other two are inferred.
+ * Throws a RangeError for a day, a time zone, a period or a week start that does not exist.
+ */
+export function approvalPeriod(day: string, person: ApprovalPerson, period: ClockifyApi.ApprovalPeriod = "WEEKLY"): ApprovalWindow {
+    const { timeZone } = person;
+    const month = localPeriod(day, { timeZone, period: "month" });
+    const second = `${month.from.slice(0, 8)}16`;
+    const next = addDays(month.through, 1);
+    let window: LocalPeriod;
+    if (period === "WEEKLY") {
+        const from = addDays(day, -((daysAfterSunday(day) - weekStartAfterSunday(person.weekStart, "approvalPeriod") + 7) % 7));
+        window = wholeDays(from, addDays(from, 7), timeZone);
+    } else if (period === "SEMI_MONTHLY") window = day < second ? wholeDays(month.from, second, timeZone) : wholeDays(second, next, timeZone);
+    else if (period === "MONTHLY") window = month;
+    else throw new RangeError(`approvalPeriod: ${JSON.stringify(period)} is not WEEKLY, SEMI_MONTHLY or MONTHLY`);
+    return { ...window, periodStart: `${window.from}T00:00:00Z` };
+}
+
+/**
+ * What Clockify covers for a `periodStart` on the UTC date `startDay` (YYYY-MM-DD). For WEEKLY this is not always the
+ * week that holds the date: Clockify takes the Sunday on or before it, and from there the next day that is the person's
+ * `weekStart`. So for a week from WEDNESDAY, a Sunday, a Monday and a Tuesday name the week that begins after them. All
+ * 60 recorded weeks fit. A week from SUNDAY is not recorded: here it begins on that Sunday. For the other periods and
+ * the errors, see {@link approvalPeriod}, which gives the `periodStart` of the period you want.
+ */
+export function coveredApprovalPeriod(startDay: string, person: ApprovalPerson, period: ClockifyApi.ApprovalPeriod = "WEEKLY"): ApprovalWindow {
+    if (period !== "WEEKLY") return approvalPeriod(startDay, person, period);
+    startOfDayIn(startDay, person.timeZone);
+    const first = weekStartAfterSunday(person.weekStart, "coveredApprovalPeriod") - daysAfterSunday(startDay);
+    return approvalPeriod(addDays(startDay, first), person);
 }
 
 /**

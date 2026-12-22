@@ -46,7 +46,9 @@ function lockSnapshot(name, selected, profile, rounding) {
     return settings;
 }
 
-function approveOwnWeek(mock, own) {
+/** The week of the caller's own entry, approved by the owner of the workspace: the caller himself, or the other person. */
+function approveOwnWeek(mock, own, role) {
+    const approver = mock.state.users[role === "owner" ? 0 : 1];
     const firstDay = mock.workspace.workspaceSettings.weekStart;
     const day = new Date(own.timeInterval.start);
     day.setUTCHours(0, 0, 0, 0);
@@ -55,7 +57,7 @@ function approveOwnWeek(mock, own) {
         id: id("1302"), workspaceId: mock.workspaceId, type: "TIMESHEET",
         dateRange: { start: iso(day.getTime()), end: iso(day.getTime() + 7 * 86_400_000 - 1000) },
         owner: { userId: mock.userId, userName: mock.state.users[0].name, timeZone: "UTC", startOfWeek: firstDay },
-        status: { state: "APPROVED" },
+        status: { state: "APPROVED", updatedBy: approver.id, updatedByUserName: approver.name, updatedAt: iso(Date.parse(own.timeInterval.end)), note: null, currentApprovalLevel: 1 },
     });
 }
 
@@ -172,7 +174,7 @@ export function seedWorkspace({
                 timeInterval: { start: "2026-11-01T08:30:00Z", end: "2026-11-01T09:30:00Z", duration: "PT1H" } },
         );
     }
-    if (selected.has("approved")) approveOwnWeek(mock, own);
+    if (selected.has("approved")) approveOwnWeek(mock, own, role);
     if (snapshot) {
         const cutoff = Date.parse(snapshot.lockTimeEntries);
         for (const [suffix, label, offset] of [["1205", "Before", -2], ["1209", "At", 0], ["1206", "After", 2]]) {

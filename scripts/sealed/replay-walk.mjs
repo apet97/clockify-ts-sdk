@@ -22,7 +22,7 @@ export async function replayWalk(run, actionFor) {
         const same = score.status === "same", code = numeric(row.code ?? row.response?.code);
         results.push({
             row: index - 1, operation: actionFor(row), role: row.role, abstained: reply.provenance === "unknown",
-            live: { status: row.status, code }, twin: { status: reply.status, code: numeric(reply.body?.code) },
+            live: { status: row.status, code }, twin: { status: reply.status, code: numeric(reply.data?.code) },
             metrics: { status: same, ...(code !== null && { code: !score.codeDiffers }),
                 ...(same && ok(row.status) && row.response != null && { fields: score.shape === "same" }),
                 ...(same && typeof row.lastPage === "boolean" && { lastPage: !score.lastPageDiffers }) },

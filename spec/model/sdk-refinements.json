@@ -6054,7 +6054,7 @@
   {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1entities~1created/get/parameters/4/description",
-   "value": "Zero-based page index (default 0)."
+   "value": "1-based page index. Default 1."
   },
   {
    "op": "replace",
@@ -6066,7 +6066,7 @@
    "op": "replace",
    "path": "/paths/~1workspaces~1{workspaceId}~1entities~1created/get/parameters/4/schema/default",
    "was": "98089e6d36f78e97",
-   "value": 0
+   "value": 1
   },
   {
    "op": "add",
@@ -6353,7 +6353,7 @@
   {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1entities~1deleted/get/parameters/4/description",
-   "value": "Zero-based page index (default 0)."
+   "value": "1-based page index. Default 1."
   },
   {
    "op": "replace",
@@ -6365,7 +6365,7 @@
    "op": "replace",
    "path": "/paths/~1workspaces~1{workspaceId}~1entities~1deleted/get/parameters/4/schema/default",
    "was": "98089e6d36f78e97",
-   "value": 0
+   "value": 1
   },
   {
    "op": "add",
@@ -6652,7 +6652,7 @@
   {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1entities~1updated/get/parameters/4/description",
-   "value": "Zero-based page index (default 0)."
+   "value": "1-based page index. Default 1."
   },
   {
    "op": "replace",
@@ -6664,7 +6664,7 @@
    "op": "replace",
    "path": "/paths/~1workspaces~1{workspaceId}~1entities~1updated/get/parameters/4/schema/default",
    "was": "98089e6d36f78e97",
-   "value": 0
+   "value": 1
   },
   {
    "op": "add",
@@ -40144,6 +40144,12 @@
    "value": "#/components/parameters/WebhookId"
   },
   {
+   "op": "replace",
+   "path": "/paths/~1workspaces~1{workspaceId}~1webhooks~1{webhookId}~1logs/post/parameters/2/description",
+   "was": "7796af57f37988f4",
+   "value": "1-based page index. Default 1."
+  },
+  {
    "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1webhooks~1{webhookId}~1logs/post/parameters/2/schema/description",
    "was": "7796af57f37988f4"
@@ -40152,6 +40158,12 @@
    "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1webhooks~1{webhookId}~1logs/post/parameters/2/schema/example",
    "was": "6b86b273ff34fce1"
+  },
+  {
+   "op": "replace",
+   "path": "/paths/~1workspaces~1{workspaceId}~1webhooks~1{webhookId}~1logs/post/parameters/2/schema/default",
+   "was": "5feceb66ffc86f38",
+   "value": 1
   },
   {
    "op": "order",
@@ -40349,6 +40361,24 @@
     "example",
     "type"
    ]
+  },
+  {
+   "op": "replace",
+   "path": "/paths/~1workspaces~1{workspaceId}~1webhooks~1{webhookId}~1statuses/get/parameters/2/description",
+   "was": "7796af57f37988f4",
+   "value": "1-based page index. Default 1."
+  },
+  {
+   "op": "replace",
+   "path": "/paths/~1workspaces~1{workspaceId}~1webhooks~1{webhookId}~1statuses/get/parameters/2/schema/default",
+   "was": "5feceb66ffc86f38",
+   "value": 1
+  },
+  {
+   "op": "replace",
+   "path": "/paths/~1workspaces~1{workspaceId}~1webhooks~1{webhookId}~1statuses/get/parameters/2/schema/description",
+   "was": "7796af57f37988f4",
+   "value": "1-based page index. Default 1."
   },
   {
    "op": "order",

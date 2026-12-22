@@ -220,18 +220,20 @@ function counted(row) {
     return amount === (row.amount ?? 0) && subtotal === (row.subtotal ?? subtotal);
 }
 
-function recount(row) {
+function recount(row, added = []) {
     // A line of a seed invoice may have no amount.
     row.items = row.items.map(line => ({ ...line, amount: line.amount ?? lineAmount(line) })).sort((a, b) => a.order - b.order);
     Object.assign(row, totals(row, row.items.map(line => line.amount)));
-    row.containsImportedTimes = row.items.some(item => item.timeEntryIds?.length > 0);
-    row.containsImportedExpenses = row.items.some(item => item.expenseIds?.length > 0);
+    const imported = (lines, ids) => lines.some(line => line[ids]?.length > 0);
+    row.containsImportedTimes = imported(row.items, "timeEntryIds");
+    // The delete of an imported expense turns this off, and its line stays. Only another import turns it on again.
+    row.containsImportedExpenses = imported(added, "expenseIds") || (row.containsImportedExpenses !== false && imported(row.items, "expenseIds"));
 }
 
 /** Adds lines. A deleted line leaves a gap in the order, and the next write closes it. */
 function append(row, lines) {
     row.items = [...row.items ?? [], ...lines].map((item, index) => ({ ...item, order: index + 1 }));
-    recount(row);
+    recount(row, lines);
 }
 const item = (description, quantity, unitPrice, itemType, applyTaxes, rest = {}) => ({ order: 0, description, quantity, unitPrice, amount: cents(quantity * unitPrice / 100),
     itemType, importType: "NOT_IMPORTED", timeEntryIds: [], expenseIds: [], applyTaxes, ...rest });

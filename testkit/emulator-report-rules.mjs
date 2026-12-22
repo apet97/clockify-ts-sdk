@@ -122,7 +122,7 @@ const unread = (reason, parameter) => outside(reason, parameter) ?? null;
  */
 export function reportRefusal(kind, body, { role, settings = {} }) {
     if (!plain(body)) return unread("A report needs a body.", "body");
-    if (typeof body.billable === "string" && !["true", "false"].includes(body.billable)) return refuse(400, "Could not parse JSON");
+    if (typeof body.billable === "string" && !/^(true|false)?$/i.test(body.billable)) return refuse(400, "Could not parse JSON");
     const errors = fieldErrors(kind, body);
     if (errors.length) return refuse(400, errors.join(", "));
     if (kind === "detailed" && body.detailedFilter?.pageSize > maxReportPageSize) return refuse(400, "Maximum page size is 1,000");

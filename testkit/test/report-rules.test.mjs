@@ -77,19 +77,19 @@ test("every answer about a report cites a recorded row of the same operation wit
     for (const answer of ["attendance 403", "attendance 200", "expenses/detailed 200", "list 200", "create 200", "create 403", "view 200", "update 200", "delete 204", "delete 403"]) assert.ok(seen.has(answer), answer);
 });
 
-const locked = [{ isLocked: true }, { approvalRequestId: hex(5) }, { approvalStatus: "APPROVED" }, { approved: true }];
-const settled = [{ locked: true }, { invoiced: true }, { invoiceId: hex(5) }, { approvalRequestId: hex(5) }];
+const locked = [[{ isLocked: true }, /is locked;/], ...[{ approvalRequestId: hex(5) }, { approvalStatus: "APPROVED" }, { approved: true }].map((state) => [state, /needs the approval request/])];
+const settled = [...[{ locked: true }, { invoiced: true }, { invoiceId: hex(5) }].map((state) => [state, /is locked or invoiced;/]), [{ approvalRequestId: hex(5) }, /needs the approval request/]];
 const only = (ids, contains = "CONTAINS") => ({ ids, contains, status: "ALL" });
 /** What no recording shows: the seed, the kind of report, the change of the request, and the reason. */
 const unanswered = [
-    ...locked.flatMap((state) => ["detailed", "summary", "weekly"].flatMap((kind) => [undefined, "APPROVED", "UNAPPROVED", "ALL"].map((approvalState) =>
-        [{ entries: [entry(state)] }, kind, { approvalState }, /is locked or in an approval/]))),
-    ...settled.flatMap((state) => [{}, { approvalState: "APPROVED" }, { invoicingState: "INVOICED" }, { invoicingState: "UNINVOICED" }].map((changes) =>
-        [{ expenses: [expense(state)] }, "expenses/detailed", changes, /is locked, invoiced or in an approval/])),
+    ...locked.flatMap(([state, reason]) => ["detailed", "summary", "weekly"].flatMap((kind) => [undefined, "APPROVED", "UNAPPROVED", "ALL"].map((approvalState) =>
+        [{ entries: [entry(state)] }, kind, { approvalState }, reason]))),
+    ...settled.flatMap(([state, reason]) => [{}, { approvalState: "APPROVED" }, { invoicingState: "INVOICED" }, { invoicingState: "UNINVOICED" }].map((changes) =>
+        [{ expenses: [expense(state)] }, "expenses/detailed", changes, reason])),
     ...kinds.flatMap((kind) => ["garbage", "2026-13-01T00:00:00Z", "2026-02-30T00:00:00Z", "2026-12-01T25:00:00Z", 5].flatMap((bound) => ["dateRangeStart", "dateRangeEnd"].map((key) =>
         [{}, kind, { [key]: bound }, new RegExp(key + " is not an instant")]))),
     ...kinds.map((kind) => [{}, kind, [], /needs a body/]),
-    ...["true", "false"].map((billable) => [{ expenses: [expense()] }, "expenses/detailed", { billable }, /billable as true or false/]),
+    ...["False", 0, 2, []].flatMap((billable) => [[{ entries: [entry()] }, "detailed", { billable }, /billable as true or false/], [{ expenses: [expense()] }, "expenses/detailed", { billable }, /billable as true or false/]]),
     ...["archived", "withoutDescription", "rounding"].map((key) => [{ entries: [entry()] }, "detailed", { [key]: "true" }, new RegExp(key + " as true or false")]),
     [{ entries: [entry()] }, "detailed", { description: 5 }, /description as text/],
     ...[0, -1, 1.5].flatMap((value) => ["page", "pageSize"].flatMap((key) => [[{}, "attendance", { attendanceFilter: { [key]: value } }, /page and pageSize of 1 or more/],
@@ -97,8 +97,9 @@ const unanswered = [
     [{}, "attendance", { attendanceFilter: { groups: "USER" } }, /as lists/],
     [{}, "attendance", { attendanceFilter: { workFilters: {} } }, /as lists/],
     [{}, "attendance", { attendanceFilter: { startFilters: [null] } }, /as lists/],
-    ...["projects", "clients", "tasks", "users", "userGroups", "tags"].map((name) => [{ entries: [entry()] }, "detailed", { [name]: only([], "DOES_NOT_CONTAIN") }, /empty list of ids/]),
-    ...["CONTAINS", "DOES_NOT_CONTAIN"].map((contains) => [{ expenses: [expense()] }, "expenses/detailed", { categories: only([], contains) }, /empty list of ids/]),
+    ...["projects", "clients", "tasks", "users", "userGroups", "tags"].flatMap((name) => [undefined, "CONTAINS_ONLY"].map((contains) =>
+        [{ entries: [entry()] }, "detailed", { [name]: { ids: [], contains } }, /empty list of ids/])),
+    [{ expenses: [expense()] }, "expenses/detailed", { categories: { ids: [] } }, /empty list of ids/],
     [{ entries: [entry()] }, "detailed", { tags: { ...only([]), containedInTimeentry: "DOES_NOT_CONTAIN" } }, /empty list of tags/],
     [{ entries: [entry({ hourlyRate: null })] }, "weekly", { amountShown: "HIDE_AMOUNT" }, /needs an integer hourlyRate/],
     [{ entries: [entry({ costRate: null })] }, "weekly", { amountShown: "COST" }, /needs an integer costRate/],

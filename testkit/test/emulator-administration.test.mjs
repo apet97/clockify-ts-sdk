@@ -39,7 +39,8 @@ async function replay(e, name, { ids: known = {}, skip = [], before = {}, compar
         await before[row.case]?.();
         const { path, query, body } = mapped(row.request);
         const caller = row.role === "owner" ? e : e.asRole(row.role);
-        const reply = await caller.fetch(path + (query ? "?" + new URLSearchParams(query) : ""),
+        const parameters = Object.entries(query ?? {}).flatMap(([key, value]) => [value].flat().map(item => [key, item]));
+        const reply = await caller.fetch(path + (query ? "?" + new URLSearchParams(parameters) : ""),
             { method: row.method, ...(body !== undefined && { body: JSON.stringify(body) }) });
         const data = await parsed(reply);
         assert.equal(reply.status, row.status, at + " " + data?.message);
@@ -103,6 +104,82 @@ test("the list of created records shows them as they are now, and the lists of u
     const e = createClockifyEmulator({ ...quiet, now: created.createdAt });
     await replay(e, "admin-domain-changes", { skip: ["gone"],
         before: { update: () => e.advance(Date.parse(updated.updatedAt) - Date.parse(created.createdAt)) } });
+});
+
+for (const name of ["live-entity-changes", "live-change-order"]) {
+    test("the lists of created, updated and deleted records follow the session " + name, async () => {
+        const { recordedAt, rows, context: { callers } } = evidence(`spec/evidence/recordings/${name}.json`);
+        const e = createClockifyEmulator({ ...quiet, decisions: "model", now: recordedAt, timeZone: "Europe/Belgrade" });
+        const ids = Object.fromEntries(Object.entries(callers).map(([role, id]) => [id, role === "owner" ? e.userId : e.asRole(role).userId]));
+        // A reply arrived some 15 ms after Clockify stamped the record: the seconds of all stamps of both sessions fit that.
+        const before = Object.fromEntries(rows.map(row => [row.case, () =>
+            e.advance(Math.max(0, Date.parse(recordedAt) + row.observed.receivedMs - 15 - e.now()))]));
+        // A new project has a random colour, and Clockify deleted the task of a project 21 ms after the project.
+        const alike = value => JSON.parse(JSON.stringify(value).replace(/"color":"#\w{6}"/g, '"color":"#"').replace(/(:\d\d)\.\d{3}Z/g, "$1Z"));
+        await replay(e, name, { ids, before, compare: (actual, recorded, ids, at) => {
+            assert.equal(actual.length, recorded.length, at);
+            same(alike(actual), alike(recorded), ids, at);
+        } });
+    });
+}
+
+test("a changed seeded record is older than any period, and a change list that no recording shows is refused", async () => {
+    const e = createClockifyEmulator(quiet), { id } = e.fixtures.projects.public, period = { start: "2026-12-16T00:00:00Z", end: "2026-12-17T00:00:00Z" };
+    const list = (kind, query) => send(e, `${root(e)}/entities/${kind}?${new URLSearchParams(query)}`);
+    const add = async (path, body) => (await send(e, root(e) + path, "POST", body)).data;
+    await send(e, `${root(e)}/projects/${id}`, "PUT", { name: "Changed" });
+    assert.deepEqual((await list("created", { type: "PROJECTS", ...period })).data, []);
+    const { data } = await list("updated", { type: "PROJECTS", ...period });
+    assert.deepEqual(data.map(row => [row.id, row.name, row.auditMetadata]),
+        [[id, "Changed", { updatedAt: "2026-12-16T12:00:00Z", createdAt: "1970-01-01T00:00:00Z" }]]);
+    // A seeded project without a colour has the same one in the list and in its own reply, and the other fields that the seed leaves out.
+    for (const key of ["color", "timeEstimate", "budgetEstimate", "note"]) delete e.state.projects.find(row => row.id === id)[key];
+    const [listed] = (await list("updated", { type: "PROJECTS", ...period })).data, read = (await send(e, `${root(e)}/projects/${id}`)).data;
+    for (const key of ["color", "estimate", "timeEstimate", "budgetEstimate", "note", "clientName"]) assert.deepEqual(listed[key], read[key], key);
+
+    // A running entry that is older than the period and was changed in it.
+    const running = structuredClone(e.state.entries[0]);
+    Object.assign(running, { id: "5".padStart(24, "0"), timeInterval: { ...running.timeInterval, end: null, duration: null } });
+    e.state.entries.push(running);
+    const { start } = running.timeInterval;
+    assert.equal((await send(e, `${root(e)}/time-entries/${running.id}`, "PUT", { start, projectId: running.projectId, description: "still running" })).status, 200);
+    const refused = [["updated", { type: "INVOICES", ...period }, "query.type"], ["updated", { type: "PROJECTS", end: period.end }, "query.start"],
+        ["deleted", { type: "PROJECTS", start: period.start }, "query.end"],
+        ["updated", { type: "TIME_ENTRY", ...period }, "seed.entries"]];
+    for (const [kind, query, parameter] of refused) {
+        const { status, data } = await list(kind, query);
+        assert.deepEqual([status, data.parameter], [501, parameter], kind + " " + query.type);
+    }
+    // The place of a group beside a tag is not recorded.
+    const types = new URLSearchParams([["type", "TAGS"], ["type", "USER_GROUPS"], ...Object.entries(period)]);
+    await add("/tags", { name: "Tag" });
+    await add("/user-groups", { name: "Group" });
+    assert.equal((await send(e, `${root(e)}/entities/created?${types}`)).data.parameter, "query.type");
+});
+
+test("a mark as invoiced and its removal are no update of the entry", async () => {
+    // live-invoiced-changes.json: the list shows the entry that changed after the mark, and never the marked one (rows 3 to 6 and 8 to 11).
+    const e = createClockifyEmulator(quiet), entries = root(e) + "/time-entries", span = { start: "2018-06-05T08:00:00Z", end: "2018-06-05T09:00:00Z" };
+    const add = async description => (await send(e, entries, "POST", { ...span, description })).data.id;
+    const updated = async since => (await send(e, `${root(e)}/entities/updated?` + new URLSearchParams({ type: "TIME_ENTRY",
+        start: since, end: new Date(e.now()).toISOString() }))).data.map(row => [row.id, row.auditMetadata.updatedAt]);
+    const marked = await add("marked"), changed = await add("changed");
+    await e.advance(60_000);
+    const since = new Date(e.now()).toISOString();
+    await e.advance(1000);
+    await send(e, entries + "/" + marked, "PUT", { ...span, description: "changed first" });
+    const first = await updated(since);
+    assert.deepEqual(first, [[marked, "2026-12-16T12:01:01Z"]]);
+    for (const invoiced of [true, false]) {
+        await e.advance(60_000);
+        const start = new Date(e.now()).toISOString();
+        assert.equal((await send(e, entries + "/invoiced", "PATCH", { timeEntryIds: [marked], invoiced })).status, 200);
+        await send(e, entries + "/" + changed, "PUT", { ...span, description: "changed " + invoiced });
+        await e.advance(10_000);
+        assert.deepEqual((await updated(start)).map(([id]) => id), [changed], "invoiced: " + invoiced);
+    }
+    // The time of the last update of the marked entry is still the one before the marks.
+    assert.deepEqual((await updated(since)).filter(([id]) => id === marked), first);
 });
 
 test("reads and refused writes of people, changes and schedules answer the recorded status and text", async () => {
@@ -193,6 +270,91 @@ test("a rate is stored for a person that only the membership list of the workspa
         assert.deepEqual(reply.data.hourlyRate, e.workspace.hourlyRate);
         assert.equal((await send(e, request.path.replace(id, "f".repeat(24)), "PUT", request.body)).data.message, "User doesn't belong to Workspace");
     }
+});
+
+/** The fields of a value: each path with the kind of its values. A list stands for all its items. */
+function shape(value, at = "", out = new Set()) {
+    if (Array.isArray(value)) for (const item of value) shape(item, at + "[]", out);
+    else if (value !== null && typeof value === "object") for (const [key, item] of Object.entries(value)) shape(item, at + "." + key, out);
+    else out.add(at + " " + (value === null ? "null" : typeof value));
+    return [...out].sort();
+}
+
+test("a person has the recorded fields as the caller, in a list and in a filter, and the recorded settings when nobody changed them", async () => {
+    const rows = recording("live-roles"), e = createClockifyEmulator(quiet);
+    const [{ response: owner }, { response: unchanged }] = rows;
+    for (const role of ["owner", "admin", "team_manager", "member"]) {
+        const caller = role === "owner" ? e : e.asRole(role);
+        const { status, data } = await send(caller, "/user");
+        assert.equal(status, 200);
+        assert.deepEqual(shape(data), shape(owner), role);
+        assert.equal(data.id, caller.userId);
+        assert.equal(e.requests.at(-1).source, "spec/evidence/recordings/live-roles.json#/rows/0");
+    }
+    // A person that asRole adds changed no setting but the time zone.
+    assert.deepEqual((await send(e.asRole("admin"), "/user")).data.settings, { ...unchanged.settings, timeZone: "UTC" });
+    const [list, filter] = [await send(e, root(e) + "/users?include-roles=true"), await send(e, root(e) + "/users/info", "POST", { includeRoles: true })];
+    assert.deepEqual(filter, list);
+    const { roles, ...person } = list.data.find(user => user.id === e.userId);
+    assert.deepEqual(roles.map(({ role }) => role).sort(), ["WORKSPACE_ADMIN", "WORKSPACE_OWN"]);
+    assert.deepEqual(person, (await send(e, "/user")).data);
+});
+
+test("the filter of people takes their roles and the status of their accounts", async () => {
+    const rows = recording("live-roles"), e = createClockifyEmulator(quiet), path = root(e) + "/users/info";
+    const admin = e.asRole("admin"), manager = e.asRole("team_manager"), member = e.asRole("member");
+    const ids = async body => (await send(e, path, "POST", body)).data.map(({ id }) => id).sort();
+    assert.deepEqual(await ids({ roles: ["WORKSPACE_ADMIN"] }), [e.userId, admin.userId].sort());
+    assert.deepEqual(await ids({ roles: ["OWNER"] }), [e.userId]);
+    assert.deepEqual(await ids({ roles: ["TEAM_MANAGER"] }), [manager.userId]);
+    assert.deepEqual(await ids({ roles: ["PROJECT_MANAGER"] }), []);
+    assert.deepEqual(await ids({ accountStatuses: ["ACTIVE"] }), [e.userId, admin.userId, manager.userId, member.userId].sort());
+    for (const row of rows.slice(21, 26)) {
+        const { status, data } = await send(e, path, "POST", row.request.body);
+        assert.equal(status, row.status, row.case);
+        assert.deepEqual(data, row.response, row.case);
+    }
+});
+
+test("the list of people takes the same account statuses as the filter, so not those of deleted accounts", async () => {
+    const rows = recording("live-people-filters").slice(53, 59), e = createClockifyEmulator(quiet), { ACTIVE, ...others } = Object.fromEntries(rows
+        .map(({ request: { query }, status, response }) => [query["account-statuses"], { status, data: response }]));
+    const list = status => send(e, root(e) + "/users?" + new URLSearchParams({ "account-statuses": status }));
+    assert.deepEqual([ACTIVE.status, await list("ACTIVE")], [200, await send(e, root(e) + "/users")]);
+    assert.deepEqual(Object.values(others).map(({ status }) => status), [200, 200, 200, 400, 400]);
+    for (const [status, recorded] of Object.entries(others)) {
+        assert.deepEqual(await list(status), recorded, status);
+        assert.equal((await send(e, root(e) + "/users/info", "POST", { accountStatuses: [status] })).status, recorded.status, status);
+    }
+    // No recording sends the parameter without a value, or twice.
+    for (const query of ["account-statuses=", "account-statuses=ACTIVE&account-statuses=DELETED"]) assert.equal((await send(e, root(e) + "/users?" + query)).status, 501, query);
+});
+
+test("both lists of people show an inactive member with an active account, and its membership when the request asks for it", async () => {
+    const rows = recording("live-inactive-members"), e = createClockifyEmulator(quiet), member = e.asRole("member");
+    assert.equal((await send(e, `${root(e)}/users/${member.userId}`, "PUT", { status: "INACTIVE" })).status, 200);
+    for (const row of rows.slice(0, 8)) {
+        const { method, request: { query, body } } = row, tail = row.request.path.split("/").slice(3).join("/");
+        const { status, data } = await send(e, `${root(e)}/${tail}${query ? "?" + new URLSearchParams(query) : ""}`, method, body);
+        assert.equal(status, 200, row.case);
+        const states = ({ response = data } = {}) => [...new Set(response.map(user => user.status + " " + user.memberships.map(item => item.membershipStatus)))].sort();
+        assert.deepEqual(states(), states(row), row.case);
+    }
+});
+
+test("the list of workspaces holds the workspace, without the rates of its members, for every role", async () => {
+    const { response } = recording("live-roles")[4], e = createClockifyEmulator(quiet), member = e.asRole("member");
+    assert.equal((await send(e, `${root(e)}/users/${member.userId}/hourly-rate`, "PUT", { amount: 700 })).status, 200);
+    const { data: { memberships, ...workspace } } = await send(e, root(e));
+    for (const caller of [e, e.asRole("admin"), e.asRole("team_manager"), member]) {
+        const { status, data } = await send(caller, "/workspaces");
+        assert.equal(status, 200);
+        assert.deepEqual(data, [{ ...workspace, memberships: memberships.map(row => ({ ...row, hourlyRate: null, costRate: null })) }]);
+        assert.deepEqual(Object.keys(data[0]).sort(), Object.keys(response[0]).sort());
+        assert.equal(e.requests.at(-1).source, "spec/evidence/recordings/live-roles.json#/rows/4");
+    }
+    // No recording has a filter on this list.
+    assert.equal((await send(e, "/workspaces?roles=OWNER")).status, 501);
 });
 
 test("with the scheduling module off, every role is refused every scheduling request", async () => {
@@ -322,19 +484,19 @@ test("an assignment write with a value that no recording shows changes nothing",
         [copy, "POST", { userId: e.userId, seriesUpdateOption: "BOGUS" }, { seriesUpdateOption: 0 }],
         ["publish", "PUT", { start: period.end, end: period.start }, { start: 0 }],
         ["publish", "PUT", { ...period, viewType: "BOGUS" }, { viewType: 0 }],
-        // The answers to these keys were not kept (omissions-series-owner.json rows 4 to 12), so their effect is unknown.
-        [series + rows[0].id, "PUT", { repeat: true, weeks: 3, start: span.start }, { start: 0 }],
-        [series + rows[0].id, "PUT", { repeat: true, weeks: 3, end: span.end }, { end: 0 }],
+        // Clockify ignores the two dates of this request. Only instants are recorded.
+        [series + rows[0].id, "PUT", { repeat: true, weeks: 3, start: "2099-06-15" + "x" }, { start: 0 }],
+        [series + rows[0].id, "PUT", { repeat: true, weeks: 3, end: 5 }, { end: 0 }],
+        // A publication with a search for a part of a name, and with a filter of a form that no recording has.
+        ["publish", "PUT", { ...period, search: e.fixtures.projects.public.name.slice(1) }, { search: 0 }],
+        ["publish", "PUT", { ...period, userFilter: { ids: [e.userId] } }, { userFilter: 0 }],
     ];
     for (const [path, method, body, field] of cases) {
         const { status, data } = await send(e, schedule(e) + path, method, body);
         assert.deepEqual([status, data.parameter], [501, "body." + Object.keys(field)[0]], method + " " + path + " " + JSON.stringify(body));
     }
     assert.equal((await send(e, schedule(e) + one + "?seriesUpdateOption=BOGUS", "DELETE")).status, 501);
-    // A series is recorded as changed from its first row, and THIS_AND_FOLLOWING from its second.
-    for (const body of [{ repeat: true, weeks: 1 }, { repeat: true, weeks: 2 }, {}]) {
-        assert.equal((await send(e, schedule(e) + series + rows[1].id, "PUT", body)).status, 501);
-    }
+    // THIS_AND_FOLLOWING is recorded from the second row of a series.
     assert.equal((await send(e, schedule(e) + "recurring/" + rows[2].id, "PATCH", { ...rows[2].period, hoursPerDay: 2,
         seriesUpdateOption: "THIS_AND_FOLLOWING" })).status, 501);
     assert.deepEqual(e.state.assignments, before);
@@ -354,12 +516,12 @@ test("a shorter series drops its last rows", async () => {
 test("a list refuses a page, a size or a bound that no recording shows, also when it is empty", async () => {
     const e = createClockifyEmulator(quiet), period = "start=2099-06-01T00:00:00Z&end=2099-06-30T00:00:00Z";
     for (const kind of ["created", "updated", "deleted"]) {
-        for (const query of ["start=garbage", "end=x", "limit=abc", "page=-5", "page=x"]) {
+        for (const query of ["start=garbage", "end=x", "limit=abc", "page=x"]) {
             const { status, data } = await send(e, `${root(e)}/entities/${kind}?type=TAGS&${query}`);
             assert.deepEqual([status, data.parameter], [501, "query." + query.split("=")[0]], kind + " " + query);
         }
         // Page 0 is recorded (admin-domain-reads.json row 32, reads-worker-r1-admin.json row 140).
-        assert.deepEqual(await send(e, `${root(e)}/entities/${kind}?type=TAGS&page=0`), { status: 200, data: [] });
+        assert.deepEqual(await send(e, `${root(e)}/entities/${kind}?type=TAGS&page=0&${period}`), { status: 200, data: [] });
     }
     for (const path of [`all?${period}`, `projects/totals?${period}`, `users/${e.userId}/totals?${period}`]) {
         for (const query of ["page=abc", "page-size=abc"]) assert.equal((await send(e, schedule(e) + path + "&" + query)).status, 501, path + query);
@@ -397,10 +559,17 @@ test("a changed status is in the user lists and in the members of the workspace"
 
 test("the user lists filter, page and show the roles as asked", async () => {
     const e = createClockifyEmulator(quiet), { otherUserId: id } = e.fixtures;
-    const info = async body => (await send(e, root(e) + "/users/info", "POST", body)).data;
-    assert.deepEqual((await info({ name: "other" })).map(user => user.id), [id]);
-    assert.equal("roles" in (await info({ name: "other" }))[0], false);
-    assert.deepEqual((await info({ name: "other", includeRoles: true }))[0].roles, []);
+    const filter = body => send(e, root(e) + "/users/info", "POST", body), info = async body => (await filter(body)).data;
+    assert.deepEqual((await info({ name: "Other" })).map(user => user.id), [id]);
+    assert.equal("roles" in (await info({ name: "Other" }))[0], false);
+    assert.deepEqual((await info({ name: "Other", includeRoles: true }))[0].roles, []);
+    // No recording shows a name in another letter case, an empty list, or another key.
+    for (const [body, parameter] of [[{ name: "other" }, "body.name"], [{ roles: [] }, "body.roles"], [{ accountStatuses: [] }, "body.accountStatuses"],
+        [{ memberships: "PROJECT" }, "body.memberships"], [{ sortColumn: "NAME" }, "body.sortColumn"]]) {
+        const { status, data } = await filter(body);
+        assert.equal(status, 501, parameter);
+        assert.equal(data.parameter, parameter);
+    }
     // Page 0 and a page below it are the first page (admin-domain-reads.json rows 4, 5 and 9).
     const firstPage = (await send(e, root(e) + "/users?page-size=1&page=1")).data.map(user => user.id);
     assert.equal(firstPage.length, 1);
@@ -444,17 +613,40 @@ test("the list of created records has a range, pages, and the ID of a client as 
         await send(e, root(e) + "/clients", "POST", { name });
         await e.advance(60_000);
     }
+    // A list without a start holds the seeded client too.
     const rows = await created("type=CLIENTS");
     // Recorded: admin-domain-reads.json row 34.
     const [client] = recording("admin-domain-reads")[34].response;
     assert.deepEqual(["_id" in client, "id" in client], [true, false]);
     for (const row of rows) assert.deepEqual(["_id" in row, "id" in row], [true, false]);
-    assert.deepEqual(rows.map(row => row.name).sort(), ["zz-a", "zz-b"]);
+    assert.deepEqual(rows.map(row => row.name), ["Mock Client", "zz-a", "zz-b"]);
     assert.deepEqual((await created("type=CLIENTS&start=2026-12-22T00:00:30Z&end=2026-12-22T00:05:00Z")).map(row => row.name), ["zz-b"]);
     const pages = [await created("type=CLIENTS&limit=1&page=1"), await created("type=CLIENTS&limit=1&page=2")];
     assert.deepEqual(pages.map(page => page.length), [1, 1]);
     assert.notEqual(pages[0][0].name, pages[1][0].name);
     assert.deepEqual(await created("type=CLIENTS&limit=50&page=1000"), []);
+});
+
+test("an update of a series builds it again from its first assignment, whichever assignment the request names", async () => {
+    const rows = recording("live-series-update"), e = createClockifyEmulator(quiet), { otherUserId } = e.fixtures;
+    e.state.users.find(user => user.id === otherUserId).name = rows[3].response[0].userName;
+    // The probe deleted the assignments of each case, and its recording does not show that.
+    const clear = () => { e.state.assignments.length = 0; };
+    const before = Object.fromEntries(rows.filter(row => row.case.endsWith(".create")).map(row => [row.case, clear]));
+    await replay(e, "live-series-update", { ids: { "000000000000000000000003": e.userId, "000000000000000000000004": otherUserId }, before });
+});
+
+test("a publish takes the drafts that its filters name, and the project totals tell drafts from published assignments", async () => {
+    const [, , , , , , , { response: list }] = recording("live-scheduling-publish"), e = createClockifyEmulator(quiet), member = e.asRole("member");
+    for (const [index, id] of [member.userId, e.userId].entries()) e.state.users.find(user => user.id === id).name = list[index].userName;
+    await replay(e, "live-scheduling-publish", { ids: { "000000000000000000000003": e.userId, "000000000000000000000005": member.userId } });
+    assert.deepEqual(e.state.assignments, []);
+});
+
+test("an assignment without a start or an end is refused, and the assignments of a deleted project are gone", async () => {
+    const rows = recording("live-assignments"), e = createClockifyEmulator(quiet), { otherUserId } = e.fixtures;
+    e.state.users.find(user => user.id === otherUserId).name = rows[18].response[0].userName;
+    await replay(e, "live-assignments", { ids: { "000000000000000000000003": e.userId, "000000000000000000000004": otherUserId } });
 });
 
 test("publish changes the assignments of its period only", async () => {
@@ -463,6 +655,37 @@ test("publish changes the assignments of its period only", async () => {
     // Recorded: clears-r13-effect.json row 25.
     assert.equal((await send(e, schedule(e) + "publish", "PUT", { ...span, notifyUsers: false, viewType: "PROJECTS" })).status, 200);
     assert.deepEqual([inside, outside].map(({ id }) => e.state.assignments.find(row => row.id === id).published), [true, false]);
+});
+
+test("the list of webhooks holds the type that the request names, as recorded", async () => {
+    const rows = recording("live-webhooks"), e = createClockifyEmulator(quiet);
+    const list = (query = "", caller = e) => send(caller, root(e) + "/webhooks" + query);
+    for (const { role, request } of rows.slice(0, 2)) {
+        assert.equal((await send(role === "owner" ? e : e.asRole(role), root(e) + "/webhooks", "POST", request.body)).status, 201);
+    }
+    const names = ({ webhooks }) => webhooks.map(({ name }) => name);
+    const { data: all } = await list();
+    assert.deepEqual(names(all), names(rows[4].response));
+    // Without a type the list holds the webhooks that users created, with the same count (rows 4 and 32).
+    assert.equal(rows[4].response.workspaceWebhookCount, rows[32].response.workspaceWebhookCount);
+    assert.deepEqual(await list("?type=USER_CREATED"), { status: 200, data: all });
+    for (const index of [33, 35]) {
+        const { status, response, request } = rows[index];
+        assert.deepEqual(await list("?type=" + request.query.type), { status, data: response });
+    }
+    assert.equal((await list("?type=ADDON", e.asRole("member"))).status, 403);
+    // The recorded list of add-on webhooks (row 34) is cut.
+    for (const type of ["ADDON", ""]) {
+        const { status, data } = await list("?type=" + type);
+        assert.deepEqual([status, data.parameter], [501, "query.type"]);
+    }
+});
+
+test("a list of webhooks without a type leaves out those of an add-on", async () => {
+    const [{ response: hook }] = recording("live-webhooks");
+    const e = createClockifyEmulator({ ...quiet, seed: { webhooks: [hook, { ...hook, id: "a".repeat(24), addonId: "b".repeat(24) }] } });
+    const { data } = await send(e, root(e) + "/webhooks");
+    assert.deepEqual([data.workspaceWebhookCount, data.webhooks.map(({ id }) => id)], [1, [hook.id]]);
 });
 
 test("the pages of webhook logs and statuses hold more than 200 rows", async () => {
@@ -478,7 +701,7 @@ test("the pages of webhook logs and statuses hold more than 200 rows", async () 
 
 test("an operation whose reply was never recorded says so", async () => {
     const e = createClockifyEmulator(quiet);
-    for (const [path, method, words] of [["/workspaces", "GET", /role matrix/], ["/file/image", "POST", /without the reply/]]) {
+    for (const [path, method, words] of [["/file/image", "POST", /without the reply/]]) {
         const { status, data } = await send(e, path, method);
         assert.equal(status, 501);
         assert.match(data.reason, words);

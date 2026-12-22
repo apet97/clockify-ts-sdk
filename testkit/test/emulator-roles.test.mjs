@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { administers, holdsRole, managesWork, rosterAssignment } from "../emulator-controls.mjs";
+import { administers, holdsRole, managesProject, managesWork, rosterAssignment } from "../emulator-controls.mjs";
 import { createClockifyEmulator, emulatorSettings, predictClockifyRequest, predictClockifyResponse } from "../emulator.mjs";
 
 const combined = "team_manager+project_manager";
@@ -18,6 +18,18 @@ test("a combined caller holds each of its roles and no other", () => {
     assert.equal(holdsRole(undefined, "owner"), false);
     assert.deepEqual(["owner", "admin", "member", combined].map(managesWork), [false, false, false, true]);
     assert.deepEqual(["owner", "admin", "member", combined].map(administers), [true, true, false, false]);
+});
+
+test("a project manager manages the projects that its role lists, and an administrator every project", () => {
+    const lead = (...entities) => [{ id: "u", roles: [{ role: "TEAM_MANAGER", entities: [{ id: "p" }] }, { role: "PROJECT_MANAGER", entities }] }];
+    const manages = (role, users, project) => managesProject({ role, users, userId: "u" }, project);
+    for (const role of ["project_manager", combined]) {
+        assert.deepEqual(["p", "q", undefined].map(project => manages(role, lead({ id: "p", type: "PROJECT" }), project)), [true, false, true]);
+        assert.deepEqual(["p", undefined].map(project => manages(role, lead(), project)), [false, false]);
+        // A role without a list, or with something else on it, does not say.
+        for (const users of [[user("u", "PROJECT_MANAGER")], [], undefined, lead({ id: "p", type: "USER" })]) assert.equal(manages(role, users, "p"), undefined);
+    }
+    assert.deepEqual(["owner", "admin", "team_manager", "member"].map(role => manages(role, lead({ id: "p" }), "p")), [true, true, false, false]);
 });
 
 test("the roster separates an owner, an admin and a combined manager", () => {

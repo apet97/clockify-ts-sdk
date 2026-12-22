@@ -1,5 +1,5 @@
 import { isDeepStrictEqual as equal } from "node:util";
-import { outside, plain, text, unaccepted } from "./emulator-values.mjs";
+import { instant, outside, plain, text, unaccepted } from "./emulator-values.mjs";
 
 const period = { start: "2099-06-15T00:00:00Z", end: "2099-06-17T00:00:00Z" };
 const single = { seriesUpdateOption: "THIS_ONE" };
@@ -90,8 +90,6 @@ function weekends({ period: { start, end }, includeNonWorkingDays }) {
 const withWeekends = row => Object.assign(row, { excludeDays: weekends(row) });
 const seriesOf = (rows, row) => row.recurring ? rows.filter(item => item.recurring?.seriesId === row.recurring.seriesId) : [row];
 
-/** The keys of a recorded change of a series whose effect no recording shows: the replies were not kept. */
-const seriesPeriod = ["start", "end"];
 /** The rows of the assignment list. A reply to a write shows the same assignment with other fields. */
 function listed(row, { projects, clients, tasks, users }) {
     const by = (rows, id) => rows.find(item => item.id === id);
@@ -109,11 +107,6 @@ function listed(row, { projects, clients, tasks, users }) {
  */
 function recurrence(body = {}) {
     const known = ["repeat", "weeks", "occurrences", "frequency", "interval", "recurringEndType"];
-    const kept = seriesPeriod.find(key => Object.hasOwn(body, key));
-    if (kept) {
-        return outside("Clockify accepts " + kept + " in this request. No recording shows what it does to the assignments.", "body." + kept,
-            known.map(name => "body." + name));
-    }
     if (!only(body, known)) return unaccepted("body", body, known);
     const { repeat, weeks, occurrences, frequency = "WEEKLY", interval = 1, recurringEndType = "AFTER_OCCURRENCES" } = body;
     if (recurringEndType !== "AFTER_OCCURRENCES") return outside("No recording ends a series with recurringEndType " + recurringEndType + ".", "body.recurringEndType");
@@ -126,6 +119,32 @@ function recurrence(body = {}) {
 }
 
 const overlaps = (row, { start, end }) => Date.parse(row.period.end) >= Date.parse(start) && Date.parse(row.period.start) <= Date.parse(end);
+const active = (user, workspaceId) => (user?.memberships?.find(row => row.membershipType === "WORKSPACE" && row.targetId === workspaceId)?.membershipStatus ??
+    user?.status) === "ACTIVE";
+
+/**
+ * The assignments that a publication reaches. live-scheduling-publish.json shows the period alone (row 55), the people of a userFilter
+ * (row 6) or everyone else (row 15), everyone for a filter without a person (rows 23 and 31), and a search for the name of a project (row 39).
+ */
+function publication(body, { assignments, projects, users }, workspaceId) {
+    const known = ["start", "end", "notifyUsers", "viewType", "userFilter", "search"];
+    if (!only(body, known)) return unaccepted("body", body, known);
+    const inPeriod = assignments.filter(row => overlaps(row, body)), { userFilter: people, search } = body;
+    if (people !== undefined && search !== undefined) return outside("A publication is recorded with a userFilter or with a search, not with both.", "body.search");
+    if (people !== undefined) {
+        if (!plain(people) || !Array.isArray(people.ids) || !["CONTAINS", "DOES_NOT_CONTAIN"].includes(people.contains) || !["ALL", "ACTIVE"].includes(people.status)) {
+            return outside("The userFilter of a publication is recorded only with a list ids, contains CONTAINS or DOES_NOT_CONTAIN and status ALL or ACTIVE.", "body.userFilter");
+        }
+        if (people.status === "ACTIVE" && !inPeriod.every(row => active(users.find(user => user.id === row.userId), workspaceId))) {
+            return outside("The status ACTIVE of a userFilter is recorded only when everyone with an assignment in the period is active.", "body.userFilter.status");
+        }
+        return people.ids.length ? inPeriod.filter(row => people.ids.includes(row.userId) === (people.contains === "CONTAINS")) : inPeriod;
+    }
+    if (search === undefined) return inPeriod;
+    const named = projects.filter(project => project.name.includes(search));
+    if (named.length !== 1 || named[0].name !== search) return outside("The search of a publication is recorded only with the whole name of one project.", "body.search");
+    return inPeriod.filter(row => row.projectId === named[0].id);
+}
 
 /**
  * Prepare an assignment read or write from state. emulator-administration.mjs decides the status of each request: a request that
@@ -136,20 +155,11 @@ export function assignment({ verb, params, query, body, page }, { state, workspa
     if (fields[verb] && !only(body, fields[verb])) return unaccepted("body", body, fields[verb]);
     if (verb === "list") return page(rows.filter(row => overlaps(row, query)).map(row => listed(row, state)));
     if (verb === "publish") {
-        const known = ["start", "end", "notifyUsers", "viewType", "userFilter"];
-        const other = Object.keys(body).find(key => !known.includes(key));
-        if (other) return outside("The twin publishes every assignment of a period. It has no answer for the filter " + other + ".", "body." + other);
-        const drafts = rows.filter(row => overlaps(row, body)), { userFilter } = body;
-        // webhook-log/records.json: the filter named the only user with an assignment in the period, and all of them were published.
-        if (userFilter !== undefined && !(userFilter?.contains === "CONTAINS" && Array.isArray(userFilter.ids) &&
-            drafts.every(row => userFilter.ids.includes(row.userId)))) {
-            return outside("No recording shows which assignments a publish leaves as drafts. The filter must name every user with an assignment in the period.",
-                "body.userFilter");
-        }
-        return () => {
+        const drafts = publication(body, state, workspaceId);
+        return drafts && (() => {
             for (const row of drafts) row.published = true;
             return null;
-        };
+        });
     }
     /** Writes the row of each week of a series, or the one row of an assignment that does not repeat. */
     const spread = (row, recurring) => {
@@ -213,17 +223,17 @@ export function assignment({ verb, params, query, body, page }, { state, workspa
         rows.push(row);
         return [row];
     };
+    // live-series-update.json: Clockify builds the series again from its first assignment, whichever one the path names (rows 17 to 36). The
+    // first one keeps its ID and its days, also when the body has a start and an end (rows 11, 14 and 32), and the others are new.
     if (verb === "changeRecurringPeriod") {
-        const recurring = recurrence(body);
+        const { start, end, ...rule } = body, recurring = recurrence(rule);
         if (recurring === undefined) return undefined;
-        if (series.some(row => Date.parse(row.period.start) < Date.parse(target.period.start))) {
-            return outside("A series is recorded as changed only from its first assignment.", "path.assignmentId");
-        }
+        const undated = Object.entries({ start, end }).find(([, value]) => value !== undefined && !instant(value));
+        if (undated) return outside("The " + undated[0] + " of this request is recorded only as an instant.", "body." + undated[0]);
+        const first = series.toSorted((a, b) => Date.parse(a.period.start) - Date.parse(b.period.start))[0];
         return () => {
-            const gone = series.filter(row => row !== target).slice(recurring ? recurring.weeks - 1 : 0);
-            const kept = spread(target, recurring && { ...recurring, seriesId: nextId() });
-            for (const row of gone) if (!kept.includes(row)) rows.splice(rows.indexOf(row), 1);
-            return kept;
+            for (const row of series) if (row !== first) rows.splice(rows.indexOf(row), 1);
+            return spread(first, recurring && { ...recurring, seriesId: nextId() });
         };
     }
     return outside("The twin holds no response for this operation.");
