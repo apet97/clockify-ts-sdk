@@ -1,50 +1,145 @@
 # Migrating to 1.0
 
-Each breaking change of the next release (`@apet97/clockify115-sdk` 1.0.0, with the CLI and the testkit) and what to change. The reason of each change is in the package changelog under "Breaking changes": [SDK](../wrapper/CHANGELOG.md), [CLI](../cli/CHANGELOG.md), [testkit](../testkit/CHANGELOG.md).
+Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0). The testkit is not on npm: its rows compare with an earlier checkout or release. The changelogs give each reason: [SDK](../wrapper/CHANGELOG.md), [CLI](../cli/CHANGELOG.md), [MCP](../mcp/CHANGELOG.md), [testkit](../testkit/CHANGELOG.md).
 
 ## SDK
 
-| Change | What to do |
+| What you had | What to write now |
 |---|---|
-| The payload types of time-entry deliveries have no `tagIds` and no `taskId`, except `TIME_ENTRY_SPLIT`: no recorded delivery of another event has them. | Read the IDs from `entry.tags` and `entry.task`. |
-| `modifiedEntity` of a rate delivery is a membership or a project, and an invoice item of a delivery has an optional `entityIds` in place of `timeEntryIds`. | Check `"userId" in modifiedEntity` before you read the membership. |
-| `@apet97/clockify115-sdk/lag` no longer exports its ten timing constants. | Read `policy.lag` from `@apet97/clockify115-sdk/behavior`, for example `policy.lag.uncertainCreate` for `UNCERTAIN_CREATE_SETTLE_MS`. The changelog maps all ten names. |
-| A write is never sent again after it was answered, including after a 429, except that `runWrite` (and the plan, CLI, MCP and add-on writers through `resendRefusedWrite`) resends a write Clockify refused with its own `Too many requests` 429, which applies nothing. `classifyWriteOutcome` calls an answered 4xx or 429 `possibly-committed`, not `definitely-failed`. | Read the record back (or use `runWrite` with `readBack`) before you send the write again, and branch on `runWrite`'s `cause` instead of the removed `proxy-rate-limit`. Plan items in this state go to reconcile. |
-| `retryMutationMethods` repeats a PUT or DELETE only with observed evidence that repeating it is harmless (`behavior(op).repeatSafe` measured `safe`); every other PUT or DELETE is sent once, and a 429 is never repeated by the transport. | Check `behavior(op).repeatSafe` for the operations you write. Remove the option if you set it only for 429 replays. |
-| Reads repeat by the operation's declared effect, and one retry budget covers the typed client and a composed retry policy. | Set `maxRetries` per call if you relied on the two loops spending separate budgets. |
-| A required query list (`time-entry-ids`, the entity-change `type`) must hold a non-blank string; an empty list throws `TypeError` before sending. | Check the list before the call, or catch the `TypeError`. |
-| `TimeEntry.description` is `string \| null`, `DateTimeInterval.start` is required, and generated response types say `\| null` wherever recordings show `null`, for example `taskName` of a detailed report row. | Handle `null` like a missing value before string or date calls. A default in a destructuring (`{ taskName = "" }`) does not replace `null`: write `row.taskName ?? ""`. A test double of a time entry must set `timeInterval.start`. |
-| `page` of `timeOffPolicies.list`, and `page` and `limit` of the three `entityChangesExperimental` lists, are numbers, as in every other list. The text sent to Clockify is the same. | Send `page: 1` instead of `page: "1"`, and delete the cast in a paging helper. `callOperation` refuses the text form. |
-| Every time entry type has `type: TimeEntryType`: `REGULAR`, `BREAK`, `HOLIDAY` or `TIME_OFF`, as Clockify documents it. `TimeEntry.type` had `TIMEOFF` and `OVERTIME`, which neither the document nor a recording holds. | Compare with `TIME_OFF`. Delete a branch for `OVERTIME`. |
-| `UserDtoV1.roles` is `UserRoleDtoV1[]`: `role` is one of the four recorded codes, and any other field is `unknown`. `RoleAssignmentDtoV1.role`, the reply of `users.giveRole`, is an object `{ id, name, source }`, as recorded, not a string. | Compare `role.role` with `WORKSPACE_OWN`, not `OWNER`. Read `assignment.role?.name` for the code. |
-| `isConnectionError` is also true for `ClockifyApiTimeoutError` and for a failed call that `promoteApiError` has not promoted. | Move a separate timeout branch before the `isConnectionError` branch. If that branch repeats the call, let it repeat only a read: after a write ask `classifyWriteOutcome` and read the record back. Check `isClockifyApiError` before you read `body` or `rawResponse`. |
-| `clockifyErrorDetail` returns Clockify's sentence alone, without the class name and the status line. | Read `err.name` and `err.statusCode` if you need them. |
-| `MAX_WALK_PAGES`, `LAST_PAGE`, `DEFAULT_REPORT_PAGE_SIZE` and `MAX_REPORT_PAGE_SIZE` are typed `number`, not literal types. | Compare at run time or widen your own type to `number`. The values are unchanged. |
-
-The invoice money helpers (`invoiceItemToWire`, `invoiceItemFromWire`, `invoiceUpdate`) behave as before. Their scales are the policies `money.invoiceQuantity`, `money.invoiceUnitPrice` and `money.invoicePercent` of the behavior model, recorded in `spec/evidence/recordings/invoice-units.json`.
+| `timeOffPolicies.create` without `timeUnit` <!-- `timeOffPolicies.create` needs `timeUnit` (`Crea --> | `timeUnit: "DAYS"` or `"HOURS"`. |
+| A branch for a timeout that is separate from `isConnectionError`, or `body` read after that guard <!-- `isConnectionError` is true for `ClockifyApiTime --> | Put the timeout branch first, repeat only reads, and check `isClockifyApiError` before `body` or `rawResponse`. |
+| `UserDtoV1.roles` untyped, `users.giveRole` with a string `role` <!-- The roles of a user have a type. `UserDtoV1.role --> | Read `role.role` (`WORKSPACE_OWN`, not `OWNER`) and `assignment.role?.name`. |
+| `TimeEntry.type` compared with `TIMEOFF` or `OVERTIME` <!-- `TimeEntry.type` is `TimeEntryType` (`REGULAR`, --> | Compare with `TIME_OFF`. Delete the `OVERTIME` branch. |
+| `page` or `limit` as a string in `timeOffPolicies.list` and the entity-change lists <!-- `page` of `timeOffPolicies.list`, and `page` and --> | A number: `page: 1`. |
+| `tagIds` and `taskId` in a time-entry delivery payload <!-- The payload types of time-entry deliveries no lo --> | `entry.tags` and `entry.task`. Only `TIME_ENTRY_SPLIT` has the two IDs. |
+| `modifiedEntity.userId` of a rate delivery <!-- `modifiedEntity` of `BILLABLE_RATE_UPDATED` and --> | Check `"userId" in modifiedEntity` first: it can be a project. |
+| `timeEntryIds` on an invoice item of a delivery <!-- An invoice item of a delivery has an optional `e --> | The optional `entityIds`. |
+| Admin or other role rows of `behavior(operation)` <!-- `behavior(operation)` from `@apet97/clockify115- --> | `@apet97/clockify115-sdk/behavior-model.json`. The entry keeps only role verdicts. |
+| `tags.update` without `name`, `timeEntries.update` without `start` <!-- `tags.update` requires `body.name` and `timeEntr --> | Build the body with `tagUpdate.body` or `timeEntryUpdate.body` from `/updates`, or send the field. |
+| Timing constants from `/lag`, for example `UNCERTAIN_CREATE_SETTLE_MS` <!-- `@apet97/clockify115-sdk/lag` no longer exports --> | `policy.lag.uncertainCreate` from `/behavior`. The changelog maps all ten names. |
+| A resend after `definitely-failed` for a 4xx or 429, or `proxy-rate-limit` <!-- A write is never sent again after it was answere --> | Read the record back (or `runWrite` with `readBack`) first. Branch on `cause`. |
+| `retryMutationMethods` to replay a PUT or DELETE after a 429 <!-- `retryMutationMethods` now permits repeating a P --> | Remove it. A replay needs an observed `safe` claim; a 429 is never replayed by the transport. |
+| Separate retry budgets for the typed client and a composed retry policy <!-- Reads repeat by the operation's declared effect, --> | One budget. Set `maxRetries` per call. |
+| An empty `time-entry-ids` or entity-change `type` list <!-- A required query list (`time-entry-ids` of `time --> | At least one non-blank value, or catch the `TypeError`. |
+| `description` of a time entry as `string` <!-- `TimeEntry.description` and `TimeEntriesTimeEntr --> | `string \| null`: handle `null`. |
+| A test double of `TimeEntry` without a start <!-- `DateTimeInterval.start` is required, because ea --> | Set `timeInterval.start`. |
+| `!== undefined` or a default for a response field that Clockify sends as `null` <!-- Generated response types now say ` --> | Test for `null` too, for example `entry.tagIds ?? []` or `entry.timeInterval?.end == null`. |
+| An exhaustive `switch` over `WorkspacesFeature` <!-- Generated response types now say ` --> | Add its 11 new values. |
+| `HolidayDto.projectId`, `taskId` and project total `taskId` as `string` <!-- `HolidayDto` `projectId` and `taskId`, `ProjectA --> | `string \| null`, for example `holiday.projectId ?? undefined`. |
+| A destructuring default such as `{ taskName = "" }` for one of 90 response fields <!-- 90 more response fields declare the `null` that --> | `row.taskName ?? ""`: a default does not replace `null`. Do not send the `null` back in an update. |
+| The literal types of `MAX_WALK_PAGES`, `LAST_PAGE` and the report page sizes <!-- `MAX_WALK_PAGES`, `LAST_PAGE`, `DEFAULT_REPORT_P --> | `number`: compare at run time. |
+| `clockifyErrorDetail` with the class name and status line <!-- `clockifyErrorDetail` returns Clockify's sentenc --> | `err.statusCode` and `err.name`. |
+| A PUT or DELETE that was repeated without an option | Opt in with `retryMutationMethods`. Only a verified Clockify 429 allows a repeat. |
+| Requests with no deadline, or your own | Defaults: 180 s for a read, 30 s for a write. |
+| Responses without a size limit | At most 32 MiB for a typed response and 64 KiB for a 429 body. |
+| A page walk that went on over repeated or skipped pages | The walk fails. A walk without a finite limit fails after 5,000 requests (`IncompletePagesError`). |
+| An exhaustive `switch` over `canPerform` evidence | Add `"derived"`, which is only a refusal. |
 
 ## CLI
 
-| Change | What to do |
+| What you had | What to write now |
 |---|---|
-| `batch --on-error continue` stops at a write answered with an error, and that row's outcome is `unknown`. Only Clockify's own `Too many requests` 429 is different: it applies nothing, so the batch sends the write again. | Read the record back before sending the row again. Expect a batch to stop at the first other error. |
-| `rejected` in `batch` output means that the write was not applied. A 4xx answer, `rejected` before, is now `unknown`. | Send only `rejected` rows again. If the row starts or stops a timer or deletes an invoice line, read the timer or the invoice first: the row can now change another record. |
+| A `batch` write that was `rejected` after one 429 <!-- `batch` sends a write again when Clockify refuse --> | The CLI now sends it again after Clockify's own rate limit. `rejected` means not applied. |
+| `batch --on-error continue` past a 4xx <!-- `batch --on-error continue` no longer continues --> | The batch stops with `unknown`. Read the record back before you send the row again. |
+| A script that resends each `rejected` row <!-- `rejected` changed meaning in `batch` output: it --> | Send only `rejected` rows again: a 4xx is now `unknown`. |
+| CLI 0.2.0 with SDK 0.3.0 <!-- This release requires SDK 0.14.x. Install the ne --> | Install the SDK that this CLI needs as its peer. |
+| A name that matched an archived or ambiguous record <!-- Names resolve through the SDK’s intent lookup. A --> | Give the ID or the exact active name. |
+
+## MCP server
+
+| What you had | What to write now |
+|---|---|
+| `clockify_time_off_policies_create` without `timeUnit` <!-- `clockify_time_off_policies_create` needs `timeU --> | `DAYS` or `HOURS`. |
+| Your own resend after "Too many requests" <!-- Write tools send a write again when Clockify ref --> | Remove it: the server resends what Clockify's own rate limit refused. |
+| A retry of a write after a 4xx or 429 reply <!-- A write answered with any Clockify error reply ( --> | Read back first. The recovery is `retryable: false`. |
+| An ID list with a blank value <!-- An exact operation tool refuses an empty, blank --> | Send only non-blank IDs: the call is refused before the preview. |
+| MCP 0.2.0 with SDK 0.3.0 <!-- This release requires SDK 0.14.x. Install the ne --> | Install the SDK that this server needs as its peer. |
+| All access examples from `clockify_status` <!-- `clockify_status` gives a shorter set of access --> | Call `clockify_doctor`. Unknown access is in neither `can` nor `cannot`. |
+| A name that selected an archived record or a namesake <!-- Name resolution uses SDK intents. Archived names --> | Give an active ID. An incomplete search selects no write target. |
 
 ## Testkit
 
-| Change | What to do |
+| What you had | What to write now |
 |---|---|
-| Time-entry deliveries of `emulateAddon` have no `tagIds` and no `taskId`, except `TIME_ENTRY_SPLIT`. A rate change also raises `PROJECT_UPDATED`, a split raises three events and an undo two, as recorded. | Read `tags` and `task` in the handler. Expect the events that `ADDON_EMULATOR_EVENTS` names. |
-| The start of a timer stops the caller's running entry. | Assert one running entry and `TIMER_STOPPED`. Start timers at the time of the twin's clock: `local.now()`, or set `now`. |
-| An add-on token's 429 reads `Too many requests`, an API key's `Too many requests!`. | Match the message per token type, or the status 429 alone. |
-| A webhook create or update no longer needs `url` and `triggerSource`; a missing URL is stored as `null`. | Assert the stored `null` instead of a refusal. |
-| Deleting an archived project also deletes its tasks and assignments. | Expect them gone after the delete. |
-| In `decisions: "model"`, scheduling assignments are answered from local state. | Seed the assignments a model-mode test reads. |
-| Non-admin workspace reads show member `costRate` (and, with `onlyAdminsSeeBillableRates`, `hourlyRate`) as `null`. | Read rates as an admin, or handle `null`. |
-| `GET /users?include-roles=true` gives the default owner the recorded code `WORKSPACE_OWN` instead of `OWNER`. | Compare with `WORKSPACE_OWN`, as against Clockify. |
-| New records carry the recorded extra fields: entry `timeInterval.timeZone`, project and task null rates, client `currencyId` and `currencyCode`. | Compare only the fields a test asserts. |
-| Replay reports say `body-not-retained` and `request-withheld` instead of `status-only` and `no-request`. | Rename the two labels in report consumers. |
-| Lifecycle calls no longer carry `clockify-signature`, and webhook deliveries no longer carry `clockify-webhook-signature`. | Verify a lifecycle call by `x-addon-lifecycle-token` and a delivery by `clockify-signature`. |
-| An entry list reads `start` and `end` as wall-clock times in the caller's time zone, for the caller's own entries and for another user's. Before, another user's list outside UTC answered 501 near a bound, and the listed user's zone decided. | Send a local window's bounds with `entryListBounds`, or widen the window and filter by `timeInterval.start`. Set the caller's `settings.timeZone` in a test that checks a window. |
-| The default users each hold one active `WORKSPACE` membership, so `GET /users?status=ACTIVE` and `?memberships=WORKSPACE` answer 200 on the default seed instead of 501. The mock server filters `status` by that membership. | Seed a user without `memberships` to test the 501. Give a user that a mock test adds a `WORKSPACE` membership when the test filters by `status`. |
-| The mock server (`createMockClockifyServer` in role mode, `seedWorkspace`) reads an entry list's `start` and `end` as the twin does: in the caller's time zone, with an exclusive `end`. The option `entryListWindow` is removed. | Delete `entryListWindow`. Set `userTimeZone` for a caller outside UTC. Send an `end` after the last entry's start. |
+| A report test that compares a whole row <!-- The detailed, summary and weekly reports of the --> | Compare the fields it needs. Seed entries by their start. |
+| 403 for a `HIDE_AMOUNT` report of a role without rates <!-- A role that may not see rates can run a detailed --> | Expect 200. |
+| A shared report update that sends part of the visibility <!-- `GET /shared-reports` returns each report as Clo --> | Send every field that must stay. |
+| 403 for each entry write below admin with a lock date <!-- With a lock date in the settings, the start of a --> | Only writes before the date are refused; expect 201, 200 or 204 after it. |
+| The message "Measured role answer." <!-- A refusal without a recorded text says "unknown: --> | Compare status and code. |
+| `locked: false` or 501 for an expense before the lock date <!-- With a lock date, `expenses.get`, `expenses.list --> | Expect `locked: true` and 403 (code 1006) for a member or team manager. |
+| `weekStart` of the author in a saved report filter <!-- The saved `filter` of a shared report has `weekS --> | Expect `MONDAY`; another author day answers 501. |
+| An add-on token that acted as the owner <!-- A request with an add-on token acts as the token --> | A user token has its viewer's rights. Expect the refusal, or use the installation token after your own check. |
+| `sendComponent` with `role` that reused the emulator's user <!-- `sendComponent` and `sendFromComponent` with `ro --> | Expect the person who holds the role. Give seeded viewers `name`, `status: "ACTIVE"` and `roles`. |
+| `workspaceRole` `MEMBER` or `TEAM_MANAGER` in a user token <!-- A user token's `workspaceRole` is `OWNER`, `ADMI --> | `OWNER`, `ADMIN` or `REGULAR_USER`; read a manager's role from the API. |
+| `backendUrl`, `reportsUrl`, `apiUrl` with `/v1` <!-- All tokens and the `INSTALLED` body name `backen --> | Append `/v1`, or resolve the URL with the add-on SDK. |
+| 401 for a user token without the scope <!-- A user token gets 501 when the manifest lacks th --> | 501 with the scope name. Add the scope, or test 401 with the installation token. |
+| Shared reports read with the installation token <!-- `sharedReports.list` answers 403 to the installa --> | Use a user token: the installation token gets 403. |
+| `approvals.list` as bare requests of all states <!-- `approvals.list` answers Clockify's items: `{ ap --> | Read `item.approvalRequest`; send `status` for approved requests. |
+| Holidays in seed order, oldest first <!-- `holidays.list` and `holidays.listInPeriod` answ --> | Expect Clockify's order; do not assert it above 16 holidays. |
+| `GET /user` and weeks that ignored the member profile <!-- A person's first day of the week is the `weekSta --> | Expect `weekStart` of the member profile. |
+| Empty `customFields` of a person <!-- The lists of people, a person's managers and the --> | Find a value by `customFieldId`; the order changes. |
+| 501 for an approval week outside UTC or another first day <!-- An approval week is the week of the person: `set --> | Send the person's first day, or `approvalPeriod` from `/dates`. |
+| Holiday writes that answered 501 or succeeded wrongly <!-- `holidays.create`, `holidays.update` and `holida --> | Expect the recorded replies: 400, 404 or 500 where Clockify refuses. |
+| A time-off, holiday or approval write with a partial body <!-- The twin no longer accepts a time-off, holiday o --> | Send a complete body (`timeUnit`, `approve`, `datePeriod`, `days`) and seed managed users. |
+| `approvals.submitWithType` that answered 501 <!-- `approvals.submitWithType` answers a submission, --> | Expect success, or 400 `Period already submitted.` |
+| A second submission that made or left a request <!-- A second submission of a week takes the pending --> | It takes the pending request; with its type, expect 400 `Period already submitted.` |
+| 501 for a week with only time or only expenses <!-- A week with only expenses answers `No time or ex --> | Expect `No time or expenses in this period.` |
+| A resubmission of an approved week <!-- A resubmission of an approved week answers 501. --> | Expect 501. |
+| Time-off requests with `end` for days, or timestamps <!-- `timeOff.submit`, `timeOff.submitForUser`, `time --> | Send `{start, days}` with a plain date; hours in the recorded date-time form. |
+| Time off for a person without Monday to Friday as working days <!-- A time-off request for a user whose member profi --> | Expect 501. |
+| `timeOff.list` newest first with the old balance <!-- `timeOff.list` gives the rows, the order and the --> | Expect the latest start first and the current balance. |
+| `timeOffPolicies.list` with every policy and archived ones <!-- `timeOffPolicies.list` gives a caller who does n --> | Send `status: "ALL"`; a non-admin sees only its policies. |
+| Policies in creation order <!-- `timeOffPolicies.list` has the active policies b --> | Expect them by name, archived ones last. |
+| Policy writes that answered 501 or stored what Clockify refuses <!-- `timeOffPolicies.create`, `update`, `updateStatu --> | Expect the recorded 400s; `timeUnit` never changes in an update. |
+| `userIds` in request order <!-- The people of a policy and of a holiday (`userId --> | Compare as a set. |
+| 501 from `timeOffPolicies.get` for the default policy <!-- The default policy of the twin has `icon`, `auto --> | Expect the policy. |
+| 501 for filters of `approvals.list` <!-- `approvals.list` gives the items, the order and --> | Expect items, order and Clockify's refusals. |
+| 404 or 501 from `approvals.updateStatus` <!-- `approvals.updateStatus` rejects a request, with --> | Expect Clockify's refusal order; `status.note` is `""` after a withdrawal. |
+| 403 for an unknown type in `approvals.list` <!-- `approvals.list` takes several `types`, with com --> | Expect 400; an empty filter counts as none. |
+| An item amount with the fraction cut <!-- An item of `approvals.list` rounds the amount of --> | Expect it rounded, half up. |
+| 501 for a wrong `period`, type or user in a submission <!-- `approvals.submit`, `submitForUser`, `submitWith --> | Expect Clockify's refusal; `TIMESHEET` and `EXPENSE` are separate requests. |
+| 501 for a refused or typed resubmission <!-- `approvals.resubmit` and `resubmitForUser` refus --> | Expect the recorded replies. |
+| `approvals.list` that showed a later record at once <!-- An approval request holds the expenses and the e --> | Resubmit the week to add it; a deleted record leaves at once. |
+| A negative amount in a balance or assignment update <!-- `balances.update` and `balanceAssignment.updateB --> | Expect 501. |
+| A balance assignment deleted through another path <!-- A balance assignment is deleted only through the --> | Use the path of its user and policy. |
+| Balances in seed order with a two-ID `id` <!-- `balances.listForPolicy` and `balances.getForUse --> | Expect them by name, with a 24-digit hexadecimal `id`. |
+| `balances.update` for an unknown user, or no clamp <!-- `balances.update` leaves out a user that the wor --> | Unknown users are left out; a balance goes to 0 at the least. |
+| Balance assignments without `dateRange` or `note` <!-- `balanceAssignment.*` answers each request of th --> | Send `dateRange` for an expiring policy, and a `note` to delete. |
+| A team manager seed without `entities` <!-- A team manager whose seeded role lists no `entit --> | Add `roles[].entities`, or expect 501. |
+| A date such as `2027-02-30` <!-- A date such as `2027-02-30` answers 501 in the h --> | Use a real date. |
+| A holiday with `{"enabled": false}` or `{}` as time entry creation <!-- A holiday whose `automaticTimeEntryCreation` has --> | Leave it out, or give `defaultEntities`. |
+| `timeOff.list` with an unrecorded filter, or `start` alone <!-- `timeOff.list` answers 501 for a filter that no --> | Send `end` with `start`; else expect 400 or 501. |
+| Another status for an unknown policy <!-- For an unknown policy `timeOff.submit` answers 4 --> | Expect 403 from `submit`, 404 from `submitForUser` for an admin. |
+| A team manager withdrawal without a roster <!-- A team manager withdraws the time-off request of --> | List the user in `roles[].entities`. |
+| Time-off writes with the module off <!-- With `timeOff.active: false`, every operation on --> | Set `timeOff.active: true`, or expect 403. |
+| `tagIds` and `taskId` in an add-on delivery <!-- A time-entry delivery of the add-on emulator has --> | Read `tags` and `task`. |
+| One event per change in the add-on emulator <!-- The add-on emulator raises the events that Clock --> | Expect every event that Clockify raised, for example three for a split. |
+| A second running timer, or 501 <!-- A timer that starts through `timeEntries.create` --> | The start stops the running entry: assert one, and `TIMER_STOPPED`. |
+| A copy of the workspace in `asRole` or `asUser` <!-- A caller of `asRole` or `asUser` sees later chan --> | Expect later changes of `local.workspace`. |
+| Deliveries with fewer fields <!-- Deliveries of clients, projects, tasks, invoices --> | Compare the recorded fields; expense `total` is amount times 100. |
+| The owner role `OWNER` <!-- The default owner holds the role `WORKSPACE_OWN` --> | `WORKSPACE_OWN` (with `WORKSPACE_ADMIN`). |
+| Entry list bounds in the listed user's zone <!-- The time-entry list reads `start` and `end` as w --> | Set the caller's `settings.timeZone`; the bounds are the caller's wall-clock time. |
+| An entry that starts on `end` <!-- The time-entry list's `end` is exclusive: an ent --> | It is not listed: send a later `end`. |
+| 501 from `GET /users?status=ACTIVE` on the default seed <!-- The default seed has workspace members. Each of --> | Seed a user without `memberships` to test the 501; a mock user needs a `WORKSPACE` membership. |
+| The mock option `entryListWindow` <!-- The mock server (`createMockClockifyServer` with --> | Delete it; set `userTimeZone`; send a later `end`. |
+| An owner write past an input limit or with a taken name, stored <!-- An owner's (API key or add-on installation) writ --> | Expect Clockify's 400. |
+| A local 501 for a plan gate <!-- On Free, Basic and Standard the twin answers lik --> | The recorded refusal; pass `planGates: "abstain"` for the old 501. |
+| One webhook retry after 34 s <!-- Without `webhookRetryMs`, a refused webhook deli --> | Advance by `MEASURED_RETRY_MS[0]`, or pass `webhookRetryMs`. |
+| The installation token's `user` as the workspace user <!-- Add-on tokens follow the claims measured on deve --> | Compare with `addonUserId`; pass `tokenTtlSeconds` for a fixed lifetime. |
+| A `timezone` claim in a component token <!-- A component token carries no `timezone` claim un --> | Pass `timezone`; read `addonId` again after a reinstall. |
+| An add-on 429 `Too many requests!` <!-- An add-on token's 429 reads `Too many requests` --> | `Too many requests`: match per token type, or the status. |
+| A refusal of a webhook without `url` <!-- A webhook create or update no longer needs `url` --> | Assert the stored `null`. |
+| Tasks that survive the delete of an archived project <!-- Deleting an archived project also deletes its ta --> | Expect tasks and assignments gone. |
+| 501 for model-mode scheduling <!-- In `decisions: "model"`, scheduling assignments --> | Seed the assignments the test reads. |
+| Member rates that a role below admin reads <!-- `GET /workspaces/{id}` shows a role below admin --> | Read as an admin, or handle `null`. |
+| New records without the recorded extra fields <!-- Entry writes stamp the caller's zone in `timeInt --> | Compare only the fields a test asserts. |
+| Replay labels `status-only` and `no-request` <!-- Local replay reports name rows `body-not-retaine --> | `body-not-retained` and `request-withheld`. |
+| `clockify-signature` on lifecycle calls, `clockify-webhook-signature` on deliveries <!-- Lifecycle calls send only `content-type`, `trace --> | Verify by `x-addon-lifecycle-token` and `clockify-signature`. |
+| A 501 near a bound of an own entry list <!-- A user's own entry list with `start` or `end` ou --> | Send wall-clock bounds (`entryListBounds`) or widen and filter. |
+| Answers in a workspace with other working days <!-- In a workspace or for a person that works on oth --> | Give `workingDays` Monday to Friday, send `includeNonWorkingDays`, or expect 501. |
+| 403 for a person a manager has through a group <!-- A request of a team manager for a person whom th --> | Give the manager a role for the person, or expect 501. |
+| An invoice with a blank currency <!-- A new invoice with a blank currency is refused w --> | Send 1 to 100 characters. |
+| `scheduling.list` pages with equal assignments <!-- `scheduling.list` answers 501 to a page before t --> | Send `sort-column=ID`, or one page for the whole list. |
+| An inactive member as `status: "INACTIVE"` of the user <!-- A deactivated member is one with an inactive **m --> | `status: "ACTIVE"` with an `INACTIVE` `WORKSPACE` membership. |
+| Every custom field on a detailed report row <!-- A row of a detailed report has in `customFields` --> | Give a seeded entry its `customFieldValues`. |
+| 501 for user, workspace, webhook and scheduling operations <!-- The twin answers the user, workspace, webhook, s --> | Expect the measured answer. |
