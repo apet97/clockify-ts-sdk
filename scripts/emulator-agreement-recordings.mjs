@@ -1098,7 +1098,8 @@ async function answered({ model, claims }, state, action, row, run, { body, with
  * about the emulator.
  */
 function completed({ prediction, permission, trial }) {
-    if (prediction.http !== null) return { prediction, permission, decision: "recorded" };
+    // The admission can know the answer to a request and not know the permission alone. The answer then decides both.
+    if (prediction.http !== null) return { prediction, permission: permission?.status === "unknown" ? undefined : permission, decision: "recorded" };
     if (trial.http === undefined) return { prediction, permission };
     return {
         prediction: { status: ok(trial.http) ? "supported" : "restricted", http: trial.http, code: trial.code, source: trial.source,
