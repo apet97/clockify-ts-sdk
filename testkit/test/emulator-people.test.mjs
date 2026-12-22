@@ -539,9 +539,14 @@ test("a list of people shows the rates of a membership to an owner and an admin 
     state.projects.pop();
     local.workspace.workspaceSettings.onlyAdminsSeeBillableRates = false;
     for (const role of roles) callers.set(role, local.asRole(role)); // Each caller holds a copy of the settings.
-    for (const type of ["WORKSPACE", "PROJECT"]) {
-        for (const role of ["owner", "admin"]) assert.deepEqual((await ask(role, type)).map(({ status }) => status), [200, 200], role);
-        for (const role of ["team_manager", "project_manager", "member"]) assert.deepEqual(parameters(await ask(role, type)), refused, role);
+    // live-settings-rates.json rows 79, 80, 112 and 113: then a member and a team manager see both rates of everybody, also the cost rate. What a
+    // project manager sees, and the rates in the membership of a project, are not recorded.
+    const rates = replies => replies.map(({ data }) => people.map(userId => data.find(({ id }) => id === userId).memberships.map(row => [row.hourlyRate, row.costRate])));
+    const shown = people.map((_, i) => [[rate(50 + i), rate(0)]]);
+    for (const role of ["owner", "admin", "team_manager", "member"]) assert.deepEqual(rates(await ask(role, "WORKSPACE")), [shown, shown], role);
+    for (const role of ["owner", "admin"]) assert.deepEqual((await ask(role, "PROJECT")).map(({ status }) => status), [200, 200], role);
+    for (const [role, type] of [["team_manager", "PROJECT"], ["member", "PROJECT"], ["project_manager", "PROJECT"], ["project_manager", "WORKSPACE"]]) {
+        assert.deepEqual(parameters(await ask(role, type)), refused, role + " " + type);
     }
 });
 
