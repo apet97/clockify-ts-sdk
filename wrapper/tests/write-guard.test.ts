@@ -302,7 +302,7 @@ describe("the write guard on the plan and the role", () => {
         const manager = workspace({ roles: [{ role: "TEAM_MANAGER" }] }), groupId = "e".repeat(24), stranger = "d".repeat(24);
         const refusal = await manager.call("userGroups.removeMember", { path: { groupId, userId } }).catch((error: unknown) => error);
         expect(refusal).toBeInstanceOf(RoleDeniedError);
-        expect(refusal).toMatchObject({ ownRefused: true, ownOnly: false, denial: { status: 403, code: 501 } });
+        expect(refusal).toMatchObject({ ownRefused: true, ownOnly: false, denial: { status: 403, code: 501 }, source: "spec/evidence/recordings/live-own-group.json#/rows/14" });
         expect(String(refusal)).toContain("The team_manager role cannot call deleteUser for the caller in this workspace's settings");
         expect(manager.writes).toEqual([]);
         await manager.call("userGroups.removeMember", { path: { groupId, userId: stranger } });

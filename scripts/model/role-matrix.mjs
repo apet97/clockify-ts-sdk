@@ -702,15 +702,17 @@ const guarded=r=>({...r.when,...r.proof?.settings,...planned(r,r.decision)});
 export function compact(t,{decisionOf=sdkDecision,whenOf=guarded,acceptedOf=()=>undefined}={}) {
     const tables={operations:[],actions:[],states:[],denials:[],files:[],fields:[]},index=new Map();
     const at=(name,value)=>{const k=name+JSON.stringify(value);if(!index.has(k)){index.set(k,tables[name].length);tables[name].push(value);}return index.get(k);};
-    const rows=[];
+    const rows=[],asked=r=>r.operation+" "+r.role,about={},refusedPerson=decision=>({own:"other",others:"own"})[decision];
+    for(const r of t.rows)for(const a of r.answers??[])if(a.gate==="denied"&&a.record)about[asked(r)+" "+a.record]??=a;
     for(const r of t.rows) {
         const decision=r.answers&&decisionOf(r);
         if(!DECISIONS.includes(decision))continue;
         const op=at("operations",r.operation);
         if(tables.actions.length<=op)tables.actions[op]=r.action;
-        // The refusal of a lock comes first: the SDK's write guard looks for it. Then the refusal of the person whom the guard refuses.
-        const refusals=r.answers.filter(a=>a.gate==="denied"),passed=r.answers.find(a=>a.gate==="passed"),person={own:"other",others:"own"}[decision];
-        const denied=refusals.find(a=>a.refused==="locked")??refusals.find(a=>person&&a.record===person)??refusals[0];
+        // The refusal of a lock comes first: the SDK's write guard looks for it. Then the refusal of the person whom the guard refuses,
+        // also one that was recorded with other settings.
+        const refusals=r.answers.filter(a=>a.gate==="denied"),passed=r.answers.find(a=>a.gate==="passed"),person=refusedPerson(decision);
+        const denied=refusals.find(a=>a.refused==="locked")??(person&&(refusals.find(a=>a.record===person)??about[asked(r)+" "+person]))??refusals[0];
         const cite=(denied??passed).source.split("#/rows/");
         const fields=r.answers.find(a=>a.fields)?.fields,accepted=denied&&acceptedOf(r)?.source.split("#/rows/");
         rows.push([op,ROLES.indexOf(r.role),at("states",whenOf(r)),DECISIONS.indexOf(decision),

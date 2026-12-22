@@ -101,7 +101,9 @@ describe("checkRole", () => {
 
     it("says that a team manager may not leave a group, and lets each other change of its members through", () => {
         // Nobody recorded a person of the manager's own team, so a refusal of somebody else does not settle the role. The own removal is live-own-group.json row 14.
-        expect(checkRole("userGroups.removeMember", "team_manager", dev).denial?.source).toBe("spec/evidence/recordings/live-own-group.json#/rows/14");
+        for (const settings of [dev, { ...dev, onlyAdminsCreateTag: true }, { onlyAdminsCreateProject: false }, undefined]) {
+            expect(checkRole("userGroups.removeMember", "team_manager", settings).denial?.source).toBe("spec/evidence/recordings/live-own-group.json#/rows/14");
+        }
         for (const name of ["userGroups.removeMember", "userGroups.addMembers"]) {
             for (const settings of [dev, { ...dev, onlyAdminsCreateTag: true }, undefined]) {
                 const answer = checkRole(name, "team_manager", settings);
