@@ -49,7 +49,7 @@ Most Clockify `PUT` routes replace the record, so they clear a field that you do
 `customFieldUpdate`, `projectCustomFieldUpdate`, `expenseUpdate`, `expenseCategoryUpdate`, `timeOffPolicyUpdate`,
 `holidayUpdate`, `recurringAssignmentUpdate`, `sharedReportUpdate`, `webhookUpdate` and `invoiceUpdate`.
 
-An update of a finished time entry without `end` turns it into a running timer. `timeEntryUpdate` keeps the `end`.
+An update of a finished time entry without `end` turns it into a running timer. The helper for time entries keeps the `end`.
 
 ```ts sdk-include=safe-update.ts
     const { changed, entity } = await projectUpdate.apply(client, { workspaceId, projectId }, { note: "Q3" });
