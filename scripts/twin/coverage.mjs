@@ -77,6 +77,11 @@ export async function replayAll(files) {
     return files.map(file => results.get(file));
 }
 
+/** The recorded successes that do not match, by cause, the largest group first. A sealed recording states no cause. */
+const causesOf = facts => [...Map.groupBy(facts.filter(({ result, why }) => result !== "same" && why), ({ result, why }) => result + ": " + why)]
+    .map(([, group]) => ({ rows: sum(group), result: group[0].result, why: group[0].why.replace(/\s+/g, " ").slice(0, 240), example: group[0].example }))
+    .sort((a, b) => a.result.localeCompare(b.result, "en") || b.rows - a.rows);
+
 /** One entry for each operation, from the facts of every recording (coverage-replay.mjs, `collector`). */
 export function coverage(list, results) {
     const shown = new Map();
@@ -105,16 +110,17 @@ export function coverage(list, results) {
         const kinds = [...Map.groupBy(refused.filter(({ result }) => result !== "not compared"), ({ status, code }) => status + (code === null ? "" : "/" + code))]
             .sort(([a], [b]) => a.localeCompare(b, "en", { numeric: true }))
             .map(([kind, group]) => ({ kind, compared: sum(group), same: sum(group.filter(({ result }) => result === "same")) }));
-        const causes = [...Map.groupBy(accepted.filter(({ result, why }) => result !== "same" && why), ({ result, why }) => result + ": " + why)]
-            .map(([, group]) => ({ rows: sum(group), result: group[0].result, why: group[0].why.replace(/\s+/g, " ").slice(0, 240), example: group[0].example }))
-            .sort((a, b) => a.result.localeCompare(b.result, "en") || b.rows - a.rows).slice(0, 3);
+        // The proof is a cassette, and every full reply that shows fields differs from the twin's.
+        const full = compared.filter(({ reduced, weight }) => !reduced && weight > 0);
+        const [difference] = proof?.reduced && !full.some(({ result }) => result === "same") ? causesOf(full) : [];
         return { name, domain, resource, method, path, answered: Boolean(proof), ...(proof && { proof: proof.example, proofFields: proof.weight }),
+            ...(difference && { onlyReduced: { rows: sum(full), rowsOfCause: difference.rows, why: difference.why, example: difference.example } }),
             success: { recorded: sum(accepted), compared: sum(compared), same: sum(same) },
             refusals: kinds,
             roles: { answered: roles.filter(role => proofs.some(fact => fact.role === role)),
                 notAnswered: roles.filter(role => compared.some(fact => fact.role === role) && !proofs.some(fact => fact.role === role)) },
             ...(!proof && { acceptedOtherwise: sum(judged.filter(fact => fact.accepted && fact.result === "different")), withoutFields: sum(same) }),
-            causes };
+            causes: causesOf(accepted).slice(0, 3) };
     });
 }
 
@@ -157,7 +163,8 @@ export function reasonProblems(entries, reasons) {
 
 export const count = (entries, reasons) => ({ operations: entries.length, answered: entries.filter(({ answered }) => answered).length,
     cannotBeMeasured: entries.filter(({ name, answered }) => !answered && reasons[name]?.kind === "cannot be measured").length,
-    open: entries.filter(({ name, answered }) => !answered && reasons[name]?.kind !== "cannot be measured").length });
+    open: entries.filter(({ name, answered }) => !answered && reasons[name]?.kind !== "cannot be measured").length,
+    onlyReduced: entries.filter(({ onlyReduced }) => onlyReduced).length });
 
 const link = reference => {
     const [file, row] = reference.split("#rows/");
@@ -185,18 +192,22 @@ export function renderTable(entries, reasons) {
         "| Answered, with a recording as the proof | " + totals.answered + " |",
         "| Cannot be measured | " + totals.cannotBeMeasured + " |",
         "| Open | " + totals.open + " |", "",
+        "For " + totals.onlyReduced + " of the answered operations, only the reduced reply of a cassette matches. " +
+        "The table marks them `yes, reduced reply`, and [their differences](#only-a-reduced-reply-matches) are listed below.", "",
         "The script sends every recorded request to the twin and compares the two replies. No state is written by hand.", "",
         "- **Success.** `yes` means that at least one recorded successful request gets the recorded status and the recorded fields from the twin. " +
         "Each field must have a type that a recording shows. A field that no recording shows is a difference. " +
         "A difference names a field by its path, with the type when the type matters; `[]` stands for the items of a list. " +
-        "The cassettes keep a fixed set of fields, and a field outside that set is not compared there. `yes, no body` means that no recorded success shows a body, so only the status is compared.",
+        "The cassettes keep a fixed set of fields, and a field outside that set is not compared there. `yes, no body` means that no recorded success shows a body, so only the status is compared. " +
+        "`yes, reduced reply` means that only a cassette matches: the twin's reply differs from every full recorded reply that shows fields.",
         "- **Rows that match.** The recorded successes that match, of those that can be compared. A row cannot be compared when the recorder " +
         "kept only a summary of the reply, or when the request names a record that the recording does not show.",
         "- **Refusals.** The kinds of recorded refusal, by HTTP status and body code, that the twin gives for at least one recorded request.",
         "- **Roles.** The roles with a matching success. `not` lists the roles for which a recorded success has no match.",
         "- **Proof.** One recorded row that matches. The link opens the recording; the number is the zero-based index in its `rows`.", "",
         "The counts of each kind and the largest differences are in [twin-coverage.json](../" + data + "). " +
-        "The table compares statuses, body codes and fields. [Emulator agreement](emulator-agreement.md) compares roles, plans and settings in more detail."];
+        "The table compares statuses, body codes and fields. [Emulator agreement](emulator-agreement.md) compares roles, plans and settings in more detail.", "",
+        "Some recordings are held out to score the twin. Their rows count in the numbers. The table shows none of their differences, and none of them is a proof."];
     const without = entries.filter(({ answered }) => !answered);
     const kindOf = name => reasons[name]?.kind ?? "open";
     const list = (kind, title, intro, text) => {
@@ -216,11 +227,18 @@ export function renderTable(entries, reasons) {
                 cell(cause.why).replace(/\.$/, "") + " (" + link(cause.example) + ")." : ""));
     list("cannot be measured", "Cannot be measured", "The rules for live calls forbid a successful request. The twin gives no success either. The table below counts the recorded refusals.",
         ({ name }) => "Boundary: " + cell(reasons[name].boundary) + ". " + cell(reasons[name].reason));
+    const reduced = entries.filter(({ onlyReduced }) => onlyReduced);
+    lines.push("", "## Only a reduced reply matches", "", reduced.length ? "The twin answers these operations as a cassette shows them. " +
+        "The full recorded replies have a difference that the cassette cannot show. Each line gives the largest one." : "None.", "");
+    for (const { name, onlyReduced: { rows, rowsOfCause, why, example } } of reduced) {
+        lines.push("- `" + name + "`. Full replies that match: 0 of " + number(rows) + ". Largest difference: " +
+            number(rowsOfCause) + (rowsOfCause === 1 ? " row, " : " rows, ") + cell(why).replace(/\.$/, "") + " (" + link(example) + ").");
+    }
     lines.push("", "## All operations");
     for (const [resource, group] of Map.groupBy(entries, entry => entry.resource)) {
         lines.push("", "### `" + resource + "`", "", "| Operation | Success | Rows that match | Refusals | Roles | Proof |", "| --- | --- | ---: | --- | --- | --- |");
-        for (const { name, answered, success: rows, refusals, roles: { answered: held, notAnswered }, proof, proofFields } of group) {
-            lines.push("| " + ["`" + name.slice(resource.length + 1) + "`", answered ? (proofFields ? "yes" : "yes, no body") : kindOf(name),
+        for (const { name, answered, success: rows, refusals, roles: { answered: held, notAnswered }, proof, proofFields, onlyReduced } of group) {
+            lines.push("| " + ["`" + name.slice(resource.length + 1) + "`", answered ? (onlyReduced ? "yes, reduced reply" : proofFields ? "yes" : "yes, no body") : kindOf(name),
                 rows.compared ? number(rows.same) + " of " + number(rows.compared) : "none compared", refusalCell(refusals),
                 [held.map(roleName).join(", "), notAnswered.length ? "not " + notAnswered.map(roleName).join(", ") : ""].filter(Boolean).join("; ") || "—",
                 proof ? link(proof) : "—"].join(" | ") + " |");

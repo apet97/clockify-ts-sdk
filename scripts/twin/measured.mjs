@@ -171,7 +171,7 @@ function bindIds(row, known, seen, absent, twin, fresh, origin, caller) {
     }
     // A probe that names a missing record in the body keeps that ID unknown.
     if (row.entity?.refField === undefined) {
-        for (const [table, id] of references([row.request?.query, row.request?.body])) if (!known.has(id) && !absent.has(id)) bind(table, id);
+        for (const [table, id] of references([row.request?.query, row.request?.body])) if (!known.has(id)) bind(table, id);
     }
     return [...how];
 }

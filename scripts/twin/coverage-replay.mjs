@@ -4,6 +4,7 @@
 // A successful reply is compared by its fields. A field is a path in the body with the type of its value; the items of
 // a list share one path. The recorder of a measured recording kept some bodies only in part, so the two sides differ:
 // - each field that the row recorded must be in the twin's body;
+// - a field that the row recorded must have a type that this row shows;
 // - each field of the twin's body that the row does not show must be shown, with the same type, by another recorded
 //   success of the operation. Only the caller sees every recording, so a fact lists those fields as `unproven`.
 // The elevation cassettes went through one projection, which the twin's reply goes through too. There a field that the
@@ -16,6 +17,7 @@ import { loadRecording, recordingInventory } from "../emulator-agreement.mjs";
 import { projection } from "./projection.mjs";
 import { replaySession } from "./measured.mjs";
 import { replay, withheldBody } from "./replay.mjs";
+import { splitOf } from "./split.mjs";
 
 const root = new URL("../../", import.meta.url);
 const workspace = "/workspaces/000000000000000000000001";
@@ -44,23 +46,33 @@ export function fields(value, path = "", found = new Map()) {
     return found;
 }
 
+/** A body that holds only a count or IDs: the recorder kept no field of the records. */
+const isCount = body => plain(body) && Object.keys(body).length > 0 && Object.keys(body).every(key => countOnly.has(key));
+
+/** The fields of a body as text: a path and one type of its value. */
+const listed = body => [...fields(body)].flatMap(([path, types]) => [...types].map(type => path + " " + type));
+
+/** The number of recorded fields that prove a reply. An ID, a count and a list without items prove nothing. */
+export function weigh(body) {
+    const kept = plain(body) ? Object.fromEntries(Object.entries(body).filter(([key, item]) =>
+        !countOnly.has(key) && !(Array.isArray(item) && !item.length))) : body;
+    return listed(kept).filter(field => !/^(?:\[\])?\.id /.test(field)).length;
+}
+
 /** The body of a success as the recording shows it, or undefined when the recorder kept only a summary of it. */
 export function recordedBody(body) {
     if (body === null || body === undefined || typeof body !== "object") return null;
     if (Array.isArray(body)) return body;
     const keys = Object.keys(body);
-    if (keys.some(key => recorderKeys.has(key) || key.includes(".")) || (keys.length && keys.every(key => countOnly.has(key)))) return undefined;
+    if (keys.some(key => recorderKeys.has(key) || key.includes(".")) || isCount(body)) return undefined;
     // `keys` is the recorder's list of the body's own keys. It left out the values of the keys that it lists only there.
     return Array.isArray(body.keys) ? Object.fromEntries(Object.entries(body).filter(([key]) => key !== "keys")) : body;
 }
 
-/** The fields of a body as text: a path and one type of its value. */
-const listed = body => [...fields(body)].flatMap(([path, types]) => [...types].map(type => path + " " + type));
-
 /**
- * Compares a recorded body with the twin's. `missing` are recorded fields that the twin does not send. `extra` are
- * fields of the twin that an exact recording proves absent. `unproven` are the fields and types of the twin that this
- * row does not show.
+ * Compares a recorded body with the twin's. `missing` are recorded fields that the twin does not send. `retyped` are
+ * recorded fields that the twin sends with a type that this row does not show. `extra` are fields of the twin that an
+ * exact recording proves absent. `unproven` are the fields of the twin, with their types, that this row does not show.
  */
 export function compareFields(recorded, body, exact = false) {
     const shown = fields(recorded), sent = fields(body);
@@ -69,9 +81,9 @@ export function compareFields(recorded, body, exact = false) {
     const objects = new Set(["", ...[...shown.keys()].map(path => path.slice(0, path.lastIndexOf(".")))]);
     if (Array.isArray(recorded)) objects.delete("");
     const extra = exact ? [...sent.keys()].filter(path => !shown.has(path) && objects.has(path.slice(0, path.lastIndexOf(".")))) : [];
-    const unproven = [...sent].flatMap(([path, types]) =>
-        [...types].filter(type => !shown.get(path)?.has(type)).map(type => path + " " + type));
-    return { missing, extra, unproven };
+    const other = [...sent].flatMap(([path, types]) => [...types].filter(type => !shown.get(path)?.has(type)).map(type => ({ path, text: path + " " + type })));
+    const texts = recorded => other.filter(({ path }) => shown.has(path) === recorded).map(({ text }) => text);
+    return { missing, retyped: texts(true), extra, unproven: texts(false) };
 }
 
 const message = body => plain(body) && typeof body.message === "string" ? ": " + body.message : "";
@@ -88,47 +100,51 @@ export function judge({ action, status, recorded, reply, exact }) {
     if (files.has(action)) return reply.empty ? { result: "different", why: "the twin sends no file" } : { result: "same", unproven: [], bare: true };
     // `bare`: the recording shows no body. A body of the twin is then not the same; the caller judges its fields.
     const bare = recorded === null || (!exact && plain(recorded) && !Object.keys(recorded).length);
-    const { missing, extra, unproven } = compareFields(recorded, reply.body, exact && !bare);
+    const { missing, retyped, extra, unproven } = compareFields(recorded, reply.body, exact && !bare);
     const some = paths => paths.slice(0, 4).join(", ") + (paths.length > 4 ? " and " + (paths.length - 4) + " more" : "");
     if (missing.length) return { result: "different", why: "the twin does not send " + some(missing) };
+    if (retyped.length) return { result: "different", why: "the twin sends " + some(retyped) + ", and the recorded reply has another type" };
     if (extra.length) return { result: "different", why: "the twin sends " + some(extra) + ", which the recorded reply does not have" };
     return { result: "same", unproven, bare };
 }
 
-/** Collects the facts of one recording. Equal facts count together; the best row of each group stays as its example. */
-export function collector(file, sealed) {
+/**
+ * Collects the facts of one recording. Equal facts count together; the best row of each group stays as its example.
+ * A sealed recording gives counts and the fields that it shows, and no cause and no example. `reduced` marks a cassette:
+ * its recorder kept a fixed set of fields.
+ */
+export function collector(file, { sealed = false, reduced = false } = {}) {
     const facts = new Map(), shown = new Map();
     return {
         /** `recorded` is undefined when the recorder kept only a summary; `skip` says why a row cannot be compared. */
         add({ action, role, status, index, recorded, reply, exact, skip }) {
             let weight = 0;
-            if (success(status) && recorded !== undefined && !sealed) {
-                const known = listed(recorded);
-                weight = known.filter(field => !/^(?:\[\])?\.id /.test(field)).length;
+            if (success(status) && recorded !== undefined) {
+                weight = weigh(recorded);
                 if (!shown.has(action)) shown.set(action, new Set());
-                for (const field of known) shown.get(action).add(field);
+                for (const field of listed(recorded)) shown.get(action).add(field);
             }
             if (!skip && success(status) && recorded === undefined) skip = "the recorder kept only a summary of the reply";
             const { code = null, result, why = "", unproven = [], bare = false } = skip ? { result: "not compared", why: skip }
                 : judge({ action, status, recorded, reply, exact });
-            const fact = { action, role, status, code, result, why: sealed ? "" : why, unproven: unproven.sort(), bare, sealed,
+            const fact = { action, role, status, code, result, why: sealed ? "" : why, unproven: unproven.sort(), bare, sealed, reduced,
                 accepted: !skip && success(reply.status) };
             const key = JSON.stringify(fact), group = facts.get(key);
-            if (!group) facts.set(key, { ...fact, count: 1, ...(!sealed && { example: file + "#rows/" + index, weight }) });
+            if (!group) facts.set(key, { ...fact, count: 1, weight, ...(!sealed && { example: file + "#rows/" + index }) });
             else {
                 group.count++;
-                if (!sealed && weight > group.weight) Object.assign(group, { example: file + "#rows/" + index, weight });
+                if (weight > group.weight) Object.assign(group, { weight, ...(!sealed && { example: file + "#rows/" + index }) });
             }
         },
         finish: () => ({ facts: [...facts.values()], shown: [...shown].map(([action, known]) => [action, [...known]]) }),
     };
 }
 
-async function replayCassette(record, { legacy, actionFor }) {
-    const run = loadRecording(record, legacy);
+/** Replays a cassette of the agreement gate. */
+export async function replayCassette(record, run, actionFor) {
     // Held-out and unclassified recordings give counts only (scripts/twin/baseline.mjs).
     const sealed = ["heldOut", "other"].includes(record.pool);
-    const found = collector(record.cassette, sealed);
+    const found = collector(record.cassette, { sealed, reduced: true });
     if (record.pool === "historical") {
         for (const [index, row] of run.rows.entries()) {
             if (row.status != null) found.add({ action: actionFor(row), role: row.role, status: row.status, index, skip: "the recording does not keep the request" });
@@ -145,7 +161,7 @@ async function replayCassette(record, { legacy, actionFor }) {
                 : mode.withhold && success(row.status) ? "the probe wrote the body of the recorded reply"
                 : row.operationId === "getWorkspaceInfo" && row.role === "owner" ? "the twin got its settings from this reply" : undefined;
             found.add({ action: actionFor(row), role: row.role, status: row.status, index, skip, exact: true,
-                recorded: success(row.status) && summary ? undefined : row.response,
+                recorded: success(row.status) && (summary || isCount(row.response)) ? undefined : row.response,
                 reply: { status: reply.status, body: success(reply.status) ? projected.body : reply.data, empty: reply.empty } });
         }
         index++;
@@ -171,9 +187,9 @@ function normalized(run) {
 const probed = ({ probe, read, readAs, response }, body) => (probe || read || readAs) && plain(body) &&
     (Array.isArray(response) || (plain(response) && Object.hasOwn(response, "id") && !Object.hasOwn(body, "id")));
 
-/** Replays a measured recording: one session on the developer workspace. */
+/** Replays a measured recording: one session on the developer workspace. A held-out session (split.mjs) is sealed. */
 export async function replayMeasured(file, run) {
-    const found = collector(file, false);
+    const found = collector(file, { sealed: splitOf(file) === "held-out" });
     if (!Array.isArray(run.rows)) return found.finish();
     await replaySession(file, normalized(run), new Map(), (score, row, reply) => {
         const path = row.request.path.replaceAll("{workspaceId}", workspace.split("/").at(-1));
@@ -191,7 +207,8 @@ export async function replayMeasured(file, run) {
 
 /** Replays a recording by its file name. */
 export function coverageReplay({ records, legacy, actionFor }) {
-    return file => isMeasured(file) ? replayMeasured(file, JSON.parse(readFileSync(new URL(file, root), "utf8"))) : replayCassette(records.get(file), { legacy, actionFor });
+    return file => isMeasured(file) ? replayMeasured(file, JSON.parse(readFileSync(new URL(file, root), "utf8")))
+        : replayCassette(records.get(file), loadRecording(records.get(file), legacy), actionFor);
 }
 
 if (!isMainThread && workerData?.coverage) {
