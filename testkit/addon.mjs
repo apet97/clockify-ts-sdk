@@ -2,7 +2,7 @@ import { createHash, generateKeyPairSync, randomBytes, randomUUID, sign } from "
 import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "@apet97/clockify115-sdk/webhook-events";
 import scopeMap from "../spec/surface/addon-scopes.json" with { type: "json" };
 import { createClockifyEmulator } from "./emulator.mjs";
-import { emulatorRoles } from "./emulator-controls.mjs";
+import { emulatorRoles, rosterAssignment } from "./emulator-controls.mjs";
 import { releaseDelivery } from "./emulator-webhooks.mjs";
 import { assertNever, isoDuration } from "./entry-shapes.mjs";
 
@@ -62,10 +62,10 @@ function services(origin) {
     };
 }
 
-// developer.clockify.me signs its API and report URLs, and the INSTALLED apiUrl, without /v1 (measured);
-// the emulator's own backendUrl stays the versioned base that callers append paths to.
+// Clockify signs its API and report URLs, and the INSTALLED apiUrl, without /v1: measured on developer.clockify.me, and the
+// official document shows the same for the global region. The emulator's own backendUrl stays the versioned base that
+// callers append paths to.
 function signedServices(urls) {
-    if (!urls.backendUrl.startsWith(developerApi + "/")) return urls;
     const bare = url => url.replace(/\/v1$/, "");
     return { ...urls, backendUrl: bare(urls.backendUrl), reportsUrl: bare(urls.reportsUrl) };
 }
@@ -143,10 +143,21 @@ function receiver({ handler, addonUrl, manifest, dispatchTimeoutMs = maxDispatch
     return { url, dispatch, post };
 }
 
+// Measured (spec/evidence/recordings/addon-user-tokens.json): a user token names the owner and the admin; a team manager and a
+// member are both REGULAR_USER. A project manager was not measured: REGULAR_USER is inferred for that role.
+const roleClaims = { owner: "OWNER", admin: "ADMIN" };
+const elevated = role => role === "owner" || role === "admin";
+const plain = role => role === "team_manager" || role === "member";
+const answer = (status, code, message) => ({ status, body: { code, message } });
+const denied = answer(403, 501, "Access Denied");
+const invalidToken = answer(401, 4017, "Token is not valid");
+const exchangePath = /^\/(api\/)?addon\/user\/([^/]+)\/token$/;
+
 function signer(context, seconds, ttlOf) {
     const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: rsaBits });
     const credentials = new Map();
-    function jwt(kind, claims) {
+    /** `bearer` says who a request with this token acts as; the claims hold no exact role. */
+    function jwt(kind, claims, bearer) {
         const iat = seconds();
         const exp = iat + ttlOf(kind);
         const input = header + "." + encode({ ...context(), iat, exp, jti: randomUUID(), ...claims });
@@ -159,7 +170,7 @@ function signer(context, seconds, ttlOf) {
                     for (const [key, record] of credentials) if (record.exp <= iat) credentials.delete(key);
                     if (credentials.size >= maxCredentials) throw new RangeError("Too many active credentials.");
                 }
-                credentials.set(token, { kind, exp });
+                credentials.set(token, { kind, exp, bearer });
                 return token;
             default: return assertNever(kind);
         }
@@ -167,9 +178,10 @@ function signer(context, seconds, ttlOf) {
     return {
         jwt, publicKeyPem: publicKey.export({ format: "pem", type: "spki" }),
         jwks: { keys: [{ ...publicKey.export({ format: "jwk" }), use: "sig", alg: "RS256" }] },
-        identify(token) {
+        /** The kind and the bearer of a valid installation or user token. */
+        read(token) {
             const credential = credentials.get(token);
-            return credential?.exp > seconds() ? credential.kind : "invalid";
+            return credential?.exp > seconds() ? credential : undefined;
         },
         revoke: () => credentials.clear(),
     };
@@ -451,8 +463,9 @@ export function emulateAddon(options) {
     let commit;
     const trash = new Map();
     const local = createClockifyEmulator({ ...options, region: "global", tokenType: "apiKey" }, {
-        operationPath, refusal, send,
-        installation: token => tokens.identify(token) === "installation",
+        operationPath, refusal, exchange, send,
+        installation: token => tokens.read(token)?.kind === "installation",
+        bearer: token => tokens.read(token)?.bearer,
         notifications: (...args) => notifications(local, ...args),
         connect: deliver => commit = deliver,
         snapshot({ action, params }) {
@@ -473,7 +486,9 @@ export function emulateAddon(options) {
     const tokens = signer(() => ({ ...ids, iss: issuer, sub: key, type: "addon" }), seconds, ttlOf);
     // The installation token names the add-on's own user, not the person who installed it (measured).
     const addonUserId = randomBytes(idBytes).toString("hex");
-    const installationToken = () => tokens.jwt("installation", { ...signedServices(urls), user: addonUserId });
+    // A request with it acts as the workspace owner all the same (measured, addon-user-tokens.json). The owner had also
+    // installed that add-on, so the recording does not tell the owner from the person who installs.
+    const installationToken = () => tokens.jwt("installation", { ...signedServices(urls), user: addonUserId }, { role: "owner" });
     function issueInstallation() {
         const paths = new Map();
         const hooks = registrations.map(({ event, path }) => {
@@ -485,15 +500,54 @@ export function emulateAddon(options) {
     let installation = issueInstallation();
     let status = "ACTIVE";
 
-    function refusal(token, action) {
+    function refusal(token, action, { query }) {
         if (token === null) return;
-        const kind = tokens.identify(token);
-        if (kind === "invalid") return { status: 401, body: { code: 4017, message: "Invalid or expired add-on token." } };
-        const message = scopeRefusal(action, scopes, ids.addonId);
-        if (message) return { status: 401, body: { code: 401, message } };
-        if (kind === "installation" && action === "sharedReports.create") {
-            return { status: 403, body: { code: 403, message: "You don't have a permission for that action" } };
+        const credential = tokens.read(token);
+        if (!credential) return invalidToken;
+        const { kind, bearer } = credential;
+        if (bearer.addonUser && action !== "users.getCurrentUser") {
+            return { reason: "Only the current user was read with a user token of the add-on's own user." };
         }
+        if (kind === "viewer" && !elevated(bearer.role) && permissions.get(action)?.status === "unreachable") {
+            // An owner and an admin get "API is not accessible." A person without the right is refused first.
+            return action === "webhooks.list" && plain(bearer.role) ? denied :
+                { reason: "No recording shows this operation with the user token of a " + bearer.role + ".", parameter: "role" };
+        }
+        const message = scopeRefusal(action, scopes, ids.addonId);
+        if (message) return answer(401, 401, message);
+        // Without a user, an add-on token asks for everybody's expenses, and that needs an administrator.
+        if (action === "expenses.list" && !elevated(bearer.role) && query["user-id"] === undefined) {
+            return plain(bearer.role) ? denied :
+                { reason: "No recording shows the expense list with the user token of a " + bearer.role + ".", parameter: "role" };
+        }
+        if (kind === "installation" && (action === "sharedReports.list" || action === "sharedReports.create")) {
+            return answer(403, 403, "You don't have a permission for that action");
+        }
+    }
+
+    /** POST {backendUrl}/addon/user/{userId}/token: turns the installation token into the user token of one person. */
+    function exchange({ method, path }, headers) {
+        const [match, unversioned, id] = method === "POST" && exchangePath.exec(path) || [];
+        if (!match) return;
+        if (!unversioned) return answer(404, 3000, `No static resource v1/addon/user/${id}/token.`);
+        const token = headers.get("X-Addon-Token");
+        if ((token === null) === (headers.get("X-Api-Key") === null)) return answer(401, 1000, "Multiple or none auth tokens present");
+        if (token === null) return denied;
+        const caller = tokens.read(token)?.bearer;
+        if (!caller) return invalidToken;
+        if (caller.addonUser || !(elevated(caller.role) || plain(caller.role))) {
+            return { reason: "No recording shows this exchange with the user token of " + (caller.addonUser ? "the add-on's own user." : "a " + caller.role + ".") };
+        }
+        if (!elevated(caller.role)) return denied;
+        if (id === addonUserId) {
+            return { status: 200, text: tokens.jwt("viewer", { ...signedServices(urls), user: id, workspaceRole: "REGULAR_USER" },
+                { role: "owner", addonUser: true }) };
+        }
+        if (!local.state.users.some(user => user.id === id)) {
+            return answer(400, 501, /^[0-9a-f]{24}$/.test(id) ? "User doesn't belong to Workspace" : "state should be: hexString has 24 characters");
+        }
+        if (!roleOf(id)) return { reason: "No recording shows this exchange for a person who is not an active member with one known role." };
+        return { status: 200, text: viewerToken({ user: id }) };
     }
 
     function lifecycleMessage(type, data) {
@@ -522,14 +576,14 @@ export function emulateAddon(options) {
         switch (type) {
             case "SETTINGS_UPDATED": return current;
             case "STATUS_CHANGED": return current === "DELETED" ? current : payload.status;
-            case "INSTALLED": return tokens.identify(payload.authToken) === "installation" ? "ACTIVE" : current;
+            case "INSTALLED": return tokens.read(payload.authToken)?.kind === "installation" ? "ACTIVE" : current;
             case "DELETED": return "DELETED";
             default: return assertNever(type);
         }
     }
 
     async function sendLifecycle(type, data = {}) {
-        if (type === "INSTALLED" && (status === "DELETED" || tokens.identify(installation.authToken) === "invalid")) {
+        if (type === "INSTALLED" && (status === "DELETED" || !tokens.read(installation.authToken))) {
             // Measured 2026-12-20: a reinstall after uninstall gets a new addonId (the only per-install ID in the
             // INSTALLED body and token); the add-on's own user and sub stay.
             if (status === "DELETED") ids.addonId = randomBytes(idBytes).toString("hex");
@@ -552,11 +606,28 @@ export function emulateAddon(options) {
 
     // The owner's component token on developer.clockify.me carried no timezone claim (measured 2026-12-20), so the
     // twin signs one only when a caller asks for it; the workspace time zone stays in the caller's profile.
-    function viewerToken({ theme = "DEFAULT", language = "EN", timezone, role = local.role, user = userId } = {}) {
-        if (!emulatorRoles.includes(role)) throw new TypeError("Unknown emulator role.");
-        if (!local.state.users.some(member => member.id === user)) throw new TypeError("The viewer is not a workspace member.");
-        return tokens.jwt("viewer", { ...signedServices(urls), user, workspaceRole: role.toUpperCase(), theme, language,
-            ...(timezone !== undefined && { timezone }) });
+    function viewerToken({ theme = "DEFAULT", language = "EN", timezone, ...viewer } = {}) {
+        const { user, role } = viewerOf(viewer);
+        return tokens.jwt("viewer", { ...signedServices(urls), user, workspaceRole: roleClaims[role] ?? "REGULAR_USER", theme, language,
+            ...(timezone !== undefined && { timezone }) }, { user, role });
+    }
+
+    const roleOf = id => {
+        const held = rosterAssignment(local.state.users, id, workspaceId);
+        return held?.named || id === userId ? held?.role : undefined;
+    };
+
+    /** The person who looks at the page: the named user, a holder of the named role, or the emulator's user. */
+    function viewerOf({ user, role }) {
+        if (role !== undefined && !emulatorRoles.includes(role)) throw new TypeError("Unknown emulator role.");
+        const id = user ?? (role === undefined ? userId : local.asRole(role).userId);
+        if (!local.state.users.some(member => member.id === id)) throw new TypeError("The viewer is not a workspace member.");
+        const held = roleOf(id);
+        if (!held) throw new TypeError("The viewer is not an active member with one known role.");
+        if (role !== undefined && role !== held) {
+            throw new TypeError(`User ${id} holds the role ${held}, not ${role}. Give user or role, or give that user the role in the seed.`);
+        }
+        return { user: id, role: held };
     }
 
     function sendComponent(path = component, options) {

@@ -58,10 +58,52 @@ Token facts measured on `developer.clockify.me` on 2026-12-20 with an add-on the
 ([recording](../spec/evidence/recordings/addon-token.json)):
 
 - A call outside the manifest's scopes answers 401 `Addon with id <id> does not have permission TAG_READ.`, not 403.
-- The installation token lives 100 years and acts as the add-on's own user, not the installing owner. The owner's
-  component (iframe) token lives 30 minutes and adds `language`, `theme` and `workspaceRole`; it has no time zone.
 - Uninstall revokes the installation token at once (401, code 4017). A reinstall issues a new token with a new
   `addonId` and the same `user`. Store the token from each `INSTALLED`, and do not key data by `addonId`.
+
+### Who an add-on token acts as
+
+Measured on `developer.clockify.me` on 2026-12-22 with an add-on that holds every scope
+([recording](../spec/evidence/recordings/addon-user-tokens.json),
+[expenses](../spec/evidence/recordings/addon-user-tokens-expenses.json)). Each compared request went out with a person's
+API key and directly after it with that person's user token.
+
+| Token | Who acts | With which rights | How long | Label |
+| --- | --- | --- | --- | --- |
+| Installation token, from `INSTALLED` | The workspace owner. `GET /user` answers the owner's profile, and an entry or a timer without a user belongs to the owner. The token's `user` claim names the add-on's own user, who is no member and holds no entries. | The owner's, within the scopes of the manifest. Shared reports are refused with 403. | 100 years, until uninstall | Measured. The owner had also installed the add-on, so the recording does not tell the owner from the person who installs. |
+| User token, from a page's `auth_token` or from the exchange | The person whom `user` names | That person's. 52 of 54 compared pairs that did not list expenses had the same status and body. The other two are `webhooks.list`, below. | 30 minutes | Measured for an owner, an admin, a team manager and a member. Inferred for a project manager. |
+| Webhook and lifecycle signature | Nobody | None. It proves who sent a request. | | Documented by Clockify |
+
+- A missing rights check is open to every viewer when the add-on uses the installation token. With the user token,
+  Clockify refuses what the person may not do: a member's change or delete of another person's entry answers 403.
+- `workspaceRole` is `OWNER`, `ADMIN` or `REGULAR_USER`. A team manager's token says `REGULAR_USER`, like a member's.
+  Read a manager's role from `GET /workspaces/{workspaceId}/users?include-roles=true`.
+- `expenses.list` without `user-id` answers a user token in another way than an API key. An API key lists the caller's
+  own expenses. A user token lists everybody's to an owner or an admin, and a team manager and a member get 403
+  `Access Denied`. With `user-id` both credentials give the same list, also to a member who asks for their own.
+- `webhooks.list` answers an owner's and an admin's user token with 401 `API is not accessible.`
+- To log time for a person from a job, name the person: `timeEntries.createForUser` with the installation token
+  answered 201 for a member. To stop a timer that the installation token started, use the owner's user ID. The add-on's
+  own user ID answers 404.
+
+`POST {backendUrl}/addon/user/{userId}/token` turns the installation token into the user token of one person. Clockify
+documents this route in the add-on guide. The OpenAPI document does not hold it, so the SDK has no operation for it.
+`backendUrl` is the claim of the token: with `/v1` in front of `/addon` the route answers 404. The answer is the token as
+plain text.
+
+| Request | Answer |
+| --- | --- |
+| The installation token, or the user token of an owner or an admin | 200. An admin also gets the owner's token. |
+| The user token of a team manager or a member, or an API key | 403, code 501, `Access Denied` |
+| An ID that no user of the workspace has | 400, code 501, `User doesn't belong to Workspace` |
+| A malformed ID | 400, code 501, `state should be: hexString has 24 characters` |
+| A token that Clockify did not sign | 401, code 4017 |
+| No credential | 401, code 1000 |
+
+Not measured: whether the exchange needs a scope, what a user token still allows after its person's role changes or the
+person leaves, a user token without the scope of an operation, and the user token of a project manager.
+
+### Scope refusals
 
 Clockify documents 403 for a missing scope. The probe received 401. In 148 cases, that response named
 a required scope. Each follow-up token carried 15 scopes together, either all read scopes or all write scopes.

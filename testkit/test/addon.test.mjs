@@ -60,15 +60,15 @@ function claims(local, token) {
     return value;
 }
 
-function checkCredential(local, token) {
+function checkCredential(local, token, viewer = local.userId) {
     const value = claims(local, token);
     // A component token names the viewer; the installation token names the add-on's own user.
-    assert.equal(value.user, value.workspaceRole ? local.userId : local.addonUserId);
+    assert.equal(value.user, value.workspaceRole ? viewer : local.addonUserId);
     assert.notEqual(local.addonUserId, local.userId);
     for (const service of services) assert.ok(URL.canParse(value[service]));
-    const signed = url => local.backendUrl.startsWith("https://developer.clockify.me/") ? url.replace(/\/v1$/, "") : url;
-    assert.equal(value.backendUrl, signed(local.backendUrl));
-    assert.equal(value.reportsUrl, signed(local.reportsUrl));
+    // As the official document shows and developer.clockify.me signs them: without the version.
+    assert.equal(value.backendUrl, local.backendUrl.replace(/\/v1$/, ""));
+    assert.equal(value.reportsUrl, local.reportsUrl.replace(/\/v1$/, ""));
     assert.equal(value.ptoUrl, local.ptoUrl);
     return value;
 }
@@ -80,7 +80,7 @@ test("each lifecycle signature is RS256, has no service claims and rejects a cha
     const settings = [{ id: "rate", name: "Rate", value: 0 }];
     const ids = { workspaceId: local.workspaceId, addonId: local.addonId };
     const original = local.authToken;
-    const expected = [{ asUser: local.userId, apiUrl: local.backendUrl, addonUserId: local.addonUserId },
+    const expected = [{ asUser: local.userId, apiUrl: local.backendUrl.replace(/\/v1$/, ""), addonUserId: local.addonUserId },
         { status: "INACTIVE" }, { settings }, { asUser: local.userId }];
     const signatures = new Set();
     for (const [index, { type, path }] of lifecycle.entries()) {
@@ -155,7 +155,7 @@ test("admin and combined viewer roles cannot bypass add-on scopes or consume fau
         const { local, requests } = capture({ role, manifest: { ...manifest, scopes: ["TAG_READ"] } });
         await local.sendComponent();
         const token = new URL(requests[0].url).searchParams.get("auth_token");
-        assert.equal(checkCredential(local, token).workspaceRole, role.toUpperCase());
+        assert.equal(checkCredential(local, token).workspaceRole, role === "admin" ? "ADMIN" : "REGULAR_USER");
         const tags = (init = {}) => call(local, "/tags", { headers: auth(token), ...init });
         local.inject({ kind: "clockify-429", remaining: 1 });
         const refused = await tags(write({ name: "Missing scope" }));
@@ -212,7 +212,7 @@ test("component actions send the add-on origin, views omit it as a browser does,
     assert.deepEqual(await requests[0].json(), body);
     assert.equal(await requests[1].text(), "{}");
     assert.equal(requests[2].body, null);
-    const expected = [{ ...preferences, workspaceRole: "MEMBER" }, defaults, defaults];
+    const expected = [{ ...preferences, workspaceRole: "REGULAR_USER" }, defaults, defaults];
     const tokens = new Set();
     for (const [index, request] of requests.entries()) {
         assert.equal(request.url, manifest.baseUrl + (index < 2 ? "actions/save" : "views/current"));
@@ -221,7 +221,7 @@ test("component actions send the add-on origin, views omit it as a browser does,
         assert.equal(request.headers.get("sec-fetch-site"), "same-origin");
         assert.equal(request.headers.get("content-type"), index < 2 ? "application/json" : null);
         const token = request.headers.get("x-addon-token");
-        const viewer = checkCredential(local, token);
+        const viewer = checkCredential(local, token, index === 0 ? local.asRole("member").userId : local.userId);
         for (const [name, value] of Object.entries(expected[index])) assert.equal(viewer[name], value);
         assert.equal((await call(local, "/tags", { headers: auth(token) })).status, 200);
         tokens.add(token);
@@ -234,9 +234,10 @@ test("a viewer role applies to one token and invalid component requests fail bef
     const { local, requests } = capture();
     const roles = ["owner", "admin", "team_manager", "project_manager", "member", "team_manager+project_manager"];
     for (const role of [...roles, undefined]) await local.sendComponent(undefined, { role });
-    const claimed = requests.map(request => checkCredential(local, new URL(request.url).searchParams.get("auth_token")));
+    const claimed = requests.map((request, index) => checkCredential(local, new URL(request.url).searchParams.get("auth_token"),
+        local.asRole(roles[index] ?? "owner").userId));
     assert.deepEqual(claimed.map(viewer => viewer.workspaceRole), [
-        "OWNER", "ADMIN", "TEAM_MANAGER", "PROJECT_MANAGER", "MEMBER", "TEAM_MANAGER+PROJECT_MANAGER", "OWNER",
+        "OWNER", "ADMIN", "REGULAR_USER", "REGULAR_USER", "REGULAR_USER", "REGULAR_USER", "OWNER",
     ]);
     const refused = [{ body: {} }, { method: "GET", body: null }, { method: "PUT" }, { method: "post" }, { role: "ADMIN" }];
     for (const options of refused) assert.throws(() => local.sendFromComponent("/actions/save", options), TypeError);
@@ -255,21 +256,22 @@ test("a viewer can be another roster member, and a stranger is refused before di
         ? request.headers.get("x-addon-token")
         : new URL(request.url).searchParams.get("auth_token")));
     assert.deepEqual(viewers.map(viewer => viewer.user), [other.id, other.id, local.userId]);
-    assert.equal(viewers[0].workspaceRole, "MEMBER");
+    assert.equal(viewers[0].workspaceRole, "REGULAR_USER");
     assert.throws(() => local.sendComponent(undefined, { user: "0000000000000000000fffff" }), /not a workspace member/);
     assert.equal(requests.length, 3);
 });
 
 test("global, regional and developer credentials select the documented service paths", async () => {
-    const cases = [[{}, "api", "https://reports.api.clockify.me/v1"], [{ region: "eu" }, "euc1"],
-        [{ region: "use2" }, "use2"], [{ developer: true }, "developer", undefined, ""]];
-    for (const [options, host, reportsUrl, version = "/v1"] of cases) {
+    const cases = [[{}, "api", "https://reports.api.clockify.me"], [{ region: "eu" }, "euc1"],
+        [{ region: "use2" }, "use2"], [{ developer: true }, "developer"]];
+    for (const [options, host, reportsUrl] of cases) {
         const { local } = capture(options);
         const api = "https://" + host + ".clockify.me";
         const credential = checkCredential(local, local.authToken);
-        // developer.clockify.me signs its service URLs without /v1 (spec/evidence/recordings/addon-token.json).
-        assert.equal(credential.backendUrl, api + "/api" + version);
-        assert.equal(credential.reportsUrl, reportsUrl ?? api + "/report" + version);
+        // Service URLs carry no /v1: measured on developer.clockify.me (spec/evidence/recordings/addon-token.json), and in
+        // the claims that Clockify documents for the global region.
+        assert.equal(credential.backendUrl, api + "/api");
+        assert.equal(credential.reportsUrl, reportsUrl ?? api + "/report");
         assert.equal((await call(local, "")).status, 200);
     }
 });
@@ -280,7 +282,7 @@ test("a loopback service origin signs local service URLs that fetch serves witho
     for (const token of [local.authToken, (await local.sendComponent(), new URL(requests[0].url).searchParams.get("auth_token"))]) {
         const credential = checkCredential(local, token);
         assert.deepEqual([credential.backendUrl, credential.reportsUrl, credential.ptoUrl],
-            [origin + "/api/v1", origin + "/report/v1", origin + "/pto"]);
+            [origin + "/api", origin + "/report", origin + "/pto"]);
     }
     assert.equal(local.jwksUrl, origin + "/.well-known/jwks.json");
     assert.equal((await call(local, "")).status, 200);
@@ -293,16 +295,19 @@ test("a loopback service origin signs local service URLs that fetch serves witho
     }
 });
 
-test("the reports service honors read access and the installation-specific create refusal", async () => {
-    const local = emulateAddon({ manifest: { key, scopes: ["REPORTS_READ", "REPORTS_WRITE"] }, region: "au" });
+test("the reports service refuses the shared reports to the installation token, and lists them to a user token", async () => {
+    // Recorded: addon-scopes.json (installation token with the scope) and addon-user-tokens.json (user token).
+    const { local, requests } = capture({ manifest: { key, scopes: ["REPORTS_READ", "REPORTS_WRITE"] }, region: "au" });
     const reports = local.reportsUrl + root(local) + "/shared-reports";
-    const headers = auth(local.authToken);
-    const result = await local.fetch(reports, { headers });
+    for (const init of [{}, write({})]) {
+        const refused = await local.fetch(reports, { headers: auth(local.authToken), ...init });
+        assert.equal(refused.status, 403);
+        assert.deepEqual(await refused.json(), { code: 403, message: "You don't have a permission for that action" });
+    }
+    await local.sendComponent();
+    const result = await local.fetch(reports, { headers: auth(new URL(requests[0].url).searchParams.get("auth_token")) });
     assert.equal(result.status, 200);
     assert.deepEqual(await result.json(), { count: 0, reports: [] });
-    const refused = await local.fetch(reports, { headers, ...write({}) });
-    assert.equal(refused.status, 403);
-    assert.equal((await refused.json()).message, "You don't have a permission for that action");
 });
 
 test("an add-on token with REPORTS_READ reads a detailed report computed from the local entries", async () => {
