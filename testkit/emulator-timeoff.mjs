@@ -178,6 +178,7 @@ const noDays = refusal(400, 400, "Value for number of days is not allowed");
 const noDate = refusal(400, 501, "Please make sure that 'date' is in the following format: YYYY-MM-DD%n Example: 2025-12-03");
 const noTime = refusal(400, 400, "Please make sure that the datetime is in following format: yyyy-MM-ddThh:mm:ssZ%n Example: 2018-11-29T13:00:46Z.");
 
+const notWorking = refusal(400, 400, "Requested start or end date are non-working days");
 const noWork = refusal(400, 400, "Can't request 0 days off (all selected dates in the request are either weekends or holidays)");
 const notOneOf = values => refusal(400, 501, "You entered invalid value for field : 'You entered invalid value for enum type.'. " +
     `Value must be from the following set: [${values.join(", ")}]`);
@@ -203,7 +204,7 @@ function inDays({ start, end, days }, user, state) {
     if (end !== undefined && end !== null && !day(end)) return outside("With a number of days, the end is recorded only as a date, which Clockify does not read.", wholePeriod + ".end");
     const last = new Date(Date.parse(start) + (days - 1) * 24 * HOUR).toISOString().slice(0, 10), { dates, working } = daysOff(start, last, user, state);
     // live-time-off-more.json rows 12 to 15.
-    if (weekend(start) || weekend(last)) return { refused: refusal(400, 400, "Requested start or end date are non-working days") };
+    if (weekend(start) || weekend(last)) return { refused: notWorking };
     return working ? { dates, balanceDiff: working, period: { start: instantOf(start, "00:00:00", zoneOf(user)), end: instantOf(last, "23:59:59", zoneOf(user)) } } :
         { refused: noWork };
 }
@@ -218,14 +219,16 @@ function inHours({ start, end }, user, state) {
     if (!times.every(time => /T\d\d:\d\d:\d\d(?:\.\d{3})?(?:Z|[+-]\d\d:\d\d)$/.test(time) && instant(time) && inCalendar(time))) {
         return outside("A request in hours is recorded only with a start and an end such as 2027-06-10T08:00:00Z.", wholePeriod);
     }
-    // Rows 50 and 79: this comes before the order of the two times.
-    if ((to - from) % (HOUR / 2)) return { refused: refusal(400, 400, "Only half hour and full hour periods are allowed") };
     const [first, last] = [from, to].map(time => localTime(time, zoneOf(user))), clock = time => Date.parse("1970-01-01T" + time.slice(11) + "Z") / HOUR;
-    if (![first, last].every(time => Number.isInteger(clock(time) * 2))) return outside("A request in hours is recorded only from and to a whole or half hour.", wholePeriod);
     const hours = clock(last) - clock(first), [firstDay, lastDay] = [first, last].map(time => time.slice(0, 10));
+    const uneven = (to - from) % (HOUR / 2) !== 0, off = weekend(firstDay) || weekend(lastDay);
+    if (off && (uneven || to < from)) return outside("No recording shows whether Clockify names the weekend first or the two times.", wholePeriod);
+    // Rows 50 and 79, and live-attendance-more.json rows 18 and 51: both come before the order of the two times.
+    if (uneven) return { refused: refusal(400, 400, "Only half hour and full hour periods are allowed") };
+    if (![first, last].every(time => Number.isInteger(clock(time) * 2))) return outside("A request in hours is recorded only from and to a whole or half hour.", wholePeriod);
+    if (off) return { refused: notWorking };
     if (hours <= 0) return { refused: refusal(400, 400, "Start datetime can not be after end datetime") };
     if (firstDay > lastDay) return outside("No recording ends a request in hours on a day before its start.", wholePeriod);
-    if (weekend(firstDay) || weekend(lastDay)) return outside("No recording starts or ends a request in hours at a weekend.", wholePeriod);
     const { dates, working } = daysOff(firstDay, lastDay, user, state);
     return working ? { dates, balanceDiff: hours * working, period: { start: iso(from), end: iso(to) } } : { refused: noWork };
 }

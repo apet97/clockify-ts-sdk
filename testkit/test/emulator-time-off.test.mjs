@@ -127,6 +127,11 @@ test("a time-off request leaves out weekends and holidays, and takes hours and h
     state.timeOffRequests.length = 0;
     state.memberProfiles.push(worksSeven(users));
     await same(...between(12, 75));
+    // Friday 21:30 to 22:30 in UTC is Saturday in Belgrade, where the owner is (row 18), and not for the member (row 28). Row 51 is a Saturday.
+    const attendance = session("live-attendance-more"), { rows: written } = attendance;
+    for (const { request, response } of written.slice(12, 14)) request.body.users.ids = response.userIds;
+    attendance.state.memberProfiles.push(worksSeven(attendance.users));
+    await attendance.same(...between(12, 15), 17, 18, 24, 25, 27, 28, ...between(46, 52));
 });
 
 /** The member of these recordings works 7 hours a day (live-member-profiles.json row 4), the others work the 8 hours of the workspace. */
@@ -156,7 +161,8 @@ test("a time-off request, a decision or a withdrawal that no recording shows get
         ["body.timeOffPeriod.isHalfDay", "member", "POST", days, inDays("2027-06-16", {}, { isHalfDay: "yes" })],
         ["body.timeOffPeriod.halfDayHours", "member", "POST", days, inDays("2027-06-16", {}, { halfDayHours: {} })],
         [period, "member", "POST", hours, inHours("16T08:00:00", "16T10:00:00")], [period, "member", "POST", hours, inHours("16T08:15:00Z", "16T09:15:00Z")],
-        [period, "member", "POST", hours, inHours("17T08:00:00Z", "16T10:00:00Z")], [period, "member", "POST", hours, inHours("18T08:00:00Z", "19T10:00:00Z")],
+        [period, "member", "POST", hours, inHours("17T08:00:00Z", "16T10:00:00Z")],
+        [period, "member", "POST", hours, inHours("18T08:00:00Z", "19T10:20:00Z")], [period, "member", "POST", hours, inHours("21T08:00:00Z", "19T10:00:00Z")],
         // Two reasons to refuse, and no recording that shows which one Clockify names.
         ["body", "member", "POST", archived, inDays("2027-06-19")], ["body", "member", "POST", limited, inDays("2027-06-14", { days: 5 }, first)],
         ["body", "member", "POST", days, inDays("2027-06-19", {}, { isHalfDay: true })],
