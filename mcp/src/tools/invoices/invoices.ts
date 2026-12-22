@@ -23,6 +23,10 @@ const itemsTaxed = (tense: "would be" | "is now"): Warning => ({
 });
 const ITEMS_WOULD_BE_TAXED = itemsTaxed("would be");
 const ITEMS_TAXED = itemsTaxed("is now");
+const NO_LINE_ADDED = {
+    code: "no_line_added",
+    message: "Clockify added no line: in this range, the client of the invoice has nothing billable that is not invoiced yet. Check the dates and the project filter.",
+};
 
 function invoiceStatusRecovery(err: unknown, code: ClockifyErrorCode): RecoveryHint {
     const base = failureHint(err, code);
@@ -374,11 +378,11 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                             .enum(["CONTAINS", "DOES_NOT_CONTAIN", "CONTAINS_ONLY"])
                             .optional(),
                         ids: z.array(z.string()).optional(),
-                        status: z.enum(["ACTIVE", "ARCHIVED", "ALL"]).default("ACTIVE").optional(),
+                        status: z.enum(["ACTIVE", "ARCHIVED", "ALL"]).default("ALL").optional(),
                     })
                     .strict()
                     .optional()
-                    .describe("Default: every active project."),
+                    .describe("Default: every project."),
                 expenseFieldsForDetailedGroup: z
                     .array(z.enum(["PROJECT", "TASK", "CATEGORY", "NOTE", "DATE", "USER"]))
                     .optional(),
@@ -404,7 +408,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                     to: normaliseInvoiceDate(to, "T23:59:59Z"),
                     importExpenses,
                     timeEntryGroupType,
-                    projectFilter: { contains: "CONTAINS" as const, ids: [], status: "ACTIVE" as const, ...defined(projectFilter ?? {}) },
+                    projectFilter: { contains: "CONTAINS" as const, ids: [], status: "ALL" as const, ...defined(projectFilter ?? {}) },
                 });
                 const request: ClockifyApi.ImportInvoiceItemsRequest = {
                     workspaceId: ctx.workspaceId,
@@ -414,7 +418,9 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                 return { action: "import_time", entity: "invoice", id: invoiceId, request };
             },
             execute: async (preview) => {
+                const { items: before } = await ctx.client.invoices.get({ workspaceId: ctx.workspaceId, invoiceId: preview.id });
                 const imported = await dispatchedWrite(() => ctx.client.invoiceItems.import(preview.request));
+                const nothingAdded = before && imported.items && imported.items.length <= before.length;
                 return successResult(
                     "clockify_invoices_import_time",
                     imported,
@@ -422,7 +428,9 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                         workspaceId: ctx.workspaceId,
                         invoiceId: preview.id,
                     },
-                    writeReceipt("updated", "invoice", preview.id),
+                    nothingAdded
+                        ? { entity: "invoice", warnings: [NO_LINE_ADDED] }
+                        : writeReceipt("updated", "invoice", preview.id),
                 );
             },
         },

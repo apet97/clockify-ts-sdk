@@ -38,9 +38,12 @@ async function session(world: { timeZone?: string } = {}) {
         await client.close();
         await server.close();
     });
+    const warnings: string[] = [];
     const call = async (name: string, args: Json) => {
         const result = await client.callTool({ name, arguments: args });
-        return { isError: result.isError === true, text: JSON.stringify(result.structuredContent ?? result.content), data: ((result.structuredContent as { data?: Json } | undefined)?.data ?? {}) };
+        const envelope = (result.structuredContent ?? {}) as { data?: Json; warnings?: { code?: string }[] };
+        warnings.push(...(envelope.warnings ?? []).map(({ code }) => String(code)));
+        return { isError: result.isError === true, text: JSON.stringify(result.structuredContent ?? result.content), data: envelope.data ?? {} };
     };
     const write = async (name: string, args: Json) => {
         const preview = await call(name, { ...args, dry_run: true });
@@ -49,7 +52,7 @@ async function session(world: { timeZone?: string } = {}) {
         expect(done.isError, done.text).toBe(false);
         return done.data;
     };
-    return { twin, client: ctx.client, workspaceId: twin.workspaceId, sent, call, write };
+    return { twin, client: ctx.client, workspaceId: twin.workspaceId, sent, warnings, call, write };
 }
 
 describe("a project estimate", () => {
@@ -152,6 +155,42 @@ describe("a time import into an invoice", () => {
         const { items } = await client.invoices.get({ workspaceId, invoiceId: invoice.id! });
         expect(items).toHaveLength(1);
         expect(items![0]).toMatchObject({ description: expect.stringContaining("Billed work"), quantity: 300 });
+    });
+
+    async function archivedProject() {
+        const world = await session();
+        const { client, workspaceId } = world;
+        const customer = await client.clients.create({ workspaceId, body: { name: "Billed client" } });
+        const project = await client.projects.create({ workspaceId, name: "Finished work", clientId: customer.id!, billable: true });
+        await client.timeEntries.create({ workspaceId, body: { start: "2026-12-14T09:00:00Z", end: "2026-12-14T10:00:00Z", projectId: project.id!, billable: true } });
+        await client.projects.update({ workspaceId, projectId: project.id!, body: { archived: true } });
+        const invoice = await client.invoices.create({
+            workspaceId, clientId: customer.id!, number: "2026-3", currency: "USD", issuedDate: "2026-12-16T00:00:00Z", dueDate: "2026-12-30T00:00:00Z",
+        });
+        const lines = async () => (await client.invoices.get({ workspaceId, invoiceId: invoice.id! })).items ?? [];
+        const importTime = (args: Json) => world.write("clockify_invoices_import_time", { invoiceId: invoice.id, from: "2026-12-14", to: "2026-12-14", ...args });
+        return { ...world, projectId: project.id!, lines, importTime };
+    }
+
+    // With status ACTIVE, Clockify leaves the time of an archived project out and answers 200 (money-import-ranges.json rows 90 and 115).
+    it.each(["named", "not named"])("takes the time of an archived project that is %s", async (form) => {
+        const { projectId, lines, importTime, warnings } = await archivedProject();
+        await importTime(form === "named" ? { projectFilter: { ids: [projectId] } } : {});
+        expect(await lines()).toMatchObject([{ quantity: 100 }]);
+        expect(warnings).toEqual([]);
+    });
+
+    it("warns when it added no line, also on an invoice that has lines", async () => {
+        const { lines, importTime, warnings } = await archivedProject();
+        await importTime({ from: "2026-12-01", to: "2026-12-02" });
+        expect(await lines()).toEqual([]);
+        expect(warnings).toEqual(["no_line_added"]);
+
+        await importTime({});
+        expect(warnings).toEqual(["no_line_added"]);
+        await importTime({ from: "2026-12-01", to: "2026-12-02" });
+        expect(await lines()).toHaveLength(1);
+        expect(warnings).toEqual(["no_line_added", "no_line_added"]);
     });
 });
 

@@ -23,6 +23,7 @@ function captureContext(captured: Record<string, unknown>): Context {
                     return { id: "approval-1" };
                 },
             },
+            invoices: { get: async () => ({ id: "inv-1", items: [] }) },
             invoiceItems: {
                 import: async (req: unknown) => {
                     captured.import = req;
@@ -90,7 +91,7 @@ describe("single-operation write tools", () => {
                 importExpenses: false,
                 timeEntryGroupType: "GROUPED",
                 timeEntryPrimaryGroupBy: "PROJECT",
-                projectFilter: { contains: "CONTAINS", ids: [], status: "ACTIVE" },
+                projectFilter: { contains: "CONTAINS", ids: [], status: "ALL" },
             },
         });
         const json = envelope(res);
