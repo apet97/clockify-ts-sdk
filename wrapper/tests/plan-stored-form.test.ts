@@ -58,6 +58,13 @@ describe("a create whose answer was lost, for values that Clockify stores in ano
         expect(result.results).toMatchObject([{ status: "reconcile", candidate: made!.id }]);
     });
 
+    it("searches a name with a character inside that no recording shows as it was sent", async () => {
+        const { local, sent, ws } = lost("POST");
+        const result = await ws.apply(await ws.plan([{ key: "row-1", action: "tags.create", body: { name: "Field\u00a0work" } }]), { budget: 1, lag });
+        expect(sent).toEqual([201]);
+        expect(result.results).toMatchObject([{ status: "reconcile", candidate: local.state.tags.at(-1)!.id }]);
+    });
+
     it("finds a tag whose name Clockify stored with a space for the line break (input-limits.json row 7)", async () => {
         const { local, sent, ws } = lost("POST", (twin) => { twin.state.tags.at(-1)!.name = "Field work"; });
         const result = await ws.apply(await ws.plan([{ key: "row-1", action: "tags.create", body: { name: "Field\nwork" } }]), { budget: 1, lag });
@@ -152,7 +159,7 @@ describe("an update whose answer was lost, for values that Clockify stores in an
         expect([...tags.sent, ...sent]).toEqual([200, 200]);
     });
 
-    // An old value that looks like the stored form proves nothing. The last two forms are in no recording.
+    // An old value that looks like the stored form proves nothing. In the last two forms Clockify keeps the part of `start`.
     it.each<[string, { start?: string; end?: string | null }, { start?: string; end?: string }]>([
         ["both times have a part", {}, { start: "2026-02-01T10:00:00.750Z", end: "2026-02-01T11:00:00.250Z" }],
         ["the end is written with .000", {}, { start: "2026-02-01T10:00:00.750Z", end: "2026-02-01T11:00:00.000Z" }],
@@ -167,7 +174,7 @@ describe("an update whose answer was lost, for values that Clockify stores in an
     it.each<[string, { end?: string | null }, { end?: string }]>([
         ["the end is written with .000", {}, { end: "2026-02-01T11:00:00.000Z" }],
         ["there is no end", { end: null }, {}],
-    ])("leaves a cut start to the caller in a form that no recording has: %s", async (_name, before, end) => {
+    ])("does not take a cut start for its own where Clockify keeps the part (live-update-part-of-a-second.json): %s", async (_name, before, end) => {
         const { local, sent, ws } = lost("PUT", (twin) => { Object.assign(own(twin).timeInterval, { start: "2026-02-01T10:00:00Z" }); });
         Object.assign(own(local).timeInterval, { start: "2026-02-01T09:00:00Z", end: "2026-02-01T11:00:00Z", ...before });
         expect(await settle(ws, update(local, { start: "2026-02-01T10:00:00.750Z", ...end }))).toEqual(["reconcile", "unknown"]);

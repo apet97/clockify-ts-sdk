@@ -72,7 +72,8 @@ const second = (value: unknown) => {
 const held = (record: Json, key: string) =>
     (key === "start" || key === "end") && isRecord(record.timeInterval) ? record.timeInterval[key] : record[key];
 const blank = (value: unknown) => value === undefined || value === "" ? null : value;
-const storedName = (name: unknown) => typeof name === "string" ? name.trim().replace(/\s/gu, " ") : "";
+// Only for the line break and the space is it recorded what Clockify does with them in a name.
+const storedName = (name: unknown) => typeof name === "string" ? name.replace(/[\r\n]/gu, " ").replace(/^ +| +$/gu, "") : "";
 const words = (value: unknown) => blank(typeof value === "string" ? value.trim().replace(/\s+/gu, " ") : value);
 
 /**
@@ -124,16 +125,16 @@ function same(want: unknown, have: unknown): boolean {
 type SentUpdate = Pick<ReadBackItem, "change" | "request" | "before" | "changed">;
 
 function untouched({ change, before, changed }: SentUpdate, observed: Json): boolean {
-    const { previous } = records[resourceOf(change)].update;
-    return before !== null && canonical(previous(observed, changed)) === canonical(previous(before, changed));
+    const { update } = records[resourceOf(change)];
+    return before !== null && canonical(update.previous(observed, changed)) === canonical(update.previous(before, changed));
 }
 
 /**
  * The fields of a patch that the record does not show, once the update was sent. What Clockify stores in another form:
  * - an instant with an offset in UTC (live-time-forms.json rows 28 to 31), a name trimmed (input-limits-more.json row 4), and tag
  *   IDs in their order (developer-walk-001-20261221210901542.json row 1389),
- * - `end` without the part of a second, and `start` too when the `end` that was sent has one (live-same-second.json rows 66 to
- *   110). No recording has a `start` with a part beside no `end` or one written with .000, so there only the value as sent counts.
+ * - `end` without the part of a second, and `start` too when the `end` that was sent has one above zero (live-same-second.json
+ *   rows 66 to 110). `start` keeps it beside no `end` and beside one with .000 (live-update-part-of-a-second.json rows 12 to 26).
  *
  * An old value can look like such a form, so the form counts only in a record that is no longer the old one, or when Clockify
  * `answered` the update. The diff that decides whether to send stays exact: a patch can correct 09:00:00.750 to 09:00:00.
@@ -141,7 +142,7 @@ function untouched({ change, before, changed }: SentUpdate, observed: Json): boo
 export function notShown(item: SentUpdate, observed: Json, answered: boolean): string[] {
     const { change, request } = item;
     const patch: Json = change.patch ?? {};
-    const differing = records[resourceOf(change)].update.changed(observed, patch as never);
+    const differing = records[resourceOf(change)].update.changed(observed, patch);
     if (!answered && untouched(item, observed)) return differing;
     const { end } = request.body ?? {};
     const cutsStart = typeof end === "string" && /\.\d*[1-9]/u.test(end);
