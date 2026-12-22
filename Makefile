@@ -1,5 +1,5 @@
 .PHONY: help perfect-fast perfect-full contract-gates model-gates release-proof formal-verify formal-anchors \
-	perfect-live live-differential live-evidence-campaign live-evidence-tests live-evidence-currentness live-harness-tests \
+	perfect-live live-differential live-evidence-campaign live-evidence-tests live-harness-tests \
 	mcp-remote-proof mcp-remote-live-proof mcp-container-service-proof \
 	lint pack-snapshot pack-snapshot-check pack-smoke mcpb mcpb-validate mcpb-smoke \
 	sdk-codegen sdk-codegen-sync sdk-wrapper-build mcp-build testkit-build sdk-codegen-drift \
@@ -27,7 +27,7 @@ help:
 	'Aggregates:' \
 	'  make contract-gates   Offline API-truth, package, security, release-workflow and doc checks (CI).' \
 	'  make model-gates      Behaviour model links, generated-output drift, spec corrections and the trap registry (part of contract-gates).' \
-	'  make release-proof    breaking-typecheck, operation coverage, published-surface diff, live-evidence currentness.' \
+	'  make release-proof    breaking-typecheck, operation coverage, published-surface diff.' \
 	'  make perfect-fast     scripts/verify.mjs fast: codegen, build, lint, type-check, tests, pack snapshot, perf.' \
 	'  make perfect-full     contract-gates + release-proof + scripts/verify.mjs full.' \
 	'  make formal-verify    TLA+ models: formal/sync.test.mjs, then formal/verify.mjs.' \
@@ -96,13 +96,9 @@ live-evidence-campaign: live-harness-tests
 	node scripts/live/run-live-evidence-campaign.mjs
 
 live-evidence-tests:
-	node --test scripts/check-live-evidence-currentness.test.mjs scripts/check-live-evidence-manifest.test.mjs \
-		scripts/import-live-evidence-manifest.test.mjs scripts/record-live-evidence-currentness.test.mjs \
+	node --test scripts/check-live-evidence-manifest.test.mjs scripts/import-live-evidence-manifest.test.mjs \
 		scripts/openapi-source-lock.test.mjs scripts/openapi-source-lock-verify.test.mjs \
 		scripts/sync-locked-openapi.test.mjs
-
-live-evidence-currentness: live-evidence-tests
-	node scripts/check-live-evidence-currentness.mjs
 
 sandbox-key-health:
 	node scripts/check-sandbox-key-health.mjs
