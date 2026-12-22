@@ -405,8 +405,13 @@ export function scorecard() {
     };
 }
 
-/** Replays one registered recording at a time: `replay(file)` gives its scored rows, each checked for a valid citation. */
-export function recordingReplay(model) {
+const startsWithOne = (prefixes) => (action) => prefixes.some(prefix => action?.startsWith(prefix));
+
+/**
+ * Replays one registered recording at a time: `replay(file)` gives its scored rows, each checked for a valid citation.
+ * With `prefixes`, only the operations that start with one of them are scored.
+ */
+export function recordingReplay(model, prefixes) {
     const { records, legacy, policyFiles, settingSources, actionFor } = recordingInventory();
     const recorded = new Map();
     const measured = (file) => {
@@ -417,7 +422,12 @@ export function recordingReplay(model) {
     const validate = checkProvenance(records, model.emulatorEvidence(), policyFiles, settingSources, measured);
     return async (file) => {
         const run = loadRecording(records.get(file), legacy), rows = [];
-        for await (const row of compareRecording({ run, historical: file === matrix, actionFor, model })) {
+        const wanted = prefixes && startsWithOne(prefixes);
+        for await (const row of compareRecording({ run, historical: file === matrix, actionFor, model, wanted })) {
+            if (wanted && !wanted(row.action)) {
+                rows.push(row);
+                continue;
+            }
             validate(row.predicted, row.action, row.role);
             if (row.permission) validate({ ...row.permission, http: null, code: null }, row.action, row.role);
             if (row.transport != null) validate({ source: row.transportSource, http: row.transport, code: null,
@@ -432,11 +442,12 @@ export function recordingReplay(model) {
  * The rows of every recording, in registered order. No recording depends on another one, so threads replay them, the
  * largest first. VERIFY_MAX_WORKERS caps the threads.
  */
-async function* replayAll(records) {
+async function* replayAll(records, prefixes) {
     const threads = Math.min(Number(process.env.VERIFY_MAX_WORKERS) || 4, availableParallelism(), records.size);
     const queue = [...records.values()].sort((a, b) => b.calls - a.calls).map(({ cassette }) => cassette);
     const answers = new Map([...records.keys()].map(file => [file, Promise.withResolvers()]));
-    const workers = Array.from({ length: threads }, () => new Worker(new URL("emulator-agreement-worker.mjs", import.meta.url)));
+    const workers = Array.from({ length: threads }, () =>
+        new Worker(new URL("emulator-agreement-worker.mjs", import.meta.url), { workerData: prefixes }));
     const fail = (error) => answers.forEach(({ promise, reject }) => {
         promise.catch(() => {});
         reject(error);
@@ -494,6 +505,40 @@ async function benchmark(model, selected) {
         ...(visibilitySources.length && { visibilitySources }),
         ...(incompleteTotals.length && { incompleteTotals }),
         ...(totalSamples.length && { totalVisibility, totalSources: evidence.totals.map(({ file }) => file) }), ...card.result };
+}
+
+/**
+ * For the edit loop: replays only the recordings that hold an operation with one of these prefixes ("timeOff.,holidays.")
+ * and prints how these operations agree. It compares nothing with the budget. --check does that.
+ */
+async function printOnly(prefixes) {
+    const { records, legacy, actionFor } = recordingInventory();
+    const wanted = startsWithOne(prefixes);
+    const chosen = new Map([...records].filter(([, record]) => loadRecording(record, legacy).rows.some(row => wanted(actionFor(row)))));
+    requireThat(chosen.size, "no recording holds an operation that starts with " + prefixes.join(" or "));
+    const card = scorecard(), unscored = {};
+    for await (const [record, rows] of replayAll(chosen, prefixes)) {
+        const counter = card.recording(record);
+        for (const row of rows) {
+            counter.append(row);
+            if (!wanted(row.action)) continue;
+            for (const metric of metrics) if (typeof row.results[metric] === "string") {
+                const name = metric + " " + row.results[metric];
+                const entry = (unscored[row.action] ??= {})[name] ??= { count: 0, example: record.cassette + "#rows/" + row.index };
+                entry.count++;
+            }
+        }
+        counter.finish();
+    }
+    for (const [action, group] of Object.entries(card.result.byAction).filter(([action]) => wanted(action)).sort()) {
+        console.log(action + ": " + group.rows + " rows; " + metrics.map(key => key + " " + agreement(group[key])).join(", "));
+        for (const [name, { count, example }] of Object.entries(unscored[action] ?? {}).sort()) {
+            console.log("    not scored: " + name + " " + count + ", example " + example);
+        }
+    }
+    const groups = card.result.disagreements.filter(({ action }) => wanted(action));
+    for (const group of groups) console.log("disagreement " + JSON.stringify(group));
+    console.log(countLabel(chosen.size, "recording") + ", " + countLabel(groups.length, "disagreement group") + ".");
 }
 
 const rate = (numerator, denominator) => !denominator ? "—" :
@@ -750,7 +795,9 @@ export const renderBudget = (budget) => "{\n" + Object.entries(budget)
 async function main(args) {
     const [mode = "--check", selected] = args;
     requireThat((["--write", "--check"].includes(mode) && args.length <= 1) ||
-        (mode === "--details" && selected && args.length === 2), "use --check, --write or --details <recording>");
+        (["--details", "--only"].includes(mode) && selected && args.length === 2),
+    "use --check, --write, --details <recording> or --only <operation prefix>[,<prefix>]");
+    if (mode === "--only") return printOnly(selected.split(",").filter(Boolean));
     const result = await benchmark(await import("../testkit/emulator.mjs"), selected);
     if (selected) return;
     requireThat(existsSync(new URL(budgetFile, root)), "missing " + budgetFile);
