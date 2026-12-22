@@ -124,8 +124,8 @@ report filters, date ranges and bounded bulk work (`mapBounded`, or
 `mapBoundedStream` for an iterable that is read only when there is room).
 
 The money helpers `toMinor`, `toMajor`, `invoiceItemToWire` and
-`invoiceItemFromWire` throw `RangeError` for a minor-unit amount outside
-±2^53−1. `invoiceItemToWire` takes a quantity in units or hours (1.5 is an hour
+`invoiceItemFromWire` throw `RangeError` for a minor-unit amount outside the
+`Number.isSafeInteger` range (±2^53−1). `invoiceItemToWire` takes a quantity in units or hours (1.5 is an hour
 and a half) and a unit price in minor units. It sends the quantity ×100, as
 Clockify stores it. A wire quantity must be within ±2^46 × 100, where each whole
 number of hundredths comes back unchanged; past it both helpers throw

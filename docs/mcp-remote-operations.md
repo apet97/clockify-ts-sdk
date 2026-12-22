@@ -39,7 +39,7 @@ Send `Authorization: Bearer <key>` or `X-Api-Key: <key>`. Send `X-Clockify-Works
 |---|---|
 | `CLOCKIFY_MCP_AUTH_MODE` | `api-key`. `oauth` selects the deployment below. |
 | `CLOCKIFY_MCP_WORKSPACE_ID` | Unset (no restriction). Set it to pin the deployment to one workspace. Callers still send a workspace on each POST. |
-| `CLOCKIFY_MCP_BIND_HOST`, `CLOCKIFY_MCP_PORT` | `127.0.0.1`, `3000`. Compose binds `0.0.0.0` inside the container and publishes on loopback. |
+| `CLOCKIFY_MCP_BIND_HOST`, `CLOCKIFY_MCP_PORT` | `127.0.0.1`, `3000`. Compose binds `0.0.0.0:3000` inside the container and publishes on loopback. |
 | `CLOCKIFY_MCP_HOST_ALLOWLIST` | Exact comma-separated Host values. Required for a non-loopback bind. A direct loopback start uses the bind address and port. Compose uses `127.0.0.1:3000`. |
 | `CLOCKIFY_MCP_ORIGIN_ALLOWLIST` | Comma-separated serialized origins. By default only a request without an `Origin` header passes. |
 | `CLOCKIFY_MCP_MAX_CONCURRENT_REQUESTS` | 64 admitted MCP requests per process, range 1–10,000. |
@@ -265,7 +265,7 @@ Before you provision users, run the migrations with the owner or migrator role:
 clockify115-mcp-admin db migrate
 ```
 
-`CLOCKIFY_MCP_MIGRATION_MODE=apply` (default) also migrates at startup and needs schema-write privileges. For production, migrate with the command and run the service with `verify`. It then checks, without DDL privileges, the packaged migration inventory, the application-owned columns and defaults, the key and check constraints, the critical indexes and the checksums. An applied migration whose SHA-256 checksum changed stops the start. Never edit an applied migration; add the next numbered file.
+`CLOCKIFY_MCP_MIGRATION_MODE=apply` (default) also migrates at startup and needs schema-write privileges. For production, migrate with the command and run the service with `CLOCKIFY_MCP_MIGRATION_MODE=verify`. It then checks, without DDL privileges, the packaged migration inventory, the application-owned columns and defaults, the key and check constraints, the critical indexes and the checksums. An applied migration whose SHA-256 checksum changed stops the start. Never edit an applied migration; add the next numbered file.
 
 Use a dedicated database with separate roles for migration owner, runtime and administrator. The runtime needs only these privileges; the column-level `UPDATE` grants allow `SELECT ... FOR UPDATE` row locks.
 

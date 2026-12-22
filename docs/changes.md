@@ -34,7 +34,7 @@ try {
 | `updated` | Previous | Current | Normalized values changed. A change of JSON key order is not one. |
 | `removed` | Previous | `null` | A completed read of the scope no longer returned the row |
 
-Each change has `workspaceId`, `kind`, `id` and a `source`: `initial` (the first snapshot), `webhook` or `reconcile`.
+Each change has `workspaceId`, `kind`, `id` and a `source`: `initial` (the first snapshot), `webhook` or `reconcile`; `source === "initial"` separates the opening snapshot from later changes.
 
 - One refresh commits all its changes at one `revision`, in the text order of the key `kind/id`. Each gets a unique, rising `cursor.sequence` in the same `cursor.stream`.
 - This is the **order of local observation**. Events can share the local UTC `observedAt`. Clockify can deliver webhooks late or out of order.
