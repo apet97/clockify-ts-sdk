@@ -5,7 +5,7 @@
 // redaction (projectEvidence) would drop or mask is left out before the call, so a replay repeats the same
 // request. Every record the walk makes carries the walk's zz-sdk-test- prefix and is removed before the run
 // ends, also when the run fails.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { setTimeout as wait } from "node:timers/promises";
 import { parseEnv } from "node:util";
@@ -35,6 +35,26 @@ export function roleKeys() {
     const file = homedir() + "/clockify-platform/.local/env.addon";
     const env = { ...process.env, ...(existsSync(file) && parseEnv(readFileSync(file, "utf8"))) };
     return Object.fromEntries(Object.entries(KEY_NAMES).map(([role, name]) => [role, env[name]?.trim()]).filter(([, key]) => key));
+}
+
+/**
+ * A signal that aborts when the process is asked to end. The handlers stay, so a second interrupt or a closed terminal
+ * does not end the process while it deletes the records of the walk.
+ */
+export function stopSignal() {
+    const stop = new AbortController();
+    for (const name of ["SIGINT", "SIGTERM", "SIGHUP"]) {
+        process.on(name, () => {
+            stop.abort();
+            console.error("stopping: the records of the walk are deleted first");
+        });
+    }
+    return stop.signal;
+}
+
+/** Writes what scripts/sealed/clean.mjs needs to find the records of a walk. Call it before the walk starts. */
+export function noteWalk(file, { seed, prefix, window, steps }) {
+    writeFileSync(file, JSON.stringify({ seed, steps: steps.length, prefix, window }, null, 2) + "\n");
 }
 
 /** The part of a sent value that the recording shows unchanged. An ID counts: the recording gives it an ordinal. */
@@ -132,32 +152,43 @@ async function remove(actor, kind, record) {
     if (ok(status) || status === 404) return true;
     // The other kinds have no request that reads one record. The search that follows shows whether it is gone.
     if (!READABLE.has(kind)) return false;
-    const seen = await attempt(() => actor.get(tail));
-    return seen.status !== 200 && seen.status !== 0;
+    // Clockify answers 400 or 404 for a record that is gone. Any other refusal says nothing about the record.
+    return [400, 404].includes((await attempt(() => actor.get(tail))).status);
 }
 
+/** The list that shows a record: each role reads its own shared reports. */
+const listOf = ({ kind, role }) => (kind === "sharedReports" ? kind + " of " + role : kind);
+
 /**
- * Every record that still carries the walk's prefix. A search that Clockify does not answer counts as a record that
- * is left, because nothing then shows that the kind is clean.
+ * `found`: every record that still carries the walk's prefix. A search that Clockify does not answer counts as a
+ * record that is left, because nothing then shows that the kind is clean. `absent` tells whether a list that was read
+ * to its end does not hold a record's ID. The lists of the kinds that have no read of one record take no name filter,
+ * so they also show a record without the walk's prefix.
  */
 async function leftovers(actors, walk, users) {
-    const found = [];
+    const found = [], listed = new Map(), unread = new Set();
     const pages = async (role, kind, tail, text) => {
+        const list = listOf({ kind, role }), ids = listed.get(list) ?? new Set();
+        listed.set(list, ids);
         for (let page = 1; page <= 25; page++) {
             const sized = tail + (tail.includes("?") ? "&" : "?") + (kind === "sharedReports" ? "pageSize" : "page-size") + "=200&page=" + page;
             const { status, data } = await attempt(() => actors[role].get(sized));
-            if (status !== 200) return void found.push({ kind, id: "unread " + kind, role });
+            if (status !== 200) break;
             const records = recordsOf(data);
             for (const item of records) {
+                ids.add(item.id);
                 if (typeof item[text] === "string" && item[text].startsWith(walk.prefix)) found.push({ kind, id: item.id, name: item.name, role });
             }
             if (records.length < 200) return;
         }
+        unread.add(list);
+        found.push({ kind, id: "unread " + list, role });
     };
-    for (const kind of ["projects", "tags", "clients", "categories"]) {
+    for (const kind of ["projects", "tags", "clients"]) {
         for (const archived of [false, true]) await pages("owner", kind, ITEMS[kind].slice(0, -1) + "?name=" + walk.prefix + "&archived=" + archived, "name");
     }
-    for (const kind of ["groups", "customFields"]) await pages("owner", kind, ITEMS[kind].slice(0, -1) + "?name=" + walk.prefix, "name");
+    for (const archived of [false, true]) await pages("owner", "categories", "/expenses/categories?archived=" + archived, "name");
+    for (const kind of ["groups", "customFields"]) await pages("owner", kind, ITEMS[kind].slice(0, -1), "name");
     await pages("owner", "policies", "/time-off/policies?status=ALL&name=" + walk.prefix, "name");
     await pages("owner", "holidays", "/holidays", "name");
     await pages("owner", "invoices", "/invoices", "number");
@@ -166,11 +197,19 @@ async function leftovers(actors, walk, users) {
     const far = new Date(Date.parse(walk.window.start) + 60 * 86_400_000).toISOString().slice(0, 19) + "Z";
     await pages("owner", "assignments", "/scheduling/assignments/all?start=" + start + "&end=" + far, "projectName");
     for (const role of Object.keys(actors)) await pages(role, "sharedReports", "/shared-reports", "name");
-    for (const [role, user] of users) {
+    // An answer that was lost can hide the user of a role, and the record that the role made. The owner then searches
+    // the records of every active user.
+    const searched = new Map([...users].map(([role, user]) => [user, role]));
+    if (Object.keys(actors).some((role) => !users.has(role))) {
+        await pages("owner", "users", "/users?status=ACTIVE", "id");
+        for (const user of listed.get("users")) if (!searched.has(user)) searched.set(user, "owner");
+    }
+    for (const [user, role] of searched) {
         await pages(role, "entries", "/user/" + user + "/time-entries?start=" + walk.window.start + "&end=" + end, "description");
         await pages("owner", "expenses", "/expenses?user-id=" + user, "notes");
     }
-    return [...new Map(found.map((record) => [record.id, record])).values()];
+    const absent = (record) => !READABLE.has(record.kind) && !unread.has(listOf(record)) && listed.get(listOf(record))?.has(record.id) === false;
+    return { found, absent };
 }
 
 async function cleanup(actors, walk, users, made) {
@@ -182,26 +221,23 @@ async function cleanup(actors, walk, users, made) {
                 const own = ["entries", "expenses", "assignments", "sharedReports"].includes(kind) && record.role !== "owner";
                 const gone = (own && await remove(actors[record.role], kind, record)) || await remove(actors.owner, kind, record);
                 if (gone) deleted++;
-                else if (READABLE.has(kind)) left.push(record);
+                else left.push(record);
             }
         }
         return left;
     };
+    const unique = (records) => [...new Map(records.map((record) => [record.id, record])).values()];
     const tracked = await clear(made);
-    const swept = await clear(await leftovers(actors, walk, users));
-    const left = new Set([...tracked, ...swept, ...await leftovers(actors, walk, users)].map((record) => record.id)).size;
+    const failed = await clear(unique([...(await leftovers(actors, walk, users)).found, ...tracked]));
+    const { found, absent } = await leftovers(actors, walk, users);
+    // A record whose delete failed is left, whatever its name is, unless the last search shows that it is gone.
+    const left = unique([...failed.filter((record) => !absent(record)), ...found]).length;
     return { deleted, left };
 }
 
-/**
- * Runs the walk with one key per role. Returns the recording (`run`), the walk step behind each recorded row
- * (`steps`, undefined for a context row), the roles that took part and the cleanup result. Row content stays in `run`.
- */
-export async function runWalk({ walk, keys, feature, signal, open = createSession }) {
+/** The roles whose key the workspace accepts, and the reason for each other role. */
+async function keyedRoles(service, keys) {
     if (!keys.owner) throw new Error("missing_owner_key");
-    const session = open({ key: keys.owner, feature, quiet: true });
-    // Key checks and cleanup go through a second session, so the recording holds the walk only.
-    const service = open({ key: keys.owner, feature, quiet: true });
     const roles = [], excluded = {};
     for (const role of ROLES) {
         if (!keys[role]) excluded[role] = "no key";
@@ -209,8 +245,27 @@ export async function runWalk({ walk, keys, feature, signal, open = createSessio
         else excluded[role] = "key refused";
     }
     if (!roles.includes("owner")) throw new Error("owner_key_refused");
+    return { roles, excluded, cleaners: Object.fromEntries(roles.map((role) => [role, service.as(role, keys[role])])) };
+}
+
+/** Removes the records of a walk whose own cleanup did not finish. `walk` holds the prefix and the window of noteWalk. */
+export async function cleanWalk({ walk, keys, open = createSession }) {
+    // Everything that starts with the prefix is deleted, so it must be the prefix of one walk.
+    if (!/^zz-sdk-test-[a-z0-9]+-$/.test(walk?.prefix) || !(Date.parse(walk.window?.start) <= Date.parse(walk.window?.end))) throw new Error("not_a_walk");
+    const { cleaners } = await keyedRoles(open({ key: keys.owner, feature: "developer-walk", quiet: true }), keys);
+    return cleanup(cleaners, walk, new Map(), []);
+}
+
+/**
+ * Runs the walk with one key per role. Returns the recording (`run`), the walk step behind each recorded row
+ * (`steps`, undefined for a context row), the roles that took part and the cleanup result. Row content stays in `run`.
+ */
+export async function runWalk({ walk, keys, feature, signal, open = createSession }) {
+    const session = open({ key: keys.owner, feature, quiet: true });
+    // Key checks and cleanup go through a second session, so the recording holds the walk only.
+    const service = open({ key: keys.owner, feature, quiet: true });
+    const { roles, excluded, cleaners } = await keyedRoles(service, keys);
     const actors = Object.fromEntries(roles.map((role) => [role, session.as(role, keys[role])]));
-    const cleaners = Object.fromEntries(roles.map((role) => [role, service.as(role, keys[role])]));
     const projector = projectEvidence(DEVELOPER_WORKSPACE, { reports: true, testWorkspace: true });
     const bound = new Map(), users = new Map(), seen = new Map(), made = [], steps = [];
     const skipped = { role: 0, unbound: 0, unscoped: 0, crowded: 0 }, withheld = {};

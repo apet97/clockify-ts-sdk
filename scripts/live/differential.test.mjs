@@ -63,6 +63,24 @@ test("a finding that an earlier difference can explain is marked", () => {
     assert.deepEqual(findings({ seed: "s1", run, steps, results: agreed }).map((finding) => finding.afterEarlierDifference), [false, false, false, false]);
 });
 
+test("a list after a create that only one side accepted is marked, also when the create names no record", () => {
+    const refusal = step("refuse:duplicate-name", { body: { name: NAME } });
+    const marks = (rows, rowSteps, answers) => findings({ seed: "s1", run: { ...run, rows }, steps: rowSteps, results: answers })
+        .map((finding) => [finding.operation, finding.afterEarlierDifference]);
+    for (const [live, twin] of [[201, 400], [400, 201]]) {
+        const refused = result(0, "tags.create", { status: live }, { status: twin }, { status: false });
+        const filter = row("owner", "POST", "/invoices/info", { path: WS + "/invoices/info", body: {} });
+        assert.deepEqual(marks([run.rows[0], run.rows[2], filter], [refusal, steps[2], step("filter")],
+            [refused, { ...results[2], row: 1 }, result(2, "invoices.filter", { status: 200 }, { status: 501 }, { status: false })]),
+        [["tags.create", false], ["tags.list", true], ["invoices.filter", true]]);
+    }
+    // A report writes nothing, so the project that it names stays the same on both sides.
+    const report = row("owner", "POST", "/reports/summary", { path: WS + "/reports/summary", body: {} });
+    assert.deepEqual(marks([report, run.rows[1], run.rows[2]], [step("report", { body: { projects: { ids: [{ ref: "tags-1" }] } } }), steps[1], steps[2]],
+        [result(0, "reports.summary", { status: 200 }, { status: 501 }, { status: false }), results[1], results[2]]),
+    [["reports.summary", false], ["tags.get", false], ["tags.list", false]]);
+});
+
 test("a list or a report of any family after an earlier difference is marked, and a read of another record is not", () => {
     const wide = [run.rows[0],
         row("owner", "GET", "/invoices", { path: WS + "/invoices", query: {} }),
