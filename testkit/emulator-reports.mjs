@@ -436,7 +436,7 @@ function attendanceReport(body, page, ctx) {
     const named = timeFilters.find((name) => body[name] != null), zone = body.timeZone ?? profile(ctx).timeZone;
     if (named) return refused("No recording filters an attendance report by " + named + ".", "body." + named);
     if (!text(zone)) return refused("Without timeZone an attendance report counts days in the time zone of the caller, and the seeded caller has none.", "body.timeZone");
-    if ((settings.overtimeCalculationPeriod ?? "DAILY") !== "DAILY") return refused("Attendance is recorded with overtime counted by day.", "settings.overtimeCalculationPeriod");
+    if ((settings.overtimeCalculationPeriod ?? "DAILY") !== "DAILY") return refused("With overtime counted by the week, an attendance report has a row for each week, and no recording shows the name of such a row.", "settings.overtimeCalculationPeriod");
     const people = attendees(ctx), chosen = peopleFilter(body, ctx), kept = attendanceFilter(filter), unrecorded = unrecordedField(body);
     const invalid = [unrecorded, people, chosen, kept].find((item) => typeof item === "string");
     if (invalid) return invalid;

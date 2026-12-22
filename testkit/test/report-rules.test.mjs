@@ -120,7 +120,7 @@ const unanswered = [
     [{ holidays: [holiday({ occursAnnually: true, datePeriod: { startDate: "2025-12-01", endDate: "2025-12-01" } })] }, "attendance", {}, /yearly holiday/],
     [{ holidays: [holiday({ datePeriod: undefined })] }, "attendance", {}, /Holiday 0{23}8 needs a datePeriod/],
     [{ entries: [entry({ type: "TIME_OFF" })] }, "attendance", {}, /type TIME_OFF is recorded in attendance on a day with approved time off/],
-    [{ settings: { overtimeCalculationPeriod: "WEEKLY" } }, "attendance", {}, /overtime counted by day/],
+    [{ settings: { overtimeCalculationPeriod: "WEEKLY" } }, "attendance", {}, /overtime counted by the week/],
     ...[{ attendanceFilter: { groups: ["USER"] } }, { users: only([other]) }, { userGroups: only([hex(7)]) }].map((changes) => [{ role: "project_manager" }, "attendance", changes, /project manager's attendance/]),
 ];
 // live-settings-lock.json rows 219 to 222: only the start of a record counts, also for a record that the seed calls locked.
@@ -237,11 +237,13 @@ test("an entry that starts exactly on a bound is in the report", async () => {
     }
 });
 
-test("a saved filter starts its week on Monday, also for an author whose own week starts on another day", async () => {
-    const author = twin(), saved = { name: "Saved", type: "SUMMARY", isPublic: true, filter: { ...week, ...filters.summary } };
-    author.state.users.find(({ id }) => id === self).settings = { ...clock, weekStart: "WEDNESDAY" };
-    const { status, body } = await share(author, "", saved);
+test("a saved filter starts its week on Monday beside a member profile with another day, and an author with another day in the settings gets no answer", async () => {
+    const saved = { name: "Saved", type: "SUMMARY", isPublic: true, filter: { ...week, ...filters.summary } };
+    const author = twin({ memberProfiles: [{ id: self, weekStart: "WEDNESDAY" }] }), { status, body } = await share(author, "", saved);
     assert.deepEqual([status, body.filter?.weekStart, body.filter?.timeZone], [200, "MONDAY", clock.timeZone]);
+    author.state.users.find(({ id }) => id === self).settings = { ...clock, weekStart: "WEDNESDAY" };
+    const second = await share(author, "", { ...saved, name: "Second" });
+    assert.deepEqual([second.status, /another first day of the week than MONDAY/.test(second.body.message)], [501, true]);
 });
 
 test("the link of a detailed shared report gives the recorded rows and pages", async () => {
