@@ -9,7 +9,7 @@ import { membershipState } from "./emulator-people-rules.mjs";
 import { approvalColumns, approvalOf, inApprovalState, recordedFormats } from "./emulator-report-approvals.mjs";
 import { weekdays } from "./emulator-report-rules.mjs";
 import {
-    billableFilter, idFilter, localDate, localTime, lockedAt, peopleFilter, profile, readRequest, reportCurrencies, reportRange, reportRows, rowInterval,
+    billableFilter, idFilter, localDate, localTime, lockedAt, namesNoField, peopleFilter, profile, readRequest, reportCurrencies, reportRange, reportRows, rowInterval,
     ratesShown, unrecordedField,
 } from "./emulator-report-entries.mjs";
 import { plain, refused, text, weekStartOf } from "./emulator-values.mjs";
@@ -492,7 +492,7 @@ function attendanceReport(body, page, ctx) {
     const { view, role, workspace } = ctx, settings = workspace.workspaceSettings, filter = body.attendanceFilter;
     const window = { page: filter.page ?? 1, pageSize: filter.pageSize ?? defaultReportPageSize };
     if (!wholePage(window)) return refused("attendanceFilter needs a page and pageSize of 1 or more.", "body.attendanceFilter");
-    const other = timeFilters.find((name) => body[name] != null), zone = body.timeZone ?? profile(ctx).timeZone;
+    const other = timeFilters.find((name) => name === "customFields" ? !namesNoField(body[name]) : body[name] != null), zone = body.timeZone ?? profile(ctx).timeZone;
     if (other) return refused("No recording filters an attendance report by " + other + ".", "body." + other);
     if (!text(zone)) return refused("Without timeZone an attendance report counts days in the time zone of the caller, and the seeded caller has none.", "body.timeZone");
     const period = settings.overtimeCalculationPeriod ?? "DAILY", weekly = period === "WEEKLY";

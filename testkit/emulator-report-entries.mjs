@@ -27,6 +27,9 @@ export function unrecordedField(body, written = {}) {
     if (field) return refused("No recording covers the report field " + field + ".", "body." + field);
     const mistyped = switches.find((key) => body[key] != null && typeof body[key] !== "boolean") ?? phrases.find((key) => body[key] != null && typeof body[key] !== "string");
     if (mistyped) return refused("Recorded reports send " + mistyped + (phrases.includes(mistyped) ? " as text." : " as true or false."), "body." + mistyped);
+    // A description of spaces alone filters nothing (live-empty-texts.json rows 185 and 186).
+    const edged = phrases.find((key) => body[key] != null && body[key] !== body[key].trim() && (key === "note" || body[key].trim()));
+    if (edged) return refused("No recording filters a report by a " + edged + " that starts or ends with a space.", "body." + edged);
     if (!["JSON", "JSON_V1", undefined, null].includes(body.exportType)) return refused("Recorded reports have exportType JSON.", "body.exportType");
     if (body.dateRangeType != null && body.dateRangeType !== "ABSOLUTE") return refused("Recorded reports give their own range.", "body.dateRangeType");
 }
@@ -92,8 +95,11 @@ function tagFilter(filter) {
     }
 }
 
+/** An empty list of custom fields filters nothing (live-null-fields.json rows 154, 155, 186, 187, 219, 220 and 249). */
+export const namesNoField = (filters) => filters == null || (Array.isArray(filters) && !filters.length);
+
 function fieldFilter(filters) {
-    if (filters == null) return () => true;
+    if (namesNoField(filters)) return () => true;
     const tests = !Array.isArray(filters) ? [undefined] : filters.map((filter) => {
         const read = (row) => row.entry.customFieldValues?.find((item) => item.customFieldId === filter.id)?.value ?? null;
         if (filter?.isEmpty === true && filter.value == null) return (row) => read(row) === null || read(row) === "";
@@ -112,7 +118,7 @@ function fieldFilter(filters) {
  * (live-user-field-values.json rows 27 to 30).
  */
 function personFilter(filters, { state }) {
-    if (filters == null) return () => true;
+    if (namesNoField(filters)) return () => true;
     const [filter] = Array.isArray(filters) && filters.length === 1 ? filters : [], keys = plain(filter) ? Object.keys(filter).toSorted().join() : "";
     const field = state.customFields.find(({ id }) => id === filter?.id), asked = { "id,type,value": text(filter?.value), "id,isEmpty,type": typeof filter?.isEmpty === "boolean" }[keys];
     if (!asked || filter.type !== "TXT" || field?.type !== "TXT" || field.entityType !== "USER" || field.status !== "VISIBLE" || !text(field.workspaceDefaultValue)) {
@@ -175,7 +181,7 @@ export function lockedAt(instant, sealed, name, table, { workspace }) {
 
 /** Reads what a time report asks for, with the formats that are recorded for it. A string is the reason that the twin has no answer. */
 export function readRequest(body, ctx, written) {
-    const unrecorded = unrecordedField(body, written);
+    const unrecorded = unrecordedField(namesNoField(body.userCustomFields) ? { ...body, userCustomFields: null } : body, written);
     if (unrecorded) return unrecorded;
     const { workspace, role } = ctx, settings = workspace.workspaceSettings, measures = reportMeasures(body);
     if (body.amounts && body.amountShown != null && body.amountShown !== measures[0]) {
@@ -211,7 +217,7 @@ export function reportRows(body, request, ctx, rates = request.hidden ? [] : bot
     if (invalid) return invalid;
     const index = (table) => new Map(view.read(table).map((record) => [record.id, record]));
     const [projects, clients, tasks, tags] = ["projects", "clients", "tasks", "tags"].map(index);
-    const phrase = body.description?.toLowerCase();
+    const phrase = body.description?.trim().toLowerCase();
     const passes = (row) => people(row.entry.userId) && projectIds(row.entry.projectId ?? null) && clientIds(row.project?.clientId || null) &&
         taskIds(row.entry.taskId ?? null) && tagged(row) && fields(row) && personal(row) &&
         billable(row.entry) &&

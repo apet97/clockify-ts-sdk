@@ -282,7 +282,7 @@ test("a detailed report selects people by one text field of theirs, whose defaul
     };
     for (const [item, count] of [[null, 1], [{ ...filter, value: "Day" }, 1], [{ ...filter, value: "Night" }, 0], [{ ...filter, isEmpty: true }, 0], [{ ...filter, isEmpty: false }, 1]]) assert.equal(await found(item), count, JSON.stringify(item));
     const day = { ...filter, value: "Day" }, refused = [501, "body.userCustomFields"];
-    for (const item of [[day, day], [], { id: shift.id, value: "Day" }, { ...filter, type: "NUMBER", value: 8 }, { ...filter, value: 8 }, { ...day, isEmpty: true }, filter, { ...day, id: hex(82) }, { ...day, numberCondition: "EQUAL" }]) {
+    for (const item of [[day, day], { id: shift.id, value: "Day" }, { ...filter, type: "NUMBER", value: 8 }, { ...filter, value: 8 }, { ...day, isEmpty: true }, filter, { ...day, id: hex(82) }, { ...day, numberCondition: "EQUAL" }]) {
         assert.deepEqual(await found(item), refused, JSON.stringify(item));
     }
     for (const field of [{ status: "INVISIBLE" }, { status: "INACTIVE" }, { entityType: "TIMEENTRY" }, { type: "LINK" }, { workspaceDefaultValue: null }]) assert.deepEqual(await found(day, { field }), refused, JSON.stringify(field));
@@ -366,6 +366,22 @@ test("an empty list of amounts shows no amounts, as HIDE_AMOUNT does", async () 
     const refused = await ask(twin({ role: "member", settings: { onlyAdminsSeeBillableRates: true }, entries: [entry()] }), "summary", { amounts: [] });
     assert.equal(refused.status, 501);
     assert.match(refused.body.message, /empty list of amounts/);
+});
+
+test("a description of spaces and an empty list of custom fields filter nothing", async () => {
+    // live-empty-texts.json rows 185 and 186, live-null-fields.json rows 154, 155, 186, 187, 219, 220 and 249.
+    const caller = twin({ entries: [entry(), entry({ id: hex(17), description: "" })] }), blank = { description: "  " };
+    for (const [kind, ...list] of [["detailed", blank, { customFields: [] }, { userCustomFields: [] }], ["summary", blank, { customFields: [] }, { userCustomFields: [] }],
+        ["weekly", { customFields: [] }, { userCustomFields: [] }], ["attendance", { customFields: [] }]]) for (const changes of list) {
+        const { status, body } = await ask(caller, kind, changes), label = kind + " " + JSON.stringify(changes);
+        assert.equal(status, 200, label + " " + body.message);
+        assert.deepEqual(body, (await ask(caller, kind)).body, label);
+    }
+    for (const [kind, changes] of [["detailed", { description: "work " }], ["summary", { description: " work" }], ["expenses/detailed", { note: " " }]]) {
+        const { status, body } = await ask(caller, kind, changes);
+        assert.equal(status, 501, kind);
+        assert.match(body.message, /starts or ends with a space/);
+    }
 });
 
 test("an entry that starts exactly on a bound is in the report", async () => {
