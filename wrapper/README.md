@@ -1017,6 +1017,7 @@ const client = createClockifyClient({
 - Hooks get the live `ctx.headers` with `X-Api-Key` or `X-Addon-Token`, and the unredacted `ctx.url`. Redact both before
   you log them.
 - Read a clone of the response, as in `await response.clone().json()`, or the caller cannot read the body.
+  Read or cancel each clone that you make: while one is unread, `await response.body.cancel()` does not end.
 - A retry event needs a `retryPolicy`. Without one, each retry of the generated client looks like one more request.
 - The client also accepts a `logging` option. The SDK sends it no request events.
 - `otelHooks({ startSpan })` from `/otel-hooks` gives span attributes of the OpenTelemetry HTTP conventions (v1.27,
