@@ -25,6 +25,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { isDirectInvocation, writeFileAtomic } from "../live/live-evidence-attestation.mjs";
 import { matchRoute } from "../../testkit/emulator-admission.mjs";
+import { inSetOrder } from "../../testkit/emulator-people-rules.mjs";
 import { activeMembership } from "../../testkit/entry-shapes.mjs";
 import { splitOf } from "./split.mjs";
 import { createClockifyEmulator } from "../../testkit/emulator.mjs";
@@ -275,7 +276,6 @@ export async function replaySession(file, run, messages, accept) {
         }
         actors.clear(); // Each caller holds a copy of the settings.
     };
-    const shown = JSON.stringify(run.rows.map(({ response }) => response));
     // The two recordings that say who the others are do not get it, because their rows would then be compared with themselves.
     const others = run.environment === "developer" && !/live-(?:roles|inactive-members)\.json$/.test(file) ? colleagues(run.rows) : undefined;
     try {
@@ -305,14 +305,13 @@ export async function replaySession(file, run, messages, accept) {
                 body = { message: String(error.message) };
             }
             // The rows after a list of managers know whom the team manager manages. The list itself is compared without it.
-            const person = known.get(/\/users\/([0-9a-f]{24})\/managers$/.exec(row.request?.path ?? "")?.[1]);
+            const [, managed] = /\/users\/([0-9a-f]{24})\/managers$/.exec(row.request?.path ?? "") ?? [], person = known.get(managed);
             let learned = false;
             if (person && Array.isArray(row.response) && row.response.some(({ id }) => id === callers.get("team_manager"))) {
                 const { entities } = twin.state.users.find(({ id }) => id === known.get(callers.get("team_manager"))).roles.find((binding) => binding.role === "TEAM_MANAGER");
-                // One of the two managed people has left the workspace (live-roles.json row 8), and no report of a recording names that person.
-                const left = !shown.includes('"userId":"' + /\/users\/([0-9a-f]{24})/.exec(row.request.path)[1] + '"');
                 learned = !entities.some(({ id }) => id === person);
-                if (learned) entities.push({ id: person, name: "", source: null, membershipStatus: left ? "INACTIVE" : "ACTIVE" });
+                // One of the two managed people has left the workspace (live-roles.json row 8).
+                if (learned) entities.push({ id: person, name: "", source: null, membershipStatus: others?.(managed).membershipStatus ?? "ACTIVE" });
                 actors.delete("team_manager"); // A caller holds a copy of its roles.
             }
             // Bind a record the recording created to the one the twin created. A write can answer with several records in one order, such as
@@ -339,6 +338,16 @@ export async function replaySession(file, run, messages, accept) {
                 if (!customField || known.has(customField.id)) continue;
                 known.set(customField.id, fresh("5eed"));
                 twin.state.customFields.push({ ...customField, id: known.get(customField.id), workspaceId });
+            }
+            // The link of a detailed report lists the custom fields that the workspace has for its time entries, and their IDs in the order of a Java
+            // HashSet. The rows after the first link know them. The IDs of the twin get places in the same order, and no two get the same place.
+            const { customFields: fields = [], filters } = row.method === "GET" && row.status === 200 && row.response?.filters ? row.response : {};
+            if (fields.length && !fields.some(({ id }) => known.has(id))) {
+                let ids;
+                do ids = fields.map(() => fresh("5eed")); while (inSetOrder(ids).join() !== inSetOrder(ids.toReversed()).join());
+                for (const [place, id] of inSetOrder(ids).entries()) known.set(filters.exportVisibleCustomFieldIds[place], id);
+                twin.state.customFields.push(...fields.map(field => ({ ...field, id: known.get(field.id), workspaceId, entityType: "TIMEENTRY", required: false, onlyAdminCanEdit: false })));
+                learned = true;
             }
             // The holidays of a person stand by ID, and IDs of one second do not follow the order of creation. The rows after the first list know it.
             if (row.request?.query?.["assigned-to"] && status === 200 && Array.isArray(row.response) && /\/holidays/.test(row.path)) {

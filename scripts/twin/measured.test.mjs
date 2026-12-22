@@ -349,6 +349,19 @@ test("the replay knows the names of the other people, who of them administers th
     assert.deepEqual(twinLink.filters.visibleToUsers.map(recordedId), link.filters.visibleToUsers);
 });
 
+test("the replay takes the custom fields that the workspace had before from the first link of a detailed report", async () => {
+    const file = "spec/evidence/recordings/live-shared-reports.json", replies = new Map();
+    await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), ({ index }, { response }, { body, recordedIds, learned }) => {
+        replies.set(index, { response, body, learned, recorded: (id) => recordedIds.get(id) });
+    });
+    assert.equal(replies.get(33).learned, true);
+    for (const row of [43, 62, 63, 64]) {
+        const { response, body, learned, recorded } = replies.get(row);
+        assert.deepEqual([learned, body.filters.exportVisibleCustomFieldIds.map(recorded)], [false, response.filters.exportVisibleCustomFieldIds], "row " + row);
+        assert.deepEqual(body.customFields.map((field) => ({ ...field, id: recorded(field.id) })), response.customFields, "row " + row);
+    }
+});
+
 test("a session that names nobody else still shows who the six others are: it asks for their managers in the order of the workspace's list", () => {
     const { rows } = JSON.parse(readFileSync(new URL("spec/evidence/recordings/live-settings-overtime.json", root), "utf8")), who = colleagues(rows);
     const others = rows.filter(({ case: name }) => /^managers\.of-person-\d$/.test(name)).map(({ request }) => who(request.path.split("/").at(-2)));
