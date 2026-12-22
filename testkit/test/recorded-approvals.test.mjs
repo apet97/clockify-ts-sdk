@@ -314,6 +314,8 @@ test("the twin answers 501 for a change of state that no recording shows", async
     for (const [from, to] of [["APPROVED", "APPROVED"], ["APPROVED", "REJECTED"], ["REJECTED", "APPROVED"], ["REJECTED", "WITHDRAWN_APPROVAL"],
         ["WITHDRAWN_SUBMISSION", "APPROVED"], ["WITHDRAWN_APPROVAL", "APPROVED"]]) {
         assert.deepEqual(await change(from, { state: to }), [501, "body.state"], from + " to " + to);
+        // A measurement of a change from or to APPROVED would leave an approved request in the workspace.
+        assert.equal(/ It cannot be measured: Clockify keeps an approved request for good/.test(twin.requests.at(-1).refusal.reason), from === "APPROVED" || to === "APPROVED", from + " to " + to);
     }
     // addon-tokens-approvals.json row 16 and reads-effect-e1-admin.json rows 109 and 119: the notes that Clockify keeps. live-submissions.json row 61: a rejection without one.
     assert.deepEqual([await change("PENDING", { state: "REJECTED", note: "No" }), await change("PENDING", { state: "REJECTED" })], ["No", null]);

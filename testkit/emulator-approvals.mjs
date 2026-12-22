@@ -288,7 +288,10 @@ function updateStatus({ params, body }, ctx) {
     const refused = refusedChanges[from]?.[to];
     if (refused) return refusal(400, 4006, `Can't update status from ${from} to ${to}.`, refused);
     const recorded = changes[from]?.[to], source = recorded?.[withdraws || administers(ctx.role) ? 0 : 1];
-    if (!recorded) return outside(`No recording changes a request from ${from} to ${to}.`, "body.state", Object.keys(changes[from] ?? {}));
+    if (!recorded) {
+        const why = [from, to].includes("APPROVED") ? " It cannot be measured: Clockify keeps an approved request for good, also after a withdrawal, and can send an email about it." : "";
+        return outside(`No recording changes a request from ${from} to ${to}.${why}`, "body.state", Object.keys(changes[from] ?? {}));
+    }
     if (!source) return outside("No recording shows a team manager who makes this change for a person that he manages.", "role");
     if (note !== undefined && (typeof note !== "string" || to === "WITHDRAWN_APPROVAL")) {
         return outside("A note is recorded only as text, and not with a withdrawn approval.", "body.note");
