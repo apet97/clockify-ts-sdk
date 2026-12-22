@@ -114,6 +114,18 @@ test("a time-off request is submitted, listed, counted, approved and withdrawn w
         "/time-off/policies/" + days + "/requests/" + asked.id);
 });
 
+test("a time-off request for a person who left is refused, and no recording shows what comes first when the days or the date are wrong too", async () => {
+    const { local, users, callers, check } = workspace(), policy = await policyFor(check, [users.member], { allowNegativeBalance: true });
+    local.state.users.find(user => user.id === users.member).memberships[0].membershipStatus = "INACTIVE";
+    const path = "/time-off/policies/" + policy + "/users/" + users.member + "/requests", body = { note: "Trip", timeOffPeriod: { period: { start: "2026-12-22", days: 1 } } };
+    await check("effects-w-e2#682", "admin", "POST", path, body);
+    // Rows 683 and 684 refuse the days and the date, and do not say for whom.
+    for (const period of [{ start: "2026-12-22", days: 0 }, { start: "22.12.2026", days: 1 }]) {
+        const reply = await callers.admin.fetch("/workspaces/" + local.workspaceId + path, { method: "POST", body: JSON.stringify({ ...body, timeOffPeriod: { period } }) });
+        assert.deepEqual([reply.status, (await reply.json()).parameter], [501, "body"]);
+    }
+});
+
 test("a team manager withdraws the request of a managed user, and an answer needs the roster to name the managed users", async () => {
     const days = recorded("reads-effect-e2-admin#129").request.body;
     const asked = async (check, users) => {
