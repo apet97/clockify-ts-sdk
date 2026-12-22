@@ -44,6 +44,15 @@ export function zonedWallClock(instant, timeZone) {
     return part.year + "-" + part.month + "-" + part.day + "T" + part.hour + ":" + part.minute + ":" + part.second;
 }
 
+/** An interval as Clockify's database holds it: the zone, its offsets in seconds and the local times. An open end has neither. */
+export function zonedInterval(start, end, timeZone) {
+    const [from, to] = [start, end].map(time => {
+        const local = time ? zonedWallClock(time, timeZone) : null;
+        return { local, offset: local && Math.round((Date.parse(local + "Z") - Date.parse(time)) / 1000) };
+    });
+    return { timeZone, offsetStart: from.offset, offsetEnd: to.offset, zonedStart: from.local, zonedEnd: to.local };
+}
+
 /**
  * A time entry as Clockify replies with it (developer workspace, 2026-12-19): the approval fields,
  * null until the entry is submitted, and zonedStart/zonedEnd beside a known timeZone. State keeps neither.

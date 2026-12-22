@@ -600,9 +600,9 @@ export function createClockifyEmulator(options = {}, addon) {
     journal.since = clock.now();
     const replicaWrite = view.write;
     view.write = (table, id, next, ...rest) => {
-        const known = state[table]?.some(row => row.id === id);
+        const last = state[table]?.find(row => row.id === id);
         replicaWrite(table, id, next, ...rest);
-        journal.push({ table, id, at: clock.now(), kind: next === null ? "deleted" : known ? "updated" : "created" });
+        journal.push({ table, id, at: clock.now(), ...(next === null ? { kind: "deleted", last } : { kind: last ? "updated" : "created" }) });
     };
     const hooks = webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
         onWebhook: options.onWebhook, webhookRetryMs: options.webhookRetryMs });

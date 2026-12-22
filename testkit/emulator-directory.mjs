@@ -2,6 +2,7 @@
 // scheduling capacity, deprecated templates.
 // Admission and the behaviour model decide the status; these handlers compute the body.
 import { managesProjects } from "./emulator-administration.mjs";
+import { changes } from "./emulator-changes.mjs";
 import { administers, holdsRole } from "./emulator-controls.mjs";
 import { personSettings } from "./entry-shapes.mjs";
 import { find, instant, outside, text, unaccepted } from "./emulator-values.mjs";
@@ -9,28 +10,12 @@ import { find, instant, outside, text, unaccepted } from "./emulator-values.mjs"
 const day = 86_400_000;
 const only = (record, keys) => Object.keys(record).every(key => keys.includes(key));
 
-const changeTables = { PROJECTS: "projects", TAGS: "tags", CLIENTS: "clients", TASKS: "tasks", TIME_ENTRY: "entries" };
-
 // Reasons for a request that state cannot answer. Each returns undefined, as `outside` does.
 const absent = (table) => outside("The seed holds no record in " + table + " with this ID.", "seed." + table);
 const noTemplate = () => outside("The twin holds no template with this ID.", "path.templateId");
 const whole = "a whole number from 1";
 const wants = (parameter, form) => outside("The twin answers this request only when " + parameter + " is " + form + ".", parameter);
 const period = (input, at) => wants(at + (instant(input.start) ? ".end" : ".start"), "an instant");
-
-/** The records of one change type that this twin created and still holds, as they are now. A seeded record has no creation time. */
-function createdRecords(type, { journal, view }) {
-    const table = changeTables[type];
-    if (!table) return [];
-    const at = (id, kind) => journal.findLast(row => row.table === table && row.id === id && row.kind === kind)?.at;
-    const shown = time => time === undefined ? null : new Date(time).toISOString().replace(/\.\d{3}Z$/, "Z");
-    return (view.read(table)).flatMap(({ id, ...record }) => {
-        const createdAt = at(id, "created");
-        // Recorded: a client carries its ID as _id here, and as id everywhere else.
-        return createdAt === undefined ? [] : [{ createdAt, row: { auditMetadata: { updatedAt: shown(at(id, "updated")), createdAt: shown(createdAt) },
-            documentCode: type, [type === "CLIENTS" ? "_id" : "id"]: id, ...record } }];
-    });
-}
 
 /** A person as each read shows one: the caller, a row of a list, a team manager (live-roles.json, rows 0 to 28). */
 export function personView({ id, email, name, profilePicture = "", activeWorkspace, defaultWorkspace, settings, status, customFields = [] }, workspaceId) {
@@ -129,28 +114,9 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
     if (action.startsWith("templateDeprecated.")) state.templates ??= [];
     const overlaps = (row, start, end) => Date.parse(row.period.end) >= Date.parse(start) && Date.parse(row.period.start) <= Date.parse(end);
     switch (action) {
-        case "entityChangesExperimental.listCreated":
-        case "entityChangesExperimental.listUpdated":
-        case "entityChangesExperimental.listDeleted": {
-            const types = [query.type].flat();
-            const from = query.start === undefined ? -Infinity : Date.parse(query.start);
-            const to = query.end === undefined ? Infinity : Date.parse(query.end);
-            if (Number.isNaN(from)) return wants("query.start", "an instant");
-            if (Number.isNaN(to)) return wants("query.end", "an instant");
-            const size = Number(query.limit ?? 50), number = Number(query.page ?? 1);
-            if (!Number.isSafeInteger(size) || size < 1) return wants("query.limit", whole);
-            if (!Number.isSafeInteger(number) || number < 0) return wants("query.page", "a whole number from 0");
-            // Every recorded list of updated or deleted records is empty: over four years of the developer workspace, and right
-            // after an update and a delete (admin-domain-changes.json).
-            if (action !== "entityChangesExperimental.listCreated") return [];
-            if (types.some(type => !changeTables[type]) && !(to < ctx.journal.since)) {
-                return outside("The twin follows new records of the types " + Object.keys(changeTables).join(", ") + " only. " +
-                    "For another documented type it answers only a period that ends before the twin started.", "query.type");
-            }
-            const rows = types.flatMap(type => createdRecords(type, ctx)).filter(({ createdAt }) => createdAt >= from && createdAt <= to);
-            if (rows.length && number < 1) return wants("query.page", whole);
-            return rows.slice((number - 1) * size, number * size).map(({ row }) => row);
-        }
+        case "entityChangesExperimental.listCreated": return changes("created", query, ctx);
+        case "entityChangesExperimental.listUpdated": return changes("updated", query, ctx);
+        case "entityChangesExperimental.listDeleted": return changes("deleted", query, ctx);
         case "users.findUserTeamManagers": {
             const rows = state.users.filter(user => user.id !== params.userId && user.status === "ACTIVE" &&
                 user.roles?.some(binding => binding?.role === "TEAM_MANAGER" &&

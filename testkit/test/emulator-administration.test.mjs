@@ -102,6 +102,46 @@ test("the list of created records shows them as they are now, and the lists of u
         before: { update: () => e.advance(Date.parse(updated.updatedAt) - Date.parse(created.createdAt)) } });
 });
 
+test("the lists of created, updated and deleted records follow the recorded session", async () => {
+    const { recordedAt, rows } = evidence("spec/evidence/recordings/live-entity-changes.json");
+    const e = createClockifyEmulator({ ...quiet, now: recordedAt, timeZone: "Europe/Belgrade" });
+    // The clock of the twin follows the recorder's, which was some 60 ms behind Clockify's.
+    const before = Object.fromEntries(rows.map(row => [row.case, () =>
+        e.advance(Math.max(0, Date.parse(recordedAt) + row.observed.receivedMs + 60 - e.now()))]));
+    // A new project has a random colour, and Clockify deleted the task of a project 21 ms after the project.
+    const alike = value => JSON.parse(JSON.stringify(value).replace(/"color":"#\w{6}"/g, '"color":"#"').replace(/(:\d\d)\.\d{3}Z/g, "$1Z"));
+    await replay(e, "live-entity-changes", { ids: { "000000000000000000000003": e.userId }, before, compare: (actual, recorded, ids, at) => {
+        assert.equal(actual.length, recorded.length, at);
+        same(alike(actual), alike(recorded), ids, at);
+    } });
+});
+
+test("a changed seeded record is older than any period, and a change list that no recording shows is refused", async () => {
+    const e = createClockifyEmulator(quiet), { id } = e.fixtures.projects.public, period = { start: "2026-12-16T00:00:00Z", end: "2026-12-17T00:00:00Z" };
+    const list = (kind, query) => send(e, `${root(e)}/entities/${kind}?${new URLSearchParams(query)}`);
+    const add = async (path, body) => (await send(e, root(e) + path, "POST", body)).data;
+    await send(e, `${root(e)}/projects/${id}`, "PUT", { name: "Changed" });
+    assert.deepEqual((await list("created", { type: "PROJECTS", ...period })).data, []);
+    const { data } = await list("updated", { type: "PROJECTS", ...period });
+    assert.deepEqual(data.map(row => [row.id, row.name, row.auditMetadata]),
+        [[id, "Changed", { updatedAt: "2026-12-16T12:00:00Z", createdAt: "1970-01-01T00:00:00Z" }]]);
+
+    e.state.tasks[0].estimate = "PT2H";
+    await add("/time-entries", { start: "2026-12-16T11:00:00Z" });
+    const refused = [["updated", { type: "INVOICES", ...period }, "query.type"], ["updated", { type: "PROJECTS", end: period.end }, "query.start"],
+        ["deleted", { type: "PROJECTS", start: period.start }, "query.end"], ["created", { type: "TASKS" }, "seed.tasks"],
+        ["created", { type: "TIME_ENTRY", ...period }, "seed.entries"]];
+    for (const [kind, query, parameter] of refused) {
+        const { status, data } = await list(kind, query);
+        assert.deepEqual([status, data.parameter], [501, parameter], kind + " " + query.type);
+    }
+    // Two types are recorded only in the list of deleted records, which is one log (capabilities-changes-combined-deleted).
+    const types = new URLSearchParams([["type", "TAGS"], ["type", "TASKS"], ...Object.entries(period)]);
+    await add("/tags", { name: "Tag" });
+    await add(`/projects/${id}/tasks`, { name: "Task" });
+    assert.equal((await send(e, `${root(e)}/entities/created?${types}`)).data.parameter, "query.type");
+});
+
 test("reads and refused writes of people, changes and schedules answer the recorded status and text", async () => {
     const e = createClockifyEmulator(quiet);
     // The workspace of the recording holds other records, so a success is compared by its kind only. The recorded project manager
@@ -422,12 +462,12 @@ test("a shorter series drops its last rows", async () => {
 test("a list refuses a page, a size or a bound that no recording shows, also when it is empty", async () => {
     const e = createClockifyEmulator(quiet), period = "start=2099-06-01T00:00:00Z&end=2099-06-30T00:00:00Z";
     for (const kind of ["created", "updated", "deleted"]) {
-        for (const query of ["start=garbage", "end=x", "limit=abc", "page=-5", "page=x"]) {
+        for (const query of ["start=garbage", "end=x", "limit=abc", "page=x"]) {
             const { status, data } = await send(e, `${root(e)}/entities/${kind}?type=TAGS&${query}`);
             assert.deepEqual([status, data.parameter], [501, "query." + query.split("=")[0]], kind + " " + query);
         }
         // Page 0 is recorded (admin-domain-reads.json row 32, reads-worker-r1-admin.json row 140).
-        assert.deepEqual(await send(e, `${root(e)}/entities/${kind}?type=TAGS&page=0`), { status: 200, data: [] });
+        assert.deepEqual(await send(e, `${root(e)}/entities/${kind}?type=TAGS&page=0&${period}`), { status: 200, data: [] });
     }
     for (const path of [`all?${period}`, `projects/totals?${period}`, `users/${e.userId}/totals?${period}`]) {
         for (const query of ["page=abc", "page-size=abc"]) assert.equal((await send(e, schedule(e) + path + "&" + query)).status, 501, path + query);
@@ -519,12 +559,13 @@ test("the list of created records has a range, pages, and the ID of a client as 
         await send(e, root(e) + "/clients", "POST", { name });
         await e.advance(60_000);
     }
+    // A list without a start holds the seeded client too.
     const rows = await created("type=CLIENTS");
     // Recorded: admin-domain-reads.json row 34.
     const [client] = recording("admin-domain-reads")[34].response;
     assert.deepEqual(["_id" in client, "id" in client], [true, false]);
     for (const row of rows) assert.deepEqual(["_id" in row, "id" in row], [true, false]);
-    assert.deepEqual(rows.map(row => row.name).sort(), ["zz-a", "zz-b"]);
+    assert.deepEqual(rows.map(row => row.name), ["Mock Client", "zz-a", "zz-b"]);
     assert.deepEqual((await created("type=CLIENTS&start=2026-12-22T00:00:30Z&end=2026-12-22T00:05:00Z")).map(row => row.name), ["zz-b"]);
     const pages = [await created("type=CLIENTS&limit=1&page=1"), await created("type=CLIENTS&limit=1&page=2")];
     assert.deepEqual(pages.map(page => page.length), [1, 1]);

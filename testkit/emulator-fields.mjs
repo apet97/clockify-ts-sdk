@@ -399,11 +399,11 @@ function listedFields(rows, { query }, projectId, role) {
 
 /** The list or the change behind a success of `fieldAnswer`. A quota refusal must leave the state and the next ID untouched. */
 export function fieldResult(verb, params, request, ctx) {
-    const { state, role, workspaceId, nextId } = ctx, { body } = request, fields = state.customFields;
+    const { state, view, role, workspaceId, nextId } = ctx, { body } = request, fields = state.customFields;
     const field = find(fields, params.customFieldId), project = params.projectId && find(state.projects, params.projectId);
     if (verb.startsWith("list")) return listedFields(fields, request, params.projectId, role);
     if (verb === "deleteForWorkspace") return () => {
-        fields.splice(fields.indexOf(field), 1);
+        view.write("customFields", field.id, null);
         // An entry keeps the values of a field that is only inactive, and loses those of a deleted one
         // (entry-rules-2026-12-22.json, field.inactive.read and field.deleted.read).
         state.entries = state.entries.map(entry => entry.customFieldValues?.some(value => value?.customFieldId === field.id) ?
@@ -423,7 +423,7 @@ export function fieldResult(verb, params, request, ctx) {
         // the field at that time, and the answer to this request still shows null.
         const links = verb === "removeFromProject" || status === "INACTIVE" ? [] : [link];
         return () => {
-            field.projectDefaultValues = [...others, ...links.map(row => ({ ...row, status: status ?? field.status }))];
+            view.write("customFields", field.id, { ...field, projectDefaultValues: [...others, ...links.map(row => ({ ...row, status: status ?? field.status }))] });
             return { ...field, projectDefaultValues: links };
         };
     }
@@ -435,8 +435,8 @@ export function fieldResult(verb, params, request, ctx) {
         onlyAdminCanEdit: body.onlyAdminCanEdit ?? false, required: Boolean(field) && body.required === true && status === visible, status,
         entityType: field?.entityType ?? upper(body.entityType) ?? "TIMEENTRY", projectDefaultValues: field?.projectDefaultValues ?? [] };
     return () => {
-        if (!field) fields.push(Object.assign(record, { id: nextId() }));
-        else Object.assign(field, record);
+        record.id ??= nextId();
+        view.write("customFields", record.id, record);
         // The answer hides a project value that the dropdown no longer offers. The stored value stays.
         return { ...record, projectDefaultValues: record.projectDefaultValues.map(row => ({ ...row, value: kept(row.value) })) };
     };

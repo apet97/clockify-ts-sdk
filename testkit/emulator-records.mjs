@@ -234,10 +234,10 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
         };
         if (cascade) return () => {
             release("projectId");
-            for (const table of ["tasks", "assignments"]) {
-                for (let i = state[table].length - 1; i >= 0; i--) if (state[table][i].projectId === id) state[table].splice(i, 1);
-            }
             view.write(table, id, null);
+            for (const table of ["tasks", "assignments"]) {
+                for (const row of state[table].filter(row => row.projectId === id)) view.write(table, row.id, null);
+            }
             return present({ ...current, duration: "PT0S" });
         };
         return () => {

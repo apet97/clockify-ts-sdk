@@ -278,6 +278,8 @@ export function entityRequest({ verb, params, body, query, page }, resource, ctx
             } else {
                 relink("projects", row => row.memberships?.some(member => member.userId === id),
                     row => ({ memberships: row.memberships.filter(member => member.userId !== id) }));
+                // The deletion of a group counts as an update of every holiday (live-entity-changes.json row 76).
+                for (const row of state.holidays) view.write("holidays", row.id, row);
             }
             return current;
         };

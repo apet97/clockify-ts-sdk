@@ -5,7 +5,8 @@ import scopeMap from "../spec/surface/addon-scopes.json" with { type: "json" };
 import { createClockifyEmulator } from "./emulator.mjs";
 import { emulatorRoles, rosterAssignment } from "./emulator-controls.mjs";
 import { releaseDelivery } from "./emulator-webhooks.mjs";
-import { assertNever, isoDuration, personSettings, projectDuration, zonedWallClock } from "./entry-shapes.mjs";
+import { amountOf, clientDocument, money, projectDocument, taskDocument } from "./emulator-changes.mjs";
+import { assertNever, isoDuration, personSettings, projectDuration, zonedInterval, zonedWallClock } from "./entry-shapes.mjs";
 import { wallClockInstant } from "./report-rows.mjs";
 
 const permissions = new Map(scopeMap.operations.map(({ operation, addonScope }) => [operation, addonScope]));
@@ -322,44 +323,20 @@ function timeOffPayload(local, event, row) {
 }
 
 const byId = (rows, id) => rows.find(row => row.id === id);
-const amountOf = rate => typeof rate === "number" ? rate : rate?.amount ?? null;
-const money = rate => amountOf(rate) === null ? null : { amount: amountOf(rate) };
 /** Recorded: a record inside another record's delivery says when it was last changed, once it was changed. */
 const audited = (local, { id }) => local.changedAt.has(id) ? { auditMetadata: { updatedAt: local.changedAt.get(id) } } : {};
 
 function taskPayload(local, row) {
-    const assigneeIds = row.assigneeIds ?? [];
-    return {
-        id: row.id, name: row.name, projectId: row.projectId, workspaceId: local.workspaceId, assigneeIds,
-        // Recorded: a delivery names no assignee as "", where a read answers null.
-        assigneeId: assigneeIds[0] ?? row.assigneeId ?? "", userGroupIds: row.userGroupIds ?? [], estimate: row.estimate ?? "PT0S",
-        status: row.status ?? "ACTIVE", budgetEstimate: row.budgetEstimate ?? 0, billable: row.billable ?? true,
-        hourlyRate: money(row.hourlyRate), costRate: money(row.costRate), sourceType: "PRODUCTION",
-    };
+    // Recorded: a delivery names no assignee as "", where a read answers null.
+    return { ...taskDocument(row, local), assigneeId: row.assigneeIds?.[0] ?? row.assigneeId ?? "", estimate: row.estimate ?? "PT0S",
+        sourceType: "PRODUCTION" };
 }
 const taskTime = (row, entries) => projectDuration(row.projectId, entries, row.id);
 
-function clientPayload(local, row) {
-    const currencyId = row.currencyId ?? local.workspace.currencies?.find(item => item.isDefault)?.id ?? null;
-    return { id: row.id, name: row.name, email: row.email ?? null, ccEmails: row.ccEmails ?? null, address: row.address ?? null,
-        workspaceId: local.workspaceId, archived: row.archived ?? false, note: row.note ?? null, currencyId, sourceType: "PRODUCTION" };
-}
+const clientPayload = (local, row) => ({ ...clientDocument(row, local), sourceType: "PRODUCTION" });
 
 /** The part of a project that its own deliveries and those of its rate share. */
-function projectPayload(local, row) {
-    const timeEstimate = { estimate: "PT0S", type: "AUTO", resetOption: null, active: false, includeNonBillable: true, ...row.timeEstimate };
-    return {
-        id: row.id, name: row.name, hourlyRate: money(row.hourlyRate), costRate: money(row.costRate), clientId: row.clientId ?? "",
-        workspaceId: local.workspaceId, billable: row.billable ?? false,
-        memberships: (row.memberships ?? []).map(member => ({ userId: member.userId, hourlyRate: money(member.hourlyRate),
-            costRate: money(member.costRate), targetId: row.id, membershipType: "PROJECT", membershipStatus: member.membershipStatus ?? "ACTIVE",
-            sourceType: "PRODUCTION", membershipTypeOrDefault: "PROJECT" })),
-        color: row.color ?? "#03A9F4", estimate: { estimate: timeEstimate.estimate, type: timeEstimate.type },
-        archived: row.archived ?? false, duration: "PT0S", clientName: byId(local.state.clients, row.clientId)?.name ?? "",
-        note: row.note ?? "", timeEstimate, budgetEstimate: row.budgetEstimate ?? null, estimateReset: row.estimateReset ?? null,
-        currency: null, sourceType: "PRODUCTION", template: row.template ?? false, public: row.public ?? false,
-    };
-}
+const projectPayload = (local, row) => ({ ...projectDocument(row, local), duration: "PT0S", currency: null, sourceType: "PRODUCTION" });
 
 function projectEvent(local, event, row) {
     const client = byId(local.state.clients, row.clientId);
@@ -390,20 +367,6 @@ function ratePayload(local, { userId }, project, key, change) {
         // Without a since date the rate counts from the start of the day.
         since: change.since ?? new Date(local.now()).toISOString().slice(0, 10) + "T00:00:00Z",
     };
-}
-
-/** The zone fields recorded on entry deliveries: offsets in seconds (0 for the recorded UTC user) and local times. */
-function zoned(start, end, timeZone) {
-    const at = iso => {
-        if (!iso) return { offset: null, local: null };
-        const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone, hourCycle: "h23", year: "numeric",
-            month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })
-            .formatToParts(new Date(iso)).map(part => [part.type, part.value]));
-        const local = `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}`;
-        return { offset: Math.round((Date.parse(local + "Z") - Date.parse(iso)) / 1000), local };
-    };
-    const from = at(start), to = at(end);
-    return { timeZone, offsetStart: from.offset, offsetEnd: to.offset, zonedStart: from.local, zonedEnd: to.local };
 }
 
 /**
@@ -459,7 +422,7 @@ function entryPayload(local, event, row) {
         id: row.id, description: row.description ?? null,
         ...(event === "TIME_ENTRY_SPLIT" && { taskId: row.taskId || null, tagIds: row.tagIds?.length ? row.tagIds : null }),
         userId: row.userId, billable: row.billable ?? false, projectId: row.projectId || null,
-        timeInterval: { start, end, duration, ...zoned(start, end, zoneOf(user)) }, workspaceId, isLocked: row.isLocked ?? false,
+        timeInterval: { start, end, duration, ...zonedInterval(start, end, zoneOf(user)) }, workspaceId, isLocked: row.isLocked ?? false,
         hourlyRate: rate("hourlyRate"), costRate: rate("costRate"),
         customFieldValues: fieldValues(local, event, row),
         type: row.type ?? "REGULAR", kioskId: row.kioskId ?? null, approvalStatus: stored.approvalStatus ?? null,
