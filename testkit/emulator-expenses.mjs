@@ -158,7 +158,8 @@ function receiptRefusal(file) {
     if (!file) return;
     const found = contentType(file.bytes);
     const declared = file.type.split(";")[0];
-    if (!file.bytes.length) return declared === "image/png" ? undefined : outside("An empty receipt is recorded only as a PNG.", "body.file");
+    // live-expense-receipts.json row 50, live-invoiced-cases.json rows 54 to 56.
+    if (!file.bytes.length) return [...receipts, "image/jpeg"].includes(declared) ? undefined : outside("An empty receipt is recorded only as a PNG, a JPEG and a PDF.", "body.file");
     if (!found || ![...receipts, "text/plain"].includes(declared)) {
         return outside("Receipts are recorded only as PNG, PDF and plain text files.", "body.file");
     }
@@ -260,7 +261,10 @@ export function expenseRefusal(verb, params, { query = {}, body = {} }, { state,
     if (current && !recordedChange([[current, verb === "delete" ? undefined : changed]], state)) return;
     const holder = (current ?? body).userId;
     if (!own(holder)) {
-        return recorded === 200 ? undefined : refused(holder, denied);
+        if (recorded === 200) return;
+        // While managers may not edit the time of others, a team manager writes no expense of another user, whether they manage the user or not
+        // (capabilities-sweep-reference-managed-20261214020604807.json rows 153, 158 and 161, and rows 74, 79 and 82 of the unmanaged one).
+        return settings.canManagerEditUsersTime === false ? denied : refused(holder, denied);
     }
     if (inactive(holder)) return noRole();
     if (!administers(role) && early.includes(true)) {
@@ -382,7 +386,8 @@ export function expense({ verb, params, query, body, page }, ctx) {
     };
     if (verb === "list") return listed({ query, page }, ctx);
     if (verb === "create") return () => {
-        const item = { id: nextId(), workspaceId, userId: body.userId, ...taken.DATE(body), projectId: body.projectId || null, ...taken.TASK(body), categoryId: body.categoryId,
+        // A new expense keeps an empty projectId and taskId as they are (live-empty-texts.json rows 234 and 235).
+        const item = { id: nextId(), workspaceId, userId: body.userId, ...taken.DATE(body), projectId: body.projectId ?? null, taskId: body.taskId ?? null, categoryId: body.categoryId,
             ...taken.NOTES(body), ...priced(body, state),
             billable: (flagFromProject(ctx) ? find(state.projects, body.projectId) : body)?.billable === true, fileId: keep(body.file), locked: false };
         state.expenses.push(item);

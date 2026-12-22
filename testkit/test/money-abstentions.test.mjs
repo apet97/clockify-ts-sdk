@@ -272,6 +272,15 @@ test("an expense request that no recording decides for the caller is not answere
         ["a private project that a project manager does not see", as(ids.user, { ...lead, project: secret }), "POST", "/expenses", form(create), "role"],
         ["a list with an expense without a total", as(userId, { expense: { total: undefined } }), "GET", "/expenses?user-id=" + ids.user, undefined, "seed.expenses"],
     ]) assert.equal(await parameter(local, actor, method, path, body), expected, name);
+    // Whom a team manager manages decides a write only while managers may edit the time of others.
+    for (const manages of [managed, { entities: [] }, {}]) for (const [method, path, body] of [["POST", "/expenses", form(create)],
+        ["PUT", own, form({ ...fields, changeFields: "NOTES" })], ["DELETE", own, undefined]]) {
+        const [local, manager] = as(ids.manager, manages), name = method + " " + JSON.stringify(manages), { status, body: refusal } = await send(local, manager, method, path, body);
+        assert.deepEqual([status, refusal], [403, { code: 501, message: "Access Denied" }], name);
+        const editor = local.asUser(ids.manager, { settings: { ...local.settings, canManagerEditUsersTime: true } });
+        if (manages.entities?.length === 0) assert.equal((await send(local, editor, method, path, body)).status, 403, name);
+        else assert.equal(await parameter(local, editor, method, path, body), "scope.managedUser", name);
+    }
     // A manager of nobody is refused (money-expense-lists.json#/rows/23 and 24), and so is a project that is not shown (money-roles.json#/rows/92).
     const [local, nobody] = as(ids.manager, { entities: [] });
     assert.equal((await send(local, nobody, "GET", "/expenses?user-id=" + ids.user)).status, 403);

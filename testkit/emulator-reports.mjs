@@ -307,7 +307,7 @@ function expenseRow({ expense, user, project, client, task, category, invoice, l
     // names its file in fileName.
     const fileName = state.receipts?.get(fileId)?.name ?? expense.fileName;
     return {
-        _id: id, workspaceId, userId, date, projectId: projectId ?? null, taskId: taskId ?? null, categoryId, notes: notes ?? "", billable: billable === true,
+        _id: id, workspaceId, userId, date, projectId: projectId || null, taskId: taskId || null, categoryId, notes: notes ?? "", billable: billable === true,
         fileId: fileId || "", fileUrl: fileId || "", ...(fileId && fileName && { fileName }), quantity, fileNameUrl: "", userName: user.name, userEmail: user.email, userStatus: user.status,
         ...(task && { taskName: task.name }), ...(project && { projectName: project.name, projectColor: colorOfProject(project) }), ...(client && { clientName: client.name }),
         categoryName: category.name, categoryUnit: category.unit ?? "", categoryHasUnitPrice: category.hasUnitPrice === true, amount, isLocked: locked,
@@ -340,8 +340,8 @@ function expenseReport(body, page, ctx) {
         const project = find(projects, expense.projectId), at = Date.parse(expense.date);
         const row = { expense, at, project, client: find(clients, project?.clientId), task: find(tasks, expense.taskId), user: find(state.users, expense.userId),
             category: find(state.expenseCategories, expense.categoryId), invoice: heldByInvoice(state, expense.id) };
-        const kept = at >= range.from && at <= range.to && people(expense.userId) && inProject(expense.projectId ?? null) && inClient(project?.clientId || null) &&
-            inTask(expense.taskId ?? null) && inCategory(expense.categoryId) && lower(expense.notes).includes(note) && (body.withoutNote !== true || !expense.notes) && selected(expense);
+        const kept = at >= range.from && at <= range.to && people(expense.userId) && inProject(expense.projectId || null) && inClient(project?.clientId || null) &&
+            inTask(expense.taskId || null) && inCategory(expense.categoryId) && lower(expense.notes).includes(note) && (body.withoutNote !== true || !expense.notes) && selected(expense);
         if (!kept) continue;
         if (!row.user || !row.category || !Number.isFinite(expense.total)) return refused("Expense " + expense.id + " needs a known user and category, and a total.", "seed.expenses");
         if (expense.invoiced || expense.invoiceId) return refused("Expense " + expense.id + " is marked as invoiced; no recording shows its row.", "seed.expenses");
