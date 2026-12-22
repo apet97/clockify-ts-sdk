@@ -54,13 +54,14 @@ test("a change to the template empty-array helper removes credit from its stored
     assert.equal(probeKinds("capabilities/audit-owner",{operationId:"searchAuditLogs",request:{}}).has("uncited"),false);
 });
 
-test("an accepted {} body Clockify would refuse as empty is a withheld request, outside the score", async () => {
-    const { withheldBody } = await import("./replay.mjs");
+test("a {} body without its needed period is a withheld request, outside the score, unless Clockify refused it with 400", async () => {
+    const { withheldBody } = await import("./sent-body.mjs");
     const path = "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000035/requests";
     const row = { method: "POST", status: 200, request: { path, query: {}, body: {} }, response: { id: "x" } };
     assert.equal(withheldBody(row), true);
     assert.equal(withheldBody({ ...row, status: 400 }), false);
-    assert.equal(withheldBody({ ...row, request: { ...row.request, body: { note: "n" } } }), false);
+    assert.equal(withheldBody({ ...row, status: 403 }), true);
+    assert.equal(withheldBody({ ...row, request: { ...row.request, body: { timeOffPeriod: { period: {} } } } }), false);
     assert.equal(withheldBody({ ...row, request: { ...row.request, path: "/workspaces/000000000000000000000001/tags" } }), false);
     const reply = { status: 400, body: { code: 501 }, provenance: "observed" };
     const scored = compare(row, reply, { bodyWithheld: true });
@@ -68,18 +69,22 @@ test("an accepted {} body Clockify would refuse as empty is a withheld request, 
     assert.equal(scored.reason, "request-body-withheld");
 });
 
-test("the withheld-body exclusion covers exactly the time-off submits it was measured on", async () => {
-    const { withheldBody } = await import("./replay.mjs");
+test("the withheld-body exclusion covers exactly the rows whose lost field has no knowable value", async () => {
+    const { withheldBody } = await import("./sent-body.mjs");
+    const { projection, unretained } = await import("./projection.mjs");
     const { baselineSources } = await import("./sources.mjs");
     const sources = baselineSources(), counts = {};
     for (const record of sources.records.values()) {
         if (record.pool === "historical") continue;
-        for (const row of sources.load(record).rows) {
-            if (row.status == null || !withheldBody(row)) continue;
+        const run = sources.load(record);
+        for (const row of run.rows) {
+            const mode = projection(record, row, run.settings);
+            mode.unretained = unretained(run.recordedAt, mode.reports);
+            if (!withheldBody(row, mode)) continue;
             const key = record.pool + " " + sources.actionFor(row);
             counts[key] = (counts[key] ?? 0) + 1;
         }
     }
-    assert.deepEqual(counts, { "derive timeOff.submit": 64, "derive timeOff.submitForUser": 200, "heldOut timeOff.submit": 20,
-        "heldOut timeOff.submitForUser": 60, "interrupted timeOff.submitForUser": 2, "other timeOff.submit": 1 });
+    assert.deepEqual(counts, { "derive timeEntries.getMultipleTimeEntries": 1, "derive timeOff.submit": 65,
+        "derive timeOff.submitForUser": 232, "heldOut timeOff.submit": 21, "heldOut timeOff.submitForUser": 70, "interrupted timeOff.submitForUser": 2, "other timeOff.submit": 1 });
 });

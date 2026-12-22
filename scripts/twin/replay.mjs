@@ -5,21 +5,7 @@ import { lockProfile } from "../../testkit/fixtures.mjs";
 import { project, projection, unretained } from "./projection.mjs";
 import { compare } from "./score.mjs";
 import { observe } from "./seed.mjs";
-import { matchRoute } from "../../testkit/emulator-admission.mjs";
-import { EMPTY_BODY_REFUSALS } from "../../testkit/emulator-write-refusals.mjs";
-
-/**
- * A recorded write whose body is `{}` and that Clockify accepted, for an operation whose truly empty body Clockify
- * refuses (spec/evidence/samples/write-refusals-repeat-*.json, testkit/emulator-write-refusals.mjs): the recorder kept
- * no fields of the body it sent, so replaying `{}` would not repeat the recorded request.
- */
-export function withheldBody(row) {
-    const body = row.request?.body;
-    if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).length) return false;
-    if (!(row.status >= 200 && row.status < 300)) return false;
-    const action = matchRoute({ method: row.method, path: row.request.path })?.action;
-    return Boolean(action && EMPTY_BODY_REFUSALS[action]);
-}
+import { sentBody } from "./sent-body.mjs";
 
 const roster = new Map(emulatorRoles.slice(1).map((role, index) => [role, {
     id: String(9001 + index).padStart(24, "0"), status: "ACTIVE", name: "Test " + role, settings: { timeZone: "Europe/Belgrade" },
@@ -126,10 +112,11 @@ export async function replay(record, run, accept, seedFrom) {
             // The recorder states that the caller targets itself. Bind its redacted user ID to the local actor.
             const target = /\/user\/([^/]+)\//.exec(row.request.path)?.[1];
             if (target && row.entity?.subject === "self" && !known.has(target)) known.set(target, engine.actorId(row.role));
-            const input = inputFor(row, known);
-            const mode = projection(record, input, run.settings);
+            const mode = projection(record, row, run.settings);
             mode.unretained = unretained(run.recordedAt, mode.reports);
-            mode.bodyWithheld = withheldBody(row);
+            const { body, withheld } = sentBody(row, mode, engine.calls());
+            mode.bodyWithheld = withheld.length > 0;
+            const input = inputFor({ ...row, request: { ...row.request, body } }, known);
             const reply = await engine.dispatch(input);
             const projected = project(reply.data, reply.status, mode);
             const score = compare(row, { ...reply, ...projected }, mode);

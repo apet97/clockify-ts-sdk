@@ -1,0 +1,61 @@
+import { projectEvidence } from "../../testkit/cassettes.mjs";
+import { matchRoute } from "../../testkit/emulator-admission.mjs";
+
+const workspace = "000000000000000000000001";
+const invoiceHeader = (body, index) => ({ number: "Withheld " + index, issuedDate: "2026-12-01T00:00:00Z", dueDate: "2026-12-08T00:10:00Z" });
+const choices = ({ type }) => /^DROPDOWN_/.test(type) ? { allowedValues: ["First choice", "Second choice"] } : {};
+const report = () => ({ type: "SUMMARY", filter: { exportType: "JSON_V1", dateRangeStart: "2099-06-01T00:00:00Z",
+    dateRangeEnd: "2099-06-08T00:00:00Z", summaryFilter: { groups: ["USER"] } } });
+const holiday = () => ({ datePeriod: { startDate: "2099-06-01", endDate: "2099-06-01" } });
+const hook = () => ({ url: "https://never-contact.invalid/receive", triggerSource: [] });
+const labels = Object.fromEntries(["amount", "billFrom", "billTo", "description", "discount", "dueDate", "issueDate", "itemType", "notes", "paid",
+    "quantity", "subtotal", "tax", "tax2", "total", "totalAmountDue", "unitPrice"].map(key => [key, "Withheld " + key]));
+// The status of a request depends on its period: the unit of the policy, the balance and the working days decide it.
+const period = () => ({ timeOffPeriod: undefined });
+
+/**
+ * The fields that Clockify refuses a body without (spec/evidence/recordings/write-errors-*.json and omissions-*.json), each with a
+ * valid value, or undefined where the recording cannot show which value is valid. The update of a shared report needs no type, but
+ * the recorder masks the one that was sent.
+ */
+const needed = {
+    "invoices.create": invoiceHeader, "invoices.update": invoiceHeader,
+    // The recorder keeps the two numbers of a line only when they are 100 and 0.
+    "invoiceItems.create": () => ({ itemType: "Service", applyTaxes: "NONE", quantity: 100, unitPrice: 1000 }),
+    "invoicePayments.create": () => ({ paymentDate: "2026-12-01T00:00:00Z" }),
+    "invoiceSettings.update": () => ({ labels }),
+    "customFields.createForWorkspace": choices, "customFields.updateForWorkspace": choices,
+    "sharedReports.create": report, "sharedReports.update": () => ({ type: "SUMMARY" }),
+    "reports.attendance": () => ({ attendanceFilter: { page: 1, pageSize: 5 } }),
+    "holidays.create": holiday, "holidays.update": holiday,
+    "balanceAssignment.createBalanceAssignment": () => ({ balance: 1 }),
+    "webhooks.create": hook, "webhooks.update": hook,
+    "timeEntries.getMultipleTimeEntries": () => ({ timeEntryIds: undefined }),
+    "timeOff.submit": period, "timeOff.submitForUser": period,
+};
+
+/**
+ * The body to replay for a recorded request. Where the recorder dropped or masked a needed field, `body` has a valid value in its
+ * place. `withheld` names the lost fields that have none: such a row says nothing about the twin. The recorder's own field list
+ * decides, so a needed field that the recorder keeps and the body lacks was not sent. After a 400 or a server error the lost field
+ * can be the cause, so that body stays as it is. `mode` is the recorder's mode (projection.mjs).
+ */
+export function sentBody(row, mode = {}, index = 0) {
+    const body = row.request?.body;
+    const sent = { body, withheld: [] };
+    if (!body || typeof body !== "object" || Array.isArray(body) || row.status == null || row.status === 400 || row.status >= 500) return sent;
+    const action = matchRoute({ method: row.method, path: row.request.path })?.action;
+    const { clean } = projectEvidence(workspace, mode);
+    const keeps = (key, value) => {
+        const kept = clean({ [key]: value });
+        return Object.hasOwn(kept, key) && kept[key] !== "redacted" && !mode.unretained?.has(key);
+    };
+    const lost = Object.entries(needed[action]?.(body, index) ?? {}).filter(([key, value]) =>
+        (!Object.hasOwn(body, key) || body[key] === "redacted") && !keeps(key, value));
+    sent.withheld = lost.filter(([, value]) => value === undefined).map(([key]) => key);
+    if (lost.length && !sent.withheld.length) sent.body = { ...body, ...Object.fromEntries(lost) };
+    return sent;
+}
+
+/** Whether the recorder lost a field of the body that no valid value can stand in for. */
+export const withheldBody = (row, mode) => sentBody(row, mode).withheld.length > 0;

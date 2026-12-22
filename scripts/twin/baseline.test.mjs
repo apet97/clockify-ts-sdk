@@ -97,7 +97,7 @@ test("a broken measurement exits 2 and prints the source fault", async t=>{
     const child=join(dir,"twin");
     mkdirSync(child);
     copyFileSync(new URL("baseline.mjs",import.meta.url),join(child,"baseline.mjs"));
-    for(const name of ["projection.mjs","replay.mjs"])symlinkSync(new URL(name,import.meta.url),join(child,name));
+    for(const name of ["projection.mjs","replay.mjs","sent-body.mjs"])symlinkSync(new URL(name,import.meta.url),join(child,name));
     symlinkSync(new URL("../model/",import.meta.url),join(dir,"model"),"dir");
     symlinkSync(new URL("../live/",import.meta.url),join(dir,"live"),"dir");
     writeFileSync(join(child,"sources.mjs"),'export function baselineSources(){throw new Error("invalid corpus")} export function measureDeliveries(){}');
