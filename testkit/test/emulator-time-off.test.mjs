@@ -4,32 +4,46 @@ import test from "node:test";
 
 import { emulateAddon } from "../addon.mjs";
 import { createClockifyEmulator } from "../emulator.mjs";
+import { roleBindings } from "../emulator-environment.mjs";
+import { inSetOrder } from "../emulator-people-rules.mjs";
 import { instant } from "../emulator-values.mjs";
+import { activeMembership } from "../entry-shapes.mjs";
 
 // Time off, balances and holidays: the twin holds the workspace of a live recording and gets its requests. Whole replies are compared.
 
 /**
+ * An ID for each caller. The order of the people of a policy and of a holiday follows from the place of each ID in a Java HashSet, so Java 21
+ * chose IDs with the places of the real ones (live-rare-days.json, context.idBuckets). They also stand as the real ones do
+ * (live-people-filters.json row 65).
+ */
+const people = { owner: "6a0000000000000000000001", team_manager: "6a0000000000000000000009", admin: "6a000000000000000000000e", member: "6a0000000000000000000070" };
+
+/**
  * The rows of a recording with the callers of the twin in place of the recorded ones, and a twin whose people have the recorded names.
  * `same` sends the request of each named row as its caller, and expects the recorded status, reply and Last-Page header. With `addon`
- * the requests of the owner have the installation token of an add-on.
+ * the requests of the owner have the installation token of an add-on. `others` gives the IDs of the twin for other people of the rows.
  */
-function session(file, { addon = false } = {}) {
+function session(file, { addon = false, others = {} } = {}) {
     const run = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + file + ".json", import.meta.url), "utf8"));
-    const { callers, timeZones, workspaceSettings: settings, plan } = run.context;
-    const options = { workspaceId: "000000000000000000000001", plan, settings, now: run.recordedAt, rateLimit: false };
+    const { callers, timeZones, workspaceSettings: settings, plan } = run.context, workspaceId = "000000000000000000000001";
+    const users = Object.entries(people).filter(([role]) => role !== "owner").map(([role, id]) => ({ id, name: role, email: role + "@example.invalid", status: "ACTIVE",
+        roles: roleBindings(role), settings: { timeZone: "UTC" }, memberships: [activeMembership(workspaceId, id, "WORKSPACE")] }));
+    const options = { workspaceId, plan, settings, now: run.recordedAt, rateLimit: false, userId: people.owner, seed: { users } };
     const local = addon ? emulateAddon({ ...options, manifest: { key: "example.time-off", scopes: ["TIME_OFF_READ", "TIME_OFF_WRITE"] },
         developer: true, handler: () => new Response() }) : createClockifyEmulator(options);
+    // The twin has a member of its own.
+    local.state.users.splice(0, Infinity, ...local.state.users.filter(({ id }) => Object.values(people).includes(id)));
     const senders = Object.fromEntries(Object.keys(callers).map(role => [role, role === "owner" ? local : local.asRole(role)]));
     let text = JSON.stringify(run.rows);
-    for (const [role, id] of Object.entries(callers)) text = text.replaceAll(id, senders[role].userId);
-    const rows = JSON.parse(text), users = Object.fromEntries(Object.entries(senders).map(([role, { userId }]) => [role, userId]));
-    for (const [role, id] of Object.entries(users)) {
+    for (const [recorded, id] of [...Object.entries(callers).map(([role, id]) => [id, people[role]]), ...Object.entries(others)]) text = text.replaceAll(recorded, id);
+    const rows = JSON.parse(text);
+    for (const [role, id] of Object.entries(people)) {
         const person = local.state.users.find(user => user.id === id), shown = rows.flatMap(({ response }) => response?.requests ?? response?.balances ?? response ?? [])
             .filter(item => item?.userId === id && item.userName);
         person.settings = { ...person.settings, timeZone: timeZones[role] };
         for (const { userName: name, userEmail: email = person.email } of shown) Object.assign(person, { name, email });
     }
-    const lead = local.state.users.find(user => user.id === users.team_manager);
+    const lead = local.state.users.find(user => user.id === people.team_manager);
     // This team manager manages nobody of the recording (live-roles.json row 8 names the two people).
     lead.roles = [{ role: "TEAM_MANAGER", entities: [] }];
     senders.team_manager = local.asUser(lead.id, { settings: local.settings });
@@ -72,13 +86,9 @@ function session(file, { addon = false } = {}) {
             assert.deepEqual(reply.body ?? null, row.response, at);
         }
     }
-    return { local, state: local.state, rows, users, senders, same, send };
+    return { local, state: local.state, rows, users: people, senders, same, send };
 }
 const made = (rows, operationId) => rows.filter(row => row.operationId === operationId && row.status < 300).map(({ response }) => response);
-/** Clockify gives the people of a new policy an order of its own, so each create asks for them in that order. */
-const inRecordedOrder = rows => {
-    for (const { request, response } of rows.filter(row => row.operationId === "createTimeOffPolicy" && row.status < 300)) request.body.users.ids = response.userIds;
-};
 const between = (first, last) => Array.from({ length: last - first + 1 }, (_, index) => first + index);
 
 /** The recorded time-off policies, and the requests that the recording had made before the row. */
@@ -133,7 +143,6 @@ test("a time-off request leaves out weekends and holidays, and takes hours and h
     await same(...between(12, 75));
     // Friday 21:30 to 22:30 in UTC is Saturday in Belgrade, where the owner is (row 18), and not for the member (row 28). Row 51 is a Saturday.
     const attendance = session("live-attendance-more"), { rows: written } = attendance;
-    for (const { request, response } of written.slice(12, 14)) request.body.users.ids = response.userIds;
     attendance.state.memberProfiles.push(worksSeven(attendance.users));
     await attendance.same(...between(12, 15), 17, 18, 24, 25, 27, 28, ...between(46, 52));
 });
@@ -193,7 +202,6 @@ test("a time-off request, a decision or a withdrawal that no recording shows get
 
 test("a person whom the policy names decides about its requests, also a plain member", async () => {
     const run = session("live-other-roles"), { local, state, rows, users, same } = run;
-    inRecordedOrder(rows);
     state.policies.length = state.timeOffRequests.length = 0;
     await same(...between(46, 61));
     // The second policy names the member. Here the member asks for time off too.
@@ -211,14 +219,36 @@ test("a person whom the policy names decides about its requests, also a plain me
 
 test("a policy and the list of policies show each role what Clockify shows it", async () => {
     for (const options of [{}, { addon: true }]) {
-        const { state, rows, same } = session("live-policy-readers", options), { userIds, userGroupIds } = rows[0].response;
-        // The workspace has ten people and three groups. The policy for everyone lists them all.
-        state.users.splice(0, Infinity, ...userIds.map(id => state.users.find(user => user.id === id) ?? { id, name: "Another person", status: "ACTIVE" }));
+        // The workspace has ten people and three groups, and the policy for everyone lists them all. The recorder replaced their IDs. Java 21 chose an ID
+        // with the place of the real one for each of the six others too. Here the ten stand in the order of the list of people (context.idBuckets), and
+        // Java's own HashSet gives the six others the places that they have in `others`.
+        const id = end => end.padStart(24, "6a0000000000000000000000"), list = [id("160"), people.admin, id("1a6"), id("1b0"), people.member, people.team_manager, id("207"), id("20e"), people.owner, id("270")];
+        const others = Object.fromEntries([["005", "207"], ["006", "160"], ["007", "270"], ["009", "1a6"], ["010", "20e"], ["012", "1b0"]].map(([recorded, end]) => [recorded.padStart(24, "0"), id(end)]));
+        const { state, rows, same } = session("live-policy-readers", { ...options, others }), { userGroupIds } = rows[0].response;
+        state.users.splice(0, Infinity, ...list.map((userId, index) => ({ name: "Another person", status: "ACTIVE", ...state.users.find(user => user.id === userId), id: userId, email: "person-" + index + "@example.invalid" })));
         state.groups.splice(0, Infinity, ...userGroupIds.map(id => ({ id, name: "Group " + id, userIds: [] })));
         state.policies.length = 0;
         // The policies hold everyone, one member and the owner. The last read of each role names a policy that does not exist.
         await same(...between(0, 22));
     }
+});
+
+test("the people of a policy and of a holiday come back in the order of a Java HashSet, whatever the order of the request", async () => {
+    for (const options of [{}, { addon: true }]) {
+        const { rows, state, users, same } = session("live-rare-days", options);
+        state.policies.length = state.holidays.length = state.timeOffRequests.length = 0;
+        state.memberProfiles.push(worksSeven(users));
+        // Rows 10 and 11, and 13 and 14, send the same four people in two orders. The team manager and the member have the same place.
+        assert.deepEqual([10, 11, 13, 14].map(row => rows[row].request.body.users.ids.map(id => Object.keys(users).find(role => users[role] === id)).join()),
+            ["owner,admin,team_manager,member", "member,team_manager,admin,owner", "owner,admin,team_manager,member", "member,team_manager,admin,owner"]);
+        await same(...between(10, 16));
+    }
+    // Printed by Java 21 for a HashSet with these IDs. A set for more than twelve people has 32 places, one for more than 24 has 64.
+    const id = number => "6a" + number.toString(16).padStart(22, "0"), order = count => inSetOrder(Array.from({ length: count }, (_, index) => id(index + 1))).map(item => parseInt(item.slice(2), 16));
+    assert.deepEqual(order(12), [9, 5, 6, 7, 8, 1, 10, 2, 11, 3, 12, 4]);
+    assert.deepEqual(order(13), [9, 5, 6, 7, 8, 10, 11, 12, 13, 1, 2, 3, 4]);
+    assert.deepEqual(order(25), [22, 23, 24, 25, 10, 11, 12, 13, 18, 19, 20, 21, 16, 17, 9, 5, 6, 7, 8, 14, 15, 1, 2, 3, 4]);
+    assert.deepEqual(inSetOrder([id(2), id(1), id(2)]), [id(1), id(2)], "a set has nobody twice");
 });
 
 test("the list of policies has Clockify's filters, pages and refusals", async () => {
@@ -241,7 +271,6 @@ test("a policy is created, updated, archived and deleted with Clockify's replies
     }
     // The project of the automatic entries stands in the policy too.
     const entries = session("live-time-off-entries");
-    inRecordedOrder(entries.rows);
     await entries.same(21, 22);
     const run = session("live-policies"), path = "/time-off/policies", { users, everyoneIncludingNew, ...complete } = run.rows[1].request.body;
     await unanswered(run, [["body.users.ids", "owner", "POST", path, { ...complete, users: { ...users, ids: ["7".repeat(24)] } }]]);
@@ -249,7 +278,6 @@ test("a policy is created, updated, archived and deleted with Clockify's replies
 
 test("a policy keeps its unit, and a list has the active policies by name, then the archived ones", async () => {
     const run = session("live-policy-writes"), { state, rows, same, send, local } = run, path = "/time-off/policies";
-    inRecordedOrder(rows);
     state.policies.length = 0;
     // Row 32 lists the second policy first. Rows 33 to 36 are creates with a wrong unit.
     await same(...between(10, 36));
@@ -397,7 +425,6 @@ test("a balance is granted, changed and removed with Clockify's replies and refu
 
 test("a value below 0 lowers a balance to 0 at the least, and no list shows an assignment of 0", async () => {
     const run = session("live-balance-changes"), { state, rows, same } = run;
-    inRecordedOrder(rows);
     // Three policies: one lets a balance go below 0, one does not, and one has a limit.
     await same(...between(10, 129));
     const { path, body: { userIds } } = rows[124].request, policyId = path.split("/").at(-1);
@@ -407,7 +434,6 @@ test("a value below 0 lowers a balance to 0 at the least, and no list shows an a
 
 test("a value may take time that a request uses: the balance is 0 then, and the request stays", async () => {
     const { state, rows, same } = session("live-used-balances");
-    inRecordedOrder(rows);
     state.policies.length = 0;
     // Six policies in days: with and without a negative balance, and a pending or an approved request for one day.
     await same(...between(10, 108));
@@ -434,7 +460,6 @@ test("with time off switched off, each role gets Clockify's refusals, and the li
         for (const role of ["admin", "team_manager", "member"]) senders[role] = local.asUser(users[role], { settings: local.settings });
     };
     state.policies.length = state.holidays.length = state.timeOffRequests.length = 0;
-    inRecordedOrder(rows);
     switched(true);
     // Row 26: the balance is 0 after a grant of 2 to a person who asked for 5 days.
     await same(...between(10, 26));
