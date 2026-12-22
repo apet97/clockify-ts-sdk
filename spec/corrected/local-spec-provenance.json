@@ -44,9 +44,10 @@
       "HolidayDto projectId and taskId and ProjectAssignmentsTotal taskId nullable, recorded 400, 403 and 404 reply statuses on 13 operations, and UpdateTimeOffPolicyRequest required as the proposal states it (archived, hasExpiration, users and userGroups optional): corrections from the developer-workspace recordings of 2026-12-19 (spec/model/corrections.json, spec/handover/CORRECTIONS.md)",
       "page of the time-off policy list, and page and limit of the three entity-change lists, are integers: the recordings hold the same query text for them as for every other list (page=1, limit=50; spec/evidence/recordings/reads-paging.json, reads-sweep-paging.json)",
       "every time entry type names TimeEntryType (REGULAR, BREAK, HOLIDAY, TIME_OFF), the list of the official document; the recordings hold REGULAR and BREAK only",
-      "UserDtoV1.roles items have the four recorded role codes, and RoleAssignmentDtoV1.role is the recorded and documented object (id, name, source): spec/evidence/recordings/reads-effect-e1-admin.json"
+      "UserDtoV1.roles items have the four recorded role codes, and RoleAssignmentDtoV1.role is the recorded and documented object (id, name, source): spec/evidence/recordings/reads-effect-e1-admin.json",
+      "page of the three entity-change lists starts at 1 and defaults to 1, where the official document says 0: page 0 and page 1 answered the same first page (spec/evidence/recordings/live-entity-changes.json rows 19 to 30)"
     ],
-    "sha256": "a487e2be29b81793783d6966ee8ca093cdb95e4cb28f8799791bf8674b9be37b",
-    "bytes": 850264
+    "sha256": "5e43f2d956efc0ced3adc4057c9358f92add9b5444f6cc6084bd00ea58ef1063",
+    "bytes": 852612
   }
 }

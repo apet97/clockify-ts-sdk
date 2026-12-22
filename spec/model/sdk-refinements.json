@@ -6054,7 +6054,7 @@
   {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1entities~1created/get/parameters/4/description",
-   "value": "Zero-based page index (default 0)."
+   "value": "1-based page index. Default 1."
   },
   {
    "op": "replace",
@@ -6066,7 +6066,7 @@
    "op": "replace",
    "path": "/paths/~1workspaces~1{workspaceId}~1entities~1created/get/parameters/4/schema/default",
    "was": "98089e6d36f78e97",
-   "value": 0
+   "value": 1
   },
   {
    "op": "add",
@@ -6353,7 +6353,7 @@
   {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1entities~1deleted/get/parameters/4/description",
-   "value": "Zero-based page index (default 0)."
+   "value": "1-based page index. Default 1."
   },
   {
    "op": "replace",
@@ -6365,7 +6365,7 @@
    "op": "replace",
    "path": "/paths/~1workspaces~1{workspaceId}~1entities~1deleted/get/parameters/4/schema/default",
    "was": "98089e6d36f78e97",
-   "value": 0
+   "value": 1
   },
   {
    "op": "add",
@@ -6652,7 +6652,7 @@
   {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1entities~1updated/get/parameters/4/description",
-   "value": "Zero-based page index (default 0)."
+   "value": "1-based page index. Default 1."
   },
   {
    "op": "replace",
@@ -6664,7 +6664,7 @@
    "op": "replace",
    "path": "/paths/~1workspaces~1{workspaceId}~1entities~1updated/get/parameters/4/schema/default",
    "was": "98089e6d36f78e97",
-   "value": 0
+   "value": 1
   },
   {
    "op": "add",
