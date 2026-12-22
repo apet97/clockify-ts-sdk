@@ -387,13 +387,18 @@ export async function replaySession(file, run, messages, accept) {
                 twin.state.customFields.push({ ...customField, id: known.get(customField.id), workspaceId });
             }
             // The link of a detailed report lists the custom fields that the workspace has for its time entries, and their IDs in the order of a Java
-            // HashSet. The rows after the first link know them. The IDs of the twin get places in the same order, and no two get the same place.
+            // HashSet. The rows after the first link know those of earlier sessions too. Their IDs in the twin get places around those of the fields that
+            // this session made, in the same order, and no two get the same place.
             const { customFields: fields = [], filters } = row.method === "GET" && row.status === 200 && row.response?.filters ? row.response : {};
-            if (fields.length && !fields.some(({ id }) => known.has(id))) {
-                let ids;
-                do ids = fields.map(() => fresh("5eed")); while (inSetOrder(ids).join() !== inSetOrder(ids.toReversed()).join());
-                for (const [place, id] of inSetOrder(ids).entries()) known.set(filters.exportVisibleCustomFieldIds[place], id);
-                twin.state.customFields.push(...fields.map(field => ({ ...field, id: known.get(field.id), workspaceId, entityType: "TIMEENTRY", required: false, onlyAdminCanEdit: false })));
+            const older = fields.filter(({ id }) => !known.has(id));
+            if (older.length) {
+                const all = filters.exportVisibleCustomFieldIds, made = all.map(id => known.get(id));
+                let ids, tries = 1000;
+                do ids = inSetOrder([...made.filter(Boolean), ...older.map(() => fresh("5eed"))]);
+                while (--tries && (made.some((id, place) => id && ids[place] !== id) || inSetOrder(ids.toReversed()).join() !== ids.join()));
+                const added = ids.filter(id => !made.includes(id));
+                for (const id of all.filter(id => older.some(field => field.id === id))) known.set(id, added.shift());
+                twin.state.customFields.unshift(...older.map(field => ({ ...field, id: known.get(field.id), workspaceId, entityType: "TIMEENTRY", required: false, onlyAdminCanEdit: false })));
                 learned = true;
             }
             // The holidays of a person stand by ID, and IDs of one second do not follow the order of creation. The rows after the first list know it.
