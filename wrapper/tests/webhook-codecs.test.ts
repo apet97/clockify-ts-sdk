@@ -7,6 +7,7 @@ import {
     type WebhookEventOf,
     type WebhookPayloadTag,
 } from "../webhook-events.js";
+import { createTestDelivery, createWebhookReceiver } from "../webhooks.js";
 
 const named = { id: "id", name: "name" };
 const workspaceId = "workspace";
@@ -172,6 +173,38 @@ describe("webhook payload codecs", () => {
             expect(decodeWebhookPayload("TIME_ENTRY_SPLIT", { ...examples.TIME_ENTRY_SPLIT, ...wrong }).ok).toBe(false);
         }
         expect(decodeWebhookPayload("TIME_ENTRY_UPDATED", { ...fullEntry, tagIds: 42 }).ok).toBe(true);
+    });
+
+    const timeOffEvents = CLOCKIFY_WEBHOOK_EVENT_NAMES.filter((event) => event.startsWith("TIME_OFF_REQUEST"));
+    const half = { start: "2026-05-19T09:00:00Z", end: "2026-05-19T13:00:00Z" };
+    const halfDay = <T>(halfDayHours: T) => ({
+        ...timeOff, timeOffPeriod: { period: dateRange, halfDay: true, halfDayPeriod: "FIRST_HALF", halfDayHours },
+    });
+
+    it.each(timeOffEvents)("%s accepts a half day with its start and end", (event) => {
+        for (const hours of [half, null, 4, undefined]) expect(decodeWebhookPayload(event, halfDay(hours)).ok).toBe(true);
+        for (const hours of ["4", [], {}, { start: half.start }, { start: 9, end: 13 }]) {
+            expect(decodeWebhookPayload(event, halfDay(hours)).ok).toBe(false);
+        }
+    });
+
+    it("hands the hours of a half day to a typed handler", async () => {
+        const { headers, body } = createTestDelivery({
+            event: "TIME_OFF_REQUEST_APPROVED", payload: halfDay(half), token: "whsec_test",
+        });
+        const seen: unknown[] = [];
+        const receiver = createWebhookReceiver({
+            expectedToken: "whsec_test",
+            handlers: {
+                TIME_OFF_REQUEST_APPROVED: (event, delivery) => {
+                    expect(decodeWebhookPayload("TIME_OFF_REQUEST_APPROVED", delivery.payload).ok).toBe(true);
+                    const hours = event.timeOffPeriod.halfDayHours;
+                    if (typeof hours === "object" && hours !== null) seen.push([hours.start, hours.end]);
+                },
+            },
+        });
+        expect((await receiver.receive({ headers, payload: body })).status).toBe(200);
+        expect(seen).toEqual([[half.start, half.end]]);
     });
 
     it("requires payload fields to come from the delivery itself", () => {

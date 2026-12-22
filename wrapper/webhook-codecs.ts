@@ -131,10 +131,13 @@ function approval(value: unknown): value is Payload<"NEW_APPROVAL_REQUEST"> {
     return owner ? ownerId === undefined || ownerId === owner.userId : ownerId !== undefined;
 }
 const member = { workspaceId: text, userId: text };
+// No recorded delivery is about a half day. The API answers each half-day request with { start, end }
+// (spec/evidence/recordings), so the event is inferred to carry the same.
+const halfDayHours = (value: unknown): value is { start: string; end: string } | number => number(value) || dateRange(value);
 const timeOff = shape<Payload<"TIME_OFF_REQUESTED">>({
     ...member, id: text, policyId: text, timeZone: text, halfDay: maybeBool,
     timeOffPeriod: shape({
-        period: dateRange, halfDay: maybeBool, halfDayPeriod: maybeText, halfDayHours: optional(nullable(number)),
+        period: dateRange, halfDay: maybeBool, halfDayPeriod: maybeText, halfDayHours: optional(nullable(halfDayHours)),
     }),
     note: nullableText, balanceDiff: number, createdAt: text, requesterUserId: text, excludeDays: strings,
     negativeBalanceUsed: number, balanceValueAtRequest: number,

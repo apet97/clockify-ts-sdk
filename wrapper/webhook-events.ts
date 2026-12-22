@@ -338,7 +338,11 @@ export interface WebhookPayloadTimeOff {
         };
         halfDay?: boolean | undefined;
         halfDayPeriod?: string | undefined;
-        halfDayHours?: number | null | undefined;
+        /**
+         * The start and end of a half day, `null` for a whole day. No recorded delivery is about a half day: the
+         * form is inferred from the API, which answers each half-day request with `{ start, end }`.
+         */
+        halfDayHours?: { start: string; end: string } | number | null | undefined;
     };
     note: string | null;
     status: ClockifyWebhookTimeOffStatus;
