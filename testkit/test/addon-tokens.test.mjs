@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import life from "../../spec/evidence/recordings/addon-installation-token.json" with { type: "json" };
+import closed from "../../spec/evidence/recordings/addon-user-tokens-closed.json" with { type: "json" };
 import expenseRecording from "../../spec/evidence/recordings/addon-user-tokens-expenses.json" with { type: "json" };
 import recording from "../../spec/evidence/recordings/addon-user-tokens.json" with { type: "json" };
 import scopeMap from "../../spec/surface/addon-scopes.json" with { type: "json" };
@@ -512,19 +513,18 @@ test("unrecorded() names each event of a change while the add-on is not both ins
     assert.deepEqual(await made("Seven"), [1, []]);
 });
 
-test("the exchange answers only a recorded kind of malformed ID", async () => {
-    const { local, exchange } = twin();
-    for (const id of ["0000000000000000000000B2", "z".repeat(24)]) {
-        const { status, data } = await answered(await exchange(auth(local.authToken), id));
-        assert.equal(status, 501, id);
-        assert.match(data.reason, /24 characters/);
-    }
-});
-
-test("the exchange answers no request with two credentials", async () => {
-    const { local, exchange } = twin();
-    const { status, data } = await answered(await exchange({ ...auth(local.authToken), "X-Api-Key": "local" }, local.fixtures.otherUserId));
-    assert.deepEqual([status, data.parameter], [501, "header.X-Api-Key"]);
+test("the exchange gives two credentials and a malformed ID their recorded answers", async () => {
+    const { local, page, exchange } = twin(), member = local.state.users.find(user => user.id === local.fixtures.otherUserId), key = { "X-Api-Key": "local" };
+    const [installationAndKey, userAndKey, upperCase, notHexadecimal] = closed.exchange.slice(4).map(({ status, body }) => ({ status, data: JSON.parse(body) }));
+    const ask = async (token, id, more) => answered(await exchange({ ...auth(token), ...more }, id));
+    assert.deepEqual(await ask(local.authToken, member.id, key), installationAndKey);
+    assert.deepEqual(await ask(await page({ user: member.id }), member.id, key), userAndKey);
+    // An ID with a letter, so that upper case makes another text of it.
+    member.id = "0000000000000000000000b2";
+    assert.deepEqual(await ask(local.authToken, member.id.toUpperCase()), upperCase);
+    assert.deepEqual(await ask(local.authToken, "z".repeat(24)), notHexadecimal);
+    const { status, data } = await ask(local.authToken, "xy".repeat(12));
+    assert.deepEqual([status, data.parameter], [501, "path.userId"]);
 });
 
 test("a viewer whose seed record names no role is refused with the way to name one", async () => {

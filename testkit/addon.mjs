@@ -804,10 +804,8 @@ export function emulateAddon(options) {
         if (!unversioned) return answer(404, 3000, `No static resource v1/addon/user/${id}/token.`);
         const token = headers.get("X-Addon-Token");
         const apiKey = headers.get("X-Api-Key");
-        if (token !== null && apiKey !== null) {
-            return { reason: "No recording shows this exchange with two credentials, an add-on token and an API key.", parameter: "header.X-Api-Key" };
-        }
-        if (token === null && apiKey === null) return answer(401, 1000, "Multiple or none auth tokens present");
+        // Recorded without a credential, and with an API key beside the installation token or a user token (addon-user-tokens-closed.json, `exchange` 4 and 5).
+        if ((token === null) === (apiKey === null)) return answer(401, 1000, "Multiple or none auth tokens present");
         if (token === null) return denied;
         const credential = tokens.read(token), caller = credential?.bearer;
         if (!caller) return invalidToken;
@@ -822,10 +820,12 @@ export function emulateAddon(options) {
                 { role: "owner", addonUser: true }, installation) };
         }
         if (!local.state.users.some(user => user.id === id)) {
-            // Recorded for a lower-case hexadecimal ID that nobody has, and for an ID of another length.
-            if (/^[0-9a-f]{24}$/.test(id)) return answer(400, 501, "User doesn't belong to Workspace");
-            return id.length === 24 ? { reason: "No recording shows this exchange for an ID of 24 characters that is not lower-case hexadecimal." } :
-                answer(400, 501, "state should be: hexString has 24 characters");
+            if (id.length !== 24) return answer(400, 501, "state should be: hexString has 24 characters");
+            const [wrong, another] = new Set(id.match(/[^0-9a-f]/gi));
+            // Recorded for an ID that nobody has, for a person's ID in upper case, and for 24 times the letter z (addon-user-tokens-closed.json, `exchange` 6 and 7).
+            if (!wrong) return answer(400, 501, "User doesn't belong to Workspace");
+            return another ? { reason: "No recording shows which character Clockify names for an ID with two kinds of characters that are not hexadecimal.", parameter: "path.userId" } :
+                answer(400, 501, `invalid hexadecimal character: [${wrong}]`);
         }
         if (!roleOf(id)) return { reason: "No recording shows this exchange for a person who is not an active member with one known role." };
         return { status: 200, text: viewerToken({ user: id }) };
