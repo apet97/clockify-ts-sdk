@@ -1,0 +1,2525 @@
+{
+  "description": "User groups in the developer workspace: creates, renames, members, the list parameters, a group on a project, and the refusals of each role.",
+  "environment": "developer",
+  "recordedAt": "2026-12-22T02:15:48.073Z",
+  "producer": "scripts/live/directory-probe.mjs",
+  "context": {
+    "plan": "ENTERPRISE",
+    "tokenType": "apiKey",
+    "workspaceSettings": {
+      "onlyAdminsCreateProject": true,
+      "onlyAdminsCreateTag": false,
+      "onlyAdminsCreateTask": false,
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "ADMINS",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "forceProjects": true,
+      "isProjectPublicByDefault": true
+    }
+  },
+  "rows": [
+    {
+      "case": "create",
+      "role": "owner",
+      "operationId": "addNewGroup",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "body": {
+          "name": "zz-dir-mxy2nsxo-bravo"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000002",
+        "name": "zz-dir-mxy2nsxo-bravo",
+        "workspaceId": "000000000000000000000001",
+        "userIds": [],
+        "teamManagers": []
+      }
+    },
+    {
+      "case": "create.admin",
+      "role": "admin",
+      "operationId": "addNewGroup",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "body": {
+          "name": "zz-dir-mxy2nsxo-Alpha"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000003",
+        "name": "zz-dir-mxy2nsxo-Alpha",
+        "workspaceId": "000000000000000000000001",
+        "userIds": [],
+        "teamManagers": []
+      }
+    },
+    {
+      "case": "create.extra-fields",
+      "role": "owner",
+      "operationId": "addNewGroup",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "body": {
+          "name": "zz-dir-mxy2nsxo-charlie",
+          "userIds": [
+            "000000000000000000000004"
+          ]
+        }
+      },
+      "response": {
+        "id": "000000000000000000000005",
+        "name": "zz-dir-mxy2nsxo-charlie",
+        "workspaceId": "000000000000000000000001",
+        "userIds": [],
+        "teamManagers": []
+      }
+    },
+    {
+      "case": "create.other-case",
+      "role": "owner",
+      "operationId": "addNewGroup",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "body": {
+          "name": "zz-dir-mxy2nsxo-ALPHA"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000006",
+        "name": "zz-dir-mxy2nsxo-ALPHA",
+        "workspaceId": "000000000000000000000001",
+        "userIds": [],
+        "teamManagers": []
+      }
+    },
+    {
+      "case": "create.refused",
+      "role": "owner",
+      "operationId": "addNewGroup",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "body": {
+          "name": "zz-dir-mxy2nsxo-Alpha"
+        }
+      },
+      "response": {
+        "message": "User group with name 'zz-dir-mxy2nsxo-Alpha' already exists",
+        "code": 501
+      }
+    },
+    {
+      "case": "create.refused",
+      "role": "owner",
+      "operationId": "addNewGroup",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "body": {
+          "name": ""
+        }
+      },
+      "response": {
+        "message": "User group name is required",
+        "code": 501
+      }
+    },
+    {
+      "case": "create.refused",
+      "role": "owner",
+      "operationId": "addNewGroup",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "body": {
+          "name": " "
+        }
+      },
+      "response": {
+        "message": "User group name is required",
+        "code": 501
+      }
+    },
+    {
+      "case": "create.refused",
+      "role": "owner",
+      "operationId": "addNewGroup",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "body": {
+          "name": "zz-dir-mxy2nsxo-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      },
+      "response": {
+        "message": "User group name cannot be longer than 100",
+        "code": 501
+      }
+    },
+    {
+      "case": "create.role",
+      "role": "team_manager",
+      "operationId": "addNewGroup",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "body": {
+          "name": "zz-dir-mxy2nsxo-role"
+        }
+      },
+      "response": {
+        "message": "Access Denied",
+        "code": 501
+      }
+    },
+    {
+      "case": "create.role",
+      "role": "project_manager",
+      "operationId": "addNewGroup",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "body": {
+          "name": "zz-dir-mxy2nsxo-role"
+        }
+      },
+      "response": {
+        "message": "Access Denied",
+        "code": 501
+      }
+    },
+    {
+      "case": "create.role",
+      "role": "member",
+      "operationId": "addNewGroup",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "body": {
+          "name": "zz-dir-mxy2nsxo-role"
+        }
+      },
+      "response": {
+        "message": "Access Denied",
+        "code": 501
+      }
+    },
+    {
+      "case": "project",
+      "role": "owner",
+      "operationId": "createProject",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects",
+        "body": {
+          "name": "zz-dir-mxy2nsxo-project",
+          "isPublic": false
+        }
+      },
+      "response": {
+        "id": "000000000000000000000007",
+        "name": "zz-dir-mxy2nsxo-project",
+        "hourlyRate": {
+          "amount": 0,
+          "currency": "USD"
+        },
+        "clientId": "",
+        "workspaceId": "000000000000000000000001",
+        "billable": true,
+        "memberships": [
+          {
+            "userId": "000000000000000000000008",
+            "hourlyRate": null,
+            "costRate": null,
+            "targetId": "000000000000000000000007",
+            "membershipType": "PROJECT",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "color": "#FF5722",
+        "estimate": {
+          "estimate": "PT0S",
+          "type": "AUTO"
+        },
+        "archived": false,
+        "duration": "PT0S",
+        "clientName": "",
+        "note": "",
+        "costRate": null,
+        "timeEstimate": {
+          "estimate": "PT0S",
+          "type": "AUTO",
+          "resetOption": null,
+          "active": false,
+          "includeNonBillable": true
+        },
+        "budgetEstimate": null,
+        "estimateReset": null,
+        "template": false,
+        "public": false
+      }
+    },
+    {
+      "case": "project.public",
+      "role": "owner",
+      "operationId": "createProject",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects",
+        "body": {
+          "name": "zz-dir-mxy2nsxo-public",
+          "isPublic": true
+        }
+      },
+      "response": {
+        "id": "000000000000000000000009",
+        "name": "zz-dir-mxy2nsxo-public",
+        "hourlyRate": {
+          "amount": 0,
+          "currency": "USD"
+        },
+        "clientId": "",
+        "workspaceId": "000000000000000000000001",
+        "billable": true,
+        "memberships": [
+          {
+            "userId": "000000000000000000000008",
+            "hourlyRate": null,
+            "costRate": null,
+            "targetId": "000000000000000000000009",
+            "membershipType": "PROJECT",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "color": "#689F38",
+        "estimate": {
+          "estimate": "PT0S",
+          "type": "AUTO"
+        },
+        "archived": false,
+        "duration": "PT0S",
+        "clientName": "",
+        "note": "",
+        "costRate": null,
+        "timeEstimate": {
+          "estimate": "PT0S",
+          "type": "AUTO",
+          "resetOption": null,
+          "active": false,
+          "includeNonBillable": true
+        },
+        "budgetEstimate": null,
+        "estimateReset": null,
+        "template": false,
+        "public": true
+      }
+    },
+    {
+      "case": "add",
+      "role": "owner",
+      "operationId": "addUsersToGroup",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000002/users",
+        "body": {
+          "userId": "000000000000000000000010"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000002",
+        "name": "zz-dir-mxy2nsxo-bravo",
+        "workspaceId": "000000000000000000000001",
+        "userIds": [
+          "000000000000000000000010"
+        ],
+        "teamManagers": []
+      }
+    },
+    {
+      "case": "add.repeat",
+      "role": "owner",
+      "operationId": "addUsersToGroup",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000002/users",
+        "body": {
+          "userId": "000000000000000000000010"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000002",
+        "name": "zz-dir-mxy2nsxo-bravo",
+        "workspaceId": "000000000000000000000001",
+        "userIds": [
+          "000000000000000000000010"
+        ],
+        "teamManagers": []
+      }
+    },
+    {
+      "case": "add.second",
+      "role": "admin",
+      "operationId": "addUsersToGroup",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000002/users",
+        "body": {
+          "userId": "000000000000000000000011"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000002",
+        "name": "zz-dir-mxy2nsxo-bravo",
+        "workspaceId": "000000000000000000000001",
+        "userIds": [
+          "000000000000000000000010",
+          "000000000000000000000011"
+        ],
+        "teamManagers": []
+      }
+    },
+    {
+      "case": "add.unknown-user",
+      "role": "owner",
+      "operationId": "addUsersToGroup",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000002/users",
+        "body": {
+          "userId": "000000000000000000000004"
+        }
+      },
+      "response": {
+        "message": "User doesn't belong to Workspace",
+        "code": 501
+      }
+    },
+    {
+      "case": "add.malformed-user",
+      "role": "owner",
+      "operationId": "addUsersToGroup",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000002/users",
+        "body": {
+          "userId": "zz"
+        }
+      },
+      "response": {
+        "message": "state should be: hexString has 24 characters",
+        "code": 501
+      }
+    },
+    {
+      "case": "add.no-user",
+      "role": "owner",
+      "operationId": "addUsersToGroup",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000002/users",
+        "body": {}
+      },
+      "response": {
+        "message": "Some users do not belong to workspace with id 000000000000000000000001",
+        "code": 501
+      }
+    },
+    {
+      "case": "add.unknown-group",
+      "role": "owner",
+      "operationId": "addUsersToGroup",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000004/users",
+        "body": {
+          "userId": "000000000000000000000010"
+        }
+      },
+      "response": {
+        "message": "User group doesn't belong to Workspace",
+        "code": 501
+      }
+    },
+    {
+      "case": "add.role",
+      "role": "team_manager",
+      "operationId": "addUsersToGroup",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000002/users",
+        "body": {
+          "userId": "000000000000000000000010"
+        }
+      },
+      "response": {
+        "message": "Access Denied",
+        "code": 501
+      }
+    },
+    {
+      "case": "remove.role",
+      "role": "team_manager",
+      "operationId": "removeUserFromGroup",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000002/users/000000000000000000000010"
+      },
+      "response": {
+        "message": "Access Denied",
+        "code": 501
+      }
+    },
+    {
+      "case": "add.role",
+      "role": "project_manager",
+      "operationId": "addUsersToGroup",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000002/users",
+        "body": {
+          "userId": "000000000000000000000010"
+        }
+      },
+      "response": {
+        "message": "Access Denied",
+        "code": 501
+      }
+    },
+    {
+      "case": "remove.role",
+      "role": "project_manager",
+      "operationId": "removeUserFromGroup",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000002/users/000000000000000000000010"
+      },
+      "response": {
+        "message": "Access Denied",
+        "code": 501
+      }
+    },
+    {
+      "case": "add.role",
+      "role": "member",
+      "operationId": "addUsersToGroup",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000002/users",
+        "body": {
+          "userId": "000000000000000000000010"
+        }
+      },
+      "response": {
+        "message": "Access Denied",
+        "code": 501
+      }
+    },
+    {
+      "case": "remove.role",
+      "role": "member",
+      "operationId": "removeUserFromGroup",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000002/users/000000000000000000000010"
+      },
+      "response": {
+        "message": "Access Denied",
+        "code": 501
+      }
+    },
+    {
+      "case": "list.name=",
+      "role": "owner",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 200,
+      "headers": {
+        "last-page": "true"
+      },
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-dir-mxy2nsxo-"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000003",
+          "name": "zz-dir-mxy2nsxo-Alpha",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000006",
+          "name": "zz-dir-mxy2nsxo-ALPHA",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000002",
+          "name": "zz-dir-mxy2nsxo-bravo",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [
+            "000000000000000000000010",
+            "000000000000000000000011"
+          ],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000005",
+          "name": "zz-dir-mxy2nsxo-charlie",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        }
+      ]
+    },
+    {
+      "case": "list.name=&includeTeamManagers=true",
+      "role": "owner",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 200,
+      "headers": {
+        "last-page": "true"
+      },
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-dir-mxy2nsxo-",
+          "includeTeamManagers": "true"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000003",
+          "name": "zz-dir-mxy2nsxo-Alpha",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000006",
+          "name": "zz-dir-mxy2nsxo-ALPHA",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000002",
+          "name": "zz-dir-mxy2nsxo-bravo",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [
+            "000000000000000000000010",
+            "000000000000000000000011"
+          ],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000005",
+          "name": "zz-dir-mxy2nsxo-charlie",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        }
+      ]
+    },
+    {
+      "case": "list.name=&includeTeamManagers=false",
+      "role": "owner",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 200,
+      "headers": {
+        "last-page": "true"
+      },
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-dir-mxy2nsxo-",
+          "includeTeamManagers": "false"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000003",
+          "name": "zz-dir-mxy2nsxo-Alpha",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000006",
+          "name": "zz-dir-mxy2nsxo-ALPHA",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000002",
+          "name": "zz-dir-mxy2nsxo-bravo",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [
+            "000000000000000000000010",
+            "000000000000000000000011"
+          ],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000005",
+          "name": "zz-dir-mxy2nsxo-charlie",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        }
+      ]
+    },
+    {
+      "case": "list.name=&includeTeamManagers=zz",
+      "role": "owner",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-dir-mxy2nsxo-",
+          "includeTeamManagers": "zz"
+        }
+      },
+      "response": {
+        "message": "Method parameter 'includeTeamManagers': Failed to convert value of type 'java.lang.String' to required type 'boolean'; Invalid boolean value [zz]",
+        "code": 3000
+      }
+    },
+    {
+      "case": "list.name=&sort-order=DESCENDING",
+      "role": "owner",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 200,
+      "headers": {
+        "last-page": "true"
+      },
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-dir-mxy2nsxo-",
+          "sort-order": "DESCENDING"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000005",
+          "name": "zz-dir-mxy2nsxo-charlie",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000002",
+          "name": "zz-dir-mxy2nsxo-bravo",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [
+            "000000000000000000000010",
+            "000000000000000000000011"
+          ],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000003",
+          "name": "zz-dir-mxy2nsxo-Alpha",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000006",
+          "name": "zz-dir-mxy2nsxo-ALPHA",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        }
+      ]
+    },
+    {
+      "case": "list.name=&sort-order=zz-unknown",
+      "role": "owner",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-dir-mxy2nsxo-",
+          "sort-order": "zz-unknown"
+        }
+      },
+      "response": {
+        "message": "You entered invalid value for field: [sortOrder]. This field can't be empty and can't be null. Make sure that every value representing: [sortOrder] must be from the following set: ASCENDING, DESCENDING.",
+        "code": 501
+      }
+    },
+    {
+      "case": "list.name=&sort-column=ID",
+      "role": "owner",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 200,
+      "headers": {
+        "last-page": "true"
+      },
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-dir-mxy2nsxo-",
+          "sort-column": "ID"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000002",
+          "name": "zz-dir-mxy2nsxo-bravo",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [
+            "000000000000000000000010",
+            "000000000000000000000011"
+          ],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000003",
+          "name": "zz-dir-mxy2nsxo-Alpha",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000005",
+          "name": "zz-dir-mxy2nsxo-charlie",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000006",
+          "name": "zz-dir-mxy2nsxo-ALPHA",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        }
+      ]
+    },
+    {
+      "case": "list.name=&sort-column=ID&sort-order=DESCENDING",
+      "role": "owner",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 200,
+      "headers": {
+        "last-page": "true"
+      },
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-dir-mxy2nsxo-",
+          "sort-column": "ID",
+          "sort-order": "DESCENDING"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000006",
+          "name": "zz-dir-mxy2nsxo-ALPHA",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000005",
+          "name": "zz-dir-mxy2nsxo-charlie",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000003",
+          "name": "zz-dir-mxy2nsxo-Alpha",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000002",
+          "name": "zz-dir-mxy2nsxo-bravo",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [
+            "000000000000000000000010",
+            "000000000000000000000011"
+          ],
+          "teamManagers": []
+        }
+      ]
+    },
+    {
+      "case": "list.name=&sort-column=NAME",
+      "role": "owner",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 200,
+      "headers": {
+        "last-page": "true"
+      },
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-dir-mxy2nsxo-",
+          "sort-column": "NAME"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000003",
+          "name": "zz-dir-mxy2nsxo-Alpha",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000006",
+          "name": "zz-dir-mxy2nsxo-ALPHA",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000002",
+          "name": "zz-dir-mxy2nsxo-bravo",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [
+            "000000000000000000000010",
+            "000000000000000000000011"
+          ],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000005",
+          "name": "zz-dir-mxy2nsxo-charlie",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        }
+      ]
+    },
+    {
+      "case": "list.name=&sort-column=zz-unknown",
+      "role": "owner",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-dir-mxy2nsxo-",
+          "sort-column": "zz-unknown"
+        }
+      },
+      "response": {
+        "message": "You entered invalid value for field: [sortColumn]. This field can't be empty and can't be null. Make sure that every value representing: [sortColumn] must be from the following set: ID, NAME.",
+        "code": 501
+      }
+    },
+    {
+      "case": "list.name=&page=0",
+      "role": "owner",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 200,
+      "headers": {
+        "last-page": "true"
+      },
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-dir-mxy2nsxo-",
+          "page": "0"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000003",
+          "name": "zz-dir-mxy2nsxo-Alpha",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000006",
+          "name": "zz-dir-mxy2nsxo-ALPHA",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000002",
+          "name": "zz-dir-mxy2nsxo-bravo",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [
+            "000000000000000000000010",
+            "000000000000000000000011"
+          ],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000005",
+          "name": "zz-dir-mxy2nsxo-charlie",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        }
+      ]
+    },
+    {
+      "case": "list.name=&page=0&page-size=2",
+      "role": "owner",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 200,
+      "headers": {
+        "last-page": "false"
+      },
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-dir-mxy2nsxo-",
+          "page": "0",
+          "page-size": "2"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000003",
+          "name": "zz-dir-mxy2nsxo-Alpha",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000006",
+          "name": "zz-dir-mxy2nsxo-ALPHA",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        }
+      ]
+    },
+    {
+      "case": "list.name=&page=1&page-size=2",
+      "role": "owner",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 200,
+      "headers": {
+        "last-page": "false"
+      },
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-dir-mxy2nsxo-",
+          "page": "1",
+          "page-size": "2"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000003",
+          "name": "zz-dir-mxy2nsxo-Alpha",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000006",
+          "name": "zz-dir-mxy2nsxo-ALPHA",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        }
+      ]
+    },
+    {
+      "case": "list.name=&page=2&page-size=2",
+      "role": "owner",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 200,
+      "headers": {
+        "last-page": "true"
+      },
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-dir-mxy2nsxo-",
+          "page": "2",
+          "page-size": "2"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000002",
+          "name": "zz-dir-mxy2nsxo-bravo",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [
+            "000000000000000000000010",
+            "000000000000000000000011"
+          ],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000005",
+          "name": "zz-dir-mxy2nsxo-charlie",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        }
+      ]
+    },
+    {
+      "case": "list.name=&page=9&page-size=2",
+      "role": "owner",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 200,
+      "headers": {
+        "last-page": "true"
+      },
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-dir-mxy2nsxo-",
+          "page": "9",
+          "page-size": "2"
+        }
+      },
+      "response": []
+    },
+    {
+      "case": "list.name=&page=-1",
+      "role": "owner",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 200,
+      "headers": {
+        "last-page": "true"
+      },
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-dir-mxy2nsxo-",
+          "page": "-1"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000003",
+          "name": "zz-dir-mxy2nsxo-Alpha",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000006",
+          "name": "zz-dir-mxy2nsxo-ALPHA",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000002",
+          "name": "zz-dir-mxy2nsxo-bravo",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [
+            "000000000000000000000010",
+            "000000000000000000000011"
+          ],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000005",
+          "name": "zz-dir-mxy2nsxo-charlie",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        }
+      ]
+    },
+    {
+      "case": "list.name=&page=zz",
+      "role": "owner",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-dir-mxy2nsxo-",
+          "page": "zz"
+        }
+      },
+      "response": {
+        "message": "Method parameter 'page': Failed to convert value of type 'java.lang.String' to required type 'java.lang.Integer'; For input string: \"zz\"",
+        "code": 3000
+      }
+    },
+    {
+      "case": "list.name=&page-size=0",
+      "role": "owner",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-dir-mxy2nsxo-",
+          "page-size": "0"
+        }
+      },
+      "response": {
+        "message": "Page size must be a positive value",
+        "code": 501
+      }
+    },
+    {
+      "case": "list.name=&page-size=-1",
+      "role": "owner",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-dir-mxy2nsxo-",
+          "page-size": "-1"
+        }
+      },
+      "response": {
+        "message": "Page size must be a positive value",
+        "code": 501
+      }
+    },
+    {
+      "case": "list.name=&page-size=zz",
+      "role": "owner",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-dir-mxy2nsxo-",
+          "page-size": "zz"
+        }
+      },
+      "response": {
+        "message": "Method parameter 'page-size': Failed to convert value of type 'java.lang.String' to required type 'java.lang.Integer'; For input string: \"zz\"",
+        "code": 3000
+      }
+    },
+    {
+      "case": "list.name=&page-size=5001",
+      "role": "owner",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-dir-mxy2nsxo-",
+          "page-size": "5001"
+        }
+      },
+      "response": {
+        "message": "Page size cannot be larger than 5,000.",
+        "code": 501
+      }
+    },
+    {
+      "case": "list.name=&zz-unknown=1",
+      "role": "owner",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 200,
+      "headers": {
+        "last-page": "true"
+      },
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-dir-mxy2nsxo-",
+          "zz-unknown": "1"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000003",
+          "name": "zz-dir-mxy2nsxo-Alpha",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000006",
+          "name": "zz-dir-mxy2nsxo-ALPHA",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000002",
+          "name": "zz-dir-mxy2nsxo-bravo",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [
+            "000000000000000000000010",
+            "000000000000000000000011"
+          ],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000005",
+          "name": "zz-dir-mxy2nsxo-charlie",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        }
+      ]
+    },
+    {
+      "case": "list.name=alpha",
+      "role": "owner",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 200,
+      "headers": {
+        "last-page": "true"
+      },
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-dir-mxy2nsxo-alpha"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000003",
+          "name": "zz-dir-mxy2nsxo-Alpha",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000006",
+          "name": "zz-dir-mxy2nsxo-ALPHA",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        }
+      ]
+    },
+    {
+      "case": "list.name=UPPER",
+      "role": "owner",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 200,
+      "headers": {
+        "last-page": "true"
+      },
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "ZZ-DIR-MXY2NSXO-"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000003",
+          "name": "zz-dir-mxy2nsxo-Alpha",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000006",
+          "name": "zz-dir-mxy2nsxo-ALPHA",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000002",
+          "name": "zz-dir-mxy2nsxo-bravo",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [
+            "000000000000000000000010",
+            "000000000000000000000011"
+          ],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000005",
+          "name": "zz-dir-mxy2nsxo-charlie",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        }
+      ]
+    },
+    {
+      "case": "list.name=dir-mxy2nsxo",
+      "role": "owner",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 200,
+      "headers": {
+        "last-page": "true"
+      },
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "dir-mxy2nsxo"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000003",
+          "name": "zz-dir-mxy2nsxo-Alpha",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000006",
+          "name": "zz-dir-mxy2nsxo-ALPHA",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000002",
+          "name": "zz-dir-mxy2nsxo-bravo",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [
+            "000000000000000000000010",
+            "000000000000000000000011"
+          ],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000005",
+          "name": "zz-dir-mxy2nsxo-charlie",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        }
+      ]
+    },
+    {
+      "case": "list.name=zz.dir-mxy2nsxo-",
+      "role": "owner",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 200,
+      "headers": {
+        "last-page": "true"
+      },
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz.dir-mxy2nsxo-"
+        }
+      },
+      "response": []
+    },
+    {
+      "case": "list.name=bravo",
+      "role": "owner",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 200,
+      "headers": {
+        "last-page": "true"
+      },
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-dir-mxy2nsxo-bravo"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000002",
+          "name": "zz-dir-mxy2nsxo-bravo",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [
+            "000000000000000000000010",
+            "000000000000000000000011"
+          ],
+          "teamManagers": []
+        }
+      ]
+    },
+    {
+      "case": "list.project-id=<project>",
+      "role": "owner",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 200,
+      "headers": {
+        "last-page": "true"
+      },
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "project-id": "000000000000000000000007"
+        }
+      },
+      "response": []
+    },
+    {
+      "case": "list.name=&project-id=<project>",
+      "role": "owner",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 200,
+      "headers": {
+        "last-page": "true"
+      },
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-dir-mxy2nsxo-",
+          "project-id": "000000000000000000000007"
+        }
+      },
+      "response": []
+    },
+    {
+      "case": "list.name=&project-id=000000000000000000000004",
+      "role": "owner",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-dir-mxy2nsxo-",
+          "project-id": "000000000000000000000004"
+        }
+      },
+      "response": {
+        "message": "Project doesn't belong to Workspace",
+        "code": 501
+      }
+    },
+    {
+      "case": "list.name=&project-id=zz",
+      "role": "owner",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-dir-mxy2nsxo-",
+          "project-id": "zz"
+        }
+      },
+      "response": {
+        "message": "Project doesn't belong to Workspace",
+        "code": 501
+      }
+    },
+    {
+      "case": "list.role",
+      "role": "team_manager",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 200,
+      "headers": {
+        "last-page": "true"
+      },
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-dir-mxy2nsxo-"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000003",
+          "name": "zz-dir-mxy2nsxo-Alpha",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000006",
+          "name": "zz-dir-mxy2nsxo-ALPHA",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000002",
+          "name": "zz-dir-mxy2nsxo-bravo",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [
+            "000000000000000000000010",
+            "000000000000000000000011"
+          ],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000005",
+          "name": "zz-dir-mxy2nsxo-charlie",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        }
+      ]
+    },
+    {
+      "case": "list.role",
+      "role": "project_manager",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 200,
+      "headers": {
+        "last-page": "true"
+      },
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-dir-mxy2nsxo-"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000003",
+          "name": "zz-dir-mxy2nsxo-Alpha",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000006",
+          "name": "zz-dir-mxy2nsxo-ALPHA",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000002",
+          "name": "zz-dir-mxy2nsxo-bravo",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [
+            "000000000000000000000010",
+            "000000000000000000000011"
+          ],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000005",
+          "name": "zz-dir-mxy2nsxo-charlie",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        }
+      ]
+    },
+    {
+      "case": "list.role",
+      "role": "member",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 200,
+      "headers": {
+        "last-page": "true"
+      },
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-dir-mxy2nsxo-"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000003",
+          "name": "zz-dir-mxy2nsxo-Alpha",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000006",
+          "name": "zz-dir-mxy2nsxo-ALPHA",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000002",
+          "name": "zz-dir-mxy2nsxo-bravo",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [
+            "000000000000000000000010",
+            "000000000000000000000011"
+          ],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000005",
+          "name": "zz-dir-mxy2nsxo-charlie",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        }
+      ]
+    },
+    {
+      "case": "project.assign-group",
+      "role": "owner",
+      "operationId": "assignOrRemoveProjectUsers",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007/memberships",
+        "body": {
+          "userIds": [],
+          "userGroups": {
+            "ids": [
+              "000000000000000000000002"
+            ],
+            "contains": "CONTAINS",
+            "status": "ALL"
+          },
+          "remove": false
+        }
+      },
+      "response": {
+        "id": "000000000000000000000007",
+        "name": "zz-dir-mxy2nsxo-project",
+        "hourlyRate": {
+          "amount": 0,
+          "currency": "USD"
+        },
+        "clientId": "",
+        "workspaceId": "000000000000000000000001",
+        "billable": true,
+        "memberships": [
+          {
+            "userId": "000000000000000000000008",
+            "hourlyRate": null,
+            "costRate": null,
+            "targetId": "000000000000000000000007",
+            "membershipType": "PROJECT",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000002",
+            "hourlyRate": null,
+            "costRate": null,
+            "targetId": "000000000000000000000007",
+            "membershipType": "PROJECT",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "color": "#FF5722",
+        "estimate": {
+          "estimate": "PT0S",
+          "type": "AUTO"
+        },
+        "archived": false,
+        "duration": "PT0S",
+        "clientName": "",
+        "note": "",
+        "costRate": null,
+        "timeEstimate": {
+          "estimate": "PT0S",
+          "type": "AUTO",
+          "resetOption": null,
+          "active": false,
+          "includeNonBillable": true
+        },
+        "budgetEstimate": null,
+        "estimateReset": null,
+        "template": false,
+        "public": false
+      }
+    },
+    {
+      "case": "project.assigned",
+      "role": "owner",
+      "operationId": "getProjectById",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007"
+      },
+      "response": {
+        "id": "000000000000000000000007",
+        "name": "zz-dir-mxy2nsxo-project",
+        "hourlyRate": {
+          "amount": 0,
+          "currency": "USD"
+        },
+        "clientId": "",
+        "workspaceId": "000000000000000000000001",
+        "billable": true,
+        "memberships": [
+          {
+            "userId": "000000000000000000000008",
+            "hourlyRate": null,
+            "costRate": null,
+            "targetId": "000000000000000000000007",
+            "membershipType": "PROJECT",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000002",
+            "hourlyRate": null,
+            "costRate": null,
+            "targetId": "000000000000000000000007",
+            "membershipType": "PROJECT",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "color": "#FF5722",
+        "estimate": {
+          "estimate": "PT0S",
+          "type": "AUTO"
+        },
+        "archived": false,
+        "duration": "PT0S",
+        "clientName": "",
+        "note": "",
+        "costRate": null,
+        "timeEstimate": {
+          "estimate": "PT0S",
+          "type": "AUTO",
+          "resetOption": null,
+          "active": false,
+          "includeNonBillable": true
+        },
+        "budgetEstimate": null,
+        "estimateReset": null,
+        "template": false,
+        "public": false
+      }
+    },
+    {
+      "case": "list.assigned-project",
+      "role": "owner",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 200,
+      "headers": {
+        "last-page": "true"
+      },
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "project-id": "000000000000000000000007"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000002",
+          "name": "zz-dir-mxy2nsxo-bravo",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [
+            "000000000000000000000010",
+            "000000000000000000000011"
+          ],
+          "teamManagers": []
+        }
+      ]
+    },
+    {
+      "case": "list.assigned-project-named",
+      "role": "owner",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 200,
+      "headers": {
+        "last-page": "true"
+      },
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-dir-mxy2nsxo-",
+          "project-id": "000000000000000000000007"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000002",
+          "name": "zz-dir-mxy2nsxo-bravo",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [
+            "000000000000000000000010",
+            "000000000000000000000011"
+          ],
+          "teamManagers": []
+        }
+      ]
+    },
+    {
+      "case": "list.assigned-project-other-name",
+      "role": "owner",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 200,
+      "headers": {
+        "last-page": "true"
+      },
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-dir-mxy2nsxo-alpha",
+          "project-id": "000000000000000000000007"
+        }
+      },
+      "response": []
+    },
+    {
+      "case": "rename",
+      "role": "owner",
+      "operationId": "updateGroup",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000002",
+        "body": {
+          "name": "zz-dir-mxy2nsxo-bravo 2"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000002",
+        "name": "zz-dir-mxy2nsxo-bravo 2",
+        "workspaceId": "000000000000000000000001",
+        "userIds": [
+          "000000000000000000000010",
+          "000000000000000000000011"
+        ],
+        "teamManagers": []
+      }
+    },
+    {
+      "case": "rename.same",
+      "role": "owner",
+      "operationId": "updateGroup",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000002",
+        "body": {
+          "name": "zz-dir-mxy2nsxo-bravo 2"
+        }
+      },
+      "response": {
+        "message": "User group with name 'zz-dir-mxy2nsxo-bravo 2' already exists",
+        "code": 501
+      }
+    },
+    {
+      "case": "rename.taken",
+      "role": "owner",
+      "operationId": "updateGroup",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000002",
+        "body": {
+          "name": "zz-dir-mxy2nsxo-Alpha"
+        }
+      },
+      "response": {
+        "message": "User group with name 'zz-dir-mxy2nsxo-Alpha' already exists",
+        "code": 501
+      }
+    },
+    {
+      "case": "rename.taken-other-case",
+      "role": "owner",
+      "operationId": "updateGroup",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000002",
+        "body": {
+          "name": "zz-dir-mxy2nsxo-CHARLIE"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000002",
+        "name": "zz-dir-mxy2nsxo-CHARLIE",
+        "workspaceId": "000000000000000000000001",
+        "userIds": [
+          "000000000000000000000010",
+          "000000000000000000000011"
+        ],
+        "teamManagers": []
+      }
+    },
+    {
+      "case": "rename.empty",
+      "role": "owner",
+      "operationId": "updateGroup",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000002",
+        "body": {
+          "name": ""
+        }
+      },
+      "response": {
+        "message": "User group name is required",
+        "code": 501
+      }
+    },
+    {
+      "case": "rename.none",
+      "role": "owner",
+      "operationId": "updateGroup",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000002",
+        "body": {}
+      },
+      "response": {
+        "message": "User group name is required",
+        "code": 501
+      }
+    },
+    {
+      "case": "rename.long",
+      "role": "owner",
+      "operationId": "updateGroup",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000002",
+        "body": {
+          "name": "zz-dir-mxy2nsxo-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      },
+      "response": {
+        "message": "User group name cannot be longer than 100",
+        "code": 501
+      }
+    },
+    {
+      "case": "rename.unknown",
+      "role": "owner",
+      "operationId": "updateGroup",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000004",
+        "body": {
+          "name": "zz-dir-mxy2nsxo-u"
+        }
+      },
+      "response": {
+        "message": "User group doesn't belong to Workspace",
+        "code": 501
+      }
+    },
+    {
+      "case": "rename.role",
+      "role": "team_manager",
+      "operationId": "updateGroup",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000002",
+        "body": {
+          "name": "zz-dir-mxy2nsxo-role"
+        }
+      },
+      "response": {
+        "message": "Access Denied",
+        "code": 501
+      }
+    },
+    {
+      "case": "delete.role",
+      "role": "team_manager",
+      "operationId": "deleteGroup",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000002"
+      },
+      "response": {
+        "message": "Access Denied",
+        "code": 501
+      }
+    },
+    {
+      "case": "rename.role",
+      "role": "project_manager",
+      "operationId": "updateGroup",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000002",
+        "body": {
+          "name": "zz-dir-mxy2nsxo-role"
+        }
+      },
+      "response": {
+        "message": "Access Denied",
+        "code": 501
+      }
+    },
+    {
+      "case": "delete.role",
+      "role": "project_manager",
+      "operationId": "deleteGroup",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000002"
+      },
+      "response": {
+        "message": "Access Denied",
+        "code": 501
+      }
+    },
+    {
+      "case": "rename.role",
+      "role": "member",
+      "operationId": "updateGroup",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000002",
+        "body": {
+          "name": "zz-dir-mxy2nsxo-role"
+        }
+      },
+      "response": {
+        "message": "Access Denied",
+        "code": 501
+      }
+    },
+    {
+      "case": "delete.role",
+      "role": "member",
+      "operationId": "deleteGroup",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000002"
+      },
+      "response": {
+        "message": "Access Denied",
+        "code": 501
+      }
+    },
+    {
+      "case": "remove",
+      "role": "owner",
+      "operationId": "removeUserFromGroup",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000002/users/000000000000000000000011"
+      },
+      "response": {
+        "id": "000000000000000000000002",
+        "name": "zz-dir-mxy2nsxo-CHARLIE",
+        "workspaceId": "000000000000000000000001",
+        "userIds": [
+          "000000000000000000000010"
+        ],
+        "teamManagers": []
+      }
+    },
+    {
+      "case": "remove.repeat",
+      "role": "owner",
+      "operationId": "removeUserFromGroup",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000002/users/000000000000000000000011"
+      },
+      "response": {
+        "id": "000000000000000000000002",
+        "name": "zz-dir-mxy2nsxo-CHARLIE",
+        "workspaceId": "000000000000000000000001",
+        "userIds": [
+          "000000000000000000000010"
+        ],
+        "teamManagers": []
+      }
+    },
+    {
+      "case": "remove.unknown-user",
+      "role": "owner",
+      "operationId": "removeUserFromGroup",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}",
+      "status": 404,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000002/users/000000000000000000000004"
+      },
+      "response": {
+        "message": "USER with ID '000000000000000000000004' not found",
+        "code": 501
+      }
+    },
+    {
+      "case": "remove.malformed-user",
+      "role": "owner",
+      "operationId": "removeUserFromGroup",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}",
+      "status": 404,
+      "entity": {
+        "malformedId": true
+      },
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000002/users/not-an-id"
+      },
+      "response": {
+        "message": "USER with ID 'not-an-id' not found",
+        "code": 501
+      }
+    },
+    {
+      "case": "remove.unknown-group",
+      "role": "owner",
+      "operationId": "removeUserFromGroup",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000004/users/000000000000000000000010"
+      },
+      "response": {
+        "message": "User group doesn't belong to Workspace",
+        "code": 501
+      }
+    },
+    {
+      "case": "list.after-remove",
+      "role": "owner",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 200,
+      "headers": {
+        "last-page": "true"
+      },
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-dir-mxy2nsxo-"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000003",
+          "name": "zz-dir-mxy2nsxo-Alpha",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000006",
+          "name": "zz-dir-mxy2nsxo-ALPHA",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000002",
+          "name": "zz-dir-mxy2nsxo-CHARLIE",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [
+            "000000000000000000000010"
+          ],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000005",
+          "name": "zz-dir-mxy2nsxo-charlie",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        }
+      ]
+    },
+    {
+      "case": "delete.with-member",
+      "role": "owner",
+      "operationId": "deleteGroup",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000002"
+      },
+      "response": {
+        "id": "000000000000000000000002",
+        "name": "zz-dir-mxy2nsxo-CHARLIE",
+        "workspaceId": "000000000000000000000001",
+        "userIds": [
+          "000000000000000000000010"
+        ],
+        "teamManagers": []
+      }
+    },
+    {
+      "case": "delete.project",
+      "role": "owner",
+      "operationId": "getProjectById",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects/000000000000000000000007"
+      },
+      "response": {
+        "id": "000000000000000000000007",
+        "name": "zz-dir-mxy2nsxo-project",
+        "hourlyRate": {
+          "amount": 0,
+          "currency": "USD"
+        },
+        "clientId": "",
+        "workspaceId": "000000000000000000000001",
+        "billable": true,
+        "memberships": [
+          {
+            "userId": "000000000000000000000008",
+            "hourlyRate": null,
+            "costRate": null,
+            "targetId": "000000000000000000000007",
+            "membershipType": "PROJECT",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "color": "#FF5722",
+        "estimate": {
+          "estimate": "PT0S",
+          "type": "AUTO"
+        },
+        "archived": false,
+        "duration": "PT0S",
+        "clientName": "",
+        "note": "",
+        "costRate": null,
+        "timeEstimate": {
+          "estimate": "PT0S",
+          "type": "AUTO",
+          "resetOption": null,
+          "active": false,
+          "includeNonBillable": true
+        },
+        "budgetEstimate": null,
+        "estimateReset": null,
+        "template": false,
+        "public": false
+      }
+    },
+    {
+      "case": "delete.repeat",
+      "role": "owner",
+      "operationId": "deleteGroup",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000002"
+      },
+      "response": {
+        "message": "User group doesn't belong to Workspace",
+        "code": 501
+      }
+    },
+    {
+      "case": "delete.empty",
+      "role": "owner",
+      "operationId": "deleteGroup",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000005"
+      },
+      "response": {
+        "id": "000000000000000000000005",
+        "name": "zz-dir-mxy2nsxo-charlie",
+        "workspaceId": "000000000000000000000001",
+        "userIds": [],
+        "teamManagers": []
+      }
+    },
+    {
+      "case": "list.after-delete",
+      "role": "owner",
+      "operationId": "findAllGroupsOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 200,
+      "headers": {
+        "last-page": "true"
+      },
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-dir-mxy2nsxo-"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000003",
+          "name": "zz-dir-mxy2nsxo-Alpha",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        },
+        {
+          "id": "000000000000000000000006",
+          "name": "zz-dir-mxy2nsxo-ALPHA",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        }
+      ]
+    }
+  ]
+}

@@ -46,7 +46,9 @@ const measuredFiles = ["spec/evidence/recordings/input-limits.json", "spec/evide
     // scripts/live/repeat-probe.mjs: one recording per batch; scripts/live/lag-probe.mjs: one recording per area and role.
     ...readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => /^(?:repeats-[a-z0-9-]+|lag-[a-z_-]+)\.json$/.test(name)).map(name => "spec/evidence/recordings/" + name),
     // scripts/live/update-omission-probe.mjs (one recording per group and role) and the raw-effect workers (effects-*).
-    ...readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => /^(omissions|effects)-[a-z0-9_-]+\.json$/.test(name)).map(name => "spec/evidence/recordings/" + name)];
+    ...readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => /^(omissions|effects)-[a-z0-9_-]+\.json$/.test(name)).map(name => "spec/evidence/recordings/" + name),
+    // scripts/live/directory-probe.mjs: clients, tags, user groups and custom fields.
+    ...readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => /^directory-[a-z-]+\.json$/.test(name)).map(name => "spec/evidence/recordings/" + name)];
 const matrix = "spec/evidence/role-access-matrix.json";
 // The measured time windows of the entry list (scripts/model/windows.mjs). They decide model claims; the twin's own
 // test replays them (testkit/test/emulator-list.test.mjs).

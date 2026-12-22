@@ -7792,6 +7792,362 @@
    "action": "clients.list",
    "role": "owner",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.archived=true",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.archived=false",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.sort-order=ASCENDING",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/10"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.sort-order=DESCENDING",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/11"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.sort-column=NAME",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/12"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.page=0",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/19"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.page=0&page-size=2",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/20"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.page=1&page-size=2",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/21"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.page=2&page-size=2",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/22"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.page=3&page-size=2",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/23"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.page=9&page-size=2",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/24"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.page=-1",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/25"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.address=zz-street",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/32"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.address=zz-street 1",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/33"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.address=ZZ-STREET 1",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/34"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.note=zz-note",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/35"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.note=note a",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/36"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.note=NOTE A",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/37"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.zz-unknown=1",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/38"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name.UPPER",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/39"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name.alpha",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/40"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name.ALPHA",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/41"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name.dir-mxxzh1ws",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/42"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name. ",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/43"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "sort.name",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/113"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "sort.name-descending",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/114"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "sort.id",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/115"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "sort.id-descending",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/116"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.form.page=",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/117"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.form.page=+1",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/119"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.form.page=02",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/120"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.form.page-size=",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/122"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.form.page-size=+3",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/123"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.form.archived=",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/124"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.form.archived=TRUE",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/125"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.form.archived=1",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/126"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.form.archived=yes",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/127"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.form.archived=off",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/128"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.form.sort-order=",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/129"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.form.sort-order=descending",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/130"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.form.sort-column=",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/131"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.form.sort-column=name",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/132"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name-text",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/136"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name-text",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/137"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name-text",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/138"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name-text",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/139"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name-text",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/140"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name-text",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/141"
+    }
+   ]
+  },
+  {
+   "operation": "getClients",
+   "action": "clients.list",
+   "role": "owner",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -8430,6 +8786,33 @@
    "action": "clients.list",
    "role": "project_manager",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "restricted.unlinked",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/46"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "restricted.public-project",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/55"
+    }
+   ]
+  },
+  {
+   "operation": "getClients",
+   "action": "clients.list",
+   "role": "project_manager",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -8584,6 +8967,47 @@
    "action": "clients.list",
    "role": "team_manager",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "restricted.unlinked",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/44"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "restricted.public-project",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/52"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "restricted.private-member",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/62"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "restricted.archived-project",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/69"
+    }
+   ]
+  },
+  {
+   "operation": "getClients",
+   "action": "clients.list",
+   "role": "team_manager",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -8730,6 +9154,82 @@
      "plan": "ENTERPRISE",
      "case": "repeat.client.create.after-second",
      "source": "spec/evidence/recordings/repeats-roles-member.json#/rows/15"
+    }
+   ]
+  },
+  {
+   "operation": "getClients",
+   "action": "clients.list",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "outside-group.clients",
+     "source": "spec/evidence/recordings/directory-client-links.json#/rows/14"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "inside-group.clients",
+     "source": "spec/evidence/recordings/directory-client-links.json#/rows/18"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "removed-from-group.clients",
+     "source": "spec/evidence/recordings/directory-client-links.json#/rows/22"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "restricted.unlinked",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/48"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "restricted.public-project",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/58"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "restricted.private-member",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/65"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "restricted.archived-project",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/71"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "restricted.archived-client",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/76"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "restricted.archived-client.active",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/77"
     }
    ]
   },
@@ -9243,6 +9743,145 @@
    "action": "clients.create",
    "role": "owner",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create",
+     "source": "spec/evidence/recordings/directory-client-links.json#/rows/0"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.taken-name",
+     "source": "spec/evidence/recordings/directory-client-links.json#/rows/1"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.currency-unknown",
+     "source": "spec/evidence/recordings/directory-client-links.json#/rows/6"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.contact",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/0"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.plain",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/1"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.archived",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/3"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.other-case",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/4"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "sort.create",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/103"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "sort.create",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/104"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "sort.create",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/105"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "sort.create",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/106"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "sort.create",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/107"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "sort.create",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/108"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "sort.create",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/109"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "sort.create",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/110"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "sort.create",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/111"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "sort.create",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/112"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.billed",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/157"
+    }
+   ]
+  },
+  {
+   "operation": "createClient",
+   "action": "clients.create",
+   "role": "owner",
+   "when": {
     "onlyAdminsSeeBillableRates": true,
     "lockTimeEntries": null
    },
@@ -9527,6 +10166,26 @@
      "plan": "ENTERPRISE",
      "case": "repeat.client.create.first",
      "source": "spec/evidence/recordings/repeats-roles-admin.json#/rows/12"
+    }
+   ]
+  },
+  {
+   "operation": "createClient",
+   "action": "clients.create",
+   "role": "admin",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.admin",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/2"
     }
    ]
   },
@@ -9917,6 +10576,37 @@
      "plan": "ENTERPRISE",
      "case": "client.create.duplicate.repeat5",
      "source": "spec/evidence/recordings/write-errors-repeat-project-manager.json#/rows/14"
+    }
+   ]
+  },
+  {
+   "operation": "createClient",
+   "action": "clients.create",
+   "role": "project_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "create.role",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/147"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "create.role-taken",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/148"
     }
    ]
   },
@@ -10370,6 +11060,37 @@
    "action": "clients.create",
    "role": "team_manager",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "create.role",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/142"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "create.role-taken",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/143"
+    }
+   ]
+  },
+  {
+   "operation": "createClient",
+   "action": "clients.create",
+   "role": "team_manager",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -10815,6 +11536,37 @@
    "action": "clients.create",
    "role": "member",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "create.role",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/152"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "create.role-taken",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/153"
+    }
+   ]
+  },
+  {
+   "operation": "createClient",
+   "action": "clients.create",
+   "role": "member",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -11137,6 +11889,40 @@
      "plan": "ENTERPRISE",
      "case": "cleanup.client",
      "source": "spec/evidence/recordings/reports.json#/rows/172"
+    }
+   ]
+  },
+  {
+   "operation": "deleteClient",
+   "action": "clients.delete",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "delete.currency-unknown",
+     "source": "spec/evidence/recordings/directory-client-links.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "delete.in-use",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/80"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "delete.billed",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/160"
     }
    ]
   },
@@ -11541,6 +12327,28 @@
    "action": "clients.delete",
    "role": "project_manager",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "delete.role-unknown",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/151"
+    }
+   ]
+  },
+  {
+   "operation": "deleteClient",
+   "action": "clients.delete",
+   "role": "project_manager",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "deny",
@@ -11777,6 +12585,28 @@
    "action": "clients.delete",
    "role": "team_manager",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "delete.role-unknown",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/146"
+    }
+   ]
+  },
+  {
+   "operation": "deleteClient",
+   "action": "clients.delete",
+   "role": "team_manager",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "deny",
@@ -12005,6 +12835,37 @@
      "plan": "ENTERPRISE",
      "case": "client.delete.active.repeat5",
      "source": "spec/evidence/recordings/write-errors-repeat-member.json#/rows/44"
+    }
+   ]
+  },
+  {
+   "operation": "deleteClient",
+   "action": "clients.delete",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "delete.in-use.member",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/79"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "delete.role-unknown",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/156"
     }
    ]
   },
@@ -12342,6 +13203,47 @@
    "action": "clients.get",
    "role": "owner",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.cc-emails.read",
+     "source": "spec/evidence/recordings/directory-client-links.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.name-only.read",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/89"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.contact.read",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/91"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.cc-emails.read",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/101"
+    }
+   ]
+  },
+  {
+   "operation": "getClient",
+   "action": "clients.get",
+   "role": "owner",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -12626,6 +13528,44 @@
    "action": "clients.get",
    "role": "project_manager",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "varies",
+   "answers": [
+    {
+     "status": 403,
+     "code": 403,
+     "message": "You don't have permission to perform this action.",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "restricted.unlinked",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/47"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "restricted.public-project",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/56"
+    },
+    {
+     "status": 403,
+     "code": 403,
+     "message": "You don't have permission to perform this action.",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "restricted.private-project",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/57"
+    }
+   ]
+  },
+  {
+   "operation": "getClient",
+   "action": "clients.get",
+   "role": "project_manager",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -12712,6 +13652,58 @@
    "action": "clients.get",
    "role": "team_manager",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "varies",
+   "answers": [
+    {
+     "status": 403,
+     "code": 403,
+     "message": "You don't have permission to perform this action.",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "restricted.unlinked",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/45"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "restricted.public-project",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/53"
+    },
+    {
+     "status": 403,
+     "code": 403,
+     "message": "You don't have permission to perform this action.",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "restricted.private-project",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/54"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "restricted.private-member",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/63"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "restricted.archived-project",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/70"
+    }
+   ]
+  },
+  {
+   "operation": "getClient",
+   "action": "clients.get",
+   "role": "team_manager",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -12752,6 +13744,90 @@
      "plan": "ENTERPRISE",
      "case": "imported.getWorkspacesWorkspaceIdClientsClientId.| nullability over 1 record(s): null=[email(1/1), ccEmails(1/1), address(1/1), note(1/1)] absent=[] empty=[]",
      "source": "spec/evidence/recordings/reads-worker-r1-member.json#/rows/39"
+    }
+   ]
+  },
+  {
+   "operation": "getClient",
+   "action": "clients.get",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "varies",
+   "answers": [
+    {
+     "status": 403,
+     "code": 403,
+     "message": "You don't have permission to perform this action.",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "outside-group.client",
+     "source": "spec/evidence/recordings/directory-client-links.json#/rows/13"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "inside-group.client",
+     "source": "spec/evidence/recordings/directory-client-links.json#/rows/17"
+    },
+    {
+     "status": 403,
+     "code": 403,
+     "message": "You don't have permission to perform this action.",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "removed-from-group.client",
+     "source": "spec/evidence/recordings/directory-client-links.json#/rows/21"
+    },
+    {
+     "status": 403,
+     "code": 403,
+     "message": "You don't have permission to perform this action.",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "restricted.unlinked",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/49"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "restricted.public-project",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/59"
+    },
+    {
+     "status": 403,
+     "code": 403,
+     "message": "You don't have permission to perform this action.",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "restricted.private-project",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/60"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "restricted.private-member",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/66"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "restricted.archived-project",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/72"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "restricted.archived-client",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/78"
     }
    ]
   },
@@ -13200,6 +14276,96 @@
    "action": "clients.update",
    "role": "owner",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.cc-emails",
+     "source": "spec/evidence/recordings/directory-client-links.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.name-only",
+     "source": "spec/evidence/recordings/directory-client-links.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "archive.currency-unknown",
+     "source": "spec/evidence/recordings/directory-client-links.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "archive",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "archive.client-in-use",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/74"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.archive-projects",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/85"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.name-only",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/88"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.contact",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/90"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.taken-other-case",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/93"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.archive-only-projects",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/102"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "archive.billed",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/159"
+    }
+   ]
+  },
+  {
+   "operation": "updateClient",
+   "action": "clients.update",
+   "role": "owner",
+   "when": {
     "onlyAdminsSeeBillableRates": true,
     "lockTimeEntries": null
    },
@@ -13640,6 +14806,28 @@
    "action": "clients.update",
    "role": "project_manager",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "update.role",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/149"
+    }
+   ]
+  },
+  {
+   "operation": "updateClient",
+   "action": "clients.update",
+   "role": "project_manager",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "deny",
@@ -13878,6 +15066,28 @@
    "action": "clients.update",
    "role": "team_manager",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "update.role",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/144"
+    }
+   ]
+  },
+  {
+   "operation": "updateClient",
+   "action": "clients.update",
+   "role": "team_manager",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "deny",
@@ -14108,6 +15318,28 @@
      "plan": "ENTERPRISE",
      "case": "client.update.duplicate.repeat5",
      "source": "spec/evidence/recordings/write-errors-repeat-member.json#/rows/29"
+    }
+   ]
+  },
+  {
+   "operation": "updateClient",
+   "action": "clients.update",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "update.role",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/154"
     }
    ]
   },
@@ -15081,6 +16313,250 @@
    "action": "customFields.listForWorkspace",
    "role": "owner",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "before.TIMEENTRY",
+     "source": "spec/evidence/recordings/directory-custom-field-limit.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "before.USER",
+     "source": "spec/evidence/recordings/directory-custom-field-limit.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "full.TIMEENTRY",
+     "source": "spec/evidence/recordings/directory-custom-field-limit.json#/rows/13"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "full.USER",
+     "source": "spec/evidence/recordings/directory-custom-field-limit.json#/rows/14"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list",
+     "source": "spec/evidence/recordings/directory-custom-field-required.json#/rows/26"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name-empty",
+     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/19"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.status-form",
+     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/20"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.status-empty",
+     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/21"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/33"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.status=VISIBLE",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/34"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.status=INVISIBLE",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/35"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.status=INACTIVE",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/36"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.entity-type=TIMEENTRY",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/38"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.entity-type=USER",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/39"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.entity-type=USER&entity-type=TIMEENTRY",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/40"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.entity-type=TIMEENTRY&status=VISIBLE",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/41"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.page=0&page-size=2",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/43"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.page=1&page-size=2",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/44"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.page=2&page-size=2",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/45"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.page=99&page-size=2",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/46"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.page=-1&page-size=2",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/47"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.page=zz",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/48"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.page-size=0",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/49"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.page-size=-1",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/50"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.page-size=200",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/51"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.page-size=201",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/52"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.page-size=5001",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/53"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.page-size=zz",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/54"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.zz-unknown=1",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/55"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name.case",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/56"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name.dot",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/57"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.after-projects",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/104"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.after-updates",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/132"
+    }
+   ]
+  },
+  {
+   "operation": "ofWorkspace",
+   "action": "customFields.listForWorkspace",
+   "role": "owner",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -15743,6 +17219,26 @@
   {
    "operation": "ofWorkspace",
    "action": "customFields.listForWorkspace",
+   "role": "admin",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.role",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/58"
+    }
+   ]
+  },
+  {
+   "operation": "ofWorkspace",
+   "action": "customFields.listForWorkspace",
    "role": "project_manager",
    "when": {
     "onlyAdminsCreateProject": true,
@@ -15781,6 +17277,47 @@
      "plan": "ENTERPRISE",
      "case": "repeat.field.create.after-second",
      "source": "spec/evidence/recordings/repeats-project-manager-projects.json#/rows/7"
+    }
+   ]
+  },
+  {
+   "operation": "ofWorkspace",
+   "action": "customFields.listForWorkspace",
+   "role": "project_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.role.entity-type=USER",
+     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/11"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.role.status=INVISIBLE",
+     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/12"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.role.status=VISIBLE",
+     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/13"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.role",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/60"
     }
    ]
   },
@@ -15851,6 +17388,47 @@
    "action": "customFields.listForWorkspace",
    "role": "team_manager",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.role.entity-type=USER",
+     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.role.status=INVISIBLE",
+     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.role.status=VISIBLE",
+     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.role",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/59"
+    }
+   ]
+  },
+  {
+   "operation": "ofWorkspace",
+   "action": "customFields.listForWorkspace",
+   "role": "team_manager",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -15905,6 +17483,47 @@
      "plan": "ENTERPRISE",
      "case": "repeat.field.create.after-second",
      "source": "spec/evidence/recordings/repeats-member-projects.json#/rows/7"
+    }
+   ]
+  },
+  {
+   "operation": "ofWorkspace",
+   "action": "customFields.listForWorkspace",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.role.entity-type=USER",
+     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/15"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.role.status=INVISIBLE",
+     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/16"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.role.status=VISIBLE",
+     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/17"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.role",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/61"
     }
    ]
   },
@@ -16099,6 +17718,257 @@
   {
    "operation": "create",
    "action": "customFields.createForWorkspace",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.hidden",
+     "source": "spec/evidence/recordings/directory-custom-field-limit.json#/rows/1"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.link",
+     "source": "spec/evidence/recordings/directory-custom-field-limit.json#/rows/2"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.single",
+     "source": "spec/evidence/recordings/directory-custom-field-limit.json#/rows/3"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.visible-0",
+     "source": "spec/evidence/recordings/directory-custom-field-limit.json#/rows/9"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.visible-1",
+     "source": "spec/evidence/recordings/directory-custom-field-limit.json#/rows/10"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.visible-2",
+     "source": "spec/evidence/recordings/directory-custom-field-limit.json#/rows/11"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.user",
+     "source": "spec/evidence/recordings/directory-custom-field-limit.json#/rows/15"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.invisible",
+     "source": "spec/evidence/recordings/directory-custom-field-limit.json#/rows/16"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.text",
+     "source": "spec/evidence/recordings/directory-custom-field-required.json#/rows/1"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.box",
+     "source": "spec/evidence/recordings/directory-custom-field-required.json#/rows/2"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.hidden",
+     "source": "spec/evidence/recordings/directory-custom-field-required.json#/rows/3"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.user",
+     "source": "spec/evidence/recordings/directory-custom-field-required.json#/rows/4"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.text",
+     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/1"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.box",
+     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/2"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.single",
+     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/3"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.multiple",
+     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/4"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.user",
+     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/5"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.user-hidden",
+     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/6"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.minimal",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/0"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.Text",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/1"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.inactive",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/3"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.number",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/4"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.single",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/5"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.multiple",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/6"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.checkbox",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/7"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.link",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/8"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.user",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/9"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.user-number",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/10"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.required",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/11"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.checkbox-plain",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/12"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.TEXT",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/13"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create-other.type-case",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/19"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create-other.text-allowed",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/28"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create-other.link-default",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/29"
+    }
+   ]
+  },
+  {
+   "operation": "create",
+   "action": "customFields.createForWorkspace",
    "role": "admin",
    "when": {
     "onlyAdminsCreateProject": true,
@@ -16255,6 +18125,26 @@
   {
    "operation": "create",
    "action": "customFields.createForWorkspace",
+   "role": "admin",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.invisible",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/2"
+    }
+   ]
+  },
+  {
+   "operation": "create",
+   "action": "customFields.createForWorkspace",
    "role": "project_manager",
    "when": {
     "onlyAdminsCreateProject": true,
@@ -16394,6 +18284,28 @@
      "plan": "ENTERPRISE",
      "case": "setup.user-field",
      "source": "spec/evidence/recordings/repeats-project-manager-projects.json#/rows/8"
+    }
+   ]
+  },
+  {
+   "operation": "create",
+   "action": "customFields.createForWorkspace",
+   "role": "project_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "create.role",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/31"
     }
    ]
   },
@@ -16545,6 +18457,28 @@
   {
    "operation": "create",
    "action": "customFields.createForWorkspace",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "create.role",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/30"
+    }
+   ]
+  },
+  {
+   "operation": "create",
+   "action": "customFields.createForWorkspace",
    "role": "member",
    "when": {
     "onlyAdminsCreateProject": true,
@@ -16684,6 +18618,37 @@
      "plan": "ENTERPRISE",
      "case": "setup.user-field",
      "source": "spec/evidence/recordings/repeats-member-projects.json#/rows/8"
+    }
+   ]
+  },
+  {
+   "operation": "create",
+   "action": "customFields.createForWorkspace",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "create.role",
+     "source": "spec/evidence/recordings/directory-custom-field-limit.json#/rows/18"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "create.role",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/32"
     }
    ]
   },
@@ -16854,6 +18819,40 @@
      "plan": "ENTERPRISE",
      "case": "cleanup.ufield",
      "source": "spec/evidence/recordings/repeats-projects.json#/rows/102"
+    }
+   ]
+  },
+  {
+   "operation": "delete",
+   "action": "customFields.deleteForWorkspace",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 204,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "delete.in-use",
+     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/41"
+    },
+    {
+     "status": 204,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "delete.user-field",
+     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/43"
+    },
+    {
+     "status": 204,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "delete.visible",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/133"
     }
    ]
   },
@@ -17133,6 +19132,28 @@
   {
    "operation": "delete",
    "action": "customFields.deleteForWorkspace",
+   "role": "project_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "delete.role",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/129"
+    }
+   ]
+  },
+  {
+   "operation": "delete",
+   "action": "customFields.deleteForWorkspace",
    "role": "team_manager",
    "when": {
     "onlyAdminsCreateProject": true,
@@ -17264,6 +19285,28 @@
   {
    "operation": "delete",
    "action": "customFields.deleteForWorkspace",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "delete.role",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/127"
+    }
+   ]
+  },
+  {
+   "operation": "delete",
+   "action": "customFields.deleteForWorkspace",
    "role": "member",
    "when": {
     "onlyAdminsCreateProject": true,
@@ -17389,6 +19432,28 @@
      "plan": "ENTERPRISE",
      "case": "missing-id.customFieldId.member.deleteWorkspaceCustomField",
      "source": "spec/evidence/recordings/write-errors-config.json#/rows/24"
+    }
+   ]
+  },
+  {
+   "operation": "delete",
+   "action": "customFields.deleteForWorkspace",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "delete.role",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/131"
     }
    ]
   },
@@ -17657,6 +19722,201 @@
      "plan": "ENTERPRISE",
      "case": "cleanup.ufield-inactive",
      "source": "spec/evidence/recordings/repeats-projects.json#/rows/101"
+    }
+   ]
+  },
+  {
+   "operation": "editCustomField",
+   "action": "customFields.updateForWorkspace",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.visible",
+     "source": "spec/evidence/recordings/directory-custom-field-limit.json#/rows/20"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.required-description-false",
+     "source": "spec/evidence/recordings/directory-custom-field-required.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.required-omitted",
+     "source": "spec/evidence/recordings/directory-custom-field-required.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.required-false",
+     "source": "spec/evidence/recordings/directory-custom-field-required.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.required-default",
+     "source": "spec/evidence/recordings/directory-custom-field-required.json#/rows/10"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.required-invisible",
+     "source": "spec/evidence/recordings/directory-custom-field-required.json#/rows/11"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.required-again",
+     "source": "spec/evidence/recordings/directory-custom-field-required.json#/rows/12"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.required-box",
+     "source": "spec/evidence/recordings/directory-custom-field-required.json#/rows/13"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.hidden-visible",
+     "source": "spec/evidence/recordings/directory-custom-field-required.json#/rows/25"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.required-default-admin",
+     "source": "spec/evidence/recordings/directory-custom-field-required.json#/rows/35"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.required-omitted",
+     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/24"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.box",
+     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/25"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.box-default",
+     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/27"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.default-other",
+     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/29"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.default-partly",
+     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/30"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.status-inactive",
+     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/36"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.status-visible",
+     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/38"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.name-only",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/113"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.name-type",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/114"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.status",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/115"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.full",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/116"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.dropdown-default",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/118"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.type",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/119"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.entity-type",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/120"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.taken",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/121"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.same",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/122"
     }
    ]
   },
@@ -17960,6 +20220,28 @@
   {
    "operation": "editCustomField",
    "action": "customFields.updateForWorkspace",
+   "role": "project_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "update.role",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/128"
+    }
+   ]
+  },
+  {
+   "operation": "editCustomField",
+   "action": "customFields.updateForWorkspace",
    "role": "team_manager",
    "when": {
     "onlyAdminsCreateProject": true,
@@ -18010,6 +20292,28 @@
   {
    "operation": "editCustomField",
    "action": "customFields.updateForWorkspace",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "update.role",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/126"
+    }
+   ]
+  },
+  {
+   "operation": "editCustomField",
+   "action": "customFields.updateForWorkspace",
    "role": "member",
    "when": {
     "onlyAdminsCreateProject": true,
@@ -18054,6 +20358,28 @@
      "plan": "ENTERPRISE",
      "case": "cleanup.field-inactive",
      "source": "spec/evidence/recordings/repeats-member-fixes.json#/rows/21"
+    }
+   ]
+  },
+  {
+   "operation": "editCustomField",
+   "action": "customFields.updateForWorkspace",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "update.role",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/130"
     }
    ]
   },
@@ -39218,6 +41544,26 @@
    "action": "invoices.create",
    "role": "owner",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "invoice",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/158"
+    }
+   ]
+  },
+  {
+   "operation": "createInvoice",
+   "action": "invoices.create",
+   "role": "owner",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -43577,6 +45923,26 @@
      "plan": "ENTERPRISE",
      "case": "repeat.invoice.import.after-second",
      "source": "spec/evidence/recordings/repeats-fixes2.json#/rows/21"
+    }
+   ]
+  },
+  {
+   "operation": "getInvoice",
+   "action": "invoices.get",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "delete.billed.invoice",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/162"
     }
    ]
   },
@@ -55241,6 +57607,30 @@
    "action": "projects.list",
    "role": "team_manager",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "restricted.private-member.projects",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/64"
+    }
+   ]
+  },
+  {
+   "operation": "getProjects",
+   "action": "projects.list",
+   "role": "team_manager",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -55629,6 +58019,63 @@
      "plan": "ENTERPRISE",
      "case": "one:activeBillableHours=false",
      "source": "spec/evidence/recordings/settings-variation.json#/rows/62"
+    }
+   ]
+  },
+  {
+   "operation": "getProjects",
+   "action": "projects.list",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "outside-group.projects",
+     "source": "spec/evidence/recordings/directory-client-links.json#/rows/15"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "inside-group.projects",
+     "source": "spec/evidence/recordings/directory-client-links.json#/rows/19"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "removed-from-group.projects",
+     "source": "spec/evidence/recordings/directory-client-links.json#/rows/23"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "restricted.private-member.projects",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/67"
     }
    ]
   },
@@ -56750,6 +59197,151 @@
      "plan": "ENTERPRISE",
      "case": "project",
      "source": "spec/evidence/recordings/unknown-ids.json#/rows/0"
+    }
+   ]
+  },
+  {
+   "operation": "createNewProject",
+   "action": "projects.create",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.public",
+     "source": "spec/evidence/recordings/directory-client-links.json#/rows/9"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.private",
+     "source": "spec/evidence/recordings/directory-client-links.json#/rows/10"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.public",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/50"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.private",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/51"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project",
+     "source": "spec/evidence/recordings/directory-custom-field-limit.json#/rows/0"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project",
+     "source": "spec/evidence/recordings/directory-custom-field-required.json#/rows/0"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project",
+     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/0"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/62"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.private",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/63"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/69"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/11"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.public",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/12"
     }
    ]
   },
@@ -62881,6 +65473,74 @@
    "action": "projects.get",
    "role": "owner",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "archive.client-in-use.project",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/75"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "delete.in-use.project",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/81"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.archive-projects.project",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/86"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.assigned",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/61"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "delete.project",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/86"
+    }
+   ]
+  },
+  {
+   "operation": "getProject",
+   "action": "projects.get",
+   "role": "owner",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -66087,6 +68747,41 @@
    "action": "projects.update",
    "role": "owner",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "archive.public-project",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/68"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "restore.public-project",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/73"
+    }
+   ]
+  },
+  {
+   "operation": "updateProject",
+   "action": "projects.update",
+   "role": "owner",
+   "when": {
     "onlyAdminsSeeBillableRates": true,
     "lockTimeEntries": null
    },
@@ -67948,6 +70643,124 @@
    "action": "customFields.listForProject",
    "role": "owner",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.list",
+     "source": "spec/evidence/recordings/directory-custom-field-limit.json#/rows/22"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.list.inactive",
+     "source": "spec/evidence/recordings/directory-custom-field-required.json#/rows/21"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.list",
+     "source": "spec/evidence/recordings/directory-custom-field-required.json#/rows/22"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.list.name",
+     "source": "spec/evidence/recordings/directory-custom-field-required.json#/rows/33"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.list.status-inactive",
+     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/37"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.list.before",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/64"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.list.status-visible",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/71"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.list.status-invisible",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/72"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.list.status-inactive",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/73"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.list.entity-user",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/74"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.list.after",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/101"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.list.after-status-visible",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/102"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.list.after-status-invisible",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/103"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.list.after-remove",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/112"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.list.after-delete",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/135"
+    }
+   ]
+  },
+  {
+   "operation": "getCustomFieldsOfProject",
+   "action": "customFields.listForProject",
+   "role": "owner",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -68176,6 +70989,26 @@
   {
    "operation": "getCustomFieldsOfProject",
    "action": "customFields.listForProject",
+   "role": "admin",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.list.role",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/65"
+    }
+   ]
+  },
+  {
+   "operation": "getCustomFieldsOfProject",
+   "action": "customFields.listForProject",
    "role": "project_manager",
    "when": {
     "onlyAdminsCreateProject": true,
@@ -68252,6 +71085,26 @@
      "plan": "ENTERPRISE",
      "case": "repeat.field.project-remove.after-second",
      "source": "spec/evidence/recordings/repeats-project-manager-fixes.json#/rows/20"
+    }
+   ]
+  },
+  {
+   "operation": "getCustomFieldsOfProject",
+   "action": "customFields.listForProject",
+   "role": "project_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.list.role",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/67"
     }
    ]
   },
@@ -68360,6 +71213,26 @@
    "action": "customFields.listForProject",
    "role": "team_manager",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.list.role",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/66"
+    }
+   ]
+  },
+  {
+   "operation": "getCustomFieldsOfProject",
+   "action": "customFields.listForProject",
+   "role": "team_manager",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -68414,6 +71287,35 @@
      "plan": "ENTERPRISE",
      "case": "repeat.field.project-remove.after-second",
      "source": "spec/evidence/recordings/repeats-member-fixes.json#/rows/20"
+    }
+   ]
+  },
+  {
+   "operation": "getCustomFieldsOfProject",
+   "action": "customFields.listForProject",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "varies",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.list.role",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/68"
+    },
+    {
+     "status": 403,
+     "code": 403,
+     "message": "You are not allowed to see the project with ID 000000000000000000000021.",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "project.list.private-role",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/69"
     }
    ]
   },
@@ -68532,6 +71434,47 @@
      "plan": "ENTERPRISE",
      "case": "repeat.field.project-remove.second",
      "source": "spec/evidence/recordings/repeats-fixes.json#/rows/19"
+    }
+   ]
+  },
+  {
+   "operation": "removeDefaultValueOfProject",
+   "action": "customFields.removeFromProject",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.remove.default",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/106"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.remove.repeat",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/107"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.remove.never-set",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/108"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.remove.inactive-field",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/111"
     }
    ]
   },
@@ -68756,6 +71699,28 @@
   {
    "operation": "removeDefaultValueOfProject",
    "action": "customFields.removeFromProject",
+   "role": "project_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "project.remove.role",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/98"
+    }
+   ]
+  },
+  {
+   "operation": "removeDefaultValueOfProject",
+   "action": "customFields.removeFromProject",
    "role": "team_manager",
    "when": {
     "onlyAdminsCreateProject": true,
@@ -68853,6 +71818,28 @@
   {
    "operation": "removeDefaultValueOfProject",
    "action": "customFields.removeFromProject",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "project.remove.role",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/96"
+    }
+   ]
+  },
+  {
+   "operation": "removeDefaultValueOfProject",
+   "action": "customFields.removeFromProject",
    "role": "member",
    "when": {
     "onlyAdminsCreateProject": true,
@@ -68944,6 +71931,28 @@
      "plan": "ENTERPRISE",
      "case": "missing-id.projectId.member.removeProjectCustomField",
      "source": "spec/evidence/recordings/write-errors-config.json#/rows/19"
+    }
+   ]
+  },
+  {
+   "operation": "removeDefaultValueOfProject",
+   "action": "customFields.removeFromProject",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "project.remove.role",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/100"
     }
    ]
   },
@@ -69107,6 +72116,159 @@
      "plan": "ENTERPRISE",
      "case": "empty-body.updateProjectCustomField",
      "source": "spec/evidence/recordings/write-errors-config.json#/rows/10"
+    }
+   ]
+  },
+  {
+   "operation": "editProjectCustomFieldDefaultValue",
+   "action": "customFields.updateForProject",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.set.hidden-visible",
+     "source": "spec/evidence/recordings/directory-custom-field-limit.json#/rows/21"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.set.required",
+     "source": "spec/evidence/recordings/directory-custom-field-required.json#/rows/15"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.set.hidden-inactive",
+     "source": "spec/evidence/recordings/directory-custom-field-required.json#/rows/20"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.set.hidden-inactive-default",
+     "source": "spec/evidence/recordings/directory-custom-field-required.json#/rows/23"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.set.hidden-invisible",
+     "source": "spec/evidence/recordings/directory-custom-field-required.json#/rows/24"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.set.required-invisible-default",
+     "source": "spec/evidence/recordings/directory-custom-field-required.json#/rows/37"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.set",
+     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/34"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.set.status-again",
+     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/35"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.set.default",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/75"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.set.status-only",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/76"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.set.default-only",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/77"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.set.inactive",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/78"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.set.inactive-field",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/79"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.set.empty",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/80"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.set.null",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/81"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.set.allowed",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/83"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.set.list",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/84"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.set.checkbox",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/86"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.set.user-field",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/91"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.set.second-project",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/94"
     }
    ]
   },
@@ -69483,6 +72645,28 @@
   {
    "operation": "editProjectCustomFieldDefaultValue",
    "action": "customFields.updateForProject",
+   "role": "project_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "project.set.role",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/97"
+    }
+   ]
+  },
+  {
+   "operation": "editProjectCustomFieldDefaultValue",
+   "action": "customFields.updateForProject",
    "role": "team_manager",
    "when": {
     "onlyAdminsCreateProject": true,
@@ -69641,6 +72825,28 @@
   {
    "operation": "editProjectCustomFieldDefaultValue",
    "action": "customFields.updateForProject",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "project.set.role",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/95"
+    }
+   ]
+  },
+  {
+   "operation": "editProjectCustomFieldDefaultValue",
+   "action": "customFields.updateForProject",
    "role": "member",
    "when": {
     "onlyAdminsCreateProject": true,
@@ -69793,6 +72999,28 @@
      "plan": "ENTERPRISE",
      "case": "empty-body.member.updateProjectCustomField",
      "source": "spec/evidence/recordings/write-errors-config.json#/rows/14"
+    }
+   ]
+  },
+  {
+   "operation": "editProjectCustomFieldDefaultValue",
+   "action": "customFields.updateForProject",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "project.set.role",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/99"
     }
    ]
   },
@@ -71351,6 +74579,30 @@
    "action": "projects.updateMemberships",
    "role": "owner",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.of-private",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/61"
+    }
+   ]
+  },
+  {
+   "operation": "updateMemberships",
+   "action": "projects.updateMemberships",
+   "role": "owner",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -72277,6 +75529,41 @@
      "plan": "ENTERPRISE",
      "case": "project.members.empty",
      "source": "spec/evidence/recordings/write-errors.json#/rows/39"
+    }
+   ]
+  },
+  {
+   "operation": "addUsersToProject",
+   "action": "projects.setMembers",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.assign-group",
+     "source": "spec/evidence/recordings/directory-client-links.json#/rows/12"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.assign-group",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/60"
     }
    ]
   },
@@ -77102,6 +80389,30 @@
      "plan": "ENTERPRISE",
      "case": "task.create.archived-project",
      "source": "spec/evidence/recordings/write-errors.json#/rows/61"
+    }
+   ]
+  },
+  {
+   "operation": "createTask",
+   "action": "tasks.create",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "task",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/84"
     }
    ]
   },
@@ -82746,6 +86057,30 @@
      "plan": "ENTERPRISE",
      "case": "repeat.task.cost-rate.after-second",
      "source": "spec/evidence/recordings/repeats-projects.json#/rows/51"
+    }
+   ]
+  },
+  {
+   "operation": "getTask",
+   "action": "tasks.get",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.archive-projects.task",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/87"
     }
    ]
   },
@@ -99824,6 +103159,208 @@
    "action": "tags.list",
    "role": "owner",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=&archived=true",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/10"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=&archived=false",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/11"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=&sort-order=ASCENDING",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/12"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=&sort-order=DESCENDING",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/13"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=&sort-column=NAME",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/14"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=&sort-column=ID",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/15"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=&sort-column=ID&sort-order=DESCENDING",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/16"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=&page=0",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/19"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=&page=0&page-size=2",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/20"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=&page=1&page-size=2",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/21"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=&page=2&page-size=2",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/22"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=&page=9&page-size=2",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/23"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=&page=-1",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/24"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=&excluded-ids=<a>",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/31"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=&excluded-ids=<a>,<b>",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/32"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=&excluded-ids=<a>&excluded-ids=<b>",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/33"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=&excluded-ids=zz",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/34"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=&strict-name-search=true",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/35"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=&strict-name-search=false",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/36"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=&zz-unknown=1",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/38"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=Alpha&strict-name-search=true",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/39"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=alpha&strict-name-search=true",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/40"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=alpha",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/41"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=UPPER",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/42"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=dir-mxxznbb0",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/43"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=delta&strict-name-search=true",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/44"
+    }
+   ]
+  },
+  {
+   "operation": "getTags",
+   "action": "tags.list",
+   "role": "owner",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -100693,6 +104230,26 @@
    "action": "tags.list",
    "role": "project_manager",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.role",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/53"
+    }
+   ]
+  },
+  {
+   "operation": "getTags",
+   "action": "tags.list",
+   "role": "project_manager",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -100994,6 +104551,26 @@
    "action": "tags.list",
    "role": "team_manager",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.role",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/45"
+    }
+   ]
+  },
+  {
+   "operation": "getTags",
+   "action": "tags.list",
+   "role": "team_manager",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -101287,6 +104864,26 @@
      "plan": "ENTERPRISE",
      "case": "repeat.tag.create.after-second",
      "source": "spec/evidence/recordings/repeats-roles-member.json#/rows/3"
+    }
+   ]
+  },
+  {
+   "operation": "getTags",
+   "action": "tags.list",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.role",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/61"
     }
    ]
   },
@@ -101688,6 +105285,33 @@
    "action": "tags.create",
    "role": "owner",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/0"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.extra",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/85"
+    }
+   ]
+  },
+  {
+   "operation": "createNewTag",
+   "action": "tags.create",
+   "role": "owner",
+   "when": {
     "onlyAdminsSeeBillableRates": true,
     "lockTimeEntries": null
    },
@@ -102001,6 +105625,26 @@
   {
    "operation": "createNewTag",
    "action": "tags.create",
+   "role": "admin",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.other-case",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/4"
+    }
+   ]
+  },
+  {
+   "operation": "createNewTag",
+   "action": "tags.create",
    "role": "project_manager",
    "when": {
     "onlyAdminsCreateProject": true,
@@ -102270,6 +105914,26 @@
      "plan": "ENTERPRISE",
      "case": "one:onlyAdminsSeeBillableRates=false+whoCanCreateTags",
      "source": "spec/evidence/recordings/settings-variation.json#/rows/21"
+    }
+   ]
+  },
+  {
+   "operation": "createNewTag",
+   "action": "tags.create",
+   "role": "project_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.project-manager",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/3"
     }
    ]
   },
@@ -102566,6 +106230,26 @@
      "plan": "ENTERPRISE",
      "case": "repeat.tag.create.first",
      "source": "spec/evidence/recordings/repeats-team-manager-core.json#/rows/0"
+    }
+   ]
+  },
+  {
+   "operation": "createNewTag",
+   "action": "tags.create",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.team-manager",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/2"
     }
    ]
   },
@@ -102904,6 +106588,26 @@
    "action": "tags.create",
    "role": "member",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.member",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/1"
+    }
+   ]
+  },
+  {
+   "operation": "createNewTag",
+   "action": "tags.create",
+   "role": "member",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -103141,6 +106845,40 @@
      "plan": "ENTERPRISE",
      "case": "tag.delete.active",
      "source": "spec/evidence/recordings/write-errors.json#/rows/17"
+    }
+   ]
+  },
+  {
+   "operation": "deleteTag",
+   "action": "tags.delete",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "delete.in-use",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/72"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "delete.archived-in-use",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/79"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "cleanup.extra",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/86"
     }
    ]
   },
@@ -103743,6 +107481,37 @@
    "action": "tags.delete",
    "role": "project_manager",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "delete.role",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/59"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "delete.unknown",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/60"
+    }
+   ]
+  },
+  {
+   "operation": "deleteTag",
+   "action": "tags.delete",
+   "role": "project_manager",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "deny",
@@ -104170,6 +107939,37 @@
    "action": "tags.delete",
    "role": "team_manager",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "delete.role",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/51"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "delete.unknown",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/52"
+    }
+   ]
+  },
+  {
+   "operation": "deleteTag",
+   "action": "tags.delete",
+   "role": "team_manager",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "deny",
@@ -104589,6 +108389,37 @@
      "plan": "ENTERPRISE",
      "case": "tag.delete.active.repeat5",
      "source": "spec/evidence/recordings/write-errors-repeat-member.json#/rows/89"
+    }
+   ]
+  },
+  {
+   "operation": "deleteTag",
+   "action": "tags.delete",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "delete.role",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/67"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "delete.unknown",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/68"
     }
    ]
   },
@@ -105270,6 +109101,33 @@
    "action": "tags.get",
    "role": "project_manager",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "get.role",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/54"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "get.archived",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/55"
+    }
+   ]
+  },
+  {
+   "operation": "getTag",
+   "action": "tags.get",
+   "role": "project_manager",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -105444,6 +109302,33 @@
    "action": "tags.get",
    "role": "team_manager",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "get.role",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/46"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "get.archived",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/47"
+    }
+   ]
+  },
+  {
+   "operation": "getTag",
+   "action": "tags.get",
+   "role": "team_manager",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -105610,6 +109495,33 @@
      "plan": "ENTERPRISE",
      "case": "repeat.tag.delete.after-second",
      "source": "spec/evidence/recordings/repeats-roles-member.json#/rows/11"
+    }
+   ]
+  },
+  {
+   "operation": "getTag",
+   "action": "tags.get",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "get.role",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/62"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "get.archived",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/63"
     }
    ]
   },
@@ -105805,6 +109717,54 @@
      "plan": "ENTERPRISE",
      "case": "full.tag",
      "source": "spec/evidence/recordings/replace-updates.json#/rows/4"
+    }
+   ]
+  },
+  {
+   "operation": "updateTag",
+   "action": "tags.update",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "archive",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "archive.in-use",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/77"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.taken-other-case",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/82"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.name-only",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/83"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.archived-null",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/84"
     }
    ]
   },
@@ -106289,6 +110249,28 @@
    "action": "tags.update",
    "role": "project_manager",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "update.role",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/57"
+    }
+   ]
+  },
+  {
+   "operation": "updateTag",
+   "action": "tags.update",
+   "role": "project_manager",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "deny",
@@ -106617,6 +110599,28 @@
    "action": "tags.update",
    "role": "team_manager",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "update.role",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/49"
+    }
+   ]
+  },
+  {
+   "operation": "updateTag",
+   "action": "tags.update",
+   "role": "team_manager",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "deny",
@@ -106937,6 +110941,28 @@
      "plan": "ENTERPRISE",
      "case": "tag.update.duplicate.repeat5",
      "source": "spec/evidence/recordings/write-errors-repeat-member.json#/rows/74"
+    }
+   ]
+  },
+  {
+   "operation": "updateTag",
+   "action": "tags.update",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "update.role",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/65"
     }
    ]
   },
@@ -109285,6 +113311,33 @@
      "gate": "denied",
      "plan": "ENTERPRISE",
      "source": "spec/evidence/role-rows/settings-one.json#/rows/25"
+    }
+   ]
+  },
+  {
+   "operation": "createTimeEntry",
+   "action": "timeEntries.create",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/39"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/70"
     }
    ]
   },
@@ -112350,6 +116403,26 @@
      "gate": "denied",
      "plan": "ENTERPRISE",
      "source": "spec/evidence/role-rows/settings-one.json#/rows/26"
+    }
+   ]
+  },
+  {
+   "operation": "createTimeEntry",
+   "action": "timeEntries.create",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry.member",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/71"
     }
    ]
   },
@@ -117077,6 +121150,85 @@
      "plan": "ENTERPRISE",
      "case": "repeat.timer.stop.after-second",
      "source": "spec/evidence/recordings/repeats-entries.json#/rows/31"
+    }
+   ]
+  },
+  {
+   "operation": "getTimeEntry",
+   "action": "timeEntries.get",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry.read",
+     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/40"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "delete.in-use.entry",
+     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/42"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "delete.in-use.entry",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/73"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "delete.in-use.entry-member",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/74"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "archive.in-use.entry",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/78"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "delete.archived-in-use.entry",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/80"
     }
    ]
   },
@@ -141144,6 +145296,201 @@
    "action": "userGroups.list",
    "role": "owner",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/26"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=&includeTeamManagers=true",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/27"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=&includeTeamManagers=false",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/28"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=&sort-order=DESCENDING",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/30"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=&sort-column=ID",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/32"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=&sort-column=ID&sort-order=DESCENDING",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/33"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=&sort-column=NAME",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/34"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=&page=0",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/36"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=&page=0&page-size=2",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/37"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=&page=1&page-size=2",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/38"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=&page=2&page-size=2",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/39"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=&page=9&page-size=2",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/40"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=&page=-1",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/41"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=&zz-unknown=1",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/47"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=alpha",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/48"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=UPPER",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/49"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=dir-mxy2nsxo",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/50"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=zz.dir-mxy2nsxo-",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/51"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=bravo",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/52"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.project-id=<project>",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/53"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.name=&project-id=<project>",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/54"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.assigned-project",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/62"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.assigned-project-named",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/63"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.assigned-project-other-name",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/64"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.after-remove",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/84"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.after-delete",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/89"
+    }
+   ]
+  },
+  {
+   "operation": "getUserGroups",
+   "action": "userGroups.list",
+   "role": "owner",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -142195,6 +146542,26 @@
    "action": "userGroups.list",
    "role": "project_manager",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.role",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/58"
+    }
+   ]
+  },
+  {
+   "operation": "getUserGroups",
+   "action": "userGroups.list",
+   "role": "project_manager",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -142361,6 +146728,26 @@
    "action": "userGroups.list",
    "role": "team_manager",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.role",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/57"
+    }
+   ]
+  },
+  {
+   "operation": "getUserGroups",
+   "action": "userGroups.list",
+   "role": "team_manager",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -142519,6 +146906,26 @@
      "plan": "ENTERPRISE",
      "case": "repeat.group.create.after-second",
      "source": "spec/evidence/recordings/repeats-member-core.json#/rows/19"
+    }
+   ]
+  },
+  {
+   "operation": "getUserGroups",
+   "action": "userGroups.list",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.role",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/59"
     }
    ]
   },
@@ -143036,6 +147443,47 @@
    "action": "userGroups.create",
    "role": "owner",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "group",
+     "source": "spec/evidence/recordings/directory-client-links.json#/rows/11"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/0"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.extra-fields",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/2"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.other-case",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/3"
+    }
+   ]
+  },
+  {
+   "operation": "createUserGroup",
+   "action": "userGroups.create",
+   "role": "owner",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -143167,6 +147615,26 @@
      "plan": "ENTERPRISE",
      "case": "repeat.group.create.first",
      "source": "spec/evidence/recordings/repeats-admin-core.json#/rows/24"
+    }
+   ]
+  },
+  {
+   "operation": "createUserGroup",
+   "action": "userGroups.create",
+   "role": "admin",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.admin",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/1"
     }
    ]
   },
@@ -143370,6 +147838,28 @@
      "plan": "ENTERPRISE",
      "case": "repeat.group.create.second",
      "source": "spec/evidence/recordings/repeats-project-manager-core.json#/rows/18"
+    }
+   ]
+  },
+  {
+   "operation": "createUserGroup",
+   "action": "userGroups.create",
+   "role": "project_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "create.role",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/9"
     }
    ]
   },
@@ -143600,6 +148090,28 @@
    "action": "userGroups.create",
    "role": "team_manager",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "create.role",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/8"
+    }
+   ]
+  },
+  {
+   "operation": "createUserGroup",
+   "action": "userGroups.create",
+   "role": "team_manager",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "deny",
@@ -143814,6 +148326,28 @@
      "plan": "ENTERPRISE",
      "case": "repeat.group.create.second",
      "source": "spec/evidence/recordings/repeats-member-core.json#/rows/18"
+    }
+   ]
+  },
+  {
+   "operation": "createUserGroup",
+   "action": "userGroups.create",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "create.role",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/10"
     }
    ]
   },
@@ -144270,6 +148804,33 @@
    "action": "userGroups.delete",
    "role": "owner",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "delete.with-member",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/85"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "delete.empty",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/88"
+    }
+   ]
+  },
+  {
+   "operation": "deleteUserGroup",
+   "action": "userGroups.delete",
+   "role": "owner",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -144540,6 +149101,28 @@
    "action": "userGroups.delete",
    "role": "project_manager",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "delete.role",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/76"
+    }
+   ]
+  },
+  {
+   "operation": "deleteUserGroup",
+   "action": "userGroups.delete",
+   "role": "project_manager",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "deny",
@@ -144675,6 +149258,28 @@
      "plan": "ENTERPRISE",
      "case": "missing-id.groupId.team_manager.deleteGroup",
      "source": "spec/evidence/recordings/write-errors-people.json#/rows/23"
+    }
+   ]
+  },
+  {
+   "operation": "deleteUserGroup",
+   "action": "userGroups.delete",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "delete.role",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/74"
     }
    ]
   },
@@ -144826,6 +149431,28 @@
    "action": "userGroups.delete",
    "role": "member",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "delete.role",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/78"
+    }
+   ]
+  },
+  {
+   "operation": "deleteUserGroup",
+   "action": "userGroups.delete",
+   "role": "member",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "deny",
@@ -144937,6 +149564,33 @@
      "plan": "ENTERPRISE",
      "case": "repeat.group.update.first",
      "source": "spec/evidence/recordings/repeats-core.json#/rows/28"
+    }
+   ]
+  },
+  {
+   "operation": "updateUserGroup",
+   "action": "userGroups.update",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "rename",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/65"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "rename.taken-other-case",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/68"
     }
    ]
   },
@@ -145119,6 +149773,28 @@
    "action": "userGroups.update",
    "role": "project_manager",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "rename.role",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/75"
+    }
+   ]
+  },
+  {
+   "operation": "updateUserGroup",
+   "action": "userGroups.update",
+   "role": "project_manager",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "deny",
@@ -145179,6 +149855,28 @@
    "action": "userGroups.update",
    "role": "team_manager",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "rename.role",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/73"
+    }
+   ]
+  },
+  {
+   "operation": "updateUserGroup",
+   "action": "userGroups.update",
+   "role": "team_manager",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "deny",
@@ -145231,6 +149929,28 @@
      "plan": "ENTERPRISE",
      "case": "imported.updateGroup",
      "source": "spec/evidence/recordings/reads-effect-e3-member.json#/rows/29"
+    }
+   ]
+  },
+  {
+   "operation": "updateUserGroup",
+   "action": "userGroups.update",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "rename.role",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/77"
     }
    ]
   },
@@ -145357,6 +150077,40 @@
      "plan": "ENTERPRISE",
      "case": "repeat.group.add-member.second",
      "source": "spec/evidence/recordings/repeats-core.json#/rows/34"
+    }
+   ]
+  },
+  {
+   "operation": "addUser",
+   "action": "userGroups.addMembers",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "group.add",
+     "source": "spec/evidence/recordings/directory-client-links.json#/rows/16"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "add",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/13"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "add.repeat",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/14"
     }
    ]
   },
@@ -145509,6 +150263,26 @@
   {
    "operation": "addUser",
    "action": "userGroups.addMembers",
+   "role": "admin",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "add.second",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/15"
+    }
+   ]
+  },
+  {
+   "operation": "addUser",
+   "action": "userGroups.addMembers",
    "role": "project_manager",
    "when": {
     "onlyAdminsCreateProject": true,
@@ -145555,6 +150329,28 @@
      "plan": "ENTERPRISE",
      "case": "empty-body.project_manager.addUsersToGroup",
      "source": "spec/evidence/recordings/write-errors-people.json#/rows/12"
+    }
+   ]
+  },
+  {
+   "operation": "addUser",
+   "action": "userGroups.addMembers",
+   "role": "project_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "add.role",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/22"
     }
    ]
   },
@@ -145634,6 +150430,28 @@
    "action": "userGroups.addMembers",
    "role": "team_manager",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "add.role",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/20"
+    }
+   ]
+  },
+  {
+   "operation": "addUser",
+   "action": "userGroups.addMembers",
+   "role": "team_manager",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "deny",
@@ -145697,6 +150515,28 @@
      "plan": "ENTERPRISE",
      "case": "empty-body.member.addUsersToGroup",
      "source": "spec/evidence/recordings/write-errors-people.json#/rows/14"
+    }
+   ]
+  },
+  {
+   "operation": "addUser",
+   "action": "userGroups.addMembers",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "add.role",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/24"
     }
    ]
   },
@@ -145823,6 +150663,40 @@
      "plan": "ENTERPRISE",
      "case": "repeat.group.remove-member.second",
      "source": "spec/evidence/recordings/repeats-core.json#/rows/38"
+    }
+   ]
+  },
+  {
+   "operation": "deleteUser",
+   "action": "userGroups.removeMember",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "group.remove",
+     "source": "spec/evidence/recordings/directory-client-links.json#/rows/20"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "remove",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/79"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "remove.repeat",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/80"
     }
    ]
   },
@@ -146117,6 +150991,28 @@
    "action": "userGroups.removeMember",
    "role": "project_manager",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "remove.role",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/23"
+    }
+   ]
+  },
+  {
+   "operation": "deleteUser",
+   "action": "userGroups.removeMember",
+   "role": "project_manager",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "deny",
@@ -146269,6 +151165,28 @@
    "action": "userGroups.removeMember",
    "role": "team_manager",
    "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "remove.role",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/21"
+    }
+   ]
+  },
+  {
+   "operation": "deleteUser",
+   "action": "userGroups.removeMember",
+   "role": "team_manager",
+   "when": {
     "roleProfile": "a"
    },
    "decision": "deny",
@@ -146413,6 +151331,28 @@
      "plan": "ENTERPRISE",
      "case": "missing-id.groupId.member.removeUserFromGroup",
      "source": "spec/evidence/recordings/write-errors-people.json#/rows/19"
+    }
+   ]
+  },
+  {
+   "operation": "deleteUser",
+   "action": "userGroups.removeMember",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false
+   },
+   "decision": "deny",
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "remove.role",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/25"
     }
    ]
   },
