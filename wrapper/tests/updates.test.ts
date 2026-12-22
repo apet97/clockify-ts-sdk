@@ -1,6 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
+import { createClockifyEmulator } from "../../testkit/emulator.mjs";
 import { createClockifyClient } from "../create-client.js";
 import { classifyWriteOutcome, PartialOperationError } from "../errors.js";
 import {
@@ -19,6 +20,7 @@ import {
     tagUpdate,
     taskUpdate,
     timeEntriesBulkUpdate,
+    type TimeEntryBulkItem,
     timeEntryUpdate,
     type TimeOffPolicyPatch,
     timeOffPolicyUpdate,
@@ -1321,11 +1323,14 @@ describe("Free-plan project updates (owner-stated, updateProject.free-plan-publi
     });
 });
 
-// Measured (spec/evidence/recordings/omissions-gap2-<role>.json rows 5-9): the bulk PUT resets an omitted description to "".
-describe("bulk time-entry PUT keeps each entry's description", () => {
-    const entry = (id: string, extra: Json = {}) => ({ id, start: "2021-07-01T08:00:00Z", end: "2021-07-01T09:00:00Z", projectId: "p1", billable: true, ...extra });
+// Recorded: the bulk PUT clears the description (spec/evidence/recordings/omissions-gap2-<role>.json rows 6 to 8), the
+// tags and the task (live-bulk-update-left-out.json rows 16 to 22) of an entry that is sent without them.
+describe("bulk time-entry PUT keeps what the caller leaves out", () => {
+    const entry = (id: string, extra: Json = {}) => ({ id, start: "2021-07-01T08:00:00Z", end: "2021-07-01T09:00:00Z", billable: true, ...extra });
+    const stored = { description: "Stored", projectId: "p1", taskId: "t1", tagIds: ["g1", "g2"] };
+    const none = { description: null, projectId: null, taskId: null, tagIds: null };
 
-    it("reads every entry sent without a description and sends its stored one", async () => {
+    it("reads each entry that leaves a field out, then sends its stored description, project, task and tags", async () => {
         const requests: Array<{ method: string; path: string; body: unknown }> = [];
         const fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
             const request = new Request(input, init);
@@ -1333,20 +1338,57 @@ describe("bulk time-entry PUT keeps each entry's description", () => {
             const body: unknown = request.method === "GET" ? undefined : await request.json();
             requests.push({ method: request.method, path, body });
             if (request.method === "PUT") return Response.json(body);
-            return Response.json({ id: path.split("/").at(-1), description: `Stored ${path.split("/").at(-1) ?? ""}` });
+            return Response.json({ ...stored, id: path.split("/").at(-1) });
         };
         const client = createClockifyClient({ apiKey: "k", fetch });
-        await timeEntriesBulkUpdate.apply(client, { workspaceId: "w", userId: "u" }, [entry("e1"), entry("e2", { description: "Given" })]);
-        expect(requests.filter(({ method }) => method === "GET").map(({ path }) => path.split("/").at(-1))).toEqual(["e1"]);
-        const put = requests.find(({ method }) => method === "PUT");
-        expect(put?.path.endsWith("/workspaces/w/user/u/time-entries")).toBe(true);
-        expect(put?.body).toEqual([entry("e1", { description: "Stored e1" }), entry("e2", { description: "Given" })]);
+        const whole = entry("e3", { ...stored, tagIds: [] });
+        await timeEntriesBulkUpdate.apply(client, { workspaceId: "w", userId: "u" }, [entry("e1"), entry("e2", { description: "Given" }), whole]);
+        expect(requests.map(({ method, path }) => `${method} ${path.slice(path.indexOf("/workspaces"))}`)).toEqual([
+            "GET /workspaces/w/time-entries/e1", "GET /workspaces/w/time-entries/e2", "PUT /workspaces/w/user/u/time-entries",
+        ]);
+        expect(requests.at(-1)?.body).toEqual([entry("e1", stored), entry("e2", { ...stored, description: "Given" }), whole]);
     });
 
-    it("refuses an entry whose record holds no description, and leaves a null one out", () => {
-        expect(() => timeEntriesBulkUpdate.body([{ id: "e1" }], [entry("e1")])).toThrow(UnsafeUpdateError);
+    it("an entry in the twin keeps its tags and its task, and the plain PUT clears them", async () => {
+        const twin = createClockifyEmulator({ rateLimit: false });
+        const { workspaceId, userId } = twin;
+        const [task] = twin.state.tasks;
+        const links = { projectId: String(task!.projectId), taskId: String(task!.id), tagIds: [String(twin.state.tags[0]!.id)] };
+        const times = { start: "2026-03-02T09:00:00Z", end: "2026-03-02T10:00:00Z" };
+        const client = createClockifyClient({ apiKey: "offline", fetch: twin.fetch, retryPolicy: false });
+        const { id = "" } = await client.timeEntries.create({ workspaceId, ...times, ...links, description: "Before" });
+        const change = [{ ...times, id, projectId: links.projectId, description: "After" }];
+
+        await timeEntriesBulkUpdate.apply(client, { workspaceId, userId }, change);
+        expect(await client.timeEntries.get({ workspaceId, timeEntryId: id })).toMatchObject({ ...links, description: "After" });
+        await client.timeEntries.startTimer({ workspaceId, userId, body: change });
+        expect(await client.timeEntries.get({ workspaceId, timeEntryId: id })).toMatchObject({ taskId: null, tagIds: [] });
+    });
+
+    it("sends what the caller gives, also an empty value, and no task of the old project", () => {
+        const given = { tagIds: [], description: "", type: "REGULAR", customFields: [{ customFieldId: "f1", value: "x" }] } satisfies Partial<TimeEntryBulkItem>;
+        const [cleared, moved] = timeEntriesBulkUpdate.body(
+            [{ ...stored, id: "e1" }, { ...stored, id: "e2" }],
+            [entry("e1", { ...given, projectId: "p1" }), entry("e2", { projectId: "p2" })],
+        );
+        expect(cleared).toEqual(entry("e1", { ...given, projectId: "p1", taskId: "t1" }));
+        expect(moved).toEqual(entry("e2", { description: "Stored", tagIds: ["g1", "g2"], projectId: "p2" }));
+    });
+
+    it("reads the task and the tags also from the records of a hydrated entry", () => {
+        const hydrated = { id: "e1", description: "Stored", projectId: "p1", task: { id: "t1" }, tags: [{ id: "g1" }, { id: "g2" }] };
+        expect(timeEntriesBulkUpdate.body([hydrated], [entry("e1")])).toEqual([entry("e1", stored)]);
+    });
+
+    it.each(["description", "projectId", "taskId", "tagIds"])("refuses an entry whose record holds no %s, and leaves a null one out", (field) => {
+        const partial = { ...stored, id: "e1", [field]: undefined };
+        expect(() => timeEntriesBulkUpdate.body([partial], [entry("e1")])).toThrow(new UnsafeUpdateError("time entry", field));
+        expect(timeEntriesBulkUpdate.body([{ ...none, id: "e1" }], [entry("e1")])).toEqual([entry("e1")]);
+    });
+
+    it("refuses an entry without a record, unless the caller gives every field", () => {
         expect(() => timeEntriesBulkUpdate.body([], [entry("e1")])).toThrow(UnsafeUpdateError);
-        expect(timeEntriesBulkUpdate.body([{ id: "e1", description: null }], [entry("e1")])).toEqual([entry("e1")]);
-        expect(timeEntriesBulkUpdate.body([{ id: "e1", description: "" }], [entry("e1")])).toEqual([entry("e1", { description: "" })]);
+        expect(() => timeEntriesBulkUpdate.body([], [entry("e1", { ...stored, taskId: undefined })])).toThrow(UnsafeUpdateError);
+        expect(timeEntriesBulkUpdate.body([], [entry("e1", stored)])).toEqual([entry("e1", stored)]);
     });
 });

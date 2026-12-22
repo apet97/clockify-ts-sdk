@@ -1196,9 +1196,15 @@ There is one for each entity: `clientUpdate`, `customFieldUpdate`,
 
 Measured on Clockify, an update that leaves a field out resets or clears it for most of these records, even on a `PATCH` (the `clears` claims of each update in `behavior()`, from `@apet97/clockify115-sdk/behavior`). The builders, including `expenseUpdate`, `recurringAssignmentUpdate` (a recurring assignment is found in the `start`–`end` window its ref names), `sharedReportUpdate` and `projectCustomFieldUpdate` (a project's custom-field default, which an update without `defaultValue` clears), carry each such field from the record.
 
-The bulk time-entry `PUT` (`timeEntries.startTimer`) resets the description of every entry sent without one.
-`timeEntriesBulkUpdate.apply(client, { workspaceId, userId }, entries)` reads each such entry first and sends its
-stored description; `timeEntriesBulkUpdate.body(records, entries)` does the same from records you already hold.
+The bulk time-entry `PUT` (`timeEntries.startTimer`) clears the description, the task and the tags of every entry that is
+sent without them, and gives no error. `timeEntriesBulkUpdate.apply(client, { workspaceId, userId }, entries)` reads an
+entry first when you leave out its description, project, task or tags, and sends the stored value;
+`timeEntriesBulkUpdate.body(records, entries)` does the same from records you already hold. To clear one, send it
+empty: `tagIds: []` or `description: ""`. An entry that you move to another project leaves its task behind. Clockify
+refuses an archived tag in this request (404), also one that the entry has already. Take the tag out of the archive first,
+or give `tagIds` without it: the entry then loses it. No recording shows if the other entries of that request are changed,
+so read them again. For a member or a team manager it also drops a task that is done, without an error: the reply then has
+`taskId: null`.
 
 A list in the patch replaces the list. An object is merged. The parts that you
 leave out stay as they are, in the `approve`, `automaticAccrual`,
