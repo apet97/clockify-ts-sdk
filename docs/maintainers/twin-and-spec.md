@@ -32,16 +32,19 @@ Generated tables and the behaviour model read every recording, so neither line i
 
 ## Live agreement
 
-`node scripts/twin/live-agreement.mjs --check` replays the recordings `spec/evidence/recordings/live-*.json` through the twin and compares the status, the refusal and every value of each reply with Clockify's. `make testkit-check` runs it. `spec/evidence/live-agreement.json` has the counts of each recording, the indexes of its wrong rows, and the groups of differences that may stay.
+`node scripts/twin/live-agreement.mjs --check` replays the recordings in `spec/evidence/recordings/` through the twin and compares the status, the refusal and every value of each reply with Clockify's. `make testkit-check` runs it. `spec/evidence/live-agreement.json` has the counts of each recording, the indexes of its wrong rows, and the reasons for the differences that may stay.
 
-The check fails when a row that was right is wrong, when a group of differences has no reason, when a reason has no row any more, and when a live recording is not in the file. The message shows the row, the request and both answers. Then:
+- **Live recordings (`live-*.json`):** the recorder kept whole replies. Each group of differences needs a reason of its own.
+- **Older recordings:** many probes kept only some fields of a reply, or a hash or a count of it. The check compares what the probe kept (`keptBy` in the script). A reason in `reasons` covers whole recordings. `unexplained` is the number of recordings with differences that nobody has explained yet. It can only fall.
+
+The check fails when a row that was right is wrong, when a group of differences in a live recording has no reason, when more older recordings than `unexplained` have differences without a reason, when a reason has no row any more, and when a recording is not in the file. The message shows the row, the request and both answers. Then:
 
 - **A row got worse.** Repair the twin. `--write` keeps the old count, so the check stays red.
 - **A group has no reason.** Repair the twin, or paste the entry that the message prints into `groups` and write the reason. A reason says why no rule can exist, and names the rows that show it: Clockify gives the same request two answers, no request shows the state that decides, or the recorder made the difference. "The twin does not do this" is no reason. One entry can cover several fields: make `field` a list.
 - **An answer got better.** `--write` takes the better counts and drops the reasons without a row.
 - **A recording is new or was recorded again.** `--accept <recording>` takes its counts as they are, worse ones too, so use it only for this. An entry that is there already covers the new rows of its group too: check that its reason is true for them.
 
-Some values say nothing about the twin, such as a masked name or a colour that Clockify chose. `skipped` in the script names each such rule. A row after a write that the twin did not take as Clockify did is an effect of it: it counts, but the reason belongs to the write. A held-out recording (`scripts/twin/split.mjs`) gives counts only. These counts do not say how the twin does on unseen cases: most live recordings have a name that was chosen so that they are not held out, and [rules can cite a held-out one](#held-out-recordings).
+Some values say nothing about the twin, such as a masked name or a colour that Clockify chose. `skipped` in the script names each such rule. A row is not scored when it leaves nothing to compare, for example when the probe kept a hash of the reply. A row after a write that the twin did not take as Clockify did is an effect of it: it counts, but the reason belongs to the write. A held-out recording (`scripts/twin/split.mjs`) gives counts only. These counts do not say how the twin does on unseen cases: most live recordings have a name that was chosen so that they are not held out, and [rules can cite a held-out one](#held-out-recordings).
 
 ## Inspect API contract changes
 
