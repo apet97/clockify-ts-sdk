@@ -1835,8 +1835,9 @@ test("the agreement budget fails on one more mismatch or one more omitted row, a
     assert.equal(counts.disagreements, 1);
     assert.equal(counts["omitted.http.unmodeled-request-or-target"], 1);
     assert.equal(counts["omitted.code.no-observed-code"], 3);
-    const budget = lowerBudget(Object.fromEntries(Object.keys(counts).map(name => [name, { allowed: 9 }])), counts);
-    assert.deepEqual(budget["omitted.code.no-observed-code"], { allowed: 3 });
+    const reason = "The recording holds no code.";
+    const budget = lowerBudget(Object.fromEntries(Object.keys(counts).map(name => [name, { allowed: 9, reason }])), counts);
+    assert.deepEqual(budget["omitted.code.no-observed-code"], { allowed: 3, reason });
     checkBudget(budget, counts);
 
     const mismatch = counted([...rows, { http: 404, predicted: { http: 200 }, results: { http: false, ...skip } }]);
@@ -1849,22 +1850,26 @@ test("the agreement budget fails on one more mismatch or one more omitted row, a
         /omitted\.http\.unmodeled-request-or-target is 2, the budget allows 1\b/);
 
     // A write keeps an entry that the count is above, so the check stays red until a person raises it.
-    assert.deepEqual(lowerBudget(budget, mismatch)["mismatches.http"], { allowed: 1 });
+    assert.deepEqual(lowerBudget(budget, mismatch)["mismatches.http"], { allowed: 1, reason });
     assert.deepEqual(lowerBudget(budget, omitted)["omitted.http.no-matching-context"], { allowed: 0 });
-    // A raised entry carries its reason. The reason stays while the number does, and goes when the count falls below it.
+    // A reason stays when the count falls, and goes at zero.
     // The extra row is one more mismatch and one more omitted row in the four other metrics: each count needs its own raise.
-    assert.throws(() => checkBudget({ ...budget, "mismatches.http": { allowed: 2, reason: "One more recorded 404." } }, mismatch),
+    assert.throws(() => checkBudget({ ...budget, "mismatches.http": { allowed: 2, reason } }, mismatch),
         /disagreements is 2/);
     const raised = Object.fromEntries(Object.entries(mismatch).map(([name, count]) =>
-        [name, count > budget[name].allowed ? { allowed: count, reason: "One more recorded 404 that the twin answers 200." } : budget[name]]));
-    assert.deepEqual(raised["mismatches.http"], { allowed: 2, reason: "One more recorded 404 that the twin answers 200." });
+        [name, count > budget[name].allowed ? { allowed: count, reason } : budget[name]]));
     checkBudget(raised, mismatch);
     assert.deepEqual(lowerBudget(raised, mismatch), raised);
     assert.deepEqual(lowerBudget(raised, counts), budget);
+    assert.deepEqual(lowerBudget(budget, { "mismatches.http": 0 }), { "mismatches.http": { allowed: 0 } });
     const fewer = counted(rows.slice(0, 2));
     assert.equal(lowerBudget(budget, fewer)["omitted.http.unmodeled-request-or-target"], undefined);
     assert.throws(() => checkBudget({ ...budget, "mismatches.http": { allowed: "1" } }, counts), /invalid budget entry mismatches\.http/);
-    assert.throws(() => checkBudget({ ...budget, "mismatches.http": { allowed: 2, reason: "" } }, counts), /invalid budget entry mismatches\.http/);
+    // A count above zero needs a reason, whether the count is new or old.
+    for (const missing of [undefined, "", " "]) {
+        assert.throws(() => checkBudget({ ...budget, "mismatches.http": { allowed: 1, reason: missing } }, counts),
+            /mismatches\.http allows 1 without a reason/);
+    }
     assert.equal(renderBudget(JSON.parse(renderBudget(raised))), renderBudget(raised));
 });
 

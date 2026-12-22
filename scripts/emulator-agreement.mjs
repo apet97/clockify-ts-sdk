@@ -777,23 +777,29 @@ export function budgetCounts({ totals, disagreements, omitted }) {
     ]);
 }
 
-/** The budget that `--write` saves: an entry falls to a lower count and never rises. A count without an entry gets zero. */
+/**
+ * The budget that `--write` saves: an entry falls to a lower count and never rises. A count without an entry gets zero. The
+ * reason tells why rows like these exist, not how many, so it stays until the count is zero.
+ */
 export function lowerBudget(budget, counts) {
-    return Object.fromEntries(Object.entries(counts).map(([name, count]) =>
-        [name, count < (budget[name]?.allowed ?? 0) ? { allowed: count } : budget[name] ?? { allowed: 0 }]));
+    return Object.fromEntries(Object.entries(counts).map(([name, count]) => {
+        const { allowed = 0, reason } = budget[name] ?? {}, lowered = Math.min(count, allowed);
+        return [name, { allowed: lowered, ...(lowered > 0 && { reason }) }];
+    }));
 }
 
 export function checkBudget(budget, counts) {
     const over = [];
     for (const [name, count] of Object.entries(counts)) {
         const { allowed = 0, reason } = budget[name] ?? {};
-        requireThat(Number.isSafeInteger(allowed) && allowed >= 0 &&
-            (reason === undefined || (typeof reason === "string" && reason.trim() !== "")), "invalid budget entry " + name);
+        requireThat(Number.isSafeInteger(allowed) && allowed >= 0, "invalid budget entry " + name);
+        requireThat(allowed === 0 || (typeof reason === "string" && reason.trim() !== ""), "budget entry " + name +
+            " allows " + allowed + " without a reason. Write in " + budgetFile + " why the count cannot be zero.");
         if (count > allowed) over.push(name + " is " + count + ", the budget allows " + allowed);
     }
     requireThat(!over.length, "emulator agreement is worse than its budget: " + over.join("; ") +
         ". Correct the emulator. If the rise is intended, raise \"allowed\" by hand in " + budgetFile +
-        " and write a \"reason\" next to it.");
+        " and let its \"reason\" say why the rows cannot count.");
 }
 
 export const renderBudget = (budget) => "{\n" + Object.entries(budget)

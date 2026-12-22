@@ -405,11 +405,12 @@ Workspace settings come from an earlier owner read. When the same caller previou
 
 ## The agreement budget
 
-The [budget](../spec/evidence/agreement-budget.json) holds the largest allowed value of each count that can get worse: the mismatches of each metric (`mismatches.http`), the number of disagreement groups (`disagreements`) and the rows of each abstention reason (`omitted.http.unmodeled-request-or-target`). The counts come from the totals, the disagreement table and the abstention counts of the report above.
+The [budget](../spec/evidence/agreement-budget.json) holds the largest allowed value of each count that can get worse: the mismatches of each metric (`mismatches.http`), the number of disagreement groups (`disagreements`) and the rows of each abstention reason (`omitted.http.actor-not-established`). The counts come from the totals, the disagreement table and the abstention counts of the report above.
 
 - `node scripts/emulator-agreement.mjs --check` fails when a count is above its entry, and names the count. It also fails when an entry is above its count.
-- `--write` lowers an entry when its count fell. It never raises an entry.
-- To accept a rise, edit the entry by hand: raise `allowed` and write a `reason` next to it, for example `{"allowed":93,"reason":"The R14 recordings add one 404 that the twin answers 200."}`. Then run `--write`. A new recording adds rows to the abstention counts, so it needs such an edit for each count it raises.
+- Each entry above zero needs a `reason`: which recorded fact is missing, or which part of the emulator still has to change. `--check` fails for an entry without one.
+- `--write` lowers an entry when its count fell, and keeps the reason until the count is zero. It never raises an entry.
+- To accept a rise, edit the entry by hand: raise `allowed`, and check that the `reason` is true for the new rows too. Then run `--write`. A new recording adds rows to the abstention counts, so it needs such an edit for each count it raises.
 
 ## Reasons for disagreements
 
