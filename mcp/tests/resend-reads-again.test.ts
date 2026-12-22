@@ -269,6 +269,36 @@ describe.each([
     });
 });
 
+describe("a general call that does not name the timer that it changes, when a rate limit refuses it", () => {
+    const start = "2026-12-01T12:00:00Z", end = "2026-12-01T13:00:00Z", path = { userId: me };
+
+    it.each([
+        ["clockify_api_time_entries_create", { body: { start } }],
+        ["clockify_api_time_entries_create_for_user", { path, body: { start } }],
+        ["clockify_api_time_entries_update_for_user", { path, body: { end } }],
+    ])("%s is sent once, and the reply says to read the running timer again", async (tool, args) => {
+        const { call, preview, sent } = await session({});
+        const reply = await call(tool, { ...args, confirm_token: await preview(tool, args) });
+        expect(reply).toMatchObject({
+            ok: false, error: { code: "rate_limited", message: expect.stringContaining("nothing was applied") as string },
+            recovery: { retryable: false, hint: "Read the running timer again. Then run the same call again with dry_run:true, and confirm with the new token." },
+        });
+        expect(reply.changed).toBeUndefined();
+        expect(sent).toHaveLength(1);
+    });
+
+    it.each([
+        ["clockify_api_time_entries_create", { body: { start, end } }],
+        ["clockify_api_time_entries_create_for_user", { path, body: { start, end } }],
+    ])("%s with an end is no timer, so it is sent again", async (tool, args) => {
+        const { call, preview, sent } = await session({});
+        const reply = await call(tool, { ...args, confirm_token: await preview(tool, args) });
+        expect(reply.ok, JSON.stringify(reply)).toBe(true);
+        expect(sent).toHaveLength(2);
+        expect(sent[1]).toEqual(sent[0]);
+    });
+});
+
 describe("a timer that changes while a rate limit holds the write back", () => {
     const running = (entryId: string, start = "2026-12-01T09:00:00Z") =>
         entryRecord({ id: entryId, userId: me, workspaceId, timeInterval: { start, end: null } as Json });

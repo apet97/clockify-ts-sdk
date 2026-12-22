@@ -10,8 +10,13 @@ EXTENDS Naturals, FiniteSets
 \* without an ID) leaves its outcome unknown and stops the batch. Only a write
 \* that never left the client (a refused connect) or that Clockify refused
 \* is "rejected".
+\* A "current" row is a write that does not name the record that it changes,
+\* such as the stop of the running timer. After a pause that can be another
+\* record, so Clockify's own refusal ends the row: it is sent once. That one
+\* refusal does not show that the limit outlasts the waits, so it stops only a
+\* batch that stops after any failed row.
 CONSTANTS Rows, Workers, MaxWaits, MaxRefusals,
-          ResendUnknown, ResendWrite429, ResendRefused, KeepGoingOnUnknown, KeepGoingOnLimit,
+          ResendUnknown, ResendWrite429, ResendRefused, ResendCurrent, KeepGoingOnUnknown, KeepGoingOnLimit,
           IgnoreStop, WakeIgnoresStop, SkipSends, HideRefused, UnboundedWaits,
           SendBeforeCheck, DropInFlight, SplitTake, LostIsRejected, ReplyIsRejected, AcceptMissingId,
           KeepGoingOnOutput, WaitForReader, GivenUp
@@ -23,7 +28,7 @@ vars == <<mode, valid, kind, next, stopped, signals, out, phase, row, waits, sen
           halted, badResend, lateStart, wrong, refused>>
 
 Init ==
-    /\ mode \in {"stop", "continue"} /\ valid \in BOOLEAN /\ kind \in [R -> {"read", "write"}]
+    /\ mode \in {"stop", "continue"} /\ valid \in BOOLEAN /\ kind \in [R -> {"read", "write", "current"}]
     /\ next = 1 /\ stopped = FALSE /\ signals = 0 /\ out = "read"
     /\ phase = [w \in Workers |-> IF valid \/ SendBeforeCheck THEN "idle" ELSE "done"]
     /\ row = [w \in Workers |-> 0] /\ waits = [w \in Workers |-> 0]
@@ -62,13 +67,13 @@ Advance(w) ==
 \* without an ID).
 Answer(w, answer, hit) ==
     LET r == row[w]
-        isWrite == kind[r] = "write"
+        isWrite == kind[r] # "read"
         uncertain == isWrite /\ answer \notin {"ok", "notSent", "own429"}
         commits == isWrite /\ (answer = "ok" \/ (uncertain /\ hit))
         retryable == answer = "rate" /\ (~isWrite \/ ResendWrite429)
-        rateStop == (~isWrite /\ answer \in {"rate", "busy"}) \/ answer = "own429"
+        rateStop == (~isWrite /\ answer \in {"rate", "busy"}) \/ (kind[r] = "write" /\ answer = "own429")
         wait == retryable /\ ~stopped /\ (UnboundedWaits \/ waits[w] < MaxWaits)
-        refusal == answer = "own429" /\ ~stopped /\ waits[w] < MaxRefusals
+        refusal == answer = "own429" /\ (kind[r] = "write" \/ ResendCurrent) /\ ~stopped /\ waits[w] < MaxRefusals
         resend == wait \/ refusal \/ (ResendUnknown /\ isWrite /\ answer = "lost") \/ (ResendRefused /\ answer = "refused")
         final == CASE answer = "ok" \/ (AcceptMissingId /\ answer = "postMissingId") -> "ok"
                    [] ~isWrite -> "failed"
@@ -103,7 +108,7 @@ Wake(w) ==
     /\ phase[w] = "waiting"
     /\ IF stopped /\ ~WakeIgnoresStop
        THEN /\ phase' = [phase EXCEPT ![w] = "writing"]
-            /\ Report(r, IF kind[r] = "write" THEN "rejected" ELSE "failed")
+            /\ Report(r, IF kind[r] = "read" THEN "failed" ELSE "rejected")
             /\ UNCHANGED <<sends, lateStart, refused>>
        ELSE /\ phase' = [phase EXCEPT ![w] = "flight"] /\ sends' = [sends EXCEPT ![r] = @ + 1]
             /\ lateStart' = (lateStart \/ halted)
@@ -119,7 +124,7 @@ Interrupt ==
 
 GiveUp(w) ==
     LET r == row[w]
-        isWrite == kind[r] = "write"
+        isWrite == kind[r] # "read"
     IN
     /\ signals = 2 /\ phase[w] = "flight" /\ phase' = [phase EXCEPT ![w] = "writing"]
     /\ \E hit \in BOOLEAN : applied' = IF isWrite /\ hit THEN [applied EXCEPT ![r] = @ + 1] ELSE applied
@@ -156,13 +161,14 @@ Spec == Init /\ [][Next]_vars
 
 InvalidBatchSendsNothing == ~valid => \A r \in R : sends[r] = 0
 AppliedAtMostOnce == \A r \in R : applied[r] <= 1
-ReadsResentOnlyAfter429 == ~badResend /\ \A r \in R : sends[r] <= 1 + (IF kind[r] = "write" THEN MaxRefusals ELSE MaxWaits)
+ReadsResentOnlyAfter429 == ~badResend /\ \A r \in R : sends[r] <= 1 + (IF kind[r] = "read" THEN MaxWaits ELSE MaxRefusals)
 \* A write is sent again only after Clockify's own refusal of each earlier send.
-WriteSentOnce == \A r \in R : kind[r] = "write" => sends[r] <= 1 + refused[r] /\ refused[r] <= MaxRefusals
+WriteSentOnce == \A r \in R : kind[r] # "read" => sends[r] <= 1 + refused[r] /\ refused[r] <= MaxRefusals
+CurrentSentOnce == \A r \in R : kind[r] = "current" => sends[r] <= 1
 StopIsFinal == ~lateStart
 UnknownStopsBatch == (\E r \in R : outcome[r] = "unknown") => stopped
 SkippedWasNotSent == \A r \in R : outcome[r] = "skipped" => sends[r] = 0
-OutcomeIsTruthful == \A r \in R : kind[r] = "write" =>
+OutcomeIsTruthful == \A r \in R : kind[r] # "read" =>
     /\ outcome[r] = "ok" => applied[r] = 1
     /\ outcome[r] = "rejected" => applied[r] = 0 /\ ~maybe[r]
     /\ maybe[r] => outcome[r] = "unknown"

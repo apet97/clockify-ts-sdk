@@ -842,6 +842,9 @@ Clockify's own rate-limit refusal, a 429 whose body `message` is
 - `beforeResend` runs before each resend. Check a job's lease or fence there, and
   check that the record that the body was built from has not changed;
   what it throws ends the write. `signal` ends a wait.
+- A start or a stop of a timer and the delete of an invoice line do not name the
+  record that they change (see [`currentRecord`](#operation-catalog)). Read that
+  record in `beforeResend`, or send the write once with `rateLimitRetries: 0`.
 - A write refused on every send is `refused` with reason `rate-limited`. Nothing
   was applied, so it is safe to send later.
 
@@ -1607,6 +1610,25 @@ a generated method, and throws `OperationInputError` before any request when the
 input does not match the schema. `effect` is `read`, `business_write`,
 `external_side_effect`, `privileged` or `destructive`. `replacedBy` names the
 merge-safe function on `/updates` for an operation that replaces the record.
+`matchOperation(method, path)` finds the operation of a raw request.
+
+`actsOnCurrent` marks a write that does not name the record that it changes: a
+start or a stop of a timer, and the delete of an invoice line, which it names by
+its position. Clockify takes the record that is there when the request arrives.
+`currentRecord(operation, input)` answers for one request: `running timer`,
+`invoice line` or `undefined`. A time entry with an `end` is no timer.
+
+```typescript
+import { currentRecord, findOperation } from "@apet97/clockify115-sdk/operations";
+
+const create = findOperation("timeEntries.create")!;
+currentRecord(create, { body: { start } }); // running timer
+currentRecord(create, { body: { start, end } }); // undefined
+```
+
+After a pause, the running timer or the line at that position can be another one.
+So read it again before you send such a write once more, also when Clockify
+refused the first one for its rate limit.
 
 ## Logging
 

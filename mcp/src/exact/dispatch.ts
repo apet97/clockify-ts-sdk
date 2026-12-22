@@ -1,4 +1,6 @@
 import { policy } from "@apet97/clockify115-sdk/behavior";
+import { isClockifyRateLimitRefusal } from "@apet97/clockify115-sdk/errors";
+import { currentRecord } from "@apet97/clockify115-sdk/operations";
 import { assertSafeWebhookUrl } from "@apet97/clockify115-sdk/webhooks";
 import type { McpServer } from "@modelcontextprotocol/server";
 
@@ -7,6 +9,7 @@ import type { Context } from "../client.js";
 import { DEFAULT_BODY_LIMIT } from "../http-limits.js";
 import { confirmLine, lineToDelete, type LineRef } from "../invoice-line.js";
 import { isRecord } from "../is-record.js";
+import { refusedByBudget } from "../rate-limit-budget.js";
 import { currentRequestSignal, throwIfRequestAborted } from "../request-cancellation.js";
 import { AcknowledgedWriteError, checkedWrite, defineGuardedTool, defineTool, dispatchedWrite, successResult, unchangedSincePreview } from "../result.js";
 import { redactWebhook } from "../tools/webhooks.js";
@@ -269,6 +272,31 @@ async function responseResult(op: ExactOperation, preview: Awaited<ReturnType<ty
     return result;
 }
 
+/**
+ * Sends a write that changes `record` without naming it. After a pause that can be another record, and only the caller knows
+ * which one was meant, so Clockify's refusal for the rate limit ends the call.
+ */
+async function sentOnce<T>(record: string, send: () => Promise<T>): Promise<T> {
+    let refusal: unknown;
+    const result = await dispatchedWrite(async () => {
+        try {
+            return await send();
+        } catch (err) {
+            // The call's own budget holds a request back before it is sent, and has its own advice.
+            if (refusedByBudget(err) || !isClockifyRateLimitRefusal(err)) throw err;
+            refusal = err;
+            return undefined;
+        }
+    });
+    if (refusal === undefined) return result as T;
+    throw new GuidedError(
+        "rate_limited",
+        `Clockify refused the call for its rate limit, so nothing was applied. The ${record} can be another one now.`,
+        { hint: `Read the ${record} again. Then run the same call again with dry_run:true, and confirm with the new token.`, retryable: false },
+        { cause: refusal },
+    );
+}
+
 export function registerExactOperation(server: McpServer, ctx: Context, op: ExactOperation): void {
     const { name, operationId, method, path, server: origin, tags, summary, description, deprecated, risk, curatedTool } = op;
     const config = {
@@ -302,6 +330,8 @@ export function registerExactOperation(server: McpServer, ctx: Context, op: Exac
             execute: (stored, _extra, args) => {
                 const send = () => execute(ctx, op, stored);
                 if ("line" in stored) return checkedWrite(() => confirmLine(ctx, lineRef(args), stored.line), send);
+                const record = currentRecord(op, stored);
+                if (record !== undefined) return sentOnce(record, send);
                 // The fields carried from the record must still hold: the body is built again before each send.
                 return op.replacedBy === undefined ? dispatchedWrite(send) : checkedWrite(
                     () => unchangedSincePreview("record", stored.path, stored.body, async () => (await requestBody(ctx, op, args)).body),

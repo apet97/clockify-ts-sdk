@@ -9,7 +9,7 @@ import { UsageError } from "../failure.js";
 import { globalFlags, resolveFlags } from "../flags.js";
 import { fixedColumns, printData, printObject, printRecords, type OutputRecord } from "../output.js";
 import { printReceipt } from "../receipt.js";
-import { dispatchedWrite } from "../write-outcome.js";
+import { generalWrite } from "../write-outcome.js";
 
 import { collect, parseIntArg, parseJson, parsePair, readTextInput, rootProgram, type QueryPair } from "./helpers.js";
 import { declareMutation, leafCommand } from "./leaf-command.js";
@@ -30,8 +30,8 @@ const REQUEST_KEYS = ["ok", "dryRun", "operation", "effect", "method", "path", "
 const WRITTEN_KEYS = ["written", "bytes"];
 const OPERATION_KEYS = Object.keys({
     name: true, operationId: true, method: true, path: true, service: true, server: true, tags: true, summary: true, description: true,
-    deprecated: true, effect: true, destructiveHint: true, openWorldHint: true, replacedBy: true, mcp: true, cli: true, media: true,
-    responseMedia: true, returnsSigningToken: true, expectsId: true, addonScope: true, input: true,
+    deprecated: true, effect: true, destructiveHint: true, openWorldHint: true, replacedBy: true, actsOnCurrent: true, mcp: true, cli: true,
+    media: true, responseMedia: true, returnsSigningToken: true, expectsId: true, addonScope: true, input: true,
 } satisfies Record<keyof Operation, true>);
 
 export async function requireOperation(reference: string): Promise<Operation> {
@@ -181,7 +181,7 @@ export const registerOperationsCommand: Registrar = (program, services) => {
             const operation = await requireOperation(reference);
             const reads = operation.effect === "read";
             declareMutation(this, !reads);
-            const { callOperation, operationInputProblems } = await import("@apet97/clockify115-sdk/operations");
+            const { callOperation, currentRecord, operationInputProblems } = await import("@apet97/clockify115-sdk/operations");
             const root = rootProgram(this);
             const output = resolveFlags(root);
             const schema = operation.input.properties;
@@ -210,7 +210,7 @@ export const registerOperationsCommand: Registrar = (program, services) => {
             else if (answersWithFile(operation) && !fileFitsStdout) throw new UsageError(IS_A_FILE);
             const client = await services.buildClient(config, this);
             const call = (): PromiseLike<unknown> => callOperation(client, operation.name, input);
-            const answer = reads ? await call() : await dispatchedWrite(this, call);
+            const answer = reads ? await call() : await generalWrite(this, currentRecord(operation, input), call);
             const data = outputFile === undefined ? await responseData(operation, answer) : await written(outputFile, operation, answer);
             if (Buffer.isBuffer(data)) {
                 if (!fileFitsStdout) throw new Error(IS_A_FILE);

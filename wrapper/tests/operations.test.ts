@@ -7,7 +7,9 @@ import { behavior } from "../behavior.js";
 import { createClockifyClient } from "../create-client.js";
 import {
     callOperation,
+    currentRecord,
     findOperation,
+    matchOperation,
     operationInputProblems,
     OperationInputError,
     operations,
@@ -118,6 +120,43 @@ describe("the operation catalog", () => {
         const helpers = Object.keys(updates).filter((name) => name.endsWith("Update") && !patchHelpers.has(name));
         const named = all.flatMap(({ replacedBy }) => (replacedBy === undefined ? [] : [replacedBy]));
         expect(named.sort()).toEqual(helpers.sort());
+    });
+
+    it("marks exactly the writes that do not name the record that they change", () => {
+        expect(all.flatMap(({ name, actsOnCurrent }) => (actsOnCurrent === undefined ? [] : [[name, actsOnCurrent]])).sort()).toEqual([
+            ["invoiceItems.delete", { record: "invoice line" }],
+            ["timeEntries.create", { record: "running timer", unlessBodyHas: "end" }],
+            ["timeEntries.createForUser", { record: "running timer", unlessBodyHas: "end" }],
+            ["timeEntries.updateForUser", { record: "running timer" }],
+        ]);
+    });
+
+    it.each([
+        ["a start", "timeEntries.create", { body: { start: "2026-12-01T12:00:00Z" } }, "running timer"],
+        ["a start with an empty end", "timeEntries.create", { body: { start: "2026-12-01T12:00:00Z", end: null } }, "running timer"],
+        ["a start with a blank end", "timeEntries.create", { body: { start: "2026-12-01T12:00:00Z", end: "" } }, "running timer"],
+        ["a start whose body is not known", "timeEntries.create", undefined, "running timer"],
+        ["a start whose body is null", "timeEntries.create", { body: null }, "running timer"],
+        ["an entry with an end", "timeEntries.create", { body: { start: "2026-12-01T12:00:00Z", end: "2026-12-01T13:00:00Z" } }, undefined],
+        ["a stop, which has an end", "timeEntries.updateForUser", { body: { end: "2026-12-01T13:00:00Z" } }, "running timer"],
+        ["the delete of an invoice line", "invoiceItems.delete", {}, "invoice line"],
+        ["the update of a named entry", "timeEntries.update", { body: { start: "2026-12-01T12:00:00Z" } }, undefined],
+    ])("says which record %s changes without naming it", (_name, operation, input, record) => {
+        expect(currentRecord(findOperation(operation)!, input)).toBe(record);
+    });
+
+    it("finds each operation by its method and path", () => {
+        for (const operation of all) {
+            const input = inputFor(operation, false);
+            const found = matchOperation(operation.method, expectedPath(operation, input));
+            expect(found?.operation.name, operation.name).toBe(operation.name);
+            for (const [name, value] of Object.entries(found!.path)) {
+                expect(value, operation.name).toBe(String(name === "workspaceId" ? input.workspaceId : input.path?.[name]));
+            }
+        }
+        expect(matchOperation("post", "/workspaces/w/time-entries/")?.operation.name).toBe("timeEntries.create");
+        expect(matchOperation("PATCH", "/workspaces/w/tags")).toBeUndefined();
+        expect(matchOperation("GET", "/workspaces/w/tags?page=2")).toBeUndefined();
     });
 
     it("gives each operation the add-on scope of the scope table", () => {

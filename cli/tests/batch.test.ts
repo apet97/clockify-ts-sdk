@@ -340,6 +340,34 @@ describe("a rate limit", () => {
         expect(results()[0]).toMatchObject({ code: "rate_limited_retry_after", retryAfterSeconds: 0 });
     });
 
+    const start = "2026-12-01T12:00:00Z", end = "2026-12-01T13:00:00Z", path = { userId: "u" };
+
+    it.each([
+        ["timeEntries.create", { body: { start } }, "running timer"],
+        ["timeEntries.createForUser", { path, body: { start } }, "running timer"],
+        ["timeEntries.updateForUser", { path, body: { end } }, "running timer"],
+        ["invoiceItems.delete", { path: { invoiceId: "i", order: 2 } }, "invoice line"],
+    ])("rejects %s at the first refusal, because it does not name the record that it changes, and goes on", async (operation, input, record) => {
+        answer = () => sent.length === 1 ? limited("0") : Response.json({ id: "b" });
+        const { code } = await batch([{ operation, ...input }, tag("b")], "--on-error", "continue");
+        expect({ code, sent: sent.length, waits }).toEqual({ code: 1, sent: 2, waits: [] });
+        expect(outcomes()).toEqual([[0, "rejected"], [1, "ok"]]);
+        expect(results()[0]).toMatchObject({ recovery: expect.stringContaining(`Nothing was applied. The ${record} can be another one now, so read it again`) as string });
+    });
+
+    it("lets another write wait and send itself again when it rejects a timer start at the first refusal", async () => {
+        answer = (name) => name === "a" && sent.filter((other) => other === "a").length > 1 ? Response.json({ id: "a" }) : limited(name === "a" ? "0.3" : "0");
+        await batch([tag("a"), { operation: "timeEntries.create", body: { start } }], "--on-error", "continue", "--concurrency", "2");
+        expect(outcomes().sort()).toEqual([[0, "ok"], [1, "rejected"]]);
+        expect(sent).toHaveLength(3);
+    });
+
+    it("sends a time entry with an end again: it is no timer", async () => {
+        answer = () => sent.length === 1 ? limited("0") : Response.json({ id: "entry" });
+        const { code } = await batch([{ operation: "timeEntries.create", body: { start, end } }]);
+        expect({ code, sent: sent.length }).toEqual({ code: 0, sent: 2 });
+    });
+
     it("can retry a read after a bodyless 429", async () => {
         answer = () => sent.length === 1 ? new Response(null, { status: 429 }) : Response.json([]);
         const { code } = await batch([{ operation: "tags.list" }]);

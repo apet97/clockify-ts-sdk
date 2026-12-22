@@ -117,6 +117,9 @@ In `json` and `ndjson`, an error goes to stderr as `{"ok": false, "error": "..."
 - An API failure adds `status` (HTTP) and, when Clockify sent one, `serverCode` (its numeric body code, such as `403`
   with `4030`). Usage errors and local errors have neither.
 - A failed write adds `stage` and `replaySafe`. After an ambiguous or applied write, read the record back first.
+- `api`, `operations call` and `batch` send a start or a stop of a timer, and the delete of an invoice line, once. Such a
+  write does not name the record that it changes, and after a pause that can be another one. When Clockify refuses it for
+  its rate limit, nothing was applied: read the record that `recovery` names, then repeat the call.
 - A failed read before a write can be retried when `retryable` is true.
 - A raw response that cannot be printed exits 1 with its HTTP status.
 
@@ -384,9 +387,12 @@ Each row gets one result line with `index`, `id`, `operation`, `outcome` and `da
 - A read answered with 429 waits at most three times, at most one minute each.
 - A write is sent again only after Clockify's own rate-limit refusal (a 429 with the `message` "Too many requests!" or
   "Too many requests"), which comes before the write applies. It waits as long as asked, or 1 s doubling to 10 s, at
-  most 10 times. Then it is `rejected`.
+  most 10 times. Then it is `rejected`. A write that does not name the record that it changes, such as the stop of a
+  timer, is `rejected` at the first refusal, and with `--on-error continue` the other rows go on.
 - A write answered with another 429, or with another 4xx, is `unknown`. It is never sent again and the batch stops.
 - A longer rate limit or an uncertain write stops the batch, also with `--on-error continue`.
+- Use `--on-error continue` only for rows that do not depend on each other. Deletes of lines of one invoice do: each
+  delete renumbers the lines after it. Delete the last line first, or keep the default `stop`.
 - One interrupt (Ctrl-C, SIGTERM or a closed terminal) lets the requests in flight finish. A second one gives them up,
   and a write that was given up is `unknown`.
 - When the output cannot be written, the batch stops and every result goes to stderr. The same happens when nobody reads
