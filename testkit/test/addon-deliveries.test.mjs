@@ -739,10 +739,9 @@ test("act() splits and restores in the week of an approval request, and unrecord
     await send("member", "POST", "/approval-requests", week);
     const all = [[[second, "PT1H"], [first, "PT30M"], [part.id, "PT30M"], expense]];
     assert.deepEqual(await held("PENDING"), all);
-    // Also in an approved week, and as often as an owner deletes the entry.
-    await local.act("approvals.updateStatus", { approvalRequestId: local.state.approvals[0].id, state: "APPROVED" });
-    for (const id of [first, second, first]) await restore("owner", id);
-    assert.deepEqual(await held("APPROVED"), all);
+    // As often as the person deletes an entry. In an approved week nobody is recorded with a delete that Clockify accepts.
+    for (const id of [first, second, first]) await restore("member", id);
+    assert.deepEqual(await held("PENDING"), all);
     assert.deepEqual(notes(), ["timeEntries.split", "timeEntries.restore", "expenses.restore"].map(change => [null, change]));
     await local.close();
 });

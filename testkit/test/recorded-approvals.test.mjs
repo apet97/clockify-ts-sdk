@@ -579,6 +579,6 @@ test("the twin answers 501 for a write whose effect on an approval request no re
     const late = id(24), bill = state.expenses.at(-1).id, { timeInterval, description, billable } = state.entries[0];
     assert.deepEqual([await send("GET", "/time-entries/" + late), await send("DELETE", "/time-entries/" + late), await send("GET", "/expenses/" + bill), await send("DELETE", "/expenses/" + bill)], [200, unknown, 200, unknown]);
     assert.deepEqual([await send("POST", "/expenses", expense("2026-12-10")), await send("PUT", "/expenses/" + bill, expense("2026-12-10", { changeFields: "NOTES", notes: "zz" }))], [unknown, unknown]);
-    // An update that changes nothing in an approved entry is recorded with its status only, and not with the reply.
-    assert.deepEqual(await send("PUT", "/time-entries/" + id(22), { start: timeInterval.start, end: timeInterval.end, projectId: project.id, description, billable, tagIds: [] }), unknown);
+    // The owner's update of an approved entry is refused (role-access-matrix.json row 163).
+    assert.deepEqual(await send("PUT", "/time-entries/" + id(22), { start: timeInterval.start, end: timeInterval.end, projectId: project.id, description, billable, tagIds: [] }), [403, "Can't edit approved time entry."]);
 });

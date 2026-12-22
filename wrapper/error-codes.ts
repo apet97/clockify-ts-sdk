@@ -243,7 +243,7 @@ export const CLOCKIFY_ERROR_CODES = [
             "cli",
             "mcp"
         ],
-        "meaning": "The time entry falls inside an approved timesheet period: Clockify answers HTTP 403 \"Can't edit approved time entry.\" (code 4005) to its edit or delete, for every role, the workspace owner included. A GET of the entry still shows isLocked false, so only the refusal tells.",
+        "meaning": "The time entry falls inside an approved timesheet period: Clockify answers HTTP 403 \"Can't edit approved time entry.\" (code 4005). Measured are a member's edit and delete of an own entry and the workspace owner's edit of it; expect the same for every other edit or delete, such as the owner's delete, which was not measured. A GET of the entry still shows isLocked false, so only the refusal tells.",
         "recovery": "Withdraw the approval of that period first, then edit or delete the entry. Whoever approves the timesheet can withdraw it: the workspace owner, an admin, or the manager role that holds \"Approve timesheets\"; ask one of them if that is not you. A new entry can still be added to the period. Retrying the same write does not help.",
         "reachable": true
     },

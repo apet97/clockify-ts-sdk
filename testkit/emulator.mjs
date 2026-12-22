@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { accountRefusal, matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile, measuredDefaultVisibility, untoldRefusal } from "./emulator-admission.mjs";
 import { administrationDecision } from "./emulator-administration.mjs";
-import { inApprovedWeek, keepSubmissions } from "./emulator-approval-records.mjs";
+import { keepSubmissions } from "./emulator-approval-records.mjs";
 import { changedEntries, rememberEntryReceipt } from "./emulator-entry-controls.mjs";
 import { entryAdmission, entryRefusal, missingField, storedEntry } from "./emulator-entry-rules.mjs";
 import { expenseForm } from "./emulator-expenses.mjs";
@@ -1023,7 +1023,7 @@ export function createClockifyEmulator(options = {}, addon) {
         if (refusedMissing) return rule(refusedMissing);
         const refusedEntry = prediction.requiredPlan ? undefined : entryRefusal(route, request, entryRules);
         if (refusedEntry?.why) return measured(refusedEntry);
-        if (refusedEntry) return rule(json(refusedEntry.status, refusedEntry.body, {}, "observed"), refusedEntry.source);
+        if (refusedEntry) return rule(json(refusedEntry.status, refusedEntry.body, refusedEntry.inferred ? { "X-Clockify-Emulator-Evidence": "inferred" } : {}, "observed"), refusedEntry.source);
         const missingRead = missingReadRefusal(route, seed, owner ? "owner" : role);
         if (missingRead) return missingRead.why ? measured(missingRead) : rule(missingRead);
         // Under model decisions a seed without templates is a workspace without templates.
@@ -1064,10 +1064,9 @@ export function createClockifyEmulator(options = {}, addon) {
         let modeled = false, recorded;
         // Project and time-entry updates change fields no recording isolates (billable, client, color, note,
         // custom fields, project, tags). Recorded decisions fall back to the model for them instead of abstaining,
-        // outside timer-only tracking, whose edit refusals the model does not hold, and outside an approved period. A
-        // time-entry request that the measured entry rules admit is answered too, on the two plans that they were measured on.
-        const approved = route.action === "timeEntries.update" && inApprovedWeek(seed.entries.find(row => row.id === route.params.timeEntryId) ?? {}, seed);
-        const modelUpdate = environment.decisions !== "model" && prediction.http === null && !approved &&
+        // outside timer-only tracking, whose edit refusals the model does not hold. A time-entry request that the measured
+        // entry rules admit is answered too, on the two plans that they were measured on.
+        const modelUpdate = environment.decisions !== "model" && prediction.http === null &&
             ((fullUpdates.has(route.action) && recordedTimes(request.body) && [undefined, "DEFAULT"].includes(settings.timeTrackingMode)) ||
                 (["TRIAL", "ENTERPRISE"].includes(identity.plan) && entryAdmission(route, request, entryRules)));
         const refusedQuery = sent.refusal ? json(400, { code: sent.refusal.code, message: sent.refusal.message }, {}, "observed") :

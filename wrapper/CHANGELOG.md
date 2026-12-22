@@ -114,6 +114,7 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
 
 ### Fixed
 
+- The meaning of the error code `entry_approved` names the writes that Clockify was measured to refuse: a member's edit and delete of an own entry in an approved period, and the owner's edit of it. It said that every role gets this refusal for an edit and a delete, but the owner's delete was not measured.
 - `findAssignment` asks for the list in the order of the ID. Without a sort, Clockify's pages can repeat one assignment and leave out another (`live-assignments-order.json` rows 39 to 42), and the function could then answer `undefined` for an assignment that exists. Send `"sort-column": "ID"` in your own walk of `scheduling.list` too.
 - 18 request fields take `null`, because Clockify accepted a recorded request with `null` there. Before, the request types did not allow it, and `operationInputProblems`, `callOperation` and the update helpers refused it before sending. `null` takes the client off a project, removes the address of a client and ends the automatic time entries of a holiday. A project and a member of a project then also show no hourly or cost rate, automatic time entries no default project or task, and a scheduled assignment no hours. `projectMembershipsBody` sends the `null` for a rate, where it put the stored rate in its place. In the detailed and the expense report, `billable: null` sets no filter. Clockify also accepts `null` for `resetOption` of an estimate, `isTemplate`, the `currencyId` of a client and `archived` of a tag. `clientUpdate` and `tagUpdate` still refuse the last two: the answer for the currency does not show what `null` did, and for a tag it means `false`, so an archived tag would become active. A plan with such a `null` ends as applied when the record shows no value, and a second plan finds nothing to do. For a wrong value in a field that can also be `null`, `operationInputProblems` names what is wrong ("body.clientId must be string"). It said only "has none of the accepted forms".
 - The check before a request names an empty or a blank name as Clockify does (`live-empty-names.json`): "Project name is required", "Name can't be empty" for a custom field, "must not be blank" for a holiday and "Name is required" for a time-off policy. It gave the text for a name that is too short. It also refuses a new invoice with a blank currency, which Clockify answers with 400 "Currency is required".
@@ -378,8 +379,8 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
   America/Asuncion on 2022-10-02), and the first of two midnights where midnight repeats. A day that a fall-back splits
   in two, such as 2010-03-05 in Antarctica/Casey, is not one interval; there it returns the start of one of its parts.
   Days of the years 0 to 99 are read as those years, not as 1900 to 1999.
-- The error code `entry_approved`: Clockify answers 403 code 4005 "Can't edit approved time entry." to the edit or
-  delete of an entry in an approved period, for every role, the owner included. `classifyClockifyError` gives it only
+- The error code `entry_approved`: Clockify answers 403 code 4005 "Can't edit approved time entry." to a member's edit or
+  delete of an own entry in an approved period and to the owner's edit of it. `classifyClockifyError` gives it only
   for HTTP 403 with code 4005, the refusal that was measured; a 403 with those words and no code, or another code, is
   `auth_or_permission`. Its recovery says to withdraw the approval first and who can.
 - `createRequestPacer` in `@apet97/clockify115-sdk/rate-limit` and the package root, with the `RequestPacer`,
