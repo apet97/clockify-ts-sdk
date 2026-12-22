@@ -3055,6 +3055,16 @@
     },
     {
       "match": {
+        "action": "users.list",
+        "kind": "order",
+        "field": "[].customFields[]"
+      },
+      "count": 3,
+      "evidence": "spec/evidence/recordings/live-user-field-defaults.json#rows/15",
+      "reason": "Clockify lists the user fields of each person in another order, and changes it from request to request: person …04 has the fields …12, …13, …14 in row 15, …13, …14, …12 in row 21 and …12, …14, …13 in row 26. Person …05 has another order in each of these rows. No request shows what decides the order."
+    },
+    {
+      "match": {
         "action": "webhooks.list",
         "kind": "unanswered",
         "field": "query.type"
