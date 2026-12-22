@@ -209,10 +209,10 @@ const copied = ["timeRoundingInReports", "activeBillableHours", "onlyAdminsSeeAl
 const renamed = { kioskEnabled: false, onlyAdminsSeePublicProjectsEntries: false, trackTimeDownToSecond: true, automaticLock: null, lockTimeEntries: null };
 
 /**
- * What all recorded links say about the settings that the copy takes from the workspace. Only the overtime period is recorded before and after a change,
- * and the recorder masked the three labels. With another value here the answer is inferred.
+ * What all recorded links say about the settings that the copy takes from the workspace. Only the overtime period is recorded before and after a change
+ * (DAILY and WEEKLY), and the recorder masked the three labels. With another value here the answer is inferred.
  */
-const recordedCopy = { activeBillableHours: true, timeRoundingInReports: false, onlyAdminsSeeAllTimeEntries: false, onlyAdminsSeeBillableRates: true, isCostRateActive: true, costRateActive: true,
+const recordedCopy = { activeBillableHours: true, monthlyOTCalculationPeriod: false, timeRoundingInReports: false, onlyAdminsSeeAllTimeEntries: false, onlyAdminsSeeBillableRates: true, isCostRateActive: true, costRateActive: true,
     rounding: { roundingType: "NEAREST", minutes: 15 }, approvalEnabled: true, invoicingEnabled: true, decimalFormat: false, breaksEnabled: true,
     schedulingSettings: { enabled: true, everyoneCanSeeAllAssignments: false, canSeeBillableAndCostAmount: false }, numberFormat: "PERIOD_COMMA", currencyFormat: "VALUE_SPACE_CURRENCY",
     workingDays: ["FRIDAY", "MONDAY", "THURSDAY", "TUESDAY", "WEDNESDAY"], expensesEnabled: true, adminOnlyPages: [], kioskAuthType: null, kioskAutologinEnabled: false,

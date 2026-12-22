@@ -389,7 +389,8 @@ test("a shared report that no recording covers is not saved, listed or opened", 
         await missing(open(twin({ settings, sharedReports: [{ ...kept, userId: self }] })), new RegExp("this value of " + Object.keys(settings)[0]));
     }
     // The other settings of the copy follow the workspace. The recorded links show each of them in one state, apart from the overtime period.
-    for (const [settings, marked] of [[recordedCopy, false], [{ ...recordedCopy, overtimeCalculationPeriod: "WEEKLY" }, false], [{ ...recordedCopy, decimalFormat: true }, true],
+    for (const [settings, marked] of [[recordedCopy, false], [{ ...recordedCopy, overtimeCalculationPeriod: "WEEKLY" }, false], [{ ...recordedCopy, overtimeCalculationPeriod: "MONTHLY" }, true],
+        [{ ...recordedCopy, decimalFormat: true }, true],
         [{ ...recordedCopy, breakSettings: { breaksEnabled: false } }, true], [{ ...recordedCopy, workingDays: ["MONDAY"] }, true]]) {
         assert.equal(await inferred(twin({ settings, sharedReports: [{ ...kept, userId: self }] }), "GET", "/shared-reports/" + kept.id + "?exportType=JSON"), marked, JSON.stringify(settings));
     }

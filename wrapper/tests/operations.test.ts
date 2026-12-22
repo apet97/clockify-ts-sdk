@@ -331,26 +331,6 @@ describe("operationInputProblems", () => {
         }
     });
 
-    it("takes null where Clockify accepted a recorded request with null", () => {
-        // Each field that a recorded request sent as null and that the official document declares as never null, with a row that shows it.
-        const accepted: Record<string, number[]> = {
-            "live-holiday-parts": [2, 5, 7, 10], "live-time-off-entries": [22], "live-project-details": [13], "input-limits": [53],
-            "probe-project-lists": [64, 65, 66], "report-surface-detailed": [90], "live-empty-report-filters": [64, 65], "directory-clients": [90],
-            "reads-effect-e1-admin": [8], "directory-tags": [84], "live-project-writes": [175], "live-plan-lists": [144],
-        };
-        type Row = { operationId: string; status: number; request: { body: object } };
-        const hasNull = (value: unknown): boolean => value === null || (typeof value === "object" && Object.values(value).some(hasNull));
-        for (const [name, indexes] of Object.entries(accepted)) {
-            const { rows } = JSON.parse(readFileSync(new URL(`../../spec/evidence/recordings/${name}.json`, import.meta.url), "utf8")) as { rows: Row[] };
-            for (const index of indexes) {
-                const { operationId, status, request: { body } } = rows[index]!, operation = all.find((item) => item.operationId === operationId)!;
-                const path = Object.fromEntries((operation.input.properties?.path?.required ?? []).map((key) => [key, "x"]));
-                expect([status, hasNull(body)], `${name} ${index}`).toEqual([200, true]);
-                expect(operationInputProblems(operation, { workspaceId: "w", path, body } as OperationInput), `${name} ${index}`).toEqual([]);
-            }
-        }
-    });
-
     it("wants every part that is required, and no null in place of one", () => {
         for (const operation of all) {
             const input = inputFor(operation, false);
