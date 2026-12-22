@@ -99,9 +99,9 @@ const client = createClockifyClient({ routing }); // auth from env
 
 | Profile | Note |
 | --- | --- |
-| `global` | The only profile that was checked live |
+| `global`, `developer` | Checked live: the behavior model has values measured in production and in the developer environment |
 | `eu`, `us`, `uk`, `au` | The [documented](https://docs.clockify.me/#section/API-URLs) [data regions](https://clockify.me/help/getting-started/data-regions): `https://{euc1,use2,euw2,apse2}.clockify.me/api/v1`, reports under `/report/v1`. A data region needs Pro or Enterprise. |
-| `subdomain`, `developer` | Documented. A `subdomain` profile puts reports under the workspace subdomain. |
+| `subdomain` | Documented. It puts reports under the workspace subdomain. |
 | `custom` | URLs that Clockify does not document. It needs `allowCustomHttpsHosts: true`. |
 
 - Do not pass `routing` with `environment` or `baseUrl`. An invalid value throws before the client exists.
@@ -780,7 +780,8 @@ if (!answer.ok) console.log(answer.denial);
 
 The answer is `allow`, `deny`, `varies` or `unknown`. `deny` needs a recording that shows the role or a setting as the
 cause. A refusal without one is `varies`. `varies` and `unknown` have `ok: true`, and `unknown` adds a `warning`. Run the
-plan check first. Owner and admin get the same answers, except that an admin cannot deactivate admins or the owner.
+plan check first. Owner and admin mostly get the same answers. An admin cannot deactivate admins or the owner, and
+[a few measured cells differ](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/roles-and-permissions.md#what-each-role-can-do).
 [Roles and permissions](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/roles-and-permissions.md) lists every answer.
 
 ### Guard every write of a client
@@ -1091,6 +1092,9 @@ Subpaths below `@apet97/clockify115-sdk`:
 | List entries that start in a window. Clockify reads the bounds as wall-clock time of the caller. | `workspace.entries.inPeriod({ users, period })` (`entriesInPeriod`), `entriesStartingIn(timeEntries, userId, window)`, or `entryListBounds` (14 hours wider on each side), `entryStartsIn`, `startOfDayIn` | `/dates` |
 | Build report filters and narrow responses | `summaryFilter`, `detailedFilter`, `detailedEntries` | `/reports` |
 | Run bulk work | `mapBounded`, `mapBoundedStream` ([Bulk work](#bulk-work)) | `/bulk` |
+| Compute the same metrics from entries, report rows and feed rows. An unknown value is never zero. | `entryFacts`, `reportRowFacts`, `measure`, `entryMetric`, `reportMoney`; feeds: `feedRow`, `feedRowFacts`, `feedCsv`, `FEED_COLUMNS`; `money`, `addMoney`, `presentMoney`, `CurrencyMismatchError`, `dayOf`; definitions: `SEMANTIC_CATALOG` | `/semantic` |
+| Check a body against Clockify's measured limits before you send it | `inputLimitRefusal`, `inputLimitProblems`, `INPUT_LIMIT_OPERATIONS`; for visible custom fields: `visibleCustomFieldRefusal`, `VISIBLE_CUSTOM_FIELD_LIMIT` | `/input-limits` |
+| Show, store and settle a plan ([Workspace features](#workspace-features)) | `describePlan` (approval text), `parseWorkspaceChanges`, `previousPlanValues` (old values); journals: `createSQLitePlanJournal`, `MemoryPlanJournal`; `resolveMutation`, `MutationPlanError`, `PlanJournalError` | `/plan` |
 
 The [cookbook](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/cookbook.md#archive-then-delete) has examples. The `ensure` helpers take your `list`, `create`, `archive` and `delete`. A rerun reuses the record. They
 compare names without letter case and skip archived records unless `includeArchived: true`. For a plain create, Clockify

@@ -905,8 +905,8 @@ The period depends on the policy's unit (`live-time-off.json` rows 7 to 34).
 - While `adminOnlyPages` contains `TEAM`, the user and group lists answer 403 to members, project managers and team
   managers. `PROJECT` leaves both lists open and closes a project's task list to members and team managers.
 - [What each role can do](./roles-and-permissions.md) has each role's answer, setting by setting, generated from
-  [`spec/model/roles.json`](../spec/model/roles.json). Owner and admin behave the same, except that an admin cannot
-  deactivate other admins or the owner (owner-stated).
+  [`spec/model/roles.json`](../spec/model/roles.json). Owner and admin mostly behave the same: that page names the
+  measured cells that differ, and an admin cannot deactivate other admins or the owner (owner-stated).
 - `checkRole(operation, role, settings)` returns the measured answer (`allow`, `deny`, `varies` or `unknown`)
   without a request. An `unknown` cell carries a `warning` and does not block. Run the plan check first: a plan
   refusal comes before a role answer.
