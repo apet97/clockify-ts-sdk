@@ -233,6 +233,43 @@ async function entityChanges({ call, make, until, name, users }) {
     }
 }
 
+/** The flag of an assignment after an update without `billable`, by the admin and by the owner, and the lists of changes for assignments and invoices. */
+async function assignmentChanges({ call, make, until, name, users, roster }) {
+    noNotices(roster); // so nobody gets an email about a plan
+    const from = nowPlus(-1_000), end = () => nowPlus(60_000), limit = "50", type = "SCHEDULED_ASSIGNMENT";
+    const project = await make("project", "owner", "project", { name: name("plan"), isPublic: true, billable: true });
+    const days = { start: "2098-06-02T00:00:00Z", end: "2098-06-04T00:00:00Z", hoursPerDay: 2 };
+    const { id } = await make("assignment", "owner", "assignment", { ...days, userId: users.member, projectId: project.id, note: name("note"), billable: false });
+    const one = "/scheduling/assignments/recurring/" + id, holds = (list) => JSON.stringify(list).includes(id);
+    const read = (label) => call("owner", label, "GET", "/scheduling/assignments/all", { query: { ...PAGE, start: "2098-05-31T00:00:00Z", end: "2098-07-01T00:00:00Z" } });
+    const changes = (list, start, sinceMs, forMs) => until("owner", "changes." + list, "GET", "/entities/" + list, { query: () => ({ type, start, end: end(), limit }) }, holds, { sinceMs, forMs, everyMs: 500 });
+    await read("made");
+    await changes("created", from, Date.now(), 10_000);
+    await pause(2_500); // The updated and the deleted list leave a record out when the period also holds its creation.
+    const between = nowPlus(0);
+    await pause(1_500);
+    let last;
+    for (const role of ["admin", "owner"]) for (const turn of [1, 2, 3]) {
+        await call("owner", "update-" + turn + ".by-" + role + ".flag-off", "PATCH", one, { body: { ...days, billable: false } });
+        last = await call(role, "update-" + turn + ".by-" + role, "PATCH", one, { body: days });
+        await read("update-" + turn + ".by-" + role + ".read");
+    }
+    await changes("updated", between, last.receivedMs, 60_000);
+    const { receivedMs } = await call("owner", "delete", "DELETE", one, { query: { seriesUpdateOption: "THIS_ONE" } });
+    await read("deleted");
+    await changes("deleted", between, receivedMs, 60_000);
+    // Only reads. live-other-types.json made two invoices before this period and deleted them in it.
+    for (const list of ["created", "updated", "deleted"]) await call("owner", "invoices." + list, "GET", "/entities/" + list, { query: { type: "INVOICES", start: "2026-12-22T14:15:55Z", end: "2026-12-22T14:20:00Z", limit } });
+}
+
+/** Only reads: the deleted invoices of earlier runs, each over a period from just after its creation until the run was over. */
+async function deletedInvoices({ call }) {
+    for (const [run, start, end] of [["invoice-parts", "07:28:11", "07:30:00"], ["list-pages", "07:38:36", "07:40:30"], ["page-sizes", "13:17:03", "13:18:20"], ["more-time-forms", "13:18:26", "13:20:30"],
+        ["empty-texts", "13:31:06", "13:33:00"], ["null-fields", "13:35:14", "13:38:00"], ["empty-filters", "14:09:49", "14:12:00"], ["other-types", "14:15:55", "14:20:00"], ["other-types.again", "14:15:55", "14:20:00"]]) {
+        await call("owner", "deleted." + run, "GET", "/entities/deleted", { query: { type: "INVOICES", start: "2026-12-22T" + start + "Z", end: "2026-12-22T" + end + "Z", limit: "50" } });
+    }
+}
+
 /** An assignment without a start or an end, and the assignments of a deleted project. */
 async function assignments({ call, make, claim, name, users }) {
     const window = { ...PAGE, start: "2098-05-31T00:00:00Z", end: "2098-07-01T00:00:00Z" };
@@ -495,6 +532,8 @@ async function addonWebhooks({ call }) {
 }
 
 export const topics = {
+    "invoice-deletions": { run: deletedInvoices, description: "The list of deleted invoices, over eight periods in which an earlier run deleted its invoices. It answers with the whole invoice, or with 500 for the same period each time. The run only reads." },
+    "assignment-changes": { run: assignmentChanges, description: "An assignment with billable: false on a billable project, updated without billable three times by an admin and three times by the owner. Before each of these updates the owner sets the flag to false again, and a read follows each. Then the lists of changes for assignments over the same time, and for invoices over a time in which an earlier run deleted two." },
     "people-rates": { description: "The rates of the four people in the lists of people, for each role: in their membership of the workspace and in the one of a project of the run. The rows leave out other people and other memberships.", run: peopleRates },
     "workspace-rates": { description: "The workspace's hourly rate and cost rate without an amount, sent by each role.", run: workspaceRates },
     "addon-webhooks": { description: "The webhooks that an installed add-on of the project declares, read by each role, and those of an add-on that never existed.", run: addonWebhooks },
