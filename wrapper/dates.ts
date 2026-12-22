@@ -424,6 +424,8 @@ export interface ApprovalWindow extends LocalPeriod {
     readonly periodStart: string;
 }
 
+const APPROVAL_PERIODS: readonly string[] = ["WEEKLY", "SEMI_MONTHLY", "MONTHLY"] satisfies ClockifyApi.ApprovalPeriod[];
+
 /**
  * The approval period that holds `day` (YYYY-MM-DD, in the person's time zone): send its `periodStart`. WEEKLY is a week
  * from the person's `weekStart`, SEMI_MONTHLY the days 1 to 15 or 16 to the end of the month, MONTHLY the month.
@@ -433,6 +435,8 @@ export interface ApprovalWindow extends LocalPeriod {
 export function approvalPeriod(day: string, person: ApprovalPerson, period: ClockifyApi.ApprovalPeriod = "WEEKLY"): ApprovalWindow {
     const { timeZone } = person;
     const month = localPeriod(day, { timeZone, period: "month" });
+    // The type rules another value out; a JavaScript caller can still pass anything.
+    if (!APPROVAL_PERIODS.includes(period)) throw new RangeError(`approvalPeriod: ${JSON.stringify(period)} is not ${APPROVAL_PERIODS.join(", ")}`);
     const second = `${month.from.slice(0, 8)}16`;
     const next = addDays(month.through, 1);
     let window: LocalPeriod;
@@ -440,8 +444,7 @@ export function approvalPeriod(day: string, person: ApprovalPerson, period: Cloc
         const from = addDays(day, -((daysAfterSunday(day) - weekStartAfterSunday(person.weekStart, "approvalPeriod") + 7) % 7));
         window = wholeDays(from, addDays(from, 7), timeZone);
     } else if (period === "SEMI_MONTHLY") window = day < second ? wholeDays(month.from, second, timeZone) : wholeDays(second, next, timeZone);
-    else if (period === "MONTHLY") window = month;
-    else throw new RangeError(`approvalPeriod: ${JSON.stringify(period)} is not WEEKLY, SEMI_MONTHLY or MONTHLY`);
+    else window = month;
     return { ...window, periodStart: `${window.from}T00:00:00Z` };
 }
 
