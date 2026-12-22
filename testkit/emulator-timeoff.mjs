@@ -3,6 +3,7 @@
 // effects-r13-effect.json, repeats-timeoff.json, repeats-*-r13.json and reads-*.json. Clockify checks the body first, then the role,
 // then the record. A request that no recording decides gets no answer and a reason.
 import { administers, holdsRole } from "./emulator-controls.mjs";
+import { workweek } from "./emulator-member-profiles.mjs";
 import { actsFor, assigned, day, denied, inCalendar, limitOrRole, manages, nameTaken, noSuchDay, objectId, onlyQuery, paged, refusal,
     success, withoutText } from "./emulator-people-rules.mjs";
 import { find, instant, outside, plain, text, unaccepted } from "./emulator-values.mjs";
@@ -148,7 +149,6 @@ function balanceRow(policy, userId, { state, workspaceId }) {
 
 const HOUR = 3_600_000;
 const weekend = time => [0, 6].includes(new Date(time).getUTCDay());
-const workweek = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"];
 
 /** The period, the length and the refusal that a request body gives, in the order in which Clockify checks it. */
 function requested(body, policy) {

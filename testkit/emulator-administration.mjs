@@ -117,6 +117,16 @@ function statusChange({ body, params, seed, role, workspaceId }) {
 
 const amount = message => ({ body }) => !plain(body) ? unrecorded : body.amount == null ? invalid(message) : undefined;
 const member = ({ params, seed }) => find(seed.users, params.userId) ? undefined : noUser;
+/** The row of a person in the membership list of the workspace. The list can name people that the user table does not hold. */
+const listedMember = (workspace, userId) => workspace.memberships?.find(row => row.userId === userId);
+/** Each recorded rate of a member is one of an active member, so a stated other status gets no answer. */
+function ratedMember(input) {
+    const { workspace, params, seed, workspaceId } = input;
+    const row = listedMember(workspace, params.userId) ?? membershipOf(find(seed.users, params.userId) ?? {}, workspaceId);
+    if (!row) return member(input);
+    return (row.membershipStatus ?? "ACTIVE") === "ACTIVE" ? undefined :
+        unseen("A member's rate is recorded only for an active member. This one is " + row.membershipStatus + ".", "path.userId");
+}
 
 /** Clockify names one wrong field of a webhook, and not always the same one. The rule names the first in this order. */
 function webhookFields({ body, query }) {
@@ -220,8 +230,8 @@ const rules = {
         state: statusChange },
     "workspaces.updateBillableRate": { http: 200, source: "reads-r13-admin.json#/rows/36", fields: amount("must not be null") },
     "workspaces.updateCostRate": { http: 200, source: "reads-r13-admin.json#/rows/35", fields: amount("Amount is required") },
-    "workspaces.updateUserHourlyRate": { http: 200, source: "reads-r13-admin.json#/rows/37", fields: amount("must not be null"), state: member },
-    "workspaces.updateUserCostRate": { http: 200, source: "repeats-misc.json#/rows/42", fields: amount("Amount is required"), state: member },
+    "workspaces.updateUserHourlyRate": { http: 200, source: "reads-r13-admin.json#/rows/37", fields: amount("must not be null"), state: ratedMember },
+    "workspaces.updateUserCostRate": { http: 200, source: "repeats-misc.json#/rows/42", fields: amount("Amount is required"), state: ratedMember },
     "webhooks.list": { http: 200, source: "reads-role-admin-nulls.json#/rows/11" },
     "webhooks.listForAddon": { http: 200, source: "reads-uncalled-admin.json#/rows/8" },
     "webhooks.get": { http: 200, source: "reads-r13-admin.json#/rows/19", state: webhook },
@@ -351,12 +361,8 @@ export function administrationWrite(action, { userId }, body, { state, workspace
                 return outside("The twin stores a rate only when body.currency is absent or " + currency + ".", "body.currency");
             }
             return () => {
-                let holder = workspace;
-                if (user) {
-                    workspace.memberships ??= [];
-                    holder = workspace.memberships.find(row => row.userId === userId);
-                    if (!holder) workspace.memberships.push(holder = workspaceMembership(user, workspaceId));
-                }
+                let holder = userId === undefined ? workspace : listedMember(workspace, userId);
+                if (!holder) (workspace.memberships ??= []).push(holder = workspaceMembership(user, workspaceId));
                 holder[field] = { amount: body.amount, currency };
                 return workspaceReply(workspace);
             };

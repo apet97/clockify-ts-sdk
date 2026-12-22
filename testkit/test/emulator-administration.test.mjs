@@ -83,6 +83,9 @@ async function send(caller, path, method = "GET", body) {
 
 test("assignments, their series and the schedule totals follow the recorded session", async () => {
     const e = createClockifyEmulator(quiet);
+    // The owner of the recorded workspace has a working time of the own profile. This session does not read it.
+    const { workCapacity, workingDays } = recording("reads-role-owner-nulls")[17].response;
+    e.state.memberProfiles.push({ id: e.userId, workCapacity, workingDays });
     await replay(e, "admin-domain-scheduling", { ids: { "000000000000000000000018": e.userId }, skip: ["roster", "project.gone"] });
     assert.deepEqual(e.state.assignments, []);
     await replay(e, "admin-domain-series", { ids: { "000000000000000000000018": e.userId }, skip: ["roster", "project.gone"] });
@@ -152,6 +155,43 @@ test("a member's rate is stored for a person of the roster that had no rate befo
         assert.equal(data.memberships.find(row => row.userId === member.userId)[field].amount, amount);
         cites(e.requests.at(-1), 200, tail);
         assert.equal((await send(member, path + tail, "PUT", { amount })).status, 403);
+    }
+});
+
+test("no rate is stored for a member who is not active, because each recorded one is active", async () => {
+    const e = createClockifyEmulator(quiet), member = e.asRole("member"), path = `${root(e)}/users/${member.userId}/`;
+    assert.equal((await send(e, path + "hourly-rate", "PUT", { amount: 700 })).status, 200);
+    assert.equal((await send(e, path.slice(0, -1), "PUT", { status: "INACTIVE" })).status, 200);
+    for (const field of ["hourly-rate", "cost-rate"]) {
+        const { status, data } = await send(e, path + field, "PUT", { amount: 900 });
+        assert.equal(status, 501, field);
+        assert.match(data.message, /path\.userId.*active/s);
+        // The refusals of the amount and of an unknown person come first, as recorded.
+        assert.equal((await send(e, path + field, "PUT", {})).status, 400);
+        assert.equal((await send(e, `${root(e)}/users/${"f".repeat(24)}/${field}`, "PUT", { amount: 900 })).status, 400);
+    }
+    const { memberships } = (await send(e, root(e))).data;
+    assert.deepEqual(memberships.find(row => row.userId === member.userId).hourlyRate, { amount: 700, currency: "USD" });
+    // The state of a person that only the user table holds counts too.
+    const invited = { id: "a".repeat(24), name: "Invited", email: "invited@dept.example", status: "ACTIVE", roles: [] };
+    const membership = { userId: invited.id, targetId: e.workspaceId, membershipType: "WORKSPACE", membershipStatus: "PENDING" };
+    e.state.users.push({ ...invited, memberships: [membership] });
+    assert.equal((await send(e, `${root(e)}/users/${invited.id}/hourly-rate`, "PUT", { amount: 900 })).status, 501);
+});
+
+test("a rate is stored for a person that only the membership list of the workspace names, as recorded", async () => {
+    const file = "spec/evidence/cassettes/elevation/capabilities-sweep-targeted-admin-pages-team-core8-hooks-20261216062807658.json";
+    const { rows } = evidence(file);
+    for (const [index, field] of [[55, "hourlyRate"], [68, "costRate"]]) {
+        const { request, status, response } = rows[index], id = request.path.split("/")[4];
+        const e = createClockifyEmulator({ ...quiet, workspaceId: request.path.split("/")[2] });
+        // The read before the write (row 50) shows the members and their rates.
+        e.workspace.memberships = structuredClone(rows[50].response.memberships);
+        const reply = await send(e, request.path, "PUT", request.body);
+        assert.equal(reply.status, status);
+        assert.deepEqual(reply.data.memberships.find(row => row.userId === id)[field], response.memberships.find(row => row.userId === id)[field]);
+        assert.deepEqual(reply.data.hourlyRate, e.workspace.hourlyRate);
+        assert.equal((await send(e, request.path.replace(id, "f".repeat(24)), "PUT", request.body)).data.message, "User doesn't belong to Workspace");
     }
 });
 

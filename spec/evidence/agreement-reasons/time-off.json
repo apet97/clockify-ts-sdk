@@ -38,5 +38,16 @@
     },
     "reason": "Clockify did not show the policy to the first read after its creation, and accepted a change of the same policy in the next row. The recording keeps no times that would give the length of such a delay.",
     "evidence": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-administration-20261214130050577.json#rows/165"
+  },
+  {
+    "match": {
+      "action": "timeOffPolicies.create",
+      "metrics": [
+        "code"
+      ],
+      "observed": 400
+    },
+    "reason": "The recorder kept only the name and the archived flag of this body. The same probe sends a time unit and no user or group (capabilities-sweep-baseline-20261213213822215.json#rows/989), which Clockify refuses with code 400, as the twin does. The rest of the body has no time unit, and the twin refuses that with code 501.",
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-policy-20261213053538541.json#rows/2"
   }
 ]

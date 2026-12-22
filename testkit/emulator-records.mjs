@@ -8,6 +8,8 @@ import {
 } from "./emulator-admission.mjs";
 import { administrationReads, administrationWrite } from "./emulator-administration.mjs";
 import { administers } from "./emulator-controls.mjs";
+import { changedEntries } from "./emulator-entry-controls.mjs";
+import { heldByInvoice, releaseEntry } from "./emulator-money.mjs";
 import { reportKind } from "./emulator-report-rules.mjs";
 import { report } from "./emulator-reports.mjs";
 import { hydratedEntry } from "./emulator-entry-list.mjs";
@@ -503,6 +505,11 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     // recorded reads, copies and bulk deletes show a string.
     const read = row => row?.description === null ? { ...row, description: "" } : row;
     const shown = row => entryReply(read(masked && row ? { ...row, hourlyRate: null, costRate: null } : row));
+    // Recorded for an entry of an invoice: an update, and `invoiced: false` (live-invoiced.json rows 96, 98 and 100).
+    const recorded = verb === "update" || (verb === "markInvoiced" && body.invoiced === false);
+    if (!recorded && changedEntries("timeEntries." + verb, params, { body, query }).some(key => heldByInvoice(state, key))) {
+        return outside("No recording shows this write for a time entry that an invoice line holds.", "seed.invoices");
+    }
     if (verb === "get") return shown(find(visible, id)) ?? notVisible;
     if (verb === "listInProgress") {
         if (visible.some(row => !listInstant(row.timeInterval?.start) ||
@@ -558,7 +565,18 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         return hydrate(page(rows, false, week ? { ...query, page: 1 } : query)?.map(shown));
     }
     if (verb === "getMultipleTimeEntries") return visible.filter((e) => body.timeEntryIds.includes(e.id)).map(shown);
-    if (verb === "markInvoiced") return () => null;
+    if (verb === "markInvoiced") {
+        const marked = body.timeEntryIds.map(key => find(state.entries, key));
+        if (!marked.every(Boolean)) return absent("entries");
+        return () => {
+            for (const { invoiced: _, ...row } of marked) {
+                const invoice = heldByInvoice(state, row.id);
+                if (invoice) releaseEntry(invoice, row.id);
+                view.write("entries", row.id, { ...row, ...(body.invoiced && { invoiced: true }) });
+            }
+            return null;
+        };
+    }
     if (verb === "startTimer") {
         const updates = body.map(({ id: timeEntryId, ...input }) =>
             entries({ verb: "update", params: { timeEntryId }, body: { ...input, tagIds: input.tagIds ?? [] }, entity, fromTimer: true }, ctx));
@@ -579,11 +597,12 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         return () => {
             for (const row of rows) view.write("entries", row.id, null);
             // Recorded replies show the deleted entries without their field values.
-            return rows.map(row => ({ ...read(row), customFieldValues: [] }));
+            return rows.map(({ invoiced: _, ...row }) => ({ ...read(row), customFieldValues: [] }));
         };
     }
     if (verb === "duplicate") {
         if (!current) return absent("entries");
+        if (current.invoiced) return outside("No recording copies a time entry that is marked as invoiced.", "seed.entries");
         return () => {
             const copy = { ...structuredClone(current), id: nextId() };
             copy.customFieldValues = copy.customFieldValues?.map(value => value.timeEntryId ? { ...value, timeEntryId: copy.id } : value);
@@ -644,6 +663,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         tagIds: body.tagIds ?? (verb === "update" && administers(ctx.role) ? [] : null),
         timeInterval: { start, end, duration: end ? isoDuration(start, end) : null, ...(timeZone && { timeZone }) },
         isLocked: end !== null && locked(start),
+        ...(verb === "update" && current?.invoiced && { invoiced: true }),
     };
     Object.assign(record, entryRates(record, ctx));
     const values = held => fieldValues(current?.id, record.projectId, body.customFields, held, state);

@@ -1,6 +1,8 @@
 // The report replies of the twin, computed from its state. The rules and shapes come from the complete replies in
 // spec/evidence/recordings/report-surface-*.json (row.case names the request) unless a comment names another file.
 import { administers, holdsRole } from "./emulator-controls.mjs";
+import { workingTime } from "./emulator-member-profiles.mjs";
+import { heldByInvoice } from "./emulator-money.mjs";
 import { weekdays } from "./emulator-report-rules.mjs";
 import {
     idFilter, localDate, localTime, peopleFilter, profile, readRequest, reportCurrencies, reportRange, reportRows, rowInterval,
@@ -70,7 +72,7 @@ function detailRow(row, request, ctx, shown) {
             earnedAmount: values.EARNED, earnedRate: rate, costAmount: values.COST, costRate: cost, profitAmount: values.PROFIT }),
         userName: user.name, userEmail: user.email,
         // Clockify adds these two to every row as soon as one row of the reply has a value for them.
-        ...(shown.some((other) => other.entry.invoiced) && { invoicingInfo: entry.invoiced ? { manuallyInvoiced: true } : {} }),
+        ...(shown.some((other) => other.invoicing) && { invoicingInfo: row.invoicing ?? {} }),
         ...(shown.some((other) => other.task) && { taskName: task?.name ?? null }),
         ...(project && { projectName: project.name, projectColor: projectColor(project), clientName: client?.name ?? "", clientId: project.clientId ?? "" }),
         // A workspace without a custom field gives no list: capabilities-sweep-baseline-20261213213822215.json row 86.
@@ -254,7 +256,7 @@ const expenseOrders = {
     CATEGORY: (row) => [lower(row.category.name), row.at, row.expense.id],
 };
 
-function expenseRow({ expense, user, project, client, task, category }, currency, { state, workspaceId }) {
+function expenseRow({ expense, user, project, client, task, category, invoice }, currency, { state, workspaceId }) {
     const { id, userId, date, projectId, taskId, categoryId, notes, billable, fileId, quantity, total: amount } = expense;
     // Clockify gives the file ID as the file's address. A seeded expense names its file in fileName.
     const fileName = state.receipts?.get(fileId)?.name ?? expense.fileName;
@@ -263,7 +265,8 @@ function expenseRow({ expense, user, project, client, task, category }, currency
         fileId: fileId ?? null, ...(fileId && { fileUrl: fileId, ...(fileName && { fileName }) }), quantity, approvalRequestId: null, fileNameUrl: "", userName: user.name, userEmail: user.email, userStatus: user.status,
         ...(task && { taskName: task.name }), ...(project && { projectName: project.name, projectColor: projectColor(project) }), ...(client && { clientName: client.name }),
         categoryName: category.name, categoryUnit: category.unit ?? "", categoryHasUnitPrice: category.hasUnitPrice === true, amount, isLocked: false,
-        invoicingInfo: { invoiceId: null, manuallyInvoiced: false }, approvalStatus: "UNAPPROVED", approvalDate: null, approvalTime: null, currentApprovalLevel: null,
+        // An import calls its expenses invoiced by hand, and its time entries not (live-invoiced.json rows 81 and 83).
+        invoicingInfo: invoice ? { invoiceId: invoice.id, manuallyInvoiced: true, invoiceNumber: invoice.number } : { invoiceId: null, manuallyInvoiced: false }, approvalStatus: "UNAPPROVED", approvalDate: null, approvalTime: null, currentApprovalLevel: null,
         approved_by: "", currency, userCustomFields: state.customFields.filter((field) => field.entityType === "USER").map((field) => ({ customFieldId: field.id, value: null })),
     };
 }
@@ -288,7 +291,7 @@ function expenseReport(body, page, ctx) {
     for (const expense of state.expenses) {
         const project = find(projects, expense.projectId), at = Date.parse(expense.date);
         const row = { expense, at, project, client: find(clients, project?.clientId), task: find(tasks, expense.taskId), user: find(state.users, expense.userId),
-            category: find(state.expenseCategories, expense.categoryId) };
+            category: find(state.expenseCategories, expense.categoryId), invoice: heldByInvoice(state, expense.id) };
         const kept = at >= range.from && at <= range.to && people(expense.userId) && inProject(expense.projectId ?? null) && inClient(project?.clientId || null) &&
             inTask(expense.taskId ?? null) && inCategory(expense.categoryId) && lower(expense.notes).includes(note) && (body.withoutNote !== true || !expense.notes) &&
             (body.billable == null || (expense.billable === true) === body.billable);
@@ -297,8 +300,9 @@ function expenseReport(body, page, ctx) {
         if (expense.locked || expense.invoiced || expense.invoiceId || expense.approvalRequestId) {
             return refused("Expense " + expense.id + " is locked, invoiced or in an approval; no recording shows its row.", "seed.expenses");
         }
-        // Only now: the recordings of these filters hold no such expense, so they show an empty report only.
-        if (body.invoicingState !== "INVOICED" && body.approvalState !== "APPROVED") rows.push(row);
+        if (!["ALL", undefined, null].includes(body.invoicingState) && Boolean(row.invoice) !== (body.invoicingState === "INVOICED")) continue;
+        // Only now: the recordings of this filter hold no approved expense, so they show an empty report only.
+        if (body.approvalState !== "APPROVED") rows.push(row);
     }
     const key = expenseOrders[body.sortColumn ?? "DATE"];
     if (!key) return refused("Recorded expense reports sort by ID, PROJECT, USER, CATEGORY, DATE or AMOUNT.", "body.sortColumn");
@@ -314,18 +318,12 @@ function expenseReport(body, page, ctx) {
 
 // Attendance report: one row for each person and day, and a day belongs to the time zone of the caller.
 
-/** Seconds of an ISO duration such as PT8H or PT7H30M. */
-function isoSeconds(value) {
-    const parts = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(value ?? "");
-    return parts ? Number(parts[1] ?? 0) * 3600 + Number(parts[2] ?? 0) * 60 + Number(parts[3] ?? 0) : undefined;
-}
-
 /** What the person's member profile says about the working week, else the workspace's settings, else Clockify's default of eight hours from Monday to Friday. */
 function scheduleOf(user, { state, workspace }) {
-    const own = state.memberProfiles.find((row) => row.id === user.id), { workCapacity, workingDays } = workspace.workspaceSettings;
-    const seconds = isoSeconds(own?.workCapacity ?? workCapacity ?? "PT8H"), days = own?.workingDays ?? workingDays ?? weekdays.slice(0, 5);
-    if (seconds === undefined || !Array.isArray(days)) return refused("A work schedule needs workCapacity such as PT8H and a list of workingDays.", "seed.memberProfiles");
-    return (date) => days.includes(weekdays[(new Date(date).getUTCDay() + 6) % 7]) ? seconds : 0;
+    const { workCapacity, workingDays } = workspace.workspaceSettings;
+    const time = workingTime(user.id, state, { workCapacity: workCapacity ?? "PT8H", workingDays });
+    if (typeof time === "string") return time;
+    return (date) => time.days.includes(weekdays[(new Date(date).getUTCDay() + 6) % 7]) ? time.seconds : 0;
 }
 
 /** Administrators see every active person, a team manager himself and the people he manages, and others themselves. */

@@ -1,5 +1,5 @@
 import { administers, rosterAssignment } from "./emulator-controls.mjs";
-import { absent, cents, dated, decimal, denied, first, firstPage, invalidChoice, moment, pageRefusal, refusal, required, stamp, whole } from "./emulator-money.mjs";
+import { absent, cents, dated, decimal, denied, first, firstPage, heldByInvoice, invalidChoice, invoicing, moment, pageRefusal, refusal, required, stamp, whole } from "./emulator-money.mjs";
 import { find, outside, unaccepted } from "./emulator-values.mjs";
 import { zonedWallClock } from "./entry-shapes.mjs";
 import { entriesInListWindow, reportRounder } from "./report-rows.mjs";
@@ -220,18 +220,20 @@ function counted(row) {
     return amount === (row.amount ?? 0) && subtotal === (row.subtotal ?? subtotal);
 }
 
-function recount(row) {
+function recount(row, added = []) {
     // A line of a seed invoice may have no amount.
     row.items = row.items.map(line => ({ ...line, amount: line.amount ?? lineAmount(line) })).sort((a, b) => a.order - b.order);
     Object.assign(row, totals(row, row.items.map(line => line.amount)));
-    row.containsImportedTimes = row.items.some(item => item.timeEntryIds?.length > 0);
-    row.containsImportedExpenses = row.items.some(item => item.expenseIds?.length > 0);
+    const imported = (lines, ids) => lines.some(line => line[ids]?.length > 0);
+    row.containsImportedTimes = imported(row.items, "timeEntryIds");
+    // The delete of an imported expense turns this off, and its line stays. Only another import turns it on again.
+    row.containsImportedExpenses = imported(added, "expenseIds") || (row.containsImportedExpenses !== false && imported(row.items, "expenseIds"));
 }
 
 /** Adds lines. A deleted line leaves a gap in the order, and the next write closes it. */
 function append(row, lines) {
     row.items = [...row.items ?? [], ...lines].map((item, index) => ({ ...item, order: index + 1 }));
-    recount(row);
+    recount(row, lines);
 }
 const item = (description, quantity, unitPrice, itemType, applyTaxes, rest = {}) => ({ order: 0, description, quantity, unitPrice, amount: cents(quantity * unitPrice / 100),
     itemType, importType: "NOT_IMPORTED", timeEntryIds: [], expenseIds: [], applyTaxes, ...rest });
@@ -531,10 +533,9 @@ function importable(body, current, { state, userId }) {
     const { projectFilter: { contains: mode, ids = [], status = "ALL" } } = body;
     if (!["CONTAINS", "DOES_NOT_CONTAIN"].includes(mode)) return unclear("projectFilter.contains", "CONTAINS or DOES_NOT_CONTAIN");
     if (!Array.isArray(ids) || !clientStates.includes(status)) return unclear("projectFilter", "a list of IDs with a status");
-    const held = new Set(state.invoices.flatMap(row => row.items ?? []).flatMap(line => [...line.timeEntryIds ?? [], ...line.expenseIds ?? []]));
     const free = row => {
         const project = find(state.projects, row.projectId);
-        return row.billable === true && !held.has(row.id) && project?.clientId === current.clientId &&
+        return row.billable === true && !invoicing(row, state)?.invoiceId && project?.clientId === current.clientId &&
             // An empty list of IDs filters nothing.
             (!ids.length || ids.includes(project.id) === (mode === "CONTAINS")) && (status === "ALL" || (project.archived === true) === (status === "ARCHIVED"));
     };
@@ -543,7 +544,9 @@ function importable(body, current, { state, userId }) {
     const expenses = entriesInListWindow(body.importExpenses ? state.expenses.filter(free).map(row => ({ row, timeInterval: { start: row.date } })) : [], window, zone);
     const refused = entries.refused ?? expenses.refused;
     if (refused) return outside(...refused);
-    if (entries.rows.some(row => row.invoiced)) return outside("No recording imports time that is marked as invoiced.", "seed.entries");
+    if (entries.rows.some(row => row.invoiced || heldByInvoice(state, row.id))) {
+        return outside("No recording imports time that is marked as invoiced, or that was taken off an invoice by `invoiced: false`.", "seed.entries");
+    }
     if (entries.rows.some(row => !Number.isFinite(row.hourlyRate?.amount))) {
         return outside("The import needs the hourly rate of each time entry, and the twin does not know one of them.", "seed.entries");
     }

@@ -336,6 +336,54 @@ test("project and task requests are refused as recorded", async () => {
     assert.equal((await send(local, "DELETE", open + "/tasks/" + id(66))).status, 200);
 });
 
+test("a caller who cannot see a project is refused its task list before the page size is checked", async () => {
+    // Rows 1585, 2085 and 2211 refuse the role, rows 1122 and 1905 the page size of an administrator. reads-role-<role>-paging.json: each role reads
+    // the refused size on a project that it can see (row 100 of the member's, project manager's and team manager's file).
+    for (const decisions of ["recorded", "model"]) {
+        const local = twin({ decisions, seed: { projects: [project(24, "open"), project(25, "closed", { public: false })] } });
+        for (const role of ["owner", "admin", "team_manager", "project_manager", "member"]) for (const size of [0, 5001]) {
+            const list = async (number) => (await send(local, "GET", "/projects/" + id(number) + "/tasks?page-size=" + size, undefined, local.asRole(role))).status;
+            assert.deepEqual([await list(24), await list(25)], [400, ["owner", "admin"].includes(role) ? 400 : 403], [decisions, role, size].join(" "));
+        }
+    }
+});
+
+test("one rule decides who sees a private project: an active membership of the caller or of one of its groups", async () => {
+    // The lists of projects, tasks and fields, and the clients of the caller, follow the same rule. The refusals: developer walk row 1585.
+    const member = (userId, membershipStatus = "ACTIVE") => ({ memberships: [{ userId, membershipStatus, hourlyRate: null, costRate: null }] });
+    for (const role of ["member", "team_manager"]) {
+        const { userId } = twin().asRole(role);
+        const kinds = [["no membership", {}, false], ["active", member(userId), true], ["inactive", member(userId, "INACTIVE"), false],
+            ["no status", { memberships: [{ userId }] }, true], ["own group", member(id(70)), true], ["another group", member(id(71)), false]];
+        for (const [kind, memberships, seen] of kinds) {
+            const local = twin({ seed: { projects: [project(25, "closed", { public: false, ...memberships })] } }), caller = local.asRole(role);
+            local.state.groups.push({ id: id(70), name: "own", userIds: [userId] }, { id: id(71), name: "other", userIds: [] });
+            const read = path => send(local, "GET", "/projects" + path, undefined, caller);
+            assert.deepEqual([(await read("")).data.some(row => row.id === id(25)), (await read("/" + id(25) + "/tasks?page-size=0")).status,
+                (await read("/" + id(25) + "/custom-fields")).status], seen ? [true, 400, 200] : [false, 403, 403], role + " " + kind);
+        }
+    }
+});
+
+test("a member and a team manager read a private project that they belong to, and its tasks, as recorded", async () => {
+    for (const [role, file] of [["member", "reads-role-member-nulls"], ["team_manager", "reads-role-team-manager-nulls"]]) {
+        const { rows } = JSON.parse(readFileSync(new URL(`../../spec/evidence/recordings/${file}.json`, import.meta.url)));
+        const recorded = rows[20].response, [first] = rows[21].response;
+        for (const decisions of ["recorded", "model"]) {
+            const { userId } = twin().asRole(role), own = { ...recorded.memberships[0], userId };
+            const local = twin({ decisions, seed: { projects: [project(25, "closed", { public: false, memberships: [own] })], tasks: [task(26, 25, "step")] } });
+            const caller = local.asRole(role);
+            const read = async path => ({ ...await send(local, "GET", "/projects/" + id(25) + path, undefined, caller), source: local.requests.at(-1).source });
+            const [one, list, step] = [await read(""), await read("/tasks"), await read("/tasks/" + id(26))];
+            for (const [reply, row] of [[one, 20], [list, 21], [step, 23]]) {
+                assert.deepEqual([reply.status, reply.source], [200, `spec/evidence/recordings/${file}.json#/rows/${row}`], [role, decisions, row].join(" "));
+            }
+            const shown = ["public", "archived", "hourlyRate", "costRate"], plan = ["status", "hourlyRate", "costRate"];
+            assert.deepEqual([pick(one.data, shown), list.data.map(row => pick(row, plan)), pick(step.data, plan)], [pick(recorded, shown), [pick(first, plan)], pick(rows[23].response, plan)]);
+        }
+    }
+});
+
 test("a role that the workspace leaves out creates no project", async () => {
     // capabilities-creation-20261213063218389.json rows 37 to 39 (ADMINS, no grant), ...063328538.json rows 42 to 47 (ADMINS, grant),
     // ...063057786.json rows 40 to 45 (project managers, no grant), ...062936918.json rows 45 to 53 (project managers, grant).
@@ -620,12 +668,42 @@ test("a workspace without cost rates refuses a task's cost rate and stores its h
     assert.deepEqual([(await put("cost", 100)).status, (await send(local, "GET", path)).data.costRate], [403, null]);
 });
 
+test("a workspace without cost rates refuses a project member's cost rate and stores the hourly rate", async () => {
+    // capabilities-sweep-cost-rates-off-20261214011217437.json rows 761 and 762.
+    for (const [isCostRateActive, status] of [[true, 200], [false, 403]]) {
+        const local = twin({ settings: { isCostRateActive } });
+        local.state.projects.push(project(24, "open", { memberships: [{ userId: local.userId, membershipStatus: "ACTIVE", hourlyRate: null, costRate: null }] }));
+        const path = "/projects/" + id(24), put = (kind) => send(local, "PUT", path + "/users/" + local.userId + "/" + kind + "-rate", { amount: 125 });
+        assert.equal((await put("hourly")).status, 200);
+        const reply = await put("cost"), [member] = (await send(local, "GET", path)).data.memberships;
+        assert.deepEqual([reply.status, member.hourlyRate.amount, member.costRate?.amount], [status, 125, status === 200 ? 125 : undefined], JSON.stringify(reply.data));
+    }
+});
+
 test("a caller who may not write tasks reads no taken name", async () => {
     // write-errors-*.json row 58 with onlyAdminsCreateTask on; the developer walk, row 606, with it off.
     const seed = { projects: [project(24, "open")], tasks: [task(65, 24, "taken")] };
     for (const [onlyAdminsCreateTask, status] of [[true, 403], [false, 400]]) {
         const local = twin({ settings: { onlyAdminsCreateTask }, seed });
         assert.equal((await send(local, "POST", "/projects/" + id(24) + "/tasks", { name: "taken" }, local.asRole("member"))).status, status);
+    }
+});
+
+test("a project manager creates no task in a project that it does not manage once tasks are reserved", async () => {
+    // Refused: capabilities-creation-20261213062936918.json row 18 and ...063218389.json row 16. In capabilities-sweep-member-tasks-off-20261214031741139.json
+    // its own workspace read (row 51) shows onlyAdminsCreateTask false, and row 802 refuses the task all the same. Without the setting row 38 of capabilities-measure-20261213022107426.json is 201.
+    const views = [[true, "ADMINS_AND_PROJECT_MANAGERS"], [true, "ADMINS"], [false, "ADMINS_AND_PROJECT_MANAGERS"], [false, "EVERYONE"]];
+    const manager = { id: id(7), name: "Manager", email: "manager@example.invalid", status: "ACTIVE", roles: [{ role: "PROJECT_MANAGER", entities: [{ id: id(25) }] }] };
+    for (const [onlyAdminsCreateTask, whoCanCreateTasks] of views) {
+        const local = twin({ role: "project_manager", userId: id(7), settings: { onlyAdminsCreateTask, entityCreationPermissions: { whoCanCreateTasks } },
+            seed: { users: [manager], projects: [project(24, "foreign"), project(25, "own")], tasks: [task(65, 24, "taken")] } });
+        const create = (number, name) => send(local, "POST", "/projects/" + id(number) + "/tasks", { name }), free = whoCanCreateTasks === "EVERYONE", label = whoCanCreateTasks + " " + onlyAdminsCreateTask;
+        assert.equal((await create(24, "new")).status, free ? 201 : 403, label);
+        assert.equal((await create(24, "taken")).status, free ? 400 : 403, label);
+        if (free) continue;
+        const own = await create(25, "new");
+        assert.equal(own.status, 501, label);
+        assert.match(own.data.message, /project manager who creates a task in a project that it manages/);
     }
 });
 

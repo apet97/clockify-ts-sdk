@@ -2,6 +2,7 @@
 // outcomes in the behaviour model and facts read from local state.
 import { OUTCOMES } from "./emulator-behavior.generated.mjs";
 import { administers, creationRefused, holdsRole } from "./emulator-controls.mjs";
+import { seesProject } from "./emulator-entities.mjs";
 import { entryAdmission } from "./emulator-entry-rules.mjs";
 import { find, templateProjects } from "./emulator-values.mjs";
 
@@ -70,8 +71,9 @@ const creationSettings = { "projects.create": "onlyAdminsCreateProject", "client
 /**
  * A role that the workspace leaves out creates no project, client, task or tag that is reserved for admins: 403, as recorded.
  */
-function memberCreationDecision({ action }, { role, scope }, settings) {
-    if (creationRefused(role, settings, scope, creationSettings[action])) return { status: 403, code: 501 };
+function memberCreationDecision({ action, params }, { state, role, scope, userId }, settings) {
+    const project = find(state.projects, params.projectId), { managed } = project ? managedFact({}, project, role, state, userId) : {};
+    if (creationRefused(role, settings, scope, creationSettings[action], managed)) return { status: 403, code: 501 };
 }
 
 /** A plain member reads the roster with every workspace settings that a recording has (probe-reads-by-id.json). */
@@ -100,11 +102,11 @@ function entryDecision(route, request, local, settings) {
     return admitted && { ...admitted, code: null };
 }
 
-// Visibility, archive state and, for a private project, whether the caller is a member.
-function projectFacts(facts, project, userId) {
+// Visibility, archive state and, for a private project, whether the caller sees it as a member.
+function projectFacts(facts, project, state, userId) {
     facts.visibility = project.public ? "public" : "private";
     facts.archived = project.archived === true;
-    if (!project.public) facts.projectMember = project.memberships?.some(m => m.userId === userId) ?? false;
+    if (!project.public) facts.projectMember = seesProject(project, state, userId);
 }
 
 // Whether the caller manages the project: administrators always, a project manager only for the projects
@@ -115,6 +117,7 @@ function managedFact(facts, project, role, state, userId) {
         const binding = find(state.users, userId)?.roles?.find(item => item?.role === "PROJECT_MANAGER");
         facts.managed = Array.isArray(binding?.entities) && binding.entities.some(item => item?.id === project.id);
     } else facts.managed = false;
+    return facts;
 }
 
 /** Facts in the vocabulary of the model's outcome contexts, read from state only. */
@@ -140,7 +143,7 @@ export function stateFacts({ action, params }, { body, query }, { state, userId,
             const projectId = body?.projectId ?? entry?.projectId;
             facts.project = has(projectId);
             const project = find(state.projects, projectId);
-            if (project) projectFacts(facts, project, userId);
+            if (project) projectFacts(facts, project, state, userId);
             const taskId = body?.taskId ?? entry?.taskId;
             facts.task = has(taskId);
             const task = find(state.tasks, taskId);
@@ -178,7 +181,7 @@ export function stateFacts({ action, params }, { body, query }, { state, userId,
         if (subject) facts.subject = subject;
         const project = find(state.projects, body?.projectId ?? assignment?.projectId);
         if (project) {
-            projectFacts(facts, project, userId);
+            projectFacts(facts, project, state, userId);
             managedFact(facts, project, role, state, userId);
         }
         if (assignment) {
@@ -193,14 +196,14 @@ export function stateFacts({ action, params }, { body, query }, { state, userId,
         // create projects; with that setting off it does not apply, so claims that carry it do not match.
         const template = find(state.projects, body?.templateProjectId);
         if (template) {
-            projectFacts(facts, template, userId);
+            projectFacts(facts, template, state, userId);
             facts.template = template.template === true;
         }
         if (workspace?.workspaceSettings?.onlyAdminsCreateProject === false) facts.teamManagerCreation = null;
     } else if (["projects", "tasks"].includes(entity) || action === "customFields.listForProject") {
         const project = find(state.projects, params.projectId);
         if (project) {
-            projectFacts(facts, project, userId);
+            projectFacts(facts, project, state, userId);
             managedFact(facts, project, role, state, userId);
         }
         // As for projects: teamManagerCreation is recorded only where only admins create tasks.
