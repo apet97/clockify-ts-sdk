@@ -165,6 +165,8 @@ export const currencyForms = (currencies) => currencies.map(({ _id, workspaceId,
 export function comparable(value, recorded = value, key = "") {
     if (recorded === "redacted" && typeof value === "string" && value) return recorded;
     if (/color$/i.test(key) && value) return "(a colour)";
+    // The name of the workspace, on an invoice with the company of the settings. The workspace of the twin has another name.
+    if (key === "billFrom" && value && recorded) return recorded;
     if (key === "workspaceCurrencies") return currencyForms(value);
     // A shared report has a list of fields here, and the settings of the invoices an object. The days and the roles have two orders in the links of one session.
     // The columns of a link stand by their hashes, and those with one hash place in the order in which its creation had them (live-inactive-field-link.json rows 15 and 20).

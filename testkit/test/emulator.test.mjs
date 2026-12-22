@@ -427,9 +427,9 @@ test("an empty and a blank text get an answer that Clockify gave to the same req
     assert.ok(numbers.some(({ code, message }) => code === answer.code && message === answer.message));
     // A short text breaks one rule only (input-limits.json row 35).
     assert.deepEqual(await json(submit(e, "/projects", { name: "z" }), 400), { code: 501, message: "Project name has to be between 2 and 250 characters long" });
-    // No recording has the update of an invoice with such a currency.
+    // The update of an invoice with such a currency has one answer (live-empty-texts.json rows 205 and 206).
     const existing = await make("/invoices", invoice);
-    for (const currency of ["", "  "]) assert.equal((await json(submit(e, existing, { ...invoice, currency }, "PUT"), 501)).parameter, "body.currency");
+    for (const currency of ["", "  "]) assert.deepEqual(await json(submit(e, existing, { ...invoice, currency }, "PUT"), 400), { code: 501, message: "Currency is required" });
 });
 
 test("an owner's write past a measured input limit or with a taken name answers as Clockify did", async () => {

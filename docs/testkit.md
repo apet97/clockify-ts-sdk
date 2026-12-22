@@ -193,21 +193,21 @@ The recordings show behaviour that an add-on must expect:
 - **Update.** A PUT replaces the header: an omitted field such as `subject` or `companyId` is removed. Only the client stays.
 - **Status.** A payment moves the invoice to `PARTIALLY_PAID` or `PAID`. A status change removes every payment. A later added line does not change the status, so a `PAID` invoice can have a balance. A `SENT` invoice is `OVERDUE` from the UTC day after its due date. A `VOID` invoice takes no update, payment or import.
 - **Copies.** A copy takes the number after the newest invoice of the workspace, not after the copied one. Two invoices can have the same number.
-- **Lists.** Both lists order by invoice number, as text in any case; this is also the order of column `ID`.
+- **Lists.** Both lists order by invoice number, as text in any case; this is also the order of column `ID`. The filter reads the two bounds of `issueDate` as wall-clock times, without their offset, and includes both. One bound alone, or a start after the end, filters nothing.
 - **Import.** Bounds are wall-clock times in the caller's time zone: `Z` is ignored and the upper bound is exclusive. An empty `ids` list filters nothing.
-- **Imported records.** A later change or deletion of an imported entry or expense changes no invoice line or amount. `timeEntries.markInvoiced` with `invoiced: false` takes an entry off its invoice, but the line stays, so a second import adds the time again. A `VOID` invoice releases its time entries.
+- **Imported records.** A later change or deletion of an imported entry or expense changes no invoice line or amount. `timeEntries.markInvoiced` with `invoiced: false` takes an entry off its invoice, but the line stays, so a second import adds the time again. An entry that is marked with `invoiced: true` is in no import. A `VOID` invoice releases its time entries and expenses.
 - **Taxes.** The reply keeps the percentages, but every tax amount is 0.
 - **Settings.** Workspace settings give a new invoice its subject, note, taxes and company. A settings PUT with only `labels` resets the defaults and export fields. A PUT accepts the body of a settings read, which names the total label `totalAmount`; to change that label, send `totalAmountDue`.
 - **Export.** A small PDF as `application/octet-stream`, in place of the document, whose content is not recorded.
 
 Seeded invoices can omit fields. The payments of a seeded invoice with a `paid` amount are unknown, so its payment list, new payments and deletions are unknown. A seeded invoice whose `amount` differs from its lines and discount can be read and paid, but takes no header or line write. These are also unknown:
 
-- `companies` or an unknown filter field, a filter date without seconds or zone, `timeViewMode` in a create, a payment without
+- `companies` or an unknown filter field, `timeViewMode` in a create, a payment without
   an amount
 - a value of another JSON type than recorded, such as `"false"` for a flag
 - a percentage such as 8.2, whose hundredths have no exact binary value
 - a copy when the newest invoice has no number or a number that ends in more than three digits
-- `invoiced: false` for one of several time entries of an invoice, and `VOID` for an invoice with an imported expense
+- `invoiced: false` for one of several time entries of an invoice
 - an import that groups or rounds in an unrecorded way, mixes currencies or takes an expense whose category now has another unit price
 
 The recordings are the `money-*.json` files in [the recordings folder](../spec/evidence/recordings), and the [replay test](../testkit/test/money-recordings.test.mjs) compares every reply with them.
