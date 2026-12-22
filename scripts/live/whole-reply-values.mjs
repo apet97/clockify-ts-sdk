@@ -1240,7 +1240,53 @@ async function taskEmptyLists(run) {
     }
 }
 
+/** An expense category with a price and no unit, and the order of the list when a request names a direction and no column. The names are made in another order than the alphabet. */
+async function categoryForms(run) {
+    const { call, make, name } = run, tail = "/expenses/categories", priced = { name: name("b"), hasUnitPrice: false, priceInCents: 100 };
+    const { id } = await make("category", "owner", "price-without-unit", priced);
+    await call("owner", "price-without-unit.update", "PUT", tail + "/" + id, { body: priced });
+    for (const letter of ["c", "a"]) await make("category", "owner", "category." + letter, { name: name(letter) });
+    const list = (label, query) => call("owner", "list." + label, "GET", tail, { query: { name: name(""), ...query } });
+    await list("no-sort", {});
+    for (const order of ["DESCENDING", "ASCENDING"]) await list("only-order." + order, { "sort-order": order });
+    await list("name.DESCENDING", { "sort-column": "NAME", "sort-order": "DESCENDING" });
+}
+
+/** The attendance report of a person with billable time, other time and a break, filtered by billable. One day has more work than the person's capacity. */
+async function attendanceByBillable(run) {
+    const { call, make, quiet, name, users } = run, monday = "2016-01-18";
+    await emptyRange(quiet, monday, 7, [users.member]);
+    const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true });
+    const work = (label, day, from, hours, more) => make("entry", "member", "entry." + label, { ...span(dayAfter(monday, day) + "T" + from + ":00:00Z", hours * HOURS), projectId: project.id, description: name(label), billable: true, ...more });
+    await work("billable-long", 0, "08", 9);
+    await work("not-billable", 1, "08", 2, { billable: false });
+    await work("both.billable", 2, "08", 3);
+    await work("both.not-billable", 2, "12", 4, { billable: false });
+    await work("both.break", 2, "11", 1, { billable: false, type: "BREAK" });
+    for (const [label, more] of [["all", {}], ["billable", { billable: true }], ["not-billable", { billable: false }]]) {
+        await call("owner", "attendance." + label, "POST", "/reports/attendance", { body: { ...reportOf(monday, 7, oneOf(users.member)), ...more, attendanceFilter: { page: 1, pageSize: 50 } }, all: true });
+    }
+}
+
+/** The list of invoices filtered by the date of issue, with one time as both bounds. */
+async function invoiceDateBounds(run) {
+    const { call, make, name } = run, issued = "2016-02-01T10:00:00Z";
+    const client = await make("client", "owner", "client", { name: name("client") });
+    await make("invoice", "owner", "invoice", { clientId: client.id, currency: "USD", number: name("invoice"), issuedDate: issued, dueDate: "2016-03-01T00:00:00Z" });
+    const list = (label, start, end) => call("owner", "issued." + label, "POST", "/invoices/info", { body: { page: 1, pageSize: 50, issueDate: { "issue-date-start": start, "issue-date-end": end } } });
+    await list("both-at-the-issue", issued, issued);
+    await list("both-a-second-before", "2016-02-01T09:59:59Z", "2016-02-01T09:59:59Z");
+    await list("both-at-midnight", "2016-02-01T00:00:00Z", "2016-02-01T00:00:00Z");
+    await list("a-second-around", "2016-02-01T09:59:59Z", "2016-02-01T10:00:01Z");
+}
+
 export const topics = {
+    "category-forms": { description: "An expense category with a price and without a unit, made and updated with the same body, and the list of categories with an order but without a column. The three names were made in another order than the alphabet.",
+        run: categoryForms },
+    "attendance-by-billable": { description: "The attendance report of a week filtered by billable: a day with nine billable hours, a day with other time, and a day with both and a break. The same report without the filter stands beside it.",
+        run: attendanceByBillable },
+    "invoice-date-bounds": { description: "The list of invoices filtered by the date of issue, with one time as both bounds: the time of the issue, a second before it and midnight of that day, and then a range of two seconds around it.",
+        run: invoiceDateBounds },
     "update-part-of-a-second": { description: "Updates of one entry whose new start has a part of a second: an entry that has ended, with a whole end that is written with milliseconds, with an end that has a part and without an end, and a running timer without an end, which is then stopped. A read of the entry follows each write.",
         run: updateWithAPart },
     "estimate-types": { description: "What does Clockify keep of the first estimate of a new project? A time estimate with the type AUTO, without a type and without active, and a budget in the same forms, each on a project of its own. One project has a task with an estimate before the write, and one gets it after the write. A read of the project follows each write.",
