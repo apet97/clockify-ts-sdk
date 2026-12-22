@@ -716,7 +716,9 @@ export function createClockifyEmulator(options = {}, addon) {
         if ((environment.decisions === "model" || modelUpdate) && prediction.http === null &&
             !(prediction.status === "restricted" && prediction.requiredPlan)) {
             const facts = { ...stateFacts(route, request, local), ...prediction.entity };
-            const decided = settledDecision(route, request, local, settings) ?? modelDecision(route.action, { role, plan: identity.plan, facts });
+            const [settled, open] = explained(() => settledDecision(route, request, local, settings));
+            if (open) return finish(refuse(open.reason, open.parameter), prediction);
+            const decided = settled ?? modelDecision(route.action, { role, plan: identity.plan, facts });
             if (decided) {
                 modeled = true;
                 prediction = decided.status < 400 ?

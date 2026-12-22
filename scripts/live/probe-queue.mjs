@@ -6,7 +6,9 @@
 //       every record it made. --replace writes over an earlier recording of the topic. --dry-run checks the file only.
 //   node scripts/live/probe-queue.mjs scripts/live/questions/<topic>.jsonl --twin
 //       Sends the same questions to the twin and compares its answers with the recording. Offline. It asks two twins:
-//       "recorded" is the default twin, "model" has the recording's workspace settings and decisions "model".
+//       "recorded" is the default twin, "model" has the recording's workspace settings and decisions "model". It compares
+//       the status, the refusal, the order of a list, the names of the twin's fields and which of them are null. It does
+//       not compare the other values, nor name a field that the twin does not send.
 //   node scripts/live/probe-queue.mjs <queue>.jsonl --queue
 //       Reads the queue that the twin writes when CLOCKIFY_TWIN_PROBE_QUEUE names a file. For each line it prints what
 //       the twin lacks, and the recorded rows that send the same form as the same role. A line without such a row gets a
@@ -42,8 +44,9 @@
 //   {"missing":1}         a well-formed ID that names nothing.
 // A name stays bound until the end of the file, so later questions can use it. Declare it again to get a new record.
 //
-// The script refuses a write that invites or changes a person, touches an approval or the workspace itself, and a
-// change or delete of a record that the run did not make. Free text of the answers is stored as "redacted".
+// The script refuses a write that invites or changes a person, touches an approval or the workspace itself, a write
+// that names a record that the run did not make, and a create whose record it cannot remove. Free text of the answers is
+// stored as "redacted".
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -199,6 +202,23 @@ export async function askTwin(questions, options = {}, timeZones = {}) {
     }
 }
 
+const record = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+/** The fields of the twin's record that Clockify does not send, or that are null in only one of the two records. */
+function fieldDifferences(theirs, ours, at = "") {
+    return Object.entries(ours).flatMap(([key, value]) => {
+        const name = at + key;
+        if (!(key in theirs)) return ["Clockify sends no field " + name];
+        if ((value === null) !== (theirs[key] === null)) return [name + " is null only " + (value === null ? "in the twin" : "at Clockify")];
+        return record(value) && record(theirs[key]) ? fieldDifferences(theirs[key], value, name + ".") : [];
+    });
+}
+/** The records of an answer by name: the answer itself, or the records of the run in a list. */
+function recordsIn(rows, response) {
+    const names = new Map(rows.filter((row) => row.bind).map((row) => [row.response?.id, row.bind]));
+    return new Map(Array.isArray(response) ? response.filter((item) => names.has(item?.id)).map((item) => [names.get(item.id), item]) :
+        record(response) && !Array.isArray(response.ids) ? [["", response]] : []);
+}
+
 const listed = (response) => Array.isArray(response) ? response.map((item) => item?.id) : Array.isArray(response?.ids) ? response.ids : undefined;
 /** The bound names of the records in a list answer, in the order of the answer. */
 function boundIn(rows, response) {
@@ -207,8 +227,8 @@ function boundIn(rows, response) {
 }
 
 /**
- * What differs between the recorded answers and the twin's: the status, the body code, the message of a refusal, and in
- * a list which of the run's records it holds and in which order. A record that the twin could not make is left out of
+ * What differs between the recorded answers and the twin's: the status, the body code, the message of a refusal, in a
+ * list which of the run's records it holds and in which order, and the names and null fields of the records. A record that the twin could not make is left out of
  * the lists. One item per question. `unasked` says why the twin did not get the question.
  */
 export function compared(questions, recorded, run) {
@@ -237,6 +257,8 @@ export function compared(questions, recorded, run) {
             const all = boundIn(recorded, theirs.response), a = all?.filter((name) => held.has(name)), b = boundIn(own, ours.response);
             if (all?.length && !a.length) return unasked("the twin made none of the records of this list");
             if (!isDeepStrictEqual(a, b)) differs.push("lists " + JSON.stringify(a) + ", twin " + JSON.stringify(b));
+            const live = recordsIn(recorded, theirs.response);
+            differs.push(...new Set([...recordsIn(own, ours.response)].flatMap(([name, item]) => live.has(name) ? fieldDifferences(live.get(name), item) : [])));
         }
         return { id: question.id, clockify: theirs.status, differs };
     });

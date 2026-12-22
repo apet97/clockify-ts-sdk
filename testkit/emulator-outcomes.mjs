@@ -2,7 +2,7 @@
 // outcomes in the behaviour model and facts read from local state.
 import { OUTCOMES } from "./emulator-behavior.generated.mjs";
 import { administers, holdsRole } from "./emulator-controls.mjs";
-import { find } from "./emulator-values.mjs";
+import { find, outside } from "./emulator-values.mjs";
 
 const fallbackRoles = { admin: ["admin", "owner"], "team_manager+project_manager": ["team_manager+project_manager", "team_manager"] };
 
@@ -57,11 +57,14 @@ export function privateEntryFallback({ action, params }, { body }, { state, user
     return false;
 }
 
-/** Outcomes the recorded writes settle where the model's claims overlap or lack a row. Undefined defers to the model. */
+/**
+ * Outcomes the recorded writes settle where the model's claims overlap or lack a row. Undefined defers to the model,
+ * unless a rule gave a reason through `outside`: then the twin refuses the request.
+ */
 export function settledDecision(route, request, local, settings) {
     return entryDecision(route, request, local, settings) ?? holidayDecision(route, request, local) ??
-        invoiceDecision(route, local, settings) ?? policyReadDecision(route, local) ?? kioskStopDecision(route, request, local, settings) ??
-        memberCreationDecision(route, local, settings) ?? memberRosterDecision(route, local);
+        invoiceDecision(route, local, settings) ?? timeOffDecision(route, settings) ?? policyReadDecision(route, local) ?? kioskStopDecision(route, request, local, settings) ??
+        memberCreationDecision(route, local, settings) ?? memberRosterDecision(route, local, settings);
 }
 
 const creationSettings = { "projects.create": "onlyAdminsCreateProject", "clients.create": "onlyAdminsCreateProject",
@@ -73,9 +76,13 @@ function memberCreationDecision({ action }, { role }, settings) {
     if (role === "member" && setting && settings[setting] === true) return { status: 403, code: 501 };
 }
 
-/** A plain member reads the roster with every workspace settings that a recording has (probe-reads-by-id.json). */
-function memberRosterDecision({ action }, { role }) {
-    if (action === "users.list" && role === "member") return { status: 200 };
+/**
+ * A plain member reads the roster (probe-reads-by-id.json), also with the project or the report pages hidden. With the
+ * Team page hidden it gets 403, as each recorded member row with that setting shows (capabilities-sweep-member-team-off-*.json).
+ */
+function memberRosterDecision({ action }, { role }, settings) {
+    if (action !== "users.list" || role !== "member") return;
+    return settings.adminOnlyPages?.includes("TEAM") ? { status: 403, code: 501 } : { status: 200 };
 }
 
 /**
@@ -104,18 +111,29 @@ function invoiceDecision({ action, params }, { state, role }, settings) {
     return find(state.invoices ?? [], params.invoiceId) ? { status: 200, code: null } : undefined;
 }
 
+const timeOffModule = new Set(["timeOffPolicies.get", "timeOffPolicies.create", "timeOffPolicies.update", "timeOffPolicies.updateStatus",
+    "timeOffPolicies.delete", "timeOff.list", "balances.getForUser", "balances.listForPolicy",
+    "balanceAssignment.getBalanceAssignmentsForUserAndPolicy"]);
+
+/** With time off switched off, these operations are refused for every role, as recorded (capabilities-sweep-targets-time-off-*.json). */
+function timeOffDecision({ action }, settings) {
+    if (settings.timeOff?.active === false && timeOffModule.has(action)) return { status: 403, code: 501 };
+}
+
 /**
  * A policy read by a caller who is no administrator (probe-reads-by-id.json): it succeeds when the policy holds the
- * caller, directly or through a group, or when the caller approves its requests. No recording reads a policy for
- * everyone; the twin counts each user as held by it.
+ * caller, directly or through a group, or when the caller approves its requests. A policy for everyone stays open,
+ * because no recording reads one as such a caller.
  */
 function policyReadDecision({ action, params }, { state, role, userId }) {
     const policy = action === "timeOffPolicies.get" && !administers(role) ? find(state.policies, params.policyId) : undefined;
     if (!policy) return;
-    const held = policy.everyoneIncludingNew === true || policy.userIds?.includes(userId) ||
+    const held = policy.userIds?.includes(userId) ||
         state.groups.some(group => policy.userGroupIds?.includes(group.id) && group.userIds?.includes(userId));
     const approves = policy.approve?.userIds?.includes(userId) || (policy.approve?.teamManagers === true && holdsRole(role, "team_manager"));
-    return held || approves ? { status: 200 } : { status: 403, code: 501 };
+    if (held || approves) return { status: 200 };
+    if (policy.everyoneIncludingNew) return outside("No recording shows this caller's read of a policy that holds everyone.", "seed.policies");
+    return { status: 403, code: 501 };
 }
 
 /** An administrator's holiday that names no user, no group and not everyone is refused, as recorded. */

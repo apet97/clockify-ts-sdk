@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { askTwin, compared, queueAnswer, recordedForms, recordedRow } from "./probe-queue.mjs";
-import { parseQuestions, runQuestions } from "./probe-run.mjs";
+import { parseQuestions, patient, runQuestions } from "./probe-run.mjs";
 
 const lines = (...questions) => questions.map((question) => JSON.stringify(question)).join("\n");
 const id = (n) => String(n).padStart(24, "a");
@@ -85,11 +85,93 @@ test("a change of a record that the run did not make is not sent", async () => {
     assert.deepEqual(sent, ["owner GET /tags"]);
 });
 
+test("records that a read by POST shows are not records of the run", async () => {
+    const foreign = id(9), project = id(8), entries = [{ id: foreign, projectId: project }];
+    const { send, sent } = workspace((role, method, tail) => (tail === "/time-entries/batch" || (method === "GET" && tail.startsWith("/user/"))) &&
+        (() => ({ status: 200, data: entries, headers: new Headers() })));
+    const list = { operation: "timeEntries.listForUser", params: { userId: { user: "owner" } }, bind: "all" };
+    const questions = parseQuestions(lines(
+        { id: "batch", operation: "timeEntries.delete", params: { timeEntryId: { ref: "all.0.id" } }, before: [list,
+            { operation: "timeEntries.getMultipleTimeEntries", body: { timeEntryIds: [{ ref: "all.0.id" }] } }] },
+        { id: "members", operation: "projects.setMembers", params: { projectId: { ref: "all.0.projectId" } }, body: { userIds: [{ user: "member" }], remove: true } },
+        { id: "task", operation: "tasks.create", params: { projectId: { ref: "all.0.projectId" } }, body: { name: { name: "task" } } },
+        { id: "body", operation: "tags.create", body: { name: { name: "tag" }, projectId: { ref: "all.0.projectId" } } }));
+    const run = await runQuestions({ questions, send, users, prefix: "zz-probe-x-" });
+    assert.deepEqual(run.failed.map((item) => item.question), ["batch", "members", "task", "body"]);
+    for (const { reason } of run.failed) assert.match(reason, /did not make/);
+    assert.deepEqual(sent, ["owner GET /user/" + users.owner + "/time-entries", "owner POST /time-entries/batch"]);
+});
+
+test("a write to a record of the run, and to its task, is sent", async () => {
+    const { send, held } = workspace();
+    const questions = parseQuestions(lines({ id: "task", operation: "tasks.delete", needs: { task: "task" },
+        params: { projectId: { ref: "project" }, taskId: { ref: "task" } },
+        before: [{ operation: "projects.setMembers", params: { projectId: { ref: "project" } }, body: { userIds: [{ user: "member" }] } }] }));
+    const run = await runQuestions({ questions, send, users, prefix: "zz-probe-x-" });
+    assert.deepEqual([run.failed, run.rows.at(-1).answer.status, run.left], [[], 204, []]);
+    assert.equal([...held.keys()].filter((tail) => /^\/projects\/[^/]+$/.test(tail)).length, 0);
+});
+
+test("a timer that the run did not start is not stopped", async () => {
+    const { send, sent } = workspace((role, method, tail, body) => method === "POST" && tail === "/time-entries" &&
+        (() => ({ status: 201, data: { id: id(7), userId: users[role], timeInterval: { start: body.start, end: null } }, headers: new Headers() })));
+    const stop = (name, more) => ({ id: name, operation: "timeEntries.updateForUser", params: { userId: { user: "owner" } }, body: { end: "2024-03-04T10:00:00Z" }, ...more });
+    const questions = parseQuestions(lines(stop("foreign"),
+        stop("own", { needs: { timer: { kind: "entry", body: { end: null } } } })));
+    const run = await runQuestions({ questions, send, users, prefix: "zz-probe-x-" });
+    assert.deepEqual(run.failed, [{ question: "foreign", reason: "this write stops a timer that the run did not make" }]);
+    assert.equal(sent.filter((line) => line.includes("PATCH")).length, 1);
+});
+
+test("a create without a zz- name is not sent", async () => {
+    const { send, sent } = workspace();
+    const questions = parseQuestions(lines({ id: "plain", operation: "tags.create", body: { name: "Holiday" } }, { id: "empty", operation: "tags.create", body: { name: " " } }));
+    const run = await runQuestions({ questions, send, users, prefix: "zz-probe-x-" });
+    assert.deepEqual(run.failed.map((item) => item.question), ["plain"]);
+    assert.match(run.failed[0].reason, /starts with zz-/);
+    // An empty name is a question about the refusal, so it is sent.
+    assert.deepEqual(sent.filter((line) => line.includes("POST")), ["owner POST /tags"]);
+});
+
+test("a create that answers without an ID is found by its name, or counts as left", async () => {
+    const answer = (status, data) => ({ status, data, headers: new Headers() });
+    const ask = (question, shown) => {
+        const held = new Map();
+        const send = async (role, method, tail, body) => {
+            if (method === "POST") { held.set(id(7), body); return answer(201, null); }
+            if (method === "DELETE") return held.delete(tail.split("/").at(-1)) ? answer(204, null) : answer(400, null);
+            return shown && tail.includes("?") ? answer(200, [...held].map(([key, record]) => ({ id: key, ...record }))) : answer(400, null);
+        };
+        return runQuestions({ questions: parseQuestions(lines({ id: "a", ...question })), send, users, prefix: "zz-probe-x-" });
+    };
+    const tag = { operation: "tags.create", body: { name: { name: "tag" } } };
+    const outcome = ({ removed, left }) => [removed, left];
+    assert.deepEqual(outcome(await ask(tag, true)), [1, []]);
+    assert.deepEqual(outcome(await ask(tag, false)), [0, [{ kind: "tags", id: "unknown" }]]);
+    // No list shows a time-off request or an assignment, and an entry without a description has no name of this run.
+    assert.deepEqual(outcome(await ask({ operation: "scheduling.createRecurring", body: { userId: { user: "owner" } } }, true)), [0, [{ kind: "assignments", id: "unknown" }]]);
+    assert.deepEqual(outcome(await ask({ operation: "timeEntries.create", body: { start: "2024-03-04T08:00:00Z" } }, true)), [0, [{ kind: "entries", id: "unknown" }]]);
+});
+
+test("a request over the rate limit is sent again, six times at most", async () => {
+    const asked = [];
+    const limited = (times) => patient(async (...args) => { asked.push(args); return { status: asked.length <= times ? 429 : 200 }; }, 0);
+    assert.deepEqual(await limited(2)("owner", "GET", "/tags"), { status: 200 });
+    assert.deepEqual(asked, Array(3).fill(["owner", "GET", "/tags"]));
+    asked.length = 0;
+    assert.deepEqual(await limited(99)("owner", "GET", "/tags"), { status: 429 });
+    assert.equal(asked.length, 6);
+});
+
 test("the file is refused before any request when a line is wrong", () => {
     const wrong = {
         "unknown operation": { id: "a", operation: "tags.read" },
         "holds no ID": { id: "a", operation: "tags.get", params: { tagId: id(1) } },
         "live rules forbid": { id: "a", operation: "workspaces.addUser", body: {} },
+        "live rules forbid this write": { id: "a", operation: "scheduling.publish", body: {} },
+        "cannot remove a record that POST /scheduling": { id: "a", operation: "scheduling.copy", params: { assignmentId: { missing: 1 } }, body: {} },
+        "cannot remove a record that POST /templates": { id: "a", operation: "templateDeprecated.createMany", body: {} },
+        "cannot remove a record that POST /time-off": { id: "a", operation: "balanceAssignment.createBalanceAssignment", body: {} },
         "params.tagId is missing": { id: "a", operation: "tags.get" },
         "nothing binds t": { id: "a", operation: "tags.get", params: { tagId: { ref: "t" } } },
         "unknown key": { id: "a", operation: "tags.list", quer: {} },
@@ -119,6 +201,12 @@ test("the twin answers the same file, and a different answer is named", async ()
     assert.deepEqual(compared(questions, recorded, run), [{ id: "mine", clockify: 200, differs: [] }]);
     recorded.at(-1).response.reverse();
     assert.deepEqual(compared(questions, recorded, run)[0].differs, ["lists [\"early\",\"late\"], twin [\"late\",\"early\"]"]);
+    recorded.at(-1).response.reverse();
+    const [late] = recorded.at(-1).response;
+    late.description = null;
+    delete late.timeInterval.duration;
+    late.more = "a field that the twin does not send";
+    assert.deepEqual(compared(questions, recorded, run)[0].differs, ["description is null only at Clockify", "Clockify sends no field timeInterval.duration"]);
 });
 
 test("a queue line names the recorded rows of its form, or gets a question to complete", () => {

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "inputSha256": "c02515d1e35bbf8007565e21bb312233639762c08d0a140f3c0c71316e0d1830",
+  "inputSha256": "24520d1bac5e0e7acf81719181d4c3162cbcd8a13c472da29fcdd16a187b4311",
   "modelSources": 290,
   "supplemental": {
     "manifest": {
@@ -281,20 +281,20 @@
     "rows": 209435,
     "responses": 209401,
     "http": {
-      "compared": 185831,
-      "matched": 185739
+      "compared": 185838,
+      "matched": 185746
     },
     "support": {
-      "compared": 184857,
-      "matched": 184841
+      "compared": 184864,
+      "matched": 184848
     },
     "code": {
       "compared": 33369,
       "matched": 33369
     },
     "transport": {
-      "compared": 159604,
-      "matched": 159475
+      "compared": 159605,
+      "matched": 159476
     },
     "fields": {
       "compared": 65021,
@@ -330,20 +330,20 @@
       "rows": 115325,
       "responses": 115323,
       "http": {
-        "compared": 104812,
-        "matched": 104771
+        "compared": 104813,
+        "matched": 104772
       },
       "support": {
-        "compared": 104468,
-        "matched": 104456
+        "compared": 104469,
+        "matched": 104457
       },
       "code": {
         "compared": 20624,
         "matched": 20624
       },
       "transport": {
-        "compared": 89496,
-        "matched": 89422
+        "compared": 89497,
+        "matched": 89423
       },
       "fields": {
         "compared": 37403,
@@ -426,12 +426,12 @@
       "rows": 2068,
       "responses": 2067,
       "http": {
-        "compared": 1004,
-        "matched": 1004
+        "compared": 1010,
+        "matched": 1010
       },
       "support": {
-        "compared": 1209,
-        "matched": 1209
+        "compared": 1215,
+        "matched": 1215
       },
       "code": {
         "compared": 0,
@@ -661,12 +661,12 @@
       "rows": 2259,
       "responses": 2259,
       "http": {
-        "compared": 2231,
-        "matched": 2231
+        "compared": 2233,
+        "matched": 2233
       },
       "support": {
-        "compared": 2231,
-        "matched": 2231
+        "compared": 2233,
+        "matched": 2233
       },
       "code": {
         "compared": 0,
@@ -877,12 +877,12 @@
       "rows": 777,
       "responses": 777,
       "http": {
-        "compared": 755,
-        "matched": 755
+        "compared": 757,
+        "matched": 757
       },
       "support": {
-        "compared": 755,
-        "matched": 755
+        "compared": 757,
+        "matched": 757
       },
       "code": {
         "compared": 0,
@@ -925,12 +925,12 @@
       "rows": 945,
       "responses": 945,
       "http": {
-        "compared": 923,
-        "matched": 923
+        "compared": 925,
+        "matched": 925
       },
       "support": {
-        "compared": 923,
-        "matched": 923
+        "compared": 925,
+        "matched": 925
       },
       "code": {
         "compared": 0,
@@ -1069,20 +1069,20 @@
       "rows": 17131,
       "responses": 17131,
       "http": {
-        "compared": 15800,
-        "matched": 15800
+        "compared": 15801,
+        "matched": 15801
       },
       "support": {
-        "compared": 15799,
-        "matched": 15799
+        "compared": 15800,
+        "matched": 15800
       },
       "code": {
         "compared": 34,
         "matched": 34
       },
       "transport": {
-        "compared": 15773,
-        "matched": 15773
+        "compared": 15774,
+        "matched": 15774
       },
       "fields": {
         "compared": 0,
@@ -4695,20 +4695,20 @@
       "rows": 125281,
       "responses": 125277,
       "http": {
-        "compared": 103390,
-        "matched": 103347
+        "compared": 103397,
+        "matched": 103354
       },
       "support": {
-        "compared": 103771,
-        "matched": 103771
+        "compared": 103778,
+        "matched": 103778
       },
       "code": {
         "compared": 1,
         "matched": 1
       },
       "transport": {
-        "compared": 96984,
-        "matched": 96938
+        "compared": 96985,
+        "matched": 96939
       },
       "fields": {
         "compared": 40042,
@@ -4745,20 +4745,20 @@
       "rows": 135491,
       "responses": 135480,
       "http": {
-        "compared": 114631,
-        "matched": 114584
+        "compared": 114638,
+        "matched": 114591
       },
       "support": {
-        "compared": 114465,
-        "matched": 114465
+        "compared": 114472,
+        "matched": 114472
       },
       "code": {
         "compared": 773,
         "matched": 773
       },
       "transport": {
-        "compared": 103867,
-        "matched": 103818
+        "compared": 103868,
+        "matched": 103819
       },
       "fields": {
         "compared": 47535,
@@ -4909,7 +4909,7 @@
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213082625980.json#rows/44"
       },
       "unmodeled-request-or-target": {
-        "count": 9651,
+        "count": 9644,
         "example": "spec/evidence/cassettes/elevation/capabilities-approved-20261213051250912.json#rows/3"
       },
       "unconfirmed-owner-delete": {
@@ -4947,7 +4947,7 @@
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/0"
       },
       "no-support-prediction": {
-        "count": 21047,
+        "count": 21040,
         "example": "spec/evidence/cassettes/elevation/capabilities-approved-20261213051250912.json#rows/3"
       },
       "no-response": {
@@ -5003,7 +5003,7 @@
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/1"
       },
       "transport-abstained": {
-        "count": 38547,
+        "count": 38546,
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/4"
       },
       "synthetic-transport": {
@@ -5045,11 +5045,11 @@
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/1"
       },
       "no-comparable-write-fields": {
-        "count": 94583,
+        "count": 94584,
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/3"
       },
       "transport-abstained": {
-        "count": 38547,
+        "count": 38546,
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/4"
       },
       "synthetic-transport": {
@@ -7854,7 +7854,7 @@
     ["spec/evidence/cassettes/elevation/intent-normal-20261213024322531.json","other",36,36,27,27,27,27,0,0,18,18,8,8],
     ["spec/evidence/cassettes/elevation/intent-restore-20261213025029462.json","other",1,1,0,0,0,0,0,0,0,0,0,0],
     ["spec/evidence/cassettes/elevation/intent-restore-20261213025053454.json","other",1,1,0,0,0,0,0,0,0,0,0,0],
-    ["spec/evidence/cassettes/elevation/lists-readonly-20261218021147869.json","other",28,28,7,7,7,7,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/lists-readonly-20261218021147869.json","other",28,28,13,13,13,13,0,0,0,0,0,0],
     ["spec/evidence/cassettes/elevation/plan-mixed-20261213030408880.json","other",19,19,18,18,18,18,0,0,17,17,3,3],
     ["spec/evidence/cassettes/elevation/plan-resume-20261213030117276.json","other",111,111,110,110,110,110,0,0,109,109,52,52],
     ["spec/evidence/cassettes/elevation/reports-after-20261213040036600.json","training",1,1,0,0,0,0,0,0,0,0,0,0],
@@ -7867,7 +7867,7 @@
     ["spec/evidence/cassettes/elevation/reports-measures-subjects-20261213062624362.json","training",92,92,82,82,82,82,27,27,63,63,19,19],
     ["spec/evidence/cassettes/elevation/reports-measures-subjects-verify-20261213090156438.json","heldOut",92,92,82,82,82,82,27,27,63,63,19,19],
     ["spec/evidence/cassettes/elevation/reports-measures-summary-order-readonly-20261218002137166.json","training",9,9,8,8,8,8,0,0,0,0,0,0],
-    ["spec/evidence/cassettes/elevation/reports-rates-20261213035604129.json","training",35,35,19,19,19,19,0,0,8,8,4,4],
+    ["spec/evidence/cassettes/elevation/reports-rates-20261213035604129.json","training",35,35,20,20,20,20,0,0,9,9,4,4],
     ["spec/evidence/cassettes/elevation/reports-rounding-down-15-20261213044849077.json","training",30,30,13,13,13,13,0,0,2,2,1,1],
     ["spec/evidence/cassettes/elevation/reports-rounding-nearest-10-20261213045513391.json","training",30,30,13,13,13,13,0,0,2,2,1,1],
     ["spec/evidence/cassettes/elevation/reports-rounding-nearest-15-20261213044720622.json","training",30,30,13,13,13,13,0,0,2,2,1,1],
