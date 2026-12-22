@@ -290,7 +290,7 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
                 days: zNumberLike(z.number().int().min(1))
                     .optional()
                     .describe("Days requested; DAYS-unit policies need it."),
-                note: z.string().optional(),
+                note: z.string().regex(/\S/, "Clockify refuses a request for another person without a note."),
             },
         },
         {
@@ -310,7 +310,7 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
                         policyId,
                         userId,
                         body: {
-                            note: args.note ?? "",
+                            note: args.note,
                             timeOffPeriod: { isHalfDay: false, period },
                         },
                     } satisfies ClockifyApi.SubmitForUserTimeOffRequest,

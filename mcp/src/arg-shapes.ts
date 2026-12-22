@@ -1,6 +1,10 @@
 import { policy } from "@apet97/clockify115-sdk/behavior";
+import { startOfDayIn } from "@apet97/clockify115-sdk/dates";
 import { toMinor } from "@apet97/clockify115-sdk/money";
 import { z } from "zod";
+
+import type { Context } from "./client.js";
+import { GuidedError } from "./workspace-diagnostics.js";
 
 export function zStringList<S extends z.ZodType = z.ZodArray<z.ZodString>>(
     schema?: S,
@@ -30,7 +34,7 @@ export const zPageSize = zNumberLike(z.number().int().min(1).max(MAX_PAGE_SIZE).
 export const zTimeViewMode = z
     .enum(["TIME_SENSITIVE_VIEW", "AGGREGATED_TIME_VIEW"])
     .describe(
-        "Server default TIME_SENSITIVE_VIEW when omitted; AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace (else 400 code 501).",
+        "Default TIME_SENSITIVE_VIEW. AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace, else 400.",
     );
 
 /** Clockify refuses a plain date where it takes a timestamp, so a day is sent as one of its times. */
@@ -40,22 +44,38 @@ export const dayBound = (value: string, time = "T00:00:00Z") => (/^\d{4}-\d{2}-\
 export const rateInput = {
     rateKind: z.enum(["HOURLY", "COST"]).describe("HOURLY = billable rate; COST = internal cost rate."),
     amount: zNumberLike(z.number()).describe("Rate in major units, e.g. 75 for $75/hr."),
-    since: z.string().optional().describe("Effective-from date (ISO)."),
+    since: z.string().optional().describe("Effective-from date or timestamp."),
 };
 
-export function ratePreview<Ids extends object>(
+/**
+ * Clockify takes only a timestamp with a zone for the start of a rate (live-more-time-forms.json rows 278 and 293) and compares it with the
+ * start of each entry (live-rates-on-entries.json rows 87 and 114). A plain date is the first instant of that day for the caller.
+ */
+export async function rateStart(ctx: Context, since: string): Promise<string> {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(since)) return since;
+    const calendar = await ctx.calendar?.();
+    if (!calendar || (calendar.fallback && calendar.timeZone === "UTC")) {
+        throw new GuidedError("invalid_request", `since: the account's time zone could not be read, so the start of ${since} is not known.`, {
+            hint: `Pass a timestamp with a zone, such as ${since}T00:00:00Z.`, retryable: true,
+        });
+    }
+    return startOfDayIn(since, calendar.timeZone).replace(".000Z", "Z");
+}
+
+export async function ratePreview<Ids extends object>(
+    ctx: Context,
     args: { rateKind: "HOURLY" | "COST"; amount: number; since?: string | undefined },
     ids: Ids,
 ) {
     const amountMinor = toMinor(args.amount, "major");
-    const since = args.since ? { since: args.since } : {};
+    const since = args.since ? { since: await rateStart(ctx, args.since) } : {};
     return { rateKind: args.rateKind, amountMajor: args.amount, amountMinor, request: { ...ids, amount: amountMinor, ...since } };
 }
 
 /** The period of a time-off request: DAYS-unit policies take a date and days, HOURS-unit ones an RFC3339 range. */
 export const timeOffPeriodInput = {
     start: z.string().min(1).describe("yyyy-MM-dd for DAYS-unit policies; RFC3339 datetime for HOURS-unit policies."),
-    end: z.string().min(1).optional().describe("RFC3339 end, for HOURS-unit policies. DAYS-unit policies pass days instead."),
-    days: zNumberLike(z.number().int()).optional().describe("Day count, for DAYS-unit policies. HOURS-unit policies pass end instead."),
+    end: z.string().min(1).optional().describe("RFC3339 end, for HOURS-unit policies only."),
+    days: zNumberLike(z.number().int()).optional().describe("Day count, for DAYS-unit policies only."),
     note: z.string().optional(),
 };

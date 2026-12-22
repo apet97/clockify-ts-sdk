@@ -16,7 +16,7 @@ import {
 } from "../result.js";
 
 import { pageWithMeta } from "./paging.js";
-import { instantMs, workedInterval } from "./worked-interval.js";
+import { checkBounds, instantMs, workedInterval } from "./worked-interval.js";
 
 export function registerEntriesTools(server: McpServer, ctx: Context): void {
     defineTool(
@@ -108,6 +108,7 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
             if (args.durationSeconds !== undefined) {
                 interval = workedInterval(args, args.durationSeconds, "durationSeconds");
             } else if (args.start) {
+                checkBounds(args);
                 interval = { start: args.start, end: args.end ?? new Date().toISOString() };
             } else {
                 return errorResult(
@@ -240,6 +241,7 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
         },
         {
             preview: async (args) => {
+                checkBounds(args);
                 const body: ClockifyRequestBody<ClockifyApi.UpdateTimeEntriesRequest> = {
                     start: args.start,
                 };

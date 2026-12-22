@@ -16,6 +16,8 @@ interface World {
     /** Entries of 15 minutes: a name and the instant of the start. */
     readonly entries?: Readonly<Record<string, string>>;
     readonly userStatus?: number;
+    /** What Clockify gives as the time zone of the account instead of `zone`. */
+    readonly statedZone?: string | null;
 }
 
 afterEach(() => {
@@ -23,7 +25,7 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-async function run({ now, zone, weekStart, entries = {}, userStatus }: World, ...args: string[]) {
+async function run({ now, zone, weekStart, entries = {}, userStatus, statedZone }: World, ...args: string[]) {
     const out = vi.spyOn(console, "log").mockImplementation(() => undefined);
     const err = vi.spyOn(console, "error").mockImplementation(() => undefined);
     vi.useFakeTimers({ now: new Date(now), toFake: ["Date"] });
@@ -39,6 +41,10 @@ async function run({ now, zone, weekStart, entries = {}, userStatus }: World, ..
             const sent = new Request(input, init);
             const { pathname } = new URL(sent.url);
             if (userStatus && pathname.endsWith("/user")) return Response.json({ message: "no answer" }, { status: userStatus });
+            if (statedZone !== undefined && pathname.endsWith("/user")) {
+                const user = await (await twin.fetch(sent)).json() as { settings: Record<string, unknown> };
+                return Response.json({ ...user, settings: { ...user.settings, timeZone: statedZone } });
+            }
             if (!pathname.includes("/reports/")) return twin.fetch(sent);
             const body = await sent.text();
             asked.push(JSON.parse(body) as Record<string, unknown>);
@@ -172,6 +178,12 @@ describe("a time zone that cannot be read", () => {
         const { asked, stderr } = await run({ now: "2026-12-16T04:00:00Z", zone: "America/Los_Angeles", userStatus: 500 }, "detailed", "--period", "today");
 
         expect(asked).toEqual({ dateRangeStart: "2026-12-16T00:00:00.000Z", dateRangeEnd: "2026-12-16T23:59:59.999Z", timeZone: "UTC" });
+        expect(stderr).toMatch(/WARN .*time zone.*UTC/);
+    });
+
+    it.each([["missing", null], ["empty", ""], ["unknown", "Mars/Olympus"]])("does the same when the account's time zone is %s", async (_form, statedZone) => {
+        const { asked, stderr } = await run({ now: "2026-12-16T04:00:00Z", zone: "America/Los_Angeles", statedZone }, "detailed", "--period", "today");
+        expect(asked).toMatchObject({ timeZone: "UTC", dateRangeStart: expect.stringMatching(/^2026-12-16T00:00:00/) });
         expect(stderr).toMatch(/WARN .*time zone.*UTC/);
     });
 });

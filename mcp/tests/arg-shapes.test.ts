@@ -295,12 +295,15 @@ describe("arg-shapes — end-to-end coercion through the MCP server", () => {
             items: { type: "string" },
             description: "Assign to these users (sent as a CONTAINS filter).",
         });
-        const expense = tools.find((t) => t.name === "clockify_expenses_create");
-        expect((expense?.inputSchema.properties as Record<string, unknown>).amount).toEqual({
-            type: "number",
-            description:
-                "Amount in MAJOR currency units (19.99 = $19.99). Expense amounts are NOT cents, unlike invoice and rate fields.",
-        });
+        // money-expenses.json row 19: in a category with a unit price, Clockify multiplies the amount by the price.
+        for (const name of ["clockify_expenses_create", "clockify_expenses_update", "clockify_record_expense"]) {
+            const expense = tools.find((t) => t.name === name);
+            expect((expense?.inputSchema.properties as Record<string, unknown>).amount, name).toEqual({
+                type: "number",
+                description:
+                    "MAJOR currency units (19.99 = $19.99), not cents. In a category with a unit price, amount is the number of units and Clockify computes the total.",
+            });
+        }
         const sched = tools.find((t) => t.name === "clockify_scheduling_assignments_list");
         expect((sched?.inputSchema.properties as Record<string, unknown>).page).toEqual({
             type: "integer",
@@ -341,7 +344,7 @@ describe("zTimeViewMode", () => {
 
         expect(zTimeViewMode.options).toEqual(["TIME_SENSITIVE_VIEW", "AGGREGATED_TIME_VIEW"]);
         expect(zTimeViewMode.description).toBe(
-            "Server default TIME_SENSITIVE_VIEW when omitted; AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace (else 400 code 501).",
+            "Default TIME_SENSITIVE_VIEW. AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace, else 400.",
         );
     });
 });

@@ -119,6 +119,12 @@ function businessArgs(tool, all) {
     if (tool._meta.operationId === "uploadImage") {
         args.body = { filename: "image.png", contentType: "image/png", dataBase64: "AP8=" };
     }
+    // A new amount is in force only with active: true and the type MANUAL, and one estimate can be active at a time
+    // (live-project-details.json rows 19 to 28). projectEstimateBody refuses an amount that Clockify would drop.
+    if (tool._meta.operationId === "updateProjectEstimate" && all) {
+        Object.assign(args.body.timeEstimate, { active: true, type: "MANUAL", estimate: "PT8H" });
+        delete args.body.budgetEstimate.estimate;
+    }
     return args;
 }
 

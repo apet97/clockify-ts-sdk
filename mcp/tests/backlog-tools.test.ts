@@ -28,6 +28,7 @@ function context(calls: Calls, ledger: PaymentLedger = {}): Context {
             return result;
         };
     const payments = [...(ledger.existing ?? [])];
+    let paidOn: string | undefined;
     return {
         workspaceId: "ws-1",
         client: {
@@ -51,10 +52,11 @@ function context(calls: Calls, ledger: PaymentLedger = {}): Context {
                             id: `page-${page}-payment-${index}`,
                         }));
                     }
-                    return payments.slice((page - 1) * pageSize, page * pageSize).map((id) => ({ id, amount: 5000 }));
+                    return payments.slice((page - 1) * pageSize, page * pageSize).map((id) => ({ id, amount: 5000, date: paidOn }));
                 },
                 create: async (request: unknown) => {
                     (calls.payCreate ??= []).push(request);
+                    paidOn = (request as { body: { paymentDate: string } }).body.paymentDate;
                     payments.push(...(ledger.adds ?? ["pay-new"]));
                     return { id: "inv-1", balance: 0 };
                 },
@@ -209,13 +211,13 @@ describe("invoice payments", () => {
         return envelope(res);
     }
 
-    it("omits optional fields that were not given", async () => {
+    it("sends the date that Clockify needs and omits a note that was not given", async () => {
         const calls: Calls = {};
         await recordPayment(calls);
         expect(calls.payCreate?.[0]).toEqual({
             workspaceId: "ws-1",
             invoiceId: "inv-1",
-            body: { amount: 5000 },
+            body: { amount: 5000, paymentDate: expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/) },
         });
     });
 
@@ -386,14 +388,14 @@ describe("clockify_time_off_requests_create_for_user", () => {
         const client = await connect(context(calls));
         await callGuarded(client, {
             name: "clockify_time_off_requests_create_for_user",
-            arguments: { policyId: "PTO", userId: "Alice", start: "2099-06-01", days: 2 },
+            arguments: { policyId: "PTO", userId: "Alice", start: "2099-06-01", days: 2, note: "Family visit" },
         });
         expect(calls.timeOffForUser?.[0]).toEqual({
             workspaceId: "ws-1",
             policyId: POLICY,
             userId: USER,
             body: {
-                note: "",
+                note: "Family visit",
                 timeOffPeriod: {
                     isHalfDay: false,
                     period: { start: "2099-06-01", days: 2 },
@@ -407,9 +409,10 @@ describe("clockify_time_off_requests_create_for_user", () => {
         const client = await connect(context(calls));
         const res = await client.callTool({
             name: "clockify_time_off_requests_create_for_user",
-            arguments: { policyId: "PTO", userId: "Alice", start: "2099-06-01", dry_run: true },
+            arguments: { policyId: "PTO", userId: "Alice", start: "2099-06-01", note: "Family visit", dry_run: true },
         });
         expect(res.isError).toBe(true);
+        expect(JSON.stringify(res.structuredContent ?? res.content)).not.toContain("note");
         expect(calls.timeOffForUser).toBeUndefined();
     });
 
@@ -418,7 +421,7 @@ describe("clockify_time_off_requests_create_for_user", () => {
         const client = await connect(context(calls));
         const res = await callGuarded(client, {
             name: "clockify_time_off_requests_create_for_user",
-            arguments: { policyId: "PTO", userId: "Alice", start: "2099-06-01", end: "2099-06-05", days: 2 },
+            arguments: { policyId: "PTO", userId: "Alice", start: "2099-06-01", end: "2099-06-05", days: 2, note: "Family visit" },
         });
         expect(res.isError).toBe(true);
         expect(calls.timeOffForUser).toBeUndefined();
@@ -435,7 +438,7 @@ describe("clockify_time_off_requests_create_for_user", () => {
         const client = await connect(context(calls));
         const res = await callGuarded(client, {
             name: "clockify_time_off_requests_create_for_user",
-            arguments: { policyId: "PTO", userId: "Alice", ...period },
+            arguments: { policyId: "PTO", userId: "Alice", note: "Family visit", ...period },
         });
 
         expect(res.isError).toBe(true);

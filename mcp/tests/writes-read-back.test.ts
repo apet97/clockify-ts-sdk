@@ -38,9 +38,12 @@ async function session(world: { timeZone?: string } = {}) {
         await client.close();
         await server.close();
     });
+    const warnings: string[] = [];
     const call = async (name: string, args: Json) => {
         const result = await client.callTool({ name, arguments: args });
-        return { isError: result.isError === true, text: JSON.stringify(result.structuredContent ?? result.content), data: ((result.structuredContent as { data?: Json } | undefined)?.data ?? {}) };
+        const envelope = (result.structuredContent ?? {}) as { data?: Json; warnings?: { code?: string }[]; next?: { tool: string; args: Json }[] };
+        warnings.push(...(envelope.warnings ?? []).map(({ code }) => String(code)));
+        return { isError: result.isError === true, text: JSON.stringify(result.structuredContent ?? result.content), data: envelope.data ?? {}, next: envelope.next ?? [] };
     };
     const write = async (name: string, args: Json) => {
         const preview = await call(name, { ...args, dry_run: true });
@@ -49,7 +52,7 @@ async function session(world: { timeZone?: string } = {}) {
         expect(done.isError, done.text).toBe(false);
         return done.data;
     };
-    return { twin, client: ctx.client, workspaceId: twin.workspaceId, sent, call, write };
+    return { twin, client: ctx.client, workspaceId: twin.workspaceId, sent, warnings, call, write };
 }
 
 describe("a project estimate", () => {
@@ -153,6 +156,42 @@ describe("a time import into an invoice", () => {
         expect(items).toHaveLength(1);
         expect(items![0]).toMatchObject({ description: expect.stringContaining("Billed work"), quantity: 300 });
     });
+
+    async function archivedProject() {
+        const world = await session();
+        const { client, workspaceId } = world;
+        const customer = await client.clients.create({ workspaceId, body: { name: "Billed client" } });
+        const project = await client.projects.create({ workspaceId, name: "Finished work", clientId: customer.id!, billable: true });
+        await client.timeEntries.create({ workspaceId, body: { start: "2026-12-14T09:00:00Z", end: "2026-12-14T10:00:00Z", projectId: project.id!, billable: true } });
+        await client.projects.update({ workspaceId, projectId: project.id!, body: { archived: true } });
+        const invoice = await client.invoices.create({
+            workspaceId, clientId: customer.id!, number: "2026-3", currency: "USD", issuedDate: "2026-12-16T00:00:00Z", dueDate: "2026-12-30T00:00:00Z",
+        });
+        const lines = async () => (await client.invoices.get({ workspaceId, invoiceId: invoice.id! })).items ?? [];
+        const importTime = (args: Json) => world.write("clockify_invoices_import_time", { invoiceId: invoice.id, from: "2026-12-14", to: "2026-12-14", ...args });
+        return { ...world, projectId: project.id!, lines, importTime };
+    }
+
+    // With status ACTIVE, Clockify leaves the time of an archived project out and answers 200 (money-import-ranges.json rows 90 and 115).
+    it.each(["named", "not named"])("takes the time of an archived project that is %s", async (form) => {
+        const { projectId, lines, importTime, warnings } = await archivedProject();
+        await importTime(form === "named" ? { projectFilter: { ids: [projectId] } } : {});
+        expect(await lines()).toMatchObject([{ quantity: 100 }]);
+        expect(warnings).toEqual([]);
+    });
+
+    it("warns when it added no line, also on an invoice that has lines", async () => {
+        const { lines, importTime, warnings } = await archivedProject();
+        await importTime({ from: "2026-12-01", to: "2026-12-02" });
+        expect(await lines()).toEqual([]);
+        expect(warnings).toEqual(["no_line_added"]);
+
+        await importTime({});
+        expect(warnings).toEqual(["no_line_added"]);
+        await importTime({ from: "2026-12-01", to: "2026-12-02" });
+        expect(await lines()).toHaveLength(1);
+        expect(warnings).toEqual(["no_line_added", "no_line_added"]);
+    });
 });
 
 describe("an invoice payment", () => {
@@ -172,9 +211,9 @@ describe("an invoice payment", () => {
     it("without a date is recorded as of now", async () => {
         const { invoiceId, write, payments } = await unpaid();
         const before = Date.now();
-        await write("clockify_invoices_payments_create", { invoiceId, amount: 600 });
+        const { paymentId } = await write("clockify_invoices_payments_create", { invoiceId, amount: 600 });
         const [payment] = await payments();
-        expect(payment).toMatchObject({ amount: 600 });
+        expect(payment).toMatchObject({ id: paymentId, amount: 600 });
         expect(Math.abs(Date.parse(payment!.date!) - before)).toBeLessThan(60_000);
     });
 
@@ -182,5 +221,131 @@ describe("an invoice payment", () => {
         const { invoiceId, write, payments } = await unpaid();
         await write("clockify_invoices_payments_create", { invoiceId, amount: 600, paymentDate: "2026-12-03" });
         expect(await payments()).toMatchObject([{ amount: 600, date: "2026-12-03T00:00:00Z" }]);
+    });
+});
+
+describe("a flag that Clockify does not keep", () => {
+    // Without the workspace setting taskBillableEnabled, a task's billable follows its project (omit-defaults.json rows 12 and 17).
+    it("is named by the task update", async () => {
+        const { twin, client, workspaceId, call, warnings } = await session();
+        const projectId = (await client.projects.create({ workspaceId, name: "Internal", billable: false })).id!;
+        const group = await client.userGroups.create({ workspaceId, name: "Designers" });
+        const taskId = (await client.tasks.create({ workspaceId, projectId, body: { name: "Design", assigneeIds: [twin.userId], userGroupIds: [group.id!] } })).id!;
+
+        const { isError, text } = await call("clockify_tasks_update", { projectId, taskId, name: "Design 2", billable: true });
+
+        expect(isError, text).toBe(false);
+        expect(await client.tasks.get({ workspaceId, projectId, taskId })).toMatchObject({ name: "Design 2", billable: false });
+        expect(warnings).toEqual(["value_not_kept"]);
+        expect(text).toContain("billable: false");
+        await call("clockify_tasks_update", { projectId, taskId, name: "Design 3" });
+        expect(warnings).toHaveLength(1);
+    });
+
+    // A create ignores required (directory-custom-fields.json row 11), an update keeps it only for a VISIBLE field
+    // (directory-custom-field-required.json rows 10 and 11).
+    it("is named by the custom field tools, with the step that sets it", async () => {
+        const { client, workspaceId, call, warnings } = await session();
+        const required = async (id: unknown) => (await client.customFields.listForWorkspace({ workspaceId })).find((field) => field.id === id)?.required;
+
+        const created = await call("clockify_custom_fields_create", { name: "Cost center", type: "TXT", required: true });
+        expect(created.isError, created.text).toBe(false);
+        expect(await required(created.data.id)).toBe(false);
+        expect(warnings).toEqual(["value_not_kept"]);
+
+        const hidden = await call("clockify_custom_fields_update", { customFieldId: created.data.id, required: true });
+        expect(await required(created.data.id)).toBe(false);
+        expect(warnings, hidden.text).toEqual(["value_not_kept", "value_not_kept"]);
+
+        for (const { next } of [created, hidden]) {
+            expect(next).toEqual([{ tool: "clockify_custom_fields_update", args: { customFieldId: created.data.id, required: true, status: "VISIBLE" }, reason: expect.any(String) }]);
+        }
+        const step = await call(created.next[0]!.tool, created.next[0]!.args);
+        expect(step.isError, step.text).toBe(false);
+        expect(await required(created.data.id)).toBe(true);
+        expect(warnings).toHaveLength(2);
+    });
+});
+
+describe("time off for another person", () => {
+    // Clockify answers 400 "Note is mandatory" to an empty, a blank and a missing note (live-empty-texts.json rows 252 to 258).
+    it.each([["missing", {}], ["empty", { note: "" }], ["blank", { note: "  " }]])("is not sent with a note that is %s", async (_form, note) => {
+        const { twin, call, sent } = await session();
+        const { isError, text } = await call("clockify_time_off_requests_create_for_user", { policyId: "Mock Vacation", userId: twin.userId, start: "2027-02-01", days: 1, dry_run: true, ...note });
+        expect(isError, text).toBe(true);
+        expect(text).toContain("note");
+        expect(sent).toEqual([]);
+    });
+});
+
+describe("the start of a rate", () => {
+    // Clockify takes only a timestamp with a zone (live-more-time-forms.json rows 278 and 285) and compares it with the start of each entry
+    // (live-rates-on-entries.json rows 87 and 114). A plain date is therefore the first instant of that day for the caller.
+    it.each([
+        ["America/Los_Angeles", "2026-12-01", "2026-12-01T08:00:00Z"],
+        ["Asia/Tokyo", "2026-12-01", "2026-11-30T15:00:00Z"],
+        ["Asia/Tokyo", "2026-12-01T00:00:00Z", "2026-12-01T00:00:00Z"],
+    ])("in %s, since %s is sent as %s", async (timeZone, since, instant) => {
+        const { twin, client, workspaceId, call, write, sent } = await session({ timeZone });
+        const projectId = (await client.projects.create({ workspaceId, name: "Rated work", billable: true })).id!;
+        const taskId = (await client.tasks.create({ workspaceId, projectId, body: { name: "Design" } })).id!;
+        const { userId } = twin, rate = { rateKind: "HOURLY", amount: 80, since };
+        const bodies = async (name: string, args: Json) => {
+            sent.length = 0;
+            await write(name, args);
+            return sent.map(({ body }) => body);
+        };
+
+        expect(await bodies("clockify_users_set_member_rate", { userId, ...rate })).toEqual([{ amount: 8000, since: instant }]);
+        expect(await bodies("clockify_projects_set_member_rate", { projectId, userId, ...rate })).toEqual([{ amount: 8000, since: instant }]);
+        expect(await bodies("clockify_tasks_set_rate", { projectId, taskId, ...rate })).toEqual([{ amount: 8000, since: instant }]);
+        const members = await call("clockify_projects_memberships_update", { projectId, memberships: [{ userId, hourlyRate: { amount: 9000, since } }], dry_run: true });
+        expect(members.text).toContain(`"hourlyRate":{"amount":9000,"since":"${instant}"}`);
+    });
+});
+
+describe("a time without a zone", () => {
+    // Clockify refuses it with 400 (docs/api-behavior.md, "Entry, expense and invoice dates"), and only the caller knows which zone it means.
+    const start = "2026-12-15T09:00:00", end = "2026-12-15T10:00:00";
+    it.each([
+        ["clockify_log_work", { start, end: `${end}Z` }],
+        ["clockify_log_work", { start: `${start}Z`, end }],
+        ["clockify_entries_log", { start, end: `${end}Z` }],
+        ["clockify_entries_log", { start: `${start}Z`, end }],
+        ["clockify_fix_entry", { start }],
+        ["clockify_fix_entry", { end }],
+        ["clockify_entries_update", { start }],
+        ["clockify_entries_update", { end }],
+    ])("is refused before anything is sent: %s %j", async (name, args) => {
+        const { client, workspaceId, call, sent } = await session();
+        const entry = await client.timeEntries.create({ workspaceId, body: { start: `${start}Z`, end: `${end}Z` } });
+        sent.length = 0;
+        const more = { clockify_fix_entry: { entry_id: entry.id }, clockify_entries_update: { timeEntryId: entry.id, start: `${start}Z`, dry_run: true } }[name] ?? { description: "Work" };
+
+        const { isError, text } = await call(name, { ...more, ...args });
+
+        expect(isError, text).toBe(true);
+        expect(text).toContain("with Z or an offset");
+        expect(text).not.toContain("may already have been applied");
+        expect(sent).toEqual([]);
+    });
+
+    it.each([
+        ["clockify_start_work", { start }],
+        ["clockify_switch_work", { start }],
+        ["clockify_stop_work", { end }],
+        ["clockify_stop_work", { end, description: "Set before the stop" }],
+    ])("is refused before anything is sent while a timer runs: %s %j", async (name, args) => {
+        const { client, workspaceId, call, sent } = await session();
+        const timer = await client.timeEntries.create({ workspaceId, body: { start: `${start}Z`, description: "Running" } });
+        sent.length = 0;
+
+        const { isError, text } = await call(name, args);
+
+        expect(isError, text).toBe(true);
+        expect(text).toContain("with Z or an offset");
+        expect(text).not.toContain("may already have been applied");
+        expect(sent).toEqual([]);
+        expect(await client.timeEntries.get({ workspaceId, timeEntryId: timer.id! })).toMatchObject({ description: "Running", timeInterval: { end: null } });
     });
 });

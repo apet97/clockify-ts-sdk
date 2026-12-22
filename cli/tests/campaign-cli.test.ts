@@ -201,6 +201,16 @@ it("CLI-17 discloses the requested publication window in help and receipt", asyn
     expect(command.helpInformation()).toMatch(/other drafts/i);
 });
 
+// money-expenses.json row 19: amount 3 in a category with a unit price is 3 units, and the total is 219 cents.
+it.each(["create", "update"])("expenses %s says that the amount counts units in a category with a unit price", (name) => {
+    const command = buildProgram()
+        .commands.find((c) => c.name() === "expenses")!
+        .commands.find((c) => c.name() === name)!;
+    expect(command.helpInformation().replace(/\s+/g, " ")).toContain(
+        "In a category with a unit price, amount is the number of units and Clockify computes the total.",
+    );
+});
+
 it("CLI-18 separates a missing monetary total from the numeric legacy amount", async () => {
     const client = {
         expenses: {

@@ -14,6 +14,12 @@ export function instantMs(name: string, value: string): number {
     return ms;
 }
 
+/** Refuses a bound that is not an instant. Clockify answers 400 to it, and after a write that reads as if it could have been applied. */
+export function checkBounds(bounds: { start?: string | undefined; end?: string | undefined }): void {
+    if (bounds.start) instantMs("start", bounds.start);
+    if (bounds.end) instantMs("end", bounds.end);
+}
+
 /**
  * The start and end of finished work of a given length. One bound gives the other, and without a bound the work ends
  * now. When both bounds are given, the length must agree with them: a value that is dropped without a word books other
