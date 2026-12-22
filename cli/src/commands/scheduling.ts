@@ -78,8 +78,8 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
             "\nExamples:\n" +
                 "  $ clk115 scheduling list --from 2026-06-01 --to 2026-06-30\n",
         )
-        .requiredOption("--from <date>", "Range start (YYYY-MM-DD or RFC3339). Required.")
-        .requiredOption("--to <date>", "Range end (YYYY-MM-DD or RFC3339). Required.")
+        .requiredOption("--from <date>", "Range start (YYYY-MM-DD or RFC3339). Clockify counts scheduled days in UTC, and so does a date. Required.")
+        .requiredOption("--to <date>", "Range end (YYYY-MM-DD, inclusive, in UTC, or RFC3339). Required.")
         .option("--limit <n>", PAGE_LIMIT_HELP, parseIntArg, DEFAULT_PAGE_LIMIT)
         .option("--page <n>", "Page number.", parseIntArg, 1)
         .option("--name <text>", "Filter by assignment name substring.")
