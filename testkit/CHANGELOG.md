@@ -4,6 +4,7 @@
 
 ### Added
 
+- The rule that a person's own project rate of 0 counts as no rate rests on a recording now (`spec/evidence/recordings/live-person-rate-off.json`). The answers stay the same.
 - `make testkit-check` compares every reply in the recordings of the developer workspace with the emulator's, value by value, and fails when an answer gets worse (`scripts/twin/live-agreement.mjs`). `spec/evidence/live-agreement.json` has the counts of each recording. In the live recordings each difference that may stay has a reason. For the older ones the file has the number of recordings with differences that nobody has explained yet.
 - The twin answers the attendance report, the expense report and every shared-report operation from its state.
   - Attendance has the groups, sorts, comparisons, paging and per-role people of `spec/evidence/recordings/report-surface-people.json` and `spec/evidence/recordings/report-surface-edges.json`. It reads each person's working week from the member profile (seed key `memberProfiles`, now with `weekStart`, `workCapacity` and `workingDays`), else from the workspace, so a changed profile changes the next report.
