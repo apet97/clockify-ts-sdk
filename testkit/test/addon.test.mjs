@@ -1171,9 +1171,7 @@ test("app-only changes and time-off writes deliver decodable payloads in the rec
         return response.status === 204 ? null : response.json();
     };
     try {
-        const inWeek = await rest("/time-entries", write({ ...minute, start: "2026-12-16T09:00:00Z", end: "2026-12-16T10:00:00Z" }));
-        // The week before has no approval request, so its entry can be split and restored.
-        const entry = await rest("/time-entries", write({ ...minute, start: "2026-12-09T09:00:00Z", end: "2026-12-09T10:00:00Z" }));
+        const entry = await rest("/time-entries", write({ ...minute, start: "2026-12-16T09:00:00Z", end: "2026-12-16T10:00:00Z" }));
         const { record: approval } = await local.act("approvals.submit");
         await local.act("approvals.updateStatus", { approvalRequestId: approval.id, state: "APPROVED" });
         const policy = await rest("/time-off/policies", write({ name: "Leave", timeUnit: "DAYS", allowNegativeBalance: true, approve: { requiresApproval: true }, everyoneIncludingNew: true }));
@@ -1195,7 +1193,6 @@ test("app-only changes and time-off writes deliver decodable payloads in the rec
         await local.act("workspaces.changeUserEmail", { userId: invited.id, email: "renamed@example.com" });
         await local.act("workspaces.removeMember", { userId: invited.id });
         await local.act("workspaces.addLimitedUsers", { names: ["Kiosk"] });
-        await assert.rejects(local.act("timeEntries.split", { timeEntryId: inWeek.id }), /in the week of a pending or an approved request/);
         const { record: halves } = await local.act("timeEntries.split", { timeEntryId: entry.id });
         assert.deepEqual(halves.map(row => row.timeInterval.duration), ["PT30M", "PT30M"]);
         await rest("/time-entries/" + entry.id, { method: "DELETE" });

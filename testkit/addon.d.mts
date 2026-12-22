@@ -76,7 +76,8 @@ export type UnrecordedByTwin =
     | ({ readonly kind: "request" } & EmulatorRefusal)
     /**
      * A webhook delivery that no recording shows: with a body or a rate that the twin made up, or an event that it sent by
-     * the rule of another route. `event` is null for a change that sent none, because no recording shows its events.
+     * the rule of another route. `event` is null when the reason is about the change itself: it sent no event, because no
+     * recording shows its events, or no recording shows what an approval request holds after it.
      */
     | { readonly kind: "delivery"; readonly event: string | null; readonly change: string; readonly reason: string };
 

@@ -625,9 +625,16 @@ function approvalGaps(local, action, change, pending) {
     });
 }
 
+/** What the approval request of the week holds after a change that no recording makes in such a week. */
+const restored = "No recording restores a record in the week of an approval request. In the twin the request holds it again if it held it before.";
+const heldAfter = {
+    "timeEntries.restore": restored, "expenses.restore": restored,
+    "timeEntries.split": "No recording splits an entry in the week of an approval request. In the twin the second part is a later entry, which the request does not hold.",
+};
+
 /**
  * Says what no recorded delivery has: the events of a change that no recording shows, the rate of an entry whose task has one,
- * the approval status of an entry, what approvalGaps names, and an invoice with a discount, a tax or an imported line.
+ * the approval status of an entry, what approvalGaps and heldAfter name, and an invoice with a discount, a tax or an imported line.
  */
 function noteGaps(local, hooks, action, change, pending) {
     const note = (event, reason) => local.invented.set([event, action, reason].join(" "), { event, change: action, reason });
@@ -642,6 +649,7 @@ function noteGaps(local, hooks, action, change, pending) {
             note(event, "No recording holds a delivery of an invoice with a discount, a tax or an imported line. The twin gave them as a read does.");
         }
     }
+    if (heldAfter[action] && change.some(([, row]) => inSubmittedWeek(row, local.state))) note(null, heldAfter[action]);
     if (!action.startsWith("timeEntries.")) return;
     for (const [name, row] of change) {
         const task = byId(local.state.tasks, row.taskId);
@@ -980,11 +988,6 @@ export function emulateAddon(options) {
             if (typeof answer?.body !== "function") throw new TypeError(answer?.body?.message ?? unknown.reason);
             return answer.body();
         };
-        // No recording shows whether an open approval request takes a restored record or the second half of an entry.
-        const unsubmitted = record => {
-            if (inSubmittedWeek(record, state)) throw new TypeError("No recording shows this change in the week of a pending or an approved request.");
-            return record;
-        };
         let row;
         switch (change) {
             case "approvals.submit": {
@@ -1056,14 +1059,14 @@ export function emulateAddon(options) {
             case "expenses.restore": {
                 const table = change === "expenses.restore" ? "expenses" : "entries";
                 const id = change === "expenses.restore" ? input.expenseId : input.timeEntryId;
-                row = unsubmitted(known(trash.get(id), "deleted record"));
+                row = known(trash.get(id), "deleted record");
                 if (state[table].some(item => item.id === id)) throw new TypeError("The record is not deleted.");
                 trash.delete(id);
                 state[table].push(row);
                 break;
             }
             case "timeEntries.split": {
-                const entry = unsubmitted(known(state.entries.find(item => item.id === input.timeEntryId), "time entry"));
+                const entry = known(state.entries.find(item => item.id === input.timeEntryId), "time entry");
                 const { start, end, timeZone } = entry.timeInterval;
                 // The page splits a running timer too: it ends at the cut, and the new entry runs on.
                 const from = Date.parse(start), to = end ? Date.parse(end) : local.now();
