@@ -120,6 +120,24 @@ test("each role creates a project, a client, a tag and a task as recorded while 
     assert.equal(seen.size, 4 * (3 * 2 + 3));
 });
 
+test("while a workspace reserves the creation of clients, the twin refuses a name that is taken, and a bare prediction does not know the answer", async () => {
+    // The owner makes the client in row 940, and an administrator repeats its name in row 942.
+    const { rows, settings } = read("spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json"), [made, repeated] = [rows[940], rows[942]];
+    const facts = { plan: made.plan, region: made.region, tokenType: made.tokenType, settings: settings[made.settings] };
+    assert.deepEqual([made.role, made.status, repeated.role, repeated.status, facts.settings.onlyAdminsCreateProject], ["owner", 201, "admin", 400, true]);
+    assert.deepEqual(made.request.body, repeated.request.body);
+    for (const decisions of ["recorded", "model"]) {
+        const owner = createClockifyEmulator({ role: "owner", decisions, rateLimit: false, ...facts }), admin = owner.asRole("admin");
+        const send = (twin, { method, request: { body } }) => twin.fetch(url(owner) + "/clients", { method, body: JSON.stringify(body) });
+        assert.equal((await send(owner, made)).status, made.status, decisions);
+        const reply = await send(admin, repeated);
+        assert.deepEqual([reply.status, (await reply.json()).code], [repeated.status, repeated.code], decisions);
+        const bare = predictClockifyRequest({ method: "POST", path: url(owner) + "/clients", query: {}, body: repeated.request.body },
+            { ...facts, role: "admin", workspaceId: owner.workspaceId, userId: admin.userId, seed: owner.state, scope: { kiosk: false } });
+        assert.deepEqual([bare.status === "restricted", bare.http], [false, null], decisions);
+    }
+});
+
 test("a malformed role leaves the local prediction unknown", () => {
     const request = { method: "PUT", path: "/workspaces/w/tags/t", body: { name: "Edited", archived: false } };
     const predict = (actor) => [
@@ -145,7 +163,7 @@ test("an admin reply names the owner's recording and never claims to be observed
 test("an answer that also counts under the settings of the second workspace keeps its source, and names a second one only beside a rule", () => {
     const settings = { ...context.settings, currencyFormat: "VALUE_SPACE_CURRENCY" };
     for (const role of ["owner", "admin"]) {
-        const [first, second, bare] = [{}, { settings, secondWorkspace: true }, { settings }].map(own => predictClockifyResponse("tags.list", { ...context, ...own, role, entity: {} }));
+        const [first, second, bare] = [{}, { settings, twinAsks: true }, { settings }].map(own => predictClockifyResponse("tags.list", { ...context, ...own, role, entity: {} }));
         // Without the twin, which asks its measured rules first, the prediction stays unknown there.
         assert.deepEqual([first.http, bare.http], [200, null]);
         // The agreement gate stops at a second source beside a recorded row.
