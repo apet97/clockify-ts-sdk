@@ -5,6 +5,9 @@
 // - named only by a test: a test of the emulator names it, so whoever wrote the test had the recording in view. The rule that
 //   the test checks can come from it.
 // - named by none: the part that the rules have not seen, as far as the modules and the tests say so.
+// A citation that goes away does not make a recording unseen, because the rule was written with it in view. So
+// held-out-named.json has each held-out recording that a hand-written module or a test named in any commit up to 672c1dc6
+// (22 December 2026), and it stays in its group. A test asks for each new one.
 // A pattern such as write-errors-*.json names each file that it fits, so "named" can be too many and is seldom too few.
 // Generated tables and the behaviour model (OUTCOMES, EMPTY_BODY_REFUSALS) read every recording, held-out or not. Only the
 // binding rules of the replay and MISSING_ID_REFUSALS never read a held-out one. So the check on unseen requests is the sealed
@@ -18,6 +21,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 
 import { isDirectInvocation } from "../live/live-evidence-attestation.mjs";
+import namedOnce from "./held-out-named.json" with { type: "json" };
 
 const nameOf = file => file.split("/").pop();
 
@@ -42,10 +46,11 @@ const citedByHand = (files, folder) => new Set(readdirSync(folder).filter(name =
 
 export const heldOutNames = ["named by a module", "named only by a test", "named by none"];
 
-/** The group of each file: the modules of the emulator are directly in testkit/, and its tests in testkit/test/. */
-export function heldOutGroups(files, folder = new URL("../../testkit/", import.meta.url)) {
-    const modules = citedByHand(files, folder), tests = citedByHand(files, new URL("test/", folder));
-    return new Map(files.map(file => [file, heldOutNames[modules.has(file) ? 0 : tests.has(file) ? 1 : 2]]));
+/** The group of each file, by what names it now and by what named it once. The modules of the emulator are directly in testkit/, and its tests in testkit/test/. */
+export function heldOutGroups(files, folder = new URL("../../testkit/", import.meta.url), once = namedOnce) {
+    const [module, test, none] = heldOutNames, modules = citedByHand(files, folder), tests = citedByHand(files, new URL("test/", folder));
+    const named = (file, now, group) => now.has(file) || once[group]?.includes(nameOf(file));
+    return new Map(files.map(file => [file, named(file, modules, module) ? module : named(file, tests, test) ? test : none]));
 }
 
 /** The counts of the live agreement for each group of `groups`. The score leaves out the rows that are not scored. */

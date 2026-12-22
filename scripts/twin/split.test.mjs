@@ -1,11 +1,12 @@
 // The split of the measured recordings, and which held-out recordings the emulator's authors had in view.
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
-import { heldOutGroups, heldOutTable, namedIn, splitOf } from "./split.mjs";
+import namedOnce from "./held-out-named.json" with { type: "json" };
+import { heldOutGroups, heldOutNames, heldOutTable, namedIn, splitOf } from "./split.mjs";
 
 test("the split is fixed by file name", () => {
     assert.equal(splitOf("spec/evidence/recordings/write-errors-config.json"), "held-out");
@@ -48,8 +49,12 @@ test("a held-out recording is named by a hand-written module of the emulator, on
         write("test/emulator-rules.test.mjs", "// reads-a.json row 2 and reads-e row 1\nconst rows = name => read(`${name}.json`);\n");
         write("dist/emulator.mjs", "// reads-f.json\n");
         const names = ["reads-a.json", "reads-b.json", "reads-c.json", "reads-d.json", "reads-e.json", "reads-f.json"];
-        assert.deepEqual([...heldOutGroups(names, pathToFileURL(dir + "/"))], [["reads-a.json", "named by a module"], ["reads-b.json", "named by none"],
+        assert.deepEqual([...heldOutGroups(names, pathToFileURL(dir + "/"), {})], [["reads-a.json", "named by a module"], ["reads-b.json", "named by none"],
             ["reads-c.json", "named by none"], ["reads-d.json", "named by none"], ["reads-e.json", "named only by a test"], ["reads-f.json", "named by none"]]);
+        // A citation that goes away does not make a recording unseen: the rule was written with it in view. A module comes before a test.
+        const once = { "named by a module": ["reads-d.json", "reads-e.json"], "named only by a test": ["reads-a.json", "reads-f.json"] };
+        assert.deepEqual([...heldOutGroups(names, pathToFileURL(dir + "/"), once).values()], ["named by a module", "named by none", "named by none",
+            "named by a module", "named by a module", "named only by a test"]);
     } finally {
         rmSync(dir, { recursive: true, force: true });
     }
@@ -67,4 +72,14 @@ test("the table has the counts of each group, and a row that is not scored is no
         "named by none": { recordings: 2, rows: 7, equal: 1, different: 0, "501 of the twin": 0, "not scored": 6, score: "100.00%" },
     });
     assert.equal(heldOutTable(recordings, new Map([["d.json", "named by none"]]))["named by none"].score, "none");
+});
+
+test("the list of the held-out recordings that were named once has each one that a module or a test names now", () => {
+    const files = readdirSync(new URL("../../spec/evidence/recordings/", import.meta.url)).filter(name => name.endsWith(".json") && splitOf(name) === "held-out");
+    const [module, test, none] = heldOutNames, once = file => namedOnce[module].includes(file) ? module : namedOnce[test].includes(file) ? test : none;
+    // A new citation goes into held-out-named.json, so that the recording keeps its group when the citation goes away.
+    const missing = [...heldOutGroups(files, undefined, {})].filter(([file, now]) => heldOutNames.indexOf(now) < heldOutNames.indexOf(once(file)));
+    assert.deepEqual(missing, []);
+    // emulator-records.mjs named it as omissions-*.json until 22 December 2026.
+    assert.equal(heldOutGroups(["omissions-gap3-admin.json"]).get("omissions-gap3-admin.json"), module);
 });

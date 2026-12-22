@@ -29,7 +29,7 @@ When you edit a probe in `scripts/live`, check `scripts/twin/probe-writes.mjs`: 
 - **Named only by a test:** a test in `testkit/test/` names the recording. The rule that the test checks can come from it.
 - **Named by none:** no hand-written module and no test names the recording.
 
-A pattern such as `write-errors-*.json` names each file that it fits. `node scripts/twin/split.mjs` prints the counts of the [live agreement](#live-agreement) for the same groups.
+A pattern such as `write-errors-*.json` names each file that it fits. A citation that goes away does not make a recording unseen: `scripts/twin/held-out-named.json` keeps each held-out recording that was named once in its group. When you name a new one, add it to that file. `node scripts/twin/split.mjs` prints the counts of the [live agreement](#live-agreement) for the same groups.
 
 Generated tables and the behaviour model read every recording, so none of these lines is a check on unseen requests. That check is the sealed walk: see "Nobody reads a sealed set" in [AGENTS.md](../../AGENTS.md).
 
