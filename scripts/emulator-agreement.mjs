@@ -20,6 +20,8 @@ const ledger = base + "live-probe-ledger.json";
 const output = base + "emulator-agreement.json";
 const budgetFile = base + "agreement-budget.json";
 const docs = "docs/emulator-agreement.md";
+const reasonsFolder = base + "agreement-reasons/";
+const openFile = reasonsFolder + "open.json";
 // The policy files a prediction may cite: the plan matrix (the twin's plan refusals) and the recorded role rules.
 const sources = ["spec/model/plans.json", base + "capability-roles.json"];
 const read = (file) => readFileSync(new URL(file, root));
@@ -292,7 +294,8 @@ export function recordingInventory(readInput = read) {
     for (const file of policyFiles) index(file);
     const settings = base + "capability-settings.json";
     const settingSources = existsSync(new URL(settings, root)) ? index(settings).sources : [];
-    return { records, legacy, policyFiles, settingSources, actionFor: operationIndex(catalog.operations),
+    return { records, additional: new Map(registry.additional.map(entry => [entry.cassette, entry])),
+        legacy, policyFiles, settingSources, actionFor: operationIndex(catalog.operations),
         deliveries: recordedDeliveries(index), supplemental: auxiliary(index, registry.rows), inputSha256: inputs.digest("hex") };
 }
 
@@ -402,6 +405,23 @@ export function scorecard() {
                 },
             };
         },
+    };
+}
+
+/** `answer(file, row)` gives the operation and HTTP status that a row of a registered recording shows, or undefined. */
+function registeredAnswer({ records, additional, legacy, actionFor }) {
+    const files = new Map();
+    const load = (file) => {
+        const record = records.get(file) ?? additional.get(file);
+        if (!record) return;
+        if (records.has(file)) return loadRecording(record, legacy).rows.map(row => ({ action: actionFor(row), status: row.status }));
+        const bytes = read(file);
+        requireThat(sha256(bytes) === record.sha256, "changed measured recording");
+        return measuredAnswers(JSON.parse(bytes));
+    };
+    return (file, row) => {
+        if (!files.has(file)) files.set(file, load(file));
+        return files.get(file)?.[row];
     };
 }
 
@@ -747,6 +767,54 @@ export function checkBudget(budget, counts) {
 export const renderBudget = (budget) => "{\n" + Object.entries(budget)
     .map(([name, entry]) => "  " + JSON.stringify(name) + ": " + JSON.stringify(entry)).join(",\n") + "\n}\n";
 
+/** What identifies a disagreement group: its own keys, without its count and its example. */
+const groupKeys = ["action", "metrics", "observed", "predicted", "transport", "fields"];
+const groupOf = (item) => Object.fromEntries(groupKeys.filter(key => Object.hasOwn(item ?? {}, key)).map(key => [key, item[key]]));
+const sameGroup = (match) => {
+    const wanted = JSON.stringify(groupOf(match));
+    return (group) => JSON.stringify(groupOf(group)) === wanted;
+};
+
+/**
+ * The disagreement groups without a reason. `files` maps each file of agreement-reasons/ to its content: arrays of
+ * `{ match, reason, evidence }`. A reason must name a group that exists, and its evidence must be a recorded row with
+ * the group's operation and observed status: `answer(file, row)` gives a registered row's operation and status.
+ */
+export function unexplainedGroups(disagreements, files, answer) {
+    const problems = [], explained = new Set();
+    for (const [file, entries] of Object.entries(files)) {
+        requireThat(Array.isArray(entries), file + " must hold an array of reasons");
+        for (const [index, { match, reason, evidence, ...rest } = {}] of entries.entries()) {
+            const at = file + " entry " + index;
+            const group = disagreements.find(sameGroup(match));
+            const [, cited, row] = /^([^#]+)#rows\/(\d+)$/.exec(evidence) ?? [];
+            const shown = cited && answer(cited, Number(row));
+            if (!group || Object.keys(rest).length || Object.keys(match).some(key => !groupKeys.includes(key))) {
+                problems.push(at + " matches no disagreement group");
+            } else if (explained.has(group)) problems.push(at + " repeats the reason of another entry");
+            else if (typeof reason !== "string" || !reason.trim()) problems.push(at + " has no reason");
+            else if (shown?.action !== group.action || shown.status !== group.observed) {
+                problems.push(at + " cites no registered row of " + group.action + " with status " + group.observed);
+            }
+            explained.add(group);
+        }
+    }
+    requireThat(!problems.length, "invalid disagreement reasons: " + problems.join("; "));
+    return disagreements.filter(group => !explained.has(group));
+}
+
+/** open.json as `--write` saves it: a group leaves when it has a reason or is gone, and none enters. */
+export const lowerOpen = (open, unexplained) => open.filter(match => unexplained.some(sameGroup(match)));
+
+export function checkReasons(unexplained, open) {
+    const silent = unexplained.filter(group => !open.some(match => sameGroup(match)(group)));
+    requireThat(!silent.length, "disagreement without a reason: " + silent.map(group =>
+        JSON.stringify(groupOf(group)) + " (" + group.count + " rows, example " + group.example + ")").join("; ") +
+        ". Correct the emulator, or write why the recording cannot decide the answer in " + reasonsFolder + "<domain>.json.");
+}
+
+const renderOpen = (open) => open.length ? "[\n" + open.map(match => "  " + JSON.stringify(match)).join(",\n") + "\n]\n" : "[]\n";
+
 async function main(args) {
     const [mode = "--check", selected] = args;
     requireThat((["--write", "--check"].includes(mode) && args.length <= 1) ||
@@ -755,15 +823,20 @@ async function main(args) {
     if (selected) return;
     requireThat(existsSync(new URL(budgetFile, root)), "missing " + budgetFile);
     const budget = JSON.parse(read(budgetFile)), counts = budgetCounts(result);
+    const { [openFile]: open, ...reasons } = Object.fromEntries(list(reasonsFolder)
+        .map(name => [reasonsFolder + name, JSON.parse(read(reasonsFolder + name))]));
+    const unexplained = unexplainedGroups(result.disagreements, reasons, registeredAnswer(recordingInventory()));
     const expected = [[output, renderJson(result)], [docs, updateDocumentation(read(docs).toString(), result)],
-        [budgetFile, renderBudget(lowerBudget(budget, counts))]];
+        [budgetFile, renderBudget(lowerBudget(budget, counts))], [openFile, renderOpen(lowerOpen(open, unexplained))]];
     if (mode === "--write") {
         for (const [file, text] of expected) writeFileSync(new URL(file, root), text);
     }
     checkBudget(budget, counts);
+    checkReasons(unexplained, open);
     if (mode === "--check") checkFiles(expected, file => existsSync(new URL(file, root)) && read(file).toString());
     console.log("Emulator agreement across " + result.totals.rows + " rows. Exact HTTP " +
         agreement(result.totals.http) + ". Support " + agreement(result.totals.support) + ".");
+    if (open.length) console.log("Open disagreement groups, without a reason yet (" + openFile + "): " + open.length + ".");
 }
 
 if (isMainThread && process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

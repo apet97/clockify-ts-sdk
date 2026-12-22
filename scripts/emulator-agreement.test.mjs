@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 
 import { checkFiles, checkProvenance, compareTagDelivery, compareTimeEntryDelivery, partition, renderJson, scorecard, updateDocumentation } from "./emulator-agreement.mjs";
@@ -1692,4 +1692,47 @@ test("the committed agreement budget is the committed report's counts", async ()
     const text = evidence("agreement-budget.json");
     checkBudget(JSON.parse(text), counts);
     assert.equal(renderBudget(lowerBudget(JSON.parse(text), counts)), text);
+});
+
+test("every disagreement group needs a reason that fits it, or a line in open.json", async () => {
+    const { checkReasons, lowerOpen, unexplainedGroups } = await import("./emulator-agreement.mjs");
+    const groups = [
+        { action: "tags.delete", metrics: ["http", "transport"], observed: 404, predicted: 200, transport: 200, count: 2, example: training + "#rows/7" },
+        { action: "projects.get", metrics: ["fields"], observed: 200, fields: ["duration"], count: 5, example: training + "#rows/8" },
+    ];
+    const rows = [{ action: "tags.delete", status: 404 }, { action: "tags.delete", status: 200 }, { action: "tags.get", status: 404 }];
+    const answer = (file, row) => file === training ? rows[row] : undefined;
+    const reason = { match: { action: "tags.delete", metrics: ["http", "transport"], observed: 404, predicted: 200, transport: 200 },
+        reason: "The next identical request got 200.", evidence: training + "#rows/0" };
+    const explain = (...entries) => unexplainedGroups(groups, { "tags.json": entries }, answer);
+    assert.deepEqual(explain(reason), [groups[1]]);
+    assert.deepEqual(explain(), groups);
+
+    const { transport: _, ...partial } = reason.match;
+    for (const [change, problem] of [
+        [{ match: { ...reason.match, observed: 400 } }, /matches no disagreement group/], [{ match: partial }, /matches no disagreement group/],
+        [{ match: { ...reason.match, count: 2 } }, /matches no disagreement group/], [{ match: undefined }, /matches no disagreement group/],
+        [{ reason: "  " }, /has no reason/], [{ reason: undefined }, /has no reason/],
+        [{ evidence: training + "#rows/1" }, /cites no registered row of tags\.delete with status 404/],
+        [{ evidence: training + "#rows/2" }, /cites no registered row/], [{ evidence: training + "#rows/9" }, /cites no registered row/],
+        [{ evidence: folder + "unregistered.json#rows/0" }, /cites no registered row/], [{ evidence: undefined }, /cites no registered row/],
+    ]) assert.throws(() => explain({ ...reason, ...change }), problem);
+    assert.throws(() => explain(reason, reason), /repeats the reason/);
+
+    // A group without a reason fails unless open.json lists it. A write takes a line out of open.json and puts none in.
+    const open = groups.map(({ count, example, ...match }) => match);
+    checkReasons(explain(), open);
+    checkReasons([], []);
+    assert.throws(() => checkReasons(explain(reason), []), /without a reason: .*projects\.get.*agreement-reasons/);
+    assert.throws(() => checkReasons(explain(), [open[0]]), error => /projects\.get/.test(error.message) && !/tags\.delete/.test(error.message));
+    assert.deepEqual(lowerOpen(open, explain(reason)), [open[1]]);
+    assert.deepEqual(lowerOpen([], explain()), []);
+});
+
+test("each disagreement group of the committed report has a reason or is open", async () => {
+    const { checkReasons } = await import("./emulator-agreement.mjs");
+    const evidence = (name) => JSON.parse(readFileSync(new URL("../spec/evidence/" + name, import.meta.url), "utf8"));
+    const written = readdirSync(new URL("../spec/evidence/agreement-reasons/", import.meta.url))
+        .flatMap(name => evidence("agreement-reasons/" + name).map(entry => entry.match ?? entry));
+    checkReasons(evidence("emulator-agreement.json").disagreements, written);
 });

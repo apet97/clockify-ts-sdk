@@ -341,6 +341,19 @@ The [budget](../spec/evidence/agreement-budget.json) holds the largest allowed v
 - `--write` lowers an entry when its count fell. It never raises an entry.
 - To accept a rise, edit the entry by hand: raise `allowed` and write a `reason` next to it, for example `{"allowed":93,"reason":"The R14 recordings add one 404 that the twin answers 200."}`. Then run `--write`. A new recording adds rows to the abstention counts, so it needs such an edit for each count it raises.
 
+## Reasons for disagreements
+
+Each line of the disagreement table needs a reason why the recording cannot decide the answer. The files in [agreement-reasons](../spec/evidence/agreement-reasons/) hold the reasons, one file for each domain. A file is an array of entries:
+
+```json
+{ "match": { "action": "tags.delete", "metrics": ["http"], "observed": 404, "predicted": 200 },
+  "reason": "The next identical request got 200.", "evidence": "spec/evidence/recordings/example.json#rows/4" }
+```
+
+`match` holds the group's own keys, as `disagreements` in the machine-readable results gives them, without `count` and `example`. `evidence` names one row of a registered recording with that operation and that observed status.
+
+`--check` fails for a group without a reason, for a reason that matches no group, for an empty reason and for evidence that does not show the answer. `open.json` lists the groups that nobody has explained yet. `--check` prints how many are open. `--write` removes a line from `open.json` when its group is gone or has a reason, and never adds one. The list must become empty.
+
 ## What the scores measure
 
 - **Exact HTTP** compares the predicted status with the recorded number. Historical rows use the role, original profile and named scenario. Workspace probes use settings, role and the recorded pre-request entity facts. For requests without a labeled target, the emulator derives context from the redacted request and earlier verified state. Dated weekly reports always use the request predictor for HTTP because the permission question omits the date range. The permission answer remains separately scored. A conflicting workspace ID, plan or setting on the owner read invalidates the profile until a new consistent read. Omitted response fields cannot supply missing settings.
