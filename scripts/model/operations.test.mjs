@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import { routes,scaffold,checkOperation,documentedEffect } from "./operations.mjs";
+import { routes,scaffold,checkOperation,documentedEffect,replyRecords } from "./operations.mjs";
 import { documents } from "./sources.mjs";
 import { graph } from "./graph.mjs";
 import { families } from "./schema.mjs";
@@ -29,6 +29,14 @@ test("the actual 175 public operations resolve to the pinned document and every 
     assert.equal(report.claims.effect[0].value.kind,"read");
     assert.equal(report.claims.repeatSafe[0].label,"unknown");
     assert.equal(scaffold(find("timeEntries.create"),docs).claims.repeatSafe[0].label,"unknown");
+});
+test("the document names the record at each place of a reply, also in a list and in another record",()=>{
+    const recordAt=replyRecords(docs);
+    for(const [operation,path,name] of [["deleteProject","response","ProjectDtoImplV1"],["getWorkspaceProjects","response[]","ProjectDtoV1"],
+        ["updateProjectUserCostRate","response.memberships[]","MembershipDtoV1"],["getWorkspaceInfo","response.memberships[]","MembershipDtoV1"],
+        ["getWorkspaceProjects","response",undefined],["deleteProject","response.absent.deeper[]",undefined]]) {
+        assert.equal(recordAt(operation,path),name,operation+" "+path);
+    }
 });
 test("a changed action, pointer, documented value or omitted family cannot masquerade as the same operation",()=>{
     const route=find("tasks.get");

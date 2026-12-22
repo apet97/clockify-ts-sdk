@@ -1024,7 +1024,7 @@ export function createClockifyEmulator(options = {}, addon) {
         const headers = {};
         let prepared;
         if (route.action === "workspaces.list") {
-            prepared = [listedWorkspace(workspace)];
+            prepared = [listedWorkspace(workspace, state)];
         } else if (self) {
             const user = state.users.find(row => row.id === userId);
             prepared = { ...personView(user, workspaceId), ...(request.query["include-memberships"] === "true" && { memberships: user.memberships }) };
@@ -1113,7 +1113,7 @@ export function createClockifyEmulator(options = {}, addon) {
             route.action !== "timeEntries.getMultipleTimeEntries" ? withoutRates(response) : response;
         const result = fault.kind === "disconnect-after-write" || fault.kind === "timeout-after-write" ? Response.error() :
             fault.kind === "after-write" ? failure() : json(http, reply, { ...headers, ...(modeled && !recorded && { [decisionMarker]: "model" }) },
-                (self && !ownSource) || rate || (modeled && !recorded) ? "synthetic" : "observed");
+                (self && !ownSource) || rate || (modeled && !recorded) ? "synthetic" : headers[marker] ?? "observed");
         finish(result, prediction);
         if (write) {
             if (method !== "DELETE") faults.stored(route.action, response, rate?.previous);

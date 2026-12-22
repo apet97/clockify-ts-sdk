@@ -141,6 +141,15 @@ test("a case that is named never sends an ID that the workspace never had", asyn
     assert.deepEqual(bindings, ["", "member", "member"]);
 });
 
+test("a list of time-off requests does not show the request that the twin starts with", async () => {
+    const file = "spec/evidence/recordings/live-time-off-details.json", found = [];
+    const run = JSON.parse(readFileSync(new URL(file, root), "utf8"));
+    await replaySession(file, { ...run, rows: run.rows.slice(0, 85) }, new Map(), (score, row, { body }) => {
+        if (row.case === "list.everybody") found.push([body.count, row.response.count]);
+    });
+    assert.deepEqual(found, [[2, 2]]);
+});
+
 test("the ID of a balance assignment is the one that the twin made for the person and the policy", async () => {
     const file = "spec/evidence/recordings/live-balances.json", found = [];
     const run = JSON.parse(readFileSync(new URL(file, root), "utf8"));
@@ -148,6 +157,15 @@ test("the ID of a balance assignment is the one that the twin made for the perso
         if (/^grants\.after-(?:more|less)$/.test(row.case)) found.push([body.length, body[0].balance, row.response[0].balance]);
     });
     assert.deepEqual(found, [[1, 8.5, 8.5], [1, 7.5, 7.5]]);
+});
+
+// Rows 41 and 103 read such an entry by its ID, and rows 43 and 105 list the entries of the person afterwards.
+test("the ID of an entry that Clockify made by itself is the one that the twin made for the person and the time", async () => {
+    const file = "spec/evidence/recordings/live-time-off-entries.json", found = [];
+    await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), (score, row, { body }) => {
+        if (["holiday.entries-after-delete", "fifth.entries-after-withdrawal"].includes(row.case)) found.push([body.map(({ type }) => type), row.response.map(({ type }) => type)]);
+    });
+    assert.deepEqual(found, [[["HOLIDAY"], ["HOLIDAY"]], [["TIME_OFF"], ["TIME_OFF"]]]);
 });
 
 test("the head of a recording names its callers with their time zones and rates", async () => {
@@ -254,6 +272,20 @@ test("a payment is known to the rows after the list that shows it", async () => 
     const file = "spec/evidence/recordings/live-invoice-parts.json", shown = new Map();
     await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), ({ unbound }, { case: name, role }, { status }) => shown.set(role + " " + name, [status, unbound]));
     assert.deepEqual(shown.get("admin payment.delete"), [200, false]);
+});
+
+test("the company and the item types are known to the rows after the read of the invoice settings", async () => {
+    const file = "spec/evidence/recordings/live-invoice-parts.json", shown = new Map();
+    await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), ({ unbound }, { case: name, role }, { status }) => shown.set(role + " " + name, [status, unbound]));
+    assert.deepEqual(shown.get("admin settings.same"), [200, false]);
+});
+
+test("the custom fields that a profile shows are known to the rows after it", async () => {
+    const file = "spec/evidence/recordings/reads-r13-admin.json", session = JSON.parse(readFileSync(new URL(file, root), "utf8")), shown = [];
+    await replaySession(file, session, new Map(), (score, { response }, { body }) => shown.push([response, body]));
+    const fields = ({ userCustomFieldValues }) => userCustomFieldValues.map(({ type, value, customField: { status, entityType } }) => [type, value, status, entityType]);
+    const [recorded, answer] = shown[1];
+    assert.deepEqual([fields(answer).length, fields(answer)], [8, fields(recorded)]);
 });
 
 test("the clock of the twin follows the recorded time of each request", async () => {

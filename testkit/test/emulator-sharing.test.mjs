@@ -108,7 +108,7 @@ test("an unmeasured report type or filter cannot create a report or modify someb
     assert.equal((await request(member, "PUT", target, { ...summary, name: "Other" })).status, 403);
     assert.equal((await request(member, "DELETE", target)).status, 403);
     assert.deepEqual(member.state.sharedReports, [record]);
-    assert.equal((await member.fetch(target)).status, 501);
+    assert.equal((await member.fetch(target)).status, 403);
 });
 
 // reports.json rows 135 to 143 and reads-uncalled-member.json row 5: a member opens a public report, and sees what its author sees.

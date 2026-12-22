@@ -17,6 +17,7 @@ const id = (x) => typeof x === "string" && /^0{20}\d{4}$/.test(x);
 const reports = new Set(["reports.summary", "reports.detailed", "reports.weekly"]);
 const drafts = new Set(["invoices.create", "invoices.get", "invoices.update", "invoices.updateStatus",
     "invoices.delete", "invoices.filter", "invoicePayments.list"]);
+const copy = "invoices.duplicate";
 const compactKeys = Object.keys(lockProfile);
 const compact = (settings) => record(settings) && Object.keys(settings).length === compactKeys.length &&
     compactKeys.every(key => Object.hasOwn(settings, key));
@@ -845,7 +846,8 @@ function invoiceDifferences(action, trial, row, kept) {
     if (!record(response)) return;
     const keys = ["clientId", "currency", "userId", "status", "amount", "paid", "items",
         "containsImportedTimes", "containsImportedExpenses"];
-    if (action !== "invoices.create") keys.push("id");
+    // A new invoice has an ID that no twin can repeat.
+    if (action !== "invoices.create" && action !== copy) keys.push("id");
     const retained = keys.filter(key => Object.hasOwn(response, key) && response[key] !== "redacted");
     const body = kept(trial.body);
     if (retained.length) return retained.filter(key => !isDeepStrictEqual(response[key], body?.[key]));
@@ -1223,7 +1225,7 @@ export async function* compareRecording({ run, source, historical = false, actio
         const kept = source && !historical ? asRecorded(source, row, run) : data => data;
         if (trial.totalTarget && ok(row.status) && ok(trial.http)) trial.differences = durationDifferences(trial, row);
         else if (ok(row.status) && trial.http && !trial.uncompared) trial.differences = reports.has(action) ?
-            reportDifferences(action, trial, row, kept) : drafts.has(action) ?
+            reportDifferences(action, trial, row, kept) : drafts.has(action) || action === copy ?
                 invoiceDifferences(action, trial, row, kept) : fieldDifferences(action, trial.body, row.response, kept);
         const results = outcomes(action, row, run.rows[index - 1], prediction, trial, permission, historical);
         yield {

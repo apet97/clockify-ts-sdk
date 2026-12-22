@@ -5,7 +5,7 @@ import { lockProfile } from "../../testkit/fixtures.mjs";
 import { project, projection, unretained } from "./projection.mjs";
 import { compare } from "./score.mjs";
 import { observe } from "./seed.mjs";
-import { sentBody } from "./sent-body.mjs";
+import { sentBody, sentForm } from "./sent-body.mjs";
 
 const roster = new Map(emulatorRoles.slice(1).map((role, index) => [role, {
     id: String(9001 + index).padStart(24, "0"), status: "ACTIVE", name: "Test " + role, settings: { timeZone: "Europe/Belgrade" },
@@ -82,17 +82,9 @@ function sender(first, settings, now, zones, scope) {
         const init = { method, ...(request.body !== undefined && {
             body: JSON.stringify(request.body), headers: { "Content-Type": "application/json" },
         }) };
-        // Expense writes are multipart forms. The recording kept the form fields but withheld the free-text
-        // notes, so rebuild the form from those fields with a distinct placeholder note for each write.
         if (["createExpense", "updateExpense"].includes(operationId) && request.body && typeof request.body === "object") {
-            const form = new FormData();
-            // The recorder keeps only a receipt's file name; send it as the file part a client uploads.
-            for (const [key, value] of Object.entries(request.body)) {
-                if (key === "file") form.append(key, new Blob(["receipt"], { type: "image/png" }), String(value));
-                else form.append(key, String(value));
-            }
-            if (!form.has("notes")) form.append("notes", "Withheld note " + calls);
-            init.body = form;
+            // Each write gets a note of its own.
+            init.body = sentForm(request.body, "Withheld note " + calls);
             delete init.headers;
         }
         calls++;
@@ -105,7 +97,14 @@ function sender(first, settings, now, zones, scope) {
             empty: !text, unsupported };
     }
     const actorId = role => role === "owner" ? local.userId : roster.get(role).id;
-    return { dispatch, actorId, close: () => local.close(), calls: () => calls, options: structuredClone(options),
+    // The recordings withhold the list of people. A person of the recorded workspace that a request names is a person of the twin.
+    const meet = path => {
+        for (const { userId: id, membershipStatus: status } of local.workspace.memberships) {
+            if (!path.includes("/users/" + id) || local.state.users.some(user => user.id === id)) continue;
+            local.state.users.push({ id, name: "Local member", email: id + "@example.invalid", status, roles: [], settings: { timeZone: "UTC" }, memberships: [] });
+        }
+    };
+    return { dispatch, actorId, meet, close: () => local.close(), calls: () => calls, options: structuredClone(options),
         seed: (row, action, mode, known) => observe(local, row, action, mode, value => ids(value, known)) };
 }
 
@@ -130,6 +129,7 @@ export async function replay(record, run, accept, seedFrom) {
             const { body, withheld } = sentBody(row, mode, engine.calls());
             mode.bodyWithheld = withheld.length > 0;
             const input = inputFor({ ...row, request: { ...row.request, body } }, known);
+            if (seedFrom) engine.meet(input.request.path);
             const reply = await engine.dispatch(input);
             const projected = project(reply.data, reply.status, mode);
             const score = compare(row, { ...reply, ...projected }, mode);

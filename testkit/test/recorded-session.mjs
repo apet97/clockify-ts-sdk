@@ -1,4 +1,5 @@
 // Sends the requests of a session that scripts/live/whole-reply-probe.mjs recorded to a twin again.
+import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import { grants } from "../../scripts/twin/replay.mjs";
@@ -72,7 +73,7 @@ export function recordedSession(name, { scopes } = {}) {
         if (/\/expenses(\/[0-9a-f]{24})?$/.test(path) && body) {
             init.body = new globalThis.FormData();
             for (const [key, value] of Object.entries(body)) {
-                if (value?.base64) init.body.append(key, new globalThis.File([Buffer.from(value.base64, "base64")], value.name, { type: value.type }));
+                if (value?.base64 !== undefined) init.body.append(key, new globalThis.File([Buffer.from(value.base64, "base64")], value.name, { type: value.type }));
                 else init.body.append(key, swap(String(value), local));
             }
         } else if (body) Object.assign(init, { body: swap(JSON.stringify(body), local), headers: { ...init.headers, "Content-Type": "application/json" } });
@@ -85,25 +86,54 @@ export function recordedSession(name, { scopes } = {}) {
             return { status, body: response };
         }
         if (method === "GET" && /\/time-entries$/.test(path) && Array.isArray(response)) response.forEach(learn);
-        const made = method === "POST" && reply.status < 300 && response?.id ? JSON.parse(text) : {};
+        const made = ["POST", "PUT"].includes(method) && reply.status < 300 && response?.id ? JSON.parse(text) : {};
         // An expense also makes the ID of its receipt.
         for (const key of ["id", "fileId"]) if (response?.[key] && made[key]) pair(response[key], made[key]);
-        return { status: reply.status, body: text ? JSON.parse(swap(text, recorded)) : null };
+        // The reply to a payment is the invoice. Only the list of the payments shows their IDs.
+        if (method === "GET" && /\/payments$/.test(path) && reply.status < 300) JSON.parse(text).forEach((payment, index) => response[index] && pair(response[index].id, payment.id));
+        // The company and the item types of the invoice settings are the workspace's own.
+        if (method === "GET" && /\/invoices\/settings$/.test(path) && reply.status < 300) for (const [key, ours] of Object.entries(JSON.parse(text).defaults)) if (/Id$/.test(key)) pair(response.defaults[key], ours);
+        // The recorder keeps no file, so the content of a download is null as in the recording.
+        return { status: reply.status, body: text && /json/.test(reply.headers.get("Content-Type")) ? JSON.parse(swap(text, recorded)) : null };
     } };
 }
 
 /**
- * A reply without what a twin cannot repeat: the colours that Clockify picks, the internal IDs of the currencies, the order of the export
- * fields, the custom fields that the recorder left out, and the text that it masked in the recorded reply.
+ * Sends a whole session again. Each answer has the recorded status and refusal, and what `part` takes from a recorded reply is in the reply
+ * of the twin too. The cases that `left` matches are sent and not compared.
  */
+export async function sameAnswers(name, part, left) {
+    const { rows, send, twin } = recordedSession(name);
+    try {
+        for (const [index, row] of rows.entries()) {
+            const { status, body } = await send(row), at = index + " " + row.case;
+            if (left?.test(row.case)) continue;
+            assert.equal(status, row.status, at + " " + JSON.stringify(body)?.slice(0, 300));
+            if (status >= 400) assert.deepEqual([body.code, body.message], [row.response.code, row.response.message], at);
+            else assert.deepEqual(part(comparable(body, row.response), row), part(row.response, row), at);
+        }
+    } finally {
+        await twin.close();
+    }
+}
+
+/**
+ * A reply without what a twin cannot repeat: the colours that Clockify picks, the masked IDs of the currencies, the order of the export
+ * fields, the custom fields that the recorder left out, the text that it masked in the recorded reply, and the export columns and the copy of the
+ * workspace in the filters of a shared report.
+ */
+const isTime = (id) => id?.date === id?.timestamp * 1000;
+/** The currencies of an expense report. The recorder masked their IDs, so only the form of an ID is compared. */
+export const currencyForms = (currencies) => currencies.map(({ _id, workspaceId, ...rest }) => ({ _id: isTime(_id), workspaceId: isTime(workspaceId), ...rest }));
+const savedFilters = ["id", "workspaceId", "userId", "name", "isPublic", "visibleToUserGroups", "visibleToUsers", "fixedDate", "type", "filter"];
 export function comparable(value, recorded, key = "") {
     if (recorded === "redacted" && typeof value === "string" && value) return recorded;
     if (/color$/i.test(key) && value) return "(a colour)";
-    if (key === "workspaceCurrencies") return value.map(({ code }) => code);
+    if (key === "workspaceCurrencies") return currencyForms(value);
     if (key === "exportFields") return value.toSorted();
     if (Array.isArray(value)) return value.map((item, index) => comparable(item, recorded?.[index]));
     if (value === null || typeof value !== "object") return value;
-    return Object.fromEntries(Object.entries(value).filter(([name]) => name !== "customFields").map(([name, item]) => [name, comparable(item, recorded?.[name], name)]));
+    return Object.fromEntries(Object.entries(value).filter(([name]) => name !== "customFields" && (key !== "filters" || savedFilters.includes(name))).map(([name, item]) => [name, comparable(item, recorded?.[name], name)]));
 }
 
 // Clockify names the user or the workspace in this message at random (write-errors-repeat-owner.json rows 519 to 528).
