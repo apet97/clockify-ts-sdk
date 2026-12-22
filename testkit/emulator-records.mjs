@@ -500,6 +500,8 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     const settings = ctx.workspace.workspaceSettings;
     const locked = start => entity.locked === true || Date.parse(start) < Date.parse(settings.lockTimeEntries);
     const visible = view.read("entries");
+    // A new entry and a copy have the caller's zone, not that of the person they are for.
+    const callerZone = find(state.users, userId)?.settings?.timeZone;
     const masked = !administers(ctx.role) && settings.onlyAdminsSeeBillableRates === true;
     // Clockify keeps an entry written without a description as an empty one: a create and an update echo null, and
     // recorded reads, copies and bulk deletes show a string.
@@ -557,7 +559,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         rows = matching(rows, "description", filters.description, "entries");
         if (!rows) return;
         // The caller's zone reads the bounds, whoever is listed.
-        const listed = entriesInListWindow(rows, filters, find(state.users, userId)?.settings?.timeZone);
+        const listed = entriesInListWindow(rows, filters, callerZone);
         if (listed.refused) return outside(...listed.refused);
         rows = listed.rows;
         // Of two entries with the same start the later created one comes first, also after an update (probe-entry-list.json).
@@ -604,7 +606,8 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         if (!current) return absent("entries");
         if (current.invoiced) return outside("No recording copies a time entry that is marked as invoiced.", "seed.entries");
         return () => {
-            const copy = { ...structuredClone(current), id: nextId() };
+            const { start, end, duration } = current.timeInterval;
+            const copy = { ...structuredClone(current), id: nextId(), timeInterval: { start, end, duration, ...(callerZone && { timeZone: callerZone }) } };
             copy.customFieldValues = copy.customFieldValues?.map(value => value.timeEntryId ? { ...value, timeEntryId: copy.id } : value);
             view.write("entries", copy.id, copy, ctx.role);
             return entryReply(read(copy));
@@ -651,8 +654,8 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         return outside("Where only administrators change the billable flag, a member's entry on a billable project is recorded only with an end and a billable task.",
             "settings.onlyAdminsCanChangeBillableStatus");
     }
-    // Recorded entry writes carry the caller's own zone, not the target user's.
-    const timeZone = find(state.users, userId)?.settings?.timeZone;
+    // An update keeps the zone of the entry, also when its caller has another one.
+    const timeZone = current ? current.timeInterval.timeZone : callerZone;
     const record = {
         userId: current?.userId ?? params.userId ?? userId, workspaceId,
         description: body.description ?? null,
