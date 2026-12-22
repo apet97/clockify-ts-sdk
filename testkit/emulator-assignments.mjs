@@ -90,6 +90,8 @@ function weekends({ period: { start, end }, includeNonWorkingDays }) {
 const withWeekends = row => Object.assign(row, { excludeDays: weekends(row) });
 const seriesOf = (rows, row) => row.recurring ? rows.filter(item => item.recurring?.seriesId === row.recurring.seriesId) : [row];
 
+/** The keys of a recorded change of a series whose effect no recording shows: the replies were not kept. */
+const seriesPeriod = ["start", "end"];
 /** The rows of the assignment list. A reply to a write shows the same assignment with other fields. */
 function listed(row, { projects, clients, tasks, users }) {
     const by = (rows, id) => rows.find(item => item.id === id);
@@ -107,6 +109,11 @@ function listed(row, { projects, clients, tasks, users }) {
  */
 function recurrence(body = {}) {
     const known = ["repeat", "weeks", "occurrences", "frequency", "interval", "recurringEndType"];
+    const kept = seriesPeriod.find(key => Object.hasOwn(body, key));
+    if (kept) {
+        return outside("Clockify accepts " + kept + " in this request. No recording shows what it does to the assignments.", "body." + kept,
+            known.map(name => "body." + name));
+    }
     if (!only(body, known)) return unaccepted("body", body, known);
     const { repeat, weeks, occurrences, frequency = "WEEKLY", interval = 1, recurringEndType = "AFTER_OCCURRENCES" } = body;
     if (recurringEndType !== "AFTER_OCCURRENCES") return outside("No recording ends a series with recurringEndType " + recurringEndType + ".", "body.recurringEndType");
@@ -173,12 +180,15 @@ export function assignment({ verb, params, query, body, page }, { state, workspa
         leave();
         return chosen.map(row => rows.splice(rows.indexOf(row), 1)[0]);
     };
-    // An update replaces the assignment: a field that the request leaves out returns to its default. Only the reply shows hours that
+    // An update replaces the assignment: a field that the request leaves out returns to its default. The default of billable is the
+    // flag of the project (omissions-scheduling-owner.json rows 22 and 23). Only the reply shows hours that
     // the request left out as null; the assignment then holds 0. One row leaves its series, and a row with those after it becomes a new one.
     if (verb === "updateRecurring") {
-        if (option === "THIS_AND_FOLLOWING" && chosen.length > 1 && others.length > 1) {
+        if (option === "THIS_AND_FOLLOWING" && others.length > 1) {
             return outside("No recording updates THIS_AND_FOLLOWING from a later row than the second of a series.", "body.seriesUpdateOption");
         }
+        const project = state.projects.find(row => row.id === target.projectId);
+        if (body.billable === undefined && !project) return outside("The seed holds no project for this assignment, and the billable flag comes from it.", table);
         return () => {
             const { start } = target.period, move = row => span(body, Date.parse(row.period.start) - Date.parse(start));
             const recurring = chosen.length === 1 && option !== "ALL" ? null : target.recurring && { ...target.recurring,
@@ -187,7 +197,7 @@ export function assignment({ verb, params, query, body, page }, { state, workspa
             const updated = chosen.map(row => withWeekends(Object.assign(row, {
                 period: move(row), hoursPerDay: body.hoursPerDay ?? 0,
                 startTime: body.startTime ?? null, note: body.note ?? null, includeNonWorkingDays: body.includeNonWorkingDays ?? false,
-                billable: body.billable ?? true, taskId: body.taskId ?? null, recurring: recurring && { ...recurring } })));
+                billable: body.billable ?? project.billable, taskId: body.taskId ?? null, recurring: recurring && { ...recurring } })));
             return updated.map(row => ({ ...row, hoursPerDay: body.hoursPerDay ?? null }));
         };
     }
@@ -199,6 +209,9 @@ export function assignment({ verb, params, query, body, page }, { state, workspa
     if (verb === "changeRecurringPeriod") {
         const recurring = recurrence(body);
         if (recurring === undefined) return undefined;
+        if (series.some(row => Date.parse(row.period.start) < Date.parse(target.period.start))) {
+            return outside("A series is recorded as changed only from its first assignment.", "path.assignmentId");
+        }
         return () => {
             const gone = series.filter(row => row !== target).slice(recurring ? recurring.weeks - 1 : 0);
             const kept = spread(target, recurring && { ...recurring, seriesId: nextId() });

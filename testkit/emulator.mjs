@@ -252,6 +252,11 @@ const entryFieldWrites = new Set(["timeEntries.create", "timeEntries.createForUs
 const wholeSeconds = body => ["start", "end"].every(key => body?.[key] === undefined || body[key] === null ||
     (/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.0+)?Z$/.test(body[key]) && Number.isFinite(Date.parse(body[key]))));
 
+/** Operations whose recordings keep the status and not the reply. The reason says which recording is missing. */
+const unmeasuredReplies = {
+    "workspaces.list": "The list of workspaces is recorded only in the role matrix, with its status 200 and without a reply.",
+    "files.uploadImage": "Four uploads are recorded with the status 200, without the file that was sent and without the reply.",
+};
 /** The body code of each JSON reply, which names the recording row that a measured rule's refusal cites. */
 const bodyCodes = new WeakMap();
 function json(status, data, headers, kind) {
@@ -594,7 +599,10 @@ export function createClockifyEmulator(options = {}, addon) {
         // that shows Clockify answering this operation with the same status and body code. The prediction's own source
         // belongs to another answer. Past the request budget the answer is the quota refusal, as everywhere.
         const cited = reply => ({ source: measuredRefusal(route.action, reply.status, bodyCodes.get(reply)) });
-        const rule = reply => budget.allow() ? finish(reply, cited(reply)) : finish(quota());
+        // A rule can name its own row. Without any row, the refusal is a guess, and the twin does not guess.
+        const rule = (reply, source = cited(reply).source) => source === undefined ?
+            finish(refuse("The twin has a rule that refuses this request with HTTP " + reply.status + ", and no recording shows that refusal.")) :
+            budget.allow() ? finish(reply, { source }) : finish(quota());
         const token = incoming.get("X-Addon-Token");
         const caller = token === null ? "user" : "addon";
         if (route && (environment.tokenExpired || faults.expired(route.action, caller))) {
@@ -610,7 +618,7 @@ export function createClockifyEmulator(options = {}, addon) {
             return finish(route.action === "users.getCurrentUser" ?
                 refuse("The current user is answered only for a GET without a body, with no query parameter or with include-memberships as true or false.",
                     "query." + (Object.keys(request.query).find(key => key !== "include-memberships") ?? "include-memberships")) :
-                refuse("The twin answers only the operations that name its workspace in the path."));
+                refuse(unmeasuredReplies[route.action] ?? "The twin answers only the operations that name its workspace in the path."));
         }
         if (!self && route.params.workspaceId !== workspaceId) {
             return finish(refuse("The path names another workspace. This twin holds workspace " + workspaceId + ".", "path.workspaceId"));
@@ -670,8 +678,12 @@ export function createClockifyEmulator(options = {}, addon) {
         // comes first.
         const administration = !prediction.requiredPlan ? administrationDecision(route, request,
             { seed, role: owner ? "owner" : role, userId, workspaceId, settings, entity: prediction.entity }) : undefined;
-        if (administration?.status) return rule(json(administration.status, { code: administration.code, message: administration.message }, {}, "observed"));
-        if (administration) {
+        if (administration?.unanswered) return finish(refuse(administration.reason, administration.parameter), prediction);
+        if (administration?.status) {
+            return rule(json(administration.status, { code: administration.code, message: administration.message }, {}, "observed"), administration.source);
+        }
+        // A rule that admits the request does not undo a recorded refusal of it.
+        if (administration && !(prediction.status === "restricted" && prediction.http !== null)) {
             prediction = { ...prediction, status: "supported", http: administration.http, code: null,
                 source: prediction.http === administration.http ? prediction.source : administration.source };
         }

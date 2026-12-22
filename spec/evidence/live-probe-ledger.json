@@ -10257,6 +10257,41 @@
       "feature": "windows",
       "pool": "measured",
       "calls": 36
+    },
+    {
+      "cassette": "spec/evidence/recordings/admin-domain-changes.json",
+      "sha256": "7865478b655809b32aa0d6974276c1e5bddeebee29e5d2bb4d91ea87f0f0218f",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 19
+    },
+    {
+      "cassette": "spec/evidence/recordings/admin-domain-reads.json",
+      "sha256": "9b51ba0e9d20854cc92fbd04afea5e7494d1f64e9bfe7a371b53018b1c97e7fc",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 99
+    },
+    {
+      "cassette": "spec/evidence/recordings/admin-domain-scheduling.json",
+      "sha256": "ae6ed4bfe115c767764742e417b86f28e317eac02edf2fc11c31ab2d34d78d5c",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 55
+    },
+    {
+      "cassette": "spec/evidence/recordings/admin-domain-series.json",
+      "sha256": "8c182d4f6aca4095f70b86dcaa0c5d749d79cce2a046ccc158ed2fea628b744c",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 26
+    },
+    {
+      "cassette": "spec/evidence/recordings/admin-domain-webhooks.json",
+      "sha256": "1f605c0b1d8b7711f7fc9e05147b1d23d90b4dcea5f4b86ae1ef56961bf1adc2",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 39
     }
   ]
 }

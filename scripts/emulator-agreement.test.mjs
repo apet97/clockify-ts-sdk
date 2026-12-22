@@ -18,6 +18,7 @@ const routes = [
     ["users.list", "GET", "/users"],
     ["timeOff.submit", "POST", "/time-off/policies/{policyId}/requests"],
     ["users.giveRole", "POST", "/users/{userId}/roles"],
+    ["workspaces.updateUserStatus", "PUT", "/users/{userId}"],
     ["users.removeRole", "DELETE", "/users/{userId}/roles"],
     ["users.filterWorkspaceUsers", "POST", "/users/info"],
     ["users.findUserTeamManagers", "GET", "/users/{userId}/managers"],
@@ -1617,6 +1618,20 @@ test("a write that Clockify accepted with a body the recorder withheld never rea
     } });
     assert.deepEqual(rows.slice(2).map(row => row.results.transport === "request-body-withheld"), [true, false, false]);
     assert.equal(calls, 2);
+});
+
+test("an accepted status change is in the roster of the next request, also when its reply shows no person", async () => {
+    const change = status => call("workspaces.updateUserStatus", { request: { path: `/workspaces/${workspaceId}/users/${project}`, query: {}, body: { status } } });
+    const people = { ...roster, response: [...roster.response, { id: project, status: "ACTIVE", roles: [] }] };
+    const seen = [];
+    await collect([snapshot, people, change("INACTIVE"), { ...change("ACTIVE"), status: 403 }, change("ACTIVE"), change("INACTIVE")], { model: {
+        predictClockifyRequest(request, { seed }) {
+            if (request.method === "PUT") seen.push(seed.users.find(user => user.id === project).status);
+            return abstain;
+        },
+        createClockifyEmulator: noTransport,
+    } });
+    assert.deepEqual(seen, ["ACTIVE", "INACTIVE", "INACTIVE", "ACTIVE"]);
 });
 
 test("a derived refusal needs its rule and every anchor, and never supplies HTTP", () => {
