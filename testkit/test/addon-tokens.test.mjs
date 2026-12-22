@@ -377,9 +377,9 @@ test("a token has no guessed answer after an INSTALLED that the add-on refused, 
 });
 
 /** A twin whose add-on answers INSTALLED when the test says so: `sent[n].answer(status)` for the call with the number n. Everything else gets 204. */
-function installing() {
+function installing(webhooks = []) {
     const sent = [], pages = [];
-    const { local, call, exchange } = twin({ manifest: { key: "example.tokens", scopes: ["WORKSPACE_READ", "TAG_WRITE"], components: [{ path: "/page" }] }, async handler(request) {
+    const { local, call, exchange } = twin({ manifest: { key: "example.tokens", scopes: ["WORKSPACE_READ", "TAG_WRITE"], components: [{ path: "/page" }], webhooks }, async handler(request) {
         const url = new URL(request.url);
         if (url.pathname.endsWith("/page")) pages.push(url.searchParams.get("auth_token"));
         if (!url.pathname.endsWith("/lifecycle/installed")) return new Response(null, { status: 204 });
@@ -462,6 +462,54 @@ test("after a removal the installation token gets the recorded refusal, and a us
     assert.deepEqual([await read(token), await read(viewer)], [notValid, noRecording]);
     await (await install()).done(204);
     assert.deepEqual([await read(token), await read(viewer), await read(local.authToken), await read(await page())], [notValid, noRecording, works, works]);
+});
+
+const newTag = { event: "NEW_TAG", path: "/tags" };
+/** A new tag, as a person makes it in Clockify's app. */
+const tag = (host, name) => host.fetch(root(host) + "/tags", { ...write("POST", { name }), headers: { "Content-Type": "application/json", "X-Api-Key": "local" } });
+/** What unrecorded() says about deliveries. */
+const notes = host => host.unrecorded().map(({ event, change, reason }) => [event, change, reason]);
+
+test("unrecorded() names a delivery that is due when the add-on takes none", async () => {
+    const lost = when => "No recording shows what Clockify does with a delivery that is due " + when + ". The twin cancelled it.";
+    for (const [events, expected] of [
+        [["INACTIVE", "ACTIVE"], []],
+        [["INACTIVE"], [["NEW_TAG", "STATUS_CHANGED", lost("while the add-on is inactive")]]],
+        [["DELETED"], [["NEW_TAG", "DELETED", lost("after the add-on was removed")]]],
+        [["DELETED", "INSTALLED"], [["NEW_TAG", "DELETED", lost("after the add-on was removed")]]],
+    ]) {
+        const { local } = twin({ manifest: { key: "example.tokens", scopes: ["TAG_WRITE"], webhooks: [newTag] },
+            handler: ({ url }) => new Response(null, { status: url.endsWith(newTag.path) ? 503 : 204 }) });
+        await tag(local, "One");
+        for (const event of events) await (event.endsWith("ACTIVE") ? local.sendLifecycle("STATUS_CHANGED", { status: event }) : local.sendLifecycle(event));
+        await local.advance(60_000);
+        assert.deepEqual([local.events[0].status === "CANCELLED", notes(local)], [expected.length > 0, expected], events.join(", "));
+    }
+});
+
+test("unrecorded() names each event of a change while the add-on is not both installed and active", async () => {
+    const { local, install } = installing([newTag]);
+    /** Makes a tag: the number of events that the twin sent, and what unrecorded() says about it. */
+    async function made(name) {
+        const sent = local.events.length, known = notes(local).length;
+        await tag(local, name);
+        return [local.events.length - sent, notes(local).slice(known)];
+    }
+    const noted = (when, sent) => [sent ? 1 : 0, [["NEW_TAG", "tags.create", `No recording shows an event ${when}. The twin sent ${sent ? "it" : "none"}.`]]];
+    const first = await install();
+    assert.deepEqual(await made("One"), noted("while the add-on handles INSTALLED", true));
+    await first.done(500);
+    assert.deepEqual(await made("Two"), noted("after an INSTALLED that the add-on did not answer with success", true));
+    await (await install()).done(204);
+    assert.deepEqual(await made("Three"), [1, []]);
+    await local.sendLifecycle("STATUS_CHANGED", { status: "INACTIVE" });
+    assert.deepEqual(await made("Four"), noted("while the add-on is inactive", false));
+    await local.sendLifecycle("DELETED");
+    assert.deepEqual(await made("Five"), noted("after the add-on was removed", false));
+    const second = await install();
+    assert.deepEqual(await made("Six"), noted("while the add-on handles INSTALLED", false));
+    await second.done(204);
+    assert.deepEqual(await made("Seven"), [1, []]);
 });
 
 test("the exchange answers only a recorded kind of malformed ID", async () => {

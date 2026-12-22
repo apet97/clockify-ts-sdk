@@ -166,6 +166,9 @@ const denied = answer(403, 501, "Access Denied");
 const invalidToken = answer(401, 4017, "Token is not valid");
 const exchangePath = /^\/(api\/)?addon\/user\/([^/]+)\/token$/;
 
+const failedInstall = "after an INSTALLED that the add-on did not answer with success";
+const removedAddon = "after the add-on was removed";
+
 const newKeyPair = () => generateKeyPairSync("rsa", { modulusLength: rsaBits });
 /** Making an RSA pair is most of the cost of an emulator, so the emulators of a process share one, made for the first of them. */
 let sharedKeyPair;
@@ -681,12 +684,27 @@ export function emulateAddon(options) {
     let urls = services(options.serviceOrigin === undefined ? serviceOrigin(region, developer) : localServices(options));
     let commit, holderOf;
     const trash = new Map(), changedAt = new Map(), unshown = new Map(), invented = new Map();
+    /** Notes a delivery that depends on a state of the add-on that no recording shows, once for each event and change. */
+    const note = (event, change, reason) => invented.set([event, change, reason].join(" "), { event, change, reason });
     const local = createClockifyEmulator({ ...options, region: "global", tokenType: "apiKey" }, {
         operationPath, refusal, exchange, send,
         ownUser: id => id === addonUserId,
         installation: token => tokens.read(token)?.kind === "installation",
         bearer: token => tokens.read(token)?.bearer,
-        notifications: (...args) => notifications({ ...local, changedAt, unshown, invented }, ...args),
+        notifications(hooks, route, ...change) {
+            const context = { ...local, changedAt, unshown, invented }, when = unusual(installation);
+            if (!when) return notifications(context, hooks, route, ...change);
+            // The twin sends an event while it has the status ACTIVE. No recording shows that Clockify does, or that it sends none in the other states.
+            const active = status === "ACTIVE", due = notifications(active ? context : { ...context, invented: new Map() }, installation.hooks, route, ...change);
+            for (const { hook } of due) note(hook.event, route.action, `No recording shows an event ${when}. The twin sent ${active ? "it" : "none"}.`);
+            return active ? due : [];
+        },
+        /** A delivery that was due when its add-on took none any more. */
+        cancelled(hook) {
+            const removed = installation.removed || !installation.hooks.includes(hook);
+            note(hook.event, removed ? "DELETED" : "STATUS_CHANGED",
+                `No recording shows what Clockify does with a delivery that is due ${removed ? removedAddon : unusual(installation)}. The twin cancelled it.`);
+        },
         connect(deliver, holder) {
             commit = deliver;
             holderOf = holder;
@@ -728,16 +746,19 @@ export function emulateAddon(options) {
     // A new host is an add-on that was installed before.
     let status = "ACTIVE";
 
+    /** The words for the state of an installation, or undefined for one that is installed and active: the only one whose user tokens and events are recorded. */
+    const unusual = own => own.calls.size ? "while the add-on handles INSTALLED" : own.failed ? failedInstall :
+        own.removed || own !== installation ? removedAddon : status === "INACTIVE" ? "while the add-on is inactive" : undefined;
+
     /**
      * The answer to a token that does not work now. Its own installation decides, and not the current one. Clockify activates the installation
      * token when the add-on has answered INSTALLED, and ends it before it sends STATUS_CHANGED to INACTIVE or DELETED (addon-installation-token.json, `lifecycle`).
      */
     function closed({ kind, installation: own }) {
-        const failed = "after an INSTALLED that the add-on did not answer with success", why = own.calls.size ? "while the add-on handles INSTALLED" : own.failed ? failed :
-            own.removed || own !== installation ? "after the add-on was removed" : status === "INACTIVE" ? "while the add-on is inactive" : undefined;
-        if (!why) return undefined;
-        return kind === "installation" && why !== failed ? invalidToken : { parameter: "header.X-Addon-Token",
-            reason: `No recording shows the answer to ${kind === "installation" ? "the installation token" : "a user token"} ${why}.` };
+        const when = unusual(own);
+        if (!when) return undefined;
+        return kind === "installation" && when !== failedInstall ? invalidToken : { parameter: "header.X-Addon-Token",
+            reason: `No recording shows the answer to ${kind === "installation" ? "the installation token" : "a user token"} ${when}.` };
     }
 
     function refusal(token, action, { query }) {
