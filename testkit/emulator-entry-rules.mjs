@@ -272,7 +272,7 @@ function recordedRefusal({ action, params }, { body, query }, ctx) {
             // A request for a person by ID loses the project that the caller may not use, and is then judged without it (live-outside-projects.json row 54).
             if (verb === "createForUser" && wrong === noPermission) return incomplete(usableEntry(body, ctx), ctx) ??
                 unseen("An entry for a person by ID on a project that the caller may not use is recorded only where each entry needs a project.", "body.projectId");
-            // A new timer first stops the running one, and is refused as that stop is (effects-w-e1.json#rows/207).
+            // A new timer first stops the running one, and is refused as that stop is (entry-rules-2026-12-22.json rows 31 to 33).
             return wrong ?? (timer && badStop(timer, settings)) ??
                 (ownFlag && body.billable === true && find(state.projects, body.projectId)?.billable === false && !given(body.taskId) ?
                     refusal("You don't have permission to create billable time entry.") : undefined);
