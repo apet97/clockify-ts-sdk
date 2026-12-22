@@ -148,7 +148,7 @@ The twin answers these operations as a cassette shows them. No full recorded rep
 
 | Operation | Success | Rows that match | Refusals | Roles | Proof |
 | --- | --- | ---: | --- | --- | --- |
-| `search` | cannot be measured | none compared | 0 of 4, not 401, 404, 405 and 1 more | — | — |
+| `search` | cannot be measured | none compared | 1 of 4, not 404, 405, 502 | — | — |
 
 ### `entityChangesExperimental`
 
@@ -429,9 +429,9 @@ The twin answers these operations as a cassette shows them. No full recorded rep
 | Operation | Success | Rows that match | Refusals | Roles | Proof |
 | --- | --- | ---: | --- | --- | --- |
 | `attendance` | yes | 310 of 412 | 4 of 4 | owner, admin, project manager, member; not team manager | [row 111](../spec/evidence/recordings/report-surface-attendance-expenses-shared.json) |
-| `detailed` | yes | 121 of 2,921 | 4 of 4 | owner, team manager, project manager, member; not admin | [row 23](../spec/evidence/cassettes/elevation/reports-measures-subjects-20261213062624362.json) |
+| `detailed` | yes | 2,708 of 2,921 | 4 of 4 | owner, team manager, project manager, member; not admin | [row 283](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
 | `summary` | yes | 2,689 of 2,720 | 4 of 4 | all | [row 80](../spec/evidence/recordings/report-surface-edges.json) |
-| `weekly` | yes | 1,406 of 2,542 | 3 of 3 | all | [row 133](../spec/evidence/recordings/report-surface-detailed.json) |
+| `weekly` | yes | 2,525 of 2,542 | 3 of 3 | all | [row 133](../spec/evidence/recordings/report-surface-detailed.json) |
 
 ### `expenseReport`
 

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
+import { isDeepStrictEqual } from "node:util";
 
 import { checkFiles, checkProvenance, compareTagDelivery, compareTimeEntryDelivery, partition, recordingReplay, renderJson, scorecard, updateDocumentation } from "./emulator-agreement.mjs";
 import { outcomeClaims } from "./emulator-agreement-claims.mjs";
@@ -2329,15 +2330,21 @@ test("the committed list of open requests is the committed report's counts", asy
 test("the check of the whole report refuses a new disagreement and a request that is newly without an answer", async () => {
     const { main } = await import("./emulator-agreement.mjs");
     const committed = readFileSync(new URL("../spec/evidence/emulator-agreement.json", import.meta.url));
+    const written = new URL("../spec/evidence/agreement-reasons/", import.meta.url);
+    const reasons = readdirSync(written).flatMap(name => JSON.parse(readFileSync(new URL(name, written)))).filter(entry => entry.evidence);
     const check = (change = () => {}) => {
         const report = JSON.parse(committed);
         change(report);
-        // The committed rows of each group are its example only.
-        const rowsOf = new Map(report.disagreements.map(group => [group, new Set([group.example])]));
+        // The committed report holds one row of each group. The gate itself checks the rows that the reasons cite.
+        const rowsOf = new Map(report.disagreements.map(group => [group, new Set([group.example, ...reasons
+            .filter(({ match }) => Object.entries(match).every(([key, value]) => isDeepStrictEqual(value, group[key]))).map(({ evidence }) => evidence)])]));
         return main(["--check"], async () => ({ report, rowsOf }));
     };
     await check();
-    await assert.rejects(check(({ disagreements }) => { disagreements[0].observed = 418; }), /disagreement without a reason: .*418/);
+    // A changed group has no reason, and a reason that it had matches no group any more.
+    for (const at of [0, -1]) {
+        await assert.rejects(check(({ disagreements }) => { disagreements.at(at).observed = 418; }), /disagreement without a reason: .*418|entry \d+ matches no disagreement group/);
+    }
     await assert.rejects(check(({ abstained }) => { abstained["tags.none"] = { http: 1, example: training + "#rows/0" }; }), /tags\.none http is 1/);
     await assert.rejects(check(({ totals }) => { totals.http.matched--; }), /mismatches\.http is/);
 });
