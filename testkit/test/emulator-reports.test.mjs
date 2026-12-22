@@ -70,6 +70,26 @@ test("a report reads entries through the time entry visibility delay", async () 
     assert.deepEqual([row._id, row.timeInterval.start, row.timeInterval.duration], [id, "2026-12-01T12:34:00Z", 60]);
 });
 
+test("a rate that only the person's record states counts in the reports, and a change of one rate keeps the other", async () => {
+    const id = "a".repeat(24), workspaceId = "b".repeat(24), membership = { userId: id, targetId: workspaceId, membershipType: "WORKSPACE", membershipStatus: "ACTIVE" };
+    const local = createClockifyEmulator({ rateLimit: false, userId: id, workspaceId, seed: { users: [{ id, name: "Paid", email: "paid@example.invalid", status: "ACTIVE",
+        settings: { timeZone: "UTC" }, roles: [{ role: "WORKSPACE_OWN" }, { role: "WORKSPACE_ADMIN" }], memberships: [{ ...membership, hourlyRate: usd(1200), costRate: usd(300) }] }] } });
+    const send = async (method, path, body) => {
+        const response = await local.fetch("/workspaces/" + workspaceId + path, { method, ...(body && { body: JSON.stringify(body) }) });
+        assert.ok(response.ok, path + " " + response.status);
+        return response.json();
+    };
+    const amounts = async (date) => {
+        await send("POST", "/time-entries", { start: date + "T08:00:00Z", end: date + "T10:00:00Z", billable: true });
+        const { body: { timeentries } } = await report(local, { amountShown: "EARNED", dateRangeStart: date + "T00:00:00.000Z", dateRangeEnd: date + "T23:59:59.999Z" });
+        return timeentries.map((row) => [row.earnedRate, row.earnedAmount, row.costRate, row.costAmount]);
+    };
+    assert.deepEqual(await amounts("2026-12-01"), [[1200, 2400, 300, 600]]);
+    const changed = await send("PUT", "/users/" + id + "/cost-rate", { amount: 500 }), [person] = (await send("GET", "/users?memberships=WORKSPACE")).filter((row) => row.id === id);
+    for (const { hourlyRate, costRate } of [changed.memberships.find((row) => row.userId === id), ...person.memberships]) assert.deepEqual([hourlyRate.amount, costRate.amount], [1200, 500]);
+    assert.deepEqual(await amounts("2026-12-02"), [[1200, 2400, 500, 1000]]);
+});
+
 test("a created entry takes zero or project USD rates, which write replies omit and members read as null", async () => {
     const path = local => "/workspaces/" + local.workspaceId + "/time-entries";
     async function rates(local, start, end, changes) {
