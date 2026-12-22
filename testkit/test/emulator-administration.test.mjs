@@ -100,16 +100,17 @@ test("assignments, their series and the schedule totals follow the recorded sess
     assert.deepEqual(e.state.assignments, []);
 });
 
-/** The people of a live recording in the twin, with the names, pictures and working times that they have there, and the map of their IDs. */
+/** The people of a live recording in the twin, with the names, pictures, time zones and working times that they have there, and the map of their IDs. */
 function staffed(name) {
-    const { context: { callers, workspaceSettings: { schedulingSettings } = {} } } = evidence(`spec/evidence/recordings/${name}.json`), ids = {};
+    const { context: { callers, timeZones = {}, workspaceSettings: { schedulingSettings } = {} } } = evidence(`spec/evidence/recordings/${name}.json`), ids = {};
     const e = createClockifyEmulator({ ...quiet, decisions: "model", plan: "ENTERPRISE" });
     if (schedulingSettings) e.configure({ settings: { schedulingSettings } });
     const { context: { callers: people }, rows: profiles } = evidence("spec/evidence/recordings/live-member-profiles.json");
     for (const [role, id] of Object.entries(callers)) {
         const { userId } = role === "owner" ? e : e.asRole(role), profile = profiles.find(row => row.request.path.endsWith("/member-profile/" + people[role])).response;
         const { workCapacity, workingDays, weekStart } = profile;
-        Object.assign(e.state.users.find(user => user.id === userId), { name: profile.name, profilePicture: "https://example.invalid/image.png" });
+        const user = e.state.users.find(user => user.id === userId);
+        Object.assign(user, { name: profile.name, profilePicture: "https://example.invalid/image.png", settings: { ...user.settings, ...(timeZones[role] && { timeZone: timeZones[role] }) } });
         e.state.memberProfiles.push({ id: userId, workingDays, ...(workCapacity && { workCapacity, weekStart }) });
         ids[id] = userId;
     }
@@ -125,15 +126,40 @@ const withoutDropped = ({ dropped, response, ...row }) => {
     return { ...row, response: dropped && assignments ? kept : response };
 };
 
-for (const name of ["live-assignment-filters", "live-capacity", "live-list-pages", "live-missing-fields", "live-plan-order", "live-plan-lists", "live-schedule-days",
+for (const name of ["live-assignment-filters", "live-assignments-order", "live-capacity", "live-list-pages", "live-missing-fields", "live-plan-order", "live-plan-lists", "live-schedule-days",
     "live-settings-all-assignments"]) {
     test("the schedule follows the recorded session " + name, async () => {
-        const { e, ids } = staffed(name), other = /^(managers|field|project-fields|invoice|payment|payments|tag|updated|deleted)\b/;
+        // Clockify has no order for equal assignments on a page that is shorter than the list, unless the request sorts by ID (live-assignments-order.json).
+        const { e, ids } = staffed(name), other = /^(managers|field|project-fields|invoice|payment|payments|tag|updated|deleted)\b|^list\.pages-of-[23]\.(?!by-id)/;
         // The recording holds a letter that is in the name of one person only. Its replacement here has the same place in the name that the recording gives that person.
         const rows = recording(name).filter(row => !other.test(row.case)).map(withoutDropped).map(row => JSON.parse(JSON.stringify(row).replace(/"(name|search)":"u"/, '"$1":"n 01"').replace('"name":"U"', '"name":"N 01"')));
         await replay(e, name, { ids, rows, compare: listLength });
     });
 }
+
+test("the schedule takes a time in each recorded form, and gives it back in UTC", async () => {
+    const { e, ids } = staffed("live-time-forms");
+    // Rows 94 to 150 with the client and the project of the run. The other rows belong to entries, days off, rates and invoices.
+    const rows = recording("live-time-forms").filter(row => /^(client|project|assignments?|publish)\b/.test(row.case));
+    assert.equal(rows.length, 54);
+    await replay(e, "live-time-forms", { ids, rows, compare: listLength });
+});
+
+test("a schedule request with a time in another form has an answer only where Clockify's refusal is recorded", async () => {
+    const e = createClockifyEmulator(quiet), end = "2099-06-17T00:00:00Z", [{ id }] = await assigned(e), before = structuredClone(e.state.assignments);
+    const create = { userId: e.userId, projectId: e.fixtures.projects.public.id, hoursPerDay: 1, ...span };
+    for (const start of ["2099-06-15", "2099-06-15T08:00:00", "2099-06-15T08:00Z", "2099-06-15T08:00:00+0200", "2099-02-30T08:00:00Z", "2099-06-15T24:00:01Z"]) {
+        for (const [path, method, body, at] of [["recurring/" + id, "PATCH", { hoursPerDay: 1, start, end }, "body.start"], ["publish", "PUT", { start, end }, "body.start"],
+            ["all?" + new URLSearchParams({ start, end }), "GET", undefined, "query.start"], ["recurring", "POST", { ...create, end: start }, "body.end"]]) {
+            const { status, data } = await send(e, schedule(e) + path, method, body);
+            assert.deepEqual([status, data.parameter], [501, at], method + " " + path + " " + start);
+        }
+    }
+    for (const [method, path, body] of [["POST", "recurring", { ...create, startTime: "09:00:00.5" }], ["PATCH", "recurring/" + id, { hoursPerDay: 1, ...span, startTime: "9:00" }]]) {
+        assert.deepEqual((await send(e, schedule(e) + path, method, body)).data.parameter, "body.startTime", method);
+    }
+    assert.deepEqual(e.state.assignments, before);
+});
 
 test("the lists of people join the memberships of the workspace, the projects and the groups as recorded", async () => {
     const { e, ids } = staffed("live-people-filters"), { context: { callers, rates } } = evidence("spec/evidence/recordings/live-people-filters.json");
@@ -652,7 +678,7 @@ test("an assignment write with a value that no recording shows changes nothing",
     const rows = await assigned(e, { recurringAssignment: { repeat: true, weeks: 3 } });
     const before = structuredClone(e.state.assignments);
     const create = { userId: e.userId, projectId: id, hoursPerDay: 1, ...span }, update = { hoursPerDay: 2, ...span };
-    const values = [{ hoursPerDay: "2" }, { note: 5 }, { billable: "x" }, { startTime: "99:99" }, { includeNonWorkingDays: "yes" }];
+    const values = [{ hoursPerDay: "2" }, { note: 5 }, { billable: "x" }, { startTime: 9 }, { includeNonWorkingDays: "yes" }];
     const one = "recurring/" + rows[0].id, series = "series/", copy = rows[0].id + "/copy", period = { start: "2099-06-01T00:00:00Z", end: "2099-06-30T00:00:00Z" };
     const cases = [
         ...values.map(value => ["recurring", "POST", { ...create, ...value }, value]),

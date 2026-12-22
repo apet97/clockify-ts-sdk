@@ -5,7 +5,7 @@ import { entriesOfHoliday } from "./emulator-automatic-entries.mjs";
 import { administers } from "./emulator-controls.mjs";
 import { activePeople, assigned, byName, day, denied, inCalendar, limitOrRole, listedInSetOrder, objectId, onlyQuery, refusal, success, unless } from "./emulator-people-rules.mjs";
 import { localDate } from "./emulator-report-entries.mjs";
-import { find, instant, nameTaken, outside, plain, text } from "./emulator-values.mjs";
+import { find, instant, nameTaken, outside, plain, stamp, text } from "./emulator-values.mjs";
 
 /** The holidays of a person: those for everyone, for the person, and for a group that holds the person (live-holidays.json rows 32 to 42). */
 export function holidaysOf(userId, state) {
@@ -79,10 +79,10 @@ function inPeriod({ query }, ctx) {
     // A day, a word or a day that the calendar does not have (rows 65 and 66, developer-holidays-b-20261219171944830.json row 6).
     const odd = bounds.findIndex((time, index) => time !== undefined && !exact[index] && /^\d{4}(?:-\d\d){2}T/.test(time) && inCalendar(time));
     if (odd >= 0) return outside("The bounds of this period are recorded only as instants that end with Z.", "query." + ["start", "end"][odd]);
-    const [from, to] = exact.every(Boolean) ? bounds.map(Date.parse) : [], shown = time => new Date(time).toISOString().replace(".000Z", "Z");
+    const [from, to] = exact.every(Boolean) ? bounds.map(Date.parse) : [];
     return unless([...absent, ...(person === undefined ? [] : personRefusals(person, ctx)),
         from === undefined && !absent.length && refusal(400, 501, "Dates must be in ISO date format [1996-03-15T23:59:59.999Z] and 'end' must be after 'start'"),
-        from > to && refusal(400, 501, `Start datetime ${shown(from)} is greater than end datetime ${shown(to)}.`),
+        from > to && refusal(400, 501, `Start datetime ${stamp(from)} is greater than end datetime ${stamp(to)}.`),
     ], "query", success(200, seenBy(role, 1), () => {
         const zone = find(state.users, userId)?.settings?.timeZone ?? "UTC", [first, last] = [from, to].map(time => localDate(time, zone));
         return holidaysOf(person, state).flatMap(row => datesBetween(first, last, row).map(datePeriod => ({ ...row, datePeriod })));
