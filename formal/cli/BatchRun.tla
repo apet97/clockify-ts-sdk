@@ -10,8 +10,18 @@ EXTENDS Naturals, FiniteSets
 \* without an ID) leaves its outcome unknown and stops the batch. Only a write
 \* that never left the client (a refused connect) or that Clockify refused
 \* is "rejected".
+\* A "current" row is a write that does not name the record that it changes,
+\* such as the stop of the running timer. After a pause that can be another
+\* record, so Clockify's own refusal ends the row: it is sent once. That one
+\* refusal does not show that the limit outlasts the waits, so it stops only a
+\* batch that stops after any failed row.
+\* A "line" row is a "current" row that deletes a line of one invoice by its
+\* number, and each such delete renumbers the lines after it. So it is "queued"
+\* until each earlier "line" row has a result, and it is "rejected" without a
+\* send when one of them was not applied.
 CONSTANTS Rows, Workers, MaxWaits, MaxRefusals,
-          ResendUnknown, ResendWrite429, ResendRefused, KeepGoingOnUnknown, KeepGoingOnLimit,
+          ResendUnknown, ResendWrite429, ResendRefused, ResendCurrent, KeepGoingOnUnknown, KeepGoingOnLimit,
+          LineOvertakes, LineAfterLost,
           IgnoreStop, WakeIgnoresStop, SkipSends, HideRefused, UnboundedWaits,
           SendBeforeCheck, DropInFlight, SplitTake, LostIsRejected, ReplyIsRejected, AcceptMissingId,
           KeepGoingOnOutput, WaitForReader, GivenUp
@@ -23,7 +33,7 @@ vars == <<mode, valid, kind, next, stopped, signals, out, phase, row, waits, sen
           halted, badResend, lateStart, wrong, refused>>
 
 Init ==
-    /\ mode \in {"stop", "continue"} /\ valid \in BOOLEAN /\ kind \in [R -> {"read", "write"}]
+    /\ mode \in {"stop", "continue"} /\ valid \in BOOLEAN /\ kind \in [R -> {"read", "write", "current", "line"}]
     /\ next = 1 /\ stopped = FALSE /\ signals = 0 /\ out = "read"
     /\ phase = [w \in Workers |-> IF valid \/ SendBeforeCheck THEN "idle" ELSE "done"]
     /\ row = [w \in Workers |-> 0] /\ waits = [w \in Workers |-> 0]
@@ -35,19 +45,36 @@ Report(r, what) ==
     /\ outcome' = [outcome EXCEPT ![r] = what]
     /\ wrong' = (wrong \/ outcome[r] # "none")
 
+\* The stop check and the send are one step.
+Start(w, r) ==
+    IF stopped /\ ~IgnoreStop
+    THEN /\ Report(r, "skipped") /\ phase' = [phase EXCEPT ![w] = "writing"]
+         /\ sends' = IF SkipSends THEN [sends EXCEPT ![r] = @ + 1] ELSE sends
+         /\ UNCHANGED lateStart
+    ELSE /\ phase' = [phase EXCEPT ![w] = IF SplitTake THEN "taking" ELSE "flight"]
+         /\ sends' = IF SplitTake THEN sends ELSE [sends EXCEPT ![r] = @ + 1]
+         /\ lateStart' = (lateStart \/ halted)
+         /\ UNCHANGED <<outcome, wrong>>
+
 Take(w) ==
     /\ phase[w] = "idle" /\ next <= Rows
     /\ next' = IF SplitTake THEN next ELSE next + 1
     /\ row' = [row EXCEPT ![w] = next] /\ waits' = [waits EXCEPT ![w] = 0]
-    /\ IF stopped /\ ~IgnoreStop
-       THEN /\ Report(next, "skipped") /\ phase' = [phase EXCEPT ![w] = "writing"]
-            /\ sends' = IF SkipSends THEN [sends EXCEPT ![next] = @ + 1] ELSE sends
-            /\ UNCHANGED lateStart
-       ELSE /\ phase' = [phase EXCEPT ![w] = IF SplitTake THEN "taking" ELSE "flight"]
-            /\ sends' = IF SplitTake THEN sends ELSE [sends EXCEPT ![next] = @ + 1]
-            /\ lateStart' = (lateStart \/ halted)
-            /\ UNCHANGED <<outcome, wrong, refused>>
+    /\ IF kind[next] = "line"
+       THEN phase' = [phase EXCEPT ![w] = "queued"] /\ UNCHANGED <<sends, lateStart, outcome, wrong>>
+       ELSE Start(w, next)
     /\ UNCHANGED <<mode, valid, kind, stopped, signals, out, applied, maybe, halted, badResend, refused>>
+
+EarlierLines(r) == {e \in R : e < r /\ kind[e] = "line"}
+Held(r) == \E v \in Workers : row[v] = r /\ phase[v] \in {"queued", "taking", "flight", "waiting"}
+
+Dequeue(w) ==
+    LET r == row[w] IN
+    /\ phase[w] = "queued" /\ (LineOvertakes \/ \A e \in EarlierLines(r) : ~Held(e))
+    /\ IF ~LineAfterLost /\ ~LineOvertakes /\ \E e \in EarlierLines(r) : outcome[e] \notin {"ok", "skipped"}
+       THEN Report(r, "rejected") /\ phase' = [phase EXCEPT ![w] = "writing"] /\ UNCHANGED <<sends, lateStart>>
+       ELSE Start(w, r)
+    /\ UNCHANGED <<mode, valid, kind, next, stopped, signals, out, row, waits, applied, maybe, halted, badResend, refused>>
 
 Advance(w) ==
     /\ SplitTake /\ phase[w] = "taking"
@@ -62,13 +89,13 @@ Advance(w) ==
 \* without an ID).
 Answer(w, answer, hit) ==
     LET r == row[w]
-        isWrite == kind[r] = "write"
+        isWrite == kind[r] # "read"
         uncertain == isWrite /\ answer \notin {"ok", "notSent", "own429"}
         commits == isWrite /\ (answer = "ok" \/ (uncertain /\ hit))
         retryable == answer = "rate" /\ (~isWrite \/ ResendWrite429)
-        rateStop == (~isWrite /\ answer \in {"rate", "busy"}) \/ answer = "own429"
+        rateStop == (~isWrite /\ answer \in {"rate", "busy"}) \/ (kind[r] = "write" /\ answer = "own429")
         wait == retryable /\ ~stopped /\ (UnboundedWaits \/ waits[w] < MaxWaits)
-        refusal == answer = "own429" /\ ~stopped /\ waits[w] < MaxRefusals
+        refusal == answer = "own429" /\ (kind[r] = "write" \/ ResendCurrent) /\ ~stopped /\ waits[w] < MaxRefusals
         resend == wait \/ refusal \/ (ResendUnknown /\ isWrite /\ answer = "lost") \/ (ResendRefused /\ answer = "refused")
         final == CASE answer = "ok" \/ (AcceptMissingId /\ answer = "postMissingId") -> "ok"
                    [] ~isWrite -> "failed"
@@ -103,7 +130,7 @@ Wake(w) ==
     /\ phase[w] = "waiting"
     /\ IF stopped /\ ~WakeIgnoresStop
        THEN /\ phase' = [phase EXCEPT ![w] = "writing"]
-            /\ Report(r, IF kind[r] = "write" THEN "rejected" ELSE "failed")
+            /\ Report(r, IF kind[r] = "read" THEN "failed" ELSE "rejected")
             /\ UNCHANGED <<sends, lateStart, refused>>
        ELSE /\ phase' = [phase EXCEPT ![w] = "flight"] /\ sends' = [sends EXCEPT ![r] = @ + 1]
             /\ lateStart' = (lateStart \/ halted)
@@ -119,7 +146,7 @@ Interrupt ==
 
 GiveUp(w) ==
     LET r == row[w]
-        isWrite == kind[r] = "write"
+        isWrite == kind[r] # "read"
     IN
     /\ signals = 2 /\ phase[w] = "flight" /\ phase' = [phase EXCEPT ![w] = "writing"]
     /\ \E hit \in BOOLEAN : applied' = IF isWrite /\ hit THEN [applied EXCEPT ![r] = @ + 1] ELSE applied
@@ -144,7 +171,7 @@ Finish(w) ==
 
 Ended == \A w \in Workers : phase[w] = "done"
 
-Step(w) == Take(w) \/ Advance(w) \/ Wake(w) \/ GiveUp(w) \/ Write(w) \/ Finish(w)
+Step(w) == Take(w) \/ Dequeue(w) \/ Advance(w) \/ Wake(w) \/ GiveUp(w) \/ Write(w) \/ Finish(w)
 
 Next ==
     \/ \E w \in Workers : Step(w)
@@ -156,13 +183,16 @@ Spec == Init /\ [][Next]_vars
 
 InvalidBatchSendsNothing == ~valid => \A r \in R : sends[r] = 0
 AppliedAtMostOnce == \A r \in R : applied[r] <= 1
-ReadsResentOnlyAfter429 == ~badResend /\ \A r \in R : sends[r] <= 1 + (IF kind[r] = "write" THEN MaxRefusals ELSE MaxWaits)
+ReadsResentOnlyAfter429 == ~badResend /\ \A r \in R : sends[r] <= 1 + (IF kind[r] = "read" THEN MaxWaits ELSE MaxRefusals)
 \* A write is sent again only after Clockify's own refusal of each earlier send.
-WriteSentOnce == \A r \in R : kind[r] = "write" => sends[r] <= 1 + refused[r] /\ refused[r] <= MaxRefusals
+WriteSentOnce == \A r \in R : kind[r] # "read" => sends[r] <= 1 + refused[r] /\ refused[r] <= MaxRefusals
+CurrentSentOnce == \A r \in R : kind[r] \in {"current", "line"} => sends[r] <= 1
+\* The number of a line is right only after each earlier delete was applied.
+LinesInOrder == \A r \in R : kind[r] = "line" /\ sends[r] > 0 => \A e \in EarlierLines(r) : outcome[e] = "ok"
 StopIsFinal == ~lateStart
 UnknownStopsBatch == (\E r \in R : outcome[r] = "unknown") => stopped
 SkippedWasNotSent == \A r \in R : outcome[r] = "skipped" => sends[r] = 0
-OutcomeIsTruthful == \A r \in R : kind[r] = "write" =>
+OutcomeIsTruthful == \A r \in R : kind[r] # "read" =>
     /\ outcome[r] = "ok" => applied[r] = 1
     /\ outcome[r] = "rejected" => applied[r] = 0 /\ ~maybe[r]
     /\ maybe[r] => outcome[r] = "unknown"

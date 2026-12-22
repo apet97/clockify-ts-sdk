@@ -252,7 +252,11 @@ export async function dispatchedWrite<T>(send: () => PromiseLike<T>, beforeResen
     }, {
         refusal: (error) => refusedByBudget(error) ? undefined : clockifyRefusal(error),
         ...(signal && { signal }),
-        ...(beforeResend && { beforeResend }),
+        beforeResend: async () => {
+            // The refused send started no timer, so the guard's warning about it goes. The guard judges the next send.
+            writeOutcome.getStore()?.timer.clear();
+            await beforeResend?.();
+        },
     });
 }
 

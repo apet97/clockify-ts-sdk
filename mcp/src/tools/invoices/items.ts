@@ -131,7 +131,7 @@ export function registerInvoiceItemTools(server: McpServer, ctx: Context): void 
                 action: "delete",
                 entity: "invoice_item",
                 id: String(args.order),
-                line: await lineToDelete(ctx, args),
+                ...(await lineToDelete(ctx, args)),
                 request: {
                     workspaceId: ctx.workspaceId,
                     invoiceId: args.invoiceId,
@@ -140,7 +140,7 @@ export function registerInvoiceItemTools(server: McpServer, ctx: Context): void 
             }),
             execute: async (preview) => {
                 await checkedWrite(
-                    () => confirmLine(ctx, preview.request, preview.line),
+                    () => confirmLine(ctx, preview.request, preview),
                     () => ctx.client.invoiceItems.delete(preview.request),
                 );
                 return successResult(

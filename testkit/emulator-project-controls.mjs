@@ -13,7 +13,7 @@ const only = (record, keys) => record !== null && typeof record === "object" && 
     Object.keys(record).every(key => keys.includes(key));
 const zeroRate = rate => only(rate, ["amount", "currency"]) && rate.amount === 0 && rate.currency === "USD";
 const table = "seed.projects", setting = "settings.onlyAdminsSeeBillableRates";
-const emptyList = field => outside("Recorded decisions know this request only with an empty " + field + " list.", "body." + field);
+const emptyList = field => outside("With decisions: \"recorded\" the twin answers this request only with " + field + ": [].", "body." + field);
 function one(rows, id) {
     if (!Array.isArray(rows) || !text(id)) return;
     const matches = rows.filter(row => row?.id === id);
@@ -96,13 +96,13 @@ function emptyGroup(action, body, seed, workspaceId) {
     const keys = action === set ? ["remove", "userIds", "userGroups"] : ["memberships", "userGroups"];
     if (!only(body, keys)) return unaccepted("body", body, keys);
     if (action === set) {
-        if (body.remove !== false) return outside("Recorded decisions know this request only with remove false.", "body.remove");
+        if (body.remove !== false) return outside("With decisions: \"recorded\" the twin answers this request only with remove: false.", "body.remove");
         if (!empty(body.userIds)) return emptyList("userIds");
     } else if (!empty(body.memberships)) return emptyList("memberships");
     const target = body.userGroups;
     if (!only(target, ["contains", "status", "ids"]) || target.contains !== "CONTAINS" ||
         target.status !== "ACTIVE" || !Array.isArray(target.ids) || target.ids.length !== 1) {
-        return outside("Recorded decisions know this request only with userGroups that CONTAINS one ID and has the status ACTIVE.", "body.userGroups");
+        return outside("With decisions: \"recorded\" the twin answers this request only when userGroups has contains: \"CONTAINS\", status: \"ACTIVE\" and one ID.", "body.userGroups");
     }
     const [id] = target.ids;
     const group = one(seed.groups, id);
@@ -145,7 +145,7 @@ function control(action, params, request, { workspaceId, userId, role, seed }) {
     if (!project) return;
     if (action === toggle) {
         if (only(body, ["isTemplate"]) && body.isTemplate === !project.template) return { project };
-        return outside("Recorded decisions know the template mark only as a change to the opposite of the mark of the seed project.", "body.isTemplate");
+        return outside("With decisions: \"recorded\" the twin answers this request only when it changes the project: isTemplate: true for a project that is no template, false for a template.", "body.isTemplate");
     }
     if (project.template) return outside("No recording changes the members of a template project.", table);
     const group = emptyGroup(action, body, seed, workspace);

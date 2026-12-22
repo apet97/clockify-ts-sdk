@@ -301,32 +301,24 @@ test("while only administrators change the billable flag, a member neither chang
     }
 });
 
-test("while only administrators change the billable flag, a member's expense has the flag of its project", async () => {
-    const { rows, send, twin } = recordedSession("live-settings-billable-expense");
-    // The four expenses were made within two seconds. IDs from one second have no order, so the rows of a list are compared by ID.
-    const flags = ({ expenses }) => (expenses.expenses ?? expenses).map((row) => [row.id ?? row._id, "billable" in row, row.billable]).sort();
-    try {
-        for (const [index, row] of rows.entries()) {
-            const { status, body } = await send(row), at = index + " " + row.role + " " + row.case;
-            assert.equal(status, row.status, at);
-            if (/^(?:list|report\.expenses)/.test(row.case)) assert.deepEqual(flags(body), flags(row.response), at);
-            else if (row.path.includes("/expenses")) assert.deepEqual(comparable(body, row.response), row.response, at);
+// A new expense has the flag of its project. A later change by the member keeps the flag that the expense has, also when that is not the one of its project.
+for (const name of ["live-settings-billable-expense", "live-settings-billable-changes"]) {
+    test("while only administrators change the billable flag, a member never sets it (" + name + ")", async () => {
+        const { rows, send, twin } = recordedSession(name);
+        // The expenses of a list were made within two seconds. IDs from one second have no order, so the rows of a list are compared by ID.
+        const flags = ({ expenses }) => (expenses.expenses ?? expenses).map((row) => [row.id ?? row._id, "billable" in row, row.billable]).sort();
+        try {
+            for (const [index, row] of rows.entries()) {
+                const { status, body } = await send(row), at = index + " " + row.role + " " + row.case;
+                assert.equal(status, row.status, at + " " + JSON.stringify(body)?.slice(0, 200));
+                if (/^(?:list|report\.expenses)/.test(row.case)) assert.deepEqual(flags(body), flags(row.response), at);
+                else if (row.request.path.includes("/expenses")) assert.deepEqual(comparable(body, row.response), row.response, at);
+            }
+        } finally {
+            await twin.close();
         }
-        // Row 25 changes an expense that has the flag of its project. No recording changes one with another flag, so the twin does not say which it keeps.
-        const sent = rows[25].request.body, member = twin.asUser(sent.userId, { settings: twin.settings }), own = twin.state.expenses[0], base = "/workspaces/" + twin.workspaceId + "/expenses";
-        const change = async (more) => {
-            const reply = await member.fetch(base + "/" + own.id, { method: "PUT", body: form({ ...sent, categoryId: own.categoryId, projectId: own.projectId, ...more }) });
-            return [reply.status, (await reply.json()).parameter];
-        };
-        const other = twin.state.expenses.find(({ projectId }) => projectId !== own.projectId).projectId;
-        assert.deepEqual(await change({ changeFields: "PROJECT", projectId: other }), [501, "body.projectId"]);
-        own.billable = !own.billable;
-        assert.deepEqual(await change({}), [501, "seed.expenses"]);
-        assert.deepEqual(await change({ changeFields: "PROJECT", projectId: other }), [200, undefined]);
-    } finally {
-        await twin.close();
-    }
-});
+    });
+}
 
 test("while only administrators change the billable flag, a project manager's expense is known only with the flag of its project", async () => {
     const local = createClockifyEmulator({ role: "project_manager", decisions: "model" }), [project] = local.state.projects;

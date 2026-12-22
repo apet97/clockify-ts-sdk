@@ -3,7 +3,7 @@
 import { overdue } from "./emulator-automatic-entries.mjs";
 import { administers, holdsRole } from "./emulator-controls.mjs";
 import { daysOff } from "./emulator-days-off.mjs";
-import { workingTime } from "./emulator-member-profiles.mjs";
+import { listedFields, workingTime } from "./emulator-member-profiles.mjs";
 import { heldByInvoice } from "./emulator-money.mjs";
 import { membershipState } from "./emulator-people-rules.mjs";
 import { approvalColumns, approvalOf, inApprovalState, recordedFormats } from "./emulator-report-approvals.mjs";
@@ -62,12 +62,29 @@ const detailOrders = {
 const compareKeys = (a, b) => a.reduce((result, value, index) => result || order(value, b[index]), 0);
 
 const fieldsOfPeople = ({ state }) => state.customFields.filter(({ entityType }) => entityType === "USER");
+/**
+ * What a row shows of its person: the value that each field of people has now, also a field that is hidden, inactive or younger than the record
+ * (live-user-field-values.json rows 24 to 26 and 33 to 50).
+ */
+const valuesOfPerson = (userId, state) => listedFields(userId, state).map(({ customFieldId, value }) => ({ customFieldId, value }));
+/** Why the twin does not know these values: recorded are null and the default of a TXT field, and nobody had a value of his own. */
+function unrecordedPerson(shown, ctx) {
+    const fields = fieldsOfPeople(ctx), { memberProfiles } = ctx.state;
+    if (shown.length && fields.some(({ type, workspaceDefaultValue }) => type !== "TXT" && workspaceDefaultValue != null)) {
+        return refused("A report row is recorded with the default of a field of people only for the type TXT.", "seed.customFields");
+    }
+    const own = ({ user }) => {
+        const saved = memberProfiles.find(({ id }) => id === user.id), field = fields.find(({ id }) => id === saved?.customFieldId);
+        return field && (saved.value ?? field.workspaceDefaultValue) != null;
+    };
+    return shown.some(own) ? refused("No recording shows a report row of a person who has a value of his own in a custom field.", "seed.memberProfiles") : undefined;
+}
 
 /** An entry without tags shows the list that it holds: [] in reports.json row 33, null in report-surface-detailed.json. */
 function detailRow(row, approval, request, ctx, shown) {
     const { entry, project, client, task, tags, user, values, rate, cost } = row, { hidden, measures } = request;
     const own = (entry.customFieldValues ?? []).map(({ customFieldId, value = null }) => ({ customFieldId, value: typeof value === "number" ? String(value) : value }));
-    const ofPerson = fieldsOfPeople(ctx).map(({ id }) => ({ customFieldId: id, value: null }));
+    const ofPerson = valuesOfPerson(entry.userId, ctx.state);
     return {
         _id: entry.id, description: entry.description ?? "", userId: entry.userId, timeInterval: rowInterval(row, request.timeZone), billable: row.billable,
         projectId: entry.projectId ?? null, taskId: entry.taskId ?? null, type: entry.type ?? "REGULAR", isLocked: row.locked,
@@ -92,7 +109,7 @@ function shownApprovals(shown, timeZone, body, ctx, held) {
 }
 
 function detailedReport(body, page, headers, ctx) {
-    const request = readRequest(body, ctx, recordedFormats);
+    const request = readRequest(body, ctx, { ...recordedFormats, userCustomFields: true });
     if (typeof request === "string") return request;
     const { page: number = 1, pageSize = defaultReportPageSize, sortColumn = "DATE", options, auditFilter, ...extra } = body.detailedFilter;
     // Clockify ignores types here, as it does in the body (live-break-reports.json rows 15 to 22).
@@ -111,7 +128,7 @@ function detailedReport(body, page, headers, ctx) {
     rows.sort((a, b) => compareKeys(key(a), key(b)));
     if (request.descending) rows.reverse();
     const shown = page(rows, false, { page: number, pageSize }, maxReportPageSize);
-    const approvals = shownApprovals(shown, request.timeZone, body, ctx, "TIMESHEET");
+    const approvals = unrecordedPerson(shown, ctx) ?? shownApprovals(shown, request.timeZone, body, ctx, "TIMESHEET");
     if (typeof approvals === "string") return approvals;
     // The recorded rows without one of the two lists come from a workspace without any custom field.
     if (ctx.state.customFields.length && (!fieldsOfPeople(ctx).length || shown.some(({ entry }) => !entry.customFieldValues?.length))) headers["X-Clockify-Emulator-Evidence"] = "inferred";
@@ -123,10 +140,11 @@ function detailedReport(body, page, headers, ctx) {
 
 const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const longDay = (date) => monthNames[Number(date.slice(5, 7)) - 1] + " " + Number(date.slice(8));
-const shift = (date, days) => new Date(Date.parse(date) + days * day).toISOString().slice(0, 10);
+export const shift = (date, days) => new Date(Date.parse(date) + days * day).toISOString().slice(0, 10);
 const named = (name) => ({ name, nameLowerCase: lower(name) });
 
-function weekOf(date, weekStart) {
+/** The first and the last day of the week that holds a date. */
+export function weekOf(date, weekStart) {
     const first = shift(date, -((new Date(date).getUTCDay() + 6 - weekdays.indexOf(weekStart) + 7) % 7));
     return [first, shift(first, 6)];
 }
@@ -294,7 +312,7 @@ function expenseRow({ expense, user, project, client, task, category, invoice, l
         ...(task && { taskName: task.name }), ...(project && { projectName: project.name, projectColor: colorOfProject(project) }), ...(client && { clientName: client.name }),
         categoryName: category.name, categoryUnit: category.unit ?? "", categoryHasUnitPrice: category.hasUnitPrice === true, amount, isLocked: locked,
         // An import calls its expenses invoiced by hand, and its time entries not (live-invoiced.json rows 81 and 83).
-        invoicingInfo: invoice ? { invoiceId: invoice.id, manuallyInvoiced: true, invoiceNumber: invoice.number } : { invoiceId: null, manuallyInvoiced: false }, ...approval, currency, userCustomFields: state.customFields.filter((field) => field.entityType === "USER").map((field) => ({ customFieldId: field.id, value: null })),
+        invoicingInfo: invoice ? { invoiceId: invoice.id, manuallyInvoiced: true, invoiceNumber: invoice.number } : { invoiceId: null, manuallyInvoiced: false }, ...approval, currency, userCustomFields: valuesOfPerson(userId, state),
     };
 }
 
@@ -339,7 +357,7 @@ function expenseReport(body, page, ctx) {
     rows.sort((a, b) => compareKeys(key(a), key(b)));
     if (body.sortOrder !== "ASCENDING") rows.reverse();
     const [currency] = codes, sum = (list) => total(list, (row) => row.expense.total), all = sum(rows), billable = sum(rows.filter((row) => row.expense.billable));
-    const shown = page(rows, false, window, Infinity), approvals = shownApprovals(shown, range.timeZone, body, ctx, "EXPENSE");
+    const shown = page(rows, false, window, Infinity), approvals = unrecordedPerson(shown, ctx) ?? shownApprovals(shown, range.timeZone, body, ctx, "EXPENSE");
     if (typeof approvals === "string") return approvals;
     const currencies = codes.map((code) => ({ _id: idParts(ctx.workspace.currencies.find((row) => row.code === code).id), workspaceId: idParts(ctx.workspaceId), code }));
     return { totals: rows.length ? { _id: currency, expensesCount: rows.length, totalAmount: all, totalAmountBillable: billable, numOfCurrencies: codes.length,

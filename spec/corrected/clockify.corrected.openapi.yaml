@@ -8988,6 +8988,7 @@ paths:
             schema:
               properties:
                 archived:
+                  nullable: true
                   type: boolean
                 name:
                   description: Tag name. The live API returns 400 when it is omitted or empty, so always send the current name (a PUT replaces the tag).
@@ -15847,24 +15848,35 @@ components:
         - name
       type: object
     ClientUpdate:
-      allOf:
-        - $ref: "#/components/schemas/ClientCreate"
-        - properties:
-            archived:
-              default: false
-              description: Indicates if client will be archived or not.
-              type: boolean
-            ccEmails:
-              description: Additional invoice recipients. Honoured on PUT only; a create ignores it. At most three addresses — a fourth returns 400 `{"message":"Number of additional emails must be less than 3","code":501}`, whose wording is off by one. Omitting the field on an update clears the stored list.
-              items:
-                format: email
-                type: string
-              maxItems: 3
-              type: array
-            currencyId:
-              description: Id of one of the workspace's currencies. Honoured on PUT only; a create ignores it and falls back to the workspace default. Sticky when omitted from an update.
-              type: string
-          type: object
+      properties:
+        address:
+          nullable: true
+          type: string
+        archived:
+          default: false
+          description: Indicates if client will be archived or not.
+          type: boolean
+        ccEmails:
+          description: Additional invoice recipients. Honoured on PUT only; a create ignores it. At most three addresses — a fourth returns 400 `{"message":"Number of additional emails must be less than 3","code":501}`, whose wording is off by one. Omitting the field on an update clears the stored list.
+          items:
+            format: email
+            type: string
+          maxItems: 3
+          type: array
+        currencyId:
+          description: Id of one of the workspace's currencies. Honoured on PUT only; a create ignores it and falls back to the workspace default. Sticky when omitted from an update.
+          nullable: true
+          type: string
+        email:
+          format: email
+          type: string
+        name:
+          type: string
+        note:
+          type: string
+      required:
+        - name
+      type: object
     CompareFilter:
       additionalProperties: false
       description: Comparison filter used by attendance filters.
@@ -16330,6 +16342,7 @@ components:
       properties:
         automaticTimeEntryCreation:
           $ref: "#/components/schemas/AutomaticTimeEntryCreationRequest"
+          nullable: true
         color:
           description: Color value in standard RGB hexadecimal format.
           pattern: ^#(?:[0-9a-fA-F]{6}){1}$
@@ -17080,7 +17093,8 @@ components:
           description: Indicates whether the report is archived.
           type: boolean
         billable:
-          description: Indicates whether the report is billable.
+          description: Indicates whether the report is billable. null sets no filter.
+          nullable: true
           type: boolean
         clients:
           $ref: "#/components/schemas/ContainsArchivedFilter"
@@ -17462,6 +17476,7 @@ components:
             - WEEKLY
             - MONTHLY
             - YEARLY
+          nullable: true
           type: string
         type:
           description: Represents an estimate type enum.
@@ -18078,8 +18093,9 @@ components:
           example: APPROVED
           type: string
         billable:
-          description: Indicates whether report is billable
+          description: Indicates whether report is billable. null sets no filter.
           example: true
+          nullable: true
           type: boolean
         categories:
           $ref: "#/components/schemas/ContainsArchivedFilterV1"
@@ -20025,9 +20041,11 @@ components:
       properties:
         projectId:
           description: Default project for automatically created time entries.
+          nullable: true
           type: string
         taskId:
           description: Default task for automatically created time entries.
+          nullable: true
           type: string
       type: object
     PoliciesUserGroupIdsSchema:
@@ -22414,6 +22432,7 @@ components:
             - WEEKLY
             - MONTHLY
             - YEARLY
+          nullable: true
           type: string
         type:
           enum:
@@ -22898,6 +22917,7 @@ components:
       properties:
         automaticTimeEntryCreation:
           $ref: "#/components/schemas/AutomaticTimeEntryCreationRequest"
+          nullable: true
         color:
           description: Color value in standard RGB hexadecimal format.
           pattern: ^#(?:[0-9a-fA-F]{6}){1}$
@@ -23060,7 +23080,8 @@ components:
           description: Indicates whether project is billable or not.
           type: boolean
         clientId:
-          description: Represents client identifier across the system.
+          description: Represents client identifier across the system. null removes the client from the project.
+          nullable: true
           type: string
         color:
           description: Color value in standard RGB hexadecimal format.
@@ -23068,8 +23089,10 @@ components:
           type: string
         costRate:
           $ref: "#/components/schemas/RateRequest"
+          nullable: true
         hourlyRate:
           $ref: "#/components/schemas/RateRequest"
+          nullable: true
         isPublic:
           default: false
           description: Indicates whether project is public or not.
@@ -23090,6 +23113,7 @@ components:
         isTemplate:
           default: false
           description: Indicates whether project is a template or not.
+          nullable: true
           type: boolean
       required:
         - isTemplate
@@ -23107,8 +23131,9 @@ components:
           format: date-time
           type: string
         hoursPerDay:
-          description: Represents assignment total hours per day.
+          description: Represents assignment total hours per day. Clockify takes null and stores an assignment without hours.
           format: double
+          nullable: true
           type: number
         includeNonWorkingDays:
           default: false
@@ -23657,8 +23682,10 @@ components:
       properties:
         costRate:
           $ref: "#/components/schemas/RateRequest"
+          nullable: true
         hourlyRate:
           $ref: "#/components/schemas/RateRequest"
+          nullable: true
         userId:
           description: Represents user identifier across the system.
           type: string

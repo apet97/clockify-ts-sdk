@@ -38,7 +38,7 @@ A request type with body fields also accepts them nested: the path and query fie
 
 - `workspaceId` (`string`, required)
 - `tagId` (`string`, required)
-- `archived` (`boolean`, optional)
+- `archived` (`boolean | null`, optional)
 - `name` (`string`, required) — Tag name. The live API returns 400 when it is omitted or empty, so always send the current name (a PUT replaces the tag).
 
 ## `delete`

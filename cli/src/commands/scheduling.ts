@@ -91,6 +91,8 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
                 workspaceId,
                 start,
                 end,
+                // Without this sort, the pages can repeat one assignment and leave out another (live-assignments-order.json rows 39 to 42).
+                "sort-column": "ID",
                 page: opts.page,
                 "page-size": clampPageSize(opts.limit),
             };
@@ -208,7 +210,7 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
             };
             const recoveryCommand = followUpCommand(
                 publication.kind === "unknown"
-                    ? `clk115 api GET /workspaces/{workspaceId}/scheduling/assignments/all -q start=${start} -q end=${end} --all`
+                    ? `clk115 api GET /workspaces/{workspaceId}/scheduling/assignments/all -q start=${start} -q end=${end} -q sort-column=ID --all`
                     : "clk115 api PUT /workspaces/{workspaceId}/scheduling/assignments/publish --body -",
                 output,
             );

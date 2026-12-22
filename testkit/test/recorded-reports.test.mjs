@@ -9,7 +9,7 @@ import { comparable, recordedSession } from "./recorded-session.mjs";
 const sessions = ["live-break-reports", "live-submissions", "live-approval-columns", "live-empty-report-filters", "live-report-ranges", "live-attendance-days",
     "live-manager-attendance", "live-attendance-more", "live-resubmitted-expenses", "live-automatic-days", "live-rare-days", "live-automatic-now",
     "live-settings-entries", "live-settings-entry-reports", "live-settings-overtime", "live-settings-overtime-groups", "live-attendance-groups",
-    "live-shared-reports", "live-group-shared-report", "live-inactive-field-link", "live-settings-billable-expense",
+    "live-shared-reports", "live-group-shared-report", "live-inactive-field-link", "live-user-field-values", "live-settings-billable-expense",
     "live-time-off-entries", "live-approval-details", "live-pending-changes"];
 /** The workspace has older entries, and Clockify shows them on page 0 in place of those of this session. */
 const without = { "live-settings-entries": /^wrong\.page-zero/ };

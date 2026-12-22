@@ -10,7 +10,7 @@ A request type with body fields also accepts them nested: the path and query fie
 
 - `workspaceId` (`string`, required) — 24-character hex identifier of the Clockify workspace.
 - `approvalState` (`"APPROVED" | "UNAPPROVED" | "ALL"`, optional) — Represents an approval state
-- `billable` (`boolean`, optional) — Indicates whether report is billable
+- `billable` (`boolean | null`, optional) — Indicates whether report is billable. null sets no filter.
 - `categories` (`ClockifyApi.ContainsArchivedFilterV1`, optional)
 - `clients` (`ClockifyApi.ContainsArchivedFilterV1`, optional)
 - `currency` (`ClockifyApi.ContainsArchivedFilterV1`, optional)

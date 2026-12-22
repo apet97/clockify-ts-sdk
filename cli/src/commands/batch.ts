@@ -11,6 +11,7 @@ import { globalFlags, resolveFlags } from "../flags.js";
 import { watchInterrupts } from "../interrupts.js";
 import { AlreadyReportedError, dataLines, fixedColumns, printWarning, rowLine, warnUnknownPaths, type OutputRecord } from "../output.js";
 import { writeLine } from "../stdout.js";
+import { readAgain } from "../write-outcome.js";
 
 import { parseIntArg, readTextInput, rootProgram } from "./helpers.js";
 import { declareMutation, leafCommand } from "./leaf-command.js";
@@ -36,6 +37,12 @@ const LONGEST_WAIT_MS = policy.retry.batchCap;
 const MAX_CONCURRENCY = policy.batch.cap;
 const DEFAULT_MAX_REQUESTS = policy.batch.rows;
 const IS_A_FILE = "The response is a file; use `clk115 operations call --output-file`.";
+const LINES_CHANGED = {
+    outcome: "rejected" as Outcome,
+    error: "An earlier delete of a line of this invoice was not applied, so the line numbers may have changed.",
+    code: "conflict",
+    recovery: "Read the invoice and send the rest again.",
+};
 
 async function parseRows(text: string, workspaceId: () => string): Promise<Row[]> {
     const { operationInputProblems } = await import("@apet97/clockify115-sdk/operations");
@@ -103,12 +110,15 @@ const interrupted = ({ stop }: Control) => stop.signal.reason === INTERRUPTED;
 
 async function attempt(sdk: Awaited<ReturnType<typeof loadSdk>>, client: ClockifyClient, row: Row, control: Control) {
     const { stop, quit } = control;
+    const record = sdk.currentRecord(row.operation, row.input);
     for (let waits = 0; ; waits += 1) {
         try {
             const options = { maxRetries: policy.retry.batchInner, abortSignal: quit.signal };
             const call = () => sdk.callOperation(client, row.operation.name, row.input, options);
-            // A write Clockify refused for its own rate limit was not applied, so it is sent again after a pause.
-            const answer = row.operation.effect === "read" ? await call() : await sdk.resendRefusedWrite(call, { signal: stop.signal });
+            // A write Clockify refused for its own rate limit was not applied, so it is sent again after a pause. One that
+            // changes a record without naming it is sent once: after the pause it can hit another record.
+            const once = row.operation.effect === "read" || record !== undefined;
+            const answer = once ? await call() : await sdk.resendRefusedWrite(call, { signal: stop.signal });
             const data = await responseData(row.operation, answer);
             if (row.operation.expectsId && !sdk.entityId(data)) throw new Error("The created record has no ID.");
             if (Buffer.isBuffer(data)) return { ...described(row), outcome: "failed" as Outcome, error: IS_A_FILE, code: "error" };
@@ -118,7 +128,9 @@ async function attempt(sdk: Awaited<ReturnType<typeof loadSdk>>, client: Clockif
             // AM-4: a read waits and repeats here. A write was resent above only while Clockify's own rate limit refused
             // it; refused every time it was not applied, and any other 429 leaves its outcome unknown.
             const refused = row.operation.effect !== "read" && sdk.isClockifyRateLimitRefusal(err);
-            if (refused) stop.abort();
+            // Refused after its last resend, a write shows that the limit outlasts the waits, so the batch ends. The one
+            // refusal of a write that is sent once does not show that, so the other rows can go on.
+            if (refused && record === undefined) stop.abort();
             if (promoted instanceof sdk.RateLimitError && (row.operation.effect === "read" || policy.retry.batchWrite429)) {
                 const wait = promoted.retryAfterMs ?? FIRST_WAIT_MS * 2 ** waits;
                 if (waits < RATE_LIMIT_WAITS && wait <= LONGEST_WAIT_MS) {
@@ -143,7 +155,9 @@ async function attempt(sdk: Awaited<ReturnType<typeof loadSdk>>, client: Clockif
                     promoted.retryAfterMs !== undefined && { retryAfterSeconds: Math.ceil(promoted.retryAfterMs / 1000) }),
                 ...(outcome === "unknown"
                     ? { recovery: "Read the record back. The write may have applied. Do not send this row again." }
-                    : classified && { recovery: classified.recovery }),
+                    : refused && record !== undefined
+                      ? { recovery: readAgain(record) }
+                      : classified && { recovery: classified.recovery }),
             };
         }
     }
@@ -177,12 +191,16 @@ export const registerBatchCommand: Registrar = (program, services) => {
                 "Outcomes: ok, rejected (not applied), unknown (read back first), failed (a read), skipped (not sent).\n" +
                 "A read answered with 429 is retried; it waits up to a minute each time, at most three times. A write\n" +
                 "Clockify refused for its own rate limit (\"Too many requests\") was not applied: it is sent again after\n" +
-                "1 s doubling to 10 s, or the asked wait, at most 10 times, and is rejected if refused every time. A write\n" +
-                "answered with any other 429 has an unknown outcome, so it is never sent again and the batch stops.\n" +
-                "Interrupting the\n" +
-                "batch lets the requests in flight finish; interrupting it again gives them up. Every row is reported either\n" +
-                "way. Exit code 1 means that at least one row is not ok, 2 that nothing was sent, and 128 plus the signal\n" +
-                "number that an interrupt cut the batch short.\n",
+                "1 s doubling to 10 s, or the asked wait, at most 10 times, and is rejected if refused every time. A start\n" +
+                "or a stop of a timer and the delete of an invoice line are rejected at the first refusal, because after a\n" +
+                "wait they can change another record. A write answered with any other 429 has an unknown outcome, so it is\n" +
+                "never sent again and the batch stops.\n" +
+                "Use --on-error continue only for rows that do not depend on each other. Deletes of lines of one invoice\n" +
+                "do, because each delete renumbers the lines after it. So they are sent one by one, and after one that was\n" +
+                "not applied the later ones for that invoice are rejected without a request.\n" +
+                "Interrupting the batch lets the requests in flight finish; interrupting it again gives them up. Every row\n" +
+                "is reported either way. Exit code 1 means that at least one row is not ok, 2 that nothing was sent, and\n" +
+                "128 plus the signal number that an interrupt cut the batch short.\n",
         )
         .action(async function (this: Command, source: string, opts: BatchOptions) {
             declareMutation(this, false);
@@ -230,12 +248,25 @@ export const registerBatchCommand: Registrar = (program, services) => {
                 }
             };
             let next = 0;
+            const send = (row: Row) =>
+                stop.signal.aborted ? { ...described(row), outcome: "skipped" as Outcome } : attempt(sdk, client, row, control);
+            // Each delete of an invoice line renumbers the lines after it. So the deletes of one invoice go one by one, and
+            // none is sent after one that was not applied.
+            const lineDeletes = new Map<unknown, Promise<{ outcome: Outcome }>>();
+            const deleteLine = (row: Row) => {
+                const invoiceId = row.input.path?.invoiceId;
+                const earlier = lineDeletes.get(invoiceId);
+                const result = (async () => {
+                    const before = (await earlier)?.outcome;
+                    return before === "rejected" || before === "unknown" ? { ...described(row), ...LINES_CHANGED } : send(row);
+                })();
+                lineDeletes.set(invoiceId, result);
+                return result;
+            };
             const worker = async (): Promise<void> => {
                 while (next < rows.length) {
                     const row = rows[next++]!;
-                    const result = stop.signal.aborted
-                        ? { ...described(row), outcome: "skipped" as Outcome }
-                        : await attempt(sdk, client, row, control);
+                    const result = await (row.operation.name === "invoiceItems.delete" ? deleteLine(row) : send(row));
                     if (result.outcome === "skipped" && interrupted(control)) control.cut += 1;
                     counts[result.outcome] += 1;
                     if (result.outcome === "unknown" || (result.outcome !== "ok" && opts.onError === "stop")) stop.abort();

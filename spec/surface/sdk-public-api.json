@@ -450,7 +450,9 @@
     ],
     "./operations": [
       "callOperation",
+      "currentRecord",
       "findOperation",
+      "matchOperation",
       "operationInputProblems",
       "operations",
       "OperationInputError",

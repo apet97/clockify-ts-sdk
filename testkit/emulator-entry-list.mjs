@@ -1,6 +1,6 @@
 // The time-entry list of one user: the bounds it accepts and its hydrated rows, as the recordings probe-entry-list*.json and
 // live-other-entries.json show them. The read of one entry gives the same hydrated row.
-import { administers, holdsRole } from "./emulator-controls.mjs";
+import { administers, coversPerson, holdsRole } from "./emulator-controls.mjs";
 import { personView } from "./emulator-directory.mjs";
 import { numberRefusal, sizeRefusal } from "./emulator-entities.mjs";
 import { projectFields, projectReply } from "./emulator-project-controls.mjs";
@@ -48,7 +48,7 @@ export function hydratedEntry(reply, ctx) {
     const open = administers(role) || entry.userId === userId;
     if (holdsRole(role, "project_manager")) return outside("No recording shows a hydrated entry to a project manager.", "role");
     if (!open && holdsRole(role, "team_manager") &&
-        find(state.users, userId)?.roles?.some(item => item.role === "TEAM_MANAGER" && item.entities?.some(({ id }) => id === entry.userId))) {
+        find(state.users, userId)?.roles?.some(item => item.role === "TEAM_MANAGER" && item.entities && coversPerson(item.entities, entry.userId, state.groups) !== false)) {
         return outside("No recording shows a hydrated entry of a user whom the calling team manager manages.", "seed.users");
     }
     let shownProject = null;

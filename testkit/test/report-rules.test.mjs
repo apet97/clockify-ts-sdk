@@ -256,6 +256,65 @@ test("a detailed row lists the custom field values of its own entry, whatever fi
     }
 });
 
+test("a report row shows the default that a field of people has, and nobody has recorded a person's own value there", async () => {
+    // live-user-field-values.json rows 24, 25 and 38 to 45, which recorded-reports.test.mjs compares, and reads-uncalled-admin.json rows 4 and 5.
+    const shift = { id: hex(81), name: "Shift", type: "TXT", entityType: "USER", status: "VISIBLE", workspaceDefaultValue: null }, own = (value) => [{ id: self, customFieldId: shift.id, value }];
+    for (const [field, memberProfiles, shown] of [[{}, [], null], [{ workspaceDefaultValue: "Day" }, [], "Day"], [{ workspaceDefaultValue: "Day", status: "INACTIVE" }, [], "Day"], [{}, own(null), null],
+        [{}, own("Night"), "seed.memberProfiles"], [{ workspaceDefaultValue: "Day" }, own("Night"), "seed.memberProfiles"], [{ workspaceDefaultValue: "Day" }, own(null), "seed.memberProfiles"],
+        [{ type: "NUMBER", workspaceDefaultValue: 8 }, [], "seed.customFields"], [{ type: "NUMBER" }, [], null]]) {
+        const caller = twin({ customFields: [{ ...shift, ...field }], memberProfiles, entries: [entry()], expenses: [expense()] }), refused = shown?.startsWith("seed.");
+        for (const kind of ["detailed", "expenses/detailed"]) {
+            const { status, body } = await ask(caller, kind);
+            assert.deepEqual(refused ? [status, body.parameter] : [status, (body.timeentries ?? body.expenses)[0].userCustomFields], refused ? [501, shown] : [200, [{ customFieldId: shift.id, value: shown }]], kind);
+            // Only a row needs the value: a report of somebody else, without one, has an answer.
+            assert.equal((await ask(caller, kind, { users: { ids: [other], contains: "CONTAINS", status: "ALL" } })).status, 200, kind);
+        }
+        for (const kind of ["summary", "weekly"]) assert.equal((await ask(caller, kind)).status, 200, kind);
+    }
+});
+
+test("a detailed report selects people by one text field of theirs, whose default counts as a value", async () => {
+    // live-user-field-values.json rows 27 to 30.
+    const shift = { id: hex(81), name: "Shift", type: "TXT", entityType: "USER", status: "VISIBLE", workspaceDefaultValue: "Day" }, filter = { id: shift.id, type: "TXT" };
+    const found = async (item, { field = {}, kind = "detailed", ...seed } = {}) => {
+        const { status, body } = await ask(twin({ customFields: [{ ...shift, ...field }], entries: [entry()], ...seed }), kind, { userCustomFields: item && [].concat(item) });
+        return status === 200 ? body.timeentries.length : [status, body.parameter];
+    };
+    for (const [item, count] of [[null, 1], [{ ...filter, value: "Day" }, 1], [{ ...filter, value: "Night" }, 0], [{ ...filter, isEmpty: true }, 0], [{ ...filter, isEmpty: false }, 1]]) assert.equal(await found(item), count, JSON.stringify(item));
+    const day = { ...filter, value: "Day" }, refused = [501, "body.userCustomFields"];
+    for (const item of [[day, day], [], { id: shift.id, value: "Day" }, { ...filter, type: "NUMBER", value: 8 }, { ...filter, value: 8 }, { ...day, isEmpty: true }, filter, { ...day, id: hex(82) }, { ...day, numberCondition: "EQUAL" }]) {
+        assert.deepEqual(await found(item), refused, JSON.stringify(item));
+    }
+    for (const field of [{ status: "INVISIBLE" }, { status: "INACTIVE" }, { entityType: "TIMEENTRY" }, { type: "LINK" }, { workspaceDefaultValue: null }]) assert.deepEqual(await found(day, { field }), refused, JSON.stringify(field));
+    assert.deepEqual(await found(day, { memberProfiles: [{ id: other, customFieldId: shift.id, value: "Night" }] }), [501, "seed.memberProfiles"]);
+    for (const kind of ["summary", "weekly"]) assert.deepEqual(await found(day, { kind }), refused, kind);
+});
+
+test("a shared report keeps the people of its filter in Clockify's order of a set, and its link shows their entries only", async () => {
+    // live-user-field-values.json row 15, whose order recorded-reports.test.mjs compares. The order of the request does not count.
+    const filter = { ...week, exportType: "JSON", detailedFilter: { page: 1, pageSize: 50 } }, of = (ids) => ({ contains: "CONTAINS", ids, status: "ALL" });
+    const caller = twin({ entries: [entry(), entry({ id: hex(17), userId: other })] }), kept = [];
+    for (const [index, ids] of [[self, other], [other, self]].entries()) {
+        const { status, body } = await share(caller, "", { name: "People " + index, type: "DETAILED", filter: { ...filter, users: of(ids) } });
+        assert.equal(status, 200, JSON.stringify(body));
+        kept.push(body.filter.users);
+    }
+    assert.deepEqual(kept[0], kept[1]);
+    assert.deepEqual({ ...kept[0], ids: kept[0].ids.toSorted() }, of([self, other].toSorted()));
+    const own = await share(caller, "", { name: "Own", type: "DETAILED", filter: { ...filter, users: of([other]) } }), { body } = await send(caller, "GET", "/shared-reports/" + own.body.id);
+    assert.deepEqual([body.timeentries.map(({ userId }) => userId), body.filters.filter.users], [[other], of([other])]);
+    // Only the three keys together are recorded.
+    for (const [key, short] of [["users", { ids: [other] }], ["users", { ids: [other], contains: "CONTAINS" }], ["users", of([8])], ["projects", { ids: [project], status: "ALL" }]]) {
+        const { status, body: { parameter } } = await share(caller, "", { name: "Short", type: "DETAILED", filter: { ...filter, [key]: short } });
+        assert.deepEqual([status, parameter], [501, "body.filter." + key]);
+    }
+    // No recording has two projects: their order is that of the people.
+    for (const [key, ids, evidence] of [["users", [self, other], null], ["projects", [project], null], ["projects", [project, hex(5)], "inferred"]]) {
+        const reply = await caller.fetch("/workspaces/" + caller.workspaceId + "/shared-reports", { method: "POST", body: JSON.stringify({ name: "Filter by " + ids.length + " " + key, type: "DETAILED", filter: { ...filter, [key]: of(ids) } }) });
+        assert.deepEqual([reply.status, reply.headers.get("X-Clockify-Emulator-Evidence")], [200, evidence], key + " " + ids.length);
+    }
+});
+
 test("only administrators see the column BILLABLE of the expense report while only they change it", async () => {
     // live-settings-billable-expense.json row 22 is the owner's report and row 24 the member's. recorded-reports.test.mjs compares both.
     const columns = async (role) => (await ask(twin({ role, settings: { onlyAdminsCanChangeBillableStatus: true }, expenses: [expense()] }), "expenses/detailed")).body;
@@ -353,6 +412,28 @@ test("the link of a detailed shared report lists the custom fields of the time e
     assert.deepEqual([ids(inactive.body.customFields), inactive.body.filters.exportVisibleCustomFieldIds.toSorted()], [ids(fields), [...ids(fields), hex(82)].toSorted()]);
 });
 
+test("a report, a saved report and an opened link each take their own forms of a time", async () => {
+    // live-more-time-forms.json rows 100 to 155 for the reports, 156 to 169 for a new shared report, 179 to 185 for its link.
+    const forms = { "T08:00:00.000Z": [200, 200], "T08:00:00": [200, 400], "T10:00:00+02:00": [400, 200], "T10:00:00.000+02:00": [400, 200], "T10:00:00+0200": [400, 400], "T08:00Z": [400, 400], "": [400, 400] };
+    const invalid = "Invalid date! dateRangeStart and dateRangeEnd must be present; dateRangeStart and dateRangeEnd must be in ISO date format [1996-03-15T23:59:59.999Z]", day = "2026-12-01";
+    const entries = ["07:30", "08:00", "10:30"].map((clock, index) => entry({ id: hex(20 + index), timeInterval: { start: day + "T" + clock + ":00Z", end: day + "T" + clock.slice(0, 4) + "5:00Z", duration: "PT5M", timeZone: "UTC" } }));
+    const caller = twin({ entries }), range = { dateRangeStart: day + "T00:00:00.000Z", dateRangeEnd: day + "T23:59:59.999Z" };
+    const link = (await share(caller, "", { name: "Link", type: "SUMMARY", isPublic: true, filter: { ...range, ...filters.summary } })).body.id;
+    const count = ({ status, body }) => status === 200 ? body.totals[0].entriesCount : [status, body.code, body.message];
+    for (const [form, [report, opened]] of Object.entries(forms)) {
+        const dateRangeStart = day + form, wanted = (status) => status === 200 ? 2 : [400, 501, invalid];
+        for (const kind of ["detailed", "summary"]) assert.deepEqual(count(await ask(caller, kind, { ...range, dateRangeStart })), wanted(report), kind + " " + form);
+        const saved = await share(caller, "", { name: "Saved " + form, type: "SUMMARY", filter: { ...range, dateRangeStart, ...filters.summary } });
+        assert.deepEqual(saved.status === 200 ? saved.body.filter.dateRangeStart : [saved.status, saved.body.code, saved.body.message], report === 200 ? dateRangeStart.replace(/Z?$/, "Z") : [400, 501, invalid], "saved " + form);
+        const query = new URLSearchParams({ exportType: "JSON", ...range, dateRangeStart });
+        assert.deepEqual(count(await send(caller, "GET", "/shared-reports/" + link + "?" + query)), wanted(opened), "link " + form);
+    }
+    for (const [key, value] of [["dateRangeEnd", day + "T23:59:59+02:00"], ["dateRangeEnd", "2026-02-30T00:00:00Z"], ["dateRangeStart", "2026-02-30T00:00:00Z"], ["dateRangeStart", "garbage"]]) {
+        const { status, body } = await send(caller, "GET", "/shared-reports/" + link + "?" + new URLSearchParams({ exportType: "JSON", ...range, [key]: value }));
+        assert.deepEqual([status, body.parameter], [501, "query." + key], value);
+    }
+});
+
 test("a shared report that no recording covers is not saved, listed or opened", async () => {
     const saved = { name: "Saved", type: "SUMMARY", isPublic: false, filter: { ...week, ...filters.summary } }, kept = { id: hex(48), name: "Kept", type: "SUMMARY", isPublic: true, filter: { ...saved.filter, ...week } };
     const missing = async (reply, reason) => {
@@ -367,7 +448,7 @@ test("a shared report that no recording covers is not saved, listed or opened", 
     assert.deepEqual(owner.state.sharedReports, []);
     // A twin that asks the model saves no part of a filter that it would leave out later.
     for (const decisions of ["recorded", "model"]) for (const [filter, reason] of [[{ ...saved.filter, billable: true }, /stores billable/],
-        [{ ...saved.filter, projects: { ids: [project] } }, /stores projects without/], [{ ...filters.summary, dateRangeStart: week.dateRangeStart }, /one bound|shows this filter/]]) {
+        [{ ...saved.filter, projects: { ids: [project] } }, /projects only as a list of ids together with contains and status/], [{ ...filters.summary, dateRangeStart: week.dateRangeStart }, /one bound|shows this filter/]]) {
         const caller = twin({ decisions });
         await missing(share(caller, "", { ...saved, filter }), reason);
         assert.deepEqual(caller.state.sharedReports, []);

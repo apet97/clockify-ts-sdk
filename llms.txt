@@ -18,7 +18,7 @@ MCP hosts use `@apet97/clockify115-mcp`. Keys come from the environment or the O
 - [Operations](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/openapi-operations.md): every operation with its method and path
 - [API behavior](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/api-behavior.md): what the live API does that its documentation does not say (generated from the model)
 - [Behaviour model](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/behavior-model.md): the model's claim families, evidence labels and how to query them
-- [Roles and permissions](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/roles-and-permissions.md): each role's measured answer per operation and workspace setting, every cell cited or unknown (generated)
+- [Roles and permissions](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/roles-and-permissions.md): each role's measured answer per operation and workspace setting, or unknown (generated)
 - [Error codes](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/error-codes.md): the shared codes, their meaning and their recovery
 - [Recipes](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/recipes.md): webhooks, nightly export, bulk import, agent setup
 - [Testkit](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/testkit.md): the offline twin and recorded fixtures for tests without a live workspace

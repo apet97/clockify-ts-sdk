@@ -102,6 +102,7 @@ These hold whatever a garbage collector takes, at any step, for typed calls, `cl
 | `AppliedAtMostOnce` | The write of a row applies at most once. |
 | `ReadsResentOnlyAfter429` | Only a read waits out a 429 and is sent again, within the stop signal and the wait budget. |
 | `WriteSentOnce` | A write row is sent again only after Clockify's own refusal of each earlier send, at most `MaxRefusals` times (AM-4). |
+| `CurrentSentOnce` | A write that does not name the record that it changes, such as the stop of the running timer, is sent once, also after Clockify's own refusal. |
 | `StopIsFinal` | After an interrupt, a result that could not be written, an unknown outcome, a 429 that was not waited out or, with `--on-error stop`, any outcome but `ok`, no row starts and no waiting row is sent again. |
 | `UnknownStopsBatch` | The worker sets the stop signal when it reports an unknown write, including a write answered with a 429 of another body or another error reply, or a create with no required ID in its reply. This also holds for the last row. |
 | `SkippedWasNotSent` | A row reported as `skipped` was never sent. |

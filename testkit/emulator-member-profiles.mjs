@@ -1,7 +1,7 @@
 import { administers, rosterAssignment } from "./emulator-controls.mjs";
 import { fieldRequest } from "./emulator-fields.mjs";
-import { denied, membershipState, objectId, onlyQuery, refusal, success } from "./emulator-people-rules.mjs";
-import { explained, find, outside, refused, unaccepted } from "./emulator-values.mjs";
+import { denied, membershipState, objectId, onlyQuery, refusal, refusedId, success } from "./emulator-people-rules.mjs";
+import { explained, find, malformedId, outside, refused, unaccepted } from "./emulator-values.mjs";
 
 const get = "memberProfiles.get";
 const patch = "memberProfiles.update";
@@ -137,6 +137,23 @@ export function workingTime(userId, { memberProfiles }, unset) {
         refused("A work schedule needs workCapacity such as PT8H and a list of workingDays.", "seed.memberProfiles");
 }
 
+/** Whether these are the days from Monday to Friday, in any order. */
+export const isWorkweek = named => Array.isArray(named) && named.length === workweek.length && workweek.every(name => named.includes(name));
+/**
+ * Where the twin reads that a person works on other days than Monday to Friday: in the own profile, else in the workspace. Undefined for a person who
+ * works on these. The days without work count in time off, in assignments and in automatic time entries, and each recorded one of them belongs to a
+ * person from Monday to Friday.
+ */
+export function otherDays(userId, { state, workspace }) {
+    const own = find(state.memberProfiles, userId)?.workingDays;
+    return isWorkweek(own ?? workspace.workspaceSettings.workingDays ?? workweek) ? undefined : own ? "seed.memberProfiles" : "settings.workingDays";
+}
+/** Whether a person works from Monday to Friday, or undefined with the reason. */
+export function onWeekdays(userId, ctx, what) {
+    const other = otherDays(userId, ctx);
+    return other === undefined || outside(what + " recorded only for a person who works from Monday to Friday.", other);
+}
+
 const schedule = {
     weekStart: value => days.includes(value) || outside("The first day of the week is recorded only as the name of a day.", "body.weekStart", days),
     workCapacity: value => /^PT\d+H$/.test(value) || outside("The capacity of a day is recorded only in whole hours, such as PT8H.", "body.workCapacity"),
@@ -181,13 +198,13 @@ function profile(user, state) {
  * Undefined without a reason leaves the request to the recorded decisions.
  */
 export function profileAnswer(action, { params, query, body }, ctx) {
-    const { state, role, shown } = ctx;
+    const { state, role, shown, workspace } = ctx;
     if (!administers(role)) return action === patch || (role !== "project_manager" && shown !== 200) ? denied : undefined;
     const user = find(state.users, params.userId);
     if (!user && action === get && onlyQuery(query)) {
         // live-member-profiles.json rows 5, 10 and 21.
-        if (objectId(params.userId)) return refusal(400, 501, "User doesn't belong to Workspace");
-        return params.userId.length === 24 ? undefined : refusal(400, 501, "state should be: hexString has 24 characters");
+        const malformed = malformedId(params.userId, "path.userId");
+        return malformed ? refusedId(malformed) : refusal(400, 501, "User doesn't belong to Workspace");
     }
     // write-errors-people.json rows 55 and 56. Whether this check comes before the checks of the body is not recorded.
     if (!user && action === patch && objectId(params.userId) && !Object.keys(body).length) {
@@ -197,6 +214,9 @@ export function profileAnswer(action, { params, query, body }, ctx) {
     // The profile of a deactivated person is read as any other (report-surface-people.json rows 2 and 5).
     if (!(action === get ? ["ACTIVE", "INACTIVE"] : ["ACTIVE"]).includes(membershipState(user.id, ctx))) {
         return outside(`No recording ${action === get ? "reads" : "changes"} the profile of a person who is not active in the workspace.`, "path.userId");
+    }
+    if (!(body?.workingDays ?? find(state.memberProfiles, user.id)?.workingDays) && !isWorkweek(workspace.workspaceSettings.workingDays ?? workweek)) {
+        return outside("No recording reads the profile of a person without own working days in a workspace that works on other days than Monday to Friday.", "settings.workingDays");
     }
     if (action === get) return success(200, "reads-r13-admin.json#/rows/0", profile(user, state));
     const unknown = Object.keys(body).find(key => !Object.hasOwn(schedule, key) && key !== "userCustomFields");

@@ -270,3 +270,36 @@ test("a slow read after a member write does not delay an owner write or advance 
     await clock.advance(200);
     assert.deepEqual(ids(), ["a", "b", "c", "d"]);
 });
+
+test("a team manager with a role for a user group: the twin gives no answer about the people of the group", async () => {
+    // Clockify gives such a role (reads-effect-e1-admin.json row 38), and no recording shows what it allows. The twin refused the people of the group as strangers.
+    const [workspaceId, boss, manager, member, direct, stranger, group] = [1, 2, 3, 4, 5, 6, 9].map(n => String(n).padStart(24, "0"));
+    const person = (id, ...roles) => ({ id, name: "Person " + id.at(-1), email: id.at(-1) + "@example.com", status: "ACTIVE",
+        roles: roles.map(role => ({ role, entities: [{ id: role === "TEAM_MANAGER" ? direct : workspaceId }] })) });
+    const settings = { ...emulatorSettings(), canManagerEditUsersTime: true };
+    const owner = createClockifyEmulator({ workspaceId, userId: boss, role: "owner", plan: "ENTERPRISE", rateLimit: false, settings, seed: {
+        users: [person(boss, "WORKSPACE_OWN", "WORKSPACE_ADMIN"), person(manager, "TEAM_MANAGER"), person(member), person(direct), person(stranger)],
+        groups: [{ id: group, name: "Group", workspaceId, userIds: [member] }],
+    } });
+    const send = async (e, method, path, body) => {
+        const reply = await e.fetch(url(owner) + path, { method, ...(body && { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }) });
+        return { status: reply.status, kind: reply.headers.get("X-Clockify-Emulator"), data: await reply.json() };
+    };
+    assert.equal((await send(owner, "POST", `/users/${manager}/roles`, { role: "TEAM_MANAGER", entityId: group, sourceType: "USER_GROUP" })).status, 201);
+    const as = owner.asUser(manager, { settings }), period = { start: "2026-01-05T09:00:00Z", end: "2026-01-05T10:00:00Z" };
+    const requests = {
+        "an entry": id => send(as, "POST", `/user/${id}/time-entries`, { ...period, description: "x" }),
+        "a submission": id => send(as, "POST", `/approval-requests/users/${id}`, { period: "WEEKLY", periodStart: "2026-01-05T00:00:00Z" }),
+        "the expenses": id => send(as, "GET", `/expenses?user-id=${id}`),
+        "the managers": id => send(owner, "GET", `/users/${id}/managers`),
+    };
+    for (const [name, request] of Object.entries(requests)) {
+        const { status, kind, data } = await request(member);
+        assert.deepEqual([status, kind, data.parameter], [501, "unknown", "seed.users"], name);
+        assert.match(data.message, /a role for a user group/, name);
+    }
+    // The role still covers the person that it names, and nobody else.
+    assert.deepEqual([(await requests["an entry"](direct)).status, (await requests["an entry"](stranger)).status], [201, 403]);
+    assert.deepEqual((await requests["the managers"](direct)).data.map(({ id }) => id), [manager]);
+    assert.deepEqual((await requests["the managers"](stranger)).data, []);
+});

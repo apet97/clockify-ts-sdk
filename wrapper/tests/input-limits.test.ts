@@ -163,6 +163,17 @@ describe("measured input limits", () => {
         }
     });
 
+    it("refuses the forms of a time that Clockify refused in live-more-time-forms.json, with the text of each write", () => {
+        const sentTimes = [...writes].flatMap(([name, all]) => all.filter(({ label }) => /^(?:timeEntries|projects)\./.test(name) && label.startsWith("live-more-time-forms"))
+            .map(({ row, label }) => ({ name, row, label })));
+        expect(new Set(sentTimes.filter(({ row }) => row.status === 400).map(({ name }) => name))).toEqual(new Set(["timeEntries.create", "timeEntries.createForUser",
+            "timeEntries.update", "timeEntries.startTimer", "timeEntries.updateForUser", "projects.create", "projects.update", "projects.updateUserCostRate"]));
+        for (const { name, row, label } of sentTimes) {
+            const refusal = inputLimitRefusal(name, row.request.body);
+            expect(refusal && { code: refusal.code, message: refusal.message }, label).toEqual(row.status === 400 ? row.response : undefined);
+        }
+    });
+
     it("lets a balance go down only with an update", () => {
         const refusal = (name: string, key: string) => [-1, 0, 0.5].map((amount) => inputLimitRefusal(name, { [key]: amount })?.message);
         const positive = "Balance has to be a positive value";
@@ -194,10 +205,15 @@ describe("measured input limits", () => {
             .toEqual(["body.ccEmails: Number of additional emails must be less than 3 (Clockify 400, code 501)"]);
     });
 
-    it("names an empty name as Clockify does on that route", () => {
-        for (const [name, file, index] of [["timeOffPolicies.update", "live-policies.json", 47], ["holidays.create", "live-holidays.json", 17]] as const) {
-            const row = read(file)[index]!;
-            expect(inputLimitRefusal(name, row.request.body), name).toEqual({ status: row.status, ...row.response, at: "body.name" });
+    // The same request can get two texts, for a missing and for a short value. Then the SDK names one of them.
+    it("names an empty and a blank text as Clockify did on that route", () => {
+        const refused = read("live-empty-names.json").filter(({ status }) => status === 400);
+        expect([refused.length, new Set(refused.map((row) => row.case)).size]).toEqual([116, 24]);
+        for (const row of refused) {
+            const refusal = inputLimitRefusal(sdkName.get(row.operationId)!, row.request.body);
+            const texts = refused.filter((other) => other.case === row.case).map(({ response }) => response!.message);
+            expect(refusal, row.case).toMatchObject({ status: row.status, code: row.response!.code, at: row.case.startsWith("invoice.") ? "body.currency" : "body.name" });
+            expect(texts, row.case).toContain(refusal!.message);
         }
     });
 

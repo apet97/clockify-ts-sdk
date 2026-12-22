@@ -620,6 +620,25 @@ test("a delivery of an approval request has the entries, the type and the creato
     await local.close();
 });
 
+test("with its webhooks declared in either order, an add-on gets each approval event once, with the week of its request", async () => {
+    for (const declared of [approvalEvents, approvalEvents.toReversed()]) {
+        const { local, call, take } = workspace(declared, { forceProjects: false }, { at: "2026-12-16T12:00:00Z", now: "2026-12-16T12:00:00Z" }), asked = {};
+        local.state.entries.splice(0);
+        const projectId = (await call("owner", "POST", "/projects", { name: "zz-project", isPublic: true })).data.id;
+        for (const day of [7, 14]) {
+            const start = hour(day, 10).start.replace("T10", "T00");
+            assert.equal((await call("member", "POST", "/time-entries", hour(day, 10, { projectId }))).status, 201);
+            asked[day] = [(await call("member", "POST", "/approval-requests", { period: "WEEKLY", periodStart: start })).data.id, start.slice(0, 10)];
+        }
+        // The later week is decided first.
+        for (const [day, state] of [[14, "APPROVED"], [7, "REJECTED"]]) assert.equal((await call("owner", "PATCH", "/approval-requests/" + asked[day][0], { state })).status, 200);
+        const [added, decided] = approvalEvents;
+        assert.deepEqual(take().map(({ event, body }) => [event, body.id, body.dateRange.start.slice(0, 10), body.status.state]), [
+            [added, ...asked[7], "PENDING"], [added, ...asked[14], "PENDING"], [decided, ...asked[14], "APPROVED"], [decided, ...asked[7], "REJECTED"]], declared.join());
+        await local.close();
+    }
+});
+
 test("unrecorded() names what no recording shows of an approval request: expenses, a second submission and Clockify's own withdrawal", async () => {
     const twin = workspace(approvalEvents, { forceProjects: false }, { at: "2026-12-16T12:00:00Z", now: "2026-12-16T12:00:00Z" });
     const { local, call, take } = twin, week = { period: "WEEKLY", periodStart: "2026-12-14T00:00:00Z" };

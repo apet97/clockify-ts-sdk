@@ -271,9 +271,12 @@ describe("a time entry depending on an earlier change in the same plan", () => {
         expect(state.writes).toEqual(["PUT", "POST"]);
     });
 
-    it("reads the record of the first change again, because a colleague can change it while the others are read", async () => {
+    it.each([
+        ["an only change", false],
+        ["the first change", true],
+    ])("reads the record of %s again just before the send, because a colleague can change it while other records are read", async (_which, more) => {
         const { ws, state, project, task, archive, update } = batch("owner");
-        const plan = await ws.plan([update("DONE"), archive]);
+        const plan = await ws.plan([update("DONE"), ...(more ? [archive] : [])]);
         state.onRead = (id) => { if (id === project.id) task.name = "Renamed by a colleague"; };
         await expect(ws.apply(plan, { budget: 2 })).rejects.toMatchObject({ code: "stale", key: "change" });
         expect(state.writes).toEqual([]);

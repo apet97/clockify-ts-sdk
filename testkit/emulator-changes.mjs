@@ -2,6 +2,7 @@
 // documents of Clockify's database that these lists and the webhook deliveries show.
 // Each rule and each document without another source is from live-entity-changes.json, which made, changed and deleted one
 // record of each type and read the three lists after every write.
+import { isTime } from "./emulator-assignments.mjs";
 import { holidayDocument } from "./emulator-holidays.mjs";
 import { projectFields } from "./emulator-project-controls.mjs";
 import { seconds, wholeTask } from "./emulator-projects.mjs";
@@ -87,7 +88,8 @@ const wants = (parameter, form) => outside("The twin answers this request only w
 export function changes(kind, query, ctx) {
     const { journal, state, workspaceId } = ctx, types = [...new Set([query.type].flat())];
     const [from, to] = [["start", -Infinity], ["end", Infinity]].map(([key, open]) => query[key] === undefined ? open : Date.parse(query[key]));
-    for (const [key, time] of [["start", from], ["end", to]]) if (Number.isNaN(time)) return wants("query." + key, "an instant");
+    const wrong = ["start", "end"].find(key => query[key] !== undefined && !isTime(query[key]));
+    if (wrong) return wants("query." + wrong, "a time with seconds and with Z or an offset");
     const size = Number(query.limit ?? 50), page = Number(query.page ?? 1);
     if (!Number.isSafeInteger(size) || size < 1) return wants("query.limit", "a whole number from 1");
     if (!Number.isSafeInteger(page)) return wants("query.page", "a whole number");

@@ -128,7 +128,8 @@ describe.each(validation)("serialized plans with $name", ({ name, id, workspace,
                 const description = (updates[0]!.request.body as Edit).description;
                 expect(prior.response).toEqual({ ...(before.response as object), description, tagIds: [] });
             }
-            const duringApply = accepted ? [workspace, before, put, after] : [];
+            // Apply reads the entry for its checks, and again right before the write.
+            const duringApply = accepted ? [workspace, before, before, put, after] : [];
             const replay = createReplay({ schemaVersion: 1, rows: [workspace, before, ...duringApply] });
             const fetch = vi.fn(replay.fetch);
             const client = createClockifyClient({ apiKey: "offline", retryPolicy: false, fetch });
