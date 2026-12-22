@@ -289,6 +289,67 @@ async function dateHeader({ call, claim, name, users }) {
         " fit equal clocks. Header minus the clock before the call: " + least("beforeMs") + " to " + most("beforeMs") + " ms; minus the clock after it: " + least("afterMs") + " to " + most("afterMs") + " ms.";
 }
 
+/**
+ * Does a record count as updated when it loses a link? A project gives a field a value, a person leaves a project, and a tag, a
+ * client, a task and a project are deleted. A direct update of another record (control) shows that the list is up to date.
+ */
+async function changeLinks({ call, quiet, make, claim, name, users, roster }) {
+    noNotices(roster); // so nobody gets an email about a project or a task
+    await emptyRange(quiet, "2018-03-05", 1, [users.owner]);
+    const send = (label, method, tail, options) => call("owner", label, method, tail, options), hour = span("2018-03-05T08:00:00Z", HOURS);
+    const tag = await make("tag", "owner", "tag", { name: name("tag") }), client = await make("client", "owner", "client", { name: name("client") });
+    const project = await make("project", "owner", "project", { name: name("project"), clientId: client.id, isPublic: true }), at = "/projects/" + project.id;
+    await send("project.join", "POST", at + "/memberships", { body: { userIds: [users.member], remove: false } });
+    const task = await make("task", "owner", "task", { name: name("task") }, { tail: at + "/tasks" });
+    const assigned = await make("task", "owner", "task-of-member", { name: name("task-2"), assigneeIds: [users.member] }, { tail: at + "/tasks" });
+    const field = await make("field", "owner", "field", { name: name("field"), type: "TXT", entityType: "TIMEENTRY", status: "INVISIBLE" });
+    const linked = await make("entry", "owner", "entry.linked", { ...hour, description: name("1"), projectId: project.id, taskId: task.id, tagIds: [tag.id] });
+    // The workspace may ask for a project in each entry. Then the control entry gets one of its own.
+    let other = await send("entry.control-without-project", "POST", "/time-entries", { body: { ...hour, description: name("2") } }), place = {};
+    if (other.status === 201) claim("entry", other.data.id, name("2"));
+    else {
+        place = { projectId: (await make("project", "owner", "control-project", { name: name("control"), isPublic: true })).id };
+        other = { data: await make("entry", "owner", "entry.control", { ...hour, ...place, description: name("2") }) };
+    }
+    const mark = async () => { await pause(2_000); const since = nowPlus(0); await pause(2_000); return since; };
+    const updated = async (label, type, since, waitMs = 10_000) => { await pause(waitMs); await send(label, "GET", "/entities/updated", { query: { type, start: since, end: nowPlus(1_000), limit: "200" } }); };
+    const control = (text) => send("control.entry-" + text, "PUT", "/time-entries/" + other.data.id, { body: { ...hour, ...place, description: name("2" + text) } });
+
+    const first = await mark();
+    await send("field.value-of-project", "PATCH", at + "/custom-fields/" + field.id, { body: { defaultValue: "zz", status: "VISIBLE" } });
+    await updated("field.value-of-project.updated-fields", "CUSTOM_FIELDS", first);
+    await send("control.field", "PUT", "/custom-fields/" + field.id, { body: { name: name("field-2"), type: "TXT", status: "INVISIBLE" } });
+    await updated("control.field.updated-fields", "CUSTOM_FIELDS", first);
+
+    const second = await mark();
+    await send("member.leaves", "PATCH", at + "/memberships", { body: { memberships: [{ userId: users.owner }] } });
+    await send("control.task", "PUT", at + "/tasks/" + task.id, { body: { name: name("task-b") } });
+    await updated("member.leaves.updated-tasks", "TASKS", second);
+    await send("client.archive", "PUT", "/clients/" + client.id, { body: { name: client.name, archived: true } });
+    await send("task.finish", "PUT", at + "/tasks/" + task.id, { body: { name: name("task-b"), status: "DONE" } });
+    await send("task-of-member.read", "GET", at + "/tasks/" + assigned.id);
+
+    const third = await mark();
+    await send("tag.delete", "DELETE", "/tags/" + tag.id);
+    await send("client.delete", "DELETE", "/clients/" + client.id);
+    await control("b");
+    await updated("tag.delete.updated-entries", "TIME_ENTRY", third);
+    await updated("client.delete.updated-projects", "PROJECTS", third, 0);
+
+    const fourth = await mark();
+    await send("task.delete", "DELETE", at + "/tasks/" + task.id);
+    await control("c");
+    await updated("task.delete.updated-entries", "TIME_ENTRY", fourth);
+    await send("control.project", "PUT", at, { body: { name: project.name, archived: true } });
+    await updated("control.project.updated-projects", "PROJECTS", third, 2_000);
+
+    const fifth = await mark();
+    await send("project.delete", "DELETE", at);
+    await control("d");
+    await updated("project.delete.updated-entries", "TIME_ENTRY", fifth);
+    await send("entry.linked.read", "GET", "/time-entries/" + linked.id);
+}
+
 /** The order of three entries of the member with the same start, before and after an update of the middle one and of the first one, on two days. */
 async function sameStartEntries({ call, quiet, make, name, users }) {
     await emptyRange(quiet, "2015-04-06", 2, [users.member]);
@@ -580,6 +641,7 @@ async function addonWebhooks({ call }) {
 }
 
 export const topics = {
+    "change-links": { run: changeLinks, description: "Which writes put another record into the list of updated records: the value of a project for a custom field, a person who leaves a project and has a task there, and the deletion of a tag, a client, a task and a project. Each period starts after the records were made. A direct update of another record (control) stands in each period, except for the client, whose control comes later." },
     "same-start-entries": { run: sameStartEntries, description: "The list of time entries of one member with three entries of the same start, plain and hydrated: before an update, after an update of the entry made second, and after one of the entry made first. The same on a second day. The entries were made two seconds apart." },
     "date-header": { run: dateHeader, description: "The Date header of five replies: a project made and read, the list of people, a list of time entries, and a detailed report. `observed` holds the header (`date`) and this computer's clock right before and after each call (`before`, `after`). The header has whole seconds." },
     "invoice-deletions": { run: deletedInvoices, description: "The list of deleted invoices, over eight periods in which an earlier run deleted its invoices. It answers with the whole invoice, or with 500 for the same period each time. The run only reads." },

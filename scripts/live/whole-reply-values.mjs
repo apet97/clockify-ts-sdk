@@ -1331,6 +1331,20 @@ async function tagSpacesAtTheEnd(run) {
     await create("entry", "all.entry", "/time-entries", { start: "2026-12-21T08:00:00Z", end: "2026-12-21T09:00:00Z", projectId: project.id, description: name("entry\tb\u00a0c  d\ne\t") }, name("entry"));
 }
 
+/** The member sends the task updates of managerTasks in two public projects of the owner: one without the member, and one with. The owner reads the task after each. */
+async function memberTasks({ call, make, name, users, roster }) {
+    noNotices(roster); // so nobody gets an email about a project or a task
+    for (const place of ["outside", "inside"]) {
+        const project = await make("project", "owner", place + ".project", { name: name(place), isPublic: true }), at = "/projects/" + project.id;
+        if (place === "inside") await call("owner", "inside.join", "POST", at + "/memberships", { body: { userIds: [users.member], remove: false } });
+        const task = await make("task", "owner", place + ".task", { name: name("task-" + place) }, { tail: at + "/tasks" }), one = at + "/tasks/" + task.id;
+        for (const [label, change] of [["name", {}], ["assignee", { assigneeIds: [users.member] }], ["estimate", { estimate: "PT1H" }]]) {
+            await call("member", place + "." + label, "PUT", one, { body: { name: task.name, ...change } });
+            await call("owner", place + "." + label + ".read", "GET", one);
+        }
+    }
+}
+
 /** The team manager updates a task that he made himself, and one that the owner made, in a public project of the owner. */
 async function managerTasks({ call, make, name, users, roster }) {
     noNotices(roster); // so nobody gets an email about a task
@@ -1419,6 +1433,8 @@ async function smallGaps(run) {
 }
 
 export const topics = {
+    "member-task-updates": { description: "A member's updates of a task that the owner made: the name alone, with the member as assignee, and with an estimate. Once in a public project without the member, and once in a public project that the member belongs to. The owner reads the task after each.",
+        run: memberTasks },
     "manager-task-updates": { description: "A team manager's updates of a task that he made himself and of one that the owner made, both in a public project of the owner: the name alone, with himself as assignee, and with an estimate. A read follows each update that Clockify accepts.",
         run: managerTasks },
     "five-gaps": { description: "The list of tags with one and with two excluded-ids. A team manager's update of a task with an assignee and with an estimate, in a public project of the owner; the owner sends each request again. A member's expense on a private project that the member does not see. `found` counts the tags of a reply and says whether each of the two is in it.",
