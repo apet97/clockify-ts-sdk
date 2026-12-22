@@ -450,12 +450,11 @@ test("a second submission is answered only as a repeat of the first one", async 
     const { body } = recorded("repeats-approvals#10").request;
     const first = await check("repeats-approvals#10", "owner", "POST", path, body);
     assert.equal((await check("repeats-approvals#12", "owner", "POST", path, body)).id, first.id);
+    // With the own ID in the path only this call is recorded twice. The own submission without the ID finds the same request.
     await unrecorded("seed.approvals", "owner", "POST", path, { ...body, type: "TIMESHEET" });
-    // A request does not say which operation made it.
-    for (const again of [path + "/TIMESHEET_AND_EXPENSE", "/approval-requests"]) {
-        const { status, reply } = await send("owner", "POST", again, body);
-        assert.deepEqual([status, reply.id], [201, first.id], again);
-    }
+    await unrecorded("seed.approvals", "owner", "POST", path + "/TIMESHEET_AND_EXPENSE", body);
+    const { status, reply } = await send("owner", "POST", "/approval-requests", body);
+    assert.deepEqual([status, reply.id], [201, first.id]);
 });
 
 test("a resubmission of a decided week is refused, and has no recording after an approval", async () => {

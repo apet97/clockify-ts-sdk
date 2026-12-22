@@ -751,11 +751,16 @@ PUT accepts, and applies only your change. A record without a field that the liv
   403 for every profile, their own included (`live-member-profiles.json` rows 11 to 20). A profile can say null: for those
   two people `GET /user` said MONDAY (rows 2 and 3, and `live-addon-week-starts.json` rows 19 and 29).
 - A request holds the records that the week had when it was submitted. An entry or an expense that is made later is not in it
-  until the week is sent again: with a resubmission, or with a second `approvals.submit`, which answers 201 with the same
-  request (`live-moved-records.json` rows 38 to 48). A second `approvals.submitWithType` for the same type answers 400 with
-  code 501 and "Period already submitted.", also when the week has a new entry (`live-running-in-request.json` row 15).
-  After a request for both types, the person's own `approvals.submitWithType` with `TIMESHEET` also takes new expenses in, and
-  `submitForUserWithType` takes only the records of its type (`live-pending-records.json` rows 81 to 93).
+  until the week is sent again: with a resubmission, or with a second submission, which answers 201 with the same request
+  (`live-moved-records.json` rows 38 to 48). What a second submission takes depends on who sends it
+  (`live-submitted-again.json`, `live-pending-one-type.json`):
+  - The person's own one takes all new records, also when it names one type. Without a type it turns a request for one type
+    into a request for both.
+  - The person's own one with the type of the pending request, in the path or in the body, answers 400 with code 501 and
+    "Period already submitted.", also when the week has a new entry or expense. A resubmission takes the new record.
+  - One for another person takes the new records of the type that it names, or of both types when it names none. It is not
+    refused, and the type of the request stays. So a request for `EXPENSE` can hold a time entry, and a report shows that
+    entry as one that was never submitted (`live-submitted-again.json` rows 75 to 77).
 - A request holds no running timer. A week with nothing but a timer can be submitted, and the request is then empty (rows 12
   and 13 there). The stopped entry joins with a resubmission (rows 18 to 21).
 - A resubmission needs `type`, `TIMESHEET` or `EXPENSE`, in the body. Without it every role is answered 400 with code 501
