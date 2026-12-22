@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import { DEFAULT_PAGE_SIZE, rateInput, ratePreview, zNumberLike, zPageSize, zStringList } from "../arg-shapes.js";
 import type { Context } from "../client.js";
-import { dispatchedWrite, deleteAfterUpdateError, defineGuardedTool, defineTool, entityId, replacedFields, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
+import { checkedWrite, dispatchedWrite, deleteAfterUpdateError, defineGuardedTool, defineTool, entityId, replacedFields, replacingWrite, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
 import { isForbidden } from "../workspace-diagnostics.js";
 
 import { pageMeta, pageWithMeta } from "./paging.js";
@@ -159,13 +159,17 @@ export function registerTasksTools(server: McpServer, ctx: Context): void {
         },
         async (args) => {
             const { projectId, taskId, ...patch } = args;
-            const current = await ctx.client.tasks.get({ workspaceId: ctx.workspaceId, projectId, taskId });
+            const target = { workspaceId: ctx.workspaceId, projectId, taskId };
+            const current = await ctx.client.tasks.get(target);
             const body = taskUpdate.body(current, patch);
             if (taskUpdate.changed(current, patch).length === 0) {
                 throw new TypeError("Task update is a no-op; provide at least one changed field.");
             }
-            const req: ClockifyApi.UpdateTasksRequest = { body, workspaceId: ctx.workspaceId, projectId, taskId };
-            const updated = await dispatchedWrite(() => ctx.client.tasks.update(req));
+            const updated = await replacingWrite(
+                async () => taskUpdate.body(await ctx.client.tasks.get(target), patch),
+                (body) => ctx.client.tasks.update({ ...target, body }),
+                body,
+            );
             return successResult(
                 "clockify_tasks_update",
                 updated,
@@ -212,11 +216,12 @@ export function registerTasksTools(server: McpServer, ctx: Context): void {
             },
             execute: async (preview) => {
                 if (preview.archiveRequest) {
-                    await unchangedSincePreview("task", preview.id, preview.baseline, async () =>
-                        replacedFields(taskUpdate.body, await ctx.client.tasks.get(preview.deleteRequest), { status: "DONE" }),
-                    );
                     const { archiveRequest } = preview;
-                    await dispatchedWrite(() => ctx.client.tasks.update(archiveRequest));
+                    await checkedWrite(
+                        () => unchangedSincePreview("task", preview.id, preview.baseline, async () =>
+                            replacedFields(taskUpdate.body, await ctx.client.tasks.get(preview.deleteRequest), { status: "DONE" })),
+                        () => ctx.client.tasks.update(archiveRequest),
+                    );
                 }
                 try {
                     await dispatchedWrite(() => ctx.client.tasks.delete(preview.deleteRequest));

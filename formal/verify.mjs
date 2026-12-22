@@ -1233,8 +1233,9 @@ const ANCHORS = [
         'await connection.query("COMMIT");',
     ]),
     a("mcp/src/result.ts", "dispatchedWrite, errorResult, offerRepeatWhenRateLimited, explainForbidden and invokeTool: invocation-local read-back recovery; a write is resent only after Clockify's own refusal, which is never flagged; only a read repeats itself after a rate limit (ErrorResult repeat, Fail refused)", [
-        "return await resendRefusedWrite(send, signal ? { signal } : {});",
-        'if (outcome && classifyWriteOutcome(cause) !== "definitely-failed" && !isClockifyRateLimitRefusal(cause)) {\n            outcome.needsVerification = true;',
+        "return resendRefusedWrite(async () => {\n        try {\n            return await send();\n        } catch (cause) {",
+        'if (outcome && classifyWriteOutcome(cause) !== "definitely-failed" && !isClockifyRateLimitRefusal(cause)) {\n                outcome.needsVerification = true;',
+        "}, { ...(signal && { signal }), ...(beforeResend && { beforeResend }) });",
         "if (!acknowledged && outcome?.needsVerification) {",
         "const { tool, args, hint } = envelope.recovery ?? {};",
         "envelope.recovery = {\n            retryable: false,",
@@ -1272,7 +1273,7 @@ const ANCHORS = [
             "                            risk,\n" +
             "                            businessArgs: transition.businessArgs,",
         "const storedPreview = (await confirmationStore(ctx).consume(",
-        "return await handlers.execute(storedPreview, extra);",
+        "return await handlers.execute(storedPreview, extra, transition.businessArgs);",
     ]),
     a("mcp/src/result.ts", "every invocation is authorized before its handler, and so before its confirmation is consumed (RefusedAtOnce)", [
         "throwIfRequestAborted();\n            await authorizeToolRequest(server, name);\n            result = await handler();",
