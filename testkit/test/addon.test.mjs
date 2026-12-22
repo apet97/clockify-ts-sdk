@@ -353,9 +353,11 @@ test("every recorded add-on read of a missing ID answers 400 with code 501 once 
     assert.equal(recorded.length, 12);
     const granted = emulateAddon({ manifest: { key, scopes: recorded.map(({ finding }) => finding.scope) } });
     const bare = emulateAddon({ manifest: { key } });
+    // The recording keeps no query. Its code 501 shows that the period was sent: without one Clockify answers 3001 (live-capacity.json row 57).
+    const needed = { "invoices.export": "?userLocale=en-US", "scheduling.listOnProject": "?start=2026-12-01T00:00:00Z&end=2026-12-31T23:59:59Z" };
     for (const { operation, path } of recorded) {
         const read = local => local.fetch(local.backendUrl + path.replace("{workspaceId}", local.workspaceId)
-            .replace(/\{\w+\}/g, "64b7f0c0000000000000dead") + (path.endsWith("/export") ? "?userLocale=en-US" : ""), { headers: auth(local.authToken) });
+            .replace(/\{\w+\}/g, "64b7f0c0000000000000dead") + (needed[operation] ?? ""), { headers: auth(local.authToken) });
         assert.equal((await read(bare)).status, 401, operation);
         const answer = await read(granted);
         assert.equal(answer.status, 400, operation);
