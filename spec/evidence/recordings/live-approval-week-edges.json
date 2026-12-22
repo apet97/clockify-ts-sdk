@@ -1,0 +1,242 @@
+{
+ "description": "Which week an approval request takes around midnight between Saturday and Sunday, for a person in UTC whose week starts on Monday and for the owner in Europe/Belgrade whose week starts on Wednesday: the period in the refusal of a resubmission, and submissions of the owner. Each request was withdrawn. Recorded by scripts/live/whole-reply-probe.mjs with one API key for each role; the roster of the same run confirmed the roles. Replies are whole. IDs, people and foreign text are replaced, and a list leaves out the records that the run did not make (dropped, foreignFields). Every record was removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-22T07:02:59.138Z",
+ "producer": "scripts/live/whole-reply-probe.mjs approval-week-edges",
+ "context": {
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "workspaceSettings": {
+   "timeRoundingInReports": false,
+   "onlyAdminsSeeBillableRates": true,
+   "activeBillableHours": true,
+   "onlyAdminsCanChangeBillableStatus": false,
+   "onlyAdminsCreateProject": true,
+   "onlyAdminsSeeDashboard": false,
+   "defaultBillableProjects": true,
+   "lockTimeEntries": null,
+   "lockTimeZone": "Europe/Belgrade",
+   "round": {
+    "round": "Round to nearest",
+    "minutes": "15"
+   },
+   "projectFavorites": true,
+   "canSeeTimeSheet": true,
+   "canSeeTracker": true,
+   "projectPickerSpecialFilter": false,
+   "forceProjects": true,
+   "forceTasks": false,
+   "forceTags": false,
+   "forceDescription": false,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeePublicProjectsEntries": false,
+   "onlyAdminsSeeProjectStatus": false,
+   "trackTimeDownToSecond": true,
+   "projectGroupingLabel": "CLIENT",
+   "adminOnlyPages": [],
+   "automaticLock": null,
+   "onlyAdminsCreateTag": false,
+   "timeApprovalEnabled": true,
+   "approvalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "TEAM_MANAGER",
+     "ADMIN"
+    ]
+   },
+   "screenshotsEnabled": false,
+   "highResolutionScreenshots": false,
+   "locationsEnabled": true,
+   "onlyAdminsCreateTask": false,
+   "timeTrackingMode": "DEFAULT",
+   "taskBillableEnabled": false,
+   "taskRateEnabled": false,
+   "invoicingEnabled": true,
+   "expensesEnabled": true,
+   "schedulingEnabled": true,
+   "companyAddress": "",
+   "canManagerEditUsersTime": false,
+   "timeOff": {
+    "active": true,
+    "regularUserCanSeeOtherUsersTimeOff": false,
+    "showDefaultPoliciesMessageToUsers": []
+   },
+   "auditLogSettings": {
+    "timeEntryStartedRecording": null,
+    "projectStartedRecording": null,
+    "clientStartedRecording": null,
+    "tagStartedRecording": null,
+    "expensesStartedRecording": null,
+    "auditEnabled": false,
+    "timeEntryAuditing": false,
+    "projectAuditing": false,
+    "clientAuditing": false,
+    "tagAuditing": false,
+    "expensesAuditing": false
+   },
+   "schedulingSettings": {
+    "enabled": true,
+    "everyoneCanSeeAllAssignments": false,
+    "whoCanCreateAssignments": "ADMINS",
+    "canSeeBillableAndCostAmount": false
+   },
+   "kioskEnabled": false,
+   "kioskAuthType": null,
+   "kioskProjectsAndTasksEnabled": false,
+   "kioskAutologinEnabled": false,
+   "canManagerLaunchKiosk": false,
+   "kioskPhotoCaptureEnabled": false,
+   "multiFactorEnabled": false,
+   "numberFormat": "PERIOD_COMMA",
+   "currencyFormat": "VALUE_SPACE_CURRENCY",
+   "favoriteEntriesEnabled": false,
+   "breakSettings": {
+    "breaksEnabled": true,
+    "defaultBreakEntities": {
+     "projectId": null,
+     "taskId": null
+    }
+   },
+   "weekStart": "MONDAY",
+   "timeViewMode": "TIME_SENSITIVE_VIEW",
+   "whitelistedForAggregateView": false,
+   "workCapacity": "PT8H",
+   "overtimeCalculationPeriod": "DAILY",
+   "decimalFormat": false,
+   "durationFormat": "FULL",
+   "entityCreationPermissions": {
+    "whoCanCreateTasks": "EVERYONE",
+    "whoCanCreateProjectsAndClients": "ADMINS",
+    "whoCanCreateTags": "EVERYONE"
+   },
+   "projectLabel": "redacted",
+   "taskLabel": "redacted",
+   "customLabels": {
+    "projectGroupingLabel": "redacted",
+    "projectLabel": "redacted",
+    "taskLabel": "redacted"
+   },
+   "workingDays": [
+    "TUESDAY",
+    "THURSDAY",
+    "FRIDAY",
+    "MONDAY",
+    "WEDNESDAY"
+   ],
+   "isCostRateActive": true,
+   "expenseApprovalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "TEAM_MANAGER",
+     "ADMIN"
+    ]
+   },
+   "isProjectPublicByDefault": true
+  },
+  "callers": {
+   "owner": "000000000000000000000002",
+   "admin": "000000000000000000000017",
+   "team_manager": "000000000000000000000018",
+   "member": "000000000000000000000003"
+  },
+  "timeZones": {
+   "owner": "Europe/Belgrade",
+   "admin": "Etc/UTC",
+   "team_manager": "Etc/UTC",
+   "member": "Etc/UTC"
+  },
+  "rates": {
+   "workspace": {
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   },
+   "owner": {
+    "hourlyRate": {
+     "amount": 1200,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   },
+   "admin": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": null
+   },
+   "team_manager": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": null
+   },
+   "member": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   }
+  }
+ },
+ "rows": [
+  {"case":"resubmit.nothing.08-06T21-59-59","role":"owner","operationId":"resubmitEntriesForApproval","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval","status":400,"observed":{"sentMs":779,"receivedMs":959},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval","body":{"periodStart":"2016-08-06T21:59:59Z","period":"WEEKLY","type":"TIMESHEET"}},"response":{"message":"Cannot resubmit entries for user 000000000000000000000002, workspace 000000000000000000000001, period 2016-08-02T22:00:00Z - 2016-08-09T21:59:59Z","code":501}},
+  {"case":"resubmit.nothing.08-06T22-00-00","role":"owner","operationId":"resubmitEntriesForApproval","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval","status":400,"observed":{"sentMs":964,"receivedMs":1140},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval","body":{"periodStart":"2016-08-06T22:00:00Z","period":"WEEKLY","type":"TIMESHEET"}},"response":{"message":"Cannot resubmit entries for user 000000000000000000000002, workspace 000000000000000000000001, period 2016-08-02T22:00:00Z - 2016-08-09T21:59:59Z","code":501}},
+  {"case":"resubmit.nothing.08-06T23-59-59","role":"owner","operationId":"resubmitEntriesForApproval","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval","status":400,"observed":{"sentMs":1141,"receivedMs":1318},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval","body":{"periodStart":"2016-08-06T23:59:59Z","period":"WEEKLY","type":"TIMESHEET"}},"response":{"message":"Cannot resubmit entries for user 000000000000000000000002, workspace 000000000000000000000001, period 2016-08-02T22:00:00Z - 2016-08-09T21:59:59Z","code":501}},
+  {"case":"resubmit.nothing.08-07T00-00-00","role":"owner","operationId":"resubmitEntriesForApproval","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval","status":400,"observed":{"sentMs":1318,"receivedMs":1501},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval","body":{"periodStart":"2016-08-07T00:00:00Z","period":"WEEKLY","type":"TIMESHEET"}},"response":{"message":"Cannot resubmit entries for user 000000000000000000000002, workspace 000000000000000000000001, period 2016-08-09T22:00:00Z - 2016-08-16T21:59:59Z","code":501}},
+  {"case":"resubmit.nothing.08-07T21-59-59","role":"owner","operationId":"resubmitEntriesForApproval","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval","status":400,"observed":{"sentMs":1501,"receivedMs":1679},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval","body":{"periodStart":"2016-08-07T21:59:59Z","period":"WEEKLY","type":"TIMESHEET"}},"response":{"message":"Cannot resubmit entries for user 000000000000000000000002, workspace 000000000000000000000001, period 2016-08-09T22:00:00Z - 2016-08-16T21:59:59Z","code":501}},
+  {"case":"resubmit.nothing.11-19T22-59-59","role":"owner","operationId":"resubmitEntriesForApproval","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval","status":400,"observed":{"sentMs":1679,"receivedMs":1934},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval","body":{"periodStart":"2016-11-19T22:59:59Z","period":"WEEKLY","type":"TIMESHEET"}},"response":{"message":"Cannot resubmit entries for user 000000000000000000000002, workspace 000000000000000000000001, period 2016-11-15T23:00:00Z - 2016-11-22T22:59:59Z","code":501}},
+  {"case":"resubmit.nothing.11-19T23-00-00","role":"owner","operationId":"resubmitEntriesForApproval","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval","status":400,"observed":{"sentMs":1935,"receivedMs":2207},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval","body":{"periodStart":"2016-11-19T23:00:00Z","period":"WEEKLY","type":"TIMESHEET"}},"response":{"message":"Cannot resubmit entries for user 000000000000000000000002, workspace 000000000000000000000001, period 2016-11-15T23:00:00Z - 2016-11-22T22:59:59Z","code":501}},
+  {"case":"resubmit.nothing.11-19T23-59-59","role":"owner","operationId":"resubmitEntriesForApproval","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval","status":400,"observed":{"sentMs":2207,"receivedMs":2390},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval","body":{"periodStart":"2016-11-19T23:59:59Z","period":"WEEKLY","type":"TIMESHEET"}},"response":{"message":"Cannot resubmit entries for user 000000000000000000000002, workspace 000000000000000000000001, period 2016-11-15T23:00:00Z - 2016-11-22T22:59:59Z","code":501}},
+  {"case":"resubmit.nothing.11-20T00-00-00","role":"owner","operationId":"resubmitEntriesForApproval","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval","status":400,"observed":{"sentMs":2390,"receivedMs":2571},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval","body":{"periodStart":"2016-11-20T00:00:00Z","period":"WEEKLY","type":"TIMESHEET"}},"response":{"message":"Cannot resubmit entries for user 000000000000000000000002, workspace 000000000000000000000001, period 2016-11-22T23:00:00Z - 2016-11-29T22:59:59Z","code":501}},
+  {"case":"resubmit.nothing.11-20T22-59-59","role":"owner","operationId":"resubmitEntriesForApproval","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval","status":400,"observed":{"sentMs":2571,"receivedMs":2747},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval","body":{"periodStart":"2016-11-20T22:59:59Z","period":"WEEKLY","type":"TIMESHEET"}},"response":{"message":"Cannot resubmit entries for user 000000000000000000000002, workspace 000000000000000000000001, period 2016-11-22T23:00:00Z - 2016-11-29T22:59:59Z","code":501}},
+  {"case":"resubmit.nothing.08-06T21-59-59","role":"member","operationId":"resubmitEntriesForApproval","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval","status":400,"observed":{"sentMs":2748,"receivedMs":2945},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval","body":{"periodStart":"2016-08-06T21:59:59Z","period":"WEEKLY","type":"TIMESHEET"}},"response":{"message":"Cannot resubmit entries for user 000000000000000000000003, workspace 000000000000000000000001, period 2016-08-01T00:00:00Z - 2016-08-07T23:59:59Z","code":501}},
+  {"case":"resubmit.nothing.08-06T22-00-00","role":"member","operationId":"resubmitEntriesForApproval","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval","status":400,"observed":{"sentMs":2945,"receivedMs":3144},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval","body":{"periodStart":"2016-08-06T22:00:00Z","period":"WEEKLY","type":"TIMESHEET"}},"response":{"message":"Cannot resubmit entries for user 000000000000000000000003, workspace 000000000000000000000001, period 2016-08-01T00:00:00Z - 2016-08-07T23:59:59Z","code":501}},
+  {"case":"resubmit.nothing.08-06T23-59-59","role":"member","operationId":"resubmitEntriesForApproval","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval","status":400,"observed":{"sentMs":3145,"receivedMs":3340},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval","body":{"periodStart":"2016-08-06T23:59:59Z","period":"WEEKLY","type":"TIMESHEET"}},"response":{"message":"Cannot resubmit entries for user 000000000000000000000003, workspace 000000000000000000000001, period 2016-08-01T00:00:00Z - 2016-08-07T23:59:59Z","code":501}},
+  {"case":"resubmit.nothing.08-07T00-00-00","role":"member","operationId":"resubmitEntriesForApproval","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval","status":400,"observed":{"sentMs":3340,"receivedMs":3670},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval","body":{"periodStart":"2016-08-07T00:00:00Z","period":"WEEKLY","type":"TIMESHEET"}},"response":{"message":"Cannot resubmit entries for user 000000000000000000000003, workspace 000000000000000000000001, period 2016-08-08T00:00:00Z - 2016-08-14T23:59:59Z","code":501}},
+  {"case":"resubmit.nothing.08-07T21-59-59","role":"member","operationId":"resubmitEntriesForApproval","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval","status":400,"observed":{"sentMs":3671,"receivedMs":3866},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval","body":{"periodStart":"2016-08-07T21:59:59Z","period":"WEEKLY","type":"TIMESHEET"}},"response":{"message":"Cannot resubmit entries for user 000000000000000000000003, workspace 000000000000000000000001, period 2016-08-08T00:00:00Z - 2016-08-14T23:59:59Z","code":501}},
+  {"case":"resubmit.nothing.11-19T22-59-59","role":"member","operationId":"resubmitEntriesForApproval","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval","status":400,"observed":{"sentMs":3866,"receivedMs":4060},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval","body":{"periodStart":"2016-11-19T22:59:59Z","period":"WEEKLY","type":"TIMESHEET"}},"response":{"message":"Cannot resubmit entries for user 000000000000000000000003, workspace 000000000000000000000001, period 2016-11-14T00:00:00Z - 2016-11-20T23:59:59Z","code":501}},
+  {"case":"resubmit.nothing.11-19T23-00-00","role":"member","operationId":"resubmitEntriesForApproval","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval","status":400,"observed":{"sentMs":4061,"receivedMs":4260},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval","body":{"periodStart":"2016-11-19T23:00:00Z","period":"WEEKLY","type":"TIMESHEET"}},"response":{"message":"Cannot resubmit entries for user 000000000000000000000003, workspace 000000000000000000000001, period 2016-11-14T00:00:00Z - 2016-11-20T23:59:59Z","code":501}},
+  {"case":"resubmit.nothing.11-19T23-59-59","role":"member","operationId":"resubmitEntriesForApproval","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval","status":400,"observed":{"sentMs":4261,"receivedMs":4455},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval","body":{"periodStart":"2016-11-19T23:59:59Z","period":"WEEKLY","type":"TIMESHEET"}},"response":{"message":"Cannot resubmit entries for user 000000000000000000000003, workspace 000000000000000000000001, period 2016-11-14T00:00:00Z - 2016-11-20T23:59:59Z","code":501}},
+  {"case":"resubmit.nothing.11-20T00-00-00","role":"member","operationId":"resubmitEntriesForApproval","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval","status":400,"observed":{"sentMs":4456,"receivedMs":4653},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval","body":{"periodStart":"2016-11-20T00:00:00Z","period":"WEEKLY","type":"TIMESHEET"}},"response":{"message":"Cannot resubmit entries for user 000000000000000000000003, workspace 000000000000000000000001, period 2016-11-21T00:00:00Z - 2016-11-27T23:59:59Z","code":501}},
+  {"case":"resubmit.nothing.11-20T22-59-59","role":"member","operationId":"resubmitEntriesForApproval","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval","status":400,"observed":{"sentMs":4654,"receivedMs":4850},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/resubmit-entries-for-approval","body":{"periodStart":"2016-11-20T22:59:59Z","period":"WEEKLY","type":"TIMESHEET"}},"response":{"message":"Cannot resubmit entries for user 000000000000000000000003, workspace 000000000000000000000001, period 2016-11-21T00:00:00Z - 2016-11-27T23:59:59Z","code":501}},
+  {"case":"resubmit.nothing.for-member","role":"owner","operationId":"resubmitEntriesForApprovalForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval","status":400,"observed":{"sentMs":4851,"receivedMs":5030},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000003/resubmit-entries-for-approval","body":{"periodStart":"2016-11-19T23:00:00Z","period":"WEEKLY","type":"TIMESHEET"}},"response":{"message":"Cannot resubmit entries for user 000000000000000000000003, workspace 000000000000000000000001, period 2016-11-14T00:00:00Z - 2016-11-20T23:59:59Z","code":501}},
+  {"case":"resubmit.nothing.for-owner","role":"admin","operationId":"resubmitEntriesForApprovalForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval","status":400,"observed":{"sentMs":5030,"receivedMs":5211},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000002/resubmit-entries-for-approval","body":{"periodStart":"2016-11-19T23:00:00Z","period":"WEEKLY","type":"TIMESHEET"}},"response":{"message":"Cannot resubmit entries for user 000000000000000000000002, workspace 000000000000000000000001, period 2016-11-15T23:00:00Z - 2016-11-22T22:59:59Z","code":501}},
+  {"case":"project","role":"owner","operationId":"createProject","method":"POST","path":"/workspaces/{workspaceId}/projects","status":201,"observed":{"sentMs":5211,"receivedMs":5407},"request":{"path":"/workspaces/000000000000000000000001/projects","body":{"name":"zz-live-mxycx5c1-edges","isPublic":true,"billable":true}},"response":{"id":"000000000000000000000004","name":"zz-live-mxycx5c1-edges","hourlyRate":{"amount":0,"currency":"USD"},"clientId":"","workspaceId":"000000000000000000000001","billable":true,"memberships":[{"userId":"000000000000000000000002","hourlyRate":null,"costRate":null,"targetId":"000000000000000000000004","membershipType":"PROJECT","membershipStatus":"ACTIVE"}],"color":"#AB47BC","estimate":{"estimate":"PT0S","type":"AUTO"},"archived":false,"duration":"PT0S","clientName":"","note":"","costRate":null,"timeEstimate":{"estimate":"PT0S","type":"AUTO","resetOption":null,"active":false,"includeNonBillable":true},"budgetEstimate":null,"estimateReset":null,"template":false,"public":true}},
+  {"case":"entry","role":"owner","operationId":"postWorkspacesWorkspaceIdTimeEntries","method":"POST","path":"/workspaces/{workspaceId}/time-entries","status":201,"observed":{"sentMs":5408,"receivedMs":5640},"request":{"path":"/workspaces/000000000000000000000001/time-entries","body":{"start":"2016-08-04T12:00:00Z","end":"2016-08-04T13:00:00Z","projectId":"000000000000000000000004","description":"zz-live-mxycx5c1-08-04","billable":true}},"response":{"id":"000000000000000000000005","description":"zz-live-mxycx5c1-08-04","tagIds":null,"userId":"000000000000000000000002","billable":true,"taskId":null,"projectId":"000000000000000000000004","timeInterval":{"start":"2016-08-04T12:00:00Z","end":"2016-08-04T13:00:00Z","duration":"PT1H","zonedStart":"2016-08-04T14:00:00","zonedEnd":"2016-08-04T15:00:00","timeZone":"Europe/Belgrade"},"workspaceId":"000000000000000000000001","isLocked":false,"customFieldValues":[],"type":"REGULAR","kioskId":null,"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null},"foreignFields":7},
+  {"case":"entry","role":"owner","operationId":"postWorkspacesWorkspaceIdTimeEntries","method":"POST","path":"/workspaces/{workspaceId}/time-entries","status":201,"observed":{"sentMs":5641,"receivedMs":5872},"request":{"path":"/workspaces/000000000000000000000001/time-entries","body":{"start":"2016-08-11T12:00:00Z","end":"2016-08-11T13:00:00Z","projectId":"000000000000000000000004","description":"zz-live-mxycx5c1-08-11","billable":true}},"response":{"id":"000000000000000000000006","description":"zz-live-mxycx5c1-08-11","tagIds":null,"userId":"000000000000000000000002","billable":true,"taskId":null,"projectId":"000000000000000000000004","timeInterval":{"start":"2016-08-11T12:00:00Z","end":"2016-08-11T13:00:00Z","duration":"PT1H","zonedStart":"2016-08-11T14:00:00","zonedEnd":"2016-08-11T15:00:00","timeZone":"Europe/Belgrade"},"workspaceId":"000000000000000000000001","isLocked":false,"customFieldValues":[],"type":"REGULAR","kioskId":null,"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null},"foreignFields":7},
+  {"case":"entry","role":"owner","operationId":"postWorkspacesWorkspaceIdTimeEntries","method":"POST","path":"/workspaces/{workspaceId}/time-entries","status":201,"observed":{"sentMs":5873,"receivedMs":6103},"request":{"path":"/workspaces/000000000000000000000001/time-entries","body":{"start":"2016-11-17T12:00:00Z","end":"2016-11-17T13:00:00Z","projectId":"000000000000000000000004","description":"zz-live-mxycx5c1-11-17","billable":true}},"response":{"id":"000000000000000000000007","description":"zz-live-mxycx5c1-11-17","tagIds":null,"userId":"000000000000000000000002","billable":true,"taskId":null,"projectId":"000000000000000000000004","timeInterval":{"start":"2016-11-17T12:00:00Z","end":"2016-11-17T13:00:00Z","duration":"PT1H","zonedStart":"2016-11-17T13:00:00","zonedEnd":"2016-11-17T14:00:00","timeZone":"Europe/Belgrade"},"workspaceId":"000000000000000000000001","isLocked":false,"customFieldValues":[],"type":"REGULAR","kioskId":null,"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null},"foreignFields":7},
+  {"case":"entry","role":"owner","operationId":"postWorkspacesWorkspaceIdTimeEntries","method":"POST","path":"/workspaces/{workspaceId}/time-entries","status":201,"observed":{"sentMs":6104,"receivedMs":6337},"request":{"path":"/workspaces/000000000000000000000001/time-entries","body":{"start":"2016-11-24T12:00:00Z","end":"2016-11-24T13:00:00Z","projectId":"000000000000000000000004","description":"zz-live-mxycx5c1-11-24","billable":true}},"response":{"id":"000000000000000000000008","description":"zz-live-mxycx5c1-11-24","tagIds":null,"userId":"000000000000000000000002","billable":true,"taskId":null,"projectId":"000000000000000000000004","timeInterval":{"start":"2016-11-24T12:00:00Z","end":"2016-11-24T13:00:00Z","duration":"PT1H","zonedStart":"2016-11-24T13:00:00","zonedEnd":"2016-11-24T14:00:00","timeZone":"Europe/Belgrade"},"workspaceId":"000000000000000000000001","isLocked":false,"customFieldValues":[],"type":"REGULAR","kioskId":null,"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null},"foreignFields":7},
+  {"case":"submit.08-06T21-59-59","role":"owner","operationId":"submitApprovalRequest","method":"POST","path":"/workspaces/{workspaceId}/approval-requests","status":201,"observed":{"sentMs":6338,"receivedMs":6540},"request":{"path":"/workspaces/000000000000000000000001/approval-requests","body":{"periodStart":"2016-08-06T21:59:59Z","period":"WEEKLY"}},"response":{"id":"000000000000000000000009","workspaceId":"000000000000000000000001","dateRange":{"start":"2016-08-02T22:00:00Z","end":"2016-08-09T21:59:59Z"},"owner":{"userId":"000000000000000000000002","userName":"Person 04","timeZone":"Europe/Belgrade","startOfWeek":"WEDNESDAY"},"status":{"state":"PENDING","updatedBy":"000000000000000000000002","updatedByUserName":"Person 04","updatedAt":"2026-12-22T07:03:05Z","note":"","currentApprovalLevel":1},"type":"TIMESHEET_AND_EXPENSE","creator":{"userId":"000000000000000000000002","userName":"Person 04","userEmail":"person-04@example.invalid"}}},
+  {"case":"withdraw.08-06T21-59-59","role":"owner","operationId":"updateApprovalRequest","method":"PATCH","path":"/workspaces/{workspaceId}/approval-requests/{approvalRequestId}","status":200,"observed":{"sentMs":6541,"receivedMs":6734},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/000000000000000000000009","body":{"state":"WITHDRAWN_SUBMISSION"}},"response":{"id":"000000000000000000000009","workspaceId":"000000000000000000000001","dateRange":{"start":"2016-08-02T22:00:00Z","end":"2016-08-09T21:59:59Z"},"owner":{"userId":"000000000000000000000002","userName":"Person 04","timeZone":"Europe/Belgrade","startOfWeek":"WEDNESDAY"},"status":{"state":"WITHDRAWN_SUBMISSION","updatedBy":"000000000000000000000002","updatedByUserName":"Person 04","updatedAt":"2026-12-22T07:03:05Z","note":"","currentApprovalLevel":1},"type":"TIMESHEET_AND_EXPENSE","creator":{"userId":"000000000000000000000002","userName":"Person 04","userEmail":"person-04@example.invalid"}}},
+  {"case":"submit.08-06T22-00-00","role":"owner","operationId":"submitApprovalRequest","method":"POST","path":"/workspaces/{workspaceId}/approval-requests","status":201,"observed":{"sentMs":6734,"receivedMs":6932},"request":{"path":"/workspaces/000000000000000000000001/approval-requests","body":{"periodStart":"2016-08-06T22:00:00Z","period":"WEEKLY"}},"response":{"id":"000000000000000000000010","workspaceId":"000000000000000000000001","dateRange":{"start":"2016-08-02T22:00:00Z","end":"2016-08-09T21:59:59Z"},"owner":{"userId":"000000000000000000000002","userName":"Person 04","timeZone":"Europe/Belgrade","startOfWeek":"WEDNESDAY"},"status":{"state":"PENDING","updatedBy":"000000000000000000000002","updatedByUserName":"Person 04","updatedAt":"2026-12-22T07:03:06Z","note":"","currentApprovalLevel":1},"type":"TIMESHEET_AND_EXPENSE","creator":{"userId":"000000000000000000000002","userName":"Person 04","userEmail":"person-04@example.invalid"}}},
+  {"case":"withdraw.08-06T22-00-00","role":"owner","operationId":"updateApprovalRequest","method":"PATCH","path":"/workspaces/{workspaceId}/approval-requests/{approvalRequestId}","status":200,"observed":{"sentMs":6933,"receivedMs":7129},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/000000000000000000000010","body":{"state":"WITHDRAWN_SUBMISSION"}},"response":{"id":"000000000000000000000010","workspaceId":"000000000000000000000001","dateRange":{"start":"2016-08-02T22:00:00Z","end":"2016-08-09T21:59:59Z"},"owner":{"userId":"000000000000000000000002","userName":"Person 04","timeZone":"Europe/Belgrade","startOfWeek":"WEDNESDAY"},"status":{"state":"WITHDRAWN_SUBMISSION","updatedBy":"000000000000000000000002","updatedByUserName":"Person 04","updatedAt":"2026-12-22T07:03:06Z","note":"","currentApprovalLevel":1},"type":"TIMESHEET_AND_EXPENSE","creator":{"userId":"000000000000000000000002","userName":"Person 04","userEmail":"person-04@example.invalid"}}},
+  {"case":"submit.08-06T23-59-59","role":"owner","operationId":"submitApprovalRequest","method":"POST","path":"/workspaces/{workspaceId}/approval-requests","status":201,"observed":{"sentMs":7130,"receivedMs":7328},"request":{"path":"/workspaces/000000000000000000000001/approval-requests","body":{"periodStart":"2016-08-06T23:59:59Z","period":"WEEKLY"}},"response":{"id":"000000000000000000000011","workspaceId":"000000000000000000000001","dateRange":{"start":"2016-08-02T22:00:00Z","end":"2016-08-09T21:59:59Z"},"owner":{"userId":"000000000000000000000002","userName":"Person 04","timeZone":"Europe/Belgrade","startOfWeek":"WEDNESDAY"},"status":{"state":"PENDING","updatedBy":"000000000000000000000002","updatedByUserName":"Person 04","updatedAt":"2026-12-22T07:03:06Z","note":"","currentApprovalLevel":1},"type":"TIMESHEET_AND_EXPENSE","creator":{"userId":"000000000000000000000002","userName":"Person 04","userEmail":"person-04@example.invalid"}}},
+  {"case":"withdraw.08-06T23-59-59","role":"owner","operationId":"updateApprovalRequest","method":"PATCH","path":"/workspaces/{workspaceId}/approval-requests/{approvalRequestId}","status":200,"observed":{"sentMs":7329,"receivedMs":7535},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/000000000000000000000011","body":{"state":"WITHDRAWN_SUBMISSION"}},"response":{"id":"000000000000000000000011","workspaceId":"000000000000000000000001","dateRange":{"start":"2016-08-02T22:00:00Z","end":"2016-08-09T21:59:59Z"},"owner":{"userId":"000000000000000000000002","userName":"Person 04","timeZone":"Europe/Belgrade","startOfWeek":"WEDNESDAY"},"status":{"state":"WITHDRAWN_SUBMISSION","updatedBy":"000000000000000000000002","updatedByUserName":"Person 04","updatedAt":"2026-12-22T07:03:06Z","note":"","currentApprovalLevel":1},"type":"TIMESHEET_AND_EXPENSE","creator":{"userId":"000000000000000000000002","userName":"Person 04","userEmail":"person-04@example.invalid"}}},
+  {"case":"submit.08-07T00-00-00","role":"owner","operationId":"submitApprovalRequest","method":"POST","path":"/workspaces/{workspaceId}/approval-requests","status":201,"observed":{"sentMs":7536,"receivedMs":7735},"request":{"path":"/workspaces/000000000000000000000001/approval-requests","body":{"periodStart":"2016-08-07T00:00:00Z","period":"WEEKLY"}},"response":{"id":"000000000000000000000012","workspaceId":"000000000000000000000001","dateRange":{"start":"2016-08-09T22:00:00Z","end":"2016-08-16T21:59:59Z"},"owner":{"userId":"000000000000000000000002","userName":"Person 04","timeZone":"Europe/Belgrade","startOfWeek":"WEDNESDAY"},"status":{"state":"PENDING","updatedBy":"000000000000000000000002","updatedByUserName":"Person 04","updatedAt":"2026-12-22T07:03:06Z","note":"","currentApprovalLevel":1},"type":"TIMESHEET_AND_EXPENSE","creator":{"userId":"000000000000000000000002","userName":"Person 04","userEmail":"person-04@example.invalid"}}},
+  {"case":"withdraw.08-07T00-00-00","role":"owner","operationId":"updateApprovalRequest","method":"PATCH","path":"/workspaces/{workspaceId}/approval-requests/{approvalRequestId}","status":200,"observed":{"sentMs":7735,"receivedMs":7931},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/000000000000000000000012","body":{"state":"WITHDRAWN_SUBMISSION"}},"response":{"id":"000000000000000000000012","workspaceId":"000000000000000000000001","dateRange":{"start":"2016-08-09T22:00:00Z","end":"2016-08-16T21:59:59Z"},"owner":{"userId":"000000000000000000000002","userName":"Person 04","timeZone":"Europe/Belgrade","startOfWeek":"WEDNESDAY"},"status":{"state":"WITHDRAWN_SUBMISSION","updatedBy":"000000000000000000000002","updatedByUserName":"Person 04","updatedAt":"2026-12-22T07:03:07Z","note":"","currentApprovalLevel":1},"type":"TIMESHEET_AND_EXPENSE","creator":{"userId":"000000000000000000000002","userName":"Person 04","userEmail":"person-04@example.invalid"}}},
+  {"case":"submit.11-19T22-59-59","role":"owner","operationId":"submitApprovalRequest","method":"POST","path":"/workspaces/{workspaceId}/approval-requests","status":201,"observed":{"sentMs":7931,"receivedMs":8130},"request":{"path":"/workspaces/000000000000000000000001/approval-requests","body":{"periodStart":"2016-11-19T22:59:59Z","period":"WEEKLY"}},"response":{"id":"000000000000000000000013","workspaceId":"000000000000000000000001","dateRange":{"start":"2016-11-15T23:00:00Z","end":"2016-11-22T22:59:59Z"},"owner":{"userId":"000000000000000000000002","userName":"Person 04","timeZone":"Europe/Belgrade","startOfWeek":"WEDNESDAY"},"status":{"state":"PENDING","updatedBy":"000000000000000000000002","updatedByUserName":"Person 04","updatedAt":"2026-12-22T07:03:07Z","note":"","currentApprovalLevel":1},"type":"TIMESHEET_AND_EXPENSE","creator":{"userId":"000000000000000000000002","userName":"Person 04","userEmail":"person-04@example.invalid"}}},
+  {"case":"withdraw.11-19T22-59-59","role":"owner","operationId":"updateApprovalRequest","method":"PATCH","path":"/workspaces/{workspaceId}/approval-requests/{approvalRequestId}","status":200,"observed":{"sentMs":8131,"receivedMs":8325},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/000000000000000000000013","body":{"state":"WITHDRAWN_SUBMISSION"}},"response":{"id":"000000000000000000000013","workspaceId":"000000000000000000000001","dateRange":{"start":"2016-11-15T23:00:00Z","end":"2016-11-22T22:59:59Z"},"owner":{"userId":"000000000000000000000002","userName":"Person 04","timeZone":"Europe/Belgrade","startOfWeek":"WEDNESDAY"},"status":{"state":"WITHDRAWN_SUBMISSION","updatedBy":"000000000000000000000002","updatedByUserName":"Person 04","updatedAt":"2026-12-22T07:03:07Z","note":"","currentApprovalLevel":1},"type":"TIMESHEET_AND_EXPENSE","creator":{"userId":"000000000000000000000002","userName":"Person 04","userEmail":"person-04@example.invalid"}}},
+  {"case":"submit.11-19T23-00-00","role":"owner","operationId":"submitApprovalRequest","method":"POST","path":"/workspaces/{workspaceId}/approval-requests","status":201,"observed":{"sentMs":8325,"receivedMs":8523},"request":{"path":"/workspaces/000000000000000000000001/approval-requests","body":{"periodStart":"2016-11-19T23:00:00Z","period":"WEEKLY"}},"response":{"id":"000000000000000000000014","workspaceId":"000000000000000000000001","dateRange":{"start":"2016-11-15T23:00:00Z","end":"2016-11-22T22:59:59Z"},"owner":{"userId":"000000000000000000000002","userName":"Person 04","timeZone":"Europe/Belgrade","startOfWeek":"WEDNESDAY"},"status":{"state":"PENDING","updatedBy":"000000000000000000000002","updatedByUserName":"Person 04","updatedAt":"2026-12-22T07:03:07Z","note":"","currentApprovalLevel":1},"type":"TIMESHEET_AND_EXPENSE","creator":{"userId":"000000000000000000000002","userName":"Person 04","userEmail":"person-04@example.invalid"}}},
+  {"case":"withdraw.11-19T23-00-00","role":"owner","operationId":"updateApprovalRequest","method":"PATCH","path":"/workspaces/{workspaceId}/approval-requests/{approvalRequestId}","status":200,"observed":{"sentMs":8524,"receivedMs":8717},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/000000000000000000000014","body":{"state":"WITHDRAWN_SUBMISSION"}},"response":{"id":"000000000000000000000014","workspaceId":"000000000000000000000001","dateRange":{"start":"2016-11-15T23:00:00Z","end":"2016-11-22T22:59:59Z"},"owner":{"userId":"000000000000000000000002","userName":"Person 04","timeZone":"Europe/Belgrade","startOfWeek":"WEDNESDAY"},"status":{"state":"WITHDRAWN_SUBMISSION","updatedBy":"000000000000000000000002","updatedByUserName":"Person 04","updatedAt":"2026-12-22T07:03:07Z","note":"","currentApprovalLevel":1},"type":"TIMESHEET_AND_EXPENSE","creator":{"userId":"000000000000000000000002","userName":"Person 04","userEmail":"person-04@example.invalid"}}},
+  {"case":"submit.11-19T23-59-59","role":"owner","operationId":"submitApprovalRequest","method":"POST","path":"/workspaces/{workspaceId}/approval-requests","status":201,"observed":{"sentMs":8717,"receivedMs":8916},"request":{"path":"/workspaces/000000000000000000000001/approval-requests","body":{"periodStart":"2016-11-19T23:59:59Z","period":"WEEKLY"}},"response":{"id":"000000000000000000000015","workspaceId":"000000000000000000000001","dateRange":{"start":"2016-11-15T23:00:00Z","end":"2016-11-22T22:59:59Z"},"owner":{"userId":"000000000000000000000002","userName":"Person 04","timeZone":"Europe/Belgrade","startOfWeek":"WEDNESDAY"},"status":{"state":"PENDING","updatedBy":"000000000000000000000002","updatedByUserName":"Person 04","updatedAt":"2026-12-22T07:03:08Z","note":"","currentApprovalLevel":1},"type":"TIMESHEET_AND_EXPENSE","creator":{"userId":"000000000000000000000002","userName":"Person 04","userEmail":"person-04@example.invalid"}}},
+  {"case":"withdraw.11-19T23-59-59","role":"owner","operationId":"updateApprovalRequest","method":"PATCH","path":"/workspaces/{workspaceId}/approval-requests/{approvalRequestId}","status":200,"observed":{"sentMs":8918,"receivedMs":9114},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/000000000000000000000015","body":{"state":"WITHDRAWN_SUBMISSION"}},"response":{"id":"000000000000000000000015","workspaceId":"000000000000000000000001","dateRange":{"start":"2016-11-15T23:00:00Z","end":"2016-11-22T22:59:59Z"},"owner":{"userId":"000000000000000000000002","userName":"Person 04","timeZone":"Europe/Belgrade","startOfWeek":"WEDNESDAY"},"status":{"state":"WITHDRAWN_SUBMISSION","updatedBy":"000000000000000000000002","updatedByUserName":"Person 04","updatedAt":"2026-12-22T07:03:08Z","note":"","currentApprovalLevel":1},"type":"TIMESHEET_AND_EXPENSE","creator":{"userId":"000000000000000000000002","userName":"Person 04","userEmail":"person-04@example.invalid"}}},
+  {"case":"submit.11-20T00-00-00","role":"owner","operationId":"submitApprovalRequest","method":"POST","path":"/workspaces/{workspaceId}/approval-requests","status":201,"observed":{"sentMs":9114,"receivedMs":9312},"request":{"path":"/workspaces/000000000000000000000001/approval-requests","body":{"periodStart":"2016-11-20T00:00:00Z","period":"WEEKLY"}},"response":{"id":"000000000000000000000016","workspaceId":"000000000000000000000001","dateRange":{"start":"2016-11-22T23:00:00Z","end":"2016-11-29T22:59:59Z"},"owner":{"userId":"000000000000000000000002","userName":"Person 04","timeZone":"Europe/Belgrade","startOfWeek":"WEDNESDAY"},"status":{"state":"PENDING","updatedBy":"000000000000000000000002","updatedByUserName":"Person 04","updatedAt":"2026-12-22T07:03:08Z","note":"","currentApprovalLevel":1},"type":"TIMESHEET_AND_EXPENSE","creator":{"userId":"000000000000000000000002","userName":"Person 04","userEmail":"person-04@example.invalid"}}},
+  {"case":"withdraw.11-20T00-00-00","role":"owner","operationId":"updateApprovalRequest","method":"PATCH","path":"/workspaces/{workspaceId}/approval-requests/{approvalRequestId}","status":200,"observed":{"sentMs":9313,"receivedMs":9507},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/000000000000000000000016","body":{"state":"WITHDRAWN_SUBMISSION"}},"response":{"id":"000000000000000000000016","workspaceId":"000000000000000000000001","dateRange":{"start":"2016-11-22T23:00:00Z","end":"2016-11-29T22:59:59Z"},"owner":{"userId":"000000000000000000000002","userName":"Person 04","timeZone":"Europe/Belgrade","startOfWeek":"WEDNESDAY"},"status":{"state":"WITHDRAWN_SUBMISSION","updatedBy":"000000000000000000000002","updatedByUserName":"Person 04","updatedAt":"2026-12-22T07:03:08Z","note":"","currentApprovalLevel":1},"type":"TIMESHEET_AND_EXPENSE","creator":{"userId":"000000000000000000000002","userName":"Person 04","userEmail":"person-04@example.invalid"}}}
+ ]
+}
