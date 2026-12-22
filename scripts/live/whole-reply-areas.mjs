@@ -1,6 +1,6 @@
 // Topics of whole-reply-probe.mjs about projects, custom fields, user groups, profiles, templates, webhooks, capacity,
 // shared reports and time entries: each operation as every role, its refusals, and the read that shows a change.
-import { ALL_ROLES, HOURS, PAGE, UNKNOWN, iso, pause, span } from "./whole-reply-helpers.mjs";
+import { ALL_ROLES, HOURS, PAGE, UNKNOWN, emptyRange, iso, noTimers, nowPlus, oneOf, pause, span } from "./whole-reply-helpers.mjs";
 
 const LOWER_ROLES = ["team_manager", "member"];
 const NO_ID = "zz"; // a path segment that is no ID
@@ -81,8 +81,9 @@ async function projectWrites({ call, make, quiet, name, users, stamp }) {
     for (const role of ALL_ROLES) await call(role, "template.never", "PATCH", unknown + "/template", { body: { isTemplate: true } });
 
     // Lists by a person or a group of the project, and in the order of its numbers.
+    await write("owner", "list.add-group", "POST", members, { userGroups: ofGroup([group.id]), remove: false });
     for (const [label, query] of Object.entries({ "of-user": { users: users.member, "contains-user": "true" }, "without-user": { users: users.member, "contains-user": "false" }, "of-active-user": { users: users.member, "contains-user": "true", "user-status": "ACTIVE" },
-        "of-group": { "user-groups": group.id, "contains-group": "true" }, "by-budget": { "sort-column": "BUDGET" }, "by-progress": { "sort-column": "PROGRESS" }, "by-duration": { "sort-column": "DURATION" }, hydrated: { hydrated: "true" } })) {
+        "of-group": { userGroups: group.id, "contains-group": "true" }, "without-group": { userGroups: group.id, "contains-group": "false" }, "of-group.name-with-a-dash": { "user-groups": group.id, "contains-group": "true" }, "by-budget": { "sort-column": "BUDGET" }, "by-progress": { "sort-column": "PROGRESS" }, "by-duration": { "sort-column": "DURATION" }, hydrated: { hydrated: "true" } })) {
         for (const role of ["owner", "member"]) await call(role, "list." + label, "GET", "/projects", { query: { ...PAGE, name: stamp, ...query } });
     }
 
@@ -91,6 +92,8 @@ async function projectWrites({ call, make, quiet, name, users, stamp }) {
     for (const role of LOWER_ROLES) await call(role, "task.update", "PUT", tasks + "/" + task.id, { body: { name: name("task-" + role) } });
     for (const role of ALL_ROLES) {
         const other = await make("task", "owner", "task.for-" + role, { name: name("task-for-" + role) }, { tail: tasks });
+        await call(role, "task.delete-active", "DELETE", tasks + "/" + other.id);
+        await call("owner", "task.done-for-" + role, "PUT", tasks + "/" + other.id, { body: { name: other.name, status: "DONE" } });
         await call(role, "task.delete", "DELETE", tasks + "/" + other.id);
         await call(role, "task.delete-again", "DELETE", tasks + "/" + other.id);
         await call(role, "task.delete-never", "DELETE", tasks + "/" + UNKNOWN);
@@ -201,7 +204,7 @@ async function templates({ call, make, claim, name }) {
     const at = (id) => "/templates/" + id;
     for (const role of ALL_ROLES) {
         for (const [label, id] of Object.entries({ own: own[role], "of-member": own.member, never: UNKNOWN })) await call(role, "get." + label, "GET", at(id));
-        for (const [label, id] of Object.entries({ own: own[role], "of-member": own.member, never: UNKNOWN })) await call(role, "update." + label, "PATCH", at(id), { body: { name: name("renamed-by-" + role) } });
+        for (const [label, id] of Object.entries({ own: own[role], "of-member": own.member, never: UNKNOWN })) await call(role, "update." + label, "PATCH", at(id), { body: { name: name(label + "-by-" + role) } });
     }
     await call("member", "update.name-missing", "PATCH", at(own.member), { body: {} });
     await list("member", "after-update");
@@ -319,11 +322,11 @@ async function sharedReports({ call, make, claim, name, users }) {
     const list = (role, label, query) => call(role, "list." + label, "GET", "/shared-reports", { query }), view = (role, label, id, query = { exportType: "JSON" }) => call(role, "view." + label, "GET", "/shared-reports/" + id, { query, outside: true, all: true });
     for (const role of ALL_ROLES) {
         await list(role, "read", { pageSize: 200 });
-        for (const [label, id] of Object.entries({ private: summary, "for-member": shown, public: open, "of-member": own.member, never: UNKNOWN })) await view(role, label, id);
+        for (const [label, id] of Object.entries({ private: summary, "for-member": shown, public: open, "of-member": own.member, never: UNKNOWN })) if (id) await view(role, label, id);
     }
     for (const [label, query] of Object.entries({ "page-1-of-2": { page: 1, pageSize: 2 }, "page-2-of-2": { page: 2, pageSize: 2 }, "filter-created": { sharedReportsFilter: "CREATED_BY_ME" }, "filter-shared": { sharedReportsFilter: "SHARED_WITH_ME" }, "filter-unknown": { sharedReportsFilter: "ZZ" }, "page-zero": { page: 0 } })) for (const role of ["owner", "member"]) await list(role, label, query);
     for (const [label, id, query] of [["no-export-type", summary, {}], ["export-type-unknown", summary, { exportType: "ZZ" }], ["other-dates", summary, { dateRangeStart: "2024-04-03T00:00:00.000Z", dateRangeEnd: "2024-04-03T23:59:59.999Z" }], ["other-dates-fixed", shown, { dateRangeStart: "2024-04-03T00:00:00.000Z", dateRangeEnd: "2024-04-03T23:59:59.999Z" }],
-        ["page-1-of-1", shown, { page: 1, pageSize: 1 }], ["page-2-of-1", shown, { page: 2, pageSize: 1 }], ["sorted", shown, { sortColumn: "USER", sortOrder: "ASCENDING" }]]) await view("owner", label, id, { ...(label !== "no-export-type" && { exportType: "JSON" }), ...query });
+        ["page-1-of-1", shown, { page: 1, pageSize: 1 }], ["page-2-of-1", shown, { page: 2, pageSize: 1 }], ["sorted", shown, { sortColumn: "USER", sortOrder: "ASCENDING" }]]) await view(id === shown ? "admin" : "owner", label, id, { ...(label !== "no-export-type" && { exportType: "JSON" }), ...query });
 
     const update = async (role, label, id, body) => {
         const { status } = await call(role, "update." + label, "PUT", "/shared-reports/" + id, { body });
@@ -334,13 +337,13 @@ async function sharedReports({ call, make, claim, name, users }) {
         ["owner", "name-only", { name: name("name-only") }], ["owner", "name-missing", { ...same, name: undefined }], ["owner", "filter-missing", { ...same, filter: undefined }], ["owner", "type-missing", { ...same, type: undefined }], ["owner", "name-in-use", { ...same, name: name("public") }], ["owner", "empty", {}]]) await update(role, label, summary, body);
     for (const role of LOWER_ROLES) {
         await update(role, "refused", summary, same);
-        await update(role, "own", own[role], { ...same, name: name("own-" + role) });
+        if (own[role]) await update(role, "own", own[role], { ...same, name: name("own-" + role) });
     }
     for (const role of ALL_ROLES) await update(role, "never", UNKNOWN, same);
     const remove = (role, label, id) => call(role, "delete." + label, "DELETE", "/shared-reports/" + id);
     for (const role of LOWER_ROLES) {
         await remove(role, "refused", summary);
-        await remove(role, "own", own[role]);
+        if (own[role]) await remove(role, "own", own[role]);
     }
     await remove("admin", "of-owner", summary);
     for (const role of ALL_ROLES) {
@@ -351,9 +354,8 @@ async function sharedReports({ call, make, claim, name, users }) {
 }
 
 /** Running timers and writes on several entries: what each refuses. It stops when one of the four people already has a timer. */
-async function timers({ call, make, quiet, name, users }) {
-    const { data: busy } = await quiet("owner", "GET", "/time-entries/status/in-progress", { query: PAGE });
-    if (busy.some(({ userId }) => Object.values(users).includes(userId))) throw new Error("one of the four people has a running timer");
+async function timers({ call, make, claim, quiet, name, users }) {
+    await noTimers(quiet, users);
     const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true });
     const entry = await make("entry", "member", "entry", { ...span("2024-05-06T08:00:00Z", HOURS), projectId: project.id, description: name("work") });
     const running = "/time-entries/status/in-progress", own = (role) => "/user/" + users[role] + "/time-entries";
@@ -385,6 +387,210 @@ async function timers({ call, make, quiet, name, users }) {
     }
     await call("owner", "in-progress.none", "GET", running, { query: PAGE });
     await call("owner", "get-many.one", "POST", "/time-entries/batch", { body: { timeEntryIds: [entry.id, UNKNOWN] } });
+
+    // Several entries at once: a person's own ones, then those of another person.
+    const work = (text, hour, more) => ({ ...span("2024-05-07T" + hour + ":00:00Z", HOURS), projectId: project.id, description: name(text), billable: true, ...more }), hours = ["08", "10"];
+    for (const role of ALL_ROLES) {
+        const other = role === "member" ? "owner" : "member";
+        for (const [whose, who] of [["own", role], ["of-" + other, other]]) {
+            const label = "several." + whose + ".", ids = [];
+            for (const hour of hours) ids.push((await make("entry", who, label + "create", work(who + "-" + hour, hour))).id);
+            await call(role, label + "get", "POST", "/time-entries/batch", { body: { timeEntryIds: ids } });
+            await call(role, label + "replace", "PUT", own(who), { body: ids.map((id, index) => work("by-" + role + "-" + hours[index], hours[index], { id })) });
+            const { status, data } = await call(role, label + "duplicate", "POST", own(who) + "/" + ids[0] + "/duplicate");
+            if (status < 300) claim("entry", data.id);
+            await call(role, label + "delete", "DELETE", own(who), { query: ids.map((id) => ["time-entry-ids", id]) });
+            await call(role, label + "list", "GET", own(who), { query: { ...PAGE, start: "2024-05-07T00:00:00Z", end: "2024-05-08T00:00:00Z" } });
+        }
+    }
+}
+
+/** How long the range of a report may be. The filter names a project of this run, so no report shows a record that the workspace had. */
+async function reportRanges({ call, make, name, users }) {
+    const project = await make("project", "owner", "project", { name: name("ranges"), isPublic: true, billable: true }), category = await make("category", "owner", "category", { name: name("ranges") });
+    await make("entry", "owner", "entry", { ...span("2018-06-12T08:00:00Z", HOURS), projectId: project.id, description: name("ranges"), billable: true });
+    await make("expense", "owner", "expense", { amount: 10, date: "2018-06-12T00:00:00Z", notes: name("ranges"), userId: users.owner, categoryId: category.id, projectId: project.id, billable: true });
+    const base = { timeZone: "UTC", exportType: "JSON", amountShown: "EARNED", projects: oneOf(project.id) }, page = { page: 1, pageSize: 50 };
+    const weekly = (label, start, end) => call("owner", "weekly." + label, "POST", "/reports/weekly", { body: { ...base, dateRangeStart: start, dateRangeEnd: end, weeklyFilter: { group: "PROJECT", subgroup: "TIME" } }, all: true });
+    for (const [label, end] of Object.entries({ "day-7-last-second": "2018-06-17T23:59:59Z", "day-7-last-minute": "2018-06-17T23:59:00Z", "six-days": "2018-06-17T00:00:00Z", "day-8-noon": "2018-06-18T12:00:00Z", "day-8-first-second": "2018-06-18T00:00:01Z", "14-days": "2018-06-24T23:59:59.999Z", "60-days": "2018-08-09T23:59:59.999Z" })) await weekly(label, "2018-06-11T00:00:00.000Z", end);
+
+    // A report of attendance has no filter by project. It names a person of this run and shows one day.
+    const kinds = { detailed: ["/reports/detailed", { detailedFilter: page }], summary: ["/reports/summary", { summaryFilter: { groups: ["PROJECT"] } }], expenses: ["/reports/expenses/detailed", page],
+        attendance: ["/reports/attendance", { attendanceFilter: { page: 1, pageSize: 1 }, projects: undefined, users: oneOf(users.member) }, { existing: true }] };
+    // The report of attendance takes whole days only, so its range ends with the last millisecond of a day.
+    const from = Date.parse("2017-01-01T00:00:00Z"), days = 24 * HOURS * 1000, endOf = (kind, end) => kind === "attendance" ? new Date(Date.parse(end) - 1).toISOString() : end;
+    for (const [kind, [tail, filter, more]] of Object.entries(kinds)) {
+        const ask = (label, dateRangeStart, dateRangeEnd) => call("owner", kind + "." + label, "POST", tail, { body: { ...base, dateRangeStart, dateRangeEnd, ...filter }, all: true, more });
+        let good = 3 * 365, bad;
+        for (const [years, start, end] of [[5, "2017", "2022"], [10, "2017", "2027"], [30, "2000", "2030"], [130, "1970", "2100"]]) {
+            const { status } = await ask(years + "-years", start + "-01-01T00:00:00.000Z", endOf(kind, end + "-01-01T00:00:00.000Z"));
+            if (status === 200) good = years * 365; else bad ??= years * 365;
+        }
+        for (let tries = 0; bad && tries < 6; tries++) {
+            const length = Math.round((good + bad) / 2), { status } = await ask(length + "-days", iso(from), endOf(kind, iso(from + length * days)));
+            if (status === 200) good = length; else bad = length;
+        }
+    }
+}
+
+/** Names and filters that differ from a name only in their letter case, and IDs of other forms than those of a record. */
+async function smallRefusals({ call, make, claim, name, users }) {
+    const again = async (kind, label, tail, body) => {
+        const { data } = await call("owner", label, "POST", tail, { body });
+        if (data?.id) claim(kind, data.id, body.name);
+    };
+    const first = await make("category", "owner", "category.first", { name: name("case") }), second = await make("category", "owner", "category.second", { name: name("second") });
+    for (const [label, id, text] of [["own-other-case", first.id, "CASE"], ["own-name-again", first.id, "CASE"], ["taken-other-case", second.id, "case"]]) await call("owner", "category.rename." + label, "PUT", "/expenses/categories/" + id, { body: { name: name(text) } });
+    for (const [label, text] of [["all", name("")], ["filter-other-case", name("Case")]]) await call("owner", "categories." + label, "GET", "/expenses/categories", { query: { name: text } });
+
+    const project = await make("project", "owner", "project", { name: name("project"), isPublic: true });
+    await again("project", "project.create.other-case", "/projects", { name: name("PROJECT"), isPublic: true });
+    await call("owner", "project.rename.own-other-case", "PUT", "/projects/" + project.id, { body: { name: name("Project") } });
+    await call("owner", "projects", "GET", "/projects", { query: { name: name("") } });
+    const field = { name: name("Field"), type: "TXT", entityType: "TIMEENTRY", status: "VISIBLE" };
+    await make("field", "owner", "field", field);
+    await again("field", "field.create.other-case", "/custom-fields", { ...field, name: name("FIELD") });
+    for (const [where, tail] of [["workspace", "/custom-fields"], ["project", "/projects/" + project.id + "/custom-fields"]]) for (const [label, text] of [["same-case", "Field"], ["other-case", "fIELD"], ["part-other-case", "FIE"]]) await call("owner", "fields." + where + "." + label, "GET", tail, { query: { name: name(text) } });
+    const holiday = { datePeriod: { startDate: "2027-09-08", endDate: "2027-09-08" }, occursAnnually: false, users: { ...oneOf(users.member), statuses: undefined }, userGroups: oneOf() };
+    const day = await make("holiday", "owner", "holiday", { name: name("holiday"), ...holiday });
+    for (const [label, text] of [["same-name", "holiday"], ["other-case", "HOLIDAY"]]) await again("holiday", "holiday.create." + label, "/holidays", { name: name(text), ...holiday });
+    const other = await make("holiday", "owner", "holiday.other", { name: name("other"), ...holiday });
+    await call("owner", "holiday.rename.taken-name", "PUT", "/holidays/" + other.id, { body: { name: name("holiday"), ...holiday } });
+    await call("owner", "holiday.rename.own-name", "PUT", "/holidays/" + day.id, { body: { name: name("holiday"), ...holiday } });
+
+    const forms = { "letters-y": "y".repeat(24), words: "not-an-id", "capital-letter": "01234567890123456789012A", "23-digits": "0".repeat(23), "25-digits": "0".repeat(25), "letter-at-the-end": "0".repeat(23) + "g", "a-number": "7" };
+    const entry = { ...span("2016-08-02T08:00:00Z", HOURS), projectId: project.id, description: name("refused") };
+    for (const [form, id] of Object.entries(forms)) {
+        const { data } = await call("owner", "entry-for." + form, "POST", "/user/" + id + "/time-entries", { body: entry });
+        if (data?.id) claim("entry", data.id, entry.description);
+        for (const [kind, tail] of Object.entries({ client: "/clients/", project: "/projects/", tag: "/tags/", entry: "/time-entries/", expense: "/expenses/", invoice: "/invoices/", entries: "/user/" })) await call("owner", kind + "." + form, "GET", tail + id + (kind === "entries" ? "/time-entries" : ""));
+    }
+}
+
+/** What people show of a user field with a default value, before and after the default changes. No value of a person is set. */
+async function userFieldDefaults({ call, make, claim, name, users }) {
+    const four = Object.values(users), shared = { entityType: "USER", status: "VISIBLE" };
+    // A workspace shows at most ten fields, and this one has seven of its own. The fourth one here is refused.
+    const kinds = { text: { type: "TXT", workspaceDefaultValue: name("default") }, number: { type: "NUMBER", workspaceDefaultValue: 5 }, none: { type: "TXT" } }, made = {};
+    for (const [kind, more] of Object.entries(kinds)) made[kind] = await make("field", "owner", "field." + kind, { name: name(kind), ...shared, ...more });
+    const { data } = await call("owner", "field.past-the-limit", "POST", "/custom-fields", { body: { name: name("eleventh"), type: "TXT", ...shared } });
+    if (data?.id) claim("field", data.id, data.name);
+    const read = async (label) => {
+        await call("owner", label + ".profile-of-member", "GET", "/member-profile/" + users.member, { all: true });
+        await call("owner", label + ".people", "GET", "/users", { query: PAGE, all: true, keep: (list) => list.filter(({ id }) => four.includes(id)).map(({ id, customFields }) => ({ id, customFields })) });
+        await call("member", label + ".own", "GET", "/user", { outside: true, all: true, keep: ({ id, customFields }) => ({ id, customFields }) });
+    };
+    await read("with-defaults");
+    const change = (label, kind, more) => call("owner", "field." + label, "PUT", "/custom-fields/" + made[kind].id, { body: { name: name(kind), ...shared, ...kinds[kind], ...more } });
+    await change("text.other-default", "text", { workspaceDefaultValue: name("other") });
+    await change("number.no-default", "number", { workspaceDefaultValue: null });
+    await change("none.with-default", "none", { workspaceDefaultValue: name("late") });
+    await read("after-the-change");
+    await change("text.invisible", "text", { status: "INVISIBLE" });
+    await change("none.inactive", "none", { status: "INACTIVE" });
+    await read("after-the-status");
+}
+
+/** The report of attendance as a team manager, in a week where the manager and the member each have one entry. */
+async function managerAttendance({ call, make, quiet, name, users }) {
+    const two = [users.team_manager, users.member], week = { dateRangeStart: "2018-07-09T00:00:00.000Z", dateRangeEnd: "2018-07-15T23:59:59.999Z" };
+    await emptyRange(quiet, "2018-07-09", 7, two);
+    const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true }), group = await make("group", "owner", "group", { name: name("group") });
+    for (const [role, day, hours] of [["team_manager", "2018-07-10", 2], ["member", "2018-07-11", 3]]) {
+        await make("entry", role, "entry", { ...span(day + "T08:00:00Z", hours * HOURS), projectId: project.id, description: name("work-" + role), billable: true });
+        await call("owner", "group.add", "POST", "/user-groups/" + group.id + "/users", { body: { userId: users[role] } });
+    }
+    const page = { page: 1, pageSize: 200 };
+    for (const [label, more, groups] of [["everybody", {}], ["by-user", {}, ["USER"]], ["by-date-and-user", {}, ["DATE", "USER"]], ["of-the-manager", { users: oneOf(users.team_manager) }], ["of-the-member", { users: oneOf(users.member) }], ["of-both", { users: oneOf(...two) }],
+        ["of-the-group", { userGroups: oneOf(group.id) }], ["of-the-project", { projects: oneOf(project.id) }]]) {
+        await call("team_manager", "attendance." + label, "POST", "/reports/attendance", { body: { ...week, attendanceFilter: { ...page, ...(groups && { groups }) }, ...more }, all: true });
+    }
+}
+
+/** Smaller questions about projects, fields and entries: what an estimate leaves behind, a field on a project, a private project that a group shares, and the first page of a person's entries. */
+async function projectDetails({ call, make, claim, name, users }) {
+    const project = await make("project", "owner", "project", { name: name("estimates"), isPublic: true, billable: true }), at = "/projects/" + project.id;
+    const time = { active: true, estimate: "PT10H", type: "MANUAL", includeNonBillable: true }, money = { active: true, estimate: 150_000, type: "MANUAL", includeExpenses: true }, off = { active: false };
+    for (const [label, body] of Object.entries({
+        monthly: { timeEstimate: { ...time, resetOption: "MONTHLY" }, budgetEstimate: off }, "no-reset": { timeEstimate: { ...time, resetOption: null }, budgetEstimate: off }, weekly: { timeEstimate: { ...time, resetOption: "WEEKLY" }, budgetEstimate: off }, "reset-unknown": { timeEstimate: { ...time, resetOption: "ZZ" }, budgetEstimate: off },
+        "other-time-inactive-beside-money": { timeEstimate: { ...time, active: false, estimate: "PT20H" }, budgetEstimate: money }, "money-monthly": { timeEstimate: off, budgetEstimate: { ...money, resetOption: "MONTHLY" } }, "other-money-inactive-beside-time": { timeEstimate: { ...time, estimate: "PT30H" }, budgetEstimate: { ...money, active: false, estimate: 99_000 } },
+        "both-active": { timeEstimate: time, budgetEstimate: money }, "both-inactive": { timeEstimate: { ...time, active: false, estimate: "PT5H" }, budgetEstimate: { ...money, active: false, estimate: 5_000 } },
+    })) {
+        await call("owner", "estimate." + label, "PATCH", at + "/estimate", { body });
+        await call("owner", "estimate." + label + ".read", "GET", at);
+    }
+
+    for (const status of ["VISIBLE", "INVISIBLE", "INACTIVE"]) {
+        const field = await make("field", "owner", "field." + status, { name: name(status.toLowerCase()), type: "TXT", entityType: "TIMEENTRY", status }), set = (label, body) => call("owner", "field." + status + "." + label, "PATCH", at + "/custom-fields/" + field.id, { body });
+        await call("owner", "field." + status + ".before", "GET", at + "/custom-fields", { query: { name: name("") } });
+        for (const [label, body] of [["empty", {}], ["default-only", { defaultValue: name("own") }], ["status-only", { status: "VISIBLE" }]]) {
+            await set(label, body);
+            await call("owner", "field." + status + "." + label + ".read", "GET", at + "/custom-fields", { query: { name: name("") } });
+        }
+    }
+
+    // A private project that the member reaches only through a group.
+    const secret = await make("project", "owner", "private", { name: name("private"), isPublic: false, billable: true }), group = await make("group", "owner", "group", { name: name("group") }), there = "/projects/" + secret.id;
+    const task = await make("task", "owner", "private.task", { name: name("task") }, { tail: there + "/tasks" });
+    const reads = async (label) => {
+        for (const [part, tail] of [["project", there], ["tasks", there + "/tasks"], ["task", there + "/tasks/" + task.id]]) await call("member", label + "." + part, "GET", tail);
+        await call("member", label + ".list", "GET", "/projects", { query: { ...PAGE, name: name("") } });
+        const { data } = await call("member", label + ".entry", "POST", "/time-entries", { body: { ...span("2016-08-09T08:00:00Z", HOURS), projectId: secret.id, taskId: task.id, description: name("work") } });
+        if (data?.id) claim("entry", data.id, data.description);
+    };
+    await reads("private.nobody");
+    await call("owner", "group.add", "POST", "/user-groups/" + group.id + "/users", { body: { userId: users.member } });
+    await call("owner", "private.share", "POST", there + "/memberships", { body: { userIds: [], userGroups: oneOf(group.id) } });
+    await call("owner", "private.shared.read", "GET", there);
+    await reads("private.by-group");
+    await call("owner", "group.remove", "DELETE", "/user-groups/" + group.id + "/users/" + users.member);
+    await reads("private.after-the-group");
+
+    // Five entries in an empty period, two on a page.
+    for (const day of ["15", "16", "17", "18", "19"]) await make("entry", "member", "entry." + day, { ...span("2016-08-" + day + "T08:00:00Z", HOURS), projectId: project.id, description: name("day-" + day) });
+    const period = { start: "2016-08-15T00:00:00Z", end: "2016-08-20T00:00:00Z", "page-size": "2" };
+    for (const page of [undefined, "0", "1", "2", "3", "4", "-1"]) await call("owner", "entries.page-" + (page ?? "missing"), "GET", "/user/" + users.member + "/time-entries", { query: { ...period, ...(page && { page }) } });
+    for (const role of ALL_ROLES) for (const [label, id] of [["all-f", "f".repeat(24)], ["never", UNKNOWN]]) await call(role, "entries-of-nobody." + label, "GET", "/user/" + id + "/time-entries");
+}
+
+/** Lists with two records, one on a page: which records the pages 0, 1, 2 and 3 hold. */
+async function listPages({ call, make, until, name, users }) {
+    const pages = async (label, method, tail, query, body) => {
+        for (const page of ["missing", 0, 1, 2, 3]) await call("owner", label + ".page-" + page, method, tail, body ? { body: { ...body, ...(page !== "missing" && { page }) } } : { query: { ...query, ...(page !== "missing" && { page: String(page) }) } });
+    };
+    const client = await make("client", "owner", "client", { name: name("client") }), projects = [];
+    for (const label of ["first", "second"]) projects.push(await make("project", "owner", "project." + label, { name: name(label), clientId: client.id, isPublic: true, billable: true }));
+    for (const label of ["one", "two"]) await make("field", "owner", "field." + label, { name: name(label), type: "TXT", entityType: "TIMEENTRY", status: "VISIBLE" });
+    await pages("project-fields", "GET", "/projects/" + projects[0].id + "/custom-fields", { "page-size": "1", name: name("") });
+
+    const invoice = await make("invoice", "owner", "invoice", { clientId: client.id, currency: "USD", number: name("invoice"), issuedDate: "2016-06-30T00:00:00Z", dueDate: "2016-07-30T00:00:00Z" });
+    await call("owner", "invoice.line", "POST", "/invoices/" + invoice.id + "/items", { body: { applyTaxes: "NONE", description: name("line"), itemType: "Service", quantity: 100, unitPrice: 5_000 } });
+    for (const [label, amount] of [["one", 500], ["two", 700]]) await call("owner", "payment." + label, "POST", "/invoices/" + invoice.id + "/payments", { body: { amount, paymentDate: "2016-07-01T00:00:00Z", note: name(label) } });
+    await pages("payments", "GET", "/invoices/" + invoice.id + "/payments", { "page-size": "1" });
+
+    const plan = { start: "2099-07-06T00:00:00Z", end: "2099-07-10T23:59:59Z", hoursPerDay: 3, includeNonWorkingDays: false, published: false }, window = { start: "2099-07-01T00:00:00Z", end: "2099-07-31T23:59:59Z" }, base = "/scheduling/assignments";
+    for (const [i, user] of ["member", "owner"].entries()) await make("assignment", "owner", "plan." + user, { ...plan, userId: users[user], projectId: projects[i].id });
+    await pages("assignments", "GET", base + "/all", { ...window, "page-size": "1", name: name("") });
+    await pages("project-totals", "GET", base + "/projects/totals", { ...window, "page-size": "1", search: name("") });
+    await pages("project-totals.post", "POST", base + "/projects/totals", undefined, { ...window, pageSize: 1, search: name("") });
+    // The page of people seems to be cut before those without a plan are left out: here two of four people have one.
+    for (const [label, ids] of [["two", [users.member, users.owner]], ["four", Object.values(users)]]) for (const pageSize of [undefined, 1, 2, 3, 4, 50]) {
+        for (const page of pageSize && pageSize < 4 ? [1, 2, 3, 4] : [1]) await call("owner", "people-totals.of-" + label + ".size-" + (pageSize ?? "missing") + ".page-" + page, "POST", base + "/user-filter/totals", { body: { ...window, page, pageSize, userFilter: oneOf(...ids) }, all: true });
+    }
+    for (const page of [undefined, 0]) await call("owner", "people-totals.of-two.page-" + (page ?? "missing"), "POST", base + "/user-filter/totals", { body: { ...window, page, pageSize: 50, userFilter: oneOf(users.member, users.owner) }, all: true });
+
+    // A record is in the list of updated or deleted ones only when the period does not hold its creation.
+    const tags = [];
+    for (const label of ["one", "two"]) tags.push(await make("tag", "owner", "tag." + label, { name: name(label) }));
+    for (const [list, method, body] of [["updated", "PUT", (label) => ({ name: name(label + "-b") })], ["deleted", "DELETE", () => undefined]]) {
+        await pause(2_500);
+        const start = nowPlus(0);
+        await pause(1_500);
+        for (const [i, { id }] of tags.entries()) await call("owner", list + ".tag", method, "/tags/" + id, { body: body(["one", "two"][i]) });
+        const period = { type: "TAGS", start, end: nowPlus(120_000) };
+        await until("owner", list + ".all", "GET", "/entities/" + list, { query: { ...period, limit: "200" } }, (rows) => tags.every(({ id }) => JSON.stringify(rows).includes(id)), { sinceMs: Date.now(), forMs: 90_000, everyMs: 1_000 });
+        await pages(list, "GET", "/entities/" + list, { ...period, limit: "1" });
+    }
 }
 
 export const topics = {
@@ -396,5 +602,11 @@ export const topics = {
     webhooks: { description: "Webhooks: each operation as every role, and the log of deliveries to an address that does not exist.", run: webhooks },
     capacity: { description: "The hours that are planned for people and for projects, read by each role, with the refused windows and plans.", run: capacity },
     "shared-reports": { description: "Shared reports: made, listed, read, changed and deleted by each role.", run: sharedReports },
-    timers: { description: "Running timers of each role, and the refusals of the requests about several time entries.", run: timers },
+    timers: { description: "Running timers of each role, and the requests about several time entries: a person's own ones, those of another person, and what is refused.", run: timers },
+    "user-field-defaults": { description: "User fields with a default value: what a profile, the list of people and a person's own record show, before and after the default changes. No value of a person is set.", run: userFieldDefaults },
+    "project-details": { description: "Smaller questions about projects, fields and entries: what an estimate leaves behind, the setting of a field on a project, a private project that a group shares, the pages of a person's entries, and the entries of nobody.", run: projectDetails },
+    "list-pages": { description: "Lists with two records, one on a page: which records the pages 0, 1, 2 and 3 hold.", run: listPages },
+    "manager-attendance": { description: "The report of attendance as a team manager, in a week where the manager and a member each have one entry. The manager does not manage this member, but two other people of the workspace.", run: managerAttendance },
+    "report-ranges": { description: "How long the range of a report may be: a weekly report around seven days, and the other reports over 5 to 130 years.", run: reportRanges },
+    "small-refusals": { description: "Names and filters that differ from a name only in their letter case, and IDs of other forms than those of a record.", run: smallRefusals },
 };

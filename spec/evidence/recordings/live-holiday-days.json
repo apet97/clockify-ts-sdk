@@ -1,0 +1,284 @@
+{
+ "description": "Whose day decides if a holiday is in a period: callers in several time zones ask for people in several time zones. Recorded by scripts/live/whole-reply-probe.mjs with one API key for each role; the roster of the same run confirmed the roles. Replies are whole. IDs, people and foreign text are replaced, and a list leaves out the records that the run did not make (dropped, foreignFields). Every record was removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-22T07:21:35.725Z",
+ "producer": "scripts/live/whole-reply-probe.mjs holiday-days",
+ "context": {
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "workspaceSettings": {
+   "timeRoundingInReports": false,
+   "onlyAdminsSeeBillableRates": true,
+   "activeBillableHours": true,
+   "onlyAdminsCanChangeBillableStatus": false,
+   "onlyAdminsCreateProject": true,
+   "onlyAdminsSeeDashboard": false,
+   "defaultBillableProjects": true,
+   "lockTimeEntries": null,
+   "lockTimeZone": "Europe/Belgrade",
+   "round": {
+    "round": "Round to nearest",
+    "minutes": "15"
+   },
+   "projectFavorites": true,
+   "canSeeTimeSheet": true,
+   "canSeeTracker": true,
+   "projectPickerSpecialFilter": false,
+   "forceProjects": true,
+   "forceTasks": false,
+   "forceTags": false,
+   "forceDescription": false,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeePublicProjectsEntries": false,
+   "onlyAdminsSeeProjectStatus": false,
+   "trackTimeDownToSecond": true,
+   "projectGroupingLabel": "CLIENT",
+   "adminOnlyPages": [],
+   "automaticLock": null,
+   "onlyAdminsCreateTag": false,
+   "timeApprovalEnabled": true,
+   "approvalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "TEAM_MANAGER",
+     "ADMIN"
+    ]
+   },
+   "screenshotsEnabled": false,
+   "highResolutionScreenshots": false,
+   "locationsEnabled": true,
+   "onlyAdminsCreateTask": false,
+   "timeTrackingMode": "DEFAULT",
+   "taskBillableEnabled": false,
+   "taskRateEnabled": false,
+   "invoicingEnabled": true,
+   "expensesEnabled": true,
+   "schedulingEnabled": true,
+   "companyAddress": "",
+   "canManagerEditUsersTime": false,
+   "timeOff": {
+    "active": true,
+    "regularUserCanSeeOtherUsersTimeOff": false,
+    "showDefaultPoliciesMessageToUsers": []
+   },
+   "auditLogSettings": {
+    "timeEntryStartedRecording": null,
+    "projectStartedRecording": null,
+    "clientStartedRecording": null,
+    "tagStartedRecording": null,
+    "expensesStartedRecording": null,
+    "auditEnabled": false,
+    "timeEntryAuditing": false,
+    "projectAuditing": false,
+    "clientAuditing": false,
+    "tagAuditing": false,
+    "expensesAuditing": false
+   },
+   "schedulingSettings": {
+    "enabled": true,
+    "everyoneCanSeeAllAssignments": false,
+    "whoCanCreateAssignments": "ADMINS",
+    "canSeeBillableAndCostAmount": false
+   },
+   "kioskEnabled": false,
+   "kioskAuthType": null,
+   "kioskProjectsAndTasksEnabled": false,
+   "kioskAutologinEnabled": false,
+   "canManagerLaunchKiosk": false,
+   "kioskPhotoCaptureEnabled": false,
+   "multiFactorEnabled": false,
+   "numberFormat": "PERIOD_COMMA",
+   "currencyFormat": "VALUE_SPACE_CURRENCY",
+   "favoriteEntriesEnabled": false,
+   "breakSettings": {
+    "breaksEnabled": true,
+    "defaultBreakEntities": {
+     "projectId": null,
+     "taskId": null
+    }
+   },
+   "weekStart": "MONDAY",
+   "timeViewMode": "TIME_SENSITIVE_VIEW",
+   "whitelistedForAggregateView": false,
+   "workCapacity": "PT8H",
+   "overtimeCalculationPeriod": "DAILY",
+   "decimalFormat": false,
+   "durationFormat": "FULL",
+   "entityCreationPermissions": {
+    "whoCanCreateTasks": "EVERYONE",
+    "whoCanCreateProjectsAndClients": "ADMINS",
+    "whoCanCreateTags": "EVERYONE"
+   },
+   "projectLabel": "redacted",
+   "taskLabel": "redacted",
+   "customLabels": {
+    "projectGroupingLabel": "redacted",
+    "projectLabel": "redacted",
+    "taskLabel": "redacted"
+   },
+   "workingDays": [
+    "TUESDAY",
+    "THURSDAY",
+    "FRIDAY",
+    "MONDAY",
+    "WEDNESDAY"
+   ],
+   "isCostRateActive": true,
+   "expenseApprovalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "TEAM_MANAGER",
+     "ADMIN"
+    ]
+   },
+   "isProjectPublicByDefault": true
+  },
+  "callers": {
+   "owner": "000000000000000000000002",
+   "admin": "000000000000000000000003",
+   "team_manager": "000000000000000000000004",
+   "member": "000000000000000000000005"
+  },
+  "timeZones": {
+   "owner": "Europe/Belgrade",
+   "admin": "Etc/UTC",
+   "team_manager": "Etc/UTC",
+   "member": "Etc/UTC"
+  },
+  "rates": {
+   "workspace": {
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   },
+   "owner": {
+    "hourlyRate": {
+     "amount": 1200,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   },
+   "admin": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": null
+   },
+   "team_manager": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": null
+   },
+   "member": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   }
+  }
+ },
+ "rows": [
+  {"case":"managers.of-owner","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1,"receivedMs":176},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000002/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-admin","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":177,"receivedMs":354},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000003/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-team_manager","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":355,"receivedMs":528},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000004/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-member","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":529,"receivedMs":703},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000005/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"holiday","role":"owner","operationId":"createHoliday","method":"POST","path":"/workspaces/{workspaceId}/holidays","status":200,"observed":{"sentMs":706,"receivedMs":894},"request":{"path":"/workspaces/000000000000000000000001/holidays","body":{"name":"zz-live-mxydl2wd-holiday","datePeriod":{"startDate":"2027-10-06","endDate":"2027-10-06"},"occursAnnually":false,"everyoneIncludingNew":false,"users":{"ids":["000000000000000000000002","000000000000000000000003","000000000000000000000004","000000000000000000000005"],"contains":"CONTAINS","status":"ALL"}}},"response":{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","name":"zz-live-mxydl2wd-holiday","userIds":["000000000000000000000005","000000000000000000000004","000000000000000000000003","000000000000000000000002"],"userGroupIds":[],"datePeriod":{"startDate":"2027-10-06","endDate":"2027-10-06"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}},
+  {"case":"in-period.day-in-utc.of-owner","role":"owner","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":895,"receivedMs":1071},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000002","start":"2027-10-06T00:00:00Z","end":"2027-10-06T23:59:59Z"}},"response":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","name":"zz-live-mxydl2wd-holiday","userIds":["000000000000000000000005","000000000000000000000004","000000000000000000000003","000000000000000000000002"],"userGroupIds":[],"datePeriod":{"startDate":"2027-10-06","endDate":"2027-10-06"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.day-before-in-utc.of-owner","role":"owner","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":1071,"receivedMs":1249},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000002","start":"2027-10-05T00:00:00Z","end":"2027-10-05T23:59:59Z"}},"response":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","name":"zz-live-mxydl2wd-holiday","userIds":["000000000000000000000005","000000000000000000000004","000000000000000000000003","000000000000000000000002"],"userGroupIds":[],"datePeriod":{"startDate":"2027-10-06","endDate":"2027-10-06"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.day-after-in-utc.of-owner","role":"owner","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":1251,"receivedMs":1427},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000002","start":"2027-10-07T00:00:00Z","end":"2027-10-07T23:59:59Z"}},"response":[]},
+  {"case":"in-period.day-before-in-belgrade.of-owner","role":"owner","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":1427,"receivedMs":1605},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000002","start":"2027-10-04T22:00:00Z","end":"2027-10-05T21:59:59Z"}},"response":[]},
+  {"case":"in-period.day-after-in-belgrade.of-owner","role":"owner","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":1605,"receivedMs":1783},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000002","start":"2027-10-06T22:00:00Z","end":"2027-10-07T21:59:59Z"}},"response":[]},
+  {"case":"in-period.day-before-in-new-york.of-owner","role":"owner","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":1784,"receivedMs":1959},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000002","start":"2027-10-05T04:00:00Z","end":"2027-10-06T03:59:59Z"}},"response":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","name":"zz-live-mxydl2wd-holiday","userIds":["000000000000000000000005","000000000000000000000004","000000000000000000000003","000000000000000000000002"],"userGroupIds":[],"datePeriod":{"startDate":"2027-10-06","endDate":"2027-10-06"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.day-after-in-new-york.of-owner","role":"owner","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":1959,"receivedMs":2133},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000002","start":"2027-10-07T04:00:00Z","end":"2027-10-08T03:59:59Z"}},"response":[]},
+  {"case":"in-period.last-second-in-new-york.of-owner","role":"owner","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":2133,"receivedMs":2311},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000002","start":"2027-10-07T03:59:58Z","end":"2027-10-07T03:59:59Z"}},"response":[]},
+  {"case":"in-period.day-in-utc.of-member","role":"owner","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":2311,"receivedMs":2487},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2027-10-06T00:00:00Z","end":"2027-10-06T23:59:59Z"}},"response":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","name":"zz-live-mxydl2wd-holiday","userIds":["000000000000000000000005","000000000000000000000004","000000000000000000000003","000000000000000000000002"],"userGroupIds":[],"datePeriod":{"startDate":"2027-10-06","endDate":"2027-10-06"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.day-before-in-utc.of-member","role":"owner","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":2488,"receivedMs":2665},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2027-10-05T00:00:00Z","end":"2027-10-05T23:59:59Z"}},"response":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","name":"zz-live-mxydl2wd-holiday","userIds":["000000000000000000000005","000000000000000000000004","000000000000000000000003","000000000000000000000002"],"userGroupIds":[],"datePeriod":{"startDate":"2027-10-06","endDate":"2027-10-06"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.day-after-in-utc.of-member","role":"owner","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":2665,"receivedMs":2840},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2027-10-07T00:00:00Z","end":"2027-10-07T23:59:59Z"}},"response":[]},
+  {"case":"in-period.day-before-in-belgrade.of-member","role":"owner","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":2840,"receivedMs":3023},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2027-10-04T22:00:00Z","end":"2027-10-05T21:59:59Z"}},"response":[]},
+  {"case":"in-period.day-after-in-belgrade.of-member","role":"owner","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":3023,"receivedMs":3195},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2027-10-06T22:00:00Z","end":"2027-10-07T21:59:59Z"}},"response":[]},
+  {"case":"in-period.day-before-in-new-york.of-member","role":"owner","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":3195,"receivedMs":3370},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2027-10-05T04:00:00Z","end":"2027-10-06T03:59:59Z"}},"response":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","name":"zz-live-mxydl2wd-holiday","userIds":["000000000000000000000005","000000000000000000000004","000000000000000000000003","000000000000000000000002"],"userGroupIds":[],"datePeriod":{"startDate":"2027-10-06","endDate":"2027-10-06"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.day-after-in-new-york.of-member","role":"owner","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":3371,"receivedMs":3548},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2027-10-07T04:00:00Z","end":"2027-10-08T03:59:59Z"}},"response":[]},
+  {"case":"in-period.last-second-in-new-york.of-member","role":"owner","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":3548,"receivedMs":3724},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2027-10-07T03:59:58Z","end":"2027-10-07T03:59:59Z"}},"response":[]},
+  {"case":"in-period.day-in-utc.of-admin","role":"admin","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":3725,"receivedMs":3902},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000003","start":"2027-10-06T00:00:00Z","end":"2027-10-06T23:59:59Z"}},"response":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","name":"zz-live-mxydl2wd-holiday","userIds":["000000000000000000000005","000000000000000000000004","000000000000000000000003","000000000000000000000002"],"userGroupIds":[],"datePeriod":{"startDate":"2027-10-06","endDate":"2027-10-06"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.day-before-in-utc.of-admin","role":"admin","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":3902,"receivedMs":4077},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000003","start":"2027-10-05T00:00:00Z","end":"2027-10-05T23:59:59Z"}},"response":[]},
+  {"case":"in-period.day-after-in-utc.of-admin","role":"admin","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":4077,"receivedMs":4251},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000003","start":"2027-10-07T00:00:00Z","end":"2027-10-07T23:59:59Z"}},"response":[]},
+  {"case":"in-period.day-before-in-belgrade.of-admin","role":"admin","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":4252,"receivedMs":4426},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000003","start":"2027-10-04T22:00:00Z","end":"2027-10-05T21:59:59Z"}},"response":[]},
+  {"case":"in-period.day-after-in-belgrade.of-admin","role":"admin","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":4426,"receivedMs":4601},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000003","start":"2027-10-06T22:00:00Z","end":"2027-10-07T21:59:59Z"}},"response":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","name":"zz-live-mxydl2wd-holiday","userIds":["000000000000000000000005","000000000000000000000004","000000000000000000000003","000000000000000000000002"],"userGroupIds":[],"datePeriod":{"startDate":"2027-10-06","endDate":"2027-10-06"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.day-before-in-new-york.of-admin","role":"admin","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":4601,"receivedMs":4776},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000003","start":"2027-10-05T04:00:00Z","end":"2027-10-06T03:59:59Z"}},"response":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","name":"zz-live-mxydl2wd-holiday","userIds":["000000000000000000000005","000000000000000000000004","000000000000000000000003","000000000000000000000002"],"userGroupIds":[],"datePeriod":{"startDate":"2027-10-06","endDate":"2027-10-06"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.day-after-in-new-york.of-admin","role":"admin","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":4776,"receivedMs":4952},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000003","start":"2027-10-07T04:00:00Z","end":"2027-10-08T03:59:59Z"}},"response":[]},
+  {"case":"in-period.last-second-in-new-york.of-admin","role":"admin","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":4952,"receivedMs":5128},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000003","start":"2027-10-07T03:59:58Z","end":"2027-10-07T03:59:59Z"}},"response":[]},
+  {"case":"in-period.day-in-utc.of-member","role":"admin","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":5129,"receivedMs":5305},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2027-10-06T00:00:00Z","end":"2027-10-06T23:59:59Z"}},"response":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","name":"zz-live-mxydl2wd-holiday","userIds":["000000000000000000000005","000000000000000000000004","000000000000000000000003","000000000000000000000002"],"userGroupIds":[],"datePeriod":{"startDate":"2027-10-06","endDate":"2027-10-06"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.day-before-in-utc.of-member","role":"admin","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":5305,"receivedMs":5481},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2027-10-05T00:00:00Z","end":"2027-10-05T23:59:59Z"}},"response":[]},
+  {"case":"in-period.day-after-in-utc.of-member","role":"admin","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":5481,"receivedMs":5655},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2027-10-07T00:00:00Z","end":"2027-10-07T23:59:59Z"}},"response":[]},
+  {"case":"in-period.day-before-in-belgrade.of-member","role":"admin","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":5656,"receivedMs":5831},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2027-10-04T22:00:00Z","end":"2027-10-05T21:59:59Z"}},"response":[]},
+  {"case":"in-period.day-after-in-belgrade.of-member","role":"admin","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":5831,"receivedMs":6008},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2027-10-06T22:00:00Z","end":"2027-10-07T21:59:59Z"}},"response":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","name":"zz-live-mxydl2wd-holiday","userIds":["000000000000000000000005","000000000000000000000004","000000000000000000000003","000000000000000000000002"],"userGroupIds":[],"datePeriod":{"startDate":"2027-10-06","endDate":"2027-10-06"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.day-before-in-new-york.of-member","role":"admin","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":6008,"receivedMs":6185},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2027-10-05T04:00:00Z","end":"2027-10-06T03:59:59Z"}},"response":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","name":"zz-live-mxydl2wd-holiday","userIds":["000000000000000000000005","000000000000000000000004","000000000000000000000003","000000000000000000000002"],"userGroupIds":[],"datePeriod":{"startDate":"2027-10-06","endDate":"2027-10-06"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.day-after-in-new-york.of-member","role":"admin","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":6186,"receivedMs":6472},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2027-10-07T04:00:00Z","end":"2027-10-08T03:59:59Z"}},"response":[]},
+  {"case":"in-period.last-second-in-new-york.of-member","role":"admin","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":6473,"receivedMs":6647},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2027-10-07T03:59:58Z","end":"2027-10-07T03:59:59Z"}},"response":[]},
+  {"case":"in-period.day-in-utc.of-owner","role":"admin","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":6647,"receivedMs":6821},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000002","start":"2027-10-06T00:00:00Z","end":"2027-10-06T23:59:59Z"}},"response":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","name":"zz-live-mxydl2wd-holiday","userIds":["000000000000000000000005","000000000000000000000004","000000000000000000000003","000000000000000000000002"],"userGroupIds":[],"datePeriod":{"startDate":"2027-10-06","endDate":"2027-10-06"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.day-before-in-utc.of-owner","role":"admin","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":6822,"receivedMs":6997},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000002","start":"2027-10-05T00:00:00Z","end":"2027-10-05T23:59:59Z"}},"response":[]},
+  {"case":"in-period.day-after-in-utc.of-owner","role":"admin","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":6997,"receivedMs":7172},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000002","start":"2027-10-07T00:00:00Z","end":"2027-10-07T23:59:59Z"}},"response":[]},
+  {"case":"in-period.day-before-in-belgrade.of-owner","role":"admin","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":7172,"receivedMs":7346},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000002","start":"2027-10-04T22:00:00Z","end":"2027-10-05T21:59:59Z"}},"response":[]},
+  {"case":"in-period.day-after-in-belgrade.of-owner","role":"admin","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":7347,"receivedMs":7524},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000002","start":"2027-10-06T22:00:00Z","end":"2027-10-07T21:59:59Z"}},"response":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","name":"zz-live-mxydl2wd-holiday","userIds":["000000000000000000000005","000000000000000000000004","000000000000000000000003","000000000000000000000002"],"userGroupIds":[],"datePeriod":{"startDate":"2027-10-06","endDate":"2027-10-06"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.day-before-in-new-york.of-owner","role":"admin","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":7525,"receivedMs":7701},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000002","start":"2027-10-05T04:00:00Z","end":"2027-10-06T03:59:59Z"}},"response":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","name":"zz-live-mxydl2wd-holiday","userIds":["000000000000000000000005","000000000000000000000004","000000000000000000000003","000000000000000000000002"],"userGroupIds":[],"datePeriod":{"startDate":"2027-10-06","endDate":"2027-10-06"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.day-after-in-new-york.of-owner","role":"admin","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":7702,"receivedMs":7881},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000002","start":"2027-10-07T04:00:00Z","end":"2027-10-08T03:59:59Z"}},"response":[]},
+  {"case":"in-period.last-second-in-new-york.of-owner","role":"admin","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":7881,"receivedMs":8058},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000002","start":"2027-10-07T03:59:58Z","end":"2027-10-07T03:59:59Z"}},"response":[]},
+  {"case":"in-period.day-in-utc.of-team_manager","role":"team_manager","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":8058,"receivedMs":8258},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000004","start":"2027-10-06T00:00:00Z","end":"2027-10-06T23:59:59Z"}},"response":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","name":"zz-live-mxydl2wd-holiday","userIds":["000000000000000000000005","000000000000000000000004","000000000000000000000003","000000000000000000000002"],"userGroupIds":[],"datePeriod":{"startDate":"2027-10-06","endDate":"2027-10-06"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.day-before-in-utc.of-team_manager","role":"team_manager","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":8258,"receivedMs":8456},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000004","start":"2027-10-05T00:00:00Z","end":"2027-10-05T23:59:59Z"}},"response":[]},
+  {"case":"in-period.day-after-in-utc.of-team_manager","role":"team_manager","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":8457,"receivedMs":8656},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000004","start":"2027-10-07T00:00:00Z","end":"2027-10-07T23:59:59Z"}},"response":[]},
+  {"case":"in-period.day-before-in-belgrade.of-team_manager","role":"team_manager","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":8657,"receivedMs":8853},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000004","start":"2027-10-04T22:00:00Z","end":"2027-10-05T21:59:59Z"}},"response":[]},
+  {"case":"in-period.day-after-in-belgrade.of-team_manager","role":"team_manager","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":8853,"receivedMs":9052},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000004","start":"2027-10-06T22:00:00Z","end":"2027-10-07T21:59:59Z"}},"response":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","name":"zz-live-mxydl2wd-holiday","userIds":["000000000000000000000005","000000000000000000000004","000000000000000000000003","000000000000000000000002"],"userGroupIds":[],"datePeriod":{"startDate":"2027-10-06","endDate":"2027-10-06"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.day-before-in-new-york.of-team_manager","role":"team_manager","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":9052,"receivedMs":9252},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000004","start":"2027-10-05T04:00:00Z","end":"2027-10-06T03:59:59Z"}},"response":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","name":"zz-live-mxydl2wd-holiday","userIds":["000000000000000000000005","000000000000000000000004","000000000000000000000003","000000000000000000000002"],"userGroupIds":[],"datePeriod":{"startDate":"2027-10-06","endDate":"2027-10-06"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.day-after-in-new-york.of-team_manager","role":"team_manager","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":9252,"receivedMs":9453},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000004","start":"2027-10-07T04:00:00Z","end":"2027-10-08T03:59:59Z"}},"response":[]},
+  {"case":"in-period.last-second-in-new-york.of-team_manager","role":"team_manager","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":9453,"receivedMs":9652},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000004","start":"2027-10-07T03:59:58Z","end":"2027-10-07T03:59:59Z"}},"response":[]},
+  {"case":"in-period.day-in-utc.of-member","role":"team_manager","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":9652,"receivedMs":9851},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2027-10-06T00:00:00Z","end":"2027-10-06T23:59:59Z"}},"response":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","name":"zz-live-mxydl2wd-holiday","userIds":["000000000000000000000005","000000000000000000000004","000000000000000000000003","000000000000000000000002"],"userGroupIds":[],"datePeriod":{"startDate":"2027-10-06","endDate":"2027-10-06"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.day-before-in-utc.of-member","role":"team_manager","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":9852,"receivedMs":10049},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2027-10-05T00:00:00Z","end":"2027-10-05T23:59:59Z"}},"response":[]},
+  {"case":"in-period.day-after-in-utc.of-member","role":"team_manager","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":10050,"receivedMs":10246},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2027-10-07T00:00:00Z","end":"2027-10-07T23:59:59Z"}},"response":[]},
+  {"case":"in-period.day-before-in-belgrade.of-member","role":"team_manager","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":10246,"receivedMs":10442},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2027-10-04T22:00:00Z","end":"2027-10-05T21:59:59Z"}},"response":[]},
+  {"case":"in-period.day-after-in-belgrade.of-member","role":"team_manager","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":10442,"receivedMs":10651},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2027-10-06T22:00:00Z","end":"2027-10-07T21:59:59Z"}},"response":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","name":"zz-live-mxydl2wd-holiday","userIds":["000000000000000000000005","000000000000000000000004","000000000000000000000003","000000000000000000000002"],"userGroupIds":[],"datePeriod":{"startDate":"2027-10-06","endDate":"2027-10-06"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.day-before-in-new-york.of-member","role":"team_manager","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":10651,"receivedMs":10852},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2027-10-05T04:00:00Z","end":"2027-10-06T03:59:59Z"}},"response":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","name":"zz-live-mxydl2wd-holiday","userIds":["000000000000000000000005","000000000000000000000004","000000000000000000000003","000000000000000000000002"],"userGroupIds":[],"datePeriod":{"startDate":"2027-10-06","endDate":"2027-10-06"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.day-after-in-new-york.of-member","role":"team_manager","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":10852,"receivedMs":11055},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2027-10-07T04:00:00Z","end":"2027-10-08T03:59:59Z"}},"response":[]},
+  {"case":"in-period.last-second-in-new-york.of-member","role":"team_manager","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":11055,"receivedMs":11269},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2027-10-07T03:59:58Z","end":"2027-10-07T03:59:59Z"}},"response":[]},
+  {"case":"in-period.day-in-utc.of-owner","role":"team_manager","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":11269,"receivedMs":11469},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000002","start":"2027-10-06T00:00:00Z","end":"2027-10-06T23:59:59Z"}},"response":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","name":"zz-live-mxydl2wd-holiday","userIds":["000000000000000000000005","000000000000000000000004","000000000000000000000003","000000000000000000000002"],"userGroupIds":[],"datePeriod":{"startDate":"2027-10-06","endDate":"2027-10-06"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.day-before-in-utc.of-owner","role":"team_manager","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":11469,"receivedMs":11862},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000002","start":"2027-10-05T00:00:00Z","end":"2027-10-05T23:59:59Z"}},"response":[]},
+  {"case":"in-period.day-after-in-utc.of-owner","role":"team_manager","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":11862,"receivedMs":12060},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000002","start":"2027-10-07T00:00:00Z","end":"2027-10-07T23:59:59Z"}},"response":[]},
+  {"case":"in-period.day-before-in-belgrade.of-owner","role":"team_manager","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":12060,"receivedMs":12258},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000002","start":"2027-10-04T22:00:00Z","end":"2027-10-05T21:59:59Z"}},"response":[]},
+  {"case":"in-period.day-after-in-belgrade.of-owner","role":"team_manager","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":12258,"receivedMs":12457},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000002","start":"2027-10-06T22:00:00Z","end":"2027-10-07T21:59:59Z"}},"response":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","name":"zz-live-mxydl2wd-holiday","userIds":["000000000000000000000005","000000000000000000000004","000000000000000000000003","000000000000000000000002"],"userGroupIds":[],"datePeriod":{"startDate":"2027-10-06","endDate":"2027-10-06"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.day-before-in-new-york.of-owner","role":"team_manager","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":12457,"receivedMs":12660},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000002","start":"2027-10-05T04:00:00Z","end":"2027-10-06T03:59:59Z"}},"response":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","name":"zz-live-mxydl2wd-holiday","userIds":["000000000000000000000005","000000000000000000000004","000000000000000000000003","000000000000000000000002"],"userGroupIds":[],"datePeriod":{"startDate":"2027-10-06","endDate":"2027-10-06"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.day-after-in-new-york.of-owner","role":"team_manager","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":12660,"receivedMs":12860},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000002","start":"2027-10-07T04:00:00Z","end":"2027-10-08T03:59:59Z"}},"response":[]},
+  {"case":"in-period.last-second-in-new-york.of-owner","role":"team_manager","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":12860,"receivedMs":13080},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000002","start":"2027-10-07T03:59:58Z","end":"2027-10-07T03:59:59Z"}},"response":[]},
+  {"case":"in-period.day-in-utc.of-member","role":"member","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":13080,"receivedMs":13277},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2027-10-06T00:00:00Z","end":"2027-10-06T23:59:59Z"}},"response":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","name":"zz-live-mxydl2wd-holiday","userIds":["000000000000000000000005","000000000000000000000004","000000000000000000000003","000000000000000000000002"],"userGroupIds":[],"datePeriod":{"startDate":"2027-10-06","endDate":"2027-10-06"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.day-before-in-utc.of-member","role":"member","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":13278,"receivedMs":13488},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2027-10-05T00:00:00Z","end":"2027-10-05T23:59:59Z"}},"response":[]},
+  {"case":"in-period.day-after-in-utc.of-member","role":"member","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":13489,"receivedMs":13702},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2027-10-07T00:00:00Z","end":"2027-10-07T23:59:59Z"}},"response":[]},
+  {"case":"in-period.day-before-in-belgrade.of-member","role":"member","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":13703,"receivedMs":13930},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2027-10-04T22:00:00Z","end":"2027-10-05T21:59:59Z"}},"response":[]},
+  {"case":"in-period.day-after-in-belgrade.of-member","role":"member","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":13931,"receivedMs":14158},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2027-10-06T22:00:00Z","end":"2027-10-07T21:59:59Z"}},"response":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","name":"zz-live-mxydl2wd-holiday","userIds":["000000000000000000000005","000000000000000000000004","000000000000000000000003","000000000000000000000002"],"userGroupIds":[],"datePeriod":{"startDate":"2027-10-06","endDate":"2027-10-06"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.day-before-in-new-york.of-member","role":"member","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":14159,"receivedMs":14368},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2027-10-05T04:00:00Z","end":"2027-10-06T03:59:59Z"}},"response":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","name":"zz-live-mxydl2wd-holiday","userIds":["000000000000000000000005","000000000000000000000004","000000000000000000000003","000000000000000000000002"],"userGroupIds":[],"datePeriod":{"startDate":"2027-10-06","endDate":"2027-10-06"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.day-after-in-new-york.of-member","role":"member","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":14368,"receivedMs":14565},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2027-10-07T04:00:00Z","end":"2027-10-08T03:59:59Z"}},"response":[]},
+  {"case":"in-period.last-second-in-new-york.of-member","role":"member","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":14566,"receivedMs":14946},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000005","start":"2027-10-07T03:59:58Z","end":"2027-10-07T03:59:59Z"}},"response":[]},
+  {"case":"in-period.day-in-utc.of-owner","role":"member","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":14975,"receivedMs":15683},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000002","start":"2027-10-06T00:00:00Z","end":"2027-10-06T23:59:59Z"}},"response":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","name":"zz-live-mxydl2wd-holiday","userIds":["000000000000000000000005","000000000000000000000004","000000000000000000000003","000000000000000000000002"],"userGroupIds":[],"datePeriod":{"startDate":"2027-10-06","endDate":"2027-10-06"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.day-before-in-utc.of-owner","role":"member","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":15683,"receivedMs":15881},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000002","start":"2027-10-05T00:00:00Z","end":"2027-10-05T23:59:59Z"}},"response":[]},
+  {"case":"in-period.day-after-in-utc.of-owner","role":"member","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":15881,"receivedMs":16070},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000002","start":"2027-10-07T00:00:00Z","end":"2027-10-07T23:59:59Z"}},"response":[]},
+  {"case":"in-period.day-before-in-belgrade.of-owner","role":"member","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":16070,"receivedMs":16260},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000002","start":"2027-10-04T22:00:00Z","end":"2027-10-05T21:59:59Z"}},"response":[]},
+  {"case":"in-period.day-after-in-belgrade.of-owner","role":"member","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":16261,"receivedMs":16450},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000002","start":"2027-10-06T22:00:00Z","end":"2027-10-07T21:59:59Z"}},"response":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","name":"zz-live-mxydl2wd-holiday","userIds":["000000000000000000000005","000000000000000000000004","000000000000000000000003","000000000000000000000002"],"userGroupIds":[],"datePeriod":{"startDate":"2027-10-06","endDate":"2027-10-06"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.day-before-in-new-york.of-owner","role":"member","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":16451,"receivedMs":16656},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000002","start":"2027-10-05T04:00:00Z","end":"2027-10-06T03:59:59Z"}},"response":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","name":"zz-live-mxydl2wd-holiday","userIds":["000000000000000000000005","000000000000000000000004","000000000000000000000003","000000000000000000000002"],"userGroupIds":[],"datePeriod":{"startDate":"2027-10-06","endDate":"2027-10-06"},"occursAnnually":false,"everyoneIncludingNew":false,"automaticTimeEntryCreation":false,"projectId":null,"taskId":null}]},
+  {"case":"in-period.day-after-in-new-york.of-owner","role":"member","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":16656,"receivedMs":16851},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000002","start":"2027-10-07T04:00:00Z","end":"2027-10-08T03:59:59Z"}},"response":[]},
+  {"case":"in-period.last-second-in-new-york.of-owner","role":"member","operationId":"getWorkspaceHolidaysInPeriod","method":"GET","path":"/workspaces/{workspaceId}/holidays/in-period","status":200,"observed":{"sentMs":16851,"receivedMs":17045},"request":{"path":"/workspaces/000000000000000000000001/holidays/in-period","query":{"assigned-to":"000000000000000000000002","start":"2027-10-07T03:59:58Z","end":"2027-10-07T03:59:59Z"}},"response":[]}
+ ]
+}

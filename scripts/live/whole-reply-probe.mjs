@@ -62,9 +62,9 @@ export function addressOf(method, path, query) {
     return url;
 }
 
-const known = /^(?:|zz-.*|[A-Z][A-Z0-9_]*|[0-9a-f]{24}|\d{4}-\d\d-\d\d(?:T[\d:.]+Z?)?|-?PT?[\d.]+[\dHMSD.]*|#[0-9A-Fa-f]{3,6}|true|false|Person \d\d|person-\d\d@example\.invalid|https:\/\/example\.invalid\/.*)$/s;
+const known = /^(?:|zz-.*|\d+-(?:name|zz-.*|Person \d\d)|[A-Z][A-Z0-9_]*|[0-9a-f]{24}|\d{4}-\d\d-\d\d(?:T[\d:.]+(?:Z|[+-]\d\d:\d\d)?)?|-?PT?[\d.]+[\dHMSD.]*|#[0-9A-Fa-f]{3,6}|true|false|Person \d\d|person-\d\d@example\.invalid|https:\/\/example\.invalid\/.*)$/s;
 // Text of Clockify itself, and settings that change how the twin answers.
-const keptKeys = new Set(["message", "formatterRoleName", "timeZone", "userTimeZone", "changedAtTimeZone", "lockTimeZone", "timeFormat", "dateFormat", "lang", "currency", "code", "round", "minutes", "group", "subgroup", "myStartOfDay", "approvalDate", "approvalTime"]);
+const keptKeys = new Set(["message", "formatterRoleName", "timeZone", "userTimeZone", "changedAtTimeZone", "lockTimeZone", "timeFormat", "dateFormat", "lang", "currency", "code", "round", "minutes", "group", "subgroup", "myStartOfDay", "approvalDate", "approvalTime", "approvalSubmissionDate", "approvalSubmissionTime"]);
 
 const LOWER = "zz-lower-case-name";
 /** A report repeats a name in small letters. The copy follows the stand-in: `hold` marks it before the masks and `drop` fills it in. */
@@ -86,6 +86,7 @@ export function clean(value, sent, key = "") {
     // The expense report gives an ID as its creation time, which is the start of the ID.
     if (typeof value?.timestamp === "number" && typeof value.date === "number") return { ...value, timestamp: 1, date: 1000 };
     if (value !== null && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([name, item]) => [name, clean(item, sent, name)]));
+    if (key === "itemType" && /^(?:Service|Product|Expense)$/.test(value)) return value; // Clockify's own item types
     return typeof value !== "string" || known.test(value) || keptKeys.has(key) || sent.has(value) ? value : "redacted";
 }
 
@@ -130,6 +131,15 @@ const tails = { client: "/clients", project: "/projects", tag: "/tags", entry: "
     category: "/expenses/categories", expense: "/expenses", invoice: "/invoices", webhook: "/webhooks", holiday: "/holidays",
     policy: "/time-off/policies", assignment: "/scheduling/assignments/recurring", sharedReport: "/shared-reports" };
 const forms = new Set(["createExpense", "updateExpense"]);
+/** The body of an expense as a form. A file is { name, type, base64 }, as the recordings keep it. */
+export function formOf(body) {
+    const form = new FormData();
+    for (const [key, value] of Object.entries(body)) {
+        if (value?.base64 === undefined) form.append(key, String(value));
+        else form.append(key, new Blob([Buffer.from(value.base64, "base64")], { type: value.type }), value.name);
+    }
+    return form;
+}
 
 /**
  * Throws for a change that no run can take back. An approval request that is approved, or that takes the state
@@ -141,30 +151,32 @@ export function checkChange(route, path, body) {
     }
 }
 
-/** Sends as one role. Requests start at most every `spacingMs`; a write waits while another agent changes the settings. */
-export function sender(keys, { spacing = spacingMs, clock = Date.now } = {}) {
+/**
+ * Sends as one role. Requests start at most every `spacingMs`. A write waits while another agent changes the settings, unless
+ * the change is made for this run (`ownChange`).
+ */
+export function sender(keys, { spacing = spacingMs, clock = Date.now, ownChange = false } = {}) {
     let next = 0;
     return async function send(role, method, path, { query, body, holdsLock = false, token } = {}) {
         const url = addressOf(method, path, query), route = routeOf(method, path);
         checkChange(route, path, body);
-        while (method !== "GET" && !holdsLock && existsSync(LOCK)) await wait(1_000);
+        while (method !== "GET" && !holdsLock && !ownChange && existsSync(LOCK)) await wait(1_000);
         for (;;) {
             const start = Math.max(next, clock());
             next = start + spacing;
             if (start > clock()) await wait(start - clock());
-            const form = forms.has(route?.operationId) ? Object.entries(body).reduce((all, [key, value]) => (all.append(key, String(value)), all), new FormData())
-                : body instanceof FormData ? body : undefined;
+            const form = forms.has(route?.operationId) ? formOf(body) : body instanceof FormData ? body : undefined;
             const sentMs = clock();
             const response = await fetch(url, { method, redirect: "error", body: form ?? (body === undefined ? undefined : JSON.stringify(body)),
                 headers: { ...(token ? { "X-Addon-Token": token } : { "X-Api-Key": keys[role] }), ...(!form && body !== undefined && { "Content-Type": "application/json" }) } });
-            const text = await response.text(), receivedMs = clock();
+            const bytes = Buffer.from(await response.arrayBuffer()), text = bytes.toString("utf8"), receivedMs = clock();
             if (response.status === 429) {
                 await wait(30_000);
                 continue;
             }
             let data = null;
             try { data = text ? JSON.parse(text) : null; } catch { data = { notJson: text.length }; }
-            return { status: response.status, data, headers: response.headers, sentMs, receivedMs };
+            return { status: response.status, data, bytes, headers: response.headers, sentMs, receivedMs };
         }
     };
 }
@@ -207,6 +219,7 @@ async function remove(send, records) {
 /** What a topic works with. `rows` keep the raw replies until finish() masks them. */
 function session({ send, users, zones, stamp, journal, roster, existing = false, tokenOf }) {
     const started = Date.now(), rows = [], others = [], made = [], undo = [], own = new Set(), sent = new Set();
+    let always = {};
     const note = (value) => {
         if (typeof value === "string") sent.add(value);
         else if (value && typeof value === "object") Object.values(value).forEach(note);
@@ -248,13 +261,15 @@ function session({ send, users, zones, stamp, journal, roster, existing = false,
         list.push({ case: name, role, operationId: route?.operationId, method, path: route?.path, status: answer.status,
             ...(lastPage !== null && { headers: { "last-page": lastPage } }), observed: { sentMs: answer.sentMs - started, receivedMs: answer.receivedMs - started },
             request: { path, ...(Object.keys(parameters).length && { query: parameters }), ...(body !== undefined && !(body instanceof FormData) && { body }) },
-            response: keep && ok(answer.status) ? keep(kept) : kept, ...(dropped && { dropped }), ...(foreignFields && { foreignFields }), ...(existing && ok(answer.status) && { existing }), ...more });
+            response: keep && ok(answer.status) ? keep(kept) : kept, ...(dropped && { dropped }), ...(foreignFields && { foreignFields }), ...(existing && ok(answer.status) && { existing }), ...always, ...more });
         console.log([list.length - 1, role, name, method, answer.status, ok(answer.status) ? "" : JSON.stringify(answer.data)?.slice(0, 200)].join(" "));
         return list.at(-1);
     }
     return {
         rows, users, zones, stamp, undo, call, claim, roster,
         name: (text) => PREFIX + stamp + "-" + text,
+        /** Adds these fields to every row from now on. */
+        always: (fields) => { always = fields; },
         /** A request that is not a row: a preparation, or a check. */
         quiet: (role, method, tail, options) => call(role, "", method, tail, { ...options, record: false }),
         /** A recorded create. The script removes the record at the end. It throws when Clockify refuses it. */
@@ -305,7 +320,11 @@ export function recordingText(head, rows, secrets) {
     return text;
 }
 
-async function record(topic, name, out, { keys, send }) {
+/**
+ * Runs a topic and writes its recording. `during` is for a topic that runs while a setting is changed: it gives the settings of
+ * that time and more fields for the head. The settings before and after the topic must be the same.
+ */
+export async function record(topic, name, out, { keys, send, producer = "scripts/live/whole-reply-probe.mjs", during }) {
     const at = (tail) => "/workspaces/" + ws + tail;
     const workspace = async () => {
         const { data } = await send("owner", "GET", at(""));
@@ -327,6 +346,9 @@ async function record(topic, name, out, { keys, send }) {
     const run = session({ send, users, zones, stamp: Date.now().toString(36), journal, roster, existing: topic.existing, tokenOf: addon?.tokenOf });
     let failure;
     try {
+        // What a team manager may do and see depends on whom they manage, so each recording starts with the managers of every person.
+        const others = roster.map(({ id }) => id).filter((id) => !Object.values(users).includes(id));
+        for (const [label, id] of [...Object.entries(users), ...others.map((id, i) => ["person-" + (i + 1), id])]) await run.call("owner", "managers.of-" + label, "GET", "/users/" + id + "/managers", { query: { "page-size": "200" }, all: true });
         await topic.run(run);
     } catch (error) {
         failure = error;
@@ -345,12 +367,12 @@ async function record(topic, name, out, { keys, send }) {
         (unchanged ? ", settings unchanged" : ", SETTINGS CHANGED") + (sameRequests ? "" : ", APPROVAL REQUESTS " + JSON.stringify(requestsBefore) + " to " + JSON.stringify(requestsAfter)));
     if (!left.length) rmSync(journal, { force: true });
     const { redact, recordedAt, rows, unrouted } = run.finish({ mask: personMask(roster), workspaceName: before.name });
-    const settings = clean(redact(before.workspaceSettings), new Set());
-    writeFileSync(out, recordingText({ description: topic.description + " Recorded by scripts/live/whole-reply-probe.mjs with one API key for each role" + (addon ? " and with the tokens of the project's test add-on (credential)" : "") + "; the roster of the same run " +
+    const changed = during?.(), settings = clean(redact(changed?.settings ?? before.workspaceSettings), new Set());
+    writeFileSync(out, recordingText({ description: topic.description + " Recorded by " + producer + " with one API key for each role" + (addon ? " and with the tokens of the project's test add-on (credential)" : "") + "; the roster of the same run " +
         "confirmed the roles. Replies are whole. IDs, people and foreign text are replaced, and a list leaves out the records that the run did not make (dropped, foreignFields). " +
         (topic.existing ? "The answers show records that the workspace already had (existing)." : "Every record was removed."),
-    environment: "developer", recordedAt, producer: "scripts/live/whole-reply-probe.mjs " + name,
-    context: { plan: String(before.featureSubscriptionType).split("_")[0], tokenType: addon ? "addon" : "apiKey", workspaceSettings: settings,
+    environment: "developer", recordedAt, producer: producer + " " + name,
+    context: { plan: String(before.featureSubscriptionType).split("_")[0], tokenType: addon ? "addon" : "apiKey", workspaceSettings: settings, ...changed?.head,
         callers: redact(users), ...(addon && { addonUser: redact(addon.user) }), timeZones: zones, rates: { workspace: ratesOf(before),
             ...Object.fromEntries(ROLES.map((role) => [role, ratesOf(before.memberships.find(({ userId }) => userId === users[role]))])) } },
     ...(unrouted.length && { unrouted }) }, rows, [...Object.values(keys), ...(addon?.secrets ?? [])]));
