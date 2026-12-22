@@ -266,17 +266,6 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             const page = sized(rows, query.page, query["page-size"], "query");
             return page && { expenses: page };
         }
-        case "expenseReport.generateDetailedReportV1": {
-            if (!instant(body.dateRangeStart) || !instant(body.dateRangeEnd)) {
-                return wants("body.dateRange" + (instant(body.dateRangeStart) ? "End" : "Start"), "an instant");
-            }
-            const rows = state.expenses.filter(row => (administers(role) || row.userId === userId) &&
-                (!row.date || (row.date >= body.dateRangeStart && row.date <= body.dateRangeEnd)));
-            const codes = (ctx.workspace.currencies ?? []).map(row => row.code);
-            const total = rows.reduce((sum, row) => sum + (Number(row.total) || 0), 0);
-            return { totals: { _id: "", totalAmount: total, numOfCurrencies: codes.length,
-                totalAmountByCurrency: rows.length ? [{ currency: codes[0], amount: total }] : [] } };
-        }
         case "invoices.list":
             if (!administers(role)) return adminOnly();
             return { total: state.invoices.length, invoices: sized(state.invoices, query.page, query["page-size"]) ?? [] };

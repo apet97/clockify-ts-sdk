@@ -88,7 +88,8 @@ test("private report control transcripts preserve the actor, recipient lists and
             assert.deepEqual(list.reports[0].visibleToUserGroups, []);
             const route = base + "/" + item.id;
             const renamed = await json(e, "PUT", route, { ...row.request.body, name: "Renamed" });
-            assert.deepEqual(renamed, { ...item, name: "Renamed" });
+            // Clockify gives the filter of a created report as it was sent, and that of a changed report as it was stored.
+            assert.deepEqual(renamed, { ...item, name: "Renamed", filter: { ...item.filter, dateRangeType: "ABSOLUTE" } });
             assert.equal((await request(e, "DELETE", route)).status, 204);
             assert.deepEqual(await json(e, "GET", base), { reports: [], count: 0 });
         }
@@ -96,12 +97,12 @@ test("private report control transcripts preserve the actor, recipient lists and
     assert.equal(roles.size, 4);
 });
 
-test("an unmeasured report audience or filter cannot create a report or modify somebody else's", async () => {
+test("an unmeasured report type or filter cannot create a report or modify somebody else's", async () => {
     const owner = createClockifyEmulator();
     for (const change of [
-        { isPublic: true }, { visibleToUsers: [owner.userId] }, { visibleToUserGroups: ["one"] },
-        { filter: { ...summary.filter, summaryFilter: { groups: ["PROJECT"] } } },
-        { filter: { ...summary.filter, dateRangeEnd: summary.filter.dateRangeStart } },
+        { type: "PROJECT" }, { name: "ab" }, { color: "red" }, { visibleToUsers: owner.userId },
+        { filter: { ...summary.filter, projects: { ids: ["one"], contains: "CONTAINS" } } },
+        { filter: { ...summary.filter, summaryFilter: { groups: ["USER"], sortColumn: "DURATION" } } },
     ]) {
         const response = await request(owner, "POST", "/shared-reports", { ...summary, ...change });
         assert.equal(response.headers.get("X-Clockify-Emulator"), "unknown");
@@ -115,4 +116,30 @@ test("an unmeasured report audience or filter cannot create a report or modify s
     assert.equal((await request(member, "DELETE", target)).status, 403);
     assert.deepEqual(member.state.sharedReports, [record]);
     assert.equal((await member.fetch(target)).status, 501);
+});
+
+// reports.json rows 135 to 143 and reads-uncalled-project-manager.json row 6: every role opens a public report, and sees what its author sees.
+test("the link of a shared report opens the report of its author, amounts included, until the report is removed", async () => {
+    const settings = { timeZone: "UTC", weekStart: "MONDAY", dateFormat: "DD/MM/YYYY" }, rate = { amount: 6000, currency: "USD" };
+    const project = "1".repeat(24), author = createClockifyEmulator().userId;
+    const owner = createClockifyEmulator({ role: "owner", seed: {
+        users: [{ id: author, name: "Author", email: "author@example.invalid", status: "ACTIVE", settings, roles: [{ role: "WORKSPACE_OWN" }, { role: "WORKSPACE_ADMIN" }] },
+            { id: "9".repeat(24), name: "Reader", email: "reader@example.invalid", status: "ACTIVE", settings, roles: [] }],
+        projects: [{ id: project, name: "Billing", public: true }],
+        entries: [{ id: "4".repeat(24), userId: author, description: "Work", projectId: project, taskId: null, tagIds: [], billable: true, type: "REGULAR", isLocked: false,
+            hourlyRate: rate, costRate: rate, timeInterval: { start: "2026-12-01T10:00:00Z", end: "2026-12-01T10:30:00Z", duration: "PT30M", timeZone: "UTC" } }],
+    } });
+    const reader = owner.asUser("9".repeat(24), { settings: owner.settings });
+    assert.equal(owner.settings.onlyAdminsSeeBillableRates, true);
+    const saved = await json(owner, "POST", "/shared-reports", { ...summary, isPublic: true, filter: { ...summary.filter,
+        dateRangeStart: "2026-12-01T00:00:00.000Z", dateRangeEnd: "2026-12-01T23:59:59.999Z", summaryFilter: { groups: ["PROJECT"] } } });
+    const open = (local) => local.fetch("/shared-reports/" + saved.id + "?exportType=JSON");
+    const seen = await (await open(reader)).json();
+    assert.equal(seen.code, undefined, seen.message);
+    assert.equal(seen.totals[0].totalAmount, 3000);
+    assert.deepEqual([seen.groupOne[0].name, seen.filters.id, seen.filters.filter.dateRangeType], ["Billing", saved.id, "ABSOLUTE"]);
+    assert.deepEqual(await (await open(owner)).json(), seen);
+    assert.equal((await request(owner, "DELETE", "/shared-reports/" + saved.id)).status, 204);
+    const gone = await open(owner);
+    assert.deepEqual([gone.status, await gone.json()], [404, { code: 404, message: "NOT FOUND" }]);
 });

@@ -281,5 +281,6 @@
   "wrapper/tests/fixtures/webhook-events/new-project.json": "c3b85465408e49f13cf9044646114b793e2ffac8de41d9e5911dfe687a6eb7d0",
   "wrapper/tests/fixtures/webhook-events/new-tag.json": "1f05545cbc87307f2bd0d69e0af28ecfc92a8744c81038b8b38f1cbf3f404f05",
   "wrapper/tests/fixtures/webhook-events/new-time-entry.json": "cbc2459dadf5bd7468cc7e3a8a15810280a9060836a464a750718fb67aa3ee04",
-  "wrapper/tests/fixtures/webhook-events/timer-stopped.json": "9e6f568d0371198a2a530b12cc3bf558fcec6f6c07035c70966ba5d6a05d14ed"
+  "wrapper/tests/fixtures/webhook-events/timer-stopped.json": "9e6f568d0371198a2a530b12cc3bf558fcec6f6c07035c70966ba5d6a05d14ed",
+  "spec/evidence/recordings/report-surface-edges.json": "16eb3de9e39dfd12a1e2e32c0a373859e28d09ba655dd50a18e3eab172d7a068"
 }

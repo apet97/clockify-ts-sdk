@@ -2,7 +2,6 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { isDeepStrictEqual } from "node:util";
-import { reportControl } from "./emulator-reports.mjs";
 import { entryReceipts, fieldReceipts, operationIndex, partition } from "../scripts/emulator-agreement-recordings.mjs";
 import { compactSettingsKeys, entrySettings } from "./emulator-entry-controls.mjs";
 import { parseReadAfterWrite } from "./emulator-timing.mjs";
@@ -32,7 +31,7 @@ export function loadEmulatorModel() {
     const routes = catalog.operations.map(({ method, path, sdk }) => [method, path, sdk.slice(7)]);
     const indices = files.map(() => []);
     for (const [action, role, , observations] of [...single, ...combined]) {
-        for (const [profile, code, file, offset] of observations) indices[file].push({ action, role, verdict: verdicts[code], offset, profile });
+        for (const [, code, file, offset] of observations) indices[file].push({ action, role, verdict: verdicts[code], offset });
     }
     const outcomes = files.map(() => []);
     const { exceptions, recordedExceptions } = JSON.parse(read("spec/evidence/capability-roles.json")).admin;
@@ -121,17 +120,13 @@ export function loadEmulatorModel() {
             }
             profiles[baseline] = snapshot;
         }
-        for (const { action, role, verdict, offset, profile } of indices[index]) {
+        for (const { action, role, verdict, offset } of indices[index]) {
             const row = rows[offset];
             if (row.role.split("+").sort().join("+") !== role || row.operationId !== actions[action] || !Number.isInteger(row.status) ||
                 (verdict === "supported") !== (row.status >= 200 && row.status < 300) || row.status === 401) {
                 throw new Error("Inconsistent emulator observation " + file + "#rows/" + offset);
             }
             const receipt = [offset, row.status, row.code ?? null];
-            if (action.startsWith("reports.") && verdict === "supported" && run.feature === "capabilities") {
-                const report = reportControl(action.slice(8), row, sdk.CAPABILITY_PROFILES[profile].settings);
-                if (report) receipt.push({ report });
-            }
             if (action === "projects.create" && verdict === "supported" &&
                 row.request.body?.billable === undefined && typeof row.response?.billable === "boolean") {
                 const setting = settings[row.settings]?.defaultBillableProjects;

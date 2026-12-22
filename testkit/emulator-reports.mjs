@@ -1,511 +1,454 @@
-import { isDeepStrictEqual } from "node:util";
-import { actorMatches, activeRosterUser, administers, holdsRole } from "./emulator-controls.mjs";
-import { assertNever } from "./entry-shapes.mjs";
-import { refused } from "./emulator-values.mjs";
-import { maxAttendancePageSize, maxReportPage, maxReportPageSize, reportAmounts, reportGroup, reportRounder, reportTotals, wallClockInstant } from "./report-rows.mjs";
-
-const recordedPageSize = 5;
+// The report replies of the twin, computed from its state. The rules and shapes come from the complete replies in
+// spec/evidence/recordings/report-surface-*.json (row.case names the request) unless a comment names another file.
+import { administers, holdsRole } from "./emulator-controls.mjs";
+import { weekdays } from "./emulator-report-rules.mjs";
+import {
+    idFilter, localDate, localTime, peopleFilter, profile, readRequest, reportCurrencies, reportRange, reportRows, rowInterval,
+    unrecordedField,
+} from "./emulator-report-entries.mjs";
+import { plain, refused, text } from "./emulator-values.mjs";
+import { defaultReportPageSize, maxReportPageSize } from "./report-rows.mjs";
 
 const day = 86_400_000;
-const tuesday = Date.parse("2026-12-01T00:00:00Z");
-const minuteStart = "2026-12-01T10:00:00Z";
-const minuteEnd = "2026-12-01T10:01:00Z";
-const utc = (value, expected) => value === expected || value === expected.replace("Z", ".000Z");
-const measures = ["HIDE_AMOUNT", "EARNED", "COST", "PROFIT"];
-const text = (value) => typeof value === "string" && value.trim().length > 0 && value !== "redacted";
-const zero = (rate) => rate?.currency === "USD" && rate.amount === 0;
+const total = (rows, part) => rows.reduce((sum, row) => sum + part(row), 0);
+const lower = (value) => String(value ?? "").toLowerCase();
+const order = (a, b) => (a > b) - (a < b);
+const instantOf = (date) => date + "T00:00:00.000Z";
 
-function controlInput(verb, body, settings, role) {
-    if (!["summary", "detailed", "weekly"].includes(verb) || !body ||
-        settings.timeRoundingInReports !== false || typeof settings.onlyAdminsSeeBillableRates !== "boolean") return;
-    const { amountShown, description, dateRangeStart, dateRangeEnd } = body;
-    const userId = body.users?.ids?.[0], projectId = body.projects?.ids?.[0];
-    const visible = administers(role) || !settings.onlyAdminsSeeBillableRates;
-    const hidden = amountShown === "HIDE_AMOUNT";
-    if (!text(description) || description === "Example" || !text(userId) || (body.projects && !text(projectId)) ||
-        !measures.includes(amountShown) || (!hidden && !visible)) return;
-    const start = verb === "weekly" ? tuesday - 2 * day : tuesday;
-    const end = start + (verb === "weekly" ? 7 : 1) * day - 1;
-    const iso = new Date(start).toISOString().replace(".000Z", "Z");
-    if (!utc(dateRangeStart, iso) || dateRangeEnd !== new Date(end).toISOString()) return;
-    const filters = {
-        summary: { groups: ["PROJECT", projectId ? "USER" : "TASK"] },
-        detailed: { page: 1, pageSize: recordedPageSize },
-        weekly: { group: "USER", subgroup: "TIME" },
-    };
-    if (!isDeepStrictEqual(body, {
-        amountShown, description, dateRangeStart, dateRangeEnd, rounding: false, timeZone: "UTC", exportType: "JSON",
-        users: { ids: [userId], contains: "CONTAINS", status: "ALL" },
-        ...(projectId && { projects: { ids: [projectId], contains: "CONTAINS" } }),
-        [verb + "Filter"]: filters[verb],
-    })) return;
-    return { userId, projectId, visible, hidden, start, end, amountShown, description };
-}
+/** Clockify gives a group without a colour of its own one of these. No recording shows how it picks; the twin picks by ID. */
+const palette = ["#F44336", "#FF9800", "#FBC02D", "#8BC34A", "#009688", "#03A9F4", "#536DFE", "#AA00FF", "#F48FB1", "#8D6E63"];
+const noColor = "#C6D2D9";
+const colorOf = (id) => palette[[...String(id)].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) >>> 0, 0) % palette.length];
+const projectColor = (project) => project ? project.color ?? colorOf(project.id) : noColor;
 
-function totals({ hidden, amountShown }) {
-    const usd = [{ currency: "USD", amount: 0 }];
+/** Amounts per currency in workspace order. Each currency is added separately and never converted. */
+const byCurrency = (rows, measure, codes, round = (value) => value) => codes.filter((code) => rows.some((row) => row.currency === code))
+    .map((currency) => ({ currency, amount: round(total(rows.filter((row) => row.currency === currency), (row) => row.values[measure])) }));
+
+function reportTotals(rows, { measures, hidden, codes }) {
+    if (!rows.length) return null;
+    const value = (measure) => total(rows, (row) => row.values[measure]);
     return {
-        totalTime: 60, totalBillableTime: 0, entriesCount: 1, numOfCurrencies: 1,
-        amounts: hidden ? [] : [{ type: amountShown, value: 0, amountByCurrency: usd }],
-        totalAmount: 0, totalAmountByCurrency: hidden ? {} : usd,
+        _id: "", totalTime: total(rows, (row) => row.seconds), entriesCount: rows.length,
+        totalBillableTime: measures.includes("EARNED") ? total(rows, (row) => row.billable ? row.seconds : 0) : 0,
+        amounts: hidden ? [] : measures.map((type) => ({ type, value: value(type), amountByCurrency: byCurrency(rows, type, codes, Math.round) })),
+        numOfCurrencies: codes.length, totalAmount: hidden ? 0 : value(measures[0]),
+        totalAmountByCurrency: hidden ? {} : byCurrency(rows, measures[0], codes),
     };
 }
 
-/** Record only visibility for the matching build receipt. Omit names, IDs and report contents. */
-export function reportControl(verb, row, settings) {
-    if (row.case !== "probe" || row.status !== 200 || row.method !== "POST") return;
-    const input = controlInput(verb, row.request.body, settings, row.role);
-    if (!input || input.amountShown !== row.entity?.measure) return;
-    const report = row.response;
-    if (report?.totals?.length !== 1) return;
-    const total = { ...report.totals[0] };
-    delete total._id;
-    if (!isDeepStrictEqual(total, totals(input))) return;
-    if (verb === "detailed") {
-        const detail = report.timeentries?.[0];
-        if (report.timeentries?.length !== 1 || row.lastPage !== true || detail.userId !== input.userId ||
-            detail.timeInterval?.duration !== 60 || detail.billable !== false || detail.currency !== "USD" ||
-            (input.hidden ? "amount" in detail : detail.amount !== 0 || detail.costRate !== 0)) return;
-    } else {
-        const group = report.groupOne?.[0];
-        if (report.groupOne?.length !== 1 || group.duration !== 60 || group.children?.length !== 1 ||
-            group.children[0].duration !== 60) return;
-        if (verb === "weekly" && (Object.hasOwn(group, "amount") !== input.visible ||
-            report.totalsByDay?.[2]?.duration !== (input.hidden ? 60 : 0) ||
-            group.children[0].days?.[2]?.duration !== 60)) return;
-    }
-    return input.visible ? "visible" : "masked";
+/** A group's time and amounts: whole display amounts beside the unrounded amount of the first measure. */
+function groupAmounts(rows, { measures, hidden, codes }) {
+    const value = (measure) => total(rows, (row) => row.values[measure]);
+    return { duration: total(rows, (row) => row.seconds), ...(hidden ? { amounts: [] } : { amount: value(measures[0]),
+        amounts: measures.map((type) => ({ type, value: Math.round(value(type)), amountByCurrency: byCurrency(rows, type, codes, Math.round) })) }) };
 }
 
-// Refusals measured with the owner and role API keys (spec/evidence/recordings/reports.json). Each answers before any
-// modeled report: a page size past the server's limit, a detailed request without detailedFilter, a range bound
-// with an offset other than Z, an unknown weekly subgroup, and an amount report for a role that may not see rates.
-const invalidDate = "Invalid date! dateRangeStart and dateRangeEnd must be present; dateRangeStart and dateRangeEnd must be in ISO " +
-    "date format [1996-03-15T23:59:59.999Z]";
-const offsetBound = (value) => typeof value === "string" && /[+-]\d{2}:?\d{2}$/.test(value) && !/[+-]00:?00$/.test(value);
-export function reportRefusal(action, body, role, settings) {
-    if (!body || typeof body !== "object" || Array.isArray(body)) return;
-    const verb = action.split(".")[1];
-    if (["summary", "detailed", "weekly"].includes(verb) && (offsetBound(body.dateRangeStart) || offsetBound(body.dateRangeEnd))) {
-        return { status: 400, code: 501, message: invalidDate };
-    }
-    if (verb === "detailed") {
-        if (body.detailedFilter === undefined) return { status: 400, code: 501, message: "Please provide detailed filter." };
-        if (Number.isSafeInteger(body.detailedFilter?.pageSize) && body.detailedFilter.pageSize > maxReportPageSize) {
-            return { status: 400, code: 400, message: "Maximum page size is 1,000" };
-        }
-    }
-    if (verb === "attendance" && Number.isSafeInteger(body.attendanceFilter?.pageSize) && body.attendanceFilter.pageSize > maxAttendancePageSize) {
-        return { status: 400, code: 501, message: "Maximum page size is 201" };
-    }
-    const sub = body.weeklyFilter?.subgroup;
-    if (verb === "weekly" && body.weeklyFilter?.group === "PROJECT" && typeof sub === "string" && sub === "EARNED") {
-        return { status: 400, code: 501, message: "Invalid sub group name" };
-    }
-    if (["summary", "detailed"].includes(verb) && body.amountShown === "EARNED" && settings?.onlyAdminsSeeBillableRates === true &&
-        ["team_manager", "project_manager", "member"].includes(role)) {
-        return { status: 403, code: 403, message: "You don't have a permission for that action" };
-    }
-}
+// Detailed report.
 
-function fixture(input, { view, state, userId, role, workspaceId, workspace }) {
-    const user = state.users.find((u) => u.id === input.userId);
-    const actor = state.users.find((u) => u.id === userId);
-    if (!actorMatches(actor, role) || !activeRosterUser(user) || workspace.currencies?.length !== 1 ||
-        workspace.currencies[0].code !== "USD" || workspace.currencies[0].isDefault !== true) return;
-    const rows = view.read("entries").filter((entry) => entry.userId === input.userId &&
-        (!input.projectId || entry.projectId === input.projectId) &&
-        typeof entry.description === "string" && entry.description.toLowerCase().includes(input.description.toLowerCase()) &&
-        Date.parse(entry.timeInterval.start) <= input.end &&
-        (entry.timeInterval.end == null || Date.parse(entry.timeInterval.end) > input.start));
-    if (rows.length !== 1) return;
-    const [entry] = rows, interval = entry.timeInterval;
-    if (entry.workspaceId !== workspaceId || entry.description !== input.description ||
-        entry.projectId !== (input.projectId ?? null) || entry.approved || entry.invoiced || entry.approvalRequestId ||
-        entry.approvalStatus || entry.customFieldValues?.length ||
-        entry.billable !== false || entry.type !== "REGULAR" || entry.isLocked !== false ||
-        interval.duration !== "PT1M" || !utc(interval.start, minuteStart) || !utc(interval.end, minuteEnd) ||
-        !["America/Los_Angeles", "Europe/Belgrade"].includes(interval.timeZone)) return;
-    const masked = input.hidden && entry.hourlyRate == null && entry.hourlyRate === entry.costRate;
-    if (!masked && (!zero(entry.hourlyRate) || !zero(entry.costRate))) return;
-    const project = input.projectId && view.read("projects").find((p) => p.id === input.projectId);
-    if (input.projectId && (!project || project.workspaceId !== workspaceId || !text(project.name) ||
-        project.archived !== false || project.public !== true)) return;
-    const tag = Array.isArray(entry.tagIds) && entry.tagIds.length === 1 &&
-        view.read("tags").find((t) => t.id === entry.tagIds[0]);
-    if (entry.tagIds !== null && (!tag || !text(tag.name) || tag.archived !== false)) return;
-    if (entry.taskId !== null && (!project || !view.read("tasks").some((task) =>
-        task.id === entry.taskId && task.projectId === project.id && task.status === "ACTIVE"))) return;
-    if (project && Boolean(entry.taskId) !== Boolean(tag)) return;
-    return { entry, user, tag, project };
-}
+const detailOrders = {
+    ID: (row) => [row.entry.id], NATURAL: (row) => [row.entry.id], DATE: (row) => [row.start, row.entry.id], ZONED_DATE: (row) => [row.start, row.entry.id],
+    DESCRIPTION: (row) => [lower(row.entry.description), row.entry.id], DURATION: (row) => [row.seconds, row.entry.id],
+    USER: (row) => [lower(row.user.name), row.entry.id],
+};
+const compareKeys = (a, b) => a.reduce((result, value, index) => result || order(value, b[index]), 0);
 
-function weeklyDays(start, includeTime, visible, all = false) {
-    return Array.from({ length: 7 }, (_, i) => {
-        const current = i === 2 && includeTime;
-        const date = new Date(start + i * day).toISOString().slice(0, 10);
-        const amounts = current ? [{ currency: visible ? "USD" : null, amount: 0 }] : [];
-        return { date, duration: current ? 60 : 0, amount: 0, ...((current || all) && { amountByCurrency: amounts }) };
-    });
-}
-
-const filters = ["users", "projects", "clients"];
-const summaryGroups = [["PROJECT"], ["PROJECT", "USER"]];
-const generalFields = ["dateRangeStart", "dateRangeEnd", "timeZone", "amountShown", "rounding", "exportType", "description", ...filters];
-const recordedInstant = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/;
-const wholeRate = (rate, codes) => codes.includes(rate?.currency) && Number.isSafeInteger(rate.amount) && rate.amount >= 0;
-const stamp = (instant) => new Date(instant).toISOString().replace(".000Z", "Z");
-
-function knownZone(timeZone) {
-    try {
-        return typeof timeZone === "string" && Boolean(new Intl.DateTimeFormat("en-US", { timeZone }));
-    } catch {
-        return false;
-    }
-}
-
-function filterReason(name, filter) {
-    const keys = name === "users" ? ["ids", "contains", "status"] : ["ids", "contains"];
-    const extra = Array.isArray(filter?.ids) ? Object.keys(filter).find((key) => !keys.includes(key)) : undefined;
-    if (extra !== undefined) {
-        return refused("No recording covers the " + JSON.stringify(extra) + " key of the " + name + " filter.", "body." + name + "." + extra,
-            keys.map(key => "body." + name + "." + key));
-    }
-    if (filter !== undefined && !(Array.isArray(filter?.ids) && filter.ids.length > 0 && filter.ids.every(text) &&
-        filter.contains === "CONTAINS" && (filter.status === undefined || filter.status === "ALL"))) {
-        return refused(name + " needs nonempty ids with contains CONTAINS" + (name === "users" ? " and an optional status ALL." : "."), "body." + name);
-    }
-}
-
-function generalRequest(verb, body, { workspace, userId, role, state, environment }) {
-    const modeled = environment?.decisions === "model";
-    if (body.amounts !== undefined) {
-        return refused("Recordings of the amounts field keep only totals, so its row, group and per-currency amounts are unrecorded.", "body.amounts");
-    }
-    const extra = Object.keys(body).find((key) => !generalFields.includes(key) && key !== verb + "Filter");
-    if (extra !== undefined) {
-        return refused("No recording covers the report field " + JSON.stringify(extra) + " outside the one-minute control.", "body." + extra,
-            [...generalFields, verb + "Filter"].map(key => "body." + key));
-    }
-    const { dateRangeStart, dateRangeEnd, rounding = false, exportType = "JSON" } = body;
-    // A request without a zone reads in the caller's profile zone, as the recorded entry offsets show.
-    const timeZone = body.timeZone ?? (modeled ? state.users.find(user => user.id === userId)?.settings?.timeZone : undefined);
-    const settings = workspace.workspaceSettings, measure = body.amountShown ?? "EARNED";
-    if (exportType !== "JSON") return refused("Recorded reports use exportType JSON.", "body.exportType");
-    if (!knownZone(timeZone)) return refused("A report needs an IANA timeZone; no recording shows the default zone.", "body.timeZone");
-    if (![dateRangeStart, dateRangeEnd].every((value) => recordedInstant.test(value))) {
-        return refused("dateRangeStart and dateRangeEnd need instants such as 2026-12-01T00:00:00Z.",
-            "body.dateRange" + (recordedInstant.test(dateRangeStart) ? "End" : "Start"));
-    }
-    const from = wallClockInstant(dateRangeStart, timeZone), to = wallClockInstant(dateRangeEnd, timeZone);
-    if (!(from <= to)) return refused("dateRangeStart must not follow dateRangeEnd.", "body.dateRangeStart");
-    // A workspace that states no round rule uses Clockify's default, nearest 15 minutes (read live from the
-    // developer workspace, whose recordings omit the rule).
-    const rule = settings.round ?? (modeled ? { round: "Round to nearest", minutes: "15" } : undefined);
-    const round = rounding === true ? reportRounder(rule) : undefined;
-    if (typeof rounding !== "boolean" || (rounding && (!round || settings.timeRoundingInReports !== false))) {
-        return refused("rounding is recorded only with timeRoundingInReports false and the round rules nearest 10, nearest 15, up 15 and down 15 minutes.",
-            typeof rounding !== "boolean" ? "body.rounding" : round ? "settings.timeRoundingInReports" : "settings.round");
-    }
-    const invalid = filters.map((name) => filterReason(name, body[name])).find(Boolean);
-    if (invalid) return invalid;
-    const currencies = workspace.currencies ?? [];
-    const defaults = currencies.filter(row => row.isDefault === true);
-    if (defaults.length !== 1 || currencies.some(row => typeof row?.code !== "string")) {
-        return "General reports need workspace currencies with exactly one default.";
-    }
-    if (body.description !== undefined && typeof body.description !== "string") return refused("description must be text.", "body.description");
-    const own = body.users?.ids.length === 1 && body.users.ids[0] === userId;
-    if (!administers(role) && !modeled && (!own || measure !== "HIDE_AMOUNT" || body.clients)) {
-        return refused("A non-admin role has recorded general reports only for its own rows with HIDE_AMOUNT and no clients filter; " +
-            "the rows it sees for other users are unrecorded.", "role");
-    }
-    // The default currency first, then the others in workspace order.
-    const codes = [defaults[0].code, ...currencies.filter(row => row !== defaults[0]).map(row => row.code)];
-    const visible = administers(role) || settings.onlyAdminsSeeBillableRates !== true;
-    return { from, to, round, measure, currency: codes, description: body.description, visible };
-}
-
-// With only admins seeing all entries, a member sees its own entries and, when everyone may see public projects'
-// entries, entries on public projects. A project manager also sees what its entry permission grants (all entries,
-// or public projects' entries, as its scope states) and entries on projects it manages. A team manager sees them
-// all, as recorded.
-function seesEntry(entry, project, { role, userId, state, workspace, scope }) {
-    const settings = workspace.workspaceSettings ?? {};
-    if (settings.onlyAdminsSeeAllTimeEntries !== true || administers(role) || holdsRole(role, "team_manager") ||
-        entry.userId === userId) return true;
-    const manager = holdsRole(role, "project_manager");
-    // A project manager's entry permission is a per-user grant the caller supplies in its scope. Without it the
-    // previous answer stands: every entry.
-    if (manager && [undefined, "all"].includes(scope?.managerEntryVisibility)) return true;
-    if ((settings.onlyAdminsSeePublicProjectsEntries === false || (manager && scope?.managerEntryVisibility === "public")) &&
-        project?.public === true) return true;
-    if (!holdsRole(role, "project_manager") || !project) return false;
-    const binding = state.users.find(user => user.id === userId)?.roles?.find(item => item?.role === "PROJECT_MANAGER");
-    return Array.isArray(binding?.entities) && binding.entities.some(item => item?.id === project.id);
-}
-
-function reportRows(body, { from, to, round, measure, currency, description }, ctx) {
-    const { view, state, workspace, workspaceId, environment } = ctx;
-    const modeled = environment?.decisions === "model";
-    const [users, projects, clients] = filters.map((name) => body[name]?.ids);
-    const known = new Map(view.read("projects").map((project) => [project.id, project]));
-    const tags = view.read("tags"), costs = workspace.workspaceSettings.isCostRateActive === true;
-    const rows = [];
-    const unrecorded = (reason, table = "entries") => refused(reason, "seed." + table);
-    for (const entry of view.read("entries")) {
-        const project = known.get(entry.projectId);
-        if (description && !(typeof entry.description === "string" &&
-            entry.description.toLowerCase().includes(description.toLowerCase()))) continue;
-        if (entry.workspaceId !== workspaceId || (users && !users.includes(entry.userId)) ||
-            (projects && !projects.includes(entry.projectId)) || (clients && !clients.includes(project?.clientId)) ||
-            (modeled && !seesEntry(entry, project, ctx))) continue;
-        const start = Date.parse(entry.timeInterval?.start);
-        const end = entry.timeInterval?.end == null ? null : Date.parse(entry.timeInterval.end);
-        if (start > to || (end !== null && end <= from)) continue;
-        const id = "Entry " + entry.id, elapsed = (end - start) / 1000;
-        if (end === null) return unrecorded(id + " is running; no recorded report contains a running entry.");
-        if (start < from || end > to) return unrecorded(id + " crosses the report range; no recording shows how such an entry counts.");
-        if (!Number.isSafeInteger(elapsed) || elapsed < 0 || start % 1000) return unrecorded(id + " needs whole-second start and end instants.");
-        if (entry.type !== "REGULAR" || entry.isLocked !== false || typeof entry.billable !== "boolean" ||
-            !(typeof entry.description === "string" || entry.description === null) || entry.approved || entry.invoiced ||
-            entry.approvalRequestId || entry.approvalStatus || entry.customFieldValues?.length) {
-            return unrecorded(id + " has type " + entry.type + "; recorded report rows are REGULAR, unlocked, unapproved and uninvoiced " +
-                "entries with a boolean billable and no custom field values.");
-        }
-        if (!state.users.some((user) => user.id === entry.userId && user.status === "ACTIVE")) {
-            return unrecorded(id + " belongs to no active workspace user.", "users");
-        }
-        if (entry.projectId != null && (project?.workspaceId !== workspaceId || project.archived !== false)) {
-            return unrecorded(id + " has a missing or archived project; no recording shows its row.", "projects");
-        }
-        const tagIds = entry.tagIds ?? [];
-        const tag = Array.isArray(tagIds) && tagIds.length === 1 && tags.find((row) => row.id === tagIds[0]);
-        if (!Array.isArray(tagIds) || tagIds.length > 1 || (tagIds.length && !text(tag?.name))) {
-            return unrecorded(id + " needs at most one known tag; no recording shows the order of several tags.");
-        }
-        if (measure !== "HIDE_AMOUNT" && (!wholeRate(entry.hourlyRate, currency) || !wholeRate(entry.costRate, currency) ||
-            entry.hourlyRate.currency !== entry.costRate.currency ||
-            (!entry.billable && entry.hourlyRate.amount !== 0) || (!costs && entry.costRate.amount !== 0))) {
-            return unrecorded(id + " needs integer hourlyRate and costRate in one workspace currency (" + currency.join(", ") +
-                ") for amounts, with hourlyRate 0 when it is not billable " +
-                "and costRate 0 when cost rates are off.");
-        }
-        const seconds = round ? round(elapsed) : elapsed;
-        const { value, fields } = reportAmounts(seconds, entry.billable, entry.hourlyRate?.amount, entry.costRate?.amount, measure);
-        const rowCurrency = entry.hourlyRate?.currency ?? currency[0];
-        rows.push({ start, seconds, value, billable: entry.billable, currency: rowCurrency, detail: {
-            _id: entry.id, description: entry.description, userId: entry.userId,
-            timeInterval: { start: stamp(start), end: stamp(start + seconds * 1000), duration: seconds,
-                ...(entry.timeInterval.timeZone && { timeZone: entry.timeInterval.timeZone }) },
-            billable: entry.billable, projectId: entry.projectId ?? null, taskId: entry.taskId ?? null,
-            ...(tag ? { tags: [{ _id: tag.id, name: tag.name }] } : { tagIds: null }),
-            approvalRequestId: null, type: "REGULAR", isLocked: false, currency: rowCurrency,
-            ...((text(project?.clientId) || (modeled && typeof project?.clientId === "string")) && { clientId: project.clientId }), ...fields,
-        } });
-    }
-    return rows.sort((a, b) => b.start - a.start);
+function detailRow(row, request, ctx, shown) {
+    const { entry, project, client, task, tags, user, values, rate, cost } = row, { hidden, measures } = request;
+    const fields = (type) => ctx.state.customFields.filter((field) => field.entityType === type);
+    const read = (field) => {
+        const value = entry.customFieldValues?.find((item) => item.customFieldId === field.id)?.value ?? field.workspaceDefaultValue ?? null;
+        return { customFieldId: field.id, value: typeof value === "number" ? String(value) : value };
+    };
+    return {
+        _id: entry.id, description: entry.description ?? "", userId: entry.userId, timeInterval: rowInterval(row, request.timeZone), billable: row.billable,
+        projectId: entry.projectId ?? null, taskId: entry.taskId ?? null, approvalRequestId: null, type: entry.type ?? "REGULAR", isLocked: false,
+        currency: row.currency, ...(tags.length ? { tags: tags.map(({ id, name }) => ({ name, _id: id })) } : { tagIds: null }),
+        ...(!hidden && { amount: Math.round(values[measures[0]]), ...(measures[0] !== "PROFIT" && { rate: measures[0] === "COST" ? cost : rate }),
+            earnedAmount: values.EARNED, earnedRate: rate, costAmount: values.COST, costRate: cost, profitAmount: values.PROFIT }),
+        userName: user.name, userEmail: user.email,
+        // Clockify adds these two to every row as soon as one row of the reply has a value for them.
+        ...(shown.some((other) => other.entry.invoiced) && { invoicingInfo: entry.invoiced ? { manuallyInvoiced: true } : {} }),
+        ...(shown.some((other) => other.task) && { taskName: task?.name ?? null }),
+        ...(project && { projectName: project.name, projectColor: projectColor(project), clientName: client?.name ?? "", clientId: project.clientId ?? "" }),
+        customFields: fields("TIMEENTRY").map(read), userCustomFields: fields("USER").map((field) => ({ customFieldId: field.id, value: null })),
+        approvalStatus: "UNAPPROVED", approvalDate: null, approvalTime: null, currentApprovalLevel: null,
+    };
 }
 
 function detailedReport(body, page, ctx) {
-    const request = generalRequest("detailed", body, ctx);
+    const request = readRequest(body, ctx);
     if (typeof request === "string") return request;
-    const filter = body.detailedFilter ?? {}, { page: number, pageSize } = filter;
-    if (Object.keys(filter).length !== 2 || !Number.isSafeInteger(number) || number < 1 || number > maxReportPage ||
-        !Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > maxReportPageSize) {
-        return refused("detailedFilter needs only page and pageSize, with pageSize from 1 to " + maxReportPageSize + ".", "body.detailedFilter");
+    const { page: number = 1, pageSize = defaultReportPageSize, sortColumn = "DATE", options, auditFilter, ...extra } = body.detailedFilter;
+    if (Object.keys(extra).length) return refused("No recording covers this key of detailedFilter.", "body.detailedFilter." + Object.keys(extra)[0]);
+    if (![number, pageSize].every((value) => Number.isSafeInteger(value) && value > 0)) {
+        return refused("detailedFilter needs a page and pageSize of 1 or more.", "body.detailedFilter");
     }
-    const rows = reportRows(body, request, ctx);
-    if (typeof rows === "string") return rows;
-    if (rows.some((row, index) => index > 0 && row.start === rows[index - 1].start)) {
-        return refused("Two entries start at the same instant; recorded reports show no order for them.", "seed.entries");
+    if (options != null && !["EXCLUDE", "CALCULATE"].includes(options.totals)) return refused("Recorded options are totals EXCLUDE and CALCULATE.", "body.detailedFilter.options");
+    const { withoutTask, withoutProject, duration, durationShorter } = auditFilter ?? {};
+    if (duration != null && !Number.isSafeInteger(duration)) return refused("An audit filter is recorded with a whole number of seconds.", "body.detailedFilter.auditFilter.duration");
+    const all = reportRows(body, request, ctx);
+    if (typeof all === "string") return all;
+    const rows = all.filter((row) => (duration == null || row.seconds < duration === durationShorter) && !(withoutTask && row.task) && !(withoutProject && row.project));
+    const key = detailOrders[sortColumn];
+    rows.sort((a, b) => compareKeys(key(a), key(b)));
+    if (request.descending) rows.reverse();
+    const shown = page(rows, false, { page: number, pageSize }, maxReportPageSize);
+    return { totals: [options?.totals === "EXCLUDE" ? null : reportTotals(rows, request)],
+        timeentries: shown.map((row) => detailRow(row, request, ctx, shown)) };
+}
+
+// Summary report. Each kind of group names its record (key), the text that orders it, and its own fields.
+
+const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const longDay = (date) => monthNames[Number(date.slice(5, 7)) - 1] + " " + Number(date.slice(8));
+const shift = (date, days) => new Date(Date.parse(date) + days * day).toISOString().slice(0, 10);
+const named = (name) => ({ name, nameLowerCase: lower(name) });
+
+function weekOf(date, weekStart) {
+    const first = shift(date, -((new Date(date).getUTCDay() + 6 - weekdays.indexOf(weekStart) + 7) % 7));
+    return [first, shift(first, 6)];
+}
+
+/** An entry without a description, and a user without a group, sort after every name: they come first in the default order. */
+const highest = "\uffff";
+
+const groupKinds = {
+    PROJECT: (row, { inClient }) => ({ key: row.project?.id ?? null, sort: row.project ? lower(row.project.name) : null, fields: { currency: row.currency,
+        ...(row.project ? named(row.project.name) : { nameLowerCase: "" }), color: projectColor(row.project), clientName: inClient ? null : row.client?.name ?? "" } }),
+    CLIENT: (row) => ({ key: row.client?.id ?? "", sort: lower(row.client?.name), fields: { currency: row.currency,
+        ...named(row.client?.name ?? ""), color: row.client ? colorOf(row.client.id) : noColor } }),
+    // The group without a task names the project of its latest entry: groupLevel gives each group the fields of that entry.
+    TASK: (row) => ({ key: row.task?.id ?? null, sort: row.task ? lower(row.task.name) : null, fields: { currency: row.currency,
+        ...(row.task ? named(row.task.name) : { nameLowerCase: "" }), projectName: row.project?.name ?? "", projectColor: projectColor(row.project),
+        clientName: row.client?.name ?? "", color: row.task ? colorOf(row.task.id) : noColor } }),
+    USER: (row) => ({ key: row.user.id, sort: lower(row.user.name), fields: { hasMembership: true, ...named(row.user.name),
+        sortingField: "1-name", color: colorOf(row.user.id) } }),
+    TAG: (row) => {
+        const name = row.tags.map((tag) => tag.name).join(", ");
+        return { key: row.tags.length ? row.tags.map((tag) => tag.id) : null, sort: row.tags.length ? lower(name) : null,
+            fields: { ...named(name), color: row.tags.length ? colorOf(row.tags[0].id) : noColor } };
+    },
+    USER_GROUP: (row, _request, { state }) => {
+        const groups = state.groups.filter((group) => group.userIds?.includes(row.user.id)), name = groups.map((group) => group.name).join(", ");
+        return { key: groups.map((group) => group.id), sort: groups.length ? lower(groups[0].name) : highest, fields: { name, color: groups.length ? colorOf(groups[0].id) : noColor } };
+    },
+    DATE: (row, { timeZone }) => {
+        const date = localDate(row.start, timeZone);
+        return { key: date, sort: date, fields: { name: date, color: colorOf(date) } };
+    },
+    WEEK: (row, { timeZone }, ctx) => {
+        const { dateFormat, ...settings } = profile(ctx), weekStart = ctx.state.workSchedules.find((row) => row.id === ctx.userId)?.weekStart ?? settings.weekStart;
+        if (!weekdays.includes(weekStart) || dateFormat !== "DD/MM/YYYY") {
+            return refused("A group by week needs the caller's weekStart, and the date format DD/MM/YYYY in the caller's settings.", "seed.users");
+        }
+        const week = weekOf(localDate(row.start, timeZone), weekStart), name = week.map((date) => date.split("-").reverse().join("/")).join(" - ");
+        return { key: name, sort: week[0], fields: { name, sortId: week.join(" - ").replaceAll("-", "/").replace(" / ", " - "), color: colorOf(name) } };
+    },
+    MONTH: (row, { timeZone, from, to }) => {
+        const month = localDate(row.start, timeZone).slice(0, 7), next = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).toISOString().slice(0, 10);
+        const [first, last] = [localDate(from, timeZone), localDate(to, timeZone)];
+        const start = first > month + "-01" ? first : month + "-01", end = last < next ? last : next;
+        const name = longDay(start) + " - " + longDay(end) + ", " + month.slice(0, 4);
+        return { key: name, sort: month, fields: { name, monthSortValue: month, color: colorOf(name) } };
+    },
+    TIMEENTRY: (row) => ({ key: row.entry.description ?? "", sort: row.entry.description || highest, fields: { name: row.entry.description ?? "",
+        color: row.entry.description ? colorOf(row.entry.description) : noColor } }),
+};
+
+/** One level of groups. Groups without a record sort before every name, so they come last in the default, descending order. */
+function groupLevel(rows, kinds, request, ctx, parents, counts, depth = 0) {
+    const [kind, ...rest] = kinds, groups = new Map();
+    for (const row of rows.toSorted((a, b) => b.start - a.start)) {
+        const group = groupKinds[kind](row, { ...request, inClient: "CLIENT" in parents }, ctx);
+        if (typeof group === "string") return group;
+        const id = JSON.stringify(group.key);
+        if (!groups.has(id)) groups.set(id, { ...group, rows: [] });
+        groups.get(id).rows.push(row);
     }
-    const totals = reportTotals(rows, request.measure, request.currency);
-    if (!totals && !["HIDE_AMOUNT", "EARNED"].includes(request.measure)) {
-        return refused("An empty detailed report is recorded only with HIDE_AMOUNT and EARNED.", "body.amountShown");
+    const list = [...groups.values()].map((group) => ({ ...group, ...groupAmounts(group.rows, request) }));
+    const { sortColumn = "GROUP", descending } = request;
+    const byGroup = (a, b) => (a.sort !== null) - (b.sort !== null) || order(a.sort, b.sort) || order(JSON.stringify(a.key), JSON.stringify(b.key));
+    const column = { GROUP: () => 0, DURATION: (row) => row.duration, AMOUNT: (row) => row.amount ?? 0 }[sortColumn];
+    list.sort((a, b) => column(a) - column(b) || byGroup(a, b));
+    if (descending) list.reverse();
+    counts[depth] = (counts[depth] ?? 0) + list.length;
+    const result = [];
+    for (const { key, sort, fields, rows: items, duration, amount, amounts } of list) {
+        const path = { ...parents, [kind]: key };
+        const children = rest.length ? groupLevel(items, rest, request, ctx, path, counts, depth + 1) : undefined;
+        if (typeof children === "string") return children;
+        const sorted = !request.hidden && (kind === "TAG" || sortColumn === "AMOUNT");
+        result.push({ _id: kind === "TIMEENTRY" ? path : key, ...fields, ...(["PROJECT", "TIMEENTRY"].includes(kind) && { workspaceCurrencyCode: request.codes[0] }),
+            duration, amounts, ...(amount !== undefined && { amount }), ...(sorted && { sortValue: amount }), ...(children && { children }) });
+        void sort;
     }
-    if (rows.length ? (number - 1) * pageSize >= rows.length : number !== 1) {
-        return refused("No recording shows a page past the last entry.", "body.detailedFilter.page");
-    }
-    return { totals: [totals && { _id: "", ...totals }], timeentries: page(rows.map((row) => row.detail), false, filter, maxReportPageSize) };
+    return result;
 }
 
 function summaryReport(body, ctx) {
-    const request = generalRequest("summary", body, ctx);
+    const request = readRequest(body, ctx);
     if (typeof request === "string") return request;
-    const filter = body.summaryFilter ?? {}, { groups } = filter;
-    const modeled = ctx.environment?.decisions === "model";
-    const known = modeled ? [...summaryGroups, ["PROJECT", "TASK"], ["DATE"]] : summaryGroups;
-    if (Object.keys(filter).length !== 1 || !known.some((item) => isDeepStrictEqual(groups, item))) {
-        return refused("summaryFilter needs only groups, either PROJECT or PROJECT and USER, outside the one-minute control.", "body.summaryFilter");
+    const { groups, sortColumn = "GROUP", summaryChartType, ...extra } = body.summaryFilter;
+    void summaryChartType;
+    if (Object.keys(extra).length || !["GROUP", "DURATION", "AMOUNT"].includes(sortColumn)) {
+        return refused("summaryFilter is recorded with groups, summaryChartType, and sortColumn GROUP, DURATION or AMOUNT.", "body.summaryFilter");
     }
     const rows = reportRows(body, request, ctx);
     if (typeof rows === "string") return rows;
-    const { measure, currency } = request, totals = reportTotals(rows, measure, currency);
-    // An empty report is recorded with HIDE_AMOUNT; model decisions give every measure that shape, as it carries no amounts.
-    if (!totals) {
-        return measure === "HIDE_AMOUNT" || modeled ? { totals: [], groupOne: [] } : refused("Only HIDE_AMOUNT records an empty report.", "body.amountShown");
-    }
-    if (!modeled && rows.some((row) => row.detail.projectId === null)) {
-        return refused("No computed recording shows the summary group of entries without a project.", "seed.entries");
-    }
-    // A date group is one level per day of the report's range, latest first, carrying no currency.
-    if (groups[0] === "DATE") {
-        const first = Date.parse(String(body.dateRangeStart).slice(0, 10) + "T00:00:00Z");
-        const byDay = Map.groupBy(rows, (row) =>
-            new Date(first + Math.max(0, Math.floor((row.start - request.from) / day)) * day).toISOString().slice(0, 10));
-        const groupOne = [...byDay].sort(([a], [b]) => b.localeCompare(a)).map(([date, items]) =>
-            ({ ...reportGroup(items, measure, currency), _id: date, name: date }));
-        return { totals: [{ _id: "", ...totals }], groupOne };
-    }
-    const projects = byName(rows, "projectId", ctx.view.read("projects"));
-    const groupOne = projects?.map(({ id, name, items }) => {
-        // A group of entries without a project has a null ID and no name, as recorded.
-        const group = { currency: items[0].currency, ...reportGroup(items, measure, currency), _id: id, ...(id !== null && { name }) };
-        if (groups.length === 1) return group;
-        if (groups[1] === "TASK") {
-            const children = byName(items, "taskId", ctx.view.read("tasks"))?.map((task) =>
-                ({ currency: task.items[0].currency, ...reportGroup(task.items, measure, currency), _id: task.id,
-                    ...(task.id !== null && { name: task.name }) }));
-            return children && { ...group, children };
-        }
-        const children = byName(items, "userId", ctx.state.users)?.map((user) =>
-            ({ ...reportGroup(user.items, measure, currency), _id: user.id, name: user.name }));
-        return children && { ...group, children };
-    });
-    if (!groupOne?.every(Boolean)) return "Two summary groups share a name; no recording shows their order.";
-    return { totals: [{ _id: "", ...totals }], groupOne };
+    if (!rows.length) return { totals: [], donutChart: [], groupTotals: {}, groupOne: [] };
+    const counts = [], groupOne = groupLevel(rows, groups, { ...request, sortColumn }, ctx, {}, counts);
+    if (typeof groupOne === "string") return groupOne;
+    const names = ["groupOneTotalCount", "groupTwoTotalCount", "groupThreeTotalCount"];
+    return { totals: [reportTotals(rows, request)], donutChart: [], groupTotals: Object.fromEntries(counts.map((count, index) => [names[index], count])), groupOne };
 }
 
+// Weekly report.
+
 /**
- * A weekly report computed from entries. Child day cells count every entry; parent and total day cells
- * count only priced entries unless amounts are hidden, as the recorded weekly reports show.
+ * A row per user or project, its projects or users, and seven day cells. A child's cell counts every entry. The cell of
+ * a parent and of the totals counts a day only when that day has an amount, or when the request hides amounts.
  */
 function weeklyReport(body, ctx) {
-    const request = generalRequest("weekly", body, ctx);
+    const request = readRequest(body, ctx);
     if (typeof request === "string") return request;
-    const filter = body.weeklyFilter ?? {};
-    if (Object.keys(filter).length !== 2 || !["USER", "PROJECT"].includes(filter.group) || filter.subgroup !== "TIME") {
-        return refused("weeklyFilter needs group USER or PROJECT and subgroup TIME.", "body.weeklyFilter");
-    }
     const rows = reportRows(body, request, ctx);
     if (typeof rows === "string") return rows;
-    const { measure, currency: codes, from, to, visible } = request;
-    const hidden = measure === "HIDE_AMOUNT";
-    const count = Math.max(1, Math.round((to - from + 1) / day));
-    if (count > 31) return refused("Weekly reports are recorded for one week.", "body.dateRangeEnd");
-    const first = Date.parse(String(body.dateRangeStart).slice(0, 10) + "T00:00:00Z");
-    const dates = Array.from({ length: count }, (_, i) => new Date(first + i * day).toISOString().slice(0, 10));
-    const index = (row) => Math.min(count - 1, Math.max(0, Math.floor((row.start - from) / day)));
-    const priced = (row) => hidden || row.value !== 0;
-    const label = (code) => visible ? code : null;
-    const sum = (items, part) => items.reduce((total, row) => total + part(row), 0);
-    const amounts = (items, all) => (all ? codes : codes.filter(code => items.some(row => (row.currency ?? codes[0]) === code)))
-        .map(code => ({ currency: label(code), amount: Math.round(sum(items.filter(row => (row.currency ?? codes[0]) === code), row => row.value)) }));
-    const cells = (items, counted, totals = false) => dates.map((date, i) => {
-        const inDay = items.filter(row => index(row) === i && counted(row));
-        if (!inDay.length) return { date, duration: 0, amount: 0, ...(totals && { amountByCurrency: [] }) };
-        return { date, duration: sum(inDay, row => row.seconds), amount: Math.round(sum(inDay, row => row.value)),
-            amountByCurrency: amounts(inDay, totals) };
+    const { timeZone, from, measures, hidden, visible, codes } = request, measure = measures[0];
+    const first = localDate(from, timeZone), dates = Array.from({ length: 7 }, (_, index) => shift(first, index));
+    const label = (list) => visible ? list : list.map((item) => ({ ...item, currency: null, amount: 0 }));
+    const cells = (items, { nested = false, totals = false } = {}) => dates.map((date) => {
+        const inDay = items.filter((row) => localDate(row.start, timeZone) === date), amount = total(inDay, (row) => row.values[measure]);
+        if (!inDay.length || !(nested || hidden || amount !== 0)) return { date, duration: 0, amount: 0, ...(totals && { amountByCurrency: [] }) };
+        return { date, duration: total(inDay, (row) => row.seconds), amount: visible ? Math.round(amount) : 0,
+            amountByCurrency: label(byCurrency(inDay, measure, codes, Math.round)) };
     });
-    const group = (items) => {
-        const { duration, amounts: shown, amount } = reportGroup(items, measure, codes);
-        return { duration, amounts: shown, ...((visible || !hidden) && { amount: hidden ? sum(items, row => row.value) : amount }) };
+    const fields = { USER: ({ user }) => ({ _id: user.id, ...named(user.name) }), PROJECT: ({ project, client }) => ({ _id: project?.id ?? null,
+        ...named(project?.name ?? ""), color: projectColor(project), clientName: client?.name ?? "" }) };
+    const group = (items, kind, options) => ({ ...fields[kind](items[0]), ...groupAmounts(items, request),
+        ...(hidden && visible && { amount: total(items, (row) => row.values[measure]) }), days: cells(items, options) });
+    const split = (items, kind) => {
+        const list = [...Map.groupBy(items, (row) => (kind === "USER" ? row.user.id : row.project?.id) ?? null).values()];
+        const name = ([row]) => kind === "USER" ? lower(row.user.name) : row.project ? lower(row.project.name) : "";
+        const turn = request.descending ? -1 : 1;
+        return list.sort((a, b) => turn * order(name(a), name(b)) || order(fields[kind](a[0])._id, fields[kind](b[0])._id));
     };
-    const [outer, inner] = filter.group === "USER" ? ["userId", "projectId"] : ["projectId", "userId"];
-    const records = key => key === "userId" ? ctx.state.users : ctx.view.read("projects");
-    const parents = byName(rows, outer, records(outer));
-    const groupOne = parents?.map(({ id, name, items }) => {
-        const children = byName(items, inner, records(inner))?.map(child => ({ ...group(child.items), _id: child.id,
-            ...(child.id !== null && { name: child.name }), days: cells(child.items, () => true) }));
-        return children && { ...group(items), _id: id, ...(id !== null && { name }), days: cells(items, priced), children };
+    const outer = body.weeklyFilter.group, inner = outer === "USER" ? "PROJECT" : "USER";
+    return { totals: [reportTotals(rows, request)], totalsByDay: cells(rows, { totals: true }),
+        groupOne: split(rows, outer).map((items) => ({ ...group(items, outer), children: split(items, inner).map((part) => group(part, inner, { nested: true })) })) };
+}
+
+// Expense report.
+
+/** The columns of an exported report, which every reply lists. Clockify gives them in no fixed order. */
+const exportFields = ["DATE", "TIME", "USER", "EMAIL", "PROJECT", "CLIENT", "TASK", "CATEGORY", "CATEGORY_UNIT", "CATEGORY_NO_OF_UNITS", "NOTE", "BILLABLE",
+    "AMOUNT", "EXPENSE_TOTAL", "BILLABLE_TOTAL", "INVOICED", "INVOICE_ID", "RECEIPTS", "APPROVAL", "APPROVED_BY", "DATE_OF_APPROVAL", "DATE_OF_CREATION"];
+const expenseOrders = {
+    ID: (row) => [row.expense.id], DATE: (row) => [row.at, row.expense.id], AMOUNT: (row) => [row.expense.total, row.at, row.expense.id],
+    PROJECT: (row) => [lower(row.project?.name), row.at, row.expense.id], USER: (row) => [lower(row.user.name), row.at, row.expense.id],
+    CATEGORY: (row) => [lower(row.category.name), row.at, row.expense.id],
+};
+
+function expenseRow({ expense, user, project, client, task, category }, currency, { state, workspaceId }) {
+    const { id, userId, date, projectId, taskId, categoryId, notes, billable, fileId, quantity, total: amount } = expense;
+    // Clockify gives the file ID as the file's address. A seeded expense names its file in fileName.
+    const fileName = state.receipts?.get(fileId)?.name ?? expense.fileName;
+    return {
+        _id: id, workspaceId, userId, date, projectId: projectId ?? null, taskId: taskId ?? null, categoryId, notes: notes ?? "", billable: billable === true,
+        fileId: fileId ?? null, ...(fileId && { fileUrl: fileId, ...(fileName && { fileName }) }), quantity, approvalRequestId: null, fileNameUrl: "", userName: user.name, userEmail: user.email, userStatus: user.status,
+        ...(task && { taskName: task.name }), ...(project && { projectName: project.name, projectColor: projectColor(project) }), ...(client && { clientName: client.name }),
+        categoryName: category.name, categoryUnit: category.unit ?? "", categoryHasUnitPrice: category.hasUnitPrice === true, amount, isLocked: false,
+        invoicingInfo: { invoiceId: null, manuallyInvoiced: false }, approvalStatus: "UNAPPROVED", approvalDate: null, approvalTime: null, currentApprovalLevel: null,
+        approved_by: "", currency, userCustomFields: state.customFields.filter((field) => field.entityType === "USER").map((field) => ({ customFieldId: field.id, value: null })),
+    };
+}
+
+/** Expenses of the range with a total for all of them. */
+function expenseReport(body, page, ctx) {
+    const { state, view, role, workspace } = ctx;
+    const unrecorded = unrecordedField(body), range = unrecorded ?? reportRange(body, ctx), codes = reportCurrencies(ctx);
+    const reason = [range, codes].find((item) => typeof item === "string");
+    if (reason) return reason;
+    if (!administers(role) && workspace.workspaceSettings.onlyAdminsSeeAllTimeEntries === true) {
+        return refused("No recording shows the expenses that this role sees when only admins see all time entries.", "settings.onlyAdminsSeeAllTimeEntries");
+    }
+    const tests = ["projects", "clients", "tasks", "categories"].map((name) => idFilter(name, body[name])), people = peopleFilter(body, ctx);
+    const invalid = [...tests, people].find((test) => typeof test === "string");
+    if (invalid) return invalid;
+    const [inProject, inClient, inTask, inCategory] = tests, find = (rows, id) => rows.find((record) => record.id === id);
+    const [projects, clients, tasks] = ["projects", "clients", "tasks"].map((table) => view.read(table)), note = lower(body.note);
+    const rows = [];
+    for (const expense of state.expenses) {
+        const project = find(projects, expense.projectId), at = Date.parse(expense.date);
+        const row = { expense, at, project, client: find(clients, project?.clientId), task: find(tasks, expense.taskId), user: find(state.users, expense.userId),
+            category: find(state.expenseCategories, expense.categoryId) };
+        const kept = at >= range.from && at <= range.to && people(expense.userId) && inProject(expense.projectId ?? null) && inClient(project?.clientId || null) &&
+            inTask(expense.taskId ?? null) && inCategory(expense.categoryId) && lower(expense.notes).includes(note) && (body.withoutNote !== true || !expense.notes) &&
+            (body.billable == null || (expense.billable === true) === body.billable) && body.invoicingState !== "INVOICED" && body.approvalState !== "APPROVED";
+        if (!kept) continue;
+        if (!row.user || !row.category || !Number.isFinite(expense.total)) return refused("Expense " + expense.id + " needs a known user and category, and a total.", "seed.expenses");
+        if (expense.locked || expense.invoiced || expense.invoiceId || expense.approvalRequestId) {
+            return refused("Expense " + expense.id + " is locked, invoiced or in an approval; no recording shows its row.", "seed.expenses");
+        }
+        rows.push(row);
+    }
+    const key = expenseOrders[body.sortColumn ?? "DATE"];
+    if (!key) return refused("Recorded expense reports sort by ID, PROJECT, USER, CATEGORY, DATE or AMOUNT.", "body.sortColumn");
+    rows.sort((a, b) => compareKeys(key(a), key(b)));
+    if (body.sortOrder !== "ASCENDING") rows.reverse();
+    const [currency] = codes, sum = (list) => total(list, (row) => row.expense.total), all = sum(rows), billable = sum(rows.filter((row) => row.expense.billable));
+    // Clockify also gives the parts of each currency's internal ID, which the twin's workspace does not have.
+    return { totals: rows.length ? { _id: currency, expensesCount: rows.length, totalAmount: all, totalAmountBillable: billable, numOfCurrencies: codes.length,
+        totalAmountByCurrency: [{ currency, amount: all }], totalAmountBillableByCurrency: [{ currency, amount: billable }], workspaceCurrencies: codes.map((code) => ({ code })) } : {},
+    expenses: page(rows, false, { page: body.page ?? 1, pageSize: body.pageSize ?? defaultReportPageSize }, Infinity).map((row) => expenseRow(row, currency, ctx)),
+    reportName: null, exportFields, customFields: [] };
+}
+
+// Attendance report: one row for each person and day, and a day belongs to the time zone of the caller.
+
+/** Seconds of an ISO duration such as PT8H or PT7H30M. */
+function isoSeconds(value) {
+    const parts = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(value ?? "");
+    return parts ? Number(parts[1] ?? 0) * 3600 + Number(parts[2] ?? 0) * 60 + Number(parts[3] ?? 0) : undefined;
+}
+
+/** What a person's own work schedule says, else the workspace's, else Clockify's default of eight hours from Monday to Friday. */
+function scheduleOf(user, { state, workspace }) {
+    const own = state.workSchedules.find((row) => row.id === user.id), { workCapacity, workingDays } = workspace.workspaceSettings;
+    const seconds = isoSeconds(own?.workCapacity ?? workCapacity ?? "PT8H"), days = own?.workingDays ?? workingDays ?? weekdays.slice(0, 5);
+    if (seconds === undefined || !Array.isArray(days)) return refused("A work schedule needs workCapacity such as PT8H and a list of workingDays.", "seed.workSchedules");
+    return (date) => days.includes(weekdays[(new Date(date).getUTCDay() + 6) % 7]) ? seconds : 0;
+}
+
+/** Administrators see every active person, a team manager himself and the people he manages, and others themselves. */
+function attendees({ state, role, userId, workspaceId }) {
+    const membership = (user) => user.memberships?.find((item) => item.membershipType === "WORKSPACE" && item.targetId === workspaceId)?.membershipStatus ?? "ACTIVE";
+    const active = state.users.filter((user) => user.status === "ACTIVE" && membership(user) === "ACTIVE");
+    if (administers(role)) return active;
+    if (!holdsRole(role, "team_manager")) return active.filter((user) => user.id === userId);
+    const managed = state.users.find((user) => user.id === userId)?.roles?.find((item) => item?.role === "TEAM_MANAGER")?.entities;
+    if (!Array.isArray(managed)) return refused("An attendance report of a team manager needs the people he manages: roles[].entities of the seeded caller.", "seed.users");
+    const ids = new Set(managed.filter((item) => item.membershipStatus !== "INACTIVE").map((item) => item.id));
+    return active.filter((user) => user.id === userId || ids.has(user.id));
+}
+
+/** Hours times 100, as an attendance filter counts them. */
+const hundredths = (part) => (row) => part(row) / 36;
+const clock = (key) => (row) => row[key]?.slice(11, 16) ?? null;
+const undertime = (row) => row.remainingCapacity;
+const attendanceFilters = {
+    workFilters: hundredths((row) => row.totalDuration), breakFilters: hundredths((row) => row.break), overtimeFilters: hundredths((row) => row.overtime),
+    undertimeFilters: hundredths(undertime), capacityFilters: hundredths((row) => row.capacity), balanceFilters: hundredths((row) => row.balance),
+    startFilters: clock("zonedStart"), endFilters: clock("zonedEnd"),
+};
+const attendanceOrders = {
+    USER: () => 0, DATE: (row) => row.date, WORK: (row) => row.totalDuration, BREAK: (row) => row.break, CAPACITY: (row) => row.capacity, OVERTIME: (row) => row.overtime,
+    UNDERTIME: undertime, BALANCE: (row) => row.balance, TIME_OFF: (row) => row.timeOff, START: (row) => clock("zonedStart")(row) ?? "", END: (row) => clock("zonedEnd")(row) ?? "",
+};
+const comparisons = { LARGER_THAN: (a, b) => a > b, SMALLER_THAN: (a, b) => a < b, EXACTLY: (a, b) => a === b };
+
+function attendanceFilter(filter) {
+    const used = Object.keys(attendanceFilters).filter((name) => filter[name]?.length);
+    const tests = used.map((name) => {
+        const [{ filtrationType, value }] = filter[name], timed = /^(start|end)/.test(name);
+        const wanted = timed ? value : Number(value), read = attendanceFilters[name];
+        if (filter[name].length > 1 || !Object.hasOwn(comparisons, filtrationType) || (timed && (filtrationType === "EXACTLY" || !/^\d\d:\d\d$/.test(value)))) {
+            return refused("An attendance filter is recorded with one comparison: LARGER_THAN, SMALLER_THAN or, for a duration, EXACTLY.", "body.attendanceFilter." + name);
+        }
+        return (row) => read(row) !== null && comparisons[filtrationType](read(row), wanted);
     });
-    if (!groupOne?.every(Boolean)) return "Two weekly groups share a name; no recording shows their order.";
-    const totals = reportTotals(rows, measure, codes);
-    return { totals: [totals && { _id: "", ...totals }], totalsByDay: cells(rows, priced, true), groupOne };
+    return tests.find((test) => typeof test === "string") ?? ((row) => tests.every((test) => test(row)));
 }
 
-function byName(rows, key, records) {
-    const groups = [...Map.groupBy(rows, (row) => row.detail[key] ?? null)].map(([id, items]) =>
-        ({ id, name: id === null ? null : records.find((record) => record.id === id)?.name, items }));
-    if (groups.some(group => group.id !== null && typeof group.name !== "string")) return null;
-    // Named groups by descending name; the group without a record comes last.
-    groups.sort((a, b) => (a.name === null) - (b.name === null) || (a.name < b.name) - (a.name > b.name));
-    return groups.some((group, index) => index > 0 && group.name === groups[index - 1].name) ? null : groups;
+function attendanceDay(user, date, capacity, entries, zone) {
+    const done = entries.filter((entry) => entry.timeInterval.end), at = (entry, key) => Date.parse(entry.timeInterval[key]);
+    const seconds = (rows) => rows.reduce((sum, entry) => sum + (at(entry, "end") - at(entry, "start")) / 1000, 0);
+    const [rests, work] = [done.filter((entry) => entry.type === "BREAK"), done.filter((entry) => entry.type !== "BREAK")].map(seconds);
+    const edge = (pick, key) => done.length ? localTime(pick(...done.map((entry) => at(entry, key))), zone) : null;
+    return { user, date, capacity, totalDuration: work, break: rests, timeOff: 0, toil: 0, overtime: Math.max(0, work - capacity),
+        remainingCapacity: Math.max(0, capacity - work), balance: work - capacity, hasRunningEntry: done.length < entries.length,
+        zonedStart: edge(Math.min, "start"), zonedEnd: edge(Math.max, "end") };
 }
 
-/** Answer a recorded one-minute control, or compute a general report from local state. A string names the missing fact. */
-export function report({ verb, query, body, page }, ctx, control) {
+const attendanceSums = ["capacity", "totalDuration", "break", "timeOff", "toil", "overtime", "remainingCapacity", "balance"];
+const summed = (rows) => Object.fromEntries(attendanceSums.map((key) => [key, total(rows, (row) => row[key])]));
+
+/** The groups of an attendance report: people by name, days from the last to the first. */
+function attendanceGroups(rows, [kind, inner], outer) {
+    const groups = [...Map.groupBy(rows, (row) => kind === "USER" ? row.user : row.date)];
+    groups.sort(kind === "USER" ? ([a], [b]) => order(lower(a.name), lower(b.name)) || order(a.id, b.id) : ([a], [b]) => order(b, a));
+    return groups.map(([key, items]) => ({
+        ...(kind === "USER" ? { _id: key.id, name: key.name, userName: key.name } : { _id: instantOf(key), date: instantOf(key), name: instantOf(key) }), ...summed(items),
+        ...((kind === "USER" || outer) && { hasRunningEntry: items.some((row) => row.hasRunningEntry) }), ...((kind === "DATE" || outer) && { match: true }),
+        ...(outer && { zonedStart: items[0].zonedStart, zonedEnd: items[0].zonedEnd }),
+        ...(inner && { children: attendanceGroups(items, [inner], kind) }),
+    }));
+}
+
+const timeFilters = ["projects", "clients", "tasks", "tags", "billable", "description", "withoutDescription", "archived", "customFields", "approvalState", "invoicingState"];
+
+function attendanceReport(body, page, ctx) {
+    const { view, state, role, workspace } = ctx, settings = workspace.workspaceSettings, filter = body.attendanceFilter;
+    const named = timeFilters.find((name) => body[name] != null), zone = profile(ctx).timeZone;
+    if (named) return refused("No recording filters an attendance report by " + named + ".", "body." + named);
+    if (!text(zone)) return refused("An attendance report counts days in the time zone of the caller, and the seeded caller has none.", "seed.users");
+    if ((settings.overtimeCalculationPeriod ?? "DAILY") !== "DAILY") return refused("Attendance is recorded with overtime counted by day.", "settings.overtimeCalculationPeriod");
+    const people = attendees(ctx), chosen = peopleFilter(body, ctx), kept = attendanceFilter(filter), unrecorded = unrecordedField(body);
+    const invalid = [unrecorded, people, chosen, kept].find((item) => typeof item === "string");
+    if (invalid) return invalid;
+    // The other roles always get their own days, whatever groups they ask for: report-surface-people.json.
+    const oversees = administers(role) || holdsRole(role, "team_manager"), asked = oversees && filter.groups?.length ? filter.groups : undefined;
+    const groups = asked ?? (oversees ? undefined : ["USER", "DATE"]), { sortColumn = "USER", hasTimeOff } = filter;
+    if (groups && (new Set(groups).size !== groups.length || !groups.every((name) => ["USER", "DATE"].includes(name)))) {
+        return refused("Attendance groups are recorded by USER, by DATE, or by both.", "body.attendanceFilter.groups");
+    }
+    if (groups && (filter.sortColumn != null || body.sortOrder != null || Object.keys(attendanceFilters).some((name) => filter[name]?.length))) {
+        return refused("No recording sorts or compares grouped attendance.", "body.attendanceFilter");
+    }
+    const sorted = attendanceOrders[sortColumn];
+    if (!sorted) return refused("No recording sorts attendance by " + sortColumn + ".", "body.attendanceFilter.sortColumn");
+    const [first, last] = [body.dateRangeStart, body.dateRangeEnd].map((value) => value.slice(0, 10)), rows = [];
+    const dates = Array.from({ length: Math.round((Date.parse(last) - Date.parse(first)) / day) + 1 }, (_, index) => shift(first, index));
+    const absent = (row) => row.status?.statusType === "APPROVED" && people.some((user) => user.id === row.userId && chosen(user.id));
+    const during = (period) => period && period.start?.slice(0, 10) <= last && period.end?.slice(0, 10) >= first;
+    if (state.timeOffRequests.some((row) => absent(row) && during(row.timeOffPeriod?.period)) ||
+        state.holidays.some((row) => during({ start: row.datePeriod?.startDate, end: row.datePeriod?.endDate }))) {
+        return refused("No recording shows the attendance of a period with approved time off or a holiday.", "seed.timeOffRequests");
+    }
+    const byDay = Map.groupBy(view.read("entries"), (entry) => entry.userId + " " + localDate(Date.parse(entry.timeInterval.start), zone));
+    // A filter for days with time off selects nothing here, because the period has none.
+    for (const user of hasTimeOff === true ? [] : people.filter((person) => chosen(person.id))) {
+        const capacity = scheduleOf(user, ctx);
+        if (typeof capacity === "string") return capacity;
+        for (const date of dates) {
+            const entries = byDay.get(user.id + " " + date) ?? [];
+            if (entries.length > 1 && entries.some((entry) => !entry.timeInterval.end)) {
+                return refused("No recording shows a day with a running timer and other entries.", "seed.entries");
+            }
+            const row = attendanceDay(user, date, capacity(date), entries, zone);
+            if (kept(row)) rows.push(row);
+        }
+    }
+    const window = { page: filter.page ?? 1, pageSize: filter.pageSize ?? defaultReportPageSize };
+    if (!rows.length) return { totals: {}, ...(oversees && !asked ? { entities: page([], false, window, Infinity) } : { groupOne: page([], false, window, Infinity) }) };
+    if (groups) {
+        const list = attendanceGroups(rows, groups);
+        return { totals: { ...summed(rows), entriesCount: asked ? list.length : rows.length }, groupOne: page(list, false, window, Infinity) };
+    }
+    const ascending = body.sortOrder === "ASCENDING", turn = ascending ? 1 : -1, byName = (a, b) => order(lower(a.user.name), lower(b.user.name)) || order(a.user.id, b.user.id);
+    rows.sort((a, b) => (sortColumn === "USER" ? turn * byName(a, b) : turn * order(sorted(a), sorted(b)) || byName(a, b)) || order(b.date, a.date));
+    return { totals: { ...summed(rows), entriesCount: rows.length, period: { start: first, end: last } },
+        entities: page(rows, false, window, Infinity).map(({ user, date, ...row }) => ({ ...row, date: instantOf(date), name: user.name, userId: user.id, userName: user.name })) };
+}
+
+export function report({ kind, query, body, page }, ctx) {
     if (Object.keys(query).length) return refused("Recorded reports send no query parameters.", "query." + Object.keys(query)[0]);
-    const input = controlInput(verb, body, ctx.workspace.workspaceSettings, ctx.role);
-    const records = control && input && control === (input.visible ? "visible" : "masked") && fixture(input, ctx);
-    if (records) return minuteReport(verb, input, records, page);
-    switch (verb) {
+    if (!plain(body)) return refused("A report needs a body.", "body");
+    switch (kind) {
         case "detailed": return detailedReport(body, page, ctx);
         case "summary": return summaryReport(body, ctx);
-        case "weekly": return ctx.environment?.decisions === "model" ? weeklyReport(body, ctx) :
-            "Weekly reports are answered only for the recorded one-minute control.";
-        case "attendance": return ctx.environment?.decisions === "model" ? attendanceReport(body, ctx) :
-            "Attendance reports have no modeled answer.";
-        default: return assertNever(verb);
+        case "weekly": return weeklyReport(body, ctx);
+        case "attendance": return attendanceReport(body, page, ctx);
+        default: return expenseReport(body, page, ctx);
     }
-}
-
-/**
- * An attendance report has a row per user and day of the range. As recorded, an administrator or team manager
- * gets the totals with the period; anyone else sees only their own days, latest first, grouped under themselves.
- */
-function attendanceReport(body, { state, userId, role }) {
-    const fields = ["attendanceFilter", "dateRangeStart", "dateRangeEnd"];
-    const extra = Object.keys(body ?? {}).find(key => !fields.includes(key));
-    if (!body || extra !== undefined) {
-        return refused("Attendance reports are recorded with only a date range and a first page.", extra === undefined ? undefined : "body." + extra,
-            fields.map(key => "body." + key));
-    }
-    const filter = body.attendanceFilter;
-    if (filter !== undefined && (filter?.page !== 1 || !Number.isSafeInteger(filter.pageSize) || filter.pageSize < 1 ||
-        Object.keys(filter).length !== 2)) return refused("Attendance reports are recorded on their first page only.", "body.attendanceFilter");
-    const from = Date.parse(body.dateRangeStart), to = Date.parse(body.dateRangeEnd);
-    if (!Number.isFinite(from) || !Number.isFinite(to) || to < from || to - from > 366 * 86_400_000) {
-        return refused("An attendance report needs a valid date range of at most a year.", "body.dateRange" + (Number.isFinite(from) ? "End" : "Start"));
-    }
-    const days = [];
-    for (let at = Date.parse(body.dateRangeStart.slice(0, 10) + "T00:00:00Z"); at <= to; at += 86_400_000) {
-        days.push(new Date(at).toISOString().slice(0, 10));
-    }
-    if (administers(role) || holdsRole(role, "team_manager")) {
-        const users = state.users.filter(user => user.status === "ACTIVE");
-        return { totals: { entriesCount: users.length * days.length, period: { start: days[0], end: days.at(-1) } } };
-    }
-    const user = state.users.find(row => row.id === userId);
-    if (!user) return refused("The caller is not a workspace user.", "seed.users");
-    const children = days.reverse().map(date => ({ _id: date + "T00:00:00.000Z", date: date + "T00:00:00.000Z", name: date }));
-    return { totals: { entriesCount: days.length }, groupOne: [{ _id: user.id, name: user.name ?? "", children }] };
-}
-
-function minuteReport(verb, input, { entry, user, tag, project }, page) {
-    const { visible, hidden, start, amountShown } = input;
-    const total = { _id: "", ...totals(input) };
-    const base = { duration: 60, amounts: total.amounts, ...(!hidden && { amount: 0 }) };
-    if (verb === "summary") {
-        const group = { ...base, _id: entry.projectId, currency: "USD", ...(project && { name: project.name }) };
-        const child = project ? { ...base, _id: user.id, name: user.name } : { ...base, _id: null, currency: "USD" };
-        return { totals: [total], groupOne: [{ ...group, children: [child] }] };
-    }
-    if (verb === "detailed") {
-        const detail = {
-            _id: entry.id, userId: user.id, description: entry.description,
-            timeInterval: { start: minuteStart, end: minuteEnd, timeZone: entry.timeInterval.timeZone, duration: 60 },
-            projectId: entry.projectId, taskId: entry.taskId, billable: false, isLocked: false, approvalRequestId: null,
-            currency: "USD", type: "REGULAR", ...(tag ? { tags: [{ _id: tag.id, name: tag.name }] } : { tagIds: null }),
-            // A row with a project names the project's client, an empty string when it has none.
-            ...(project && { clientId: project.clientId ?? "" }),
-            ...(!hidden && { amount: 0, costAmount: 0, profitAmount: 0, costRate: 0, ...(amountShown !== "PROFIT" && { rate: 0 }) }),
-        };
-        return { totals: [total], timeentries: page([detail]) };
-    }
-    const group = { ...base, ...(visible && { amount: 0 }) };
-    const child = { ...group, _id: entry.projectId, days: weeklyDays(start, true, visible), ...(project && { name: project.name }) };
-    const parent = { ...group, _id: user.id, name: user.name, days: weeklyDays(start, hidden, visible), children: [child] };
-    return { totals: [total], totalsByDay: weeklyDays(start, hidden, visible, true), groupOne: [parent] };
 }
