@@ -193,8 +193,7 @@ test("a time-off request, a decision or a withdrawal that no recording shows get
 
 test("a person whom the policy names decides about its requests, also a plain member", async () => {
     const run = session("live-other-roles"), { local, state, rows, users, same } = run;
-    // Clockify gives the people of a new policy an order of its own.
-    for (const { request, response } of [rows[46], rows[54]]) request.body.users.ids = response.userIds;
+    inRecordedOrder(rows);
     state.policies.length = state.timeOffRequests.length = 0;
     await same(...between(46, 61));
     // The second policy names the member. Here the member asks for time off too.
@@ -240,9 +239,9 @@ test("a policy is created, updated, archived and deleted with Clockify's replies
         // Row 52: an update leaves out a person that the workspace does not have. Rows 59 and 60: a create needs a time unit.
         await same(...between(33, 90));
     }
-    // The project of the automatic entries stands in the policy too. Clockify gives the people of a new policy an order of its own.
+    // The project of the automatic entries stands in the policy too.
     const entries = session("live-time-off-entries");
-    for (const { request, response } of entries.rows.slice(21, 23)) request.body.users.ids = response.userIds;
+    inRecordedOrder(entries.rows);
     await entries.same(21, 22);
     const run = session("live-policies"), path = "/time-off/policies", { users, everyoneIncludingNew, ...complete } = run.rows[1].request.body;
     await unanswered(run, [["body.users.ids", "owner", "POST", path, { ...complete, users: { ...users, ids: ["7".repeat(24)] } }]]);
@@ -435,8 +434,7 @@ test("with time off switched off, each role gets Clockify's refusals, and the li
         for (const role of ["admin", "team_manager", "member"]) senders[role] = local.asUser(users[role], { settings: local.settings });
     };
     state.policies.length = state.holidays.length = state.timeOffRequests.length = 0;
-    // Clockify gives the people of a new policy an order of its own.
-    for (const { request, response } of rows.slice(10, 13)) request.body.users.ids = response.userIds;
+    inRecordedOrder(rows);
     switched(true);
     // Row 26: the balance is 0 after a grant of 2 to a person who asked for 5 days.
     await same(...between(10, 26));
