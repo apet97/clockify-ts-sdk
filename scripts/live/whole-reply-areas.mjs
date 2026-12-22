@@ -322,7 +322,7 @@ async function sharedReports({ call, make, claim, name, users }) {
     const list = (role, label, query) => call(role, "list." + label, "GET", "/shared-reports", { query }), view = (role, label, id, query = { exportType: "JSON" }) => call(role, "view." + label, "GET", "/shared-reports/" + id, { query, outside: true, all: true });
     for (const role of ALL_ROLES) {
         await list(role, "read", { pageSize: 200 });
-        for (const [label, id] of Object.entries({ private: summary, "for-member": shown, public: open, "of-member": own.member, never: UNKNOWN })) await view(role, label, id);
+        for (const [label, id] of Object.entries({ private: summary, "for-member": shown, public: open, "of-member": own.member, never: UNKNOWN })) if (id) await view(role, label, id);
     }
     for (const [label, query] of Object.entries({ "page-1-of-2": { page: 1, pageSize: 2 }, "page-2-of-2": { page: 2, pageSize: 2 }, "filter-created": { sharedReportsFilter: "CREATED_BY_ME" }, "filter-shared": { sharedReportsFilter: "SHARED_WITH_ME" }, "filter-unknown": { sharedReportsFilter: "ZZ" }, "page-zero": { page: 0 } })) for (const role of ["owner", "member"]) await list(role, label, query);
     for (const [label, id, query] of [["no-export-type", summary, {}], ["export-type-unknown", summary, { exportType: "ZZ" }], ["other-dates", summary, { dateRangeStart: "2024-04-03T00:00:00.000Z", dateRangeEnd: "2024-04-03T23:59:59.999Z" }], ["other-dates-fixed", shown, { dateRangeStart: "2024-04-03T00:00:00.000Z", dateRangeEnd: "2024-04-03T23:59:59.999Z" }],
@@ -337,13 +337,13 @@ async function sharedReports({ call, make, claim, name, users }) {
         ["owner", "name-only", { name: name("name-only") }], ["owner", "name-missing", { ...same, name: undefined }], ["owner", "filter-missing", { ...same, filter: undefined }], ["owner", "type-missing", { ...same, type: undefined }], ["owner", "name-in-use", { ...same, name: name("public") }], ["owner", "empty", {}]]) await update(role, label, summary, body);
     for (const role of LOWER_ROLES) {
         await update(role, "refused", summary, same);
-        await update(role, "own", own[role], { ...same, name: name("own-" + role) });
+        if (own[role]) await update(role, "own", own[role], { ...same, name: name("own-" + role) });
     }
     for (const role of ALL_ROLES) await update(role, "never", UNKNOWN, same);
     const remove = (role, label, id) => call(role, "delete." + label, "DELETE", "/shared-reports/" + id);
     for (const role of LOWER_ROLES) {
         await remove(role, "refused", summary);
-        await remove(role, "own", own[role]);
+        if (own[role]) await remove(role, "own", own[role]);
     }
     await remove("admin", "of-owner", summary);
     for (const role of ALL_ROLES) {

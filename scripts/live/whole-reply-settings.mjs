@@ -1,0 +1,498 @@
+// The states of settings-session.mjs: what Clockify answers while one setting of the workspace is changed.
+//
+// `change` says what a person sets in the web app. `wants` names the settings that differ then, with their value or a test of
+// it, and `follows` the ones that may differ with them. prepare() makes the records while the settings are the baseline.
+// cases() sends the requests that the setting decides; the setting stays changed as long as it runs. The roles without
+// rights come first, because a request that Clockify accepts may use up its record.
+import { ALL_ROLES, HOURS, PAGE, UNKNOWN, emptyRange, iso, noNotices, noTimers, nowPlus, oneOf, reportOf, span } from "./whole-reply-helpers.mjs";
+import { daysFrom, policyMaker, scope, submissions } from "./whole-reply-leave.mjs";
+
+const DAY_MS = 24 * HOURS * 1000;
+const LOWER_FIRST = ["member", "team_manager", "admin", "owner"];
+const RUNNING = "/time-entries/status/in-progress";
+const dayAfter = (day, days = 1) => iso(Date.parse(day) + days * DAY_MS).slice(0, 10);
+/** The entries of one day, for a list. */
+const onDay = (day, more) => ({ ...PAGE, start: day + "T00:00:00Z", end: dayAfter(day) + "T00:00:00Z", ...more });
+const reports = { detailed: { detailedFilter: { page: 1, pageSize: 50 } }, summary: { summaryFilter: { groups: ["USER", "PROJECT", "TIMEENTRY"] } },
+    weekly: { weeklyFilter: { group: "USER", subgroup: "TIME" } }, attendance: { attendanceFilter: { page: 1, pageSize: 50 } } };
+
+/** The requests that both a preparation and the cases of a state need. */
+function kit({ call, make, claim, name, users }) {
+    return {
+        entriesOf: (role) => "/user/" + users[role] + "/time-entries",
+        /** The body of an entry of one hour. */
+        work: (start, project, label, more) => ({ ...span(start, HOURS), projectId: project.id, description: name(label), billable: true, ...more }),
+        spent: (role, date, { project, category }, label, more) => ({ amount: 12.5, date: date + "T00:00:00Z", notes: name(label), userId: users[role], categoryId: category.id, projectId: project.id, billable: true, ...more }),
+        /** A create that Clockify may refuse. The script removes the record at the end. */
+        async create(kind, role, label, tail, body, more) {
+            const { status, data } = await call(role, label, "POST", tail, { body });
+            if (status < 300 && data?.id) claim(kind, data.id, body?.name, more);
+            return status < 300 ? data : undefined;
+        },
+        project: (label, more) => make("project", "owner", "project." + label, { name: name(label), isPublic: true, billable: true, ...more }),
+        category: () => make("category", "owner", "category", { name: name("category") }),
+        report: (role, label, kind, body) => call(role, "report." + kind + "." + label, "POST", "/reports/" + kind, { body: { ...body, ...reports[kind] }, all: true }),
+        expenseReport: (role, label, body) => call(role, "report.expenses." + label, "POST", "/reports/expenses/detailed", { body: { ...body, page: 1, pageSize: 50 }, all: true }),
+    };
+}
+
+/** What a person earns and costs in the lists of people. */
+const ratesOf = (user) => ({ id: user.id, memberships: user.memberships?.map(({ membershipType, hourlyRate, costRate }) => ({ membershipType, hourlyRate, costRate })) });
+/** The two lists of people, cut down to the rates of the run's four people. The rates of anybody else stay out of the file. */
+async function peopleAndRates({ call, users }, role) {
+    const cut = { all: true, keep: (list) => list.filter(({ id }) => Object.values(users).includes(id)).map(ratesOf) };
+    await call(role, "people", "GET", "/users", { query: { ...PAGE, memberships: "WORKSPACE" }, ...cut });
+    await call(role, "people.info", "POST", "/users/info", { body: { memberships: "WORKSPACE", pageSize: 200 }, ...cut });
+}
+
+const rates = {
+    change: "everyone may see billable rates (\"Who can see billable rates\"), and tasks have rates (\"Task rates\" on)",
+    wants: { onlyAdminsSeeBillableRates: false, taskRateEnabled: true }, follows: ["taskBillableEnabled"],
+    description: "Rates of entries, tasks, projects and people for each role while everyone sees billable rates and tasks have rates.",
+    async prepare(run) {
+        const { call, make, quiet, undo, name, users, roster } = run, { work, project: projectOf } = kit(run), days = ["2016-07-05", "2016-07-12"];
+        noNotices(roster);
+        await emptyRange(quiet, "2016-07-04", 14, Object.values(users));
+        const project = await projectOf("rates", { hourlyRate: { amount: 5000, since: "2016-01-01T00:00:00Z" }, costRate: { amount: 2000, since: "2016-01-01T00:00:00Z" } }), tail = "/projects/" + project.id + "/tasks";
+        const task = await make("task", "owner", "task", { name: name("task") }, { tail }), bare = await make("task", "owner", "task.without-rate", { name: name("bare") }, { tail });
+        const entries = {};
+        for (const role of ALL_ROLES) {
+            entries[role] = [];
+            for (const taskId of [task.id, undefined]) entries[role].push((await make("entry", role, "entry", work(days[0] + "T08:00:00Z", project, role, { taskId }))).id);
+        }
+        const { data: request } = await call("member", "submit", "POST", "/approval-requests", { body: { periodStart: "2016-07-04T00:00:00Z", period: "WEEKLY" } });
+        undo.push(() => quiet("member", "PATCH", "/approval-requests/" + request.id, { body: { state: "WITHDRAWN_SUBMISSION" } }));
+        return { project, tail, task, bare, entries, days };
+    },
+    async cases(run, { project, tail, task, bare, entries, days }) {
+        const { call, users } = run, { create, entriesOf, report, work } = kit(run), since = "2016-01-01T00:00:00Z", at = tail + "/" + task.id;
+        for (const [index, role] of LOWER_FIRST.entries()) {
+            for (const kind of ["hourly", "cost"]) {
+                const { status } = await call(role, "task-rate.set." + kind, "PUT", at + "/" + kind + "-rate", { body: { amount: (kind === "hourly" ? 7000 : 3000) + 100 * index, since } });
+                if (status < 300) await call("owner", "task-rate.after." + kind, "GET", at);
+            }
+        }
+        await call("owner", "task-rate.without-since", "PUT", tail + "/" + bare.id + "/hourly-rate", { body: { amount: 6000 } });
+        for (const role of LOWER_FIRST) for (const [label, taskId] of [["task", task.id], ["other-task", bare.id], ["no-task", undefined]]) {
+            await create("entry", role, "create." + label, "/time-entries", work(days[1] + "T08:00:00Z", project, "new-" + role, { taskId }));
+        }
+        for (const role of LOWER_FIRST) {
+            const other = role === "member" ? "owner" : "member", hydrated = { hydrated: "true" };
+            for (const [label, id] of Object.entries({ "own.task": entries[role][0], "own.no-task": entries[role][1], "other.task": entries[other][0] })) {
+                await call(role, "entry." + label, "GET", "/time-entries/" + id);
+                await call(role, "entry." + label + ".hydrated", "GET", "/time-entries/" + id, { query: hydrated });
+            }
+            await call(role, "entries.own", "GET", entriesOf(role), { query: onDay(days[0]) });
+            await call(role, "entries.other.hydrated", "GET", entriesOf(other), { query: onDay(days[0], hydrated) });
+            await call(role, "task", "GET", at);
+            await call(role, "tasks", "GET", tail, { query: PAGE });
+            await call(role, "project", "GET", "/projects/" + project.id);
+            await call(role, "project.hydrated", "GET", "/projects/" + project.id, { query: hydrated });
+            await call(role, "projects", "GET", "/projects", { query: { ...PAGE, name: project.name, ...hydrated } });
+            await peopleAndRates(run, role);
+            await call(role, "workspace", "GET", "", { all: true, keep: ({ id, hourlyRate, costRate, memberships }) => ({ id, hourlyRate, costRate, memberships: memberships.filter(({ userId }) => Object.values(users).includes(userId)).map(({ userId, membershipType, ...item }) => ({ userId, membershipType, hourlyRate: item.hourlyRate, costRate: item.costRate })) }) });
+            await call(role, "requests.pending", "GET", "/approval-requests", { query: { ...PAGE, status: "PENDING" } });
+            for (const amountShown of ["EARNED", "COST", "PROFIT"]) for (const kind of ["detailed", "summary", "weekly"]) {
+                await report(role, amountShown, kind, { ...reportOf("2016-07-04", 7, oneOf(users.member, users.owner)), amountShown });
+            }
+        }
+    },
+};
+
+const isLockDate = (value) => typeof value === "string" && Date.parse(value) > Date.now() - 10 * DAY_MS && Date.parse(value) <= Date.now();
+const lock = {
+    change: "lock time entries before a date (\"Lock timesheets\"): any date from 9 days ago to today, no automatic lock",
+    wants: { lockTimeEntries: isLockDate }, follows: ["lockTimeZone"],
+    description: "Time entries, timers, expenses and an approval request before and after the lock date, for each role.",
+    async prepare(run) {
+        const { call, make, quiet, undo, name, users, roster } = run, { category, entriesOf, project: projectOf, spent, work } = kit(run);
+        noNotices(roster);
+        // A timer that runs for days would send an email to a person with this notice.
+        if (roster.some(({ id, settings }) => Object.values(users).includes(id) && settings?.longRunning)) throw new Error("a person gets notices of long timers");
+        await noTimers(quiet, users);
+        const old = "2015-06-02", soon = nowPlus(3 * DAY_MS).slice(0, 10);
+        for (const day of [old, soon]) await emptyRange(quiet, dayAfter(day, -1), 3, Object.values(users));
+        const kinds = { project: await projectOf("lock"), category: await category() }, records = {};
+        for (const role of LOWER_FIRST) {
+            const own = records[role] = {};
+            for (const [label, day] of Object.entries({ locked: old, lockedToo: old, open: soon, openToo: soon })) own[label] = (await make("entry", role, "entry." + label, work(day + "T08:00:00Z", kinds.project, label + "-" + role))).id;
+            for (const [label, day] of Object.entries({ spentLocked: old, spentOpen: soon })) own[label] = (await make("expense", role, "expense." + label, spent(role, day, kinds, label + "-" + role))).id;
+        }
+        for (const role of LOWER_FIRST) records[role].timer = (await make("entry", role, "timer.start", { start: nowPlus(-12 * DAY_MS), projectId: kinds.project.id, description: name("timer-" + role) })).id;
+        // A refused stop leaves the timer running until the lock is off.
+        undo.push(async () => { for (const role of LOWER_FIRST) await quiet(role, "PATCH", entriesOf(role), { body: { end: nowPlus(0) } }); });
+        await call("owner", "timers", "GET", RUNNING, { query: PAGE });
+        return { ...kinds, records, old, soon };
+    },
+    async cases(run, { project, category, records, old, soon }, { lockTimeEntries }) {
+        const { call, quiet, undo, users } = run, { create, entriesOf, expenseReport, report, spent, work } = kit(run);
+        // A trial has no lock date.
+        const cut = Date.parse(lockTimeEntries ?? nowPlus(-2 * DAY_MS)), hydrated = { hydrated: "true" };
+        const locked = (label, more) => work(old + "T08:00:00Z", project, label, more), open = (label) => work(soon + "T08:00:00Z", project, label);
+        const read = (role, label, id, query) => call(role, "read." + label, "GET", "/time-entries/" + id, { query });
+        for (const role of LOWER_FIRST) {
+            const own = records[role], at = entriesOf(role);
+            for (const label of ["locked", "open", "timer"]) await read(role, label, own[label]);
+            await read(role, "locked.hydrated", own.locked, hydrated);
+            for (const [label, day] of Object.entries({ locked: old, open: soon })) for (const query of [undefined, hydrated]) await call(role, "list." + label + (query ? ".hydrated" : ""), "GET", at, { query: onDay(day, query) });
+            await call(role, "batch", "POST", "/time-entries/batch", { body: { timeEntryIds: [own.locked, own.open] } });
+
+            await create("entry", role, "create.locked", "/time-entries", locked("new-" + role));
+            await create("entry", role, "create.open", "/time-entries", open("new-" + role));
+            await create("entry", role, "create.over-the-lock", "/time-entries", { ...open("over-" + role), start: iso(cut - HOURS * 1000), end: iso(cut + HOURS * 1000) });
+            for (const [label, user] of [["itself", role], ["member", "member"]]) if (label !== user || role !== "member") {
+                await create("entry", role, "create-for." + label + ".locked", entriesOf(user), locked("for-" + label));
+                await create("entry", role, "create-for." + label + ".open", entriesOf(user), open("for-" + label));
+            }
+            const update = (label, id, body) => call(role, "update." + label, "PUT", "/time-entries/" + id, { body });
+            await update("locked", own.locked, locked("changed-" + role));
+            await update("open", own.open, open("changed-" + role));
+            await update("out-of-the-lock", own.locked, open("out-" + role));
+            await update("into-the-lock", own.open, locked("in-" + role));
+            for (const label of ["locked", "open"]) await read(role, label + ".after-moves", own[label]);
+            await call(role, "bulk-update.both", "PUT", at, { body: [{ id: own.lockedToo, ...locked("bulk-" + role) }, { id: own.openToo, ...open("bulk-" + role) }] });
+            for (const label of ["lockedToo", "openToo"]) await read(role, label + ".after-bulk-update", own[label]);
+            await create("entry", role, "duplicate.locked", at + "/" + own.lockedToo + "/duplicate");
+            await call(role, "bulk-delete.both", "DELETE", at, { query: [["time-entry-ids", own.lockedToo], ["time-entry-ids", own.openToo]] });
+            for (const label of ["lockedToo", "openToo"]) await read(role, label + ".after-bulk-delete", own[label]);
+            if (role !== "member") {
+                await update("of-member.locked", records.member.locked, locked("by-" + role));
+                await update("of-member.open", records.member.open, open("by-" + role));
+            }
+
+            // The timer started before the lock. Then a new one that starts before it.
+            await call(role, "timer.stop", "PATCH", at, { body: { end: nowPlus(0) } });
+            await read(role, "timer.after-stop", own.timer);
+            const { end, ...start } = { ...open("late-" + role), start: iso(cut - HOURS * 1000) };
+            await create("entry", role, "timer.start-before-the-lock", "/time-entries", start);
+            await call(role, "timer.stop-again", "PATCH", at, { body: { end: nowPlus(0) } });
+        }
+        await call("owner", "timers.after", "GET", RUNNING, { query: PAGE });
+        for (const invoiced of [true, false]) await call("owner", "invoiced." + invoiced, "PATCH", "/time-entries/invoiced", { body: { timeEntryIds: [records.member.locked], invoiced } });
+
+        const kinds = { project, category };
+        for (const role of LOWER_FIRST) {
+            const { spentLocked, spentOpen } = records[role];
+            for (const [label, id] of Object.entries({ locked: spentLocked, open: spentOpen })) await call(role, "expense.read." + label, "GET", "/expenses/" + id);
+            await create("expense", role, "expense.create.locked", "/expenses", spent(role, old, kinds, "new-" + role));
+            await create("expense", role, "expense.create.open", "/expenses", spent(role, soon, kinds, "new-" + role));
+            const update = (label, id, day, changeFields) => call(role, "expense.update." + label, "PUT", "/expenses/" + id, { body: { ...spent(role, day, kinds, "changed-" + role), changeFields } });
+            await update("locked", spentLocked, old, "NOTES");
+            await update("open", spentOpen, soon, "NOTES");
+            await update("into-the-lock", spentOpen, old, "DATE");
+            await call(role, "expense.list", "GET", "/expenses", { query: PAGE });
+        }
+        const week = { periodStart: "2015-06-01T00:00:00Z", period: "WEEKLY" };
+        const { data: request } = await call("member", "request.submit", "POST", "/approval-requests", { body: week });
+        if (request?.id) undo.push(() => quiet("member", "PATCH", "/approval-requests/" + request.id, { body: { state: "WITHDRAWN_SUBMISSION" } }));
+        for (const role of ["member", "owner"]) {
+            await call(role, "request.list", "GET", "/approval-requests", { query: { ...PAGE, status: "PENDING" } });
+            for (const [label, day] of Object.entries({ locked: old, open: soon })) {
+                const range = reportOf(day, 1, oneOf(...Object.values(users)));
+                await report(role, label, "detailed", range);
+                await expenseReport(role, label, range);
+            }
+        }
+        if (request?.id) await call("member", "request.withdraw", "PATCH", "/approval-requests/" + request.id, { body: { state: "WITHDRAWN_SUBMISSION" } });
+        for (const role of LOWER_FIRST) {
+            const own = records[role];
+            for (const label of ["locked", "open"]) await call(role, "delete." + label, "DELETE", "/time-entries/" + own[label]);
+            for (const [label, id] of Object.entries({ locked: own.spentLocked, open: own.spentOpen })) await call(role, "expense.delete." + label, "DELETE", "/expenses/" + id);
+        }
+    },
+};
+
+const timeOff = {
+    change: "switch the feature Time off off for the whole workspace",
+    wants: { "timeOff.active": false },
+    description: "Time-off policies, requests, balances and holidays for each role while time off is switched off.",
+    async prepare(run) {
+        const { call, make, quiet, undo, name, users, roster } = run, policy = policyMaker(run);
+        noNotices(roster);
+        const days = await policy("days"), spare = {}, requests = {}, holidays = {}, toDecide = {};
+        for (const role of ["admin", "owner"]) spare[role] = await policy("spare-" + role);
+        const pathOf = (id) => "/time-off/policies/" + days.id + "/requests/" + id;
+        const submit = async (role, date) => {
+            const { data } = await call(role, "submit", "POST", "/time-off/policies/" + days.id + "/requests", { body: { note: name(role), timeOffPeriod: daysFrom(date) } });
+            undo.push(() => quiet("owner", "DELETE", pathOf(data.id)));
+            return data.id;
+        };
+        for (const [index, role] of ALL_ROLES.entries()) {
+            requests[role] = await submit(role, "2027-06-0" + (1 + index));
+            toDecide[role] = await submit("member", "2027-06-" + (14 + index));
+            holidays[role] = await make("holiday", "owner", "holiday", { name: name("day-" + role), datePeriod: { startDate: "2099-03-1" + index, endDate: "2099-03-1" + index }, occursAnnually: false, ...scope(users.member, users.owner) });
+        }
+        await call("owner", "grant", "POST", "/time-off/balance/assignment", { body: { note: name("grant"), userIds: [users.member], policyId: days.id, balance: 2 } });
+        const { data: [grant] } = await call("owner", "grants", "GET", "/time-off/balance/assignment/user/" + users.member + "/policy/" + days.id);
+        return { days, spare, requests, toDecide, holidays, grant };
+    },
+    async cases(run, { days, spare, requests, toDecide, holidays, grant }) {
+        const { call, name, users } = run, { create } = kit(run);
+        const june = { start: "2027-06-01T00:00:00Z", end: "2027-06-30T23:59:59Z", page: 1, pageSize: 50, statuses: ["ALL"] }, grants = "/time-off/balance/assignment";
+        const policyOf = (label) => ({ name: name(label), timeUnit: "DAYS", allowHalfDay: false, allowNegativeBalance: true, approve: { requiresApproval: true, specificMembers: false, teamManagers: false, userIds: [] }, ...scope(users.member, users.owner) });
+        const holidayOf = (label, day) => ({ name: name(label), datePeriod: { startDate: day, endDate: day }, occursAnnually: false, ...scope(users.member, users.owner) });
+        for (const [index, role] of LOWER_FIRST.entries()) {
+            const act = (label, method, tail, body, query) => call(role, label, method, tail, { body, query }), policy = "/time-off/policies/" + days.id;
+            await act("policies.list", "GET", "/time-off/policies", undefined, { ...PAGE, status: "ALL" });
+            await act("policies.get", "GET", policy);
+            await create("policy", role, "policies.create", "/time-off/policies", policyOf("new-" + role));
+            await act("policies.update", "PUT", policy, { ...policyOf("changed-" + role), ...scope(...ALL_ROLES.map((one) => users[one])) });
+            const used = "/time-off/policies/" + (spare[role] ?? days).id;
+            await act("policies.archive", "PATCH", used, { status: "ARCHIVED" });
+            await act("policies.delete", "DELETE", used);
+
+            await act("requests.list", "POST", "/time-off/requests", june);
+            await create("request", role, "requests.submit", policy + "/requests", { note: name("new-" + role), timeOffPeriod: daysFrom("2027-06-" + (21 + index)) }, { policyId: days.id });
+            await create("request", role, "requests.submit-for-user", policy + "/users/" + users.member + "/requests", { note: name("for-member"), timeOffPeriod: daysFrom("2027-07-0" + [1, 2, 5, 6][index]) }, { policyId: days.id });
+            await act("requests.reject", "PATCH", policy + "/requests/" + toDecide[role], { status: "REJECTED" });
+            await act("requests.withdraw", "DELETE", policy + "/requests/" + requests[role]);
+
+            await act("balance.of-policy", "GET", "/time-off/balance/policy/" + days.id, undefined, PAGE);
+            await act("balance.of-user", "GET", "/time-off/balance/user/" + users[role], undefined, PAGE);
+            await act("balance.set", "PATCH", "/time-off/balance/policy/" + days.id, { note: name("set"), userIds: [users.member], value: 3 + index });
+            await act("grants.list", "GET", grants + "/user/" + users.member + "/policy/" + days.id);
+            await act("grants.create", "POST", grants, { note: name("grant-" + role), userIds: [users.owner], policyId: days.id, balance: 1 });
+            await act("grants.change", "PUT", grants + "/" + grant.id + "/user/" + users.member + "/policy/" + days.id, { note: name("change"), balanceChange: 1 });
+
+            await act("holidays.list", "GET", "/holidays");
+            await act("holidays.in-period", "GET", "/holidays/in-period", undefined, { "assigned-to": users.member, start: "2099-03-01T00:00:00Z", end: "2099-03-31T23:59:59Z" });
+            await create("holiday", role, "holidays.create", "/holidays", holidayOf("new-" + role, "2099-04-0" + (1 + index)));
+            await act("holidays.update", "PUT", "/holidays/" + holidays[role].id, holidayOf("changed-" + role, "2099-03-2" + index));
+            await act("holidays.delete", "DELETE", "/holidays/" + holidays[role].id);
+        }
+        // What Clockify looks at first: the switch, the record or the body.
+        for (const role of ["member", "owner"]) {
+            const never = "/time-off/policies/" + UNKNOWN;
+            await call(role, "never.get", "GET", never);
+            await call(role, "never.submit", "POST", never + "/requests", { body: { note: name("never"), timeOffPeriod: daysFrom("2027-06-28") } });
+            await call(role, "never.balance", "GET", "/time-off/balance/policy/" + UNKNOWN, { query: PAGE });
+            await call(role, "never.holiday", "DELETE", "/holidays/" + UNKNOWN);
+            for (const [label, tail] of Object.entries({ policy: "/time-off/policies", request: "/time-off/policies/" + days.id + "/requests", grant: grants, holiday: "/holidays" })) await call(role, "empty." + label, "POST", tail, { body: {} });
+            await call(role, "empty.requests-list", "POST", "/time-off/requests", { body: {} });
+        }
+        await call("admin", "grants.remove", "DELETE", grants + "/" + grant.id + "/user/" + users.member + "/policy/" + days.id, { body: { note: name("remove") } });
+    },
+};
+
+const entries = {
+    change: "only admins may see everybody's time entries (\"Who can see team's time entries\" or \"See time spent by everyone\")",
+    wants: { onlyAdminsSeeAllTimeEntries: true },
+    description: "Time entries, timers, reports and expenses of other people for each role while only admins see everybody's time.",
+    async prepare(run) {
+        const { make, quiet, name, users } = run, { category, project: projectOf, spent, work } = kit(run), day = "2016-06-14", start = "2016-06-13";
+        await noTimers(quiet, users);
+        await emptyRange(quiet, start, 7, Object.values(users));
+        const kinds = { project: await projectOf("team"), category: await category() }, ids = {}, expense = {};
+        const tag = await make("tag", "owner", "tag", { name: name("tag") });
+        for (const role of ALL_ROLES) ids[role] = (await make("entry", role, "entry", work(day + "T08:00:00Z", kinds.project, role, { tagIds: [tag.id] }))).id;
+        for (const role of ["member", "owner"]) expense[role] = (await make("expense", role, "expense", spent(role, day, kinds, role))).id;
+        const timers = {};
+        for (const role of ["member", "owner"]) timers[role] = (await make("entry", role, "timer.start", { start: nowPlus(-60_000), projectId: kinds.project.id, description: name("timer-" + role) })).id;
+        return { ids, expense, timers, day, start };
+    },
+    async cases(run, { ids, expense, timers, day, start }) {
+        const { call, users } = run, { entriesOf, expenseReport, report } = kit(run), hydrated = { hydrated: "true" };
+        for (const role of LOWER_FIRST) {
+            for (const other of role === "member" ? ["member", "owner", "team_manager"] : [role, "member", "owner"].filter((who, i, all) => all.indexOf(who) === i)) {
+                const label = other === role ? "own" : "of-" + other;
+                for (const query of [undefined, hydrated]) {
+                    await call(role, "read." + label + (query ? ".hydrated" : ""), "GET", "/time-entries/" + ids[other], { query });
+                    await call(role, "list." + label + (query ? ".hydrated" : ""), "GET", entriesOf(other), { query: onDay(day, query) });
+                }
+            }
+            await call(role, "timers", "GET", RUNNING, { query: PAGE });
+            await call(role, "read.timer-of-owner", "GET", "/time-entries/" + timers.owner);
+            await call(role, "batch", "POST", "/time-entries/batch", { body: { timeEntryIds: [ids.member, ids.owner] } });
+            for (const who of ["member", "owner"]) await call(role, "expense.of-" + who, "GET", "/expenses/" + expense[who]);
+            await call(role, "expenses", "GET", "/expenses", { query: PAGE });
+            for (const [label, filter] of Object.entries({ "no-filter": undefined, "of-both": oneOf(users.member, users.owner), "of-other": oneOf(role === "member" ? users.owner : users.member) })) {
+                for (const kind of Object.keys(reports)) await report(role, label, kind, reportOf(start, 7, filter));
+                await expenseReport(role, label, reportOf(start, 7, filter));
+            }
+        }
+        // What Clockify looks at first: the right to see the entries, the person, or the form of the request.
+        const wrong = { "start-date": { start: "2024-03-04" }, "end-date": { end: "2024-03-04" }, "page-zero": { page: "0" }, "page-text": { page: "zz" }, "page-size-zero": { "page-size": "0" }, "page-size-5001": { "page-size": "5001" } };
+        for (const role of ["member", "team_manager"]) for (const [label, query] of Object.entries(wrong)) {
+            await call(role, "wrong." + label + ".own", "GET", entriesOf(role), { query });
+            await call(role, "wrong." + label + ".of-owner", "GET", entriesOf("owner"), { query });
+        }
+        for (const role of LOWER_FIRST) {
+            await call(role, "never.list", "GET", "/user/" + UNKNOWN + "/time-entries", { query: onDay(day) });
+            await call(role, "never.read", "GET", "/time-entries/" + UNKNOWN);
+        }
+        await call("member", "never.list.page-text", "GET", "/user/" + UNKNOWN + "/time-entries", { query: { page: "zz" } });
+    },
+};
+
+const billable = {
+    change: "only admins may change the billable status of an entry",
+    wants: { onlyAdminsCanChangeBillableStatus: true },
+    description: "The billable flag of time entries and expenses that each role makes and changes while only admins may change it.",
+    async prepare(run) {
+        const { make } = run, { category, project: projectOf, spent, work } = kit(run), day = "2017-03-07";
+        const paid = await projectOf("paid"), free = await projectOf("free", { billable: false }), kinds = { project: paid, category: await category() }, records = {};
+        for (const role of LOWER_FIRST) {
+            const own = records[role] = {};
+            for (const [label, project, flag] of [["paid", paid, true], ["paidToo", paid, true], ["free", free, false]]) own[label] = (await make("entry", role, "entry." + label, work(day + "T08:00:00Z", project, label + "-" + role, { billable: flag }))).id;
+            own.spent = (await make("expense", role, "expense", spent(role, day, kinds, role))).id;
+        }
+        return { paid, free, kinds, records, day };
+    },
+    async cases(run, { paid, free, kinds, records, day }) {
+        const { call } = run, { create, entriesOf, spent, work } = kit(run), start = day + "T10:00:00Z", flags = { true: true, false: false, absent: undefined };
+        for (const role of LOWER_FIRST) {
+            const own = records[role], at = entriesOf(role);
+            for (const [name, project] of Object.entries({ paid, free })) for (const [label, flag] of Object.entries(flags)) await create("entry", role, "create." + name + "." + label, "/time-entries", work(start, project, "new-" + role, { billable: flag }));
+            for (const [name, project, flag] of [["paid", paid, false], ["paid", paid, undefined], ["free", free, true]]) {
+                await call(role, "update." + name + "." + (flag ?? "absent"), "PUT", "/time-entries/" + own[name], { body: work(start, project, "changed-" + role, { billable: flag }) });
+                await call(role, "read." + name, "GET", "/time-entries/" + own[name]);
+            }
+            await call(role, "bulk-update.paid.false", "PUT", at, { body: [{ id: own.paidToo, ...work(start, paid, "bulk-" + role, { billable: false }) }] });
+            await call(role, "read.after-bulk-update", "GET", "/time-entries/" + own.paidToo);
+            await create("entry", role, "create-for.member.false", entriesOf("member"), work(start, paid, "for-member", { billable: false }));
+            await create("expense", role, "expense.create.false", "/expenses", spent(role, day, kinds, "new-" + role, { billable: false }));
+            await call(role, "expense.update.false", "PUT", "/expenses/" + own.spent, { body: { ...spent(role, day, kinds, role, { billable: false }), changeFields: "BILLABLE" } });
+            await call(role, "expense.read", "GET", "/expenses/" + own.spent);
+        }
+    },
+};
+
+const costs = {
+    change: "switch the cost rates off",
+    wants: { isCostRateActive: false }, follows: ["schedulingSettings.canSeeBillableAndCostAmount"],
+    description: "Cost rates of projects, their members and their tasks while cost rates are switched off.",
+    async prepare(run) {
+        const { call, make, quiet, name, users } = run, { project: projectOf, work } = kit(run);
+        await emptyRange(quiet, "2017-04-03", 7, Object.values(users));
+        const project = await projectOf("costs", { costRate: { amount: 2000, since: "2016-01-01T00:00:00Z" }, hourlyRate: { amount: 5000, since: "2016-01-01T00:00:00Z" } });
+        const task = await make("task", "owner", "task", { name: name("task") }, { tail: "/projects/" + project.id + "/tasks" });
+        await call("owner", "member", "POST", "/projects/" + project.id + "/memberships", { body: { userIds: [users.member], remove: false } });
+        for (const role of ["member", "owner"]) await make("entry", role, "entry", work("2017-04-04T08:00:00Z", project, role));
+        await call("owner", "project.before", "GET", "/projects/" + project.id, { query: { hydrated: "true" } });
+        return { project, task };
+    },
+    async cases(run, { project, task }) {
+        const { call, name, users } = run, { create, report } = kit(run), at = "/projects/" + project.id;
+        const show = (role, label, id = project.id) => call(role, "project." + label, "GET", "/projects/" + id, { query: { hydrated: "true" } });
+        for (const role of LOWER_FIRST) await show(role, "read");
+        for (const role of ["admin", "owner"]) {
+            const made = await create("project", role, "project.create.with-cost", "/projects", { name: name("new-" + role), isPublic: true, billable: true, costRate: { amount: 100 } });
+            if (made) await show("owner", "after-create", made.id);
+            await call(role, "project.update.with-cost", "PUT", at, { body: { name: project.name, isPublic: true, billable: true, costRate: { amount: 300 } } });
+            await show("owner", "after-update");
+            await call(role, "member-cost.set", "PUT", at + "/users/" + users.member + "/cost-rate", { body: { amount: 400 } });
+            await call(role, "member-hourly.set", "PUT", at + "/users/" + users.member + "/hourly-rate", { body: { amount: 4100 } });
+            await call(role, "members.set", "PATCH", at + "/memberships", { body: { memberships: [{ userId: users.member, hourlyRate: { amount: 4200 }, costRate: { amount: 1500 } }] } });
+            await call(role, "task-cost.set", "PUT", at + "/tasks/" + task.id + "/cost-rate", { body: { amount: 500 } });
+            await show("owner", "after-rates");
+            // An empty body changes nobody's rate. It shows whether the switch comes before the body.
+            for (const [label, tail] of Object.entries({ "person-cost": "/users/" + users[role] + "/cost-rate", "workspace-cost": "/cost-rate" })) await call(role, label + ".empty", "PUT", tail, { body: {} });
+        }
+        for (const role of LOWER_FIRST) {
+            await peopleAndRates(run, role);
+            for (const amountShown of ["EARNED", "COST", "PROFIT"]) for (const kind of ["detailed", "summary", "weekly"]) await report(role, amountShown, kind, { ...reportOf("2017-04-03", 7, oneOf(users.member, users.owner)), amountShown });
+        }
+    },
+};
+
+/**
+ * Approval requests while the workspace approves by another period. One request for a week is still open when the setting
+ * changes. The member is in UTC; in the owner's time zone summer time ends on 30 October 2016. Each person has an entry inside
+ * each period and entries on both sides of its midnights, so that the list shows which ones a request covers.
+ */
+const approvalsBy = (period, words, { inside, next, others }) => ({
+    change: "set the approval period to " + words,
+    wants: { "approvalSettings.approvalPeriod": period }, follows: ["expenseApprovalSettings.approvalPeriod"],
+    description: "Approval requests while the workspace approves by " + words + ": which days a request covers for two time zones, the other periods, a request for a week from before the change, and the list for each role. Each request was withdrawn.",
+    async prepare(run) {
+        const { make, quiet, users, roster } = run, { project: projectOf, work } = kit(run);
+        noNotices(roster);
+        await emptyRange(quiet, "2016-09-26", 70, Object.values(users));
+        const project = await projectOf("period");
+        for (const role of ["member", "owner"]) {
+            for (const start of ["2016-09-28T08:00:00Z", "2016-10-04T08:00:00Z", "2016-10-19T08:00:00Z", "2016-11-03T08:00:00Z"]) await make("entry", role, "entry", work(start, project, start.slice(5, 10)));
+            for (const start of ["2016-09-30T21:50:00Z", "2016-09-30T22:10:00Z", "2016-10-01T00:10:00Z", "2016-10-15T21:50:00Z", "2016-10-15T22:10:00Z", "2016-10-16T00:10:00Z", "2016-10-31T22:50:00Z", "2016-10-31T23:10:00Z", "2016-11-01T00:10:00Z"]) {
+                await make("entry", role, "entry", work(start, project, "at-" + start.slice(5, 16).replace(":", "-"), span(start, 300)));
+            }
+        }
+        return submissions(run).post("member", "before.week", "", { periodStart: "2016-10-17T00:00:00Z", period: "WEEKLY" });
+    },
+    async cases(run, week) {
+        const { users } = run, { post, update, list } = submissions(run); // of this run object: it stops the requests at the limit
+        const first = "2016-10-01T00:00:00Z", pending = { ...PAGE, status: "PENDING" }, body = (periodStart, more) => ({ periodStart, period, ...more });
+        const withdraw = async (role, label, id) => { if (id) await update(role, "withdraw." + label, id, { state: "WITHDRAWN_SUBMISSION" }); };
+        /** Submits, reads the list, and withdraws. */
+        const once = async (role, label, tail, sent, of = role) => {
+            const id = await post(role, "submit." + label, tail, sent, of);
+            if (id) await list("owner", label, pending);
+            await withdraw(of, label, id);
+        };
+        await list("owner", "with-the-week", pending);
+        for (const other of others) await post("member", "submit." + other, "", { periodStart: "2016-10-03T00:00:00Z", period: other });
+        await once("member", "over-the-week", "", body(first));
+        await withdraw("member", "the-week", week);
+        await once("member", "period-missing", "", { periodStart: first });
+        await once("member", "start-inside", "", body(inside + "T00:00:00Z"));
+        await once("member", "next", "", body(next + "T00:00:00Z"));
+        const id = await post("member", "submit", "", body(first));
+        await post("member", "submit.again", "", body(first));
+        for (const type of ["TIMESHEET", "EXPENSE"]) await post("member", "submit." + type, "/" + type, body(first));
+        await post("member", "resubmit", "/resubmit-entries-for-approval", body(first, { type: "TIMESHEET" }));
+        for (const role of LOWER_FIRST) await list(role, "pending", pending);
+        await withdraw("member", "own", id);
+        await once("admin", "for-the-member", "/users/" + users.member, body(first), "member");
+        for (const start of [first, "2016-09-30T21:59:59Z", "2016-09-30T22:00:00Z", "2016-10-31T22:59:59Z", "2016-10-31T23:00:00Z"]) await once("owner", "owner-" + start.slice(5, 19).replaceAll(":", "-"), "", body(start));
+        await once("admin", "for-the-owner", "/users/" + users.owner, body(first), "owner");
+        await list("owner", "at-the-end", pending);
+    },
+});
+const monthly = approvalsBy("MONTHLY", "the month", { inside: "2016-10-12", next: "2016-11-01", others: ["WEEKLY", "SEMI_MONTHLY"] });
+const semiMonthly = approvalsBy("SEMI_MONTHLY", "half months", { inside: "2016-10-20", next: "2016-10-16", others: ["WEEKLY", "MONTHLY"] });
+
+const allAssignments = {
+    change: "everyone may see all assignments in the schedule",
+    wants: { "schedulingSettings.everyoneCanSeeAllAssignments": true },
+    description: "Published and unpublished assignments of two people for each role while everyone sees all assignments.",
+    async prepare(run) {
+        const { call, make, quiet, users } = run, { project: projectOf } = kit(run), window = { start: "2098-06-01T00:00:00Z", end: "2098-06-30T23:59:59Z" };
+        if ((await quiet("owner", "GET", "/scheduling/assignments/all", { query: window })).data.length) throw new Error("the period holds assignments already");
+        const project = await projectOf("plan");
+        const plan = (label, role, day) => make("assignment", "owner", "plan." + label, { userId: users[role], projectId: project.id, start: day + "T00:00:00Z", end: day + "T23:59:59Z", hoursPerDay: 4, includeNonWorkingDays: false, published: false });
+        for (const role of ["member", "owner"]) await plan("published", role, "2098-06-03");
+        await call("owner", "publish", "PUT", "/scheduling/assignments/publish", { body: { start: "2098-06-02T00:00:00Z", end: "2098-06-05T00:00:00Z", notifyUsers: false } });
+        for (const role of ["member", "owner"]) await plan("unpublished", role, "2098-06-10");
+        return { project, window };
+    },
+    async cases({ call, users }, { project, window }) {
+        const base = "/scheduling/assignments";
+        for (const role of LOWER_FIRST) {
+            await call(role, "list", "GET", base + "/all", { query: { ...PAGE, ...window } });
+            for (const who of ["member", "owner"]) await call(role, "person." + who, "GET", base + "/users/" + users[who] + "/totals", { query: window, all: true });
+            await call(role, "people", "POST", base + "/user-filter/totals", { body: { ...window, userFilter: oneOf(users.member, users.owner) }, all: true });
+            await call(role, "projects", "POST", base + "/projects/totals", { body: window });
+            await call(role, "project", "GET", base + "/projects/totals/" + project.id, { query: window });
+        }
+    },
+};
+
+const overtime = {
+    change: "count overtime by the week",
+    wants: { overtimeCalculationPeriod: "WEEKLY" },
+    description: "The attendance report of a week with 45 hours, of a part of it, and of two weeks while overtime is counted by the week.",
+    async prepare(run) {
+        const { make, quiet, users } = run, { project: projectOf, work } = kit(run);
+        await emptyRange(quiet, "2017-05-01", 14, Object.values(users));
+        const project = await projectOf("overtime");
+        for (const [index, hours] of [9, 9, 9, 9, 9].entries()) await make("entry", "member", "entry", work("2017-05-01", project, "day-" + index, span(dayAfter("2017-05-01", index) + "T08:00:00Z", hours * HOURS)));
+        await make("entry", "member", "entry", work("2017-05-08", project, "long-day", span("2017-05-08T08:00:00Z", 11 * HOURS)));
+    },
+    async cases(run) {
+        const { users } = run, { report } = kit(run);
+        for (const role of ["owner", "member"]) for (const [label, start, days] of [["week", "2017-05-01", 7], ["two-weeks", "2017-05-01", 14], ["part-of-a-week", "2017-05-04", 3], ["next-week", "2017-05-08", 7]]) {
+            await report(role, label, "attendance", reportOf(start, days, oneOf(users.member)));
+        }
+    },
+};
+
+/** In the order of their value for the open questions. */
+export const states = { rates, lock, "time-off": timeOff, entries, monthly, billable, costs, "semi-monthly": semiMonthly, "all-assignments": allAssignments, overtime };

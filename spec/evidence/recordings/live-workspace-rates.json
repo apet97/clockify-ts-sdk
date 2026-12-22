@@ -1,0 +1,207 @@
+{
+ "description": "The workspace's hourly rate and cost rate without an amount, sent by each role. Recorded by scripts/live/whole-reply-probe.mjs with one API key for each role; the roster of the same run confirmed the roles. Replies are whole. IDs, people and foreign text are replaced, and a list leaves out the records that the run did not make (dropped, foreignFields). Every record was removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-22T07:03:19.259Z",
+ "producer": "scripts/live/whole-reply-probe.mjs workspace-rates",
+ "context": {
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "workspaceSettings": {
+   "timeRoundingInReports": false,
+   "onlyAdminsSeeBillableRates": true,
+   "activeBillableHours": true,
+   "onlyAdminsCanChangeBillableStatus": false,
+   "onlyAdminsCreateProject": true,
+   "onlyAdminsSeeDashboard": false,
+   "defaultBillableProjects": true,
+   "lockTimeEntries": null,
+   "lockTimeZone": "Europe/Belgrade",
+   "round": {
+    "round": "Round to nearest",
+    "minutes": "15"
+   },
+   "projectFavorites": true,
+   "canSeeTimeSheet": true,
+   "canSeeTracker": true,
+   "projectPickerSpecialFilter": false,
+   "forceProjects": true,
+   "forceTasks": false,
+   "forceTags": false,
+   "forceDescription": false,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeePublicProjectsEntries": false,
+   "onlyAdminsSeeProjectStatus": false,
+   "trackTimeDownToSecond": true,
+   "projectGroupingLabel": "CLIENT",
+   "adminOnlyPages": [],
+   "automaticLock": null,
+   "onlyAdminsCreateTag": false,
+   "timeApprovalEnabled": true,
+   "approvalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "screenshotsEnabled": false,
+   "highResolutionScreenshots": false,
+   "locationsEnabled": true,
+   "onlyAdminsCreateTask": false,
+   "timeTrackingMode": "DEFAULT",
+   "taskBillableEnabled": false,
+   "taskRateEnabled": false,
+   "invoicingEnabled": true,
+   "expensesEnabled": true,
+   "schedulingEnabled": true,
+   "companyAddress": "",
+   "canManagerEditUsersTime": false,
+   "timeOff": {
+    "active": true,
+    "regularUserCanSeeOtherUsersTimeOff": false,
+    "showDefaultPoliciesMessageToUsers": []
+   },
+   "auditLogSettings": {
+    "timeEntryStartedRecording": null,
+    "projectStartedRecording": null,
+    "clientStartedRecording": null,
+    "tagStartedRecording": null,
+    "expensesStartedRecording": null,
+    "auditEnabled": false,
+    "timeEntryAuditing": false,
+    "projectAuditing": false,
+    "clientAuditing": false,
+    "tagAuditing": false,
+    "expensesAuditing": false
+   },
+   "schedulingSettings": {
+    "enabled": true,
+    "everyoneCanSeeAllAssignments": false,
+    "whoCanCreateAssignments": "ADMINS",
+    "canSeeBillableAndCostAmount": false
+   },
+   "kioskEnabled": false,
+   "kioskAuthType": null,
+   "kioskProjectsAndTasksEnabled": false,
+   "kioskAutologinEnabled": false,
+   "canManagerLaunchKiosk": false,
+   "kioskPhotoCaptureEnabled": false,
+   "multiFactorEnabled": false,
+   "numberFormat": "PERIOD_COMMA",
+   "currencyFormat": "VALUE_SPACE_CURRENCY",
+   "favoriteEntriesEnabled": false,
+   "breakSettings": {
+    "breaksEnabled": true,
+    "defaultBreakEntities": {
+     "projectId": null,
+     "taskId": null
+    }
+   },
+   "weekStart": "MONDAY",
+   "timeViewMode": "TIME_SENSITIVE_VIEW",
+   "whitelistedForAggregateView": false,
+   "workCapacity": "PT8H",
+   "overtimeCalculationPeriod": "DAILY",
+   "decimalFormat": false,
+   "durationFormat": "FULL",
+   "entityCreationPermissions": {
+    "whoCanCreateTasks": "EVERYONE",
+    "whoCanCreateProjectsAndClients": "ADMINS",
+    "whoCanCreateTags": "EVERYONE"
+   },
+   "projectLabel": "redacted",
+   "taskLabel": "redacted",
+   "customLabels": {
+    "projectGroupingLabel": "redacted",
+    "projectLabel": "redacted",
+    "taskLabel": "redacted"
+   },
+   "workingDays": [
+    "TUESDAY",
+    "THURSDAY",
+    "FRIDAY",
+    "WEDNESDAY",
+    "MONDAY"
+   ],
+   "isCostRateActive": true,
+   "expenseApprovalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "isProjectPublicByDefault": true
+  },
+  "callers": {
+   "owner": "000000000000000000000002",
+   "admin": "000000000000000000000003",
+   "team_manager": "000000000000000000000004",
+   "member": "000000000000000000000005"
+  },
+  "timeZones": {
+   "owner": "Europe/Belgrade",
+   "admin": "Etc/UTC",
+   "team_manager": "Etc/UTC",
+   "member": "Etc/UTC"
+  },
+  "rates": {
+   "workspace": {
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   },
+   "owner": {
+    "hourlyRate": {
+     "amount": 1200,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   },
+   "admin": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": null
+   },
+   "team_manager": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": null
+   },
+   "member": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   }
+  }
+ },
+ "rows": [
+  {"case":"hourly-rate.empty","role":"owner","operationId":"updateWorkspaceBillableRate","method":"PUT","path":"/workspaces/{workspaceId}/hourly-rate","status":400,"observed":{"sentMs":1,"receivedMs":175},"request":{"path":"/workspaces/000000000000000000000001/hourly-rate","body":{}},"response":{"message":"must not be null","code":501}},
+  {"case":"cost-rate.empty","role":"owner","operationId":"updateWorkspaceCostRate","method":"PUT","path":"/workspaces/{workspaceId}/cost-rate","status":400,"observed":{"sentMs":177,"receivedMs":346},"request":{"path":"/workspaces/000000000000000000000001/cost-rate","body":{}},"response":{"message":"Amount is required","code":501}},
+  {"case":"hourly-rate.empty","role":"admin","operationId":"updateWorkspaceBillableRate","method":"PUT","path":"/workspaces/{workspaceId}/hourly-rate","status":400,"observed":{"sentMs":347,"receivedMs":517},"request":{"path":"/workspaces/000000000000000000000001/hourly-rate","body":{}},"response":{"message":"must not be null","code":501}},
+  {"case":"cost-rate.empty","role":"admin","operationId":"updateWorkspaceCostRate","method":"PUT","path":"/workspaces/{workspaceId}/cost-rate","status":400,"observed":{"sentMs":520,"receivedMs":689},"request":{"path":"/workspaces/000000000000000000000001/cost-rate","body":{}},"response":{"message":"Amount is required","code":501}},
+  {"case":"hourly-rate.empty","role":"team_manager","operationId":"updateWorkspaceBillableRate","method":"PUT","path":"/workspaces/{workspaceId}/hourly-rate","status":400,"observed":{"sentMs":690,"receivedMs":884},"request":{"path":"/workspaces/000000000000000000000001/hourly-rate","body":{}},"response":{"message":"must not be null","code":501}},
+  {"case":"cost-rate.empty","role":"team_manager","operationId":"updateWorkspaceCostRate","method":"PUT","path":"/workspaces/{workspaceId}/cost-rate","status":400,"observed":{"sentMs":884,"receivedMs":1121},"request":{"path":"/workspaces/000000000000000000000001/cost-rate","body":{}},"response":{"message":"Amount is required","code":501}},
+  {"case":"hourly-rate.empty","role":"member","operationId":"updateWorkspaceBillableRate","method":"PUT","path":"/workspaces/{workspaceId}/hourly-rate","status":400,"observed":{"sentMs":1122,"receivedMs":1307},"request":{"path":"/workspaces/000000000000000000000001/hourly-rate","body":{}},"response":{"message":"must not be null","code":501}},
+  {"case":"cost-rate.empty","role":"member","operationId":"updateWorkspaceCostRate","method":"PUT","path":"/workspaces/{workspaceId}/cost-rate","status":400,"observed":{"sentMs":1308,"receivedMs":1495},"request":{"path":"/workspaces/000000000000000000000001/cost-rate","body":{}},"response":{"message":"Amount is required","code":501}}
+ ]
+}

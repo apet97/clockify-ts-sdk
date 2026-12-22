@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {table,citationFindings,checkRoleMatrix,normalPath,stateOf,decide,ROLES} from "./role-matrix.mjs";
+import {table,citationFindings,checkRoleMatrix,normalPath,recordingState,stateApplies,stateOf,decide,ROLES} from "./role-matrix.mjs";
 import {measuredRoleAnswer} from "../../testkit/emulator-roles.generated.mjs";
 
 const official=JSON.parse(readFileSync(new URL("../../spec/official/clockify.official.2026-12-18.openapi.json",import.meta.url),"utf8"));
@@ -145,4 +145,20 @@ test("a refusal of a report that asked for amounts does not refuse the report it
         for(const name of ["generateDetailedReport","generateSummaryReport","generateWeeklyReport"])
             assert.deepEqual(report(name,settings).map((a)=>[a.decision,a.denial?.status??null]),
                 staff.map(()=>["varies",403]),name+" "+(settings.forceDescription??""));
+});
+
+test("a row that was sent while a setting was changed answers only for that setting", () => {
+    // The owner's 403 for the list of policies while time off is switched off, and the row before the change.
+    const off={workspaceSettings:{...dev,timeOff:{active:false}},baseline:{"timeOff.active":true}},{before,now}=recordingState(off,dev);
+    assert.deepEqual(before,dev);
+    assert.deepEqual(now,{...dev,"timeOff.active":false});
+    assert.equal(stateApplies(now,{...dev,timeOff:{active:true}}),false);
+    assert.equal(stateApplies(now,dev),false);
+    assert.equal(stateApplies(now,off.workspaceSettings),true);
+    // A setting that the table always names moves in both states; another one that changed with it is added.
+    const rates=recordingState({workspaceSettings:{...dev,onlyAdminsSeeBillableRates:false,taskRateEnabled:true},baseline:{onlyAdminsSeeBillableRates:true,taskRateEnabled:false}},dev);
+    assert.deepEqual(rates,{before:dev,now:{...dev,onlyAdminsSeeBillableRates:false,taskRateEnabled:true}});
+    // Without a changed setting, and without any settings, nothing is new.
+    assert.deepEqual(recordingState({workspaceSettings:{...dev,timeOff:{active:true}}},{}),{before:dev,now:dev});
+    assert.deepEqual(recordingState(undefined,dev),{before:dev,now:dev});
 });
