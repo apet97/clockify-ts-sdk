@@ -41,6 +41,14 @@ function include(schema, { properties, required, ...rest }) {
 
 const line = (text) =>
     text?.replace(/\s+/g, " ").trim().replace(/^Represents (?:(?:the|an?) )?(.)/, (_, first) => first.toUpperCase());
+const words = (text) => text.replace(/([a-z\d])([A-Z])/g, "$1 $2").replace(/[^a-z\d]+/gi, " ").trim().toLowerCase();
+const PAGING = { page: "page number", size: "page size" };
+/** Leaves out a text that only repeats the name: "Page size." on `pageSize`, "User identifier across the system." on `userId`. */
+function named(name, schema) {
+    const said = words(schema.description?.replace(/ identifier across the system\.$/, " id") ?? "");
+    if (said === words(name) || said === PAGING[name]) delete schema.description;
+    return schema;
+}
 const NUMBER_FORMATS = ["int32", "int64", "float", "double"];
 
 function inline(node) {
@@ -53,7 +61,7 @@ function inline(node) {
     if (schema.minLength === 0) delete schema.minLength;
     if (schema.properties)
         schema.properties = Object.fromEntries(
-            Object.entries(schema.properties).map(([name, child]) => [name, inline(child)]),
+            Object.entries(schema.properties).map(([name, child]) => [name, named(name, inline(child))]),
         );
     for (const key of ["items", "additionalProperties"]) {
         if (schema[key] !== undefined) schema[key] = inline(schema[key]);
@@ -99,7 +107,7 @@ function inputSchema(item, op, operationId) {
         const group = (groups[parameter.in] ??= objectSchema());
         const description = line(parameter.description);
         const value = { ...inline(parameter.schema), ...(description === undefined ? {} : { description }) };
-        property(group, parameter.name, value, parameter.required);
+        property(group, parameter.name, named(parameter.name, value), parameter.required);
     }
     for (const [key, group] of Object.entries(groups)) property(schema, key, group, group.required?.length);
     const body = resolve(op.requestBody);
