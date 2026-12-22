@@ -207,6 +207,29 @@ describe("webhook payload codecs", () => {
         expect(seen).toEqual([[half.start, half.end]]);
     });
 
+    const weekend = [{ date: "2026-05-23T00:00:00Z", type: "WEEKEND" }];
+
+    // No recorded delivery has these values. The API answers the same records with them.
+    it.each([
+        ["ASSIGNMENT_CREATED", { ...assignment, excludeDays: weekend }],
+        ["ASSIGNMENT_UPDATED", { ...assignment, hoursPerDay: null }],
+        ["TIME_OFF_REQUESTED", { ...timeOff, excludeDays: weekend }],
+        ["EXPENSE_CREATED", { ...expense, projectId: null, notes: null }],
+        ["EXPENSE_UPDATED", { ...expense, projectId: null, notes: null }],
+        ["NEW_INVOICE", { ...invoice, note: null, subject: null, clientName: null, clientAddress: null }],
+        ["INVOICE_UPDATED", { ...invoice, clientId: null, clientName: null }],
+        ["PROJECT_UPDATED", { ...project, hourlyRate: null }],
+    ] as const)("%s accepts what the API answers for the same record: %j", (event, payload) => {
+        expect(decodeWebhookPayload(event, payload).ok).toBe(true);
+    });
+
+    it("still refuses an excluded day without its date, and a missing project of an expense", () => {
+        for (const excludeDays of [[{ type: "WEEKEND" }], [1], [null], "2026-05-23"]) {
+            expect(decodeWebhookPayload("ASSIGNMENT_CREATED", { ...assignment, excludeDays }).ok).toBe(false);
+        }
+        expect(decodeWebhookPayload("EXPENSE_CREATED", { ...expense, projectId: undefined }).ok).toBe(false);
+    });
+
     it("requires payload fields to come from the delivery itself", () => {
         const inherited: unknown = Object.create(named);
         expect(decodeWebhookPayload("NEW_TAG", inherited)).toMatchObject({ ok: false, reason: "invalid-payload" });

@@ -1,7 +1,8 @@
 import { isRecord } from "./internal/is-record.js";
 import type { ClockifyApi } from "./src/index.js";
 import {
-    CLOCKIFY_WEBHOOK_EVENT_NAMES, type WebhookEventName, type WebhookEventOf, type WebhookPayloadRatedMember, type WebhookPayloadRatedProject,
+    CLOCKIFY_WEBHOOK_EVENT_NAMES, type WebhookEventName, type WebhookEventOf, type WebhookExcludedDay, type WebhookPayloadRatedMember,
+    type WebhookPayloadRatedProject,
 } from "./webhook-events.js";
 
 export type PayloadEvidence = "recorded" | "documented" | "constructed" | "unverified";
@@ -83,6 +84,9 @@ const task = {
     ...named, projectId: maybeText, status: maybeText, billable: maybeBool, estimate: maybeText, assigneeIds: optional(strings),
 };
 const dateRange = shape({ start: text, end: text });
+// Every recorded delivery has an empty list. The API answers an assignment over a weekend with { date, type } for each day.
+const excludedDay = shape({ date: text, type: text });
+const excludedDays = list((value: unknown): value is string | WebhookExcludedDay => text(value) || excludedDay(value));
 const customFieldValues = list(shape({
     customFieldId: text, value: (value): value is unknown => value !== undefined, timeEntryId: maybeText, sourceType: maybeText,
 }));
@@ -99,7 +103,7 @@ const sparseEntry = shape<Payload<"NEW_TIME_ENTRY">>({
     customFieldValues: optional(customFieldValues),
 });
 const projectPayload = shape<Payload<"NEW_PROJECT">>({
-    ...project, hourlyRate: optional(shape({ amount: number, currency: maybeText })),
+    ...project, hourlyRate: optional(nullable(shape({ amount: number, currency: maybeText }))),
 }, true);
 const tagPayload = shape<Payload<"NEW_TAG">>(tag, true);
 const taskPayload = shape<Payload<"NEW_TASK">>(task, true);
@@ -109,7 +113,8 @@ const client = shape<Payload<"NEW_CLIENT">>({
 const invoice = shape<Payload<"NEW_INVOICE">>({
     id: text, number: text, status: text, issuedDate: text, dueDate: text, subtotal: number, discount: number,
     tax: number, tax2: number, discountAmount: number, taxAmount: number, tax2Amount: number, amount: number,
-    currency: text, subject: text, note: text, clientId: text, clientName: maybeText, clientAddress: maybeText, userId: text,
+    currency: text, subject: nullableText, note: nullableText, clientId: nullableText, clientName: optionalNullableText,
+    clientAddress: optionalNullableText, userId: text,
     items: list(shape({
         order: number, quantity: number, description: text, unitPrice: number, amount: number,
         itemType: nullableText, entityIds: optional(strings),
@@ -139,23 +144,23 @@ const timeOff = shape<Payload<"TIME_OFF_REQUESTED">>({
     timeOffPeriod: shape({
         period: dateRange, halfDay: maybeBool, halfDayPeriod: maybeText, halfDayHours: optional(nullable(halfDayHours)),
     }),
-    note: nullableText, balanceDiff: number, createdAt: text, requesterUserId: text, excludeDays: strings,
+    note: nullableText, balanceDiff: number, createdAt: text, requesterUserId: text, excludeDays: excludedDays,
     negativeBalanceUsed: number, balanceValueAtRequest: number,
     status: shape({
         statusType: text, changedByUserId: nullableText, changedByUserName: nullableText, changedAt: nullableText, note: nullableText,
     }),
 });
-const expenseFields = { ...member, projectId: text, categoryId: text };
+const expenseFields = { ...member, projectId: nullableText, categoryId: text };
 const expenseBody = {
-    ...expenseFields, id: text, date: text, taskId: optionalNullableText, notes: text, quantity: number,
+    ...expenseFields, id: text, date: text, taskId: optionalNullableText, notes: nullableText, quantity: number,
     billable: bool, fileId: text, fileUrl: maybeText, total: number, locked: maybeBool,
 };
 const expense = shape<Payload<"EXPENSE_CREATED">>(expenseBody);
 const expenseChange = shape<Payload<"EXPENSE_UPDATED">>({ ...expenseBody, expenseId: maybeText });
 const assignment = shape<Payload<"ASSIGNMENT_CREATED">>({
     ...member, id: text, projectId: text, taskId: optionalNullableText, period: optional(dateRange),
-    hoursPerDay: optional(number), startTime: optionalNullableText, note: optionalNullableText,
-    excludeDays: optional(strings), includeNonWorkingDays: maybeBool, published: maybeBool, billable: maybeBool,
+    hoursPerDay: optional(nullable(number)), startTime: optionalNullableText, note: optionalNullableText,
+    excludeDays: optional(excludedDays), includeNonWorkingDays: maybeBool, published: maybeBool, billable: maybeBool,
     publishedBy: optionalNullableText, assignmentId: maybeText,
 });
 const group = shape({ id: text, name: text, workspaceId: text, userIds: strings, teamManagers: strings });
