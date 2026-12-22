@@ -191,10 +191,46 @@ function vocabulary(schema: OperationSchema): string[] {
     return [...Object.keys(properties), ...(schema.enum ?? []).map(String), ...children.flatMap(vocabulary)];
 }
 
+const SOMEBODY = "somebody|someone|another|other|else|colleague|member|user";
+
+/**
+ * What people ask for where Clockify's words name another call or none: `timeEntries.startTimer` is the bulk replacement, and
+ * a timer starts with `timeEntries.create`. A request that has the words of a phrase in this order means the call, and the
+ * longest phrase comes first. `|` stands between words that say the same.
+ */
+const REQUESTS: Readonly<Partial<Record<OperationName, readonly string[]>>> = {
+    "approvals.submit": ["submit week|timesheet|hours"],
+    "approvals.submitForUser": [`submit week|timesheet|hours ${SOMEBODY}`],
+    "approvals.updateStatus": ["approve|reject|withdraw week|timesheet|hours"],
+    "auditLogReport.search": ["audit log"],
+    "expenses.create": ["log|record expense"],
+    "projects.update": ["archive|rename project"],
+    "timeEntries.create": ["start|begin timer|tracking", "timer start", "clock in", "log|track|record time|hours"],
+    "timeEntries.createForUser": [`log|track|record|add time|hours|entry ${SOMEBODY}`],
+    "timeEntries.listInProgress": ["running timer", "timer running"],
+    "timeEntries.startTimer": ["edit|change|update|replace many|several|multiple|all entry", "bulk entry"],
+    "timeEntries.update": ["edit|change|fix entry", "custom field entry"],
+    "timeEntries.updateForUser": ["stop|end|finish timer|tracking", "timer stop", "clock out"],
+    "timeOff.changeTimeOffRequestStatus": ["approve|reject time off"],
+    "timeOff.list": ["list|show|see|find time off request"],
+    "timeOff.submit": ["request|ask time off"],
+    "timeOff.submitForUser": [`request|ask time off ${SOMEBODY}`],
+    "timeOff.withdraw": ["withdraw|cancel|delete time off"],
+    "webhooks.searchLogs": ["webhook log", "log webhook"],
+    "workspaces.addUser": [`invite person|people|${SOMEBODY}`],
+};
+
 interface Indexed {
     readonly operation: Operation;
     readonly name: ReadonlySet<string>;
     readonly weights: ReadonlyMap<string, number>;
+    /** The phrases of REQUESTS: for each word, the stems that fit. */
+    readonly phrases: readonly (readonly (readonly string[])[])[];
+}
+
+function inOrder(phrase: readonly (readonly string[])[], asked: readonly string[]): boolean {
+    let from = 0;
+    return phrase.every((forms) => (from = asked.findIndex((word, at) => at >= from && forms.includes(word)) + 1) > 0);
 }
 
 let index: { readonly entries: readonly Indexed[]; readonly rarity: ReadonlyMap<string, number> } | undefined;
@@ -211,7 +247,8 @@ function searchIndex(): NonNullable<typeof index> {
             [8, name],
         ] as const;
         for (const [weight, text] of texts) for (const word of words(text)) weights.set(word, weight);
-        return { operation, name: new Set(words(name)), weights };
+        const phrases = (REQUESTS[name] ?? []).map((phrase) => phrase.split(" ").map((forms) => forms.split("|").map(stem)));
+        return { operation, name: new Set(words(name)), weights, phrases };
     });
     const rarity = new Map<string, number>();
     for (const { weights } of entries) for (const word of weights.keys()) rarity.set(word, (rarity.get(word) ?? 0) + 1);
@@ -222,17 +259,19 @@ function searchIndex(): NonNullable<typeof index> {
 export function searchOperations(query: string): Operation[] {
     const exact = findOperation(query.trim());
     if (exact !== undefined) return [exact];
-    const wanted = new Set(words(query));
+    const asked = words(query);
+    const wanted = new Set(asked);
     const { entries, rarity } = searchIndex();
     return entries
-        .map(({ operation, name, weights }) => {
+        .map(({ operation, name, weights, phrases }) => {
             let score = 0;
             for (const word of wanted) score += (weights.get(word) ?? 0) * (rarity.get(word) ?? 0);
             const unasked = [...name].filter((word) => !wanted.has(word)).length;
-            return { operation, score: score === 0 ? 0 : score / (1 + unasked / 4) };
+            const meant = Math.max(0, ...phrases.filter((phrase) => inOrder(phrase, asked)).map(({ length }) => length));
+            return { operation, meant, score: score === 0 ? 0 : score / (1 + unasked / 4) };
         })
-        .filter(({ score }) => score > 0)
-        .sort((a, b) => b.score - a.score)
+        .filter(({ meant, score }) => meant > 0 || score > 0)
+        .sort((a, b) => b.meant - a.meant || b.score - a.score)
         .map(({ operation }) => operation);
 }
 

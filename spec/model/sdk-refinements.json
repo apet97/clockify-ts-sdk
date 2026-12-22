@@ -35943,6 +35943,12 @@
    "was": "cda260e5c4495ede"
   },
   {
+   "op": "replace",
+   "path": "/paths/~1workspaces~1{workspaceId}~1user~1{userId}~1time-entries/put/summary",
+   "was": "1148e23e248cca3d",
+   "value": "Bulk replacement of time entries, starts no timer"
+  },
+  {
    "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1user~1{userId}~1time-entries/put/security/1/AddonKeyAuth",
    "was": "4f53cda18c2baa0c"
