@@ -337,6 +337,13 @@ test("the lists of holidays have Clockify's order, years, people and refusals fo
     const parts = session("live-holiday-parts");
     parts.state.holidays = parts.rows[11].response.toReversed();
     await parts.same(11);
+    // A capital letter would decide the order of these names. On two dates the names do not matter.
+    const [first, second] = parts.state.holidays, path = parts.rows[11].request.path, list = path.slice(path.indexOf("/holidays"));
+    parts.state.holidays = [{ ...first, name: "alpha" }, { ...second, name: "Beta" }];
+    await unanswered(parts, [["seed.holidays", "owner", "GET", list], ["seed.holidays", "member", "GET", list]]);
+    second.datePeriod = { startDate: "2098-01-01", endDate: "2098-01-01" };
+    parts.state.holidays[1].datePeriod = second.datePeriod;
+    assert.deepEqual((await parts.send({ role: "owner", method: "GET", request: { path } })).body.map(({ name }) => name), ["alpha", "Beta"]);
 });
 
 test("the holidays in a period are found by the days in the time zone of the caller", async () => {

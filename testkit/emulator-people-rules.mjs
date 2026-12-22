@@ -166,6 +166,16 @@ export function assigned(filter, rows, where, { active = false, drop = false } =
 }
 
 /**
+ * The rows by name, or undefined with the reason: no recording of these lists has names of which a capital letter decides the order. `first`
+ * compares two rows before their names do.
+ */
+export function byName(rows, nameOf, parameter, first = () => 0) {
+    const by = value => rows.toSorted((a, b) => first(a, b) || (value(a) < value(b) ? -1 : value(a) > value(b) ? 1 : 0)), sorted = by(nameOf);
+    return by(row => nameOf(row).toLowerCase()).every((row, index) => row === sorted[index]) ? sorted :
+        outside("No recording shows where a name with a capital letter stands in this list.", parameter);
+}
+
+/**
  * The people of a policy or a holiday as Clockify gives them back. It keeps them in a Java HashSet: the text of an ID decides its place, and IDs
  * with the same place stand as they came in (live-rare-days.json rows 10 to 14, with the places in context.idBuckets). A set has 16 places for up
  * to twelve people. Java doubles them when more than three quarters are taken; no recording shows so many people.

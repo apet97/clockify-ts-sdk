@@ -3,7 +3,7 @@
 // input-limits-more.json, live-holiday-parts.json and reads-effect-e*-admin.json. Clockify checks the body first, then the role, then the record.
 import { entriesOfHoliday } from "./emulator-automatic-entries.mjs";
 import { administers } from "./emulator-controls.mjs";
-import { assigned, day, denied, inCalendar, limitOrRole, listedInSetOrder, nameTaken, objectId, onlyQuery, refusal, success, unless } from "./emulator-people-rules.mjs";
+import { assigned, byName, day, denied, inCalendar, limitOrRole, listedInSetOrder, nameTaken, objectId, onlyQuery, refusal, success, unless } from "./emulator-people-rules.mjs";
 import { localDate } from "./emulator-report-entries.mjs";
 import { find, instant, outside, plain, text } from "./emulator-values.mjs";
 
@@ -61,9 +61,9 @@ function list({ query }, ctx) {
         const { startDate } = row.datePeriod, year = yearOf(today);
         return [row, row.occursAnnually ? [year, year + 1].map(next => datesIn(next, row.datePeriod).startDate).find(date => date >= today) : startDate];
     }));
-    const order = (a, b) => dates.get(a) === dates.get(b) ? (a.name < b.name ? -1 : 1) : dates.get(a) < dates.get(b) ? 1 : -1;
-    return unless(person === undefined ? [] : personRefusals(person, ctx), "query",
-        success(200, seenBy(role, 0), person === undefined ? [...state.holidays].sort(order) : holidaysOf(person, state)));
+    const latest = (a, b) => dates.get(a) === dates.get(b) ? 0 : dates.get(a) < dates.get(b) ? 1 : -1;
+    const shown = person === undefined ? byName(state.holidays, row => row.name ?? "", "seed.holidays", latest) : holidaysOf(person, state);
+    return shown && unless(person === undefined ? [] : personRefusals(person, ctx), "query", success(200, seenBy(role, 0), shown));
 }
 
 /**

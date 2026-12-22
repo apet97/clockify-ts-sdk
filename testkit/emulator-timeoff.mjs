@@ -7,7 +7,7 @@ import { entriesOfApproval, entriesOfRejection } from "./emulator-automatic-entr
 import { administers, holdsRole, namedOwner } from "./emulator-controls.mjs";
 import { dated, datesBetween, holidaysOf } from "./emulator-holidays.mjs";
 import { workingTime, workweek } from "./emulator-member-profiles.mjs";
-import { actsFor, assigned, day, denied, inCalendar, inSetOrder, limitOrRole, listedInSetOrder, manages, nameTaken, noSuchDay, objectId, onlyQuery,
+import { actsFor, assigned, byName, day, denied, inCalendar, inSetOrder, limitOrRole, listedInSetOrder, manages, nameTaken, noSuchDay, objectId, onlyQuery,
     pageRefusals, refusal, success, unless, withoutText } from "./emulator-people-rules.mjs";
 import { localDate, localTime } from "./emulator-report-entries.mjs";
 import { find, instant, outside, plain, text, unaccepted } from "./emulator-values.mjs";
@@ -107,13 +107,6 @@ export function readablePolicies(ctx, status = "ACTIVE") {
     const shown = policy => shownPolicy(policy, ctx.state);
     return administers(ctx.role) ? rows.map(shown) : rows.filter(policy => readsPolicy(policy, ctx)).map(policy => ({ ...shown(policy),
         ...Object.fromEntries(administratorsOnly.map(key => [key, null])), archived: false, everyoneIncludingNew: false }));
-}
-
-/** The rows by name, or undefined with the reason: no recording of these lists has names of which a capital letter decides the order. */
-function byName(rows, nameOf, parameter) {
-    const by = value => rows.toSorted((a, b) => value(a) < value(b) ? -1 : value(a) > value(b) ? 1 : 0), sorted = by(nameOf);
-    return by(row => nameOf(row).toLowerCase()).every((row, index) => row === sorted[index]) ? sorted :
-        outside("No recording shows where a name with a capital letter stands in this list.", parameter);
 }
 
 /**
