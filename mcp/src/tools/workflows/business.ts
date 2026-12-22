@@ -3,6 +3,7 @@ import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "@apet97/clockify115-sdk/webhook-ev
 import { assertSafeWebhookUrl } from "@apet97/clockify115-sdk/webhooks";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 
+import { dayBound } from "../../arg-shapes.js";
 import { dayIn } from "../../calendar.js";
 import { dispatchedWrite, createdRefs, successResult } from "../../result.js";
 import { GuidedError } from "../../workspace-diagnostics.js";
@@ -42,7 +43,6 @@ function requiredFiniteNumber(value: unknown, name: string): number {
 
 const INVOICE_DUE_DAYS = 14;
 const INVOICE_NUMBER_CLIENT_CHARS = 6;
-const dayBound = (value: string, time: string) => (/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}${time}` : value);
 
 /** Today in the account's own time zone. A date that is written must not come from a guessed zone. */
 async function accountToday(ctx: Context, asked: string): Promise<string> {
@@ -298,7 +298,7 @@ export async function executeScheduleWork(
             next: [
                 {
                     tool: "clockify_scheduling_assignments_list",
-                    args: { start: dayBound(preview.start, "T00:00:00Z"), end: dayBound(preview.end, "T23:59:59Z") },
+                    args: { start: dayBound(preview.start), end: dayBound(preview.end, "T23:59:59Z") },
                     reason: "Verify the scheduled assignment.",
                 },
             ],

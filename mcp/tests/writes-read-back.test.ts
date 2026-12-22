@@ -154,3 +154,33 @@ describe("a time import into an invoice", () => {
         expect(items![0]).toMatchObject({ description: expect.stringContaining("Billed work"), quantity: 300 });
     });
 });
+
+describe("an invoice payment", () => {
+    async function unpaid() {
+        const world = await session();
+        const { client, workspaceId } = world;
+        const customer = await client.clients.create({ workspaceId, body: { name: "Paying client" } });
+        const invoice = await client.invoices.create({
+            workspaceId, clientId: customer.id!, number: "2026-2", currency: "USD", issuedDate: "2026-12-01T00:00:00Z", dueDate: "2026-12-30T00:00:00Z",
+        });
+        const invoiceId = invoice.id!;
+        await client.invoiceItems.create({ workspaceId, invoiceId, body: { description: "Work", itemType: "Service", quantity: 100, unitPrice: 1000, applyTaxes: "NONE" } });
+        return { ...world, invoiceId, payments: () => client.invoicePayments.list({ workspaceId, invoiceId }) };
+    }
+
+    // Clockify refuses a payment without a date and one with a plain date (money-payments.json rows 23 and 24).
+    it("without a date is recorded as of now", async () => {
+        const { invoiceId, write, payments } = await unpaid();
+        const before = Date.now();
+        await write("clockify_invoices_payments_create", { invoiceId, amount: 600 });
+        const [payment] = await payments();
+        expect(payment).toMatchObject({ amount: 600 });
+        expect(Math.abs(Date.parse(payment!.date!) - before)).toBeLessThan(60_000);
+    });
+
+    it("with a plain date is recorded on that day", async () => {
+        const { invoiceId, write, payments } = await unpaid();
+        await write("clockify_invoices_payments_create", { invoiceId, amount: 600, paymentDate: "2026-12-03" });
+        expect(await payments()).toMatchObject([{ amount: 600, date: "2026-12-03T00:00:00Z" }]);
+    });
+});
