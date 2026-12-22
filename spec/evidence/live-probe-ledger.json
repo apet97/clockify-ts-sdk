@@ -11211,6 +11211,41 @@
       "feature": "outcomes",
       "pool": "measured",
       "calls": 64
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-settings-entries.json",
+      "sha256": "8d679219af1013857b5ae8012d217dca7d82d36b2e80dfb8b588f67e503c57ea",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 182
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-settings-lock.json",
+      "sha256": "9a911582494e3ac5465d85b8e0e718de1576b71483b32ea440a2de461c118dfd",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 240
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-settings-rates.json",
+      "sha256": "f3d31c6e7d1fae0410f42a96061cb880ca0b90ab091d983a8580af5c0e384026",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 191
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-settings-task-rates.json",
+      "sha256": "b9414de5d38c18227f8988e64a72e9ddb289118815dd56e9ce444bde863dfbb2",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 191
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-settings-time-off.json",
+      "sha256": "0a28e603ea2e7f7072f6d69f548a9d38fb1de22735a0a5a3a472a91478670882",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 134
     }
   ]
 }
