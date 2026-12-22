@@ -189,9 +189,6 @@ test("a hydrated entry that no recording covers is refused, and the refusal says
     const { read } = twin(entries), asked = async query => { const { status, body } = await read("one", query); return [status, body.parameter]; };
     assert.deepEqual([await asked({ hydrated: "yes" }), await asked({ hydrated: "false" }), await asked({ page: "1" })],
         [[501, "query.hydrated"], [200, undefined], [501, "query.page"]]);
-    assert.deepEqual(await refusal("member", (local, { userId }) => {
-        local.state.projects.find(row => row.id === "p").memberships = [{ userId, costRate: { amount: 100, currency: "USD" } }];
-    }, true), [501, "seed.projects"]);
 });
 
 test("a week whose instant has no reading names get-week-before", () => {

@@ -143,6 +143,9 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- With `onlyAdminsCanChangeBillableStatus` on, a member's new entry has the billable flag of its project, whatever the request says, and a billable one on a project that is not billable gets 400. An update or a bulk edit that changes the flag gets 400 too. The twin stored the flag of the request. A team manager sets the flag freely.
+- A member who sees only its own time entries (`onlyAdminsSeeAllTimeEntries` on) gets 403 for the list of another person before the query is read, also for an unknown person and for an unknown entry. The twin told it what was wrong with the query, or that the person or the entry does not exist.
+- Every role sees an entry that starts before the lock date as locked, also one that is older than the lock.
 - In a workspace with task rates an entry has the rate of its task, before the member's and the project's. A rate written with `since` also changes the existing entries from that date on. The twin gave them the project's rate.
 - With `onlyAdminsSeeBillableRates` off, a member and a team manager read every rate and budget of projects and tasks as the owner does. With it on, a task's rates are null for them. These reads answered 501.
 - A hydrated project shows the budgets of its tasks only in a workspace with task rates, and null otherwise, also to the owner.
