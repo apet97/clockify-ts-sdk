@@ -423,6 +423,10 @@ test("the holidays in a period are found by the days in the time zone of the cal
     await details.same(...between(109, 120));
     details.state.holidays = [details.rows[20].response, details.rows[108].response, details.rows[122].response.at(-1)];
     await details.same(...between(122, 128));
+    // Bounds with an offset, with milliseconds and with nanoseconds.
+    const forms = session("live-time-forms");
+    forms.state.holidays = [forms.rows[71].response];
+    await forms.same(...between(72, 81));
 });
 
 test("a list of holidays that no recording shows gets a 501 that names what decides", async () => {
@@ -431,6 +435,10 @@ test("a list of holidays that no recording shows gets a 501 that names what deci
         ["query.page", "?page=zz"], ["query.page-size", "?page-size=-1"], ["query.name", "?name=zz"], ["query.assigned-to", "?" + person + "&" + person],
         ["query.start", "/in-period?" + person + "&start=2099-03-01T00:00:00%2B02:00&end=2099-03-31T23:59:59Z"],
         ["query.end", "/in-period?" + person + "&start=2099-03-01T00:00:00Z&end=2099-03-31T23:59:59"], ["query.page", "/in-period?page=1&" + person + "&" + month],
+        // The offset decides the day, or stands in the text of a refusal.
+        ["query.end", "/in-period?" + person + "&start=2099-03-01T00:00:00Z&end=2099-03-11T20:00:00-05:00"],
+        ["query.start", "/in-period?" + person + "&start=2099-03-12T10:00:00%2B01:00&end=2099-03-11T10:00:00Z"],
+        ["query.end", "/in-period?" + person + "&start=2099-03-12T10:00:00Z&end=2099-03-12T09:00:00.123456789Z"],
         // Two wrong values.
         ["query", "/in-period?assigned-to=zz&start=2099-03-01&end=2099-03-31"], ["query", "/in-period"],
     ].map(([parameter, query]) => [parameter, "owner", "GET", "/holidays" + query]));
