@@ -1,70 +1,46 @@
 # balanceAssignment
 
-4 methods on `client.balanceAssignment`.
+`client.balanceAssignment`: 4 methods. [Full types](https://apet97.github.io/clockify-ts-sdk/).
 
-> Compact reference auto-generated from the synced SDK. For full type expansions, see the [TypeDoc reference](../../../docs/api/).
+A request type with body fields also accepts them nested: the path and query fields, then `body: { ... }`.
 
-## Methods
+## `createBalanceAssignment`
 
-### `createBalanceAssignment`
+`CreateBalanceAssignmentBalanceAssignmentRequest`:
 
-**Request fields** (`CreateBalanceAssignmentBalanceAssignmentRequest`):
-
-- `workspaceId` (`string`, required) — Represents workspace identifier across the system.
-- `balance` (`number`, required) — Represents the amount of balance to be created
-- `dateRange` (`ClockifyApi.DateRangeV1Request`, optional)
-- `note` (`string`, optional) — Represents note attached to updating balance.
-- `policyId` (`string`, required) — Represents the identifier of the policy where the balance assignment will be created
-- `userIds` (`string[]`, required) — Represents list of users' identifiers whose balance is to be updated.
-- `workspaceId` (`string`, required) — Represents workspace identifier across the system.
-- `body` (`CreateBalanceAssignmentBalanceAssignmentRequestBody`, required)
+- `workspaceId` (`string`, required)
 - `balance` (`number`, required) — Represents the amount of balance to be created
 - `dateRange` (`ClockifyApi.DateRangeV1Request`, optional)
 - `note` (`string`, optional) — Represents note attached to updating balance.
 - `policyId` (`string`, required) — Represents the identifier of the policy where the balance assignment will be created
 - `userIds` (`string[]`, required) — Represents list of users' identifiers whose balance is to be updated.
 
-### `updateBalanceAssignment`
+## `updateBalanceAssignment`
 
-**Request fields** (`UpdateBalanceAssignmentBalanceAssignmentRequest`):
+`UpdateBalanceAssignmentBalanceAssignmentRequest`:
 
-- `workspaceId` (`string`, required) — Represents workspace identifier across the system.
-- `userId` (`string`, required) — Represents user identifier across the system.
-- `policyId` (`string`, required) — Represents policy identifier across the system.
-- `balanceAssignmentId` (`string`, required) — Represents balance assignment identifier across the system.
-- `balanceChange` (`number`, optional) — Represents the change in balance of the balance assignment
-- `dateRange` (`ClockifyApi.DateRangeV1Request`, optional)
-- `note` (`string`, optional) — Represents note attached to updating balance.
-- `workspaceId` (`string`, required) — Represents workspace identifier across the system.
-- `userId` (`string`, required) — Represents user identifier across the system.
-- `policyId` (`string`, required) — Represents policy identifier across the system.
-- `balanceAssignmentId` (`string`, required) — Represents balance assignment identifier across the system.
-- `body` (`UpdateBalanceAssignmentBalanceAssignmentRequestBody`, required)
+- `workspaceId` (`string`, required)
+- `userId` (`string`, required)
+- `policyId` (`string`, required)
+- `balanceAssignmentId` (`string`, required)
 - `balanceChange` (`number`, optional) — Represents the change in balance of the balance assignment
 - `dateRange` (`ClockifyApi.DateRangeV1Request`, optional)
 - `note` (`string`, optional) — Represents note attached to updating balance.
 
-### `deleteBalanceAssignment`
+## `deleteBalanceAssignment`
 
-**Request fields** (`DeleteBalanceAssignmentBalanceAssignmentRequest`):
+`DeleteBalanceAssignmentBalanceAssignmentRequest`:
 
-- `workspaceId` (`string`, required) — Represents workspace identifier across the system.
-- `userId` (`string`, required) — Represents user identifier across the system.
-- `policyId` (`string`, required) — Represents policy identifier across the system.
-- `balanceAssignmentId` (`string`, required) — Represents balance assignment identifier across the system.
-- `note` (`string`, required) — Represents a note explaining balance deletion
-- `workspaceId` (`string`, required) — Represents workspace identifier across the system.
-- `userId` (`string`, required) — Represents user identifier across the system.
-- `policyId` (`string`, required) — Represents policy identifier across the system.
-- `balanceAssignmentId` (`string`, required) — Represents balance assignment identifier across the system.
-- `body` (`DeleteBalanceAssignmentBalanceAssignmentRequestBody`, required)
+- `workspaceId` (`string`, required)
+- `userId` (`string`, required)
+- `policyId` (`string`, required)
+- `balanceAssignmentId` (`string`, required)
 - `note` (`string`, required) — Represents a note explaining balance deletion
 
-### `getBalanceAssignmentsForUserAndPolicy`
+## `getBalanceAssignmentsForUserAndPolicy`
 
-**Request fields** (`GetBalanceAssignmentsForUserAndPolicyBalanceAssignmentRequest`):
+`GetBalanceAssignmentsForUserAndPolicyBalanceAssignmentRequest`:
 
-- `workspaceId` (`string`, required) — Represents workspace identifier across the system.
-- `userId` (`string`, required) — Represents user identifier across the system.
-- `policyId` (`string`, required) — Represents policy identifier across the system.
-
+- `workspaceId` (`string`, required)
+- `userId` (`string`, required)
+- `policyId` (`string`, required)

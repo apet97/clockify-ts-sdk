@@ -625,10 +625,10 @@ const missingHttp = {
     "missing-or-conflicting-request-facts": "Missing or contradictory request facts",
     "actor-not-established": "Caller that no row identifies",
     "transport-abstained": "The emulator gives no answer",
-    "unrecorded-state": "Currency, roster, client, expense or template that no earlier row shows",
+    "unrecorded-state": "Currency, roster, client, expense, template or requested record that no earlier row shows",
     "synthetic-transport": "The emulator's answer is inferred, not recorded",
     "uncited-answer": "The emulator's answer equals the recorded one, but no other row shows it to this role",
-    "request-body-withheld": "Request body that the recorder withheld",
+    "request-body-withheld": "Request body without a field that the recorder withheld",
     "expense-form-redacted": "Expense form that the recorder redacted",
     "prerequisite-missing": "Missing prerequisite",
     "no-response": "No HTTP reply",
@@ -652,7 +652,7 @@ export function updateDocumentation(text, { totals, decisions, cohorts, suppleme
     const pools = Object.entries({ ...partitions, totals: "**All rows**" })
         .map(([key, label]) => [label, key === "totals" ? totals : cohorts[key]])
         .filter(([, g]) => g.rows);
-    const table = [first, "",
+    const table = [first, "", "## Scores", "",
         "| Recording pool | Rows | HTTP coverage | Exact HTTP | Support or restriction | Numeric error code |",
         "|---|---:|---:|---:|---:|---:|"];
     for (const [label, g] of pools) {
@@ -660,17 +660,17 @@ export function updateDocumentation(text, { totals, decisions, cohorts, suppleme
             agreement(g.support), agreement(g.code)].join(" | ") + " |");
     }
     const unknown = totals.responses - totals.http.compared;
-    table.push("", "Across all rows, the model matched HTTP on **" + rate(totals.http.matched, totals.rows) +
-        "**. Support was comparable on " + rate(totals.support.compared, totals.rows) + ".",
-        "", "Of " + totals.responses.toLocaleString("en-US") + " recorded HTTP replies, " +
-        unknown.toLocaleString("en-US") + " had no HTTP prediction. A further " +
-        countLabel(totals.rows - totals.responses, "row") + " had no reply or a missing prerequisite.");
+    table.push("", "Over all rows, the model matched HTTP on **" + rate(totals.http.matched, totals.rows) +
+        "**. Support was comparable on " + rate(totals.support.compared, totals.rows) + ". Of " +
+        totals.responses.toLocaleString("en-US") + " recorded HTTP replies, " + unknown.toLocaleString("en-US") +
+        " had no HTTP prediction; " + countLabel(totals.rows - totals.responses, "more row") +
+        " had no reply or a missing prerequisite.");
     if (decisions) {
         table.push("", "| What decided the HTTP status | Exact HTTP |", "|---|---:|",
             ...Object.entries(decisionKinds).map(([name, label]) => "| " + label + " | " + agreement(decisions[name]) + " |"));
     }
     if (Object.keys(omitted.http).length) {
-        table.push("", "The table includes every unscored HTTP row. It identifies one gap per request. More evidence may still be needed after that gap is filled.", "",
+        table.push("", "## Unscored rows", "", "Each unscored HTTP row counts one time, under one gap. To fill that gap can leave another.", "",
             "| Missing evidence or response | Rows | Example |",
             "|---|---:|---|");
         for (const [reason, { count, example }] of Object.entries(omitted.http).sort((a, b) => b[1].count - a[1].count)) {
@@ -679,7 +679,7 @@ export function updateDocumentation(text, { totals, decisions, cohorts, suppleme
         }
     }
     const misses = (key) => totals[key].compared - totals[key].matched;
-    if (metrics.some(misses)) table.push("", "Disagreements affected " + countLabel(misses("http"), "HTTP prediction") +
+    if (metrics.some(misses)) table.push("", "## Disagreements", "", "Disagreements affected " + countLabel(misses("http"), "HTTP prediction") +
         ", " + countLabel(misses("support"), "support outcome") + ", " + countLabel(misses("code"), "numeric code") +
         ", " + countLabel(misses("transport"), "in-memory fetch", "es") + " and " +
         countLabel(misses("fields"), reportFields ? "response projection" : "write projection") +
@@ -687,8 +687,8 @@ export function updateDocumentation(text, { totals, decisions, cohorts, suppleme
     if (transient && misses("http")) {
         const proven = misses("http") - transient.unexplained.length;
         table.push("", "Of the " + countLabel(misses("http"), "HTTP difference") + ", " + proven +
-            " had a proven retry: the same caller sent the identical request again in the same recording, received a 2xx reply, " +
-            "and no other write reached the object in between. These rows still count as differences above.", "",
+            " had a proven retry: in the same recording, the same caller sent the identical request again and got a 2xx reply, " +
+            "with no other write to the object between. These rows still count as differences.", "",
             "| HTTP difference | Rows | Example |", "|---|---:|---|");
         for (const [kind, label] of Object.entries(transientKinds)) {
             const [sample] = transient[kind];
@@ -697,16 +697,19 @@ export function updateDocumentation(text, { totals, decisions, cohorts, suppleme
         }
     }
     if (disagreements.length) {
-        table.push("", "Each line groups requests that differed in the same way. The example links to the recording and gives its zero-based row number.", "",
+        table.push("", "Each line is a group of requests that differed in the same way, with one example. Row numbers start at zero. " +
+            "Model HTTP and Fetch HTTP show a status only if it differs from the recorded one.", "",
             "| Action | Rows | Live HTTP | Model HTTP | Fetch HTTP | Differences | Example |",
             "|---|---:|---:|---:|---:|---|---|");
         for (const { action, count, observed, predicted, transport, metrics, fields, example } of disagreements) {
-            const details = metrics.map(key => key === "fields" ? fields.map(k => "`" + k + "`").join(", ") : key);
+            // With another status, every field of the reply differs too.
+            const details = metrics.map(key => key !== "fields" || metrics.includes("http") ? key :
+                fields.map(k => "`" + k + "`").join(", "));
             table.push("| " + ["`" + action + "`", count, observed, predicted ?? "—", transport ?? "—",
                 details.join(", "), rowLink(example)].join(" | ") + " |");
         }
     }
-    table.push("",
+    table.push("", "## In-memory fetch", "",
         "| In-memory fetch | HTTP coverage | Exact HTTP | " + (reportFields ? "Response fields" : "Write response fields") + " |",
         "|---|---:|---:|---:|");
     for (const [label, g] of pools) {
@@ -714,8 +717,8 @@ export function updateDocumentation(text, { totals, decisions, cohorts, suppleme
             .join(" | ") + " |");
     }
     if (reportFields) {
-        table.push("", "The response comparisons above include these report checks. Weekly reports come from the " +
-            "one-minute controls. Summary and detailed reports also include reports computed from local entries.", "",
+        table.push("", "The response fields include these report checks. Weekly reports come from the one-minute controls; " +
+            "summary and detailed reports also include reports computed from local entries.", "",
             "| Report response fields | Summary | Detailed | Weekly |", "|---|---:|---:|---:|");
         for (const [key, label] of Object.entries(partitions)) {
             const group = reportFields[key];
@@ -736,8 +739,7 @@ export function updateDocumentation(text, { totals, decisions, cohorts, suppleme
     const operations = Object.entries(byAction).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
     if (operations.length) {
         table.push("", "<details>", "<summary>Agreement by SDK operation (" + operations.length + " recorded)</summary>",
-            "", "Coverage counts predictions against every recorded attempt for that operation. " +
-            "Agreement counts matches among comparable results. A dash means there was no comparison.", "",
+            "", "Coverage counts predictions against every recorded attempt of the operation.", "",
             "| Operation | Rows | HTTP coverage | Exact HTTP | Support or restriction | Fetch coverage | Exact fetch HTTP | Response fields |",
             "|---|---:|---:|---:|---:|---:|---:|---:|");
         for (const [action, g] of operations) {
@@ -751,9 +753,9 @@ export function updateDocumentation(text, { totals, decisions, cohorts, suppleme
         const links = captureLinks(visibilitySources);
         const source = links.length ? " using " + links.join(", ") : "";
         const actors = Object.keys(visibility).some(key => key.startsWith("timeEntries/"));
-        table.push("", "The visibility trial compares each simulated read at dispatch and receipt" + source + ". " +
-            "The table shows how often either endpoint agreed with the recorded visibility." +
-            (actors ? " The owner read every entry. Each writer has a separate calibration series in the four-role run." : ""), "",
+        table.push("", "## Delayed visibility", "", "The visibility trial compares each simulated read at dispatch and at receipt" +
+            source + ". The table counts the reads where one of the two agreed with the recording." +
+            (actors ? " The owner read every entry. In the four-role run, each writer has its own calibration series." : ""), "",
             "| " + (actors ? "Resource and writer" : "Resource") +
                 " | Creates | Reads | Live misses | First successful reply after POST | Default | Calibrated upper bound |",
             "|---|---:|---:|---:|---:|---:|---:|");
@@ -769,15 +771,15 @@ export function updateDocumentation(text, { totals, decisions, cohorts, suppleme
             "The last missed GET's dispatch gives a lower bound of elapsed time since POST receipt. " +
             "A first-attempt success has a zero lower bound. ";
         table.push("", firstReads + "The upper bounds include client pacing and network time. " +
-            "Each recording starts a fresh emulator at the first delay in each calibration series. " +
-            "Its synthetic misses do not estimate how often the live service will miss.");
+            "Each recording starts a fresh emulator at the first delay of each series, so its synthetic misses " +
+            "do not estimate how often the live service misses.");
     }
     if (Object.keys(totalVisibility).length) {
         const links = captureLinks(totalSources);
         table.push("", "The [aggregate trial](../scripts/emulator-agreement-timing.mjs) replays accepted one-minute writes " +
-            "from " + links.join(", ") + " into the entry store. It checks the **exact duration** at either end of each " +
-            "GET interval. An unchanged task after a project-only write provides no timing sample. Each linked " +
-            "entry affects both totals, so the same write appears under two resources.", "",
+            "from " + links.join(", ") + " into the entry store and checks the **exact duration** at the two ends of each " +
+            "GET interval. A project-only write leaves the task unchanged and gives no sample. A linked entry changes " +
+            "two totals, so its write is under two resources.", "",
             "| Total | Entry | Write | Writes | Reads | Stale | First current reply | Default | Calibrated upper bound |",
             "|---|---|---|---:|---:|---:|---:|---:|---:|");
         for (const [key, group] of Object.entries(totalVisibility).sort()) {
@@ -787,8 +789,8 @@ export function updateDocumentation(text, { totals, decisions, cohorts, suppleme
                 group.minMs + "–" + group.maxMs + " ms", rate(group.immediate.compatible, group.immediate.compared),
                 rate(group.upperBound.compatible, group.upperBound.compared)].join(" | ") + " |");
         }
-        table.push("", "This is a calibration check on the same observations used for the delay series. " +
-            "It scores duration reads separately from permissions, HTTP status and the write response.");
+        table.push("", "This checks the calibration against the observations that the delay series came from. " +
+            "It scores duration reads only.");
     }
     for (const { file, misses, resource, lowerBoundMs } of incompleteTotals) {
         table.push("", "After one linked minute was saved, the [recorded " + resource + " reads](../" + file +
@@ -817,12 +819,7 @@ export function updateDocumentation(text, { totals, decisions, cohorts, suppleme
             (headers.extra.length || headers.missing.length ? " The header difference stays open: no add-on delivery's " +
                 "headers have been recorded ([webhook facts](api-behavior.md#webhooks))." : ""));
     }
-    table.push("", "The older manifest lists " + supplemental.manifest.records["live-success"] +
-        " successful operations. Its campaign receipt summarizes the same work and counts " +
-        supplemental.campaign.deferred + " deferred probe failures. The differential receipt lists " +
-        supplemental.differential.checked + " checked and " + supplemental.differential.skipped +
-        " skipped operations. The repository also contains " + supplemental.fixtures.length +
-        " golden fixtures and " + supplemental.replayExamples.length + " replay examples.", "", last);
+    table.push("", last);
     return text.slice(0, start) + table.join("\n") + text.slice(end + last.length);
 }
 

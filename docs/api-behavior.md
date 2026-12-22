@@ -81,7 +81,8 @@ API key and directly after it with that person's user token.
 - `expenses.list` without `user-id` answers a user token in another way than an API key. An API key lists the caller's
   own expenses. A user token lists everybody's to an owner or an admin, and a team manager and a member get 403
   `Access Denied`. With `user-id` both credentials give the same list, also to a member who asks for their own.
-- `webhooks.list` answers an owner's and an admin's user token with 401 `API is not accessible.`
+- `webhooks.list` answers an owner's and an admin's user token with 401 `API is not accessible.`, and a member's with
+  403 `Access Denied`.
 - To log time for a person from a job, name the person: `timeEntries.createForUser` with the installation token
   answered 201 for a member. To stop a timer that the installation token started, use the owner's user ID. The add-on's
   own user ID answers 404.
@@ -96,12 +97,14 @@ plain text.
 | The installation token, or the user token of an owner or an admin | 200. An admin also gets the owner's token. |
 | The user token of a team manager or a member, or an API key | 403, code 501, `Access Denied` |
 | An ID that no user of the workspace has | 400, code 501, `User doesn't belong to Workspace` |
-| A malformed ID | 400, code 501, `state should be: hexString has 24 characters` |
+| An ID of another length than 24 characters | 400, code 501, `state should be: hexString has 24 characters` |
 | A token that Clockify did not sign | 401, code 4017 |
 | No credential | 401, code 1000 |
 
-Not measured: whether the exchange needs a scope, what a user token still allows after its person's role changes or the
-person leaves, a user token without the scope of an operation, and the user token of a project manager.
+Not measured: whether the exchange needs a scope, the exchange with two credentials, the exchange for an ID of 24
+characters that is not lower-case hexadecimal, what a user token still allows after its person's role changes or the
+person leaves, a user token without the scope of an operation, a user token on the operations other than `webhooks.list`
+that Clockify closes to add-ons, and the user token of a project manager.
 
 ### Scope refusals
 
@@ -572,10 +575,11 @@ PUT accepts, and applies only your change. A record without a field that the liv
   multiplies the unit price instead: the amount is right, but 3 × 50.00 prints as 0.03 × 5,000.00.
 - An item whose type does not exist answers 404 "Invoice item type with name X not found".
 - Recording a payment answers with the invoice, not the payment.
-- The invoice settings `GET` body cannot be sent back to `PUT` unchanged: it holds `labels.totalAmount`,
-  `defaults.tax`, `defaults.tax2`, `defaults.defaultImportExpenseItemTypeId` and
-  `defaults.defaultImportTimeItemTypeId`, which the `PUT` schema does not have. A read-modify-write must keep only the
-  `PUT` fields. No SDK, CLI or MCP path rewrites the settings today.
+- Clockify accepts the invoice settings `GET` body in a `PUT` (`spec/evidence/recordings/repeats-finance.json#/rows/74`).
+  It holds `labels.totalAmount`, `defaults.tax`, `defaults.tax2`, `defaults.defaultImportExpenseItemTypeId` and
+  `defaults.defaultImportTimeItemTypeId`, which the `PUT` schema does not have. The recordings show it only without a
+  changed value in these fields. To change the label of the total amount, send it as `labels.totalAmountDue`. No SDK, CLI
+  or MCP path rewrites the settings today.
 
 ## Expenses
 

@@ -22,14 +22,14 @@
     "regularities": 82
   },
   "limits": [
-    "Recordings can loosen the official schema. They cannot tighten it. The 82 regularities in list D are narrower forms that held in every retained reply; none is offered as a correction.",
-    "Of the 148983 citable rows, 115170 form the original Trial elevation corpus, recorded with one API key on a Trial workspace in the global region, and 2880 come from developer-workspace sessions, recorded with one API key on an Enterprise workspace in the global region. The other 30933 are historical status-only, interrupted and timing rows from the Trial setup. Supplemental add-on scope recordings are not cited here.",
-    "The recorder keeps a fixed list of field names written from the earlier SDK spec. A field Clockify returns that is not on the list cannot be found in these recordings.",
-    "Recorded requests were built by the SDK's own client. They show what Clockify accepted (119460 accepted requests), not what else it accepts or refuses. The recording check is strong for replies and weak for requests.",
-    "No REST recording of the original corpus keeps an error message, so no correction here rests on one. This does not apply to the supplemental add-on scope recordings, which do keep message templates.",
+    "Recordings can loosen the official schema but cannot tighten it. The 82 regularities in list D are narrower forms that held in every retained reply, and none is a correction.",
+    "Of the 148983 citable rows, 115170 are the original Trial elevation corpus (one API key, Trial workspace, global region), and 2880 come from developer-workspace sessions (one API key, Enterprise workspace, global region). The other 30933 are historical status-only, interrupted and timing rows from the Trial setup. Supplemental add-on scope recordings are not cited here.",
+    "The recorder keeps a fixed list of field names from the earlier SDK spec. These recordings cannot show a field that is not on the list.",
+    "The SDK's own client built the recorded requests. They show what Clockify accepted (119460 accepted requests), not what else it accepts or refuses. So the recording check is strong for replies and weak for requests.",
+    "No REST recording of the original corpus keeps an error message, so no correction here rests on one. The supplemental add-on scope recordings do keep message templates.",
     "21988 of 119460 successful replies in the citable rows store no body. They show a status and nothing else.",
-    "How far the SDK's own corrected file differed from the official document was unknown before Sprint 1.1 measured it. Measured: 174 of 175 routes differ (parameter sets 168, response sets 159, request bodies 96, security 8; groups overlap). Nothing is offered because the old file had it.",
-    "The official document moves. The 2026-12-18 capture changed the resolved responses of 23 operations and 5 schemas against the 2026-11-29 capture. Every correction tests the exact 2026-12-18 bytes (SHA-256 e39ef34bf9f6a89946b4b111762f330447936de964d6574691c8e4b509c23d02) and fails by itself when that text changes."
+    "The SDK's earlier corrected file differed from the official document on 174 of 175 routes (parameter sets 168, response sets 159, request bodies 96, security 8; groups overlap). Nothing is offered because that file had it.",
+    "The official document changes. The 2026-12-18 capture changed the resolved responses of 23 operations and 5 schemas against the 2026-11-29 capture. Every correction tests the exact 2026-12-18 bytes (SHA-256 e39ef34bf9f6a89946b4b111762f330447936de964d6574691c8e4b509c23d02) and fails by itself when that text changes."
   ],
   "reserved": {
     "contradicts": {

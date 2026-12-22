@@ -112,11 +112,13 @@ describe("independent entry selection for report reconciliation", () => {
         const { mock, ws } = await setup({ seed: { entries } });
         const rows = matchingReportEntries(ws, interval, { users: [mock.userId, mock.userId] });
         expect(mock.requests).toHaveLength(0);
-        expect((await rows.next()).value).toMatchObject({ description: "Item 0" });
+        // Of entries with the same start, Clockify lists the last created first (probe-entry-list.json).
+        const listed = entries.map((entry) => entry.description).reverse();
+        expect((await rows.next()).value).toMatchObject({ description: listed[0] });
         expect(mock.requests).toHaveLength(1);
         const rest = [];
         for await (const entry of rows) rest.push(entry.description);
-        expect(rest).toEqual(entries.slice(1).map((entry) => entry.description));
+        expect(rest).toEqual(listed.slice(1));
         expect(mock.requests.every(({ path }) => path.includes("/user/" + mock.userId + "/time-entries?"))).toBe(true);
     });
 

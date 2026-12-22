@@ -1,73 +1,53 @@
 # expenseCategories
 
-5 methods on `client.expenseCategories`.
+`client.expenseCategories`: 5 methods. [Full types](https://apet97.github.io/clockify-ts-sdk/).
 
-> Compact reference auto-generated from the synced SDK. For full type expansions, see the [TypeDoc reference](../../../docs/api/).
+A request type with body fields also accepts them nested: the path and query fields, then `body: { ... }`.
 
-## Methods
+## `list`
 
-### `list`
+`ListExpenseCategoriesRequest`:
 
-**Request fields** (`ListExpenseCategoriesRequest`):
-
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
+- `workspaceId` (`string`, required)
 - `sort-column` (`"NAME"`, optional) — Column name to be used as sorting criteria.
-- `sort-order` (`"ASCENDING" \| "DESCENDING"`, optional) — Sorting order.
-- `page` (`number`, optional) — Page number.
-- `page-size` (`number`, optional) — Page size.
+- `sort-order` (`"ASCENDING" | "DESCENDING"`, optional) — Sorting order.
+- `page` (`number`, optional)
+- `page-size` (`number`, optional)
 - `archived` (`boolean`, optional) — Filters results based on whether the category is archived.
 - `name` (`string`, optional) — Filters expense categories by a string matched against their name.
 
-### `create`
+## `create`
 
-**Request fields** (`ExpenseCategoryRequest`):
+`ExpenseCategoryRequest`:
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `hasUnitPrice` (`boolean`, optional) — Flag whether expense category has unit price or none.
-- `name` (`string`, required) — Represents a valid expense category name.
-- `priceInCents` (`number`, optional) — Represents price in cents as integer.
-- `unit` (`string`, optional) — Represents a valid expense category unit.
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `body` (`ExpenseCategoryRequestBody`, required)
+- `workspaceId` (`string`, required)
 - `hasUnitPrice` (`boolean`, optional) — Flag whether expense category has unit price or none.
 - `name` (`string`, required) — Represents a valid expense category name.
 - `priceInCents` (`number`, optional) — Represents price in cents as integer.
 - `unit` (`string`, optional) — Represents a valid expense category unit.
 
-### `update`
+## `update`
 
-**Request fields** (`UpdateExpenseCategoriesRequest`):
+`UpdateExpenseCategoriesRequest`:
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `categoryId` (`string`, required) — Represents a category identifier across the system.
-- `hasUnitPrice` (`boolean`, optional) — Flag whether expense category has unit price or none.
-- `name` (`string`, required) — Represents a valid expense category name.
-- `priceInCents` (`number`, optional) — Represents price in cents as integer.
-- `unit` (`string`, optional) — Represents a valid expense category unit.
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `categoryId` (`string`, required) — Represents a category identifier across the system.
-- `body` (`UpdateExpenseCategoriesRequestBody`, required)
+- `workspaceId` (`string`, required)
+- `categoryId` (`string`, required)
 - `hasUnitPrice` (`boolean`, optional) — Flag whether expense category has unit price or none.
 - `name` (`string`, required) — Represents a valid expense category name.
 - `priceInCents` (`number`, optional) — Represents price in cents as integer.
 - `unit` (`string`, optional) — Represents a valid expense category unit.
 
-### `delete`
+## `delete`
 
-**Request fields** (`DeleteExpenseCategoriesRequest`):
+`DeleteExpenseCategoriesRequest`:
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `categoryId` (`string`, required) — Represents a category identifier across the system.
+- `workspaceId` (`string`, required)
+- `categoryId` (`string`, required)
 
-### `archive`
+## `archive`
 
-**Request fields** (`ArchiveExpenseCategoriesRequest`):
+`ArchiveExpenseCategoriesRequest`:
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `categoryId` (`string`, required) — Represents a category identifier across the system.
+- `workspaceId` (`string`, required)
+- `categoryId` (`string`, required)
 - `archived` (`boolean`, required) — Flag whether to archive the expense category or not.
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `categoryId` (`string`, required) — Represents a category identifier across the system.
-- `body` (`ArchiveExpenseCategoriesRequestBody`, required)
-- `archived` (`boolean`, required) — Flag whether to archive the expense category or not.
-

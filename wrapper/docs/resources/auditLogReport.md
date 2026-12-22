@@ -1,14 +1,12 @@
 # auditLogReport
 
-1 methods on `client.auditLogReport`.
+`client.auditLogReport`: 1 method. [Full types](https://apet97.github.io/clockify-ts-sdk/).
 
-> Compact reference auto-generated from the synced SDK. For full type expansions, see the [TypeDoc reference](../../../docs/api/).
+A request type with body fields also accepts them nested: the path and query fields, then `body: { ... }`.
 
-## Methods
+## `search`
 
-### `search`
-
-**Request fields** (`SearchAuditLogReportRequest`):
+`SearchAuditLogReportRequest`:
 
 - `workspaceId` (`string`, required) — Clockify workspace identifier.
 - `actions` (`ClockifyApi.AuditLogAction[]`, required)
@@ -17,12 +15,3 @@
 - `page` (`number`, optional)
 - `page-size` (`number`, optional)
 - `start` (`string`, required) — Audit window start.
-- `workspaceId` (`string`, required) — Clockify workspace identifier.
-- `body` (`SearchAuditLogReportRequestBody`, required)
-- `actions` (`ClockifyApi.AuditLogAction[]`, required)
-- `authors` (`ClockifyApi.AuditLogAuthorsFilter`, required)
-- `end` (`string`, required) — Audit window end.
-- `page` (`number`, optional)
-- `page-size` (`number`, optional)
-- `start` (`string`, required) — Audit window start.
-
