@@ -56,7 +56,7 @@
       "estimateReset, budgetEstimate, assigneeId and placeholder of projects, tasks and custom fields, and estimate and resetOption of the estimates, can be null, where the official document has no null: every recorded project has estimateReset null, and the change stream refused such a project (spec/evidence/recordings; scripts/spec/sdk-document.test.mjs reads them all)",
       "81 more response fields can be null, where the official document has no null: rows of the detailed, expense and shared reports, approval requests and their entries, invoices and payments, expenses, time off requests and policies, scheduling, webhooks, member profiles and the workspace. The stored filter of a shared report has its own schema (SharedReportStoredFilter, SharedDetailedStoredFilter), because no recording shows that a request may send null there (spec/evidence/recordings; scripts/spec/sdk-document.test.mjs reads them all)"
     ],
-    "sha256": "4ff8118c4d167725e689d8d8578021da545ce1fcc2e8ee2ae364c8758442851d",
-    "bytes": 857259
+    "sha256": "d845bd746fbb7413454807d45ffd517382eb1e9173f2bc491110409042ee3669",
+    "bytes": 857368
   }
 }

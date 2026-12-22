@@ -8309,7 +8309,8 @@
       "name": "clockify_time_off_policies_create",
       "paramCount": 8,
       "required": [
-        "name"
+        "name",
+        "timeUnit"
       ],
       "inputSchema": {
         "type": "object",
@@ -8323,7 +8324,8 @@
             "enum": [
               "DAYS",
               "HOURS"
-            ]
+            ],
+            "description": "The unit in which the policy counts. Clockify requires it and has no default."
           },
           "negativeBalanceAllowed": {
             "type": "boolean"
@@ -8356,7 +8358,8 @@
           }
         },
         "required": [
-          "name"
+          "name",
+          "timeUnit"
         ],
         "additionalProperties": false
       }
