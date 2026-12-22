@@ -3,7 +3,7 @@ import { matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile, 
 import { administrationDecision } from "./emulator-administration.mjs";
 import { inApprovedWeek, keepSubmissions } from "./emulator-approval-records.mjs";
 import { changedEntries, rememberEntryReceipt } from "./emulator-entry-controls.mjs";
-import { entryAdmission, entryRefusal, storedEntry } from "./emulator-entry-rules.mjs";
+import { entryAdmission, entryRefusal, missingField, storedEntry } from "./emulator-entry-rules.mjs";
 import { expenseForm } from "./emulator-expenses.mjs";
 import { fieldAnswer } from "./emulator-fields.mjs";
 import { entityAnswer, seesProject } from "./emulator-entities.mjs";
@@ -117,7 +117,7 @@ const lockRows = { create: [50, 81], update: [55, 88], startTimer: [61, 94], dup
  * The refusal of a write that touches an own entry from before the lock date, or that gives an entry such a start: one of several is enough
  * (rows 61 and 65), and a move out of the locked time is refused too (row 57). No recording shows a project manager's change of an entry.
  */
-function lockRefusal({ action, params }, { body, query }, { role, userId, seed }, cutoff) {
+function lockRefusal({ action, params }, { body, query }, settings, { role, userId, seed }, cutoff) {
     const [table, verb] = action.split("."), rows = table === "timeEntries" && lockRows[verb];
     if (!rows || (role === "project_manager" && verb !== "create")) return undefined;
     const writes = [body].flat().filter(item => item && typeof item === "object"), early = start => Date.parse(start) < cutoff;
@@ -126,6 +126,9 @@ function lockRefusal({ action, params }, { body, query }, { role, userId, seed }
         params.userId === userId && row.timeInterval?.end == null : ids.includes(row.id)));
     const own = verb === "create" || touched.length > 0;
     if (!own || !(touched.some(row => early(row.timeInterval?.start)) || writes.some(item => early(item.start)))) return undefined;
+    // No recording says which refusal comes first for an entry that also lacks a field that the workspace asks for.
+    const kept = verb.startsWith("delete") ? [] : ["duplicate", "updateForUser"].includes(verb) ? touched : writes;
+    if (kept.some(item => missingField(item, settings))) return undefined;
     return { ...lockedEntry, source: role === "project_manager" ? "spec/evidence/role-rows/settings-one.json#/rows/37" :
         "spec/evidence/recordings/live-settings-lock.json#/rows/" + rows[Number(role === "team_manager")] };
 }
@@ -165,7 +168,7 @@ export function settingRefusal(route, { body, query }, settings, { role, userId,
         return { ...lockedEntry, source: "spec/evidence/cassettes/elevation/capabilities-sweep-locks-" +
             (settings.automaticLock == null ? "fixed-20261215210326909" : "automatic-20261215210538862") + ".json#/rows/97" };
     }
-    return settings.automaticLock == null ? lockRefusal(route, { body, query }, { role, userId, seed }, cutoff) : undefined;
+    return settings.automaticLock == null ? lockRefusal(route, { body, query }, settings, { role, userId, seed }, cutoff) : undefined;
 }
 
 // Measured with each role's API key (spec/evidence/recordings/write-errors*.json): writes on projects,

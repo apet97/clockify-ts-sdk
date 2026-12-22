@@ -162,10 +162,10 @@ function measuredForRole(action, role, { settings = {}, entity }) {
             reason: "An administrator has the owner's rights." };
     }
     const answer = measuredRoleAnswer(operationId, role, { ...nested, ...settings });
-    if (answer.decision !== "deny" || !answer.denial) return undefined;
+    if (!answer.denial) return undefined;
     const { status: http, code = null, message, source } = answer.denial;
-    // The table was measured with an entry before the lock date, and knows only that the workspace has a lock.
-    if (code === lockedCode && entity?.locked !== true) return undefined;
+    // The table knows only that the workspace has a lock. It holds the refusal of an entry before the date, also where it says "varies". The date decides.
+    if (code === lockedCode ? entity?.locked !== true : answer.decision !== "deny") return undefined;
     const text = ownText(message);
     return { action, status: "restricted", evidence: "observed", source, http, code, reason: text ?? untoldRefusal, ...(text && { text }) };
 }

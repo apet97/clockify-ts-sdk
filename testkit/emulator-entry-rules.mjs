@@ -25,7 +25,7 @@ const backward = (start, end) => refusal(`Start datetime ${second(start)} is gre
 const given = value => value !== undefined && value !== null && value !== "";
 
 /** The field a workspace asks for and the entry lacks, as a complete entry and a stop are refused for it. */
-function missingField({ projectId, taskId, tagIds, description }, settings) {
+export function missingField({ projectId, taskId, tagIds, description }, settings) {
     if (settings.forceProjects === true && !given(projectId)) return forced("Project is either required field or given project is archived.");
     if (settings.forceTasks === true && !given(taskId)) return forced("Task is either required field or given task is completed.");
     if (settings.forceTags === true && !tagIds?.length) return forced("Tags are either required or one of the given tags is archived.");
