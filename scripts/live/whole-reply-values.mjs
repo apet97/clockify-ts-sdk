@@ -1331,6 +1331,27 @@ async function tagSpacesAtTheEnd(run) {
     await create("entry", "all.entry", "/time-entries", { start: "2026-12-21T08:00:00Z", end: "2026-12-21T09:00:00Z", projectId: project.id, description: name("entry\tb\u00a0c  d\ne\t") }, name("entry"));
 }
 
+/** Two excluded tags, a team manager's update of a task in a project of the owner, and a member's expense on a private project. */
+async function fiveGaps({ call, quiet, make, claim, name, users, roster }) {
+    noNotices(roster); // so nobody gets an email about a task
+    // Only reads: the tags belong to the workspace, so the replies leave them out and `found` says which of the two are in the list.
+    const { data: tags } = await quiet("owner", "GET", "/tags", { query: PAGE }), [first, second] = tags.map(({ id }) => id);
+    if (!second) throw new Error("the workspace has fewer than two tags");
+    for (const [label, excluded] of [["none", []], ["first", [first]], ["second", [second]], ["both", [first, second]], ["both-turned", [second, first]]]) {
+        const { data, row } = await call("owner", "tags.excluded-" + label, "GET", "/tags", { query: [["page-size", "200"], ...excluded.map((id) => ["excluded-ids", id])] });
+        row.found = { tags: data.length, first: data.some(({ id }) => id === first), second: data.some(({ id }) => id === second) };
+    }
+    const project = await make("project", "owner", "project", { name: name("of-owner"), isPublic: true });
+    const task = await make("task", "owner", "task", { name: name("task") }, { tail: "/projects/" + project.id + "/tasks" }), one = "/projects/" + project.id + "/tasks/" + task.id;
+    for (const [label, change] of [["assignee", { assigneeIds: [users.member] }], ["estimate", { estimate: "PT1H" }]]) {
+        for (const role of ["team_manager", "owner"]) await call(role, "task." + label + ".by-" + role, "PUT", one, { body: { name: task.name, ...change } });
+    }
+    const hidden = await make("project", "owner", "private-project", { name: name("private"), isPublic: false }), category = await make("category", "owner", "category", { name: name("category") });
+    await call("member", "private-project.by-member", "GET", "/projects/" + hidden.id);
+    const { data } = await call("member", "expense.on-private-project", "POST", "/expenses", { body: { amount: 12.5, date: "2017-03-28T00:00:00Z", notes: name("expense"), userId: users.member, categoryId: category.id, projectId: hidden.id, billable: true } });
+    if (data?.id) claim("expense", data.id, name("expense"));
+}
+
 /**
  * Small gaps of five areas, on one own project: a task with a budget that an admin finishes, a plain date as a bound of the list of
  * assignments, a shared report opened with an empty exportType, a category with a price only, and two spaces inside a new name.
@@ -1385,6 +1406,8 @@ async function smallGaps(run) {
 }
 
 export const topics = {
+    "five-gaps": { description: "The list of tags with one and with two excluded-ids. A team manager's update of a task with an assignee and with an estimate, in a public project of the owner; the owner sends each request again. A member's expense on a private project that the member does not see. `found` counts the tags of a reply and says whether each of the two is in it.",
+        run: fiveGaps },
     "manager-expenses": { description: managerExpenses.description, run: async (run) => managerExpenses.cases(run, await managerExpenses.prepare(run)) },
     "small-gaps": { description: "Small gaps of five areas: an admin finishes a task that has a budget, a plain date as a bound of the list of assignments, a shared report opened with an empty exportType, a category with a price only, and two spaces inside a new name.",
         run: smallGaps },

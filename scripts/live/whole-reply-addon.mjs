@@ -171,7 +171,15 @@ async function ownTimer({ call, make, claim, quiet, name, roster }) {
     throw new Error("Clockify started the timer: the topic has no steps for it");
 }
 
+/** The list of time entries of the add-on's own user, whom the list of people does not hold. */
+async function ownEntries({ call, roster }) {
+    const { user } = claimsOf((await installation()).authToken);
+    if (!/^[0-9a-f]{24}$/.test(user) || roster.some(({ id }) => id === user)) throw new Error("the token acts as a person of the workspace");
+    await call("owner", "entries", "GET", "/user/" + user + "/time-entries", { credential: INSTALLATION, query: PAGE });
+}
+
 export const topics = {
+    "addon-own-entries": { addon: installedAddon, run: ownEntries, description: "The list of time entries of the add-on's own user, whom the list of people does not hold, read with the installation token of the add-on." },
     "addon-own-timer": { addon: installedAddon, run: ownTimer, description: "A timer of the add-on's own user, whom the list of people does not hold: started with the installation token of the add-on. Clockify refuses the start, so the run has no timer to stop. The project is made with an API key." },
     "addon-approvals": { addon, run: approvals, description: "Approval requests of a member, asked and decided with the installation token of an add-on, with a user token of each role and with the API key of each role. " +
         "The change to APPROVED is left out: an approved request that is withdrawn stays in the list of withdrawn approvals for good, so a run could not remove it. An API key's change to APPROVED is recorded elsewhere. " +
