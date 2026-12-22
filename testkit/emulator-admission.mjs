@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { fixtureFieldValue, utcInstant } from "./entry-shapes.mjs";
+import { fixtureFieldValue, splitSecond, utcInstant } from "./entry-shapes.mjs";
 import {
     administers, assignedTask, conflictingCaller, creationRefused, creationRow, emulatorRoles, holdsRole, managesProject, managesWork, rosterAssignment, timerStartAt,
 } from "./emulator-controls.mjs";
@@ -449,6 +449,10 @@ function entryFacts(action, entry, body, ctx) {
     const read = action === "timeEntries.get" || action === "timeEntries.getMultipleTimeEntries";
     const interval = create || forUser ? entry : entry?.timeInterval;
     const at = create || forUser ? "body." : "seed.entries.";
+    if (create || forUser || stop || update || bulk) {
+        const { start, end } = { ...(stop && { start: interval?.start }), ...body };
+        if (splitSecond(start, end)) return outside("No recording gives an entry two times of one second with a part of it.", "body.end");
+    }
     // Clockify accepted a new entry whose end equals its start, with duration PT0S (spec/evidence/recordings/input-limits.json,
     // duration-zero); other collapsed intervals stay unmeasured.
     if (!utcInstant(interval?.start) || (interval.end != null && (!utcInstant(interval.end) ||

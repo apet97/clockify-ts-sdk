@@ -115,6 +115,9 @@ export function entryTime(value, parts = false) {
     return second && utcInstant(second + "Z") && fieldInstant(value) ? stamp(second + (parts ? fraction : "") + zone) : undefined;
 }
 
+/** Whether two times lie in one second and one of them names a part of it. No recording gives an entry such a pair, so no write takes or refuses it. */
+export const splitSecond = (start, end) => entryTime(start) !== undefined && entryTime(start) === entryTime(end) && /\.\d*[1-9]/.test(start + end);
+
 /** Entry starts and completed replacements were recorded in whole UTC seconds. */
 export function entrySecond(value) {
     return utcInstant(value) && Date.parse(value) % 1000 === 0;
