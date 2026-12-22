@@ -44,3 +44,15 @@ test("an entry has the rate of its task, and the setting that hides the amounts 
         assert.deepEqual(await differences(session, (row) => !row.settings && amounts.test(row.case), shown), [], session);
     }
 });
+
+test("a copy of a template, the template mark and the members of a project are answered as recorded, for each role", async () => {
+    const steps = /^(?:template|templates|copy|members|replace-members)\b/;
+    // The lists of the recording leave out the projects that it did not make.
+    const own = (row, reply) => Array.isArray(row.response) ? row.status === reply.status : right(row, reply);
+    assert.deepEqual(await differences("live-project-writes", (row) => steps.test(row.case), own), []);
+});
+
+test("a team manager or a member who leaves out the assignees of a task is refused, and the task keeps them", async () => {
+    const steps = (row) => /^(?:task\.|tasks\.list)/.test(row.case);
+    assert.deepEqual(await differences("live-project-writes", steps, right), []);
+});

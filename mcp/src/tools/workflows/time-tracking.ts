@@ -5,7 +5,7 @@ import { timeEntryUpdate } from "@apet97/clockify115-sdk/updates";
 import { z } from "zod";
 
 import { zNumberLike, zStringList } from "../../arg-shapes.js";
-import { dispatchedWrite, type EntityRef, PartialWorkflowError, successResult, type SuccessEnvelope } from "../../result.js";
+import { dispatchedWrite, type EntityRef, PartialWorkflowError, replacingWrite, successResult, type SuccessEnvelope } from "../../result.js";
 import {
     GuidedError,
     missingRequiredFields,
@@ -14,7 +14,7 @@ import {
     ROLE_SETTINGS,
     type RequiredField,
 } from "../../workspace-diagnostics.js";
-import { findRunningEntry, stopObservedTimer, stopRunningTimer, type StopOutcome } from "../timer-stop.js";
+import { confirmRunning, findRunningEntry, stopObservedTimer, stopRunningTimer, type StopOutcome } from "../timer-stop.js";
 
 import {
     arrayOfStrings,
@@ -86,9 +86,9 @@ function setOnEntryHint(fields: readonly RequiredField[]): string {
     return `Set ${fields.map((field) => REQUIRED_FIELD_ARGS[field]).join(", ")} on the entry with clockify_fix_entry. The rule is "${setting.name}" (${setting.where}); only a workspace owner or admin can change it.`;
 }
 
-async function createEntry(ctx: Context, body: CreateTimeEntryRequest) {
+async function createEntry(ctx: Context, body: CreateTimeEntryRequest, beforeResend?: () => Promise<void>) {
     try {
-        return await dispatchedWrite(() => ctx.client.timeEntries.create(body));
+        return await dispatchedWrite(() => ctx.client.timeEntries.create(body), beforeResend);
     } catch (err) {
         const refused = requiredFieldsRefusal(err, body);
         throw refused.length > 0 ? missingRequiredFieldsError(refused) : err;
@@ -134,8 +134,8 @@ function prepareTimer(ctx: Context, args: AnyRecord) {
     return prepareEntryBody(ctx, { ...args, start: str(args.start) || new Date().toISOString() }, false);
 }
 
-async function startPreparedTimer(ctx: Context, body: CreateTimeEntryRequest, startWasDefaulted: boolean) {
-    const entry = await createEntry(ctx, body);
+async function startPreparedTimer(ctx: Context, body: CreateTimeEntryRequest, startWasDefaulted: boolean, beforeResend?: () => Promise<void>) {
+    const entry = await createEntry(ctx, body, beforeResend);
     const ids = entryIds(ctx, entry, { ...body });
     const missing = await requiredFieldsMissing(ctx, body);
     return successResult(
@@ -216,6 +216,7 @@ export async function stopWork(ctx: Context, args: AnyRecord) {
             if (running) {
                 const { updated, body, entryId } = await updateEntry(ctx, running, { ...args, end: undefined });
                 repaired = { ...ref("entry", updated, body.description ?? ""), id: entryId };
+                await confirmRunning(ctx, userId, running.id);
             }
             outcome = await stopObservedTimer(ctx, userId, end, running);
         } else {
@@ -228,8 +229,13 @@ export async function stopWork(ctx: Context, args: AnyRecord) {
     return stopReceipt(ctx, userId, outcome);
 }
 
+/** The timer that was read no longer runs ({@link confirmRunning}). */
+function timerChanged(err: unknown): boolean {
+    return err instanceof GuidedError && err.code === "conflict";
+}
+
 function keepRepair(err: unknown, repaired: EntityRef): PartialWorkflowError {
-    const refused = err instanceof GuidedError || classifyWriteOutcome(err) === "definitely-failed";
+    const refused = !timerChanged(err) && (err instanceof GuidedError || classifyWriteOutcome(err) === "definitely-failed");
     const updated = [refused ? { ...repaired, state: "running" } : repaired];
     if (err instanceof PartialWorkflowError) return new PartialWorkflowError(err.message, err.cause, mergeChanged(err.changed, { updated }));
     return new PartialWorkflowError(
@@ -301,7 +307,7 @@ export async function switchWork(ctx: Context, args: AnyRecord) {
     } catch (err) {
         const refused = await refusedStop(ctx, userId, err);
         if (refused) throw refused;
-        if (err instanceof PartialWorkflowError) throw err;
+        if (err instanceof PartialWorkflowError || timerChanged(err)) throw err;
         stopPhase = {
             kind: "stop_failed",
             warning: {
@@ -312,7 +318,9 @@ export async function switchWork(ctx: Context, args: AnyRecord) {
     }
     let started: SuccessEnvelope;
     try {
-        started = (await startPreparedTimer(ctx, body, !str(args.start))).structuredContent;
+        // Clockify stops the running timer when another one starts, so a start that is sent again checks that none runs.
+        const noneRuns = stopPhase.kind === "stop_failed" ? undefined : () => confirmRunning(ctx, userId, undefined);
+        started = (await startPreparedTimer(ctx, body, !str(args.start), noneRuns)).structuredContent;
     } catch (err) {
         const stopNote =
             stopPhase.kind === "stop_failed"
@@ -396,32 +404,35 @@ async function updateEntry(ctx: Context, entry: ClockifyApi.TimeEntry, args: Any
         throw new Error("clear_project cannot be combined with project, project_id, task or task_id");
     }
     if (clearTask && taskGiven) throw new Error("clear_task cannot be combined with task or task_id");
-    const entryId = idOf(entry);
+    const target = { workspaceId: ctx.workspaceId, timeEntryId: idOf(entry) };
     const tagsSupplied = Array.isArray(args.tag_ids) || str(args.tag) !== "";
-    const { projectId, taskId, tagIds } = await resolveWorkRefs(ctx, args, str(entry.projectId));
     const nextDescription = args.new_description ?? args.description;
-    const body = timeEntryUpdate.body(entry, {
-        start: str(args.start) || undefined,
-        end: str(args.end) || undefined,
-        description: nextDescription == null ? undefined : str(nextDescription),
-        billable: requestedBillable,
-        projectId: projectId || undefined,
-        taskId: taskId || undefined,
-        tagIds: tagsSupplied ? tagIds : undefined,
-    });
-    const taskRemoved = !clearTask && !taskId && Boolean(projectId) && projectId !== str(entry.projectId) && Boolean(body.taskId);
-    if (clearProject) delete body.projectId;
-    if (clearTask || taskRemoved) delete body.taskId;
-    const request: ClockifyApi.UpdateTimeEntriesRequest = {
-        workspaceId: ctx.workspaceId,
-        timeEntryId: entryId,
-        body,
+    const build = async (current: ClockifyApi.TimeEntry) => {
+        const { projectId, taskId, tagIds } = await resolveWorkRefs(ctx, args, str(current.projectId));
+        const body = timeEntryUpdate.body(current, {
+            start: str(args.start) || undefined,
+            end: str(args.end) || undefined,
+            description: nextDescription == null ? undefined : str(nextDescription),
+            billable: requestedBillable,
+            projectId: projectId || undefined,
+            taskId: taskId || undefined,
+            tagIds: tagsSupplied ? tagIds : undefined,
+        });
+        const taskRemoved = !clearTask && !taskId && Boolean(projectId) && projectId !== str(current.projectId) && Boolean(body.taskId);
+        if (clearProject) delete body.projectId;
+        if (clearTask || taskRemoved) delete body.taskId;
+        return { body, taskRemoved };
     };
-    const updated = await dispatchedWrite(() => ctx.client.timeEntries.update(request)).catch((err: unknown) => {
-        const refused = requiredFieldsRefusal(err, body);
+    let latest = await build(entry);
+    const updated = await replacingWrite(
+        async () => latest = await build(await ctx.client.timeEntries.get(target)),
+        ({ body }) => ctx.client.timeEntries.update({ ...target, body }),
+        latest,
+    ).catch((err: unknown) => {
+        const refused = requiredFieldsRefusal(err, latest.body);
         throw refused.length > 0 ? missingRequiredFieldsError(refused) : err;
     });
-    return { updated, body, entryId, taskRemoved };
+    return { updated, ...latest, entryId: target.timeEntryId };
 }
 
 async function prepareEntryBody(

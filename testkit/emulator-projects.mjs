@@ -67,8 +67,9 @@ export const taskNameTaken = ({ tasks }, name, projectId, current) => nameTaken(
 
 /**
  * Clockify's refusal of a write because of another record, or undefined: a client that is unknown or archived, and a taken name
- * (write-errors-*.json, input-limits.json rows 43 to 61, input-limits-admin.json row 9, probe-project-records.json rows 27 to 30). An
- * update and a copy to a name that another project of a client has are not recorded: emulator-records.mjs answers neither.
+ * (write-errors-*.json, input-limits.json rows 43 to 61, input-limits-admin.json row 9, probe-project-records.json rows 27 to 30,
+ * live-project-writes.json rows 165 and 166). Two cases are not recorded, and emulator-records.mjs answers neither: an update to a name that
+ * another project of a client has, and a copy for an archived client.
  */
 export function recordConflict(action, params, body, seed) {
     const { name } = body;
@@ -76,13 +77,14 @@ export function recordConflict(action, params, body, seed) {
         return filled(name) && taskNameTaken(seed, name, params.projectId, find(seed.tasks, params.taskId)) ? `Task with name '${name}' already exists` : undefined;
     }
     if (!["projects.create", "projects.update", "projects.createFromTemplate"].includes(action)) return undefined;
-    const create = action === "projects.create", current = action === "projects.update" ? find(seed.projects, params.projectId) : undefined;
+    const create = action === "projects.create", copy = action === "projects.createFromTemplate", current = action === "projects.update" ? find(seed.projects, params.projectId) : undefined;
     const client = filled(body.clientId) ? find(seed.clients, body.clientId) ?? null : undefined;
-    if (action !== "projects.createFromTemplate" && client !== undefined) {
+    if (client !== undefined) {
         if (!client) return "Client doesn't belong to Workspace";
+        if (copy && client.archived !== false) return undefined;
         if (client.archived === true) return create ? "You can not create entities for archived client." : "Can't set archived client.";
     }
-    if (!filled(name) || (!create && (client !== undefined || current?.clientId))) return undefined;
+    if (!filled(name) || (!create && !copy && (client !== undefined || current?.clientId))) return undefined;
     return projectNameTaken(seed, name, body.clientId, current) ? `${name} project for client ${client?.name ?? ""} already exists.` : undefined;
 }
 
@@ -170,8 +172,9 @@ export function projectRows(rows, query, ctx) {
 }
 
 /**
- * A new project from a template (probe-project-records.json, rows 23 to 30): it has the template's budget, tasks, all of them
- * ACTIVE, and field values, and only the client and color of the request. `present` makes the reply to the caller.
+ * A new project from a template (probe-project-records.json, rows 23 to 30, live-project-writes.json rows 157 to 159): it has the template's
+ * rates, note, estimates, members with their rates, tasks, all of them ACTIVE, and field values, and only the client and color of the
+ * request. Its budget counts no expenses, also where that of the template does. `present` makes the reply to the caller.
  */
 export function copiedProject(template, body, ctx, present) {
     const { state, workspace, workspaceId, userId, nextId, view } = ctx;
@@ -181,11 +184,13 @@ export function copiedProject(template, body, ctx, present) {
     const currency = workspace.currencies?.find(row => row.isDefault)?.code;
     if (!currency) return outside("The workspace has no default currency.");
     const blank = { hourlyRate: null, costRate: null };
-    const memberships = template.memberships.map(({ userId: member, membershipStatus }) => ({ userId: member, membershipStatus, ...blank }));
+    const memberships = template.memberships.map(({ userId: member, membershipStatus, hourlyRate = null, costRate = null }) =>
+        ({ userId: member, membershipStatus, hourlyRate, costRate }));
     if (!memberships.some(row => row.userId === userId)) memberships.push({ userId, membershipStatus: "ACTIVE", ...blank });
     const project = { name: body.name, workspaceId, archived: false, public: isPublic, memberships,
-        hourlyRate: { amount: 0, currency }, costRate: null, template: false, billable: template.billable, clientId: body.clientId ?? "",
-        ...(template.budgetEstimate && { budgetEstimate: template.budgetEstimate }), duration: "PT0S" };
+        hourlyRate: template.hourlyRate ?? { amount: 0, currency }, costRate: template.costRate ?? null, template: false, billable: template.billable,
+        clientId: body.clientId ?? "", ...(template.note && { note: template.note }), ...(template.timeEstimate && { timeEstimate: template.timeEstimate }),
+        ...(template.budgetEstimate && { budgetEstimate: { ...template.budgetEstimate, includeExpenses: false } }), duration: "PT0S" };
     return present(project) && (() => {
         project.id = nextId();
         project.color = projectColor({ ...body, id: project.id });

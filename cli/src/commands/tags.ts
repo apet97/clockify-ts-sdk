@@ -4,7 +4,7 @@ import type { Command } from "commander";
 
 import { UsageError } from "../failure.js";
 import { printObject, printRecords } from "../output.js";
-import { dispatchedWrite } from "../write-outcome.js";
+import { dispatchedWrite, replacingWrite } from "../write-outcome.js";
 
 import { clampPageSize, DEFAULT_PAGE_LIMIT, PAGE_LIMIT_HELP, parseIntArg, printDeleted, printWrote, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
@@ -97,10 +97,12 @@ export const registerTagsCommand: Registrar = (program, services) => {
             const { client, workspaceId, output } = await resolveContext(this, services);
             const patch: Partial<TagUpdateBody> = { name: opts.name || undefined, archived: opts.archived };
             const complete = patch.name !== undefined && patch.archived !== undefined;
-            const current = complete ? {} : await client.tags.get({ workspaceId, tagId: id });
-            const body = tagUpdate.body(current, patch);
-            const req: ClockifyApi.UpdateTagsRequest = { workspaceId, tagId: id, body };
-            const updated: { id?: string; name?: string } = await dispatchedWrite(this, () => client.tags.update(req));
+            const target = { workspaceId, tagId: id };
+            const updated: { id?: string; name?: string } = await replacingWrite(
+                this,
+                async () => tagUpdate.body(complete ? {} : await client.tags.get(target), patch),
+                (body) => client.tags.update({ ...target, body }),
+            );
             const data = { id: updated.id ?? id, name: updated.name ?? "" };
             printWrote(output, {
                 action: "tags.update",

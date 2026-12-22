@@ -7,7 +7,7 @@ import { createClockifyEmulator } from "./emulator.mjs";
 import { keepSubmissions } from "./emulator-approval-records.mjs";
 import { approvalPerson } from "./emulator-approvals.mjs";
 import { emulatorRoles, rosterAssignment } from "./emulator-controls.mjs";
-import { workspaceMember } from "./emulator-people-rules.mjs";
+import { levelAmount, rateLevels, workspaceMember } from "./emulator-people-rules.mjs";
 import { explained } from "./emulator-values.mjs";
 import { releaseDelivery } from "./emulator-webhooks.mjs";
 import { amountOf, clientDocument, money, projectDocument, taskDocument } from "./emulator-changes.mjs";
@@ -379,17 +379,9 @@ function ratePayload(local, { userId }, project, key, change) {
     };
 }
 
-/**
- * The rate of an entry: its own, else the member's on the project, the project's, the member's in the workspace. Recorded
- * are the member's rate on the project before the one in the workspace, and that a project rate of 0 does not count. No
- * delivery shows where another project rate or the rate of a task stands: notifications() reports a task rate.
- */
-function entryRate(local, row, project, key) {
-    if (key === "hourlyRate" && !row.billable) return 0;
-    const member = rows => rows?.find(item => item.userId === row.userId);
-    return amountOf(row[key]) ?? ([member(project?.memberships), project, ...workspaceMember(row.userId, local)]
-        .map(level => amountOf(level?.[key])).find(Boolean) ?? 0);
-}
+/** The rate of an entry: its own, else the one that a new entry would take. No delivery shows where the rate of a task stands: notifications() reports it. */
+const entryRate = (local, row, project, key) => key === "hourlyRate" && !row.billable ? 0 :
+    amountOf(row[key]) ?? levelAmount(rateLevels(row.userId, project, local), key);
 
 /**
  * One value for each time-entry field of the workspace: the entry's, else the default of the field, else null. A split

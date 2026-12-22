@@ -6,7 +6,7 @@ import { z } from "zod";
 
 import { DEFAULT_PAGE_SIZE, rateInput, ratePreview, zNumberLike, zPageSize } from "../arg-shapes.js";
 import type { Context } from "../client.js";
-import { dispatchedWrite, deleteAfterUpdateError, defineGuardedTool, defineTool, entityId, replacedFields, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
+import { checkedWrite, dispatchedWrite, deleteAfterUpdateError, defineGuardedTool, defineTool, entityId, replacedFields, replacingWrite, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
 import { workspacePlan } from "../workspace-diagnostics.js";
 
 import { pageWithMeta } from "./paging.js";
@@ -284,10 +284,11 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 return { action: "update_memberships", entity: "project", request, baseline: membersOf(current) };
             },
             execute: async (preview) => {
-                await unchangedSincePreview("project", preview.request.projectId, preview.baseline, async () =>
-                    membersOf(await ctx.client.projects.get({ workspaceId: preview.request.workspaceId, projectId: preview.request.projectId })),
+                const project = await checkedWrite(
+                    () => unchangedSincePreview("project", preview.request.projectId, preview.baseline, async () =>
+                        membersOf(await ctx.client.projects.get({ workspaceId: preview.request.workspaceId, projectId: preview.request.projectId }))),
+                    () => ctx.client.projects.updateMemberships(preview.request),
                 );
-                const project = await dispatchedWrite(() => ctx.client.projects.updateMemberships(preview.request));
                 return successResult(
                     "clockify_projects_memberships_update",
                     project,
@@ -335,13 +336,12 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
             if (Object.values(patch).every((value) => value === undefined)) {
                 throw new Error("at least one project update field is required");
             }
-            const current = await ctx.client.projects.get({ workspaceId: ctx.workspaceId, projectId });
-            const req: ClockifyApi.UpdateProjectsRequest = {
-                workspaceId: ctx.workspaceId,
-                projectId,
-                body: projectUpdate.body(current, patch, { plan: await workspacePlan(ctx.workspaceAccess, ctx.workspaceId) }),
-            };
-            const updated = await dispatchedWrite(() => ctx.client.projects.update(req));
+            const target = { workspaceId: ctx.workspaceId, projectId };
+            const updated = await replacingWrite(
+                async () => projectUpdate.body(await ctx.client.projects.get(target), patch,
+                    { plan: await workspacePlan(ctx.workspaceAccess, ctx.workspaceId) }),
+                (body) => ctx.client.projects.update({ ...target, body }),
+            );
             return successResult(
                 "clockify_projects_update",
                 updated,
@@ -388,10 +388,11 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 };
             },
             execute: async (preview) => {
-                await unchangedSincePreview("project", preview.id, preview.baseline, async () =>
-                    replacedFields(projectAsRead, await ctx.client.projects.get(preview.deleteRequest), { archived: true }),
+                await checkedWrite(
+                    () => unchangedSincePreview("project", preview.id, preview.baseline, async () =>
+                        replacedFields(projectAsRead, await ctx.client.projects.get(preview.deleteRequest), { archived: true })),
+                    () => ctx.client.projects.update(preview.archiveRequest),
                 );
-                await dispatchedWrite(() => ctx.client.projects.update(preview.archiveRequest));
                 try {
                     await dispatchedWrite(() => ctx.client.projects.delete(preview.deleteRequest));
                 } catch (err) {
@@ -580,10 +581,11 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 };
             },
             execute: async (preview) => {
-                await unchangedSincePreview("project", preview.id, preview.baseline, async () =>
-                    estimatesOf(await ctx.client.projects.get({ workspaceId: preview.request.workspaceId, projectId: preview.id }), preview.request.body),
+                const updated = await checkedWrite(
+                    () => unchangedSincePreview("project", preview.id, preview.baseline, async () =>
+                        estimatesOf(await ctx.client.projects.get({ workspaceId: preview.request.workspaceId, projectId: preview.id }), preview.request.body)),
+                    () => ctx.client.projects.updateEstimate(preview.request),
                 );
-                const updated = await dispatchedWrite(() => ctx.client.projects.updateEstimate(preview.request));
                 return successResult(
                     "clockify_projects_estimates_update",
                     updated,

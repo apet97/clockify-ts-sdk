@@ -957,11 +957,15 @@ test("a request in a form that no recording has answers 501 and stores nothing",
         ["POST", "/projects/from-template", { name, templateProjectId: id(4), isPublic: "yes" }],
         ["POST", "/projects/from-template", { name, templateProjectId: id(4), color: "red" }],
         ["POST", "/projects/from-template", { name, templateProjectId: id(4), clientId: id(2) }],
-        ["POST", "/projects/from-template", { name: "held", templateProjectId: id(4), clientId: id(1) }],
         ["DELETE", "/projects/" + id(6)], ["DELETE", "/projects/" + id(5) + "/tasks/" + id(8)],
     ];
     for (const [method, path, body] of cases) {
         assert.equal((await send(local, method, path, body)).status, 501, method + " " + path + " " + JSON.stringify(body));
         assert.deepEqual(stored(), before, method + " " + path + " " + JSON.stringify(body));
+    }
+    // live-project-writes.json rows 165 and 166.
+    for (const [clientId, message] of [[id(1), "held project for client client already exists."], [id(999), "Client doesn't belong to Workspace"]]) {
+        const { status, data } = await send(local, "POST", "/projects/from-template", { name: "held", templateProjectId: id(4), clientId });
+        assert.deepEqual([status, data, stored()], [400, { code: 501, message }, before]);
     }
 });

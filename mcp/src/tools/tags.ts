@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import { DEFAULT_PAGE_SIZE, zNumberLike, zPageSize } from "../arg-shapes.js";
 import type { Context } from "../client.js";
-import { dispatchedWrite, defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../result.js";
+import { dispatchedWrite, defineGuardedTool, defineTool, entityId, replacingWrite, successResult, writeReceipt } from "../result.js";
 
 import { pageWithMeta } from "./paging.js";
 
@@ -109,16 +109,11 @@ export function registerTagsTools(server: McpServer, ctx: Context): void {
             }
             const patch = { name: args.name || undefined, archived: args.archived };
             const complete = patch.name !== undefined && patch.archived !== undefined;
-            const current = complete
-                ? {}
-                : await ctx.client.tags.get({ workspaceId: ctx.workspaceId, tagId: args.tagId });
-            const body = tagUpdate.body(current, patch);
-            const req: ClockifyApi.UpdateTagsRequest = {
-                workspaceId: ctx.workspaceId,
-                tagId: args.tagId,
-                body,
-            };
-            const updated = await dispatchedWrite(() => ctx.client.tags.update(req));
+            const target = { workspaceId: ctx.workspaceId, tagId: args.tagId };
+            const updated = await replacingWrite(
+                async () => tagUpdate.body(complete ? {} : await ctx.client.tags.get(target), patch),
+                (body) => ctx.client.tags.update({ ...target, body }),
+            );
             return successResult(
                 "clockify_tags_update",
                 updated,
