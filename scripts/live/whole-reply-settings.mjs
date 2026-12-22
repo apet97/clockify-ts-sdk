@@ -534,7 +534,7 @@ const allAssignments = {
 };
 
 /** The IDs and names of the weeks in an attendance report. A person has a `userName` and holds the weeks, the days or nothing. A day has a `date`. */
-export const weekNames = ({ groupOne = [] }) => groupOne.flatMap((row) => row.userName ? row.children ?? [] : [row]).filter(({ date }) => !date).flatMap(({ _id, name }) => [_id, name]);
+export const weekNames = (report) => (report?.groupOne ?? []).flatMap((row) => row.userName ? row.children ?? [] : [row]).filter(({ date }) => !date).flatMap(({ _id, name }) => [_id, name]);
 
 /** Nine hours of work of the member, so many days after Monday 1 May 2017. */
 const workday = (run, project, days) => run.make("entry", "member", "entry", kit(run).work("2017-05-01", project, "day-" + days, span(dayAfter("2017-05-01", days) + "T08:00:00Z", 9 * HOURS)));
@@ -577,7 +577,7 @@ const overtime = {
         for (const role of ["owner", "member"]) await attendance(role, "free-days", reportOf("2017-05-15", 14, member));
         // Does the copy of the workspace in an opened link follow the settings?
         const shared = await create("sharedReport", "owner", "shared.create", "/shared-reports", { name: name("shared"), type: "SUMMARY", isPublic: false, filter: { ...reportOf("2017-05-01", 14), projects: oneOf(project.id), summaryFilter: { groups: ["PROJECT", "USER"] } } });
-        await call("owner", "shared.view", "GET", "/shared-reports/" + shared.id, { query: { exportType: "JSON" }, outside: true, all: true });
+        if (shared) await call("owner", "shared.view", "GET", "/shared-reports/" + shared.id, { query: { exportType: "JSON" }, outside: true, all: true });
         await call("owner", "workspace", "GET", "", { all: true, keep: ({ memberships, ...rest }) => ({ ...rest, memberships: memberships.filter(({ userId }) => Object.values(users).includes(userId)) }) });
     },
 };
