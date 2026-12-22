@@ -398,6 +398,24 @@ test("a report counts the full seconds of an entry with a part of a second, and 
     }
 });
 
+test("a detailed report gives its first page for a page of 0 or -1, and all its entries for a page size of 0", async () => {
+    const rows = recording("reports"), ids = ({ timeentries }) => timeentries.map((row) => row._id);
+    const seeded = rows[33].response.timeentries.map(({ _id: id, timeInterval: { start, end } }) => entry({ id, timeInterval: { start, end, timeZone: "UTC" } }));
+    for (const index of [33, 35, 36, 37, 38, 39, 40, 43, 44]) {
+        const { request: { body: { dateRangeStart, dateRangeEnd, detailedFilter } }, response } = rows[index];
+        const { status, body } = await ask(twin({ entries: seeded }), "detailed", { dateRangeStart, dateRangeEnd, detailedFilter });
+        assert.equal(status, 200, body.message);
+        assert.deepEqual([ids(body), body.totals[0].entriesCount], [ids(response), 8], "row " + index);
+    }
+    // The recorded report has 8 entries, so it does not show how many a page size of 0 gives of a longer one.
+    const many = Array.from({ length: 51 }, (_, index) => entry({ id: hex(100 + index) }));
+    for (const [detailedFilter, entries] of [[{ pageSize: 0 }, many], [{ pageSize: -1 }, seeded], [{ page: -2 }, seeded], [{ page: 0.5 }, seeded]]) {
+        const { status, body } = await ask(twin({ entries }), "detailed", { detailedFilter });
+        assert.deepEqual([status, body.code], [501, "emulator_unknown"], JSON.stringify(detailedFilter));
+    }
+    assert.equal((await ask(twin({ entries: many.slice(1) }), "detailed", { detailedFilter: { pageSize: 0 } })).body.timeentries.length, 50);
+});
+
 test("an empty list of amounts shows no amounts, as HIDE_AMOUNT does", async () => {
     // live-null-fields.json rows 153, 185 and 218.
     const caller = twin({ entries: [entry()] }), none = { totalBillableTime: 0, amounts: [], totalAmount: 0, totalAmountByCurrency: {} };

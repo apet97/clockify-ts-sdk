@@ -112,22 +112,25 @@ function detailedReport(body, page, headers, ctx) {
     const request = readRequest(body, ctx, { ...recordedFormats, userCustomFields: true });
     if (typeof request === "string") return request;
     const { page: number = 1, pageSize = defaultReportPageSize, sortColumn = "DATE", options, auditFilter, ...extra } = body.detailedFilter;
+    // A page of 0 or -1 is the first one, and a page size of 0 gives all 8 entries of the recorded report (reports.json rows 38, 43 and 44).
+    const window = { page: [0, -1].includes(number) ? 1 : number, pageSize: pageSize === 0 ? defaultReportPageSize : pageSize };
     // Clockify ignores types here, as it does in the body (live-break-reports.json rows 15 to 22).
     const unknown = Object.keys(extra).find((name) => name !== "types");
     if (unknown) return refused("No recording covers this key of detailedFilter.", "body.detailedFilter." + unknown);
-    if (!wholePage({ page: number, pageSize })) {
-        return refused("detailedFilter needs a page and pageSize of 1 or more.", "body.detailedFilter");
-    }
+    if (!wholePage(window)) return refused("detailedFilter is recorded with whole numbers: a page from -1 and a pageSize from 0.", "body.detailedFilter");
     if (options != null && !["EXCLUDE", "CALCULATE"].includes(options.totals)) return refused("Recorded options are totals EXCLUDE and CALCULATE.", "body.detailedFilter.options");
     const { withoutTask, withoutProject, duration, durationShorter } = auditFilter ?? {};
     if (duration != null && !Number.isSafeInteger(duration)) return refused("An audit filter is recorded with a whole number of seconds.", "body.detailedFilter.auditFilter.duration");
     const all = reportRows(body, request, ctx);
     if (typeof all === "string") return all;
     const rows = all.filter((row) => (duration == null || row.seconds < duration === durationShorter) && !(withoutTask && row.task) && !(withoutProject && row.project));
+    if (pageSize === 0 && rows.length > defaultReportPageSize) {
+        return refused("The recorded report with a pageSize of 0 has 8 entries. Nothing shows how many it gives of a longer one.", "body.detailedFilter.pageSize");
+    }
     const key = detailOrders[sortColumn];
     rows.sort((a, b) => compareKeys(key(a), key(b)));
     if (request.descending) rows.reverse();
-    const shown = page(rows, false, { page: number, pageSize }, maxReportPageSize);
+    const shown = page(rows, false, window, maxReportPageSize);
     const approvals = unrecordedPerson(shown, ctx) ?? shownApprovals(shown, request.timeZone, body, ctx, "TIMESHEET");
     if (typeof approvals === "string") return approvals;
     // The recorded rows without one of the two lists come from a workspace without any custom field.
