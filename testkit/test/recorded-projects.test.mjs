@@ -298,3 +298,17 @@ test("each answer to a project manager about the project that it manages cites i
     assert.equal((await send("recorded", {}, add)).project.memberships.some((member) => member.userId === other), true);
     assert.deepEqual((await send("recorded", done, remove)).tasks, []);
 });
+
+test("a person renames and deletes its own template, whatever its project is", async () => {
+    // The owner's template holds a private project, and the others a public one. A second rename finds the name taken. Clockify says at random that a
+    // deleted template belongs to no user or to no workspace.
+    for (const name of ["repeats-misc", "repeats-admin-misc", "repeats-team-manager-misc", "repeats-project-manager-misc"]) {
+        const wrong = [], seen = [];
+        await replaySession(name + ".json", session(name), new Map(), (item, row) => {
+            if (!/\/templates/.test(row.path)) return;
+            if (row.method !== "GET") seen.push(row.method + " " + item.twin.status);
+            if (!item.matched && !(item.same.status && /^Template doesn't belong to/.test(item.recorded.message))) wrong.push([item.index, item.case, item.recorded, item.twin]);
+        });
+        assert.deepEqual([wrong, seen.slice(0, 6)], [[], ["POST 200", "POST 400", "PATCH 200", "PATCH 400", "DELETE 200", "DELETE 500"]], name);
+    }
+});
