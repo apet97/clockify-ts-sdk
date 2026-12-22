@@ -65,6 +65,8 @@ test("a person whom the recording does not name is in neither list", () => {
     assert.deepEqual(compare([{ userId: unbound, total: 1 }], [], { action: "reports.attendance" }), []);
     assert.deepEqual(compare({ userIds: [id(2)] }, { userIds: [id(2), id(3)] }), ["extra .userIds[]"], "A named person counts.");
     assert.deepEqual(compare([{ id: unbound, name: "a" }], []), ["missing []"], "A record is no person.");
+    assert.deepEqual(compare({ tagIds: [unbound] }, { tagIds: [] }), ["missing .tagIds[]"], "A lost tag counts.");
+    assert.deepEqual(compare({ tagIds: [unbound] }, { tagIds: [unbound] }), []);
 });
 
 // For each rule: a place that it skips, and the nearest place that it must not skip, with the difference there.
@@ -152,6 +154,20 @@ test("a refusal counts by its status, its code and its text", () => {
     assert.deepEqual(judge(reply({ id: id(5) }), { status: false }), { class: "different", differences: [{ kind: "status", recorded: 403, twin: 200 }] });
     assert.deepEqual(judge(reply({ message: "No", code: 4030 }, { status: 403 }), { code: false, message: false }), { class: "different", differences: [
         { kind: "code", recorded: 501, twin: 4030 }, { kind: "message", recorded: "Access Denied", twin: "No" }] });
+});
+
+// live-missing-fields.json rows 2, 12, 22 and 32 send one request: Clockify names the end, the start, the end and the start.
+test("a plan without a start and an end is refused with either name", () => {
+    const text = name => "You entered invalid value for field : [" + name + "]. Values that represent [" + name + "] can't be null and can't be empty.";
+    const judge = (body, action = "scheduling.updateRecurring", query = {}) => classify({ action, same: { ...scored, message: false }, reply: reply({ code: 501, message: text("start") }, { status: 400 }),
+        row: listRow({ status: 400, request: request("/scheduling/assignments/series/" + id(5), query, body), response: { code: 501, message: text("end") } }) }).class;
+    assert.equal(judge({}), "equal");
+    assert.equal(judge(null), "equal");
+    assert.equal(judge({ start: null, end: "" }), "equal");
+    assert.equal(judge({ start: "2098-06-01T00:00:00Z" }), "different");
+    assert.equal(judge({ period: { start: "2098-06-01T00:00:00Z" } }), "different");
+    assert.equal(judge(null, "scheduling.updateRecurring", { end: "2098-06-01T00:00:00Z" }), "different");
+    assert.equal(judge({}, "timeEntries.update"), "different", "Clockify names the start of an entry each time (live-entry-replacements.json rows 56 and 115).");
 });
 
 test("a page with the records of others is not scored, but its own records are compared", () => {
