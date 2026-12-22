@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
+import { colleagues } from "../../scripts/twin/callers.mjs";
 import { grants } from "../../scripts/twin/replay.mjs";
 import { emulateAddon } from "../addon.mjs";
 import { roleBindings } from "../emulator-environment.mjs";
@@ -10,9 +11,6 @@ import { createClockifyEmulator } from "../index.mjs";
 const id = /[0-9a-f]{24}/g, read = (name) => JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + name + ".json", import.meta.url), "utf8"));
 /** The own working time and week of the person with each role, who is the same one in every session: rows 1 to 4, "of-owner" to "of-member". */
 const profiles = Object.fromEntries(read("live-member-profiles").rows.slice(1, 5).map((row) => [row.case.slice(3), row.response]));
-
-/** The names of the administrators of the workspace, the owner among them. A person has the same name in every session. */
-const administrators = new Set(read("live-roles").rows[8].response.filter(({ roles }) => roles.some(({ role }) => role === "WORKSPACE_ADMIN")).map(({ name }) => name));
 
 /** Where the twin keeps the record that each of these writes makes. The recorded record takes the place of a write that the twin refuses. */
 const tables = [[/\/time-off\/policies\/[0-9a-f]{24}\/requests$/, "timeOffRequests"], [/\/time-off\/policies$/, "policies"], [/\/holidays$/, "holidays"]];
@@ -44,19 +42,26 @@ export function recordedSession(name, { scopes } = {}) {
     // The people whom the team manager manages, when the session asks for each person's managers and names them (live-manager-attendance.json rows 0 to 9).
     const managed = rows.filter(({ path, response }) => /\/managers$/.test(path) && response.some(({ id: manager }) => manager === callers.team_manager))
         .map(({ request }) => request.path.split("/").at(-2)).filter((userId) => people.has(userId));
-    const others = [...people.keys()].filter((userId) => administrators.has(people.get(userId).name) && !Object.values(callers).includes(userId));
-    const worker = (userId) => ({ userId, targetId: workspaceId, membershipType: "WORKSPACE", membershipStatus: "ACTIVE" });
-    const colleague = (roles) => (userId) => ({ id: userId, ...people.get(userId), status: "ACTIVE", settings: { timeZone: "Etc/UTC" }, roles, memberships: [worker(userId)] });
+    // The other people whom the session names, or whose managers it asks for.
+    const others = [...new Set([...rows.filter(({ path }) => /\/managers$/.test(path)).map(({ request }) => request.path.split("/").at(-2)), ...people.keys()])]
+        .filter((userId) => !Object.values(callers).includes(userId));
+    const worker = (userId, membershipStatus = "ACTIVE") => ({ userId, targetId: workspaceId, membershipType: "WORKSPACE", membershipStatus }), who = colleagues(rows);
+    const colleague = (userId) => {
+        const { name = "A person without a name", roles, membershipStatus } = who(userId);
+        return { id: userId, name, ...people.get(userId), status: "ACTIVE", settings: { timeZone: "Etc/UTC" }, roles, memberships: [worker(userId, membershipStatus)] };
+    };
     const create = scopes ? options => emulateAddon({ ...options, developer: true, manifest: { key: "example.recorded", scopes }, handler: () => new Response() }) : createClockifyEmulator;
     const twin = create({ role: "owner", userId: callers.owner, workspaceId, plan, decisions: "model", now: recordedAt, settings: workspaceSettings, rateLimit: false, seed: {
-        users: [...managed.map(colleague([])), ...others.map(colleague([{ role: "WORKSPACE_ADMIN" }])), ...Object.entries(callers).map(([role, userId]) => ({ id: userId, name: people.get(userId)?.name ?? role, email: people.get(userId)?.email ?? role + "@example.invalid", status: "ACTIVE",
+        users: [...others.map(colleague), ...Object.entries(callers).map(([role, userId]) => ({ id: userId, name: people.get(userId)?.name ?? role, email: people.get(userId)?.email ?? role + "@example.invalid", status: "ACTIVE",
             // The settings say MONDAY for everybody, also beside a profile with another day (live-addon-week-starts.json rows 0 to 4).
             settings: { timeZone: timeZones[role], weekStart: "MONDAY" },
             // The team manager of the workspace manages two people, and neither of them is a caller (live-roles.json row 8).
             roles: roleBindings(role).map((binding) => binding.role === "TEAM_MANAGER" ? { ...binding, entities: managed.map((item) => ({ id: item, name: people.get(item).name, membershipStatus: "ACTIVE" })) } : binding),
             memberships: [{ ...worker(userId), ...rates[role] }] }))],
         memberProfiles: Object.entries(callers).map(([role, userId]) => ({ id: userId, weekStart: profiles[role].weekStart, workCapacity: profiles[role].workCapacity, workingDays: profiles[role].workingDays })) } });
-    twin.state.entries.length = 0; // Without the two time entries that a twin starts with.
+    // Without the member and the two time entries that a twin starts with.
+    twin.state.users.splice(0, Infinity, ...twin.state.users.filter((user) => [...others, ...Object.values(callers)].includes(user.id)));
+    twin.state.entries.length = 0;
     // The custom fields that the workspace had before the session. Only the link of a detailed report shows them (live-shared-reports.json row 33).
     const fields = rows.find(({ response }) => response?.filters && response.customFields)?.response.customFields ?? [];
     twin.state.customFields.push(...fields.map((field) => ({ ...field, workspaceId, entityType: "TIMEENTRY", required: false, onlyAdminCanEdit: false })));

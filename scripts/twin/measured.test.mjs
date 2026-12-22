@@ -328,6 +328,26 @@ test("the callers have IDs with the places of the real ones, so the people of a 
     }
 });
 
+test("the replay knows the names of the other people, who of them administers the workspace, and who has left it", async () => {
+    const replies = new Map();
+    for (const name of ["live-settings-entries", "live-group-shared-report"]) {
+        const file = "spec/evidence/recordings/" + name + ".json";
+        await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), ({ index }, { response }, { body, recordedIds }) => {
+            replies.set(name + " " + index, [response, body, (id) => recordedIds.get(id)]);
+        });
+    }
+    // A report of all people has the eight who have not left the workspace, by name.
+    for (const row of [108, 137]) {
+        const [recorded, twin] = replies.get("live-settings-entries " + row).slice(0, 2).map(({ totals, entities }) => [totals.capacity, totals.entriesCount, entities.map(({ userName, date }) => userName + " " + date)]);
+        assert.deepEqual(twin, recorded, "row " + row);
+    }
+    // After the deletion of its group, a report belongs to the three administrators. The list has their names, and the link their IDs.
+    const [list, twinList] = replies.get("live-group-shared-report 33").slice(0, 2).map(({ reports: [{ visibleToUsers }] }) => visibleToUsers.map(({ name }) => name));
+    assert.deepEqual([twinList, list.length], [list, 3]);
+    const [link, twinLink, recordedId] = replies.get("live-group-shared-report 32");
+    assert.deepEqual(twinLink.filters.visibleToUsers.map(recordedId), link.filters.visibleToUsers);
+});
+
 test("lists by a value that several people share have the recorded order, and the rows after the holidays of a person know the order of the IDs", async () => {
     const differing = async (file, operations, valuesOf) => {
         const rows = [];

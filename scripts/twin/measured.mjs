@@ -28,7 +28,7 @@ import { matchRoute } from "../../testkit/emulator-admission.mjs";
 import { activeMembership } from "../../testkit/entry-shapes.mjs";
 import { splitOf } from "./split.mjs";
 import { createClockifyEmulator } from "../../testkit/emulator.mjs";
-import { twinOfCallers } from "./callers.mjs";
+import { colleagues, twinOfCallers } from "./callers.mjs";
 import { grants } from "./replay.mjs";
 import { sentBody, sentForm } from "./sent-body.mjs";
 
@@ -159,10 +159,9 @@ function bindIds(row, known, seen, absent, twin, fresh, origin, caller) {
         if (table === "users") {
             if (caller.recorded === id) return keep(caller.local, "caller");
             if (!caller.administers) return;
-            const local = fresh("5eed");
-            const membership = () => activeMembership(workspaceId, local, "WORKSPACE");
-            twin.state.users.push({ id: local, name: "Local member", email: local + "@example.invalid", status: "ACTIVE", roles: [],
-                settings: { timeZone: "UTC" }, memberships: [membership()] });
+            const { id: local = fresh("5eed"), name = "Local member", roles = [], membershipStatus = "ACTIVE" } = caller.others?.(id) ?? {};
+            const membership = () => ({ ...activeMembership(workspaceId, local, "WORKSPACE"), membershipStatus });
+            twin.state.users.push({ id: local, name, email: local + "@example.invalid", status: "ACTIVE", roles, settings: { timeZone: "UTC" }, memberships: [membership()] });
             twin.workspace.memberships.push(membership());
             return keep(local, "member");
         }
@@ -275,13 +274,15 @@ export async function replaySession(file, run, messages, accept) {
         actors.clear(); // Each caller holds a copy of the settings.
     };
     const shown = JSON.stringify(run.rows.map(({ response }) => response));
+    // The two recordings that say who the others are do not get it, because their rows would then be compared with themselves.
+    const others = run.environment === "developer" && !/live-(?:roles|inactive-members)\.json$/.test(file) ? colleagues(run.rows) : undefined;
     try {
         for (const [index, row] of run.rows.entries()) {
             if (!Number.isInteger(row.status) || !row.method) continue;
             settle(row.settings === "baseline");
             const role = roleOf(row, context);
             const binding = bindIds(row, known, seen, absent, twin, fresh, origin,
-                { recorded: callers.get(role), local: actor(role).userId, administers: role === "owner" || role === "admin" });
+                { recorded: callers.get(role), local: actor(role).userId, administers: role === "owner" || role === "admin", others });
             const named = { ...row, request: { ...row.request, path: (row.request?.path ?? row.path).replaceAll("{workspaceId}", workspaceId) } };
             const { body: sent, withheld } = sentBody(named, {}, index);
             const { target, init, unbound } = requestFor({ ...named, request: { ...named.request, body: sent } }, known);

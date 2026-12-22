@@ -13,8 +13,7 @@ import { comparable, recordedSession } from "./recorded-session.mjs";
 const sessions = { "live-break-reports": undefined, "live-submissions": undefined, "live-approval-columns": /^owners-rejected/,
     "live-empty-report-filters": undefined, "live-report-ranges": undefined, "live-attendance-days": /^managers/, "live-manager-attendance": /^managers/,
     "live-attendance-more": /^(managers|saturday)/, "live-resubmitted-expenses": /^managers/, "live-automatic-days": /^managers/, "live-rare-days": /^managers/, "live-automatic-now": /^managers/,
-    // Without a filter, the attendance of administrators has more people than the session names.
-    "live-settings-entries": /^(?!report\.)|^report\.attendance\.no-filter as (admin|owner)$/,
+    "live-settings-entries": /^(?!report\.)/,
     "live-settings-entry-reports": /^(?!report\.)/,
     // The recorder masked the names of the weeks in the other reports.
     "live-settings-overtime": /^(?!report\.attendance\.part-of-a-week)/,
