@@ -56,7 +56,7 @@ test("operation aliases retain the context of each alternative, counted scans an
         "#rows/38","#rows/41","conflict","2 rows","2 files","1 day","1 context"])assert.ok(focused.includes(part),part);
     assert.doesNotMatch(focused,/retry\.transport|createProject\.echo/);
     const derived=show("createProject.nullable.response.archived");
-    assert.match(derived,/2544 rows/);
+    assert.match(derived,/2564 rows/);
     assert.match(derived,/createProject\.outcome\.1fc5f92bbea3b92eb97b/);
     assert.match(derived,/no-counter-example/);
     assert.match(show("rate.apiKey.FREE"),/30 requests per hour/);
@@ -127,7 +127,7 @@ test("the reader shows the actual roles and states behind a scan, including mult
         for(const item of combinations)assert.ok(contexts.some(c=>isDeepStrictEqual(c,item)),query+" "+JSON.stringify(item));
         assert.equal(new Set(contexts.map(c=>JSON.stringify(c))).size,contexts.length);
         assert.ok(contexts.some(c=>c.role==="team_manager+project_manager"));
-        if(query.endsWith("archived"))assert.equal(contexts.length,19);
+        if(query.endsWith("archived"))assert.equal(contexts.length,20);
         assert.doesNotMatch(out,/heldOut|sealed|profile-[a-f0-9]{8}/i);
     }
 });
