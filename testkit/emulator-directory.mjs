@@ -1,9 +1,8 @@
 // Reads and small writes that need only local state: user directories, holidays in a period,
 // scheduling capacity, deprecated templates.
 // Admission and the behaviour model decide the status; these handlers compute the body.
-import { managesProjects } from "./emulator-administration.mjs";
 import { changes } from "./emulator-changes.mjs";
-import { administers, holdsRole } from "./emulator-controls.mjs";
+import { administers, holdsRole, managesProject } from "./emulator-controls.mjs";
 import { workingTime, workweek } from "./emulator-member-profiles.mjs";
 import { find, instant, outside, refused, text, unaccepted } from "./emulator-values.mjs";
 import { personSettings } from "./entry-shapes.mjs";
@@ -170,7 +169,7 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             // A project manager who manages a project reads the schedule of others, and gets no own row without an assigned day
             // (capabilities-access-20261213044300889.json rows 71 and 74, with a roster that names no project). One who manages no
             // project gets the own row, as a member does (reads-role-project-manager-nulls.json rows 34 and 44).
-            if (holdsRole(role, "project_manager") && managesProjects({ role, seed: state, userId }) !== false) {
+            if (holdsRole(role, "project_manager") && managesProject({ role, users: state.users, userId }) !== false) {
                 return state.assignments.some(row => overlaps(row, body.start, body.end)) ?
                     outside("The hours of all people are recorded for a manager of a project only when nobody is assigned in the period.", "role") :
                     page([], false, body);

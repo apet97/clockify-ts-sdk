@@ -1,7 +1,7 @@
 // Answer a request the strict admission cannot place, from the observed
 // outcomes in the behaviour model and facts read from local state.
 import { OUTCOMES } from "./emulator-behavior.generated.mjs";
-import { administers, creationRefused, holdsRole } from "./emulator-controls.mjs";
+import { administers, creationRefused, managesProject } from "./emulator-controls.mjs";
 import { seesProject } from "./emulator-entities.mjs";
 import { entryAdmission } from "./emulator-entry-rules.mjs";
 import { find, templateProjects } from "./emulator-values.mjs";
@@ -72,7 +72,7 @@ const creationSettings = { "projects.create": "onlyAdminsCreateProject", "client
  * A role that the workspace leaves out creates no project, client, task or tag that is reserved for admins: 403, as recorded.
  */
 function memberCreationDecision({ action, params }, { state, role, scope, userId }, settings) {
-    const project = find(state.projects, params.projectId), { managed } = project ? managedFact({}, project, role, state, userId) : {};
+    const project = find(state.projects, params.projectId), managed = project && managedBy(project, role, state, userId);
     if (creationRefused(role, settings, scope, creationSettings[action], managed)) return { status: 403, code: 501 };
 }
 
@@ -109,16 +109,8 @@ function projectFacts(facts, project, state, userId, role) {
     if (!project.public) facts.projectMember = administers(role) || seesProject(project, state, userId);
 }
 
-// Whether the caller manages the project: administrators always, a project manager only for the projects
-// its role binding names (a binding that names none manages none), anyone else never.
-function managedFact(facts, project, role, state, userId) {
-    if (administers(role)) facts.managed = true;
-    else if (holdsRole(role, "project_manager")) {
-        const binding = find(state.users, userId)?.roles?.find(item => item?.role === "PROJECT_MANAGER");
-        facts.managed = Array.isArray(binding?.entities) && binding.entities.some(item => item?.id === project.id);
-    } else facts.managed = false;
-    return facts;
-}
+// A project manager whose role lists no projects manages none.
+const managedBy = (project, role, state, userId) => managesProject({ role, users: state.users, userId }, project.id) === true;
 
 /** Facts in the vocabulary of the model's outcome contexts, read from state only. */
 export function stateFacts({ action, params }, { body, query }, { state, userId, role, workspace }) {
@@ -182,7 +174,7 @@ export function stateFacts({ action, params }, { body, query }, { state, userId,
         const project = find(state.projects, body?.projectId ?? assignment?.projectId);
         if (project) {
             projectFacts(facts, project, state, userId, role);
-            managedFact(facts, project, role, state, userId);
+            facts.managed = managedBy(project, role, state, userId);
         }
         if (assignment) {
             facts.published = assignment.published === true;
@@ -204,7 +196,7 @@ export function stateFacts({ action, params }, { body, query }, { state, userId,
         const project = find(state.projects, params.projectId);
         if (project) {
             projectFacts(facts, project, state, userId, role);
-            managedFact(facts, project, role, state, userId);
+            facts.managed = managedBy(project, role, state, userId);
         }
         // As for projects: teamManagerCreation is recorded only where only admins create tasks.
         if (action === "tasks.create" && workspace?.workspaceSettings?.onlyAdminsCreateTask === false) {

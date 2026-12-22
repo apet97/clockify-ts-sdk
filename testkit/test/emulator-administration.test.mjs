@@ -316,6 +316,20 @@ test("the filter of people takes their roles and the status of their accounts", 
     }
 });
 
+test("the list of people takes the same account statuses as the filter, so not those of deleted accounts", async () => {
+    const rows = recording("live-people-filters").slice(53, 59), e = createClockifyEmulator(quiet), { ACTIVE, ...others } = Object.fromEntries(rows
+        .map(({ request: { query }, status, response }) => [query["account-statuses"], { status, data: response }]));
+    const list = status => send(e, root(e) + "/users?" + new URLSearchParams({ "account-statuses": status }));
+    assert.deepEqual([ACTIVE.status, await list("ACTIVE")], [200, await send(e, root(e) + "/users")]);
+    assert.deepEqual(Object.values(others).map(({ status }) => status), [200, 200, 200, 400, 400]);
+    for (const [status, recorded] of Object.entries(others)) {
+        assert.deepEqual(await list(status), recorded, status);
+        assert.equal((await send(e, root(e) + "/users/info", "POST", { accountStatuses: [status] })).status, recorded.status, status);
+    }
+    // No recording sends the parameter without a value, or twice.
+    for (const query of ["account-statuses=", "account-statuses=ACTIVE&account-statuses=DELETED"]) assert.equal((await send(e, root(e) + "/users?" + query)).status, 501, query);
+});
+
 test("both lists of people show an inactive member with an active account, and its membership when the request asks for it", async () => {
     const rows = recording("live-inactive-members"), e = createClockifyEmulator(quiet), member = e.asRole("member");
     assert.equal((await send(e, `${root(e)}/users/${member.userId}`, "PUT", { status: "INACTIVE" })).status, 200);

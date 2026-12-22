@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { entrySecond, fixtureFieldValue, utcInstant } from "./entry-shapes.mjs";
 import {
-    administers, assignedTask, conflictingCaller, creationRefused, emulatorRoles, holdsRole, managesWork, outsideTaskControls, rosterAssignment, tasksReserved, timerStartAt,
+    administers, assignedTask, conflictingCaller, creationRefused, emulatorRoles, holdsRole, managesProject, managesWork, outsideTaskControls, rosterAssignment, tasksReserved, timerStartAt,
 } from "./emulator-controls.mjs";
 import { compactSettingsKeys, completeManualControl, completeManualPost, entrySettings, isApproved, manualPostShape, ownerDeleteShape } from "./emulator-entry-controls.mjs";
 import { calendarAction, calendarFacts } from "./emulator-calendar.mjs";
@@ -226,17 +226,8 @@ function projectFacts(project, { userId, role, seed }, management = true) {
     }
     const facts = { visibility: project.public ? "public" : "private", archived: project.archived };
     if (management) {
-        if (administers(role)) facts.managed = true;
-        else if (holdsRole(role, "project_manager")) {
-            const roles = byId(seed, "users", userId)?.roles;
-            const manager = Array.isArray(roles) && roles.find((r) => r?.role === "PROJECT_MANAGER");
-            if (!Array.isArray(manager?.entities) || !manager.entities.every(item => nonempty(item?.id) &&
-                (item.type === undefined || item.type === "PROJECT") &&
-                (item.entityType === undefined || item.entityType === "PROJECT"))) {
-                return outside("The caller's PROJECT_MANAGER role in the seed must list its projects as entities with an id.", "seed.users");
-            }
-            facts.managed = manager.entities.some(item => item.id === project.id);
-        } else facts.managed = false;
+        facts.managed = managesProject({ role, users: seed.users, userId }, project.id);
+        if (facts.managed === undefined) return outside("The caller's PROJECT_MANAGER role in the seed must list its projects as entities with an id.", "seed.users");
     }
     // Membership changes nothing for an administrator (developer-walk-001-20261221210901542.json rows 454 to 459, 488 and 569,
     // directory-clients.json rows 84 to 87): it gets the answers of an owner who is a member.
@@ -694,7 +685,9 @@ const listBound = value => value === "" || utcInstant(value) || (typeof value ==
     utcInstant(value.slice(0, -6) + "Z") && Number.isFinite(Date.parse(value)));
 export const membershipStates = ["PENDING", "ACTIVE", "DECLINED", "INACTIVE"];
 export const defaultAccounts = ["ACTIVE", "PENDING_EMAIL_VERIFICATION", "NOT_REGISTERED"];
-export const accountStates = [...defaultAccounts, "LIMITED", "DELETED", "LIMITED_DELETED"];
+/** The account statuses that the list and the filter of people take. A person in the seed can also have that of a deleted account. */
+export const listedAccounts = [...defaultAccounts, "LIMITED"];
+export const accountStates = [...listedAccounts, "DELETED", "LIMITED_DELETED"];
 /** One ID, or a list of them when the request sends the parameter more than once. */
 const singleIds = value => [].concat(value).every(singleId);
 const listQueries = {
@@ -704,7 +697,7 @@ const listQueries = {
         "page-size": value => positive(value) && Number(value) <= PAGING.operations["users.list"].maxPageSize, email: nonempty, "include-roles": flag,
         status: value => value === "ALL" || membershipStates.includes(value),
         memberships: oneOf("NONE", "WORKSPACE", "PROJECT"),
-        "account-statuses": value => accountStates.includes(value) },
+        "account-statuses": value => listedAccounts.includes(value) },
     "tasks.list": { ...searchable, page: fromMinusOne, "page-size": positive, "is-active": flag, "sort-column": oneOf("ID", "NAME"), "sort-order": direction },
     "projects.list": { ...searchable, page: fromMinusOne, "page-size": positive, archived: value => value === "" || flag(value), "is-template": flag, billable: flag,
         access: oneOf("PUBLIC", "PRIVATE"), hydrated: flag, "sort-column": oneOf("ID", "NAME", "CLIENT_NAME", "DURATION", "BUDGET", "PROGRESS"), "sort-order": direction,
