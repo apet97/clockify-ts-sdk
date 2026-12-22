@@ -43,7 +43,7 @@ test("each time entry type names one list of values, and a write takes the recor
         for (const item of Object.values(value)) collect(item);
     };
     for (const row of rows()) collect(row.response);
-    assert.deepEqual([...recorded].sort(), ["BREAK", "REGULAR"]);
+    assert.deepEqual([...recorded].sort(), ["BREAK", "HOLIDAY", "REGULAR", "TIME_OFF"]);
     assert.ok([...recorded].every(type => entryType.includes(type)));
 });
 
