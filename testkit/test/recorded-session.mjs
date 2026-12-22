@@ -12,6 +12,8 @@ import { createClockifyEmulator } from "../index.mjs";
 const id = /[0-9a-f]{24}/g, read = (name) => JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + name + ".json", import.meta.url), "utf8"));
 /** The own working time and week of the person with each role, who is the same one in every session: rows 1 to 4, "of-owner" to "of-member". */
 const profiles = Object.fromEntries(read("live-member-profiles").rows.slice(1, 5).map((row) => [row.case.slice(3), row.response]));
+/** The person who manages projects has no recorded profile, and in every recorded report eight hours from Monday to Friday. */
+profiles.project_manager = { weekStart: "MONDAY", workCapacity: "PT8H", workingDays: ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"] };
 
 /** What the same people chose for their own pages, such as the dashboard: each caller's own read, live-roles.json rows 0 to 3. */
 const choices = Object.fromEntries(read("live-roles").rows.slice(0, 4).map((row) => [row.role, row.response.settings]));
@@ -45,13 +47,14 @@ function peopleOf(rows, callers) {
 
 /**
  * A twin with the people, settings and rates of the session. `send` sends a recorded row as its caller, and the answer has the recorded IDs.
- * With the `scopes` of an add-on, a row that was sent with an installation token is sent with one again.
+ * With the `scopes` of an add-on, a row that was sent with an installation token is sent with one again. A recording whose head does not name its
+ * callers needs a `context`, which can also name the `managers` of the other people.
  */
-export function recordedSession(name, { scopes } = {}) {
-    const { context, environment, recordedAt, rows } = read(name), scope = grants[environment];
+export function recordedSession(name, { scopes, context: known } = {}) {
+    const { context, environment, recordedAt, rows } = { ...read(name), ...(known && { context: known }) }, scope = grants[environment];
     const workspaceId = rows.find(({ request }) => request.path.startsWith("/workspaces/")).request.path.split("/")[2], { callers, rates, timeZones, workspaceSettings } = context, people = peopleOf(rows, callers);
     // A session asks for each person's managers, and so it shows whom the team manager manages (live-manager-attendance.json rows 0 to 9).
-    const asked = rows.filter(({ path }) => /\/managers$/.test(path)).map(({ request, response }) => ({ userId: request.path.split("/").at(-2), managers: response.map(({ id: manager }) => manager) }));
+    const asked = context.managers ?? rows.filter(({ path }) => /\/managers$/.test(path)).map(({ request, response }) => ({ userId: request.path.split("/").at(-2), managers: response.map(({ id: manager }) => manager) }));
     const managed = asked.filter(({ managers }) => managers.includes(callers.team_manager)).map(({ userId }) => userId);
     const others = [...new Set([...asked.map(({ userId }) => userId), ...people.keys()])].filter((userId) => !Object.values(callers).includes(userId));
     const worker = (userId, membershipStatus = "ACTIVE") => ({ userId, targetId: workspaceId, membershipType: "WORKSPACE", membershipStatus }), who = colleagues(rows);

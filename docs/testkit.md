@@ -327,6 +327,8 @@ Each reply has the header `X-Clockify-Emulator`, and `local.requests` records it
 | `synthetic` | No recording has this answer to this request, for example a clock control or the local caller identity. With `X-Clockify-Emulator-Evidence: inferred`, the twin concludes it from recordings of similar requests. An example is the 403 of a member, a team manager or a project manager who changes their own role, status or rate: the recordings have it only for another person. |
 | `unknown` | HTTP 501 with code `emulator_unknown`, not the same as a recorded 400 with Clockify code 501. [The package README](../testkit/README.md#emulate-a-workspace) lists the fields of the refusal. |
 
+Of several wrong values, Clockify names one at random, or all of them in no fixed order. The twin gives one of the recorded texts, always the same one, and no marker tells you so. Compare the `code` of such a refusal, not its `message`. In the recordings its status changes only for a member's rate in a project with a malformed ID (400 or 404).
+
 An unsupported request never falls through to a permissive mock or a live transport. A plain `GET /user` returns the caller's ID and any seeded name and email; it uses one request, the roster gives roles separately, other query variants are rejected and the predictor does not take it as evidence.
 
 ### Use multiple callers

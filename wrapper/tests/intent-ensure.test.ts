@@ -49,6 +49,13 @@ describe("workspace ensure intents", () => {
         expect(mock.requests.filter((request) => request.method === "POST")).toHaveLength(1);
     });
 
+    it.each(["projects", "tags", "clients"] as const)("reuses the record of a name with two spaces, which Clockify stores with one, in %s", async (resource) => {
+        const ws = await sandbox();
+        const { returned } = await ws[resource].ensure("Field work");
+        await expect(ws[resource].ensure("Field  work")).resolves.toMatchObject({ created: false, sent: null, returned });
+        expect(mock.requests.filter((request) => request.method === "POST")).toHaveLength(1);
+    });
+
     it("checks restrictions only if an exact active match cannot be reused", async () => {
         const ws = (await sandbox("c")).withContext({ historical: { profile: "c", case: "tag.create" } });
         const tag = mock.state.tags[0]!;

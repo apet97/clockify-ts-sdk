@@ -23,12 +23,15 @@ When you edit a probe in `scripts/live`, check `scripts/twin/probe-writes.mjs`: 
 
 ## Held-out recordings
 
-`npm run twin:measured` replays the measured recordings of the developer workspace and prints how many rows get Clockify's status, code and message. One recording in four is held out, by a hash of its file name (`scripts/twin/split.mjs`). The held-out score has two lines:
+`npm run twin:measured` replays the measured recordings of the developer workspace and prints how many rows get Clockify's status, code and message. One recording in four is held out, by a hash of its file name (`scripts/twin/split.mjs`). The held-out score has three lines:
 
-- **Cited:** a hand-written rule of the emulator names the recording. The rule was written with the recording in view, so this score does not check it.
-- **Not cited:** no hand-written rule names the recording.
+- **Named by a module:** a hand-written module of the emulator names the recording. Its rule was written with the recording in view, so this score does not check it.
+- **Named only by a test:** a test in `testkit/test/` names the recording. The rule that the test checks can come from it.
+- **Named by none:** no hand-written module and no test names the recording.
 
-Generated tables and the behaviour model read every recording, so neither line is a check on unseen requests. That check is the sealed walk: see "Nobody reads a sealed set" in [AGENTS.md](../../AGENTS.md).
+A pattern such as `write-errors-*.json` names each file that it fits. `node scripts/twin/split.mjs` prints the counts of the [live agreement](#live-agreement) for the same groups.
+
+Generated tables and the behaviour model read every recording, so none of these lines is a check on unseen requests. That check is the sealed walk: see "Nobody reads a sealed set" in [AGENTS.md](../../AGENTS.md).
 
 ## Sealed walk
 

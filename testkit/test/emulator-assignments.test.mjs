@@ -51,9 +51,22 @@ test("one unpublished assignment can be changed, copied and cleared without publ
     assert.deepEqual(await (await read()).json(), []);
 });
 
+test("an administrator's update without the billable flag has a reason where the flag is not that of the project", async () => {
+    const { input, local, project, request } = await fixture(), admin = local.asRole("admin");
+    assert.equal(project.billable, true);
+    const [draft] = await (await request("recurring", "POST", { ...input, billable: false })).json();
+    const change = (caller, body) => request("recurring/" + draft.id, "PATCH", { ...period, ...option, hoursPerDay: 1, note: draft.note, ...body }, caller);
+    const refused = await change(admin);
+    assert.deepEqual([refused.status, (await refused.json()).parameter], [501, "body.billable"]);
+    assert.deepEqual(local.state.assignments, [draft]);
+    assert.deepEqual(await (await change(admin, { billable: false })).json(), [draft]);
+    // omissions-scheduling-owner.json rows 22 and 23, and reads-effect-e3-admin.json row 112.
+    for (const caller of [local, admin]) assert.deepEqual(await (await change(caller)).json(), [{ ...draft, billable: true }]);
+});
+
 test("unmeasured series and an exhausted quota leave the draft inventory alone", async () => {
     const { input, local, request, remove } = await fixture({ rateLimit: { limit: 2, windowMs: 5000 } });
-    for (const change of [{ hoursPerDay: true }, { published: true }, { recurringAssignment: { repeat: true, weeks: 2, interval: 2 } },
+    for (const change of [{ hoursPerDay: true }, { recurringAssignment: { repeat: true, weeks: 2, interval: 2 } },
         { recurringAssignment: { frequency: "MONTHLY", occurrences: 2 } }, { recurringAssignment: { recurringEndType: "ON_DATE", until: period.end } }]) {
         assert.equal((await request("recurring", "POST", { ...input, ...change })).status, 501);
     }

@@ -10,15 +10,15 @@
 //
 // A row with `existing` shows records that the workspace had before the recording. It is replayed and not scored.
 // A row with `settings: "baseline"` ran before the setting was changed that the recording is about (context.baseline).
-// Every file is one session. Files whose name hashes into the held-out split are reported apart, in two lines: those that a hand-written rule of the
-// emulator cites, and the others. split.mjs says what each line proves.
+// Every file is one session. Files whose name hashes into the held-out split are reported apart, in three lines: those that a hand-written module of the
+// emulator names, those that only a test names, and the others. split.mjs says what each line proves.
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { isDirectInvocation, writeFileAtomic } from "../lib/script-files.mjs";
 import { objectId, operationOf, translate, workspaceId } from "./measured-ids.mjs";
 import { roleOf, secondMember, startSession } from "./measured-start.mjs";
 import { sentBody, sentForm } from "./sent-body.mjs";
-import { citedByHand, splitOf } from "./split.mjs";
+import { heldOutGroups, heldOutNames, splitOf } from "./split.mjs";
 
 const root = new URL("../../", import.meta.url);
 const read = path => JSON.parse(readFileSync(new URL(path, root), "utf8"));
@@ -218,12 +218,12 @@ const tally = results => {
 };
 
 /**
- * Totals, the same per split, and the largest mismatch groups. Groups come from the tuning split only. `cited` has the
- * recordings that a hand-written rule of the emulator names: a held-out one among them has a line of its own.
+ * Totals, the same per split, and the largest mismatch groups. Groups come from the tuning split only. `named` says for each
+ * recording whether a module or a test of the emulator names it (split.mjs): each of these groups of held-out ones has a line.
  */
-export function summarize(results, top = 25, cited = citedByHand([...new Set(results.map(r => r.file))])) {
-    const lines = { tuning: [], "held-out, cited": [], "held-out, not cited": [] };
-    for (const r of results) lines[r.split !== "held-out" ? "tuning" : cited.has(r.file) ? "held-out, cited" : "held-out, not cited"].push(r);
+export function summarize(results, top = 25, named = heldOutGroups([...new Set(results.map(r => r.file))])) {
+    const lines = Object.fromEntries(["tuning", ...heldOutNames.map(name => "held-out, " + name)].map(name => [name, []]));
+    for (const r of results) lines[r.split === "held-out" ? "held-out, " + named.get(r.file) : "tuning"].push(r);
     const scored = results.filter(r => !r.unbound);
     const byFile = {};
     for (const r of scored) {
@@ -256,11 +256,11 @@ if (isDirectInvocation(process.argv[1], import.meta.filename)) {
     console.log(`Measured recordings: ${result.matched} of ${result.scored} scored rows give Clockify's answer ` +
         `(${(100 * result.score).toFixed(2)}%); status alone ${result.status}. ${result.unbound} rows name a record no earlier row showed (unscored).`);
     for (const [name, t] of Object.entries(result.splits)) {
-        console.log(`  ${name}: ${t.matched} of ${t.scored} (${(100 * t.score).toFixed(2)}%) in ${t.recordings} recordings, ${t.unbound} unbound; ` +
+        console.log(`  ${name}: ${t.matched} of ${t.scored} (${t.scored ? (100 * t.score).toFixed(2) + "%" : "no score"}) in ${t.recordings} recordings, ${t.unbound} unbound; ` +
             `seeded rows ${t.seeded.matched}/${t.seeded.scored}, probe-named absent rows ${t.absent.matched}/${t.absent.scored}`);
     }
-    console.log("  (Cited: a hand-written rule of the emulator names the recording, so it was written with the recording in view. No such rule " +
-        "names the others. Generated tables and the behaviour model read every recording. The check on unseen requests is the sealed walk, scripts/sealed/score.mjs.)");
+    console.log("  (Named: a hand-written module or a test of the emulator names the recording, so a rule can be written with the recording in view. " +
+        "Generated tables and the behaviour model read every recording. The check on unseen requests is the sealed walk, scripts/sealed/score.mjs.)");
     console.log("Largest mismatch groups (tuning split):");
     for (const g of result.groups) {
         console.log(`  ${g.count}× ${g.operationId} [${g.role}] ${g.what}: Clockify ${g.clockify.status}/${g.clockify.code} ${JSON.stringify(g.clockify.message)} — twin ${g.twin.status}/${g.twin.code} ${JSON.stringify(g.twin.message)}`);

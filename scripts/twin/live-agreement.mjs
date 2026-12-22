@@ -46,7 +46,8 @@ const idParts = value => plain(value) && Number.isInteger(value.timestamp) && (v
 const clock = /^(?:createdAt|updatedAt|changedAt|deletedAt|respondedAt|approvalTime|approvalSubmissionTime)$/;
 const seconds = value => Date.parse(/^\d\d:\d\d:\d\d/.test(value) ? "1 Jan 2026 " + value + " UTC" : value) / 1000;
 /**
- * Clockify gives these lists in two orders for one state: live-schedule-days rows 32 and 33, live-settings-order 0 and 1, live-roles 8 and 10.
+ * Clockify gives these lists in two orders for one state. The hours per day: live-edges-of-a-period rows 99 and 100. The working days and the roles
+ * for approvals: live-settings-order rows 0 and 1. The roles of a person: live-roles rows 8 and 10. The export fields: live-invoiced rows 17 and 40.
  * The members of a project: one request after one state, live-project-amounts row 18 and live-settings-rates row 30. The memberships of a
  * person: one read, live-people-filters rows 14 and 31. The features of a workspace: 24 seconds apart, reads-role-owner-nulls row 0 and
  * reads-role-admin-nulls row 0. The custom fields in a detailed report: the entries of one reply have different orders, report-surface-detailed row 34.

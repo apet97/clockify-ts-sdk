@@ -202,20 +202,21 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             if (managesWork(role) && own.some(row => Date.parse(row.period.start) < Date.parse(query.start) || Date.parse(row.period.end) > Date.parse(query.end))) {
                 ctx.headers["X-Clockify-Emulator-Evidence"] = "inferred";
             }
-            // Without an assigned day in these weeks the recorded reply is null, not an empty list of days.
-            if (!hours.length) return page([]) && null;
             const rows = page(hours);
-            if (rows && !rows.length) return outside("No recording shows a page of the days of one person past the last day.", "query.page");
-            return rows && capacity(user, rows, ctx);
+            if (!rows || rows.length) return rows && capacity(user, rows, ctx);
+            // Without an assigned day in these weeks, and on a page past the last day, the recorded reply is null, not an empty list of days. It has no
+            // Last-Page header (live-capacity.json rows 45 and 79, live-plan-forms.json row 125).
+            delete ctx.headers["Last-Page"];
+            return null;
         }
         case "scheduling.getUsersCapacityFiltered": {
             const known = ["start", "end", "page", "pageSize", "userFilter", "userGroupFilter", "statusFilter", "search"];
             if (!only(body, known)) return unaccepted("body", body, known);
             if (!isTime(body.start) || !isTime(body.end)) return period(body, "body");
-            // Null counts as left out in both (live-null-fields.json rows 419 and 422).
-            const search = body.search ?? "", { userFilter, userGroupFilter } = body;
+            // Null counts as left out (live-null-fields.json row 419).
+            const search = body.search ?? "";
             if (typeof search !== "string") return outside("The search of this list is recorded only as text, null or left out.", "body.search");
-            const reached = reachedPeople({ userFilter, userGroupFilter: userGroupFilter ?? undefined }, ctx);
+            const reached = reachedPeople(body, ctx);
             if (!reached) return undefined;
             // A project manager who manages a project reads the schedule of others, and gets no own row without an assigned day
             // (capabilities-access-20261213044300889.json rows 71 and 74, with a roster that names no project). One who manages no
@@ -246,12 +247,17 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
         case "schedulingDeprecated.getProjectTotals": {
             const [input, at] = action === "scheduling.listPerProject" ? [body, "body"] : [query, "query"];
             if (!isTime(input.start) || !isTime(input.end)) return period(input, at);
-            const known = ["start", "end", "page", "search", ...at === "body" ? ["pageSize", "statusFilter"] : ["page-size"]], { search = "" } = input;
+            const known = ["start", "end", "page", "search", ...at === "body" ? ["pageSize", "statusFilter"] : ["page-size"]], search = input.search ?? "";
             if (!only(input, known)) return unaccepted(at, input, known);
-            if (typeof search !== "string") return outside("The search of this list is recorded only as text.", at + ".search");
+            if (typeof search !== "string") return outside("The search of this list is recorded only as text, null or left out.", at + ".search");
             const covers = wholeDays(input), assignments = planned(covers, input);
             const projects = view.read("projects").filter(project => contains(project.name, search) && assignments.some(row => row.projectId === project.id))
                 .sort((a, b) => alphabetical(a.name, b.name));
+            // A first page of the size 0 is empty, and it is not the last one (live-plan-forms.json row 122).
+            if (projects.length && body.pageSize === 0 && [undefined, 1].includes(body.page)) {
+                ctx.headers["Last-Page"] = "false";
+                return [];
+            }
             return page(projects.map(project => projectTotals(project, assignments, covers, state, workspaceId)), false, input);
         }
         case "scheduling.listOnProject": {

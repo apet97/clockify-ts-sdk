@@ -1,4 +1,4 @@
-import { nameKey } from "./internal/name-key.js";
+import { nameKey, storedName } from "./internal/name-key.js";
 
 export interface ClarifyOption {
     id: string;
@@ -28,9 +28,8 @@ export function matchByName<T extends { name: string; archived?: boolean }>(
     name: string,
     opts?: { includeArchived?: boolean; matchKeys?: readonly string[] },
 ): NameMatch<T> {
-    const target = nameKey(name);
     const keys = opts?.matchKeys ?? ["name"];
-    const matches = items.filter(
+    const named = (target: string) => items.filter(
         (item) =>
             (opts?.includeArchived || !item.archived) &&
             keys.some((key) => {
@@ -38,6 +37,9 @@ export function matchByName<T extends { name: string; archived?: boolean }>(
                 return typeof value === "string" && nameKey(value) === target;
             }),
     );
+    let matches = named(nameKey(name));
+    // Clockify stores two spaces as one. The name as it is written comes first, because a stored name can hold two spaces.
+    if (matches.length === 0) matches = named(nameKey(storedName(name)));
     if (matches.length === 0) return { kind: "none" };
     const [first, ...rest] = matches;
     if (rest.length === 0 && first) return { kind: "one", entity: first };

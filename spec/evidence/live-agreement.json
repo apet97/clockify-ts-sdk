@@ -3341,7 +3341,7 @@
       },
       "count": 3,
       "evidence": "spec/evidence/recordings/live-rates-on-entries.json#rows/46",
-      "reason": "Only the last digit differs: Clockify and the twin agree to 15 digits, for example 500 and 499.9999999999999. Clockify adds the fractions of amounts in parts, and the twin adds one entry after the other. No recording shows how Clockify forms the parts: of almost 1,000 groupings, tried on 319 recorded totals, several very different ones give 317 or 318, such as one by day and one by person and project, and none gives all. testkit/test/recorded-entries.test.mjs compares each amount of these rows to six decimals, so this reason hides no wrong amount."
+      "reason": "Only the last digit differs: Clockify and the twin agree to 15 digits, for example 500 and 499.9999999999999. Clockify adds the fractions of amounts in parts, and the twin adds one entry after the other. No recording shows how Clockify forms the parts, and no simple order gives all totals: of 233 recorded totals of the earned amount in whole detailed reports with two or more entries, the oldest entry first gives 186 exactly, the latest first 210 and a descending ID 227. testkit/test/recorded-entries.test.mjs compares each amount of these rows to six decimals, so this reason hides no wrong amount."
     },
     {
       "match": {
@@ -3370,7 +3370,7 @@
       },
       "count": 4,
       "evidence": "spec/evidence/recordings/live-rates-on-entries.json#rows/47",
-      "reason": "Only the last digit differs: Clockify and the twin agree to 15 digits, for example 500 and 499.9999999999999. Clockify adds the fractions of amounts in parts, and the twin adds one entry after the other. No recording shows how Clockify forms the parts: of almost 1,000 groupings, tried on 319 recorded totals, several very different ones give 317 or 318, such as one by day and one by person and project, and none gives all. testkit/test/recorded-entries.test.mjs compares each amount of these rows to six decimals, so this reason hides no wrong amount."
+      "reason": "Only the last digit differs: Clockify and the twin agree to 15 digits, for example 500 and 499.9999999999999. Clockify adds the fractions of amounts in parts, and the twin adds one entry after the other. No recording shows how Clockify forms the parts, and no simple order gives all totals: of 233 recorded totals of the earned amount in whole detailed reports with two or more entries, the oldest entry first gives 186 exactly, the latest first 210 and a descending ID 227. testkit/test/recorded-entries.test.mjs compares each amount of these rows to six decimals, so this reason hides no wrong amount."
     },
     {
       "match": {

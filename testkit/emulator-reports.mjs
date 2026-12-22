@@ -30,12 +30,17 @@ const colorOf = (id) => pickColor(id, palette);
 const colorOfProject = (project) => project ? projectColor(project) : noColor;
 
 /** Amounts per currency in workspace order. Each currency is added separately and never converted. */
+/**
+ * The sum of an amount, from the oldest entry to the latest, whatever the order of the report. The order decides the last digit of a sum of fractions, and with
+ * it a cent where a sum lies at half a cent. Of 268 recorded totals this order gives 261 exactly, and the latest entry first 243. No recorded order gives all.
+ */
+const sumOf = (rows, measure) => total(rows.toSorted((a, b) => a.start - b.start || order(a.entry.id, b.entry.id)), (row) => row.values[measure]);
 const byCurrency = (rows, measure, codes, round = (value) => value) => codes.filter((code) => rows.some((row) => row.currency === code))
-    .map((currency) => ({ currency, amount: round(total(rows.filter((row) => row.currency === currency), (row) => row.values[measure])) }));
+    .map((currency) => ({ currency, amount: round(sumOf(rows.filter((row) => row.currency === currency), measure)) }));
 
 function reportTotals(rows, { measures, hidden, codes }) {
     if (!rows.length) return null;
-    const value = (measure) => total(rows, (row) => row.values[measure]);
+    const value = (measure) => sumOf(rows, measure);
     return {
         _id: "", totalTime: total(rows, (row) => row.seconds), entriesCount: rows.length,
         totalBillableTime: measures.includes("EARNED") ? total(rows, (row) => row.billable ? row.seconds : 0) : 0,
@@ -47,7 +52,7 @@ function reportTotals(rows, { measures, hidden, codes }) {
 
 /** A group's time and amounts: whole display amounts beside the unrounded amount of the first measure. */
 function groupAmounts(rows, { measures, hidden, codes }) {
-    const value = (measure) => total(rows, (row) => row.values[measure]);
+    const value = (measure) => sumOf(rows, measure);
     return { duration: total(rows, (row) => row.seconds), ...(hidden ? { amounts: [] } : { amount: value(measures[0]),
         amounts: measures.map((type) => ({ type, value: Math.round(value(type)), amountByCurrency: byCurrency(rows, type, codes, Math.round) })) }) };
 }
@@ -112,22 +117,26 @@ function detailedReport(body, page, headers, ctx) {
     const request = readRequest(body, ctx, { ...recordedFormats, userCustomFields: true });
     if (typeof request === "string") return request;
     const { page: number = 1, pageSize = defaultReportPageSize, sortColumn = "DATE", options, auditFilter, ...extra } = body.detailedFilter;
+    // A page of 0 or -1 is the first one, and a page size of 0 gives all 8 entries of the recorded report (reports.json rows 38, 43 and 44).
+    const window = { page: [0, -1].includes(number) ? 1 : number, pageSize: pageSize === 0 ? defaultReportPageSize : pageSize };
     // Clockify ignores types here, as it does in the body (live-break-reports.json rows 15 to 22).
     const unknown = Object.keys(extra).find((name) => name !== "types");
     if (unknown) return refused("No recording covers this key of detailedFilter.", "body.detailedFilter." + unknown);
-    if (!wholePage({ page: number, pageSize })) {
-        return refused("detailedFilter needs a page and pageSize of 1 or more.", "body.detailedFilter");
-    }
+    if (!wholePage(window)) return refused("detailedFilter is recorded with whole numbers: a page from -1 and a pageSize from 0.", "body.detailedFilter");
     if (options != null && !["EXCLUDE", "CALCULATE"].includes(options.totals)) return refused("Recorded options are totals EXCLUDE and CALCULATE.", "body.detailedFilter.options");
     const { withoutTask, withoutProject, duration, durationShorter } = auditFilter ?? {};
     if (duration != null && !Number.isSafeInteger(duration)) return refused("An audit filter is recorded with a whole number of seconds.", "body.detailedFilter.auditFilter.duration");
     const all = reportRows(body, request, ctx);
     if (typeof all === "string") return all;
     const rows = all.filter((row) => (duration == null || row.seconds < duration === durationShorter) && !(withoutTask && row.task) && !(withoutProject && row.project));
+    if (pageSize === 0 && (window.page > 1 || rows.length > defaultReportPageSize)) {
+        return refused("A pageSize of 0 is recorded for the first page of a report with 8 entries. Nothing shows a later page, or how many entries it gives of more than " +
+            defaultReportPageSize + ".", "body.detailedFilter.pageSize");
+    }
     const key = detailOrders[sortColumn];
     rows.sort((a, b) => compareKeys(key(a), key(b)));
     if (request.descending) rows.reverse();
-    const shown = page(rows, false, { page: number, pageSize }, maxReportPageSize);
+    const shown = page(rows, false, window, maxReportPageSize);
     const approvals = unrecordedPerson(shown, ctx) ?? shownApprovals(shown, request.timeZone, body, ctx, "TIMESHEET");
     if (typeof approvals === "string") return approvals;
     // The recorded rows without one of the two lists come from a workspace without any custom field.
@@ -234,7 +243,29 @@ function groupLevel(rows, kinds, request, ctx, parents, counts, depth = 0) {
     return result;
 }
 
-function summaryReport(body, headers, ctx) {
+/**
+ * The older form of a summary, which a link gives for an empty exportType: the days with time as a chart, the latest first, the project as a donut chart, and
+ * its estimate. Both recorded links have one project without an estimate, and show what was earned (live-empty-filters.json row 217, live-small-gaps.json row 25).
+ */
+function olderForm({ totals, groupTotals, groupOne }, rows, request, kinds, headers, { workspaceId }) {
+    const project = groupOne.length === 1 && rows[0].project;
+    if (kinds.join() !== "PROJECT" || !project || [project.timeEstimate, project.budgetEstimate].some((estimate) => estimate?.active) || request.measures.join() !== "EARNED") {
+        return refused("With an empty exportType a link is recorded for a summary by project that has one project without an estimate, and shows what was earned.", "query.exportType");
+    }
+    const days = [...Map.groupBy(rows, (row) => localDate(row.start, request.timeZone))].sort(([a], [b]) => order(b, a));
+    const chart = days.map(([date, items]) => {
+        const { totalTime, totalBillableTime, totalAmount, totalAmountByCurrency } = reportTotals(items, request);
+        return { _id: date, currencySet: totalAmountByCurrency.map(({ currency }) => currency), totalTime, totalBillableTime, entriesCount: 0,
+            earned: totalAmount, earnedByCurrency: totalAmountByCurrency, totalAmount, totalAmountByCurrency, workspaceId };
+    });
+    // The recorded days have an amount each, and the later one has more time. The recorded entries have the same date in UTC.
+    if (chart.some(({ totalAmount, totalTime }, index) => !totalAmount || totalTime >= chart[index - 1]?.totalTime) ||
+        rows.some((row) => localDate(row.start, "UTC") !== localDate(row.start, request.timeZone))) headers["X-Clockify-Emulator-Evidence"] = "inferred";
+    return { totals, chart, donutChart: groupOne.map(({ duration, _id, name, color, clientName }) => ({ duration, _id, name, color, clientName })), groupTotals,
+        groupOne: groupOne.map((group) => ({ ...group, estimate: { amount: 0, type: "NONE" } })) };
+}
+
+function summaryReport(body, headers, ctx, older) {
     const request = readRequest(body, ctx);
     if (typeof request === "string") return request;
     const { groups, sortColumn = "GROUP", summaryChartType, ...extra } = body.summaryFilter;
@@ -244,12 +275,15 @@ function summaryReport(body, headers, ctx) {
     }
     const rows = reportRows(body, request, ctx, request.hidden ? [] : ratesShown(request));
     if (typeof rows === "string") return rows;
-    if (!rows.length) return { totals: [], donutChart: [], groupTotals: {}, groupOne: [] };
+    if (!rows.length) {
+        return older ? refused("No recording opens an empty report with an empty exportType.", "query.exportType") : { totals: [], donutChart: [], groupTotals: {}, groupOne: [] };
+    }
     if (rows.some(({ start, end }) => withinSecond(start, end))) headers["X-Clockify-Emulator-Evidence"] = "inferred";
     const counts = [], groupOne = groupLevel(rows, groups, { ...request, sortColumn, headers }, ctx, {}, counts);
     if (typeof groupOne === "string") return groupOne;
     const names = ["groupOneTotalCount", "groupTwoTotalCount", "groupThreeTotalCount"];
-    return { totals: [reportTotals(rows, request)], donutChart: [], groupTotals: Object.fromEntries(counts.map((count, index) => [names[index], count])), groupOne };
+    const result = { totals: [reportTotals(rows, request)], donutChart: [], groupTotals: Object.fromEntries(counts.map((count, index) => [names[index], count])), groupOne };
+    return older ? olderForm(result, rows, request, groups, headers, ctx) : result;
 }
 
 // Weekly report.
@@ -272,7 +306,7 @@ function weeklyReport(body, headers, ctx) {
     const later = [...new Set(dayOf.values())].filter((date) => !dates.includes(date));
     const label = (list) => visible ? list : list.map((item) => ({ ...item, currency: null, amount: 0 }));
     const cells = (items, { nested = false, totals = false } = {}) => (totals ? [...dates, ...later] : dates).map((date) => {
-        const inDay = items.filter((row) => dayOf.get(row) === date), amount = total(inDay, (row) => row.values[measure]);
+        const inDay = items.filter((row) => dayOf.get(row) === date), amount = sumOf(inDay, measure);
         if (!inDay.length || !(nested || hidden || amount !== 0)) return { date, duration: 0, amount: 0, ...(totals && { amountByCurrency: [] }) };
         return { date, duration: total(inDay, (row) => row.seconds), amount: visible ? Math.round(amount) : 0,
             amountByCurrency: label(byCurrency(inDay, measure, codes, Math.round)) };
@@ -281,7 +315,7 @@ function weeklyReport(body, headers, ctx) {
     const fields = { USER: ({ user }) => ({ _id: user.id, ...named(user.name) }), PROJECT: ({ project, client }) => project
         ? { _id: project.id, ...named(project.name), color: colorOfProject(project), clientName: client?.name ?? "" } : { _id: null } };
     const group = (items, kind, options) => ({ ...fields[kind](items[0]), ...groupAmounts(items, request),
-        ...(hidden && visible && { amount: total(items, (row) => row.values[measure]) }), days: cells(items, options) });
+        ...(hidden && visible && { amount: sumOf(items, measure) }), days: cells(items, options) });
     const split = (items, kind) => {
         const list = [...Map.groupBy(items, (row) => (kind === "USER" ? row.user.id : row.project?.id) ?? null).values()];
         const name = ([row]) => kind === "USER" ? lower(row.user.name) : row.project ? lower(row.project.name) : "";
@@ -561,14 +595,14 @@ function attendanceReport(body, page, headers, ctx) {
         entities: page(rows, false, window, Infinity).map(({ user, date, ...row }) => ({ ...row, date: instantOf(date), name: user.name, userId: user.id, userName: user.name })) };
 }
 
-export function report({ kind, query, body, page, headers }, ctx) {
+export function report({ kind, query, body, page, headers, older }, ctx) {
     if (Object.keys(query).length) return refused("Recorded reports send no query parameters.", "query." + Object.keys(query)[0]);
     if (!plain(body)) return refused("A report needs a body.", "body");
     const late = kind === "expenses" ? undefined : overdue(ctx.state, ctx.now());
     if (late) return refused(...late);
     switch (kind) {
         case "detailed": return detailedReport(body, page, headers, ctx);
-        case "summary": return summaryReport(body, headers, ctx);
+        case "summary": return summaryReport(body, headers, ctx, older);
         case "weekly": return weeklyReport(body, headers, ctx);
         case "attendance": return attendanceReport(body, page, headers, ctx);
         default: return expenseReport(body, page, ctx);
