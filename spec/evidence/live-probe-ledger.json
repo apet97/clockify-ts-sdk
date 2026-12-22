@@ -8733,13 +8733,6 @@
       "calls": 1
     },
     {
-      "cassette": "wrapper/tests/fixtures/webhook-events/timer-stopped.json",
-      "sha256": "9e6f568d0371198a2a530b12cc3bf558fcec6f6c07035c70966ba5d6a05d14ed",
-      "feature": "control",
-      "pool": "synthetic",
-      "calls": 0
-    },
-    {
       "cassette": "spec/evidence/recordings/reads-paging.json",
       "sha256": "26629f094eaa1be8e57c71a3bd0a1765db20bd15de385a4f3f58e0f025835414",
       "feature": "paging",

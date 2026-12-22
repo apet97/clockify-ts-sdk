@@ -53,7 +53,7 @@ function request(policy, userId, body, { state, workspaceId, nextId, userId: cal
     const period = body?.timeOffPeriod?.period ?? {};
     const start = typeof period.start === "string" ? period.start : null;
     const end = typeof period.end === "string" ? period.end : start;
-    const days = start && end ? Math.max(1, Math.round((Date.parse(end) - Date.parse(start)) / 86_400_000) + 1) : 1;
+    const days = start && end ? Math.max(1, Math.floor((Date.parse(end) - Date.parse(start)) / 86_400_000) + 1) : 1;
     const name = id => state.users.find(user => user.id === id)?.name ?? "";
     return {
         id: nextId(), workspaceId, policyId: policy.id, policyName: policy.name, userId, userName: name(userId),

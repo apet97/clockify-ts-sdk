@@ -91,21 +91,24 @@ describe("deliveries of the webhook log", () => {
         ...deliveries.map(({ headers, payload }) => ({ event: headers["Clockify-Webhook-Event-Type"], body: payload })), ...logged,
     ].filter(({ event }) => isEntry(event));
 
-    it("name the task and the tags of an entry only as records, and the helpers read them there", () => {
+    it("name the task and the tags of an entry as records, only a split also by ID, and the helpers read both", () => {
         const seen = new Set<string>();
         for (const { event, body } of entries) {
-            expect(body).not.toHaveProperty("taskId");
-            expect(body).not.toHaveProperty("tagIds");
             const decoded = decodeWebhookPayload("TIME_ENTRY_UPDATED", body);
             if (!decoded.ok) throw new Error(event + " " + decoded.message);
             const { task, tags = [] } = decoded.payload;
+            // A split sends null for an entry without a task or without tags.
+            const links = { taskId: task?.id ?? null, tagIds: tags.length ? tags.map(({ id }) => id) : null };
+            if (event === "TIME_ENTRY_SPLIT") expect(body).toMatchObject(links);
+            else for (const name of Object.keys(links)) expect(body).not.toHaveProperty(name);
             seen.add([task ? "task" : "no task", tags.length ? "tags" : "no tags"].join(", "));
             expect(entryLacks(["task", "tag"], decoded.payload)).toEqual([...(task ? [] : ["task"]), ...(tags.length ? [] : ["tag"])]);
             // A full update from a delivery keeps the task and the tags.
             const update = timeEntryUpdate.body(body, { description: "new" });
             expect(update.taskId).toBe(task?.id);
-            expect(update.tagIds).toEqual(tags.map(({ id }) => id));
-            expect(timeEntryUpdate.changed(body, { taskId: task?.id, tagIds: tags.map(({ id }) => id!) })).toEqual([]);
+            // Null is what a read answers for no tags: the update then names none.
+            expect(update.tagIds).toEqual(body.tagIds === null ? undefined : tags.map(({ id }) => id));
+            expect(timeEntryUpdate.changed(body, { taskId: update.taskId, tagIds: update.tagIds })).toEqual([]);
         }
         expect([...seen].sort()).toEqual(["no task, no tags", "no task, tags", "task, no tags", "task, tags"]);
     });

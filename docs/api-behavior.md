@@ -605,25 +605,45 @@ PUT accepts, and applies only your change. A record without a field that the liv
 ## Webhooks
 
 - Use `decodeWebhookPayload` from `@apet97/clockify115-sdk/webhook-codecs` after verifying the delivery.
-  `WEBHOOK_PAYLOAD_EVIDENCE` says for each event whether a delivery was recorded. 40 of the 51 events have a recorded
+  `WEBHOOK_PAYLOAD_EVIDENCE` says for each event whether a delivery was recorded. 43 of the 51 events have a recorded
   body: in [`webhook-deliveries`](../spec/evidence/webhook-deliveries/), in
   [`webhook-log`](../spec/evidence/webhook-log/) and in the SDK's
-  [fixtures](../wrapper/tests/fixtures/webhook-events/). The other 11 shapes are unverified: the split and the restore
-  of a record, the start and the change of a time-off request, and six events about users.
-- A time-entry delivery never has `tagIds` or `taskId`. The tags and the task are records: `tags` is a list, empty for
-  an entry without tags, and `task` is null for an entry without a task. `entryLacks` and `timeEntryUpdate` of the SDK
-  read both forms. `customFieldValues` has one item for each time-entry field of the workspace, with `value: null` where
-  the entry has none. `hourlyRate` is 0 for an entry that is not billable, and a deletion sends null for both rates.
+  [fixtures](../wrapper/tests/fixtures/webhook-events/). The other 8 shapes are unverified: the start and the change of a
+  time-off request, and six events about users.
+- In a time-entry delivery the tags and the task are records: `tags` is a list, empty for an entry without tags, and
+  `task` is null for an entry without a task. Only `TIME_ENTRY_SPLIT` also has `tagIds` and `taskId`, null for an entry
+  without them. `entryLacks` and `timeEntryUpdate` of the SDK read both forms. `customFieldValues` has one item for each
+  time-entry field of the workspace. Where the entry has no value, the item has the default of the field, or null.
+  `TIME_ENTRY_RESTORED` lists only the visible fields. `hourlyRate` is 0 for an entry that is not billable, and a
+  deletion sends null for both rates.
 - One change can raise several events. Measured on 2026-12-22 with
   [`webhook-events-probe`](../scripts/live/webhook-events-probe.mjs):
-  - A timer that starts while another one runs raises `TIMER_STOPPED` and `NEW_TIMER_STARTED`. A `PUT` that gives a
-    running timer an end raises `TIMER_STOPPED`, not `TIME_ENTRY_UPDATED`.
+  - A timer that starts while another one runs raises `TIMER_STOPPED` and `NEW_TIMER_STARTED`. The first timer ends at
+    the time of the request, also when the new one starts earlier. A `PUT` that gives a running timer an end raises
+    `TIMER_STOPPED`, not `TIME_ENTRY_UPDATED`.
   - A member's rate raises `PROJECT_UPDATED` and the rate event. A project update that changes a rate raises both for
-    each changed rate, and `PROJECT_UPDATED` once more. The same rate sent again raises only `PROJECT_UPDATED`.
+    each changed rate, and `PROJECT_UPDATED` once more. A project update with the same project rate again raises only
+    `PROJECT_UPDATED`. What a repeated rate of a member raises is not measured, and neither is the rate of a task.
   - `modifiedEntity` of a rate event is the membership for `PROJECT_MEMBER` and the whole project for `PROJECT`.
   - The deletion of a project raises `TASK_DELETED` for each of its tasks, and nothing for its entries. The deletion or
     rename of a tag, a task or a project raises no event for the entries that use it.
   - The invoiced mark of an entry, a new invoice item and the deletion of an invoice raise no event.
+- Only Clockify's page can split an entry or undo a deletion. A person made
+  [these changes](../spec/evidence/webhook-log/page.json) on 2026-12-22:
+
+  | Change on the page | Events in order |
+  |---|---|
+  | Split a finished entry or a break | `TIME_ENTRY_UPDATED` (the old ID, with the new end), `TIME_ENTRY_SPLIT` (the old ID), `NEW_TIME_ENTRY` (a new ID, with the rest) |
+  | Split a running timer | `TIME_ENTRY_UPDATED` (the old ID, now with an end), `NEW_TIME_ENTRY` (a new ID that still runs, `end` is null), `TIME_ENTRY_SPLIT` (the old ID) |
+  | Undo the deletion of an entry | `TIME_ENTRY_RESTORED`, `NEW_TIME_ENTRY` (both with the old ID) |
+  | Undo the deletion of an expense | `EXPENSE_RESTORED` (the old ID) |
+
+  The last two events of a split came 2 to 19 ms apart, so do not rely on their order. The split of a timer raises no
+  `TIMER_STOPPED` and no `NEW_TIMER_STARTED`. For an add-on this means:
+  - `NEW_TIME_ENTRY` together with `TIME_ENTRY_UPDATED` covers both parts of a split, and an entry that is back after an
+    undo. `TIME_ENTRY_SPLIT` alone never tells of the second part.
+  - `NEW_TIME_ENTRY` can name an entry that still runs, and an ID that the add-on already knows.
+  - Only `EXPENSE_RESTORED` tells that an expense is back.
 - An entry without a project sends `project: null`, and one created through the API without a description sends
   `description: null`. An add-on delivery in the developer environment had the same body as a workspace webhook.
 - A delivery carries the webhook's secret in `Clockify-Signature`: a shared secret to compare, not a signature of the

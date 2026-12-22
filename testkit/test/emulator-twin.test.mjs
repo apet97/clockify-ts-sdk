@@ -426,3 +426,56 @@ test("a Free-plan project update without isPublic: true is refused (owner-stated
     const accepted = await call(enterprise, "/projects/" + other.id, "PUT", { archived: true });
     assert.notEqual(accepted.headers.get("X-Clockify-Emulator-Evidence"), "owner-stated");
 });
+
+const startTimer = (e, more = {}, path = "/time-entries", fetch = e.fetch) => fetch("/workspaces/" + e.workspaceId + path, {
+    method: "POST", body: JSON.stringify({ start: new Date(e.now()).toISOString().replace(/\.\d+Z$/, "Z"), description: "Timer", ...more }) });
+
+test("the start of a timer stops the caller's running one at the time of the request", async () => {
+    // spec/evidence/webhook-log/entries.json: the second start names 01:28:56, and the first timer ended at 01:28:59.
+    for (const options of [{}, { decisions: "model" }]) {
+        const e = createClockifyEmulator({ now: "2026-12-22T01:28:53Z", ...options });
+        const first = await (await startTimer(e)).json();
+        await e.advance(6_000);
+        const reply = await startTimer(e, { start: "2026-12-22T01:28:56Z" });
+        assert.equal(reply.status, 201);
+        const second = await reply.json();
+        const { start, end, duration } = e.state.entries.find(({ id }) => id === first.id).timeInterval;
+        assert.deepEqual([start, end, duration], [first.timeInterval.start, "2026-12-22T01:28:59Z", "PT6S"]);
+        assert.deepEqual(e.state.entries.filter(({ timeInterval }) => !timeInterval.end).map(({ id }) => id), [second.id]);
+    }
+});
+
+test("a start that no recording covers leaves the running timer as it is", async () => {
+    for (const options of [{}, { decisions: "model" }]) {
+        for (const [settings, path, clock] of [
+            [{ forceTags: true }, "/time-entries"], [{}, "/user/{self}/time-entries"], [{}, "/time-entries", "2026-12-22T02:00:00Z"],
+        ]) {
+            const e = createClockifyEmulator({ now: "2026-12-22T01:28:53Z", ...options });
+            const { id } = await (await startTimer(e, clock && { start: clock })).json();
+            Object.assign(e.workspace.workspaceSettings, settings);
+            const tagIds = settings.forceTags ? [e.state.tags[0].id] : [];
+            const reply = await startTimer(e, { tagIds }, path.replace("{self}", e.userId));
+            assert.equal(reply.status, 501);
+            assert.deepEqual(e.state.entries.filter(({ timeInterval }) => !timeInterval.end).map(row => row.id), [id]);
+        }
+    }
+});
+
+test("a caller sees a later change of the workspace, with its own settings", async () => {
+    const e = createClockifyEmulator({ decisions: "model" });
+    const member = e.asRole("member", { settings: { ...e.settings, forceDescription: true, onlyAdminsSeeBillableRates: false } });
+    e.workspace.memberships = [{ userId: member.userId, membershipStatus: "ACTIVE", hourlyRate: { amount: 50 }, costRate: null }];
+    const seen = await (await member.fetch("/workspaces/" + e.workspaceId)).json();
+    assert.deepEqual([seen.memberships[0].hourlyRate, seen.workspaceSettings.forceDescription], [{ amount: 50 }, true]);
+    assert.equal(e.workspace.workspaceSettings.forceDescription, false);
+});
+
+test("a time-off request from midnight to the last second of the day takes one day", async () => {
+    // spec/evidence/webhook-deliveries/time-off-requested.json: balanceDiff 1.
+    const e = createClockifyEmulator({ decisions: "model" });
+    const send = async (path, body) => (await e.fetch("/workspaces/" + e.workspaceId + path, { method: "POST", body: JSON.stringify(body) })).json();
+    const policy = await send("/time-off/policies", { name: "Leave", approve: { requiresApproval: true }, everyoneIncludingNew: true });
+    const days = async (start, end) => (await send("/time-off/policies/" + policy.id + "/requests", { timeOffPeriod: { period: { start, end } } })).balanceDiff;
+    assert.equal(await days("2027-03-01T00:00:00Z", "2027-03-01T23:59:59Z"), 1);
+    assert.equal(await days("2027-03-02T00:00:00Z", "2027-03-03T23:59:59Z"), 2);
+});

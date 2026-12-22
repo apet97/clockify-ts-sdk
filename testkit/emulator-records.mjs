@@ -409,6 +409,41 @@ function entryRates({ userId, projectId, taskId, billable }, { state, workspace 
         costRate: rate(rateSet(project?.costRate) ? project.costRate.amount : 0) };
 }
 
+const entryNeeds = [["forceProjects", "projectId"], ["forceTasks", "taskId"], ["forceTags", "tagIds"], ["forceDescription", "description"]];
+
+/** A running entry that ends now, as a stop leaves it. */
+function stoppedTimer(timer, end, isLocked) {
+    const { start, timeZone } = timer.timeInterval;
+    // Recorded stops (1,399 of 1,399 successful replies) answer a string description, also for a timer started without one.
+    return { ...timer, description: timer.description ?? "", isLocked,
+        timeInterval: { start, end, duration: isoDuration(start, end), ...(timeZone && { timeZone }) } };
+}
+
+/**
+ * The entries that the start of a timer stops. Recorded in spec/evidence/webhook-log/entries.json: Clockify stopped the
+ * caller's running entry at the time of the request, not at the start of the new one.
+ */
+function stoppedByStart(verb, targetId, { state, workspace, now }) {
+    const running = state.entries.filter(row => row.userId === targetId && row.timeInterval?.end === null);
+    if (!running.length) return [];
+    const settings = workspace.workspaceSettings;
+    const [timer] = running;
+    if (verb !== "create") return outside("No recording starts a timer for the user in the path while that user has a running entry.", "seed.entries");
+    if (running.length > 1) return outside("A start is recorded while the caller has one running entry, not more.", "seed.entries");
+    if (![undefined, "DEFAULT"].includes(settings.timeTrackingMode)) {
+        return outside("In timer-only mode, no recording starts a timer while the caller has a running entry.", "settings.timeTrackingMode");
+    }
+    const needed = entryNeeds.find(([setting, field]) => settings[setting] && !timer[field]?.length);
+    if (needed) return outside("No recording starts a timer while the caller's running entry lacks a field that the workspace requires.", "settings." + needed[0]);
+    if (state.customFields.some(field => field.entityType === "TIMEENTRY" && field.required)) {
+        return outside("No recording starts a timer while an entry runs in a workspace with a required custom field.", "seed.customFields");
+    }
+    if (!(Date.parse(timer.timeInterval.start) <= now())) {
+        return outside("The caller's running entry starts after the twin's clock, so the start cannot stop it. Start timers at the time that now() gives, or set `now`.", "seed.entries");
+    }
+    return [stoppedTimer(timer, stamp(now()), false)];
+}
+
 function entries({ verb, params, body, query, page, entity, source, fromTimer }, ctx) {
     const { state, view, nextId, workspaceId, userId, notVisible } = ctx;
     const { timeEntryId: id } = params;
@@ -490,12 +525,7 @@ function entries({ verb, params, body, query, page, entity, source, fromTimer },
     if (verb === "updateForUser") {
         const timer = state.entries.find((e) => e.userId === params.userId && e.timeInterval?.end === null);
         if (!timer) return outside("The seeded user has no running timer.", "path.userId");
-        const { start } = timer.timeInterval;
-        const end = stamp(body.end);
-        const zone = timer.timeInterval.timeZone;
-        // Recorded stops (1,399 of 1,399 successful replies) answer a string description, also for a timer started without one.
-        const updated = { ...timer, description: timer.description ?? "", isLocked: entity.locked ?? false,
-            timeInterval: { start, end, duration: isoDuration(start, end), ...(zone && { timeZone: zone }) } };
+        const updated = stoppedTimer(timer, stamp(body.end), entity.locked ?? false);
         return () => {
             view.write("entries", timer.id, updated);
             return entryReply(updated);
@@ -512,6 +542,8 @@ function entries({ verb, params, body, query, page, entity, source, fromTimer },
     if (verb === "createForUser" && !find(state.users, params.userId)) return absent("users");
     const start = stamp(body.start);
     const end = body.end ? stamp(body.end) : null;
+    const stopped = end || verb === "update" ? [] : stoppedByStart(verb, params.userId ?? userId, ctx);
+    if (!stopped) return;
     // Recorded entry writes carry the caller's own zone, not the target user's.
     const timeZone = find(state.users, userId)?.settings?.timeZone;
     const record = {
@@ -529,6 +561,7 @@ function entries({ verb, params, body, query, page, entity, source, fromTimer },
     };
     Object.assign(record, entryRates(record, ctx));
     return () => {
+        for (const row of stopped) view.write("entries", row.id, row);
         record.id = current?.id ?? nextId();
         const own = ctx.role === "owner" && verb === "create" && record.userId === ctx.userId;
         view.write("entries", record.id, record, ctx.role, own ? "create" : undefined);

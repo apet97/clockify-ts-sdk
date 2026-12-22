@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "inputSha256": "c02515d1e35bbf8007565e21bb312233639762c08d0a140f3c0c71316e0d1830",
+  "inputSha256": "01b6da6d078bbc5d18801c29fc3916c3670480a5571bafc1fde85077c596e573",
   "modelSources": 290,
   "supplemental": {
     "manifest": {
@@ -238,7 +238,7 @@
       "contentType": true,
       "event": true,
       "payloadKeys": true,
-      "nestedFields": false,
+      "nestedFields": true,
       "identity": true
     },
     "differences": {
@@ -251,26 +251,12 @@
         "extra": []
       },
       "nested": {
-        "missing": [
-          "project.activeEstimate",
-          "project.estimateReset",
-          "project.sourceType",
-          "project.auditMetadata",
-          "project.accessOnPaidPlan",
-          "project.memberships[].workspaceNickname"
-        ],
-        "extra": [
-          "project.memberships[].targetId",
-          "project.memberships[].membershipType",
-          "project.memberships[].membershipStatus",
-          "project.timeEstimate.active"
-        ],
-        "types": [
-          "project.timeEstimate.estimate"
-        ]
+        "missing": [],
+        "extra": [],
+        "types": []
       }
     },
-    "matched": false
+    "matched": true
   },
   "visibilitySources": [
     "spec/evidence/cassettes/elevation/testkit-timing-read-after-write-20261214045524081.json",

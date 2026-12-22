@@ -9,7 +9,7 @@
   "spec/evidence/fixtures/projects.list.json": "b5f3ae269e1190214c949e6039493479465527a1de265d767d2fa8109439e23d",
   "spec/evidence/fixtures/shared-report.data.json": "2f7ce8e213703fb55bd6418d81ba3ae1c146f1d1875d3e363863f3fa97ed4c50",
   "spec/evidence/fixtures/timeoff.requests.search.json": "5462b2ec5385a44c0eb6a5484c5b52767563cc9553cfc5ce09ef27b9e2648518",
-  "spec/evidence/live-probe-ledger.json": "eb7fb93e9cec25636cfe06ede181ed93f1fa2f21cc21d3562129bd0f27bb8ee7",
+  "spec/evidence/live-probe-ledger.json": "555a2469b17c38f353193aeade15695ccbb9585ca60e1e17d9354d28dc10e4f9",
   "spec/evidence/recordings/addon-scopes-partial.json": "9bc62b39db4ea1d10e14826de928ae48c7c6b122745edd58b3cd945f2b61df6f",
   "spec/evidence/recordings/addon-scopes.json": "645f6f4200315be54afc6a5869aa70cbd0032ab914942bbf59147a463bf25f45",
   "spec/evidence/recordings/addon-token.json": "a3dee4d5f1d7a2203ff29121b860e71464baee9060d90831ef8df204150e7405",
@@ -275,6 +275,5 @@
   "wrapper/tests/fixtures/webhook-events/approval-request-status-updated.json": "138a29e7cacbeabebdb2d0a9274081c1450fd49bc108465b2db48770aadbe9ab",
   "wrapper/tests/fixtures/webhook-events/new-project.json": "c3b85465408e49f13cf9044646114b793e2ffac8de41d9e5911dfe687a6eb7d0",
   "wrapper/tests/fixtures/webhook-events/new-tag.json": "1f05545cbc87307f2bd0d69e0af28ecfc92a8744c81038b8b38f1cbf3f404f05",
-  "wrapper/tests/fixtures/webhook-events/new-time-entry.json": "cbc2459dadf5bd7468cc7e3a8a15810280a9060836a464a750718fb67aa3ee04",
-  "wrapper/tests/fixtures/webhook-events/timer-stopped.json": "9e6f568d0371198a2a530b12cc3bf558fcec6f6c07035c70966ba5d6a05d14ed"
+  "wrapper/tests/fixtures/webhook-events/new-time-entry.json": "cbc2459dadf5bd7468cc7e3a8a15810280a9060836a464a750718fb67aa3ee04"
 }

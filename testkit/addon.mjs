@@ -206,7 +206,7 @@ const events = {
     "expenses.create": "EXPENSE_CREATED", "expenses.update": "EXPENSE_UPDATED", "expenses.delete": "EXPENSE_DELETED",
     "scheduling.createRecurring": "ASSIGNMENT_CREATED", "scheduling.copy": "ASSIGNMENT_CREATED",
     "scheduling.updateRecurring": "ASSIGNMENT_UPDATED", "scheduling.deleteRecurring": "ASSIGNMENT_DELETED",
-    "invoices.create": "NEW_INVOICE", "invoices.update": "INVOICE_UPDATED", "invoices.updateStatus": "INVOICE_UPDATED",
+    "invoices.create": "NEW_INVOICE", "invoices.update": "INVOICE_UPDATED",
     "memberProfiles.update": "USER_UPDATED", "users.updateUserCustomFieldValue": "USER_UPDATED",
     "scheduling.publish": "ASSIGNMENT_PUBLISHED", "balances.update": "BALANCE_UPDATED",
     "timeOff.submit": "TIME_OFF_REQUESTED", "timeOff.submitForUser": "TIME_OFF_REQUESTED",
@@ -227,6 +227,7 @@ const further = {
     "projects.updateUserHourlyRate": ["PROJECT_UPDATED"], "projects.updateUserCostRate": ["PROJECT_UPDATED"],
     "timeEntries.create": ["NEW_TIMER_STARTED", "TIMER_STOPPED"], "timeEntries.createForUser": ["NEW_TIMER_STARTED", "TIMER_STOPPED"],
     "timeEntries.update": ["TIMER_STOPPED"], "timeEntries.startTimer": ["TIMER_STOPPED"],
+    "timeEntries.split": ["TIME_ENTRY_UPDATED", "NEW_TIME_ENTRY"], "timeEntries.restore": ["NEW_TIME_ENTRY"],
     "timeOff.changeTimeOffRequestStatus": ["TIME_OFF_REQUEST_REJECTED"], "workspaces.updateUserStatus": ["USER_DEACTIVATED_ON_WORKSPACE"],
 };
 
@@ -384,7 +385,11 @@ function zoned(start, end, timeZone) {
     return { timeZone, offsetStart: from.offset, offsetEnd: to.offset, zonedStart: from.local, zonedEnd: to.local };
 }
 
-/** The rate of an entry: its own, else the member's on the project, the project's, the member's in the workspace. */
+/**
+ * The rate of an entry: its own, else the member's on the project, the project's, the member's in the workspace. Recorded
+ * are the member's rate on the project before the one in the workspace, and that a project rate of 0 does not count. No
+ * delivery shows where another project rate or the rate of a task stands: notifications() reports a task rate.
+ */
 function entryRate(local, row, project, key) {
     if (key === "hourlyRate" && !row.billable) return 0;
     const member = rows => rows?.find(item => item.userId === row.userId);
@@ -393,8 +398,28 @@ function entryRate(local, row, project, key) {
 }
 
 /**
- * Every field is named here, so that a field of a stored entry that Clockify does not send stays out: a delivery has no
- * tagIds and no taskId, and the tags and the task stand in it as records.
+ * One value for each time-entry field of the workspace: the entry's, else the default of the field, else null. A split
+ * also holds the field itself, and a restored entry lists only the visible fields, while the NEW_TIME_ENTRY of the same
+ * change lists all (spec/evidence/webhook-log/page.json).
+ */
+function fieldValues({ state, workspaceId }, event, row) {
+    const fields = state.customFields.filter(({ entityType, status }) => entityType === "TIMEENTRY" &&
+        (event === "TIME_ENTRY_RESTORED" ? status === "VISIBLE" : status !== "INACTIVE"));
+    return fields.map(field => {
+        const { id, name, type, status, workspaceDefaultValue = null } = field;
+        return { customFieldId: id, timeEntryId: row.id,
+            value: row.customFieldValues?.find(item => item.customFieldId === id)?.value ?? workspaceDefaultValue, name,
+            ...(event === "TIME_ENTRY_SPLIT" && { sourceType: "WORKSPACE", type, customFieldDto: {
+                id, workspaceId, name, description: field.description ?? null, type, placeholder: field.placeholder ?? null,
+                allowedValues: field.allowedValues ?? [], workspaceDefaultValue, onlyAdminCanEdit: field.onlyAdminCanEdit ?? false,
+                required: field.required ?? false, status, entityType: "TIMEENTRY", projectDefaultValues: field.projectDefaultValues ?? [],
+            } }) };
+    });
+}
+
+/**
+ * Every field is named here, so that a field of a stored entry that Clockify does not send stays out: only a split has
+ * tagIds and taskId, and the tags and the task stand in each delivery as records.
  */
 function entryPayload(local, event, row) {
     const { state, workspaceId } = local;
@@ -410,12 +435,12 @@ function entryPayload(local, event, row) {
     const seconds = text => ["H", "M", "S"].reduce((sum, unit, index) => sum + Number(new RegExp("(\\d+)" + unit).exec(text)?.[1] ?? 0) * 60 ** (2 - index), 0);
     const { currency: _currency, memberships: _memberships, ...shown } = project ? projectPayload(local, project) : {};
     return {
-        id: row.id, description: row.description ?? null, userId: row.userId, billable: row.billable ?? false, projectId: row.projectId || null,
+        id: row.id, description: row.description ?? null,
+        ...(event === "TIME_ENTRY_SPLIT" && { taskId: row.taskId || null, tagIds: row.tagIds?.length ? row.tagIds : null }),
+        userId: row.userId, billable: row.billable ?? false, projectId: row.projectId || null,
         timeInterval: { start, end, duration, ...zoned(start, end, zoneOf(user)) }, workspaceId, isLocked: row.isLocked ?? false,
         hourlyRate: rate("hourlyRate"), costRate: rate("costRate"),
-        // Recorded: one value for each time-entry field of the workspace, null where the entry has none.
-        customFieldValues: state.customFields.filter(field => field.entityType === "TIMEENTRY" && field.status !== "INACTIVE").map(({ id, name }) =>
-            ({ customFieldId: id, timeEntryId: row.id, value: row.customFieldValues?.find(field => field.customFieldId === id)?.value ?? null, name })),
+        customFieldValues: fieldValues(local, event, row),
         type: row.type ?? "REGULAR", kioskId: row.kioskId ?? null, approvalStatus: stored.approvalStatus ?? null,
         detailedApprovalStatus: stored.detailedApprovalStatus ?? null, projectCurrency: null, currentApprovalLevel: null,
         currentlyRunning: end === null,
@@ -424,7 +449,9 @@ function entryPayload(local, event, row) {
             // Recorded: only the entry's own user, never the other members.
             memberships: [own(project.memberships)].filter(Boolean).map(member => ({ userId: member.userId, hourlyRate: money(member.hourlyRate),
                 costRate: money(member.costRate), workspaceNickname: null })),
-            activeEstimate: active ? "TIME" : "NONE", timeEstimate: { ...timeEstimate, estimate: seconds(estimate) }, ...audited(local, project),
+            activeEstimate: active ? "TIME" : "NONE", timeEstimate: { ...timeEstimate, estimate: seconds(estimate) },
+            // Recorded: null for a project that never changed, where an unchanged task or tag has no such field.
+            auditMetadata: null, ...audited(local, project),
         } : null,
         task: task ? { ...taskPayload(local, task), duration: taskTime(local, task), ...audited(local, task) } : null,
         user: user ? { id: user.id, name: user.name, status: user.status, hourlyRate: userRate("hourlyRate"), costRate: userRate("costRate") } : null,
@@ -471,7 +498,8 @@ function eventPayload(local, event, { action, params }, row, body) {
     if (action.startsWith("expenses.")) {
         const { locked: _locked, isLocked: _isLocked, ...expense } = row;
         return { ...expense, taskId: row.taskId ?? null, projectId: row.projectId ?? "", fileId: row.fileId ?? "",
-            fileUrl: row.fileUrl ?? "", total: row.total ?? row.quantity };
+            // Recorded: an amount of 12.5 is a quantity of 1 and a total of 1250. A stored expense has its amount as quantity.
+            fileUrl: row.fileUrl ?? "", total: row.total ?? Math.round(row.quantity * 100) };
     }
     if (action.startsWith("invoices.")) {
         const invoice = local.state.invoices.find(item => item.id === row.id);
@@ -535,8 +563,12 @@ function raised(local, { action, params }, response, body, before) {
         case "projects.updateUserCostRate": return [["PROJECT_UPDATED", response], [event, response]];
         case "projects.delete":
             return [[event, response], ...before.tasks.filter(task => task.projectId === params.projectId).map(task => ["TASK_DELETED", task])];
-        // The reply to a new status is empty.
-        case "invoices.updateStatus": return [[event, { id: params.invoiceId }]];
+        // Recorded: the first part keeps the ID. The last two events came within 2 to 19 ms, for a running timer the other way round.
+        case "timeEntries.split": {
+            const [first, second] = one, split = [event, first], added = ["NEW_TIME_ENTRY", second];
+            return [["TIME_ENTRY_UPDATED", first], ...(second.timeInterval.end ? [split, added] : [added, split])];
+        }
+        case "timeEntries.restore": return [[event, response], ["NEW_TIME_ENTRY", response]];
         case "balances.update": return (body?.userIds ?? []).map(userId => [event, { userId }]);
         case "scheduling.publish": return local.state.assignments.filter(row => row.published && published(row, body)).map(row => [event, row]);
         case "timeOff.changeTimeOffRequestStatus": return [[body?.status === "REJECTED" ? "TIME_OFF_REQUEST_REJECTED" : event, response]];
@@ -544,6 +576,25 @@ function raised(local, { action, params }, response, body, before) {
         case "workspaces.addUser":
         case "workspaces.addLimitedUsers": return [[event, response]];
         default: return one.map(row => [event, row]);
+    }
+}
+
+const rateEvents = { "tasks.updateBillableRate": "BILLABLE_RATE_UPDATED", "tasks.updateCostRate": "COST_RATE_UPDATED" };
+
+/** Says that no recording has a task rate: a changed one, and the rate of an entry whose task has one. */
+function noteTaskRates(local, hooks, action, change) {
+    const note = (event, reason) => local.invented.set(event + " " + action + " task rate", { event, change: action, reason });
+    const event = rateEvents[action];
+    if (event && hooks.some(hook => [event, "TASK_UPDATED", "PROJECT_UPDATED"].includes(hook.event))) {
+        note(event, "No recording shows which events a task rate raises. The twin sent none.");
+    }
+    if (!action.startsWith("timeEntries.")) return;
+    for (const [name, row] of change) {
+        const task = byId(local.state.tasks, row.taskId);
+        const counts = key => amountOf(task?.[key]) && amountOf(row[key]) === null && (key === "costRate" || row.billable);
+        if (name !== "TIME_ENTRY_DELETED" && (counts("hourlyRate") || counts("costRate")) && hooks.some(hook => hook.event === name)) {
+            note(name, "No recording shows the rate of an entry whose task has a rate. The twin left the rate of the task out.");
+        }
     }
 }
 
@@ -558,8 +609,12 @@ function notifications(local, hooks, route, response, body, before) {
         for (const { id } of response) local.unshown.set(id, { note: note ?? null });
     }
     const change = events[action] ? raised(local, route, response, body, before) : [];
+    noteTaskRates(local, hooks, action, change);
     const deliveries = change.flatMap(([event, row]) => hooks.filter(hook => hook.event === event).map(hook => {
-        if (WEBHOOK_PAYLOAD_EVIDENCE[event] !== "recorded") local.invented.set(event + " " + action, { event, change: action });
+        if (WEBHOOK_PAYLOAD_EVIDENCE[event] !== "recorded") {
+            local.invented.set(event + " " + action, { event, change: action,
+                reason: "No recording holds a body that Clockify sent for " + event + ". The twin sent one that it made up." });
+        }
         return { hook, payload: JSON.stringify(eventPayload(local, event, route, row, body)) };
     }));
     // Recorded: the publish delivery itself names no publisher yet.
@@ -836,18 +891,18 @@ export function emulateAddon(options) {
             }
             case "timeEntries.split": {
                 const entry = known(state.entries.find(item => item.id === input.timeEntryId), "time entry");
-                const { start, end } = entry.timeInterval;
-                const cut = Date.parse(input.at ?? new Date((Date.parse(start) + Date.parse(end)) / 2).toISOString());
-                if (!end || !(cut > Date.parse(start) && cut < Date.parse(end))) throw new TypeError("Split a stopped entry inside its interval.");
+                const { start, end, timeZone } = entry.timeInterval;
+                // The page splits a running timer too: it ends at the cut, and the new entry runs on.
+                const from = Date.parse(start), to = end ? Date.parse(end) : local.now();
+                const cut = input.at === undefined ? Math.floor((from + to) / 2000) * 1000 : Date.parse(input.at);
+                if (!(cut > from && cut < to)) throw new TypeError("Split an entry inside its interval, or a running one before now.");
                 const iso = ms => new Date(ms).toISOString().replace(".000Z", "Z");
-                const second = { ...structuredClone(entry), id: newId(),
-                    timeInterval: { ...entry.timeInterval, start: iso(cut), duration: isoDuration(iso(cut), end) } };
-                entry.timeInterval = { ...entry.timeInterval, end: iso(cut), duration: isoDuration(start, iso(cut)) };
+                const part = (first, last) => ({ start: first, end: last ?? null, duration: last ? isoDuration(first, last) : null, ...(timeZone && { timeZone }) });
+                const second = { ...structuredClone(entry), id: newId(), timeInterval: part(iso(cut), end) };
+                entry.timeInterval = part(start, iso(cut));
                 state.entries.push(second);
-                // One delivery, for the entry that was split; the new entry also comes back in the record.
-                row = entry;
-                await commit({ action: change, params: input }, structuredClone(row), input);
-                return { change, record: structuredClone([entry, second]) };
+                row = [entry, second];
+                break;
             }
             default: return assertNever(change);
         }
@@ -857,12 +912,11 @@ export function emulateAddon(options) {
         return { change, record };
     }
 
-    /** What this twin could not base on a recording, each thing once: the requests it refused and the deliveries it made up. */
+    /** What this twin could not base on a recording, each thing once: the requests it refused, and the deliveries it made up or left out. */
     function unrecorded() {
         const refused = new Map(local.requests.filter(({ refusal }) => refusal).map(({ refusal }) => [JSON.stringify(refusal), refusal]));
         return [...[...refused.values()].map(refusal => ({ kind: "request", ...refusal })),
-            ...[...invented.values()].map(delivery => ({ kind: "delivery", ...delivery,
-                reason: "No recording holds a body that Clockify sent for " + delivery.event + ". The twin sent one that it made up." }))];
+            ...[...invented.values()].map(delivery => ({ kind: "delivery", ...delivery }))];
     }
 
     return {

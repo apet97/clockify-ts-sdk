@@ -511,7 +511,7 @@ export function createClockifyEmulator(options = {}, addon) {
     // An add-on emulator delivers the webhooks of the changes it makes outside the REST API.
     addon?.connect?.(hooks.committed);
     const local = { state, view, workspace, workspaceId, userId, role, hooks, nextId, notVisible, recordedSettings, environment, journal,
-        addonInstalled: Boolean(addon) };
+        now: clock.now, addonInstalled: Boolean(addon) };
     const scope = { kiosk: false, ...options.scope };
     const identity = { role, userId, workspaceId, plan, tokenType, region, settings, recordedSettings, scope };
     local.scope = scope;
@@ -553,8 +553,9 @@ export function createClockifyEmulator(options = {}, addon) {
         const actor = {
             identity: context, roles: structuredClone(current.roles), entryReceipts: new Map(),
             budget: previous?.budget ?? limiter(clock, plan, tokenType, budget.policy),
+            // The one workspace with the settings that this caller sees: a later change of it, such as a member's rate, counts for each caller.
             local: { ...local, userId: id, role, recordedSettings, scope: context.scope,
-                workspace: { ...workspace, workspaceSettings: settings } },
+                workspace: new Proxy(workspace, { get: (target, key) => key === "workspaceSettings" ? settings : target[key] }) },
         };
         users.set(id, actor);
         return { role, userId: id, fetch: (input, init) => localFetch(input, init, actor) };
