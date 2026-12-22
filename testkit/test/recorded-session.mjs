@@ -93,7 +93,9 @@ export function comparable(value, recorded, key = "") {
 }
 
 // Clockify names the user or the workspace in this message at random (write-errors-repeat-owner.json rows 519 to 528).
-const either = (message) => message?.replace(/^(Time entry (?:with ID \S+ )?doesn't belong to) (User|Workspace)$/, "$1 either");
+const either = (message) => message?.replace(/^(Time entry (?:with ID \S+ )?doesn't belong to) (User|Workspace)$/, "$1 either")
+    // The refusal of a project rate for an unknown person names the project or the workspace (rows 259 to 263).
+    .replace(/^User doesn't belong to (Project|Workspace)$/, "User doesn't belong to either");
 export const same = (row, { status, body }) => status === row.status &&
     (status < 400 || (body?.code === row.response?.code && either(body?.message) === either(row.response?.message)));
 

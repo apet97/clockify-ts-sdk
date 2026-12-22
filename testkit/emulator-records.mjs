@@ -408,10 +408,11 @@ function rateWrite(action, params, body, ctx) {
     if (!project) return absent("projects");
     if (!currency) return noCurrency();
     const key = /Cost/.test(action) ? "costRate" : "hourlyRate";
-    const total = row => ({ ...row, duration: projectDuration(row.id, view.totals("projects")) });
     const memberships = Array.isArray(project.memberships) ? project.memberships : [];
     const store = changes => {
-        const updated = { ...project, ...changes }, reply = projectReply(total(updated), ctx);
+        // The reply to a PUT counts the entries of the project. The replies to these writes do not: live-change-order.json rows 57 to 67
+        // against rows 53 and 72. A write of the template flag or of a whole list of members is recorded only without entries.
+        const updated = { ...project, ...changes }, reply = projectReply({ ...updated, duration: "PT0S" }, ctx);
         return reply && (() => {
             view.write("projects", project.id, updated);
             // A member who leaves the project loses its tasks (probe-project-writes.json row 20, after updateMemberships), and that is no
