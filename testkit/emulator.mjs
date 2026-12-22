@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import { matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile, measuredDefaultVisibility } from "./emulator-admission.mjs";
 import { changedEntries, rememberEntryReceipt } from "./emulator-entry-controls.mjs";
 import { expenseForm } from "./emulator-expenses.mjs";
+import { moneyDecision } from "./emulator-finance.mjs";
 import { inputRefusal, storedInput } from "./emulator-input-limits.mjs";
 import { activeMembership, assertNever } from "./entry-shapes.mjs";
 import { emulatorPlans, environmentPatch, expiredTokenBody, roleBindings } from "./emulator-environment.mjs";
@@ -510,7 +511,7 @@ export function createClockifyEmulator(options = {}, addon) {
         onWebhook: options.onWebhook, webhookRetryMs: options.webhookRetryMs });
     // An add-on emulator delivers the webhooks of the changes it makes outside the REST API.
     addon?.connect?.(hooks.committed);
-    const local = { state, view, workspace, workspaceId, userId, role, hooks, nextId, notVisible, recordedSettings, environment, journal,
+    const local = { state, view, clock, workspace, workspaceId, userId, role, hooks, nextId, notVisible, recordedSettings, environment, journal,
         addonInstalled: Boolean(addon) };
     const scope = { kiosk: false, ...options.scope };
     const identity = { role, userId, workspaceId, plan, tokenType, region, settings, recordedSettings, scope };
@@ -667,6 +668,14 @@ export function createClockifyEmulator(options = {}, addon) {
         }
         // Only an owner's refusal was measured; a recorded refusal of the request still comes first.
         const owner = role === "owner" || addon?.installation(token);
+        // The operations with money are decided from the state of the twin. A recorded refusal with another status still comes first.
+        const money = prediction.requiredPlan ? undefined :
+            moneyDecision(route, request, { ...local, role: owner ? "owner" : role, settings, recorded: prediction.http, installation: Boolean(addon?.installation(token)) });
+        if (money && (prediction.http === null || prediction.http < 400 || money.refusal?.status === prediction.http)) {
+            if (money.refusal) return rule(json(money.refusal.status, { code: money.refusal.code, message: money.refusal.message }, {}, "observed"));
+            if (money.why) return finish(unknown(route.action, money.why), prediction);
+            prediction = { ...prediction, status: "supported", http: money.status, source: prediction.http === null ? money.source : prediction.source };
+        }
         const refusedMissing = !prediction.requiredPlan && missingIdRefusal(route, seed, owner ? "owner" : role);
         if (refusedMissing) return rule(refusedMissing);
         const measuredWrite = writeRefusal(route, request.body, seed, owner ? "owner" : role);

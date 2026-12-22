@@ -88,10 +88,10 @@ test("a refusal from each part of the twin names its operation and the parameter
         ["records", roster, ws + "/users?status=ACTIVE", undefined, "users.list", "query.status", /`status`.*seed.*memberships.*WORKSPACE/s],
         ["records", local, ws + "/projects/" + local.fixtures.projects.public.id + "?hydrated=true", undefined, "projects.get",
             "query.hydrated", /without query parameters/],
-        // The recorded controls of one family: a page and a body field that no recording has.
-        ["controls", local, ws + "/expenses/categories?page=2", undefined, "expenseCategories.list", "query.page", /only with page 1/],
+        // The recorded controls of one family: a sort column and a body that no recording has.
+        ["controls", local, ws + "/expenses/categories?sort-column=UNIT", undefined, "expenseCategories.list", "query.sort-column", /only sorted by NAME/],
         ["controls", local, ws + "/expenses/categories", json({ name: "zz-refusal", hasUnitPrice: true }), "expenseCategories.create",
-            "body.hasUnitPrice", /body key hasUnitPrice/],
+            "body.unit", /without a unit price/],
         ["controls", local, ws + "/webhooks", json({ name: "h", url: "https://example.invalid/h", webhookEvent: "NEW_TAG",
             triggerSourceType: "WORKSPACE_ID", triggerSource: [] }), "webhooks.create", "body.name", /text of 2 to 30 characters/],
         // The reports.

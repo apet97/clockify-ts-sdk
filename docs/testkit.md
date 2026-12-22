@@ -99,8 +99,10 @@ With an add-on installation token, a read of an ID that never existed gets 400 w
 [scope recording](../spec/evidence/recordings/addon-scopes.json) shows that answer: one client, tag, project, task,
 invoice, expense or time entry, a missing project's task list, custom fields or scheduling totals, and a missing
 invoice's export or payments. A task read needs both IDs missing, as recorded. A missing scope still answers 401 first.
-The recording keeps no message, so the emulator sends "Record doesn't belong to Workspace", as the
-[API behavior guide](./api-behavior.md#errors-and-limits) describes for a wrong ID. No capture reads a deleted record.
+The recording keeps no message. For an invoice or an expense the emulator sends the message that an API key gets. For
+the others it sends "Record doesn't belong to Workspace", as the
+[API behavior guide](./api-behavior.md#errors-and-limits) describes for a wrong ID. Only a deleted expense or invoice has
+a recorded read.
 
 These requests also return the local unknown result:
 
@@ -111,8 +113,8 @@ These requests also return the local unknown result:
 - A detailed report whose `projects` filter has a `status` key. The
   [report rules](../testkit/README.md#detailed-reports) take `status` only in the `users` filter. The message names
   the `status` key.
-- An expense list with an add-on token. The [scope recording](../spec/evidence/recordings/addon-scopes.json) keeps
-  only its status, 200. [Successful expense list bodies](#expenses) are unmodeled for every caller.
+- An expense list with an add-on token and no `user-id`. The [scope recording](../spec/evidence/recordings/addon-scopes.json)
+  keeps only its status, 200, so it does not say whose expenses the list holds.
 
 ### Filter local lists
 
@@ -165,13 +167,13 @@ On the owner profile a new draft inherits the project's billable flag. Use `seri
 
 ### Expense categories
 
-The emulator models name-only category creation and renaming. Archive a category before deleting it. A category with a unit price, a reference from a saved expense or an unconfirmed state falls outside those controls. A refusal leaves the category unchanged.
+The emulator creates, renames, prices, archives, restores and deletes categories as the [recorded requests](../spec/evidence/recordings/money-expenses.json) show. An update sets every field: a field that the body leaves out goes back to its default. An archived category takes no update and no new expense, and only an archived category can be deleted, also when an expense still uses it. `priceInCents` is in cents, and a price needs a `unit`.
 
-Use `seed.expenseCategories` to add records with an ID, name and explicit archive flag. Lists return `{ count, categories }`. The first page supports prefix filters and separate active and archived results when all matches fit. Ambiguous name matches, later pages and restoring an archived category return the local 501 response. See the [recorded workflow](../scripts/live/elevation-finance.mjs).
+Use `seed.expenseCategories` to add records with an ID, name and explicit archive flag. Lists return `{ count, categories }`. The `name` filter matches inside a name in any letter case, and a list without `archived` holds both kinds.
 
 ### Expenses
 
-Use the SDK or send `FormData` through `local.fetch` or the loopback server. The [expense probes](../scripts/live/elevation-finance.mjs) exercised a nonbillable expense for one active user, with an active category and no project, task or file. Keep the amount at 1 and supply a whole-second UTC timestamp and nonempty notes. Only a notes change was measured.
+Use the SDK or send `FormData` through `local.fetch` or the loopback server. The request and the answer use different units. `amount` in the request is in whole currency units, and `total` in the answer is in cents, rounded half up. When the category has a unit price, `amount` counts units, and `total` is that count times `priceInCents`.
 
 ```js
 import assert from "node:assert/strict";
@@ -184,10 +186,12 @@ const ws = createClockifyClient({ apiKey: "offline", fetch: local.fetch, retryPo
 const category = await ws.expenseCategories.create({ name: "Transit" });
 const fields = {
     categoryId: category.id, userId: local.fixtures.otherUserId,
-    amount: 1, billable: false, notes: "Airport bus", date: "2026-12-16T11:50:00Z",
+    amount: 12.5, billable: false, notes: "Airport bus", date: "2026-12-16T11:50:00Z",
 };
 const { id: expenseId } = await ws.expenses.create(fields);
-assert.equal((await ws.expenses.get({ expenseId })).quantity, 1);
+const expense = await ws.expenses.get({ expenseId });
+assert.equal(expense.quantity, 1);
+assert.equal(expense.total, 1250);
 await ws.expenses.update({ ...fields, expenseId, notes: "Return trip", changeFields: ["NOTES"] });
 await ws.expenses.delete({ expenseId });
 assert.equal(local.state.expenses.length, 0);
@@ -195,13 +199,17 @@ assert.equal(local.state.expenses.length, 0);
 
 On the default profile the owner can create an expense for a member. That member can read and delete it, but receives 403 when creating or editing it. See the [shared workspace tests](../testkit/test/emulator-expenses.test.mjs) for the difference between the caller and the user on the expense.
 
-An expense created in the emulator reads 200 with an add-on token. No capture reads a deleted expense or reads a missing expense ID with an API key, so both return the local unknown result.
+An update changes only the fields that `changeFields` names, but `userId`, `amount`, `date` and `categoryId` must be in every body. `PROJECT` needs a project, so an update cannot remove the project of an expense. A read of a deleted or unknown expense answers 400.
 
-The emulator returns the entered amount as `quantity` and omits the computed total. Receipt uploads, receipt bytes, successful expense list bodies and expenses in locked workspaces remain unmodeled. The [agreement benchmark](./emulator-agreement.md) checks retained fields on individual reads. Recordings omit notes and file contents, so the transport skips expense POSTs and PUTs. The permission comparison still uses the available request facts.
+A list holds the expenses of one user, the caller without `user-id`, with the newest date first. Its `dailyTotals` and `weeklyTotals` cover each week that the page touches, from the caller's `weekStart`. In the list, `quantity` is the total in cents when the category has no unit price.
 
-### Empty draft invoices
+Receipts can be PNG or PDF files. Clockify checks the declared type and the content, and refuses plain text with code 4015. A download answers the same bytes as `application/octet-stream`. The recordings are [money-expenses.json](../spec/evidence/recordings/money-expenses.json), [money-expense-lists.json](../spec/evidence/recordings/money-expense-lists.json) and [money-roles.json](../spec/evidence/recordings/money-roles.json).
 
-The [finance probes](../scripts/live/elevation-finance.mjs) used an active client without contact details, one workspace currency (USD) and a zero-value `UNSENT` draft. The owner could read the draft, add a note and delete it. Both managers and the member received HTTP 403 with code 501. All requests in this example stay in memory.
+These requests return the local unknown result: a write while `lockTimeEntries` or `automaticLock` is set, a write to an expense that is locked, submitted or invoiced, a receipt of another type, and a write for a user without an active role.
+
+### Invoices
+
+Every amount of an invoice is in cents. The `quantity` of a line is in hundredths, so 1.5 hours are 150. A percentage is stored in hundredths of a percent. No invoice is sent to anybody.
 
 ```js
 import assert from "node:assert/strict";
@@ -211,30 +219,34 @@ import { createClockifyEmulator } from "@apet97/clockify115-testkit/emulator";
 const local = createClockifyEmulator({ rateLimit: false });
 const ws = createClockifyClient({ apiKey: "offline", fetch: local.fetch, retryPolicy: false })
     .workspace(local.workspaceId);
-const { id: clientId } = await ws.clients.create({ name: "Drafts" });
-const header = {
+const { id: clientId } = await ws.clients.create({ name: "Billing" });
+const { id: invoiceId } = await ws.invoices.create({
     clientId, currency: "USD", number: "INV-01",
-    issuedDate: "2026-12-16T11:50:00Z", dueDate: "2026-12-23T12:00:00Z",
-};
-const { id: invoiceId } = await ws.invoices.create(header);
-const draft = await ws.invoices.get({ invoiceId });
-assert.equal(draft.status, "UNSENT");
-assert.equal(draft.amount, 0);
-assert.equal(draft.paid, null);
-assert.deepEqual(await ws.invoicePayments.list({ invoiceId, "page-size": 5 }), []);
-await ws.invoices.updateStatus({ invoiceId, invoiceStatus: "UNSENT" });
-await ws.invoices.update({ invoiceId, ...header, note: "Local review" });
-assert.equal((await ws.invoices.get({ invoiceId })).note, "Local review");
-await ws.invoices.delete({ invoiceId });
-const page = await ws.invoices.filter({
-    page: 1, pageSize: 1, clients: { contains: "CONTAINS", ids: [clientId], status: "ACTIVE" },
+    issuedDate: "2026-12-16T11:50:00Z", dueDate: "2099-12-23T12:00:00Z",
 });
-assert.deepEqual(page, { total: 0, invoices: [] });
+await ws.invoiceItems.create({
+    invoiceId, description: "Design", itemType: "Service", quantity: 150, unitPrice: 8000, applyTaxes: "NONE",
+});
+await ws.invoices.updateStatus({ invoiceId, invoiceStatus: "SENT" });
+await ws.invoicePayments.create({ invoiceId, amount: 5000, paymentDate: "2026-12-17T09:00:00Z" });
+const invoice = await ws.invoices.get({ invoiceId });
+assert.equal(invoice.amount, 12000);
+assert.equal(invoice.balance, 7000);
+assert.equal(invoice.status, "PARTIALLY_PAID");
 ```
 
-Use a unique number and whole UTC seconds. The recorded dates are seven days and ten minutes apart. Repeat the exact header on the first note edit. The local emulator echoes the dates and note from the request. The recorder omits those fields and the number, so the agreement report excludes incomplete writes from HTTP transport comparisons.
+The recordings show some behavior that an add-on must expect:
 
-The [empty-draft checks](../spec/evidence/cassettes/elevation/capabilities-finance-empty-20261213060310573.json) confirmed `items: []`, no imported time or expenses and an empty payments page. A missing item list cannot establish an empty draft. The only status request repeats `UNSENT`. General invoice lists, nonempty results, line items, exports, payment writes and status changes have no simulated success. No invoice is sent.
+- **Update.** A PUT replaces the header. A field that the body leaves out, such as `subject` or `companyId`, is removed.
+- **Status.** A payment moves the invoice to `PARTIALLY_PAID` or `PAID`. A status change removes every payment. A line that is added later does not change the status, so a `PAID` invoice can have a balance. A `SENT` invoice is `OVERDUE` from the UTC day after its due date. A `VOID` invoice takes no update, payment or import.
+- **Copies.** A copy takes the next number after the newest invoice of the workspace, not after the invoice that it copies. Two invoices can have the same number.
+- **Import.** The bounds are wall-clock times in the caller's time zone. The `Z` is ignored and the upper bound is exclusive. An empty `ids` list filters nothing.
+- **Taxes.** The answer keeps the percentages, but every tax amount is 0.
+- **Settings.** The settings of the workspace give a new invoice its subject, note, taxes and company. A settings PUT with only `labels` puts the defaults and the export fields back to their first values.
+
+An export answers a small PDF as `application/octet-stream`. It stands in for the document, whose content is not recorded.
+
+Seeded invoices can leave fields out. The payments of a seeded invoice that has a `paid` amount are unknown, so its payment list, new payments and payment deletions return the local unknown result. So do `companies` in a filter, `timeViewMode` in a create, a payment without an amount, an import that groups or rounds in a way that no recording shows, and a date without seconds. The recordings are the `money-*.json` files in [the recordings folder](../spec/evidence/recordings), and the [replay test](../testkit/test/money-recordings.test.mjs) compares every answer with them.
 
 ### Custom field workflows
 

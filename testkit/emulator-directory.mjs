@@ -1,5 +1,5 @@
 // Reads and small writes that need only local state: user directories, holidays in a period,
-// scheduling capacity, deprecated templates, expense and invoice lists, invoice items.
+// scheduling capacity, deprecated templates, the expense report.
 // Admission and the behaviour model decide the status; these handlers compute the body.
 import { administers, holdsRole } from "./emulator-controls.mjs";
 import { find, instant, outside, text } from "./emulator-values.mjs";
@@ -18,7 +18,6 @@ const noTemplate = () => outside("The twin holds no template with this ID.", "pa
 const whole = "a whole number from 1";
 const wants = (parameter, form) => outside("The twin answers this request only when " + parameter + " is " + form + ".", parameter);
 const period = (input, at) => wants(at + (instant(input.start) ? ".end" : ".start"), "an instant");
-const adminOnly = () => outside("The twin answers this operation from state only for the owner or an admin.", "role");
 
 /** Billable and cost amounts of the entries an approval request covers. */
 function approvalAmounts(row, state) {
@@ -40,14 +39,11 @@ export function memberView(user) {
     return { customFields: [], ...shown, memberships: [] };
 }
 
-/** An invoice as item writes return it, without its item list. */
-const invoiceView = invoice => Object.fromEntries(Object.entries(invoice).filter(([key]) => key !== "items"));
-
-/** One page of rows, or undefined when the page or its size is not valid. Give `at` (query or body) where that refuses the request. */
+/** One page of rows, or undefined when the page or its size is not valid. `at` is query or body, where the request holds them. */
 function sized(rows, page, size, at) {
     const number = Number(page ?? 1), limit = Number(size ?? 50);
-    if (!Number.isSafeInteger(number) || number < 1) return at && wants(at + ".page", whole);
-    if (!Number.isSafeInteger(limit) || limit < 1) return at && wants(at + (at === "body" ? ".pageSize" : ".page-size"), whole);
+    if (!Number.isSafeInteger(number) || number < 1) return wants(at + ".page", whole);
+    if (!Number.isSafeInteger(limit) || limit < 1) return wants(at + (at === "body" ? ".pageSize" : ".page-size"), whole);
     return rows.slice((number - 1) * limit, number * limit);
 }
 
@@ -197,13 +193,6 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
                 return current;
             };
         }
-        case "expenses.list": {
-            const wanted = query["user-id"];
-            const rows = state.expenses.filter(row => (!wanted || row.userId === wanted) &&
-                (administers(role) || holdsRole(role, "team_manager") || row.userId === userId));
-            const page = sized(rows, query.page, query["page-size"], "query");
-            return page && { expenses: page };
-        }
         case "expenseReport.generateDetailedReportV1": {
             if (!instant(body.dateRangeStart) || !instant(body.dateRangeEnd)) {
                 return wants("body.dateRange" + (instant(body.dateRangeStart) ? "End" : "Start"), "an instant");
@@ -214,47 +203,6 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             const total = rows.reduce((sum, row) => sum + (Number(row.total) || 0), 0);
             return { totals: { _id: "", totalAmount: total, numOfCurrencies: codes.length,
                 totalAmountByCurrency: rows.length ? [{ currency: codes[0], amount: total }] : [] } };
-        }
-        case "invoices.list":
-            if (!administers(role)) return adminOnly();
-            return { total: state.invoices.length, invoices: sized(state.invoices, query.page, query["page-size"]) ?? [] };
-        case "invoices.filter": {
-            if (!administers(role)) return adminOnly();
-            const clients = Array.isArray(body.clients?.ids) && body.clients.ids.length ? body.clients.ids : undefined;
-            const rows = state.invoices.filter(row => !clients || clients.includes(row.clientId));
-            return { total: rows.length, invoices: sized(rows, body.page, body.pageSize) ?? [] };
-        }
-        case "invoiceSettings.get":
-            if (!administers(role)) return adminOnly();
-            return state.invoiceSettings ??= { defaults: { companyId: null, defaultImportExpenseType: "CATEGORY",
-                defaultImportTimeType: "PROJECT", dueDays: 30, itemTypeId: null, notes: "", subject: "", tax: 0, tax2: 0,
-                taxType: "SIMPLE" }, exportFields: {}, labels: {} };
-        case "invoiceItems.create":
-        case "invoiceItems.delete": {
-            const invoice = find(state.invoices, params.invoiceId);
-            if (!invoice) return absent("invoices");
-            if (!administers(role)) return adminOnly();
-            const items = invoice.items ??= [];
-            const total = rows => rows.reduce((sum, item) => sum + Math.round((item.unitPrice ?? 0) * (item.quantity ?? 0) / 100), 0);
-            if (action === "invoiceItems.create") {
-                if (typeof body.quantity !== "number" || typeof body.unitPrice !== "number") {
-                    return wants("body." + (typeof body.quantity === "number" ? "unitPrice" : "quantity"), "a number");
-                }
-                return () => {
-                    items.push({ order: items.length + 1, description: body.description ?? "", quantity: body.quantity,
-                        unitPrice: body.unitPrice, itemType: body.itemType ?? null });
-                    invoice.amount = total(items);
-                    return invoiceView(invoice);
-                };
-            }
-            const order = Number(params.order);
-            if (!Number.isSafeInteger(order) || order < 1 || order > items.length) return wants("path.order", "the position of an item of this invoice");
-            return () => {
-                items.splice(order - 1, 1);
-                items.forEach((item, index) => { item.order = index + 1; });
-                invoice.amount = total(items);
-                return invoiceView(invoice);
-            };
         }
     }
 }
