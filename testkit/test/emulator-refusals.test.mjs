@@ -121,6 +121,32 @@ test("a refusal from each part of the twin names its operation and the parameter
     }
 });
 
+test("an update does not get a refusal that only the create is known to have", async (t) => {
+    const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/live-holidays.json", import.meta.url), "utf8"));
+    const local = createClockifyEmulator({ rateLimit: false, plan: "ENTERPRISE", now: "2026-12-21T12:00:00Z" });
+    t.after(() => local.close());
+    const ws = "/workspaces/" + local.workspaceId, period = rows[91].request.body.datePeriod;
+    const body = { name: "Closed", everyoneIncludingNew: true, occursAnnually: false, datePeriod: { ...period, endDate: period.startDate } };
+    const send = async (path, value, method) => {
+        const response = await local.fetch(ws + path, json(value, method));
+        return { response, reply: response.status === 501 ? undefined : await response.clone().json() };
+    };
+    const { reply: { id: holiday } } = await send("/holidays", body);
+    const reversed = { ...body, name: "Reversed", datePeriod: period };
+    const created = await send("/holidays", reversed);
+    assert.deepEqual([created.response.status, created.reply], [rows[27].status, rows[27].response]);
+    const updated = await send("/holidays/" + holiday, reversed, "PUT");
+    assert.deepEqual([updated.response.status, updated.reply.datePeriod], [rows[91].status, rows[91].response.datePeriod]);
+    const [listed] = await (await local.fetch(ws + "/holidays")).json();
+    assert.deepEqual(listed.datePeriod, rows[100].response.find(row => row.id === rows[91].response.id).datePeriod);
+    const yearly = await send("/holidays/" + holiday, { ...reversed, occursAnnually: true }, "PUT");
+    assert.equal((await refusal(local, yearly.response, "yearly")).parameter, "body.datePeriod");
+
+    const { reply: tag } = await send("/tags", { name: "plain" });
+    assert.equal((await send("/tags", { name: "a<b>" })).response.status, 400);
+    assert.equal((await refusal(local, (await send("/tags/" + tag.id, { name: "a<b>" }, "PUT")).response, "tag")).parameter, "body.name");
+});
+
 test("the refusals that return before the operation is decided are in the request log", async (t) => {
     const local = createClockifyEmulator({ rateLimit: false });
     t.after(() => local.close());
