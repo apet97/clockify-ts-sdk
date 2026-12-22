@@ -352,14 +352,23 @@ test("a group of a summary names no project, client or task that its latest entr
         { ...none, children: [none] }]);
 });
 
-test("the name of the group without a client is inferred when its latest entry has a project", async () => {
-    const earlier = { start: "2026-12-01T08:00:00Z", end: "2026-12-01T09:00:00Z", duration: "PT1H", timeZone: "UTC" };
-    const withProject = entry(), without = (changes) => entry({ id: hex(17), projectId: null, ...changes }), later = { ...earlier, start: "2026-12-02T08:00:00Z", end: "2026-12-02T09:00:00Z" };
-    for (const [entries, names, evidence] of [[[withProject], ["CLIENT"], "inferred"], [[withProject, without({ timeInterval: earlier })], ["CLIENT", "PROJECT"], "inferred"], [[withProject], ["PROJECT"], null],
-        [[withProject, without({ timeInterval: later })], ["CLIENT"], null]]) {
-        const caller = twin({ entries }), body = JSON.stringify({ ...week, summaryFilter: { groups: names } });
-        const response = await caller.fetch("/workspaces/" + caller.workspaceId + "/reports/summary", { method: "POST", body });
-        assert.deepEqual([response.status, response.headers.get("X-Clockify-Emulator-Evidence")], [200, evidence], names + ", " + entries.length);
+test("the group without a client has an empty name when all its entries have a project", async () => {
+    const at = (day, hour) => ({ start: `2026-12-0${day}T0${hour}:00:00Z`, end: `2026-12-0${day}T0${hour + 1}:00:00Z`, duration: "PT1H", timeZone: "UTC" }), client = hex(9), own = hex(4);
+    const summary = async (entries, filter) => {
+        const caller = twin({ clients: [{ id: client, name: "Acme" }], projects: [{ id: project, name: "Billing", public: true, clientId: null }, { id: own, name: "Site", public: true, clientId: client }], entries });
+        const response = await caller.fetch("/workspaces/" + caller.workspaceId + "/reports/summary", { method: "POST", body: JSON.stringify({ ...week, ...filter }) });
+        assert.equal(response.status, 200);
+        return { groups: (await response.json()).groupOne, evidence: response.headers.get("X-Clockify-Emulator-Evidence") };
+    };
+    const shown = (groups) => groups.map(({ _id, name, nameLowerCase, color, children }) => _id ? "with a client" : { _id, name, nameLowerCase, color, children: children?.map((child) => child.clientName) });
+    for (const row of [15, 16, 19, 20]) {
+        const { request: { body: { summaryFilter, sortOrder } }, response } = recording("live-group-without-client")[row];
+        const { groups, evidence } = await summary([entry(), entry({ id: hex(17), projectId: own, timeInterval: at(1, 8) })], { summaryFilter, sortOrder });
+        assert.deepEqual([shown(groups), evidence], [shown(response.groupOne), null], "row " + row);
+    }
+    // live-settings-no-project.json row 41 has the later entry without a project. The other order is not recorded.
+    for (const [timeInterval, evidence] of [[at(2, 8), null], [at(1, 8), "inferred"]]) {
+        assert.equal((await summary([entry(), entry({ id: hex(17), projectId: null, timeInterval })], { summaryFilter: { groups: ["CLIENT", "PROJECT"] } })).evidence, evidence, timeInterval.start);
     }
 });
 

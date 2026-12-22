@@ -155,7 +155,8 @@ const weekName = (week) => week.map((date) => date.split("-").reverse().join("/"
 const highest = "\uffff";
 
 // groupLevel gives each group the fields of its latest entry. So the group without a task names the project of that entry, and an entry without a project
-// leaves out every field of a project, also the empty name of the group without a client (live-settings-no-project.json rows 37 and 40 to 42).
+// leaves out every field of a project, also the empty name that the group without a client has otherwise (live-settings-no-project.json rows 37 and 40 to
+// 42, live-group-without-client.json rows 15 to 21).
 const groupKinds = {
     PROJECT: (row, { inClient }) => ({ key: row.project?.id ?? null, sort: row.project ? lower(row.project.name) : null, fields: { currency: row.currency,
         ...(row.project ? named(row.project.name) : { nameLowerCase: "" }), color: colorOfProject(row.project), ...(inClient ? { clientName: null } : row.project && { clientName: row.client?.name ?? "" }) } }),
@@ -206,12 +207,11 @@ function groupLevel(rows, kinds, request, ctx, parents, counts, depth = 0) {
         const group = groupKinds[kind](row, { ...request, inClient: "CLIENT" in parents }, ctx);
         if (typeof group === "string") return group;
         const id = JSON.stringify(group.key);
-        if (!groups.has(id)) {
-            groups.set(id, { ...group, rows: [] });
-            // The latest entry of the one recorded group without a client has no project (live-settings-no-project.json row 41). With a project, the name is inferred.
-            if (kind === "CLIENT" && row.project && !row.client) request.headers["X-Clockify-Emulator-Evidence"] = "inferred";
-        }
-        groups.get(id).rows.push(row);
+        if (!groups.has(id)) groups.set(id, { ...group, rows: [] });
+        const items = groups.get(id).rows;
+        items.push(row);
+        // No recording has a group without a client whose latest entry has a project while an older one has none. Its name is inferred.
+        if (kind === "CLIENT" && !row.project && items[0].project) request.headers["X-Clockify-Emulator-Evidence"] = "inferred";
     }
     const list = [...groups.values()].map((group) => ({ ...group, ...groupAmounts(group.rows, request) }));
     const { sortColumn = "GROUP", descending } = request;
