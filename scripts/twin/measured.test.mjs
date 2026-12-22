@@ -141,6 +141,15 @@ test("a case that is named never sends an ID that the workspace never had", asyn
     assert.deepEqual(bindings, ["", "member", "member"]);
 });
 
+test("the ID of a balance assignment is the one that the twin made for the person and the policy", async () => {
+    const file = "spec/evidence/recordings/live-balances.json", found = [];
+    const run = JSON.parse(readFileSync(new URL(file, root), "utf8"));
+    await replaySession(file, { ...run, rows: run.rows.slice(0, 136) }, new Map(), (score, row, { body }) => {
+        if (/^grants\.after-(?:more|less)$/.test(row.case)) found.push([body.length, body[0].balance, row.response[0].balance]);
+    });
+    assert.deepEqual(found, [[1, 8.5, 8.5], [1, 7.5, 7.5]]);
+});
+
 test("the head of a recording names its callers with their time zones and rates", async () => {
     const ws = "000000000000000000000001", owner = "000000000000000000000002", member = "000000000000000000000003";
     const create = { case: "create", role: "member", method: "POST", path: "/workspaces/{workspaceId}/time-entries", status: 201, response: {},
