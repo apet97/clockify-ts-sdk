@@ -130,7 +130,8 @@ export function comparable(value, recorded, key = "") {
     if (recorded === "redacted" && typeof value === "string" && value) return recorded;
     if (/color$/i.test(key) && value) return "(a colour)";
     if (key === "workspaceCurrencies") return currencyForms(value);
-    if (key === "exportFields") return value.toSorted();
+    // A shared report has a list here, and the settings of the invoices an object.
+    if (key === "exportFields" && Array.isArray(value)) return value.toSorted();
     if (Array.isArray(value)) return value.map((item, index) => comparable(item, recorded?.[index]));
     if (value === null || typeof value !== "object") return value;
     return Object.fromEntries(Object.entries(value).filter(([name]) => name !== "customFields" && (key !== "filters" || savedFilters.includes(name))).map(([name, item]) => [name, comparable(item, recorded?.[name], name)]));
