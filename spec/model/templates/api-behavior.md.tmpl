@@ -758,6 +758,11 @@ The period depends on the policy's unit (`live-time-off.json` rows 7 to 34).
   with the same `dateRange` adds to it, and one with other dates makes a new one. `balances.update` makes one from
   today to the same day of the next year. Both balance lists show the sum, also of periods that have not begun
   (`live-leave-answers.json` rows 44 to 60).
+- The balances of a policy and of a person are open to an owner and an admin. Everybody else reads the own balance, and gets 403
+  for a policy that does not hold the caller and for another person (`live-balances.json` rows 41 to 50). A team manager gets 200
+  for a [person that it manages](../spec/evidence/cassettes/elevation/capabilities-sweep-project-creation-domains-20261216050220303.json#L69).
+  In a policy that holds the manager, the list has the balances of these people too (`reads-role-team-manager-nulls.json`
+  row 38). No recording has a policy that holds only managed people.
 - The lists of balances, policies and holidays sort names without regard to capital letters: alpha, ALPHA, ALPHb, beta
   (`live-leave-answers.json` rows 22 to 31).
 - Measured on 2026-12-10: a grant of 1 updated with `balanceChange: 2` read 3 (204, then the user's balance was 3).

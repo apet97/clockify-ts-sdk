@@ -1,7 +1,7 @@
 // What the time-off, holiday and approval answers share: refusals, successes with their recording, roles and lists.
 import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
 import { inApprovedWeek } from "./emulator-approval-records.mjs";
-import { administers, coversPerson } from "./emulator-controls.mjs";
+import { administers, coversPerson, holdsRole } from "./emulator-controls.mjs";
 import { find, outside, plain } from "./emulator-values.mjs";
 
 const recorded = row => row.startsWith("spec/") ? row : "spec/evidence/recordings/" + row;
@@ -18,8 +18,11 @@ export const outOfSet = (field, values, { empty = false, none = false }, row) =>
 /** A refusal whose recording keeps the status and the body code, and not the message. */
 export const withoutText = (status, code) => refusal(status, code, "unknown: Clockify's refusal text is not recorded.");
 export const denied = refusal(403, 501, "Access Denied");
-/** A success, the recording row that shows it, and its body or the state change that returns the body. */
-export const success = (status, row, body) => ({ status, source: recorded(row), body });
+/**
+ * A success, the recording row that shows it, and its body or the state change that returns the body. `inferred` marks a body of which no
+ * recording shows a part.
+ */
+export const success = (status, row, body, inferred = false) => ({ status, source: recorded(row), body, inferred });
 
 export const objectId = value => /^[0-9a-f]{24}$/.test(value ?? "");
 /** The answer to an ID that is no ID, from what malformedId says about it: Clockify's refusal, or undefined with the reason. */
@@ -193,9 +196,7 @@ export function manages({ state, userId }, target) {
  * Undefined when the twin cannot tell.
  */
 export function actsFor(ctx, target) {
-    if (administers(ctx.role)) return true;
-    if (ctx.role === "team_manager") return manages(ctx, target);
-    return false;
+    return administers(ctx.role) || (holdsRole(ctx.role, "team_manager") && manages(ctx, target));
 }
 
 // Clockify refuses a value past these limits before it looks at the caller's role (input-limits-<role>.json).

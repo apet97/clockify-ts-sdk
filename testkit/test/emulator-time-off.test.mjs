@@ -479,6 +479,102 @@ test("the balances of a policy and of a person have Clockify's order, pages and 
     ].map(([parameter, path]) => [parameter, "owner", "GET", path]));
 });
 
+/**
+ * A policy with a balance of 14 days for a team manager, for two people whom the manager manages, one of whom has left the workspace, and for
+ * the owner. `manager` binds the caller again, which holds a copy of its roles.
+ */
+function withManagedPeople() {
+    const run = session("live-balances"), { local, state, rows, users, senders } = run, member = state.users.find(({ id }) => id === users.member);
+    const left = { ...structuredClone(member), id: "7".repeat(24), name: "Left" }, lead = state.users.find(({ id }) => id === users.team_manager);
+    left.memberships.find(({ membershipType }) => membershipType === "WORKSPACE").membershipStatus = "INACTIVE";
+    state.users.push(left);
+    const policy = { ...made(rows, "createTimeOffPolicy")[0], userIds: [member.id, lead.id, users.owner, left.id] };
+    state.policies.splice(0, Infinity, policy);
+    state.balanceAssignments.splice(0, Infinity, ...policy.userIds.map((userId, index) => ({ id: String(index + 1).repeat(24), workspaceId: local.workspaceId,
+        policyId: policy.id, userId, balance: 14, accrued: 14, dateRange: null })));
+    lead.roles = [{ role: "TEAM_MANAGER", entities: [{ id: member.id }, { id: left.id }] }];
+    senders.team_manager = local.asUser(lead.id, { settings: local.settings });
+    return { ...run, policy, member, lead, left };
+}
+
+test("a team manager also reads the balances of the managed people in a policy that holds the manager", async () => {
+    const recorded = (name, row) => JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/reads-role-team-manager-" + name + ".json", import.meta.url), "utf8")).rows[row];
+    const { local, state, policy, member, lead, send } = withManagedPeople(), { status, headers, response } = recorded("nulls", 38), [managed, own] = response.balances;
+    // The recording masks the names, so one name stands for all of them here. The people stand in the order of the policy then.
+    for (const row of [policy, member, lead]) row.name = "Masked";
+    for (const [userId, { used }] of [[member.id, managed], [lead.id, own]]) state.timeOffRequests.push({ policyId: policy.id, userId, balanceDiff: used, status: { statusType: "APPROVED" } });
+    const read = query => send({ role: "team_manager", method: "GET", request: { path: "/workspaces/" + local.workspaceId + "/time-off/balance/policy/" + policy.id, query } });
+    const { body, ...reply } = await read();
+    assert.deepEqual(reply, { status, lastPage: headers["last-page"] });
+    assert.deepEqual(body, { count: response.count, balances: [[managed, member], [own, lead]].map(([row, { id: userId }], place) =>
+        ({ ...row, id: body.balances[place].id, policyId: policy.id, userId, policyName: "Masked", userName: "Masked" })) });
+    assert.equal(local.requests.at(-1).source, "spec/evidence/recordings/reads-role-team-manager-nulls.json#/rows/38");
+    // The same list in pages of one row: the second page is the last one.
+    for (const [index, person] of [[49, member], [50, lead]]) {
+        const { request: { query }, headers: { "last-page": lastPage } } = recorded("paging", index), page = await read(query);
+        assert.deepEqual([page.lastPage, page.body.count, page.body.balances.map(row => row.userId)], [lastPage, 2, [person.id]], String(index));
+    }
+});
+
+test("what a team manager reads of one managed person has the mark of an inferred body", async () => {
+    const { local, policy, member, lead, senders } = withManagedPeople(), sweeps = "spec/evidence/cassettes/elevation/capabilities-sweep-";
+    const read = async (person, path) => {
+        const reply = await senders.team_manager.fetch("/workspaces/" + local.workspaceId + "/time-off/balance" + path.replace("{userId}", person.id)), body = await reply.json();
+        return [reply.status, reply.headers.get("X-Clockify-Emulator-Evidence"), (body.balances ?? body).map(row => [row.userId, row.balance])];
+    };
+    for (const [path, row] of [["/user/{userId}", 67], ["/assignment/user/{userId}/policy/" + policy.id, 409]]) {
+        assert.deepEqual(await read(lead, path), [200, null, [[lead.id, 14]]]);
+        assert.deepEqual(await read(member, path), [200, "inferred", [[member.id, 14]]]);
+        const { source } = local.requests.at(-1), [file, index] = source.split("#/rows/");
+        assert.equal(source, sweeps + "project-creation-domains-20261216050220303.json#/rows/" + row);
+        const shown = JSON.parse(readFileSync(new URL("../../" + file, import.meta.url), "utf8")).rows[index];
+        assert.deepEqual([shown.role, shown.status, shown.entity.subject], ["team_manager", 200, "other"]);
+    }
+    // A seeded role without the list of its people: the own balance alone, as live-balances.json row 41 has it for a manager of nobody.
+    const plain = createClockifyEmulator({ plan: "ENTERPRISE", rateLimit: false }), alone = plain.asRole("team_manager");
+    const own = await alone.fetch("/workspaces/" + plain.workspaceId + "/time-off/balance/policy/" + plain.state.policies[0].id);
+    assert.deepEqual([own.status, own.headers.get("X-Clockify-Emulator-Evidence"), (await own.json()).balances.map(row => row.userId)], [200, "inferred", [alone.userId]]);
+    // capabilities-sweep-team-manager-project-manager-reference-20261216003331358.json row 610: a caller who is a project manager too.
+    const twin = createClockifyEmulator({ plan: "ENTERPRISE", rateLimit: false }), { userId } = twin.asRole("team_manager+project_manager"), other = twin.fixtures.otherUserId;
+    twin.state.users.find(({ id }) => id === userId).roles.find(({ role }) => role === "TEAM_MANAGER").entities = [{ id: other }];
+    const reply = await twin.asUser(userId, { settings: twin.settings }).fetch("/workspaces/" + twin.workspaceId + "/time-off/balance/user/" + other);
+    assert.deepEqual([reply.status, reply.headers.get("X-Clockify-Emulator-Evidence"), (await reply.json()).balances.map(row => row.userId)], [200, "inferred", [other]]);
+});
+
+test("a policy that holds a managed person and not the team manager gets a 501, the list leaves it out, and one without a managed person is refused as recorded", async () => {
+    const run = withManagedPeople(), { state, policy, member, left, users, senders, local } = run;
+    const read = async path => {
+        const reply = await senders.team_manager.fetch("/workspaces/" + local.workspaceId + "/time-off" + path);
+        return [reply.status, await reply.json()];
+    };
+    const listed = async () => {
+        const reply = await senders.team_manager.fetch("/workspaces/" + local.workspaceId + "/time-off/policies");
+        return [reply.status, reply.headers.get("X-Clockify-Emulator-Evidence"), (await reply.json()).map(({ id }) => id).toSorted()];
+    };
+    const balances = "/balance/policy/" + policy.id, one = "/policies/" + policy.id, refused = [403, { code: 501, message: "Access Denied" }];
+    for (const person of [member, left]) {
+        policy.userIds = [users.owner, person.id];
+        await unanswered(run, [balances, one].map(path => ["path.policyId", "team_manager", "GET", "/time-off" + path]));
+        assert.deepEqual(await listed(), [200, "inferred", []]);
+    }
+    // A policy that the manager reads anyway does not need the answer, and neither does another policy in the request of one.
+    state.policies.push({ ...policy, id: "8".repeat(24), name: "Own", userIds: [users.team_manager] });
+    assert.equal((await read("/policies/" + "8".repeat(24)))[0], 200);
+    policy.approve = { ...policy.approve, teamManagers: true };
+    assert.deepEqual(await listed(), [200, null, [policy.id, "8".repeat(24)].toSorted()]);
+    policy.approve = { ...policy.approve, teamManagers: false };
+    // live-balances.json row 42 and live-policy-readers.json row 14.
+    policy.userIds = [users.owner, users.admin];
+    assert.deepEqual([await read(balances), await read(one)], [refused, refused]);
+    assert.deepEqual(await listed(), [200, null, ["8".repeat(24)]]);
+    // The same recorded refusal for a seeded role that does not list the people of the manager.
+    const twin = createClockifyEmulator({ plan: "ENTERPRISE", rateLimit: false }), caller = twin.asRole("team_manager"), [everyone] = twin.state.policies;
+    const owners = { ...everyone, id: policy.id, everyoneIncludingNew: false, userIds: [twin.userId], approve: policy.approve };
+    twin.state.policies.push(owners);
+    const [list, single] = await Promise.all(["", "/" + owners.id].map(path => caller.fetch("/workspaces/" + twin.workspaceId + "/time-off/policies" + path)));
+    assert.deepEqual([(await list.json()).map(({ id }) => id), single.status, await single.json()], [[everyone.id], ...refused]);
+});
+
 test("an archived policy keeps its balances, and a new value and a grant still count", async () => {
     for (const options of [{}, { addon: true }]) {
         const { same, earlier } = withAnswers(options);

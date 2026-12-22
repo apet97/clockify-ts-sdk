@@ -1115,6 +1115,8 @@ export function createClockifyEmulator(options = {}, addon) {
         if (http === null && !absent) return finish(unknown(route.action, unmeasured(prediction, role)), prediction);
         const headers = {};
         let prepared;
+        // The recording shows the status of this success, and not all of its body.
+        if (answer?.inferred) headers["X-Clockify-Emulator-Evidence"] = "inferred";
         if (route.action === "workspaces.list") {
             prepared = [listedWorkspace(workspace, state)];
         } else if (self) {
