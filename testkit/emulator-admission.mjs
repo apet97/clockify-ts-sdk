@@ -443,7 +443,8 @@ function entryFacts(action, entry, body, ctx) {
     }
     const owner = create ? "self" : subject(userId, entry.userId);
     if (!owner) return noIdentity(at + "userId");
-    const locked = entry.isLocked === true || Date.parse(interval.start) < Date.parse(settings.lockTimeEntries);
+    // A new timer is not locked, whatever its start (capabilities-sweep-locks-fixed-20261215210326909.json rows 112, 182 and 252). Its stop is refused.
+    const locked = !(create && !interval.end) && (entry.isLocked === true || Date.parse(interval.start) < Date.parse(settings.lockTimeEntries));
     const facts = { subject: owner, approved: isApproved(entry, seed), locked, project: Boolean(entry.projectId) };
     if (facts.approved) {
         if (update) {

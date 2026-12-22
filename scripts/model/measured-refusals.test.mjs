@@ -5,7 +5,8 @@ import test from "node:test";
 import { createClockifyEmulator } from "../../testkit/emulator.mjs";
 import { EMPTY_BODY_REFUSALS } from "../../testkit/emulator-write-refusals.mjs";
 import { measuredRefusal } from "../../testkit/emulator-measured-refusals.generated.mjs";
-import { MEASURED_FOLDERS, measuredAnswers, refusalIndex, refusalKey } from "./measured-refusals.mjs";
+import { partition } from "../emulator-agreement-recordings.mjs";
+import { MEASURED_FOLDERS, citableCassettes, measuredAnswers, refusalIndex, refusalKey } from "./measured-refusals.mjs";
 
 const root = new URL("../../", import.meta.url);
 const catalog = JSON.parse(readFileSync(new URL("spec/surface/operation-parity.json", root), "utf8"));
@@ -21,6 +22,15 @@ test("the index keeps the first row of each refusal and no success or unknown ro
     assert.deepEqual(index, { files: ["a.json", "c.json"],
         rows: { "tags.create 400 400": [0, 3], "tags.create 400 501": [0, 1], "tags.create 403 ": [1, 1] } });
     assert.equal(refusalKey("tags.create", 403, undefined), "tags.create 403 ");
+});
+
+test("a rule cites the training runs first, then the interrupted ones, and never a held-out recording", () => {
+    const ledger = JSON.parse(readFileSync(new URL("spec/evidence/live-probe-ledger.json", root), "utf8"));
+    const parts = new Map(ledger.elevation.runs.map(run => [run.cassette, partition(run)]));
+    assert.ok([...parts.values()].includes("heldOut"));
+    const cited = citableCassettes(ledger).map(file => parts.get(file));
+    assert.deepEqual([...new Set(cited)], ["training", "interrupted"]);
+    assert.equal(cited.indexOf("interrupted"), cited.lastIndexOf("training") + 1);
 });
 
 /** The operation and status of the recording row that a citation names. */

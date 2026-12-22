@@ -482,11 +482,13 @@ PUT accepts, and applies only your change. A record without a field that the liv
   Clockify returned a two-minute interval for 65- and 66-second requests.
 - `timeEntries.updateForUser` with an `end` stops the running timer. `findRunningEntry` and `stopRunningEntry` look only
   at one user, because the workspace-wide list answers 403 to members where only admins see all time entries.
-- With a lock date (`lockTimeEntries`), the start of an entry decides. A member or a team manager gets 403 with code 1003, "Can't edit
-  locked time entry.", for a write that touches an own entry before the date or that starts one there: create, update, copy, stop and
-  delete. A bulk update or deletion with one such entry changes none of its entries. An entry after the date passes. Owner and admin may
-  do all of this, and an entry that they move out of the locked time is no longer locked
-  ([lock date](../spec/evidence/recordings/live-settings-lock.json)).
+- With a lock date (`lockTimeEntries`), also one that an automatic lock sets, the start of an entry decides. A member, a project manager
+  or a team manager gets 403 with code 1003, "Can't edit locked time entry.", for a write that touches an own entry before the date or
+  that gives an entry such a start: create, update, copy, stop and delete. A bulk update or deletion with one such entry changes none of
+  its entries. An entry after the date passes. A new timer passes too, whatever its start, while no other timer runs. Its stop is refused
+  when it started before the date. Owner and admin may do all of this, and an entry that they move out of the locked time is no longer
+  locked ([lock date](../spec/evidence/recordings/live-settings-lock.json),
+  [every role](../spec/evidence/cassettes/elevation/capabilities-sweep-locks-fixed-20261215210326909.json)).
 - `timeViewMode=AGGREGATED_TIME_VIEW` and the type BREAK need their workspace settings, otherwise 400 with code 501.
 - A required description applies to API updates: updating an entry that has none answers 400 with code 501 and
   "Description is required field". Entries saved before the requirement keep their empty description.
@@ -646,8 +648,11 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - The request search takes PENDING, APPROVED, REJECTED and ALL. WITHDRAWN answers 400. A member, or a team manager who
   does not manage the person, gets 401 when it names another person in `users` (`live-time-off-details.json` rows 97 to
   106); without `users` it gets its own requests.
-- The list of policies leaves archived ones out unless `status` asks for them. For a caller who does not administer, an
-  archived policy says `archived: false` there (`live-time-off-details.json` rows 8 to 19).
+- A new policy needs `timeUnit`, DAYS or HOURS: without it Clockify answers 400. An update never changes the unit. It answers
+  200 and keeps the old one, whatever it sends (`live-policy-writes.json` rows 10 to 36).
+- The list of policies leaves archived ones out unless `status` asks for them. The active ones stand by name, then the
+  archived ones by name (`capabilities-sweep-targets-time-off-20261214050522978.json` row 67). For a caller who does not
+  administer, an archived policy says `archived: false` there (`live-time-off-details.json` rows 8 to 19).
 - A withdrawal (DELETE) of a PENDING request answers 200 with the request and deletes it: no list has it any more
   (`live-time-off.json` rows 116 to 142). In an unrecorded live run on 2026-12-18 it then appeared in
   `GET /entities/deleted?type=TIME_OFF_REQUEST` as a record with its own `id`, a `deletedAt` and a `document` that
@@ -655,7 +660,8 @@ PUT accepts, and applies only your change. A record without a field that the liv
   ("Approved time off requests cannot be withdrawn"). Once the days of an approved request have passed, the member gets
   403 instead (`live-time-off-more.json` rows 64 to 75). An ID that names no request answers 403, also for the owner.
 - A request is set to APPROVED or REJECTED through its policy; the field is `status`. An approved request can still be
-  rejected, a rejected one cannot be approved (rows 95 to 114). The reply keeps the note of a rejection only.
+  rejected, a rejected one cannot be approved (rows 95 to 114). The reply keeps the note of a rejection only. A person
+  that the policy names in `approve.userIds` decides too, also a plain member (`live-other-roles.json` rows 46 to 61).
 - When the policy has `automaticTimeEntryCreation`, Clockify writes a time entry of type `TIME_OFF` for each working day of
   an approved request (`live-automatic-days.json` rows 13 to 54). It has the name of the policy as its description and starts
   at 09:00 in the person's time zone, for as long as the person works on a day. Half a day and a request in hours give an
@@ -666,14 +672,17 @@ PUT accepts, and applies only your change. A record without a field that the liv
   (`effects-m-gap2b.json` row 12), and the same request sent twice changed the balance twice (`repeats-timeoff.json`
   rows 8 to 11). A negative `value` lowers the balance, but never below 0, also when the policy allows a negative balance:
   5 and `value: -2` read back 3, and 3 and `value: -10` read back 0. At 0 the person's assignment is gone
-  (`live-balance-changes.json` rows 14 to 22). A negative `balanceChange` of an assignment lowers it too: 8.5 became 7.5
+  (`live-balance-changes.json` rows 14 to 22). It may take time that a request uses, and the request stays: with `total` 4
+  and `used` 1, `value: -10` read back `total` 0, `used` 1, `balance` 0 and `negativeBalanceUsed` 1
+  (`live-used-balances.json` rows 18 to 21). A negative `balanceChange` of an assignment lowers it too: 8.5 became 7.5
   (`live-balances.json` rows 133 to 135). A new assignment takes only an amount above 0: 0 and -1 are refused with 400
   "Balance has to be a positive value" (rows 112 and 113).
 - Measured on 2026-12-10: a grant of 1 updated with `balanceChange: 2` read 3 (204, then the user's balance was 3).
   Update and delete of a grant are for owners and admins: a member, a project manager and a team manager were each
   answered 403 "Access Denied" (code 501) on both.
 - A policy's people are read as flat `userIds` and `userGroupIds` and written as `{contains, ids, status: "ACTIVE"}`.
-  `approve` is required.
+  `approve` is required. The people come back in an order of Clockify's own and not as you sent them
+  (`live-balances.json` rows 0 to 3), so compare them as a set.
 
 ## Holidays
 
