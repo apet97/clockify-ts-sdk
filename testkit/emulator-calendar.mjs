@@ -1,5 +1,5 @@
 import { isDeepStrictEqual as equal } from "node:util";
-import { administers, rosterAssignment } from "./emulator-controls.mjs";
+import { rosterAssignment } from "./emulator-controls.mjs";
 import { explained, outside } from "./emulator-values.mjs";
 
 const datePeriod = { startDate: "2099-06-01", endDate: "2099-06-01" };
@@ -112,47 +112,11 @@ function control(action, params, { query = {}, body }, { seed, userId, role }) {
         }
         facts.subject = userId === params.userId ? "self" : "other";
     }
-    return { rows, holiday, none, verb, groupId, current, facts };
+    return facts;
 }
 
 // With model decisions the caller asks the time-off model when this module gives no answer, so no reason from here stands.
-const recorded = (probe, decide) => probe ? explained(decide)[0] : decide();
-
 export function calendarFacts(action, params, request, ctx) {
-    return recorded(ctx.decisions === "model", () => control(action, params, request, ctx))?.facts;
-}
-
-// Holidays renamed since creation. Deleting one replies with only its ID and name, as recorded.
-const renamed = new WeakSet();
-
-export function calendarRequest(action, params, request, ctx) {
-    // No model prepares a holiday, so the reason for a holiday stands.
-    return recorded(ctx.environment?.decisions === "model" && !action.startsWith("holidays."), () => prepare(action, params, request, ctx));
-}
-
-function prepare(action, params, request, ctx) {
-    const c = control(action, params, request, { ...ctx, seed: ctx.state });
-    if (!c) return;
-    if (c.none) return outside("The twin holds no response for a creation that names no user group.", "body.userGroups.ids");
-    const { rows, holiday, verb, groupId, current } = c;
-    if (action === assignments) return [];
-    if (!administers(ctx.role)) return outside("The twin holds a response for this operation only for an administrator.", "role");
-    if (action === balances) return { count: 0, balances: [] };
-    if (verb === "get") return current;
-    return () => {
-        if (verb === "create") {
-            const row = saved(ctx.nextId(), request.body.name, ctx.workspaceId, groupId, holiday, false);
-            rows.push(row);
-            return row;
-        }
-        if (verb === "delete") {
-            rows.splice(rows.indexOf(current), 1);
-            if (holiday && renamed.has(current)) return { id: current.id, name: current.name };
-            return holiday ? { ...current, automaticTimeEntryCreation: { enabled: false }, users: null, userGroups: null } : null;
-        }
-        if (verb === "updateStatus") current.archived = true;
-        else current.name = request.body.name;
-        if (holiday) renamed.add(current);
-        return current;
-    };
+    const decide = () => control(action, params, request, ctx);
+    return ctx.decisions === "model" ? explained(decide)[0] : decide();
 }

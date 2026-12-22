@@ -1097,15 +1097,16 @@ test("app-only changes and time-off writes deliver decodable payloads in the rec
         const entry = await rest("/time-entries", write({ ...minute, start: "2026-12-16T09:00:00Z", end: "2026-12-16T10:00:00Z" }));
         const { record: approval } = await local.act("approvals.submit");
         await local.act("approvals.updateStatus", { approvalRequestId: approval.id, state: "APPROVED" });
-        const policy = await rest("/time-off/policies", write({ name: "Leave", approve: { requiresApproval: true }, everyoneIncludingNew: true }));
-        const leave = period => rest("/time-off/policies/" + policy.id + "/requests", write({ timeOffPeriod: { period } }));
-        const approved = await leave({ start: "2026-12-16T00:00:00Z", end: "2026-12-17T00:00:00Z" });
+        const policy = await rest("/time-off/policies", write({ name: "Leave", timeUnit: "DAYS", approve: { requiresApproval: true }, everyoneIncludingNew: true }));
+        const leave = day => rest("/time-off/policies/" + policy.id + "/requests",
+            write({ note: "Leave", timeOffPeriod: { period: { start: day, end: day, days: 1 } } }));
+        const approved = await leave("2026-12-16");
         await local.act("timeOff.update", { requestId: approved.id, note: "Trip" });
         await local.act("timeOff.changeTimeOffRequestStatus", { requestId: approved.id, status: "APPROVED" });
         await local.act("timeOff.start", { requestId: approved.id });
-        const rejected = await leave({ start: "2027-01-04T00:00:00Z", end: "2027-01-04T00:00:00Z" });
+        const rejected = await leave("2027-01-04");
         await local.act("timeOff.changeTimeOffRequestStatus", { requestId: rejected.id, status: "REJECTED" });
-        const withdrawn = await leave({ start: "2027-01-05T00:00:00Z", end: "2027-01-05T00:00:00Z" });
+        const withdrawn = await leave("2027-01-05");
         await rest("/time-off/policies/" + policy.id + "/requests/" + withdrawn.id, { method: "DELETE" });
         await rest("/time-off/balance/policy/" + policy.id, write({ userIds: [local.userId], value: 3, note: "Carry-over" }, "PATCH"));
         const { record: [invited] } = await local.act("workspaces.addUser", { emails: ["new@example.com"] });

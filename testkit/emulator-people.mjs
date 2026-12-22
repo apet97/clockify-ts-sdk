@@ -1,0 +1,41 @@
+// The operations on time off, holidays and approval requests that Clockify's recordings decide in full: the refusal of each check,
+// in the order of the checks, and the success with its state change.
+import { approvals } from "./emulator-approvals.mjs";
+import { holidays } from "./emulator-holidays.mjs";
+import { timeOff } from "./emulator-timeoff.mjs";
+import { emulatorRoles } from "./emulator-controls.mjs";
+import { denied } from "./emulator-people-rules.mjs";
+import { outside, plain } from "./emulator-values.mjs";
+
+const families = { approvals, holidays, timeOff, timeOffPolicies: timeOff, balances: timeOff, balanceAssignment: timeOff };
+const lists = new Set(["approvals.list", "holidays.list", "holidays.listInPeriod", "timeOff.list", "timeOffPolicies.list"]);
+
+// With the time-off module off, Clockify refuses these for every role, also for the owner
+// (spec/evidence/cassettes/elevation/capabilities-sweep-targets-time-off-20261214050522978.json, settings profile-dac6b47bb429).
+const offReads = new Set(["balances.getForUser", "balances.listForPolicy", "balanceAssignment.getBalanceAssignmentsForUserAndPolicy"]);
+const moduleOff = (action, request, ctx) => {
+    if (offReads.has(action)) return denied;
+    // A write still has its body checked first, and nobody holds the role that it then needs.
+    if (action.startsWith("timeOffPolicies.")) return timeOff(action, request, { ...ctx, role: "member" });
+    if (action === "holidays.create") return holidays(action, request, { ...ctx, role: "member" });
+    return outside("No recording of this operation has the time-off module switched off.", "settings.timeOff");
+};
+
+/** Whether this module answers the operation. */
+export const answersPeople = action => Object.hasOwn(families, action.split(".")[0]) && !lists.has(action);
+
+/**
+ * Clockify's answer: `{ status, body }` for a refusal, `{ status, source, body }` for a success, where `body` is the reply or the state
+ * change that returns it. Undefined when no recording decides the request; the reason is given through `outside`.
+ */
+export function peopleAnswer(action, { params, query, body }, ctx) {
+    // A caller with two roles is recorded only in reads, and answered there as a team manager.
+    const role = ctx.role === "team_manager+project_manager" && ctx.shown === 200 ? "team_manager" : ctx.role;
+    if (!emulatorRoles.includes(role) || role.includes("+")) {
+        return outside("No recording of this operation has a caller with two roles.", "role");
+    }
+    if (body !== undefined && !plain(body)) return outside("This request is recorded only with an object as its body.", "body");
+    const request = { params, query, body: body ?? {} }, context = { ...ctx, role, bodiless: body === undefined };
+    if (ctx.workspace.workspaceSettings?.timeOff?.active === false && !action.startsWith("approvals.")) return moduleOff(action, request, context);
+    return families[action.split(".")[0]](action, request, context);
+}

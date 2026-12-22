@@ -6,7 +6,6 @@ import {
 import { administers } from "./emulator-controls.mjs";
 import { report } from "./emulator-reports.mjs";
 import { entriesInListWindow } from "./report-rows.mjs";
-import { calendarAction, calendarRequest } from "./emulator-calendar.mjs";
 import { projectControl, projectRateView } from "./emulator-project-controls.mjs";
 import { memberProfile } from "./emulator-member-profiles.mjs";
 import { assignment } from "./emulator-assignments.mjs";
@@ -14,7 +13,7 @@ import { expenseCategory } from "./emulator-categories.mjs";
 import { draftInvoice } from "./emulator-invoices.mjs";
 import { expense } from "./emulator-expenses.mjs";
 import { prepareField } from "./emulator-fields.mjs";
-import { timeOff } from "./emulator-timeoff.mjs";
+import { timeOffRequests } from "./emulator-timeoff.mjs";
 import { directory } from "./emulator-directory.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
 import { outside, refused, unaccepted } from "./emulator-values.mjs";
@@ -566,17 +565,14 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     const input = { table, verb, params, query, body, page, entity: prediction.entity, source: prediction.httpSource ?? prediction.source };
     const modeled = ctx.environment?.decisions === "model";
     // With model decisions, families the recorded controls leave open are answered from state.
-    const fromState = () => modeled ? directory(action, { ...request, params }, ctx) : undefined;
+    const fromState = () => modeled || action === "holidays.listInPeriod" ? directory(action, { ...request, params }, ctx) : undefined;
     if (table === "templateDeprecated") {
         const control = action === "templateDeprecated.getTemplates" ? projectControl(action, params, request, ctx) : undefined;
         const stated = control ?? (modeled ? fromState() : stateOnly());
         return stated === undefined ? unbuilt() : stated;
     }
     if (table === "projects" && ["updateTemplate", "setMembers", "updateMemberships"].includes(verb)) return projectControl(action, params, request, ctx);
-    if (["timeOff", "balances", "balanceAssignment", "timeOffPolicies"].includes(table) && verb !== "list" || action === "timeOff.list") {
-        const control = calendarAction(action) ? calendarRequest(action, params, request, ctx) : undefined;
-        return control ?? (modeled ? timeOff(action, { ...request, params }, ctx) : stateOnly());
-    }
+    if (action === "timeOff.list") return timeOffRequests(request, ctx);
     const stated = fromState();
     if (stated !== undefined) return stated;
     if (modeled && /^(projects\.updateUser(Hourly|Cost)Rate|tasks\.update(Billable|Cost)Rate|projects\.updateEstimate)$/.test(action)) {
@@ -584,7 +580,6 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     }
     if (["clients", "tags", "projects", "tasks"].includes(table)) return namedRecord({ ...input, modeled }, ctx);
     if (table === "userGroups") return namedRecord({ ...input, table: "groups" }, ctx);
-    if (calendarAction(action)) return calendarRequest(action, params, request, ctx);
     if (table === "memberProfiles" || action === "users.updateUserCustomFieldValue") return memberProfile(action, params, request, ctx);
     if (table === "reports") return report(input, ctx, measuredReport(input.source));
     if (table === "sharedReports") return sharedReport(input, ctx);
