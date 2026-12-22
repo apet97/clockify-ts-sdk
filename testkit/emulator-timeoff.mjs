@@ -44,9 +44,13 @@ function policyRecord(body, current, everyone, { userIds, userGroupIds }, { work
     };
 }
 
+// What Clockify returns of a policy that was made without these fields (live-policy-readers.json row 0, live-attendance-days.json row 11).
+const policyDefaults = { allowNegativeBalance: false, negativeBalance: null, allowHalfDay: false, color: null, icon: null, automaticAccrual: null, projectId: null, automaticTimeEntryCreation: null };
 /** The policy as an administrator reads it. One for everyone lists each user and group of the workspace (omissions-timeoff-owner.json row 18). */
-const shownPolicy = ({ hasExpiration: _, ...policy }, { users, groups }) => policy.everyoneIncludingNew !== true ? policy :
-    { ...policy, userIds: listedInSetOrder(users), userGroupIds: groups.map(group => group.id) };
+const shownPolicy = ({ hasExpiration: _, ...policy }, { users, groups }) => ({
+    ...policy, ...Object.fromEntries(Object.entries(policyDefaults).filter(([key]) => policy[key] === undefined)),
+    ...(policy.everyoneIncludingNew === true && { userIds: listedInSetOrder(users), userGroupIds: groups.map(group => group.id) }),
+});
 
 /** A new policy or an update of one (live-policies.json rows 33 to 60 and 90). */
 function writePolicy(create, { params, body }, ctx) {
@@ -88,8 +92,10 @@ function writePolicy(create, { params, body }, ctx) {
     }));
 }
 
-// The fields of every recorded policy that an administrator reads.
+// The fields of every recorded policy that have no such value.
 const policyFields = ["workspaceId", "name", "archived", "timeUnit", "userIds", "userGroupIds", "everyoneIncludingNew", "approve"];
+/** Whether the policy has them all. A seed needs an ID, a name and `archived` only. */
+const isWhole = policy => policyFields.every(key => policy[key] !== undefined);
 // What a caller who does not administer reads as null, and a read of each of these roles.
 const administratorsOnly = ["approve", "color", "icon", "automaticAccrual", "automaticTimeEntryCreation", "userIds", "userGroupIds"];
 const readBy = { team_manager: "live-policy-readers.json#/rows/13", project_manager: "reads-role-project-manager-nulls.json#/rows/26",
@@ -160,11 +166,12 @@ function listPolicies({ query }, ctx) {
     if (!onlyQuery(query, "name", "status", "page", "page-size")) return;
     if (name === "") return outside("No recording asks for policies with an empty name.", "query.name");
     if (Number(size) < 1) return outside("No recording asks for policies with a page size below 1.", "query.page-size");
-    // The list leaves out a policy of which no recording shows whether a team manager reads it, and says that its body is inferred.
+    // The list leaves out a policy of which no recording shows whether a team manager reads it, and a field that the seed leaves out. It then says that its
+    // body is inferred.
     const wrong = pageRefusals(query), [listed] = explained(() => listedPolicies(ctx, status));
     return wrong && unless([...wrong, status !== undefined && !policyStates.includes(status) && refusal(400, 501,
         `You entered invalid value for field : 'status'. Value must be from the following set: [${policyStates.join(", ")}]`)],
-    "query", success(200, policiesFor[ctx.role], undefined, listed.includes(undefined)));
+    "query", success(200, policiesFor[ctx.role], undefined, listed.some(policy => policy === undefined || (policy && !isWhole(policy)))));
 }
 
 function policies(verb, { params, body }, ctx) {
@@ -175,7 +182,7 @@ function policies(verb, { params, body }, ctx) {
         const shown = policy ? seenPolicy(policy, ctx, "path.policyId") : null;
         if (shown === undefined) return;
         if (!shown) return !objectId(params.policyId) && !policy ? unknownPolicy() : administers(role) ? noPolicy(params.policyId) : denied;
-        const absent = policyFields.find(key => policy[key] === undefined);
+        const absent = policyFields.find(key => shown[key] === undefined);
         if (absent) return outside("The seeded policy has no field " + absent + ", which Clockify always returns.", "seed.policies");
         return success(200, readBy[role] ?? "omissions-timeoff-owner.json#/rows/18", shown);
     }

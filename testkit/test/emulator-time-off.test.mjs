@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { isDeepStrictEqual } from "node:util";
 
+import { timeOffPolicyUpdate } from "@apet97/clockify115-sdk/updates";
+
 import { callerIds as people, twinOfCallers } from "../../scripts/twin/callers.mjs";
 import { emulateAddon } from "../addon.mjs";
 import { createClockifyEmulator } from "../emulator.mjs";
@@ -585,6 +587,34 @@ test("what a team manager reads of one managed person has the mark of an inferre
     twin.state.users.find(({ id }) => id === userId).roles.find(({ role }) => role === "TEAM_MANAGER").entities = [{ id: other }];
     const reply = await twin.asUser(userId, { settings: twin.settings }).fetch("/workspaces/" + twin.workspaceId + "/time-off/balance/user/" + other);
     assert.deepEqual([reply.status, reply.headers.get("X-Clockify-Emulator-Evidence"), (await reply.json()).balances.map(row => row.userId)], [200, "inferred", [other]]);
+});
+
+test("a policy of the twin has each field that Clockify returns, so the helper for an update takes it", async () => {
+    // The first row makes a policy with four fields, and its reply has all of them.
+    const { rows: [{ request: { body }, response }] } = session("live-policy-readers"), id = "8".repeat(24), workspaceId = "000000000000000000000001";
+    const seeded = { id, workspaceId, archived: false, ...body }, twin = policy => createClockifyEmulator({ workspaceId, plan: "ENTERPRISE", rateLimit: false, ...(policy && { seed: { policies: [policy] } }) });
+    const local = twin(seeded), other = twin(), send = async (to, method, path = "", sent) => {
+        const reply = await to.fetch("/workspaces/" + workspaceId + "/time-off/policies" + path, { method, ...(sent && { body: JSON.stringify(sent) }) });
+        return [reply.status, await reply.json()];
+    };
+    const [, created] = await send(other, "POST", "", body), standard = other.state.policies[0];
+    for (const [to, policy] of [[local, seeded], [other, created], [other, standard]]) {
+        const [status, read] = await send(to, "GET", "/" + policy.id), [, listed] = await send(to, "GET");
+        assert.deepEqual([status, Object.keys(read).toSorted()], [200, Object.keys(response).toSorted()]);
+        assert.deepEqual(listed.find(item => item.id === policy.id), read);
+        if (policy !== standard) assert.deepEqual(read, { ...response, id: policy.id, userIds: read.userIds, userGroupIds: read.userGroupIds });
+        assert.equal((await send(to, "PUT", "/" + policy.id, timeOffPolicyUpdate.body(read, { hasExpiration: false })))[0], 200);
+    }
+    // A field without such a value: the read of one policy says what is missing. The list has the policy without it, and says that its body is inferred.
+    const { approve: _, ...partial } = seeded, broken = twin(partial), [status, { reason }] = await send(broken, "GET", "/" + id);
+    assert.deepEqual([status, reason], [501, "The seeded policy has no field approve, which Clockify always returns."]);
+    // live-policy-readers.json row 18: who does not administer reads approve as null.
+    const reader = await broken.asRole("member").fetch("/workspaces/" + workspaceId + "/time-off/policies/" + id);
+    assert.deepEqual([reader.status, (await reader.json()).approve], [200, null]);
+    for (const [to, mark, whole] of [[broken, "inferred", false], [local, null, true]]) {
+        const list = await to.fetch("/workspaces/" + workspaceId + "/time-off/policies"), listed = (await list.json()).find(item => item.id === id);
+        assert.deepEqual([list.status, list.headers.get("X-Clockify-Emulator-Evidence"), Object.hasOwn(listed, "approve")], [200, mark, whole]);
+    }
 });
 
 test("a policy that holds a managed person and not the team manager gets a 501, the list leaves it out, and one without a managed person is refused as recorded", async () => {
