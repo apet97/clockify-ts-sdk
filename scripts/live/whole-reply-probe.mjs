@@ -346,6 +346,9 @@ export async function record(topic, name, out, { keys, send, producer = "scripts
     const run = session({ send, users, zones, stamp: Date.now().toString(36), journal, roster, existing: topic.existing, tokenOf: addon?.tokenOf });
     let failure;
     try {
+        // What a team manager may do and see depends on whom they manage, so each recording starts with the managers of every person.
+        const others = roster.map(({ id }) => id).filter((id) => !Object.values(users).includes(id));
+        for (const [label, id] of [...Object.entries(users), ...others.map((id, i) => ["person-" + (i + 1), id])]) await run.call("owner", "managers.of-" + label, "GET", "/users/" + id + "/managers", { query: { "page-size": "200" }, all: true });
         await topic.run(run);
     } catch (error) {
         failure = error;
