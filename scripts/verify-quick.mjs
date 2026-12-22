@@ -80,8 +80,8 @@ const CHECKS = [
         args: files => ["scripts/twin/live-agreement.mjs", "--check", ...(files.includes(AGREEMENT) ? [] : files.map(f => posix.basename(f)))] },
     { when: f => /^(spec\/(model|corrected)|scripts\/(model|spec|generate)\/)/.test(f) || f === "docs/api-behavior.md" || f.startsWith("wrapper/generated/"),
         label: "model:check", cmd: "npm", args: ["run", "--silent", "model:check"] },
-    { when: f => EVIDENCE.test(f) || f.startsWith("spec/evidence/role-") || f === "scripts/model/role-matrix.mjs" || f === "docs/roles-and-permissions.md" || f === "testkit/emulator-roles.generated.mjs" ||
-        f === "wrapper/internal/role-matrix.generated.ts" || f === "wrapper/role-guard.ts",
+    { when: f => EVIDENCE.test(f) || f.startsWith("spec/evidence/role-") || f === "scripts/model/role-matrix.mjs" || f === "docs/roles-and-permissions.md" ||
+        /^(testkit\/emulator-role|wrapper\/(internal\/)?role-)/.test(f),
         label: "role matrix", cmd: "node", args: ["scripts/model/role-matrix.mjs"] },
     { when: f => /^(spec\/(model|corrected)|scripts\/(model|spec|generate)\/)/.test(f) || f.startsWith("wrapper/generated/") || f === "docs/api-behavior.md",
         label: "model:drift", cmd: "npm", args: ["run", "--silent", "model:drift"] },
