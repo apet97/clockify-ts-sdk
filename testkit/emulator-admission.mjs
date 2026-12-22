@@ -835,7 +835,10 @@ function requestFacts({ action, params }, request, ctx) {
     }
     // A caller who may create no such record is refused whatever else the body holds (write-errors-member.json rows 62 and 63).
     const reserved = { "tasks.create": "onlyAdminsCreateTask", "projects.create": "onlyAdminsCreateProject" }[action];
-    const refused = reserved && creationRefused(ctx.role, settings, scope, reserved, managesProject({ role: ctx.role, users: seed.users, userId }, params.projectId));
+    const manages = managesProject({ role: ctx.role, users: seed.users, userId }, params.projectId);
+    // A member and a team manager who delete a task are refused whatever the task holds: also in a project without this task, where an administrator reads
+    // "Task doesn't belong to Project" (live-project-writes.json rows 219, 227 and 235).
+    const refused = reserved ? creationRefused(ctx.role, settings, scope, reserved, manages) : action === "tasks.delete" && ["member", "team_manager"].includes(ctx.role) && !manages;
     if (!refused && fullRequestRow(action, params, request, ctx) === undefined) return;
     const filters = listQueries[action];
     if (filters) {

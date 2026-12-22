@@ -175,8 +175,8 @@ test("without model decisions too, a request about a task with assignees is answ
         [["POST", tasks, { name, userGroupIds: [group] }], none, [201, 501, 501, 501, 501], 0],
         [["GET", one], { userGroupIds: [group] }, [200, 501, 501, 501, 501], 0],
         [["PUT", one, { name }], { userGroupIds: [group] }, [200, 501, 501, 501, 501], 0],
-        [["DELETE", one], { ...mine, status: "DONE" }, [200, 200, 501, 501, 501], 1],
-        [["DELETE", one], { userGroupIds: [group], status: "DONE" }, [501, 501, 501, 501, 501]],
+        [["DELETE", one], { ...mine, status: "DONE" }, [200, 200, 501, 403, 403], 1],
+        [["DELETE", one], { userGroupIds: [group], status: "DONE" }, [501, 501, 501, 403, 403]],
         [["POST", "/time-entries", create], mine, [201, 501, 501, 501, 501]],
         [["POST", "/time-entries", create], { assigneeIds: [other] }, [501, 501, 501, 501, 501]],
     ]) for (const [index, role] of roles.entries()) {
