@@ -1,6 +1,6 @@
 // Topics of whole-reply-probe.mjs about time off, balances, holidays and approval requests: each operation as every role,
 // its refusals, and the read that shows a change. Nobody has notices on (noNotices), so no request sends an email.
-import { ALL_ROLES, HOURS, PAGE, UNKNOWN, emptyRange, iso, noNotices, noTimers, oneOf, pause, reportOf, span } from "./whole-reply-helpers.mjs";
+import { ALL_ROLES, HOURS, PAGE, UNKNOWN, emptyRange, iso, noNotices, noTimers, nowPlus, oneOf, pause, reportOf, span } from "./whole-reply-helpers.mjs";
 
 const DAY = 24 * HOURS;
 const LOWER_ROLES = ["team_manager", "member"];
@@ -1009,6 +1009,117 @@ async function runningInRequest(run) {
     await pending("withdraw");
 }
 
+/** Copies, lists by ID, invoiced marks and bulk deletions of entries that Clockify made for a day off or a holiday, what the person of the day off may change, and the type in a request. */
+async function dayOffWrites(run) {
+    const { call, make, claim, quiet, until, name, users, roster } = run, policy = policyMaker(run), start = "2018-12-10", today = iso(Date.now()).slice(0, 10);
+    noNotices(roster);
+    await emptyRange(quiet, start, 14, [users.owner, users.member, users.team_manager]);
+    await emptyRange(quiet, today, 1, [users.member]);
+    const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true }), withEntries = { automaticTimeEntryCreation: { enabled: true, defaultEntities: { projectId: project.id, taskId: null } } };
+    const days = await policy("days", { approve: { requiresApproval: false, specificMembers: false, teamManagers: false, userIds: [] }, ...withEntries });
+    const of = (role) => "/user/" + users[role] + "/time-entries", ours = (list) => list.filter(({ projectId }) => projectId === project.id);
+    /** The entries that Clockify made from `from` on, oldest first. */
+    const made = async (role, label, from, length, count, sinceMs, forMs = 15_000) => {
+        const query = { ...PAGE, start: from + "T00:00:00Z", end: iso(Date.parse(from) + length * DAY * 1000 - 1_000).slice(0, 19) + "Z" };
+        const { data } = await until("owner", label + ".entries", "GET", of(role), { query }, (list) => ours(list).length >= count, { sinceMs, forMs, everyMs: 500 }) ?? {};
+        const list = ours(data ?? []).sort((a, b) => a.timeInterval.start < b.timeInterval.start ? -1 : 1);
+        for (const entry of list) claim("entry", entry.id);
+        return list;
+    };
+    const read = (label, { id }) => call("owner", label + ".read", "GET", "/time-entries/" + id);
+    const copy = async (role, label, { id }) => {
+        const { data } = await call(role, label + ".copy.by-" + role, "POST", of("member") + "/" + id + "/duplicate");
+        if (data?.id) { claim("entry", data.id); await read(label + ".copy.by-" + role, data); }
+    };
+    /** What question 99 asks about one entry of the member. */
+    const requests = async (label, entry, second) => {
+        for (const role of ["owner", "member"]) await copy(role, label, entry);
+        for (const role of ["owner", "member"]) await call(role, label + ".by-id", "POST", "/time-entries/batch", { body: { timeEntryIds: [entry.id] } });
+        for (const invoiced of [true, false]) { await call("owner", label + ".invoiced-" + invoiced, "PATCH", "/time-entries/invoiced", { body: { timeEntryIds: [entry.id], invoiced } }); await read(label + ".invoiced-" + invoiced, entry); }
+        await call("member", label + ".bulk-delete.by-member", "DELETE", of("member"), { query: [["time-entry-ids", entry.id]] });
+        await read(label + ".bulk-delete.by-member", entry);
+        await call("owner", label + ".bulk-delete.by-owner", "DELETE", of("member"), { query: [["time-entry-ids", (second ?? entry).id]] });
+        await read(label + ".bulk-delete.by-owner", second ?? entry);
+    };
+    const { receivedMs } = await call("member", "day-off.request", "POST", "/time-off/policies/" + days.id + "/requests", { body: { note: name("days"), timeOffPeriod: daysFrom(start, 5) } });
+    const off = await made("member", "day-off", start, 7, 5, receivedMs);
+    if (off.length >= 2) await requests("day-off", off[0], off[1]);
+
+    // The team manager's own day off.
+    const asked = await call("team_manager", "own.request", "POST", "/time-off/policies/" + days.id + "/requests", { body: { note: name("own"), timeOffPeriod: daysFrom(start, 2) } });
+    const [first, second] = await made("team_manager", "own", start, 7, 2, asked.receivedMs), span8 = (entry, label) => ({ start: entry.timeInterval.start, end: entry.timeInterval.end, projectId: project.id, description: name(label), billable: true });
+    if (first && second) {
+        await call("team_manager", "own.update", "PUT", "/time-entries/" + first.id, { body: span8(first, "own-changed") });
+        await read("own.update", first);
+        await call("team_manager", "own.bulk-update", "PUT", of("team_manager"), { body: [{ id: first.id, ...span8(first, "own-changed-in-a-list") }] });
+        await read("own.bulk-update", first);
+        await call("team_manager", "own.delete", "DELETE", "/time-entries/" + first.id);
+        await read("own.delete", first);
+        await call("team_manager", "own.bulk-delete", "DELETE", of("team_manager"), { query: [["time-entry-ids", second.id]] });
+        await read("own.bulk-delete", second);
+    }
+
+    // The type of an entry in a request.
+    let hour = 0;
+    for (const role of ["owner", "member"]) {
+        const body = (label) => ({ ...span("2018-12-19T" + String(hour++).padStart(2, "0") + ":00:00Z", HOURS / 2), projectId: project.id, description: name(label), billable: true });
+        for (const type of ["TIME_OFF", "HOLIDAY"]) {
+            const { data } = await call(role, "type.create." + type, "POST", "/time-entries", { body: { ...body(type), type } });
+            if (data?.id) { claim("entry", data.id); await read("type.create." + type, data); }
+            const plain = await make("entry", role, "type.plain", body("plain"));
+            await call(role, "type.update." + type, "PUT", "/time-entries/" + plain.id, { body: { ...body("changed"), type } });
+            await read("type.update." + type, plain);
+        }
+    }
+
+    // A holiday of today for the member alone.
+    const since = Date.now();
+    await make("holiday", "owner", "holiday", { name: name("holiday"), datePeriod: { startDate: today, endDate: today }, occursAnnually: false, ...scope(users.member), ...withEntries });
+    const [festive] = await made("member", "holiday", today, 1, 1, since, 60_000);
+    if (festive) await requests("holiday", festive);
+}
+
+/** Whole replies for the roles below the owner: submissions and resubmissions, changed records, the detailed report, the managers, and a decision by a person that a policy names. */
+async function otherRoles(run) {
+    const { call, make, quiet, until, name, users, roster } = run, { post, update } = submissions(run), policy = policyMaker(run), ask = asker(run), start = "2017-09-04";
+    noNotices(roster);
+    await emptyRange(quiet, start, 14, Object.values(users));
+    const client = await make("client", "owner", "client", { name: name("client") }), project = await make("project", "owner", "project", { name: name("project"), clientId: client.id, isPublic: true, billable: true });
+    const task = await make("task", "owner", "task", { name: name("task") }, { tail: "/projects/" + project.id + "/tasks" }), tag = await make("tag", "owner", "tag", { name: name("tag") });
+    for (const role of ALL_ROLES) {
+        // The owner's week starts on Wednesday, in Belgrade; the others' on Monday, in UTC.
+        const periodStart = role === "owner" ? "2017-09-05T22:00:00Z" : start + "T00:00:00Z", body = { periodStart, period: "WEEKLY" };
+        const work = (label, from) => make("entry", role, label, { ...span(from, HOURS), projectId: project.id, taskId: task.id, tagIds: [tag.id], description: name(label), billable: true });
+        await work("first", "2017-09-07T08:00:00Z");
+        const id = await post(role, "submit", "/TIMESHEET", body);
+        await work("second", "2017-09-07T10:00:00Z");
+        await post(role, "resubmit", "/resubmit-entries-for-approval", { ...body, type: "TIMESHEET" });
+        await call(role, "detailed", "POST", "/reports/detailed", { body: { ...reportOf(start, 7, oneOf(users[role])), detailedFilter: { page: 1, pageSize: 50 } }, all: true });
+        if (id) await update(role, "withdraw", id, { state: "WITHDRAWN_SUBMISSION" });
+    }
+    const people = roster.map(({ id }) => id).filter((id) => !Object.values(users).includes(id));
+    for (const [i, id] of people.entries()) await call("admin", "managers.of-person-" + (i + 1), "GET", "/users/" + id + "/managers", { query: PAGE, all: true });
+
+    // Clockify leaves a record out of the updated and the deleted list when the range also holds its creation.
+    await pause(2_500);
+    const from = nowPlus(0), changes = (label, kind, id) => until("admin", label, "GET", "/entities/" + kind, { query: () => ({ type: "TAGS", start: from, end: nowPlus(60_000), limit: "200" }) }, (list) => list.some((item) => JSON.stringify(item).includes(id)), { sinceMs: Date.now() });
+    await pause(1_500);
+    await call("admin", "tag.update", "PUT", "/tags/" + tag.id, { body: { name: name("tag-b") } });
+    await changes("changes.updated", "updated", tag.id);
+
+    // The policy names who decides.
+    for (const [decider, asking] of [["team_manager", "member"], ["member", "team_manager"]]) {
+        const named = await policy("decided-by-" + decider, { approve: { requiresApproval: true, specificMembers: true, teamManagers: false, userIds: [users[decider]] } });
+        for (const [i, status] of ["APPROVED", "REJECTED"].entries()) {
+            const path = await ask(asking, decider + ".request-" + status, named.id, daysFrom("2027-10-1" + (i * 2 + 1)), true);
+            if (!path) continue;
+            if (i === 0) await call(asking, decider + ".decision-of-the-asker", "PATCH", path, { body: { status, note: name("own") } });
+            await call(decider, decider + "." + status, "PATCH", path, { body: { status, note: name(status) } });
+            await call("owner", decider + "." + status + ".list", "POST", "/time-off/requests", { body: { page: 1, pageSize: 50, statuses: ["ALL"], users: [users[asking]], start: "2027-10-01T00:00:00Z", end: "2027-10-31T23:59:59Z" } });
+        }
+    }
+}
+
 /** When Clockify makes the automatic entry of time off that begins later today. It has to start a few minutes before a full hour. */
 async function automaticNow(run) {
     const { call, make, claim, quiet, until, name, users, roster } = run, policy = policyMaker(run), hour = HOURS * 1000, next = Math.ceil(Date.now() / hour) * hour, at = (hours) => iso(next + hours * hour), today = at(0).slice(0, 10);
@@ -1292,6 +1403,8 @@ export const topics = {
     "attendance-more": { description: "The attendance report for days off of a person in another time zone, for two kinds of time off on one day, with a filter by project, in groups with hasTimeOff, and for work beside the automatic entry of a holiday; and the weekly report with an entry at the moment at which it ends.", run: attendanceMore },
     "automatic-days": { description: "The time entries that Clockify makes for time off over several days, for half a day, for hours, for today, on a day with work, around a holiday, and for a person in another time zone, and the two reports with them.", run: automaticDays },
     "running-in-request": { description: "A running timer of the member in the week that is submitted: the submission with only the timer, with an ended entry beside it, and the pending requests while it runs, after its stop and after a new submission; then a timer that starts while the request waits.", run: runningInRequest },
+    "day-off-writes": { description: "Entries that Clockify made for a day off or a holiday: copies, a list by ID, the invoiced mark and bulk deletions; what a team manager may change in their own; and an entry whose request names one of these types.", run: dayOffWrites },
+    "other-roles": { description: "Whole replies for each role: a submission and a resubmission of the own week, the detailed report, the managers and the changed tags as the administrator, and time off that a named team manager or member decides.", run: otherRoles },
     "automatic-now": { description: "When Clockify makes the automatic entry of time off for today: for hours that have passed, that have begun and that begin at the next full hour, and for a whole day that begins at that hour. The run started a few minutes before 09:00 UTC, when the working day of the admin begins.", run: automaticNow },
     "moved-records": { description: "Pending requests of the member: the last record is deleted, more records come after the submission and it is submitted again, and entries move from one week to another.", run: movedRecords },
     "resubmitted-expenses": { description: "The approval columns of two expenses and two entries in the reports, when the second ones came after the submission and the week is submitted again for the time only, then for the expenses.", run: resubmittedExpenses },
