@@ -27,6 +27,9 @@ const roster = new Map(emulatorRoles.slice(1).map((role, index) => [role, {
         role: name === "admin" ? "WORKSPACE_ADMIN" : name.toUpperCase(),
     })),
 }]));
+// Roles & permissions of the developer workspace leave team managers out of creating projects and clients: each of the 18
+// creates that spec/evidence/role-rows/ and recordings/ hold for one answers 403. No reply of the API names the switch.
+const grants = { developer: { teamManagerCreation: false } };
 const compact = Object.keys(lockProfile).sort();
 const profile = settings => ({ settings,
     ...(isDeepStrictEqual(Object.keys(settings).sort(), compact) && { recordedSettings: "0.11" }) });
@@ -49,7 +52,7 @@ function inputFor({ operationId, method, request, settings, role, tokenType, pla
 }
 
 // A sender receives requests and run context only. The scorer cannot reach mutable emulator state.
-function sender(first, settings, now) {
+function sender(first, settings, now, scope) {
     const options = { now, rateLimit: false, decisions: "model", role: "owner", plan: first.plan, region: first.region,
         tokenType: first.tokenType, workspaceId: first.request.path.split("/")[2],
         ...profile(settings[first.settings]), seed: { users: [...roster.values()] } };
@@ -73,7 +76,7 @@ function sender(first, settings, now) {
             }
             unsupported ||= !isDeepStrictEqual(current, ownerSettings);
         } else {
-            actor = local.asUser(roster.get(role).id, profile(current));
+            actor = local.asUser(roster.get(role).id, { ...profile(current), ...(scope && { scope }) });
         }
         const query = new URLSearchParams();
         for (const [key, item] of Object.entries(request.query)) {
@@ -120,7 +123,7 @@ export async function replay(record, run, accept, seedFrom) {
         if (row.role !== "owner" && !roster.has(row.role)) throw new Error("Unrecognised actor");
     }
     const known = new Map();
-    const engine = sender(inputFor(run.rows[0], known), run.settings, run.recordedAt);
+    const engine = sender(inputFor(run.rows[0], known), run.settings, run.recordedAt, grants[run.environment]);
     try {
         for (const row of run.rows) {
             // The recorder states that the caller targets itself. Bind its redacted user ID to the local actor.
