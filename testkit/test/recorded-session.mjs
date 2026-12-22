@@ -12,18 +12,23 @@ const id = /[0-9a-f]{24}/g, read = (name) => JSON.parse(readFileSync(new URL("..
 /** The own working time and week of the person with each role, who is the same one in every session: rows 1 to 4, "of-owner" to "of-member". */
 const profiles = Object.fromEntries(read("live-member-profiles").rows.slice(1, 5).map((row) => [row.case.slice(3), row.response]));
 
+/** What the same people chose for their own pages, such as the dashboard: each caller's own read, live-roles.json rows 0 to 3. */
+const choices = Object.fromEntries(read("live-roles").rows.slice(0, 4).map((row) => [row.role, row.response.settings]));
+
 /** Where the twin keeps the record that each of these writes makes. The recorded record takes the place of a write that the twin refuses. */
 const tables = [[/\/time-off\/policies\/[0-9a-f]{24}\/requests$/, "timeOffRequests"], [/\/time-off\/policies$/, "policies"], [/\/holidays$/, "holidays"]];
 
-/** The name and the address of each person that a reply of the session names. */
+/** The name, the address and the picture of each person that a reply of the session shows. */
 function peopleOf(rows) {
-    const people = new Map(), note = (userId, name, email) => userId && name && people.set(userId, { name, email: email ?? people.get(userId)?.email });
+    const people = new Map(), note = (userId, name, email, profilePicture) => userId && name &&
+        people.set(userId, { ...people.get(userId), name, ...(email && { email }), ...(profilePicture && { profilePicture }) });
     // A list of shared reports has only the name of an author, and the created report has only the ID.
     const authors = new Map(rows.filter(({ response }) => response?.id && response.filter).map(({ response }) => [response.id, response.userId]));
     const walk = (value) => {
         if (value === null || typeof value !== "object") return;
         note(value.userId, value.userName, value.userEmail);
         note(value.updatedBy, value.updatedByUserName);
+        if (value.activeWorkspace) note(value.id, value.name, value.email, value.profilePicture);
         note(authors.get(value.id), value.reportAuthor);
         if (/^Person \d+$/.test(value.name)) note(value.id ?? value._id, value.name);
         Object.values(value).forEach(walk);
@@ -52,9 +57,9 @@ export function recordedSession(name, { scopes } = {}) {
     // The recorder leaves the billing period out of the plan. Every reply of the developer workspace that shows its plan has ENTERPRISE_YEAR_2021.
     const plan = environment === "developer" && context.plan === "ENTERPRISE" ? "ENTERPRISE_YEAR_2021" : context.plan;
     const twin = create({ role: "owner", userId: callers.owner, workspaceId, plan, decisions: "model", now: recordedAt, settings: workspaceSettings, rateLimit: false, seed: {
-        users: [...Object.entries(callers).map(([role, userId]) => ({ id: userId, name: people.get(userId)?.name ?? role, email: people.get(userId)?.email ?? role + "@example.invalid", status: "ACTIVE",
+        users: [...Object.entries(callers).map(([role, userId]) => ({ id: userId, name: role, email: role + "@example.invalid", ...people.get(userId), status: "ACTIVE",
             // The settings say MONDAY for everybody, also beside a profile with another day (live-addon-week-starts.json rows 0 to 4).
-            settings: { timeZone: timeZones[role], weekStart: "MONDAY" },
+            settings: { ...choices[role], timeZone: timeZones[role], weekStart: "MONDAY" },
             // The team manager of the workspace manages two people, and neither of them is a caller (live-roles.json row 8).
             roles: roleBindings(role).map((binding) => binding.role === "TEAM_MANAGER" ? { ...binding, entities: managed.map((item) => ({ id: item, name: who(item).name, membershipStatus: "ACTIVE" })) } : binding),
             memberships: [{ ...worker(userId), ...rates[role] }] })), ...others.map(colleague)],

@@ -67,7 +67,7 @@ export function registerTimeOffBalanceAssignmentsTools(server: McpServer, ctx: C
                     "One or more workspace user ids, exact names, emails, or `me`.",
                 ),
                 balance: zNumberLike(z.number()).describe(
-                    "Amount to add in the policy's configured unit, more than 0; this is a delta, not a replacement value. Clockify refuses 0 and a negative amount: lower a balance with clockify_time_off_balances_update or clockify_time_off_balance_assignments_update.",
+                    "Amount to add in the policy's configured unit, more than 0; lower a balance with clockify_time_off_balances_update or clockify_time_off_balance_assignments_update.",
                 ),
                 note: z.string().min(1).describe("Audit explanation for the balance change."),
                 start: z.string().min(1).optional().describe("Balance window start (YYYY-MM-DD)."),

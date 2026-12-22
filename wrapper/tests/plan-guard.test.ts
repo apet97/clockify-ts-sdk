@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { createClockifyClient } from "../create-client.js";
 import {
@@ -8,6 +8,7 @@ import {
     planFeatureFlags, planGuard, workspacePlanFacts,
 } from "../index.js";
 import { PLAN_FEATURE_FLAGS, PLAN_REQUIREMENTS, PLAN_SETTINGS } from "../internal/capability-data.js";
+import { runWrite } from "../write-outcome.js";
 
 const json = (file: string) => JSON.parse(readFileSync(new URL("../../" + file, import.meta.url), "utf8"));
 const official = json("spec/official/clockify.official.2026-12-18.openapi.json");
@@ -380,6 +381,18 @@ describe("planGuard", () => {
         await guard.check("projects.list");
         expect(fieldReads).toBe(1);
         expect(sent).toBe(0);
+    });
+
+    it.each([
+        ["the plan does not include it", () => Response.json({ id: "aaaaaaaaaaaaaaaaaaaaaaaa", featureSubscriptionType: "BASIC_2021", features: [], workspaceSettings: {} })],
+        ["the workspace cannot be read", () => Response.json({ message: "Service unavailable." }, { status: 503 })],
+    ])("calls a write refused, because it sends nothing when %s", async (_why, workspace) => {
+        const fetch = vi.fn<typeof globalThis.fetch>(async () => workspace());
+        const client = createClockifyClient({ apiKey: "offline", fetch, maxRetries: 0 });
+        const guard = planGuard(client, "aaaaaaaaaaaaaaaaaaaaaaaa");
+        const outcome = await runWrite(() => guard.call("approvals.submit", { body: { period: "WEEKLY", periodStart: "2026-12-14T00:00:00Z" } }), { extractId: false });
+        expect(outcome).toMatchObject({ status: "refused", reason: { kind: "not-sent" }, statusCode: 0 });
+        expect(fetch).toHaveBeenCalledOnce();
     });
 
     for (const status of [401, 403]) {

@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from "node:util";
 import { inApprovedWeek } from "./emulator-approval-records.mjs";
 import { datesBetween, holidaysOf } from "./emulator-holidays.mjs";
 import { workingTime } from "./emulator-member-profiles.mjs";
-import { entryRates } from "./emulator-people-rules.mjs";
+import { entryRates, membershipState } from "./emulator-people-rules.mjs";
 import { localDate, localTime } from "./emulator-report-entries.mjs";
 import { daysOff } from "./emulator-timeoff.mjs";
 import { explained, find, outside } from "./emulator-values.mjs";
@@ -129,7 +129,7 @@ export function entriesOfHoliday(holiday, create, ctx) {
         }
         if (!period) continue;
         if (!create) return outside("No recording shows what the update of a holiday of today does to its automatic time entries.", "body.automaticTimeEntryCreation");
-        if (user.status === "INACTIVE" || period.startDate !== period.endDate || [0, 6].includes(new Date(today).getUTCDay())) {
+        if (membershipState(user.id, ctx) !== "ACTIVE" || period.startDate !== period.endDate || [0, 6].includes(new Date(today).getUTCDay())) {
             return outside("The automatic time entry of a holiday is recorded only for an active person and a holiday of one working day.", "body.datePeriod");
         }
         entries.push(entryOf("HOLIDAY", holiday.name, today, user, holiday, undefined, ctx));

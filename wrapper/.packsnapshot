@@ -1337,6 +1337,8 @@ dist/cjs/src/api/types/SharedAttendanceFilter.d.ts
 dist/cjs/src/api/types/SharedAttendanceFilter.js
 dist/cjs/src/api/types/SharedDetailedFilter.d.ts
 dist/cjs/src/api/types/SharedDetailedFilter.js
+dist/cjs/src/api/types/SharedDetailedStoredFilter.d.ts
+dist/cjs/src/api/types/SharedDetailedStoredFilter.js
 dist/cjs/src/api/types/SharedReport.d.ts
 dist/cjs/src/api/types/SharedReport.js
 dist/cjs/src/api/types/SharedReportData.d.ts
@@ -1347,6 +1349,8 @@ dist/cjs/src/api/types/SharedReportGroupRow.d.ts
 dist/cjs/src/api/types/SharedReportGroupRow.js
 dist/cjs/src/api/types/SharedReportListEnvelope.d.ts
 dist/cjs/src/api/types/SharedReportListEnvelope.js
+dist/cjs/src/api/types/SharedReportStoredFilter.d.ts
+dist/cjs/src/api/types/SharedReportStoredFilter.js
 dist/cjs/src/api/types/SharedReportTotals.d.ts
 dist/cjs/src/api/types/SharedReportTotals.js
 dist/cjs/src/api/types/SharedSummaryFilter.d.ts
@@ -2999,6 +3003,8 @@ dist/esm/src/api/types/SharedAttendanceFilter.d.ts
 dist/esm/src/api/types/SharedAttendanceFilter.js
 dist/esm/src/api/types/SharedDetailedFilter.d.ts
 dist/esm/src/api/types/SharedDetailedFilter.js
+dist/esm/src/api/types/SharedDetailedStoredFilter.d.ts
+dist/esm/src/api/types/SharedDetailedStoredFilter.js
 dist/esm/src/api/types/SharedReport.d.ts
 dist/esm/src/api/types/SharedReport.js
 dist/esm/src/api/types/SharedReportData.d.ts
@@ -3009,6 +3015,8 @@ dist/esm/src/api/types/SharedReportGroupRow.d.ts
 dist/esm/src/api/types/SharedReportGroupRow.js
 dist/esm/src/api/types/SharedReportListEnvelope.d.ts
 dist/esm/src/api/types/SharedReportListEnvelope.js
+dist/esm/src/api/types/SharedReportStoredFilter.d.ts
+dist/esm/src/api/types/SharedReportStoredFilter.js
 dist/esm/src/api/types/SharedReportTotals.d.ts
 dist/esm/src/api/types/SharedReportTotals.js
 dist/esm/src/api/types/SharedSummaryFilter.d.ts

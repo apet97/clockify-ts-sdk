@@ -136,6 +136,28 @@ test("both reads of the workspace list each person once, whether the seed states
     await check("in both places");
 });
 
+test("a deactivated person counts as one in each rule, whether the seed states the membership with the person or with the workspace", async () => {
+    const period = { start: "2026-12-14T00:00:00Z", end: "2026-12-18T23:59:59.999Z" };
+    for (const place of ["person", "workspace"]) {
+        const e = createClockifyEmulator({ role: "owner", decisions: "model", now: "2026-12-21T12:00:00Z" });
+        const member = e.asRole("member").userId, manager = e.asRole("team_manager").userId, person = id => e.state.users.find(user => user.id === id);
+        const own = { userId: member, targetId: e.workspaceId, membershipType: "WORKSPACE", membershipStatus: "INACTIVE" };
+        e.workspace.memberships = place === "workspace" ? [own] : [];
+        person(member).memberships = place === "person" ? [own] : [];
+        person(manager).roles = [{ role: "TEAM_MANAGER", entities: [{ id: member }] }];
+        e.state.assignments.push({ id: "0000000000000000000000a1", workspaceId: e.workspaceId, userId: member, projectId: e.fixtures.projects.public.id,
+            period: { start: "2026-12-15T00:00:00Z", end: "2026-12-16T00:00:00Z" }, hoursPerDay: 4, published: true });
+        const send = async (path, body) => (await e.fetch("/workspaces/" + e.workspaceId + path, body && { method: "POST", body: JSON.stringify(body) })).json();
+        const attendance = await send("/reports/attendance", { dateRangeStart: period.start, dateRangeEnd: period.end, attendanceFilter: { page: 1, pageSize: 50 } });
+        assert.deepEqual([attendance.entities.length > 0, attendance.entities.some(({ userId }) => userId === member)], [true, false], place);
+        const totals = "/scheduling/assignments/user-filter/totals", page = { ...period, page: 1, pageSize: 50 };
+        assert.deepEqual((await send(totals, page)).filter(({ userId }) => userId === member).map(({ userStatus }) => userStatus), ["INACTIVE"], place);
+        assert.equal((await send(totals, { ...page, userFilter: { ids: [member], contains: "CONTAINS", status: "ACTIVE" } })).parameter, "body.userFilter.status", place);
+        const { roles: [{ entities: [managed] }] } = (await send("/users?include-roles=true")).find(({ id }) => id === manager);
+        assert.deepEqual([managed.id, managed.membershipStatus], [member, "INACTIVE"], place);
+    }
+});
+
 test("a member lists no user groups when only admins open the team page", async () => {
     // capabilities-sweep-member-team-off-20261214043658590.json rows 1122, 1144 and 1166.
     const twin = createClockifyEmulator({ settings: { ...emulatorSettings(), adminOnlyPages: ["TEAM"] } });
@@ -221,6 +243,9 @@ test("a request that no recording decides answers 501 and names what decides", a
         [managed, "GET", groups, undefined, "seed.groups"], [managed, "GET", groups + "?includeTeamManagers=true", undefined, "seed.groups"],
         [managed, "PUT", groups + "/" + group.id, { name: "zz-new" }, "seed.groups"], [managed, "DELETE", groups + "/" + group.id, undefined, "seed.groups"],
         [{ role: "member", settings: noPages }, "GET", groups, undefined, "settings.adminOnlyPages"],
+        // A name of a wrong length is recorded for the owner only (directory-user-groups.json rows 5 to 7), and a missing one for every role.
+        ...["project_manager", "team_manager", "member"].flatMap(role => ["", " ", "z".repeat(101)].flatMap(name =>
+            [["POST", groups], ["PUT", groups + "/" + group.id]].map(([method, tail]) => [{ role }, method, tail, { name }, "body.name"]))),
         // A client update that names the client's projects.
         [{ seed: linked }, "PUT", at + "?archive-projects=true", named(), "body.archived"], [{ seed: linked }, "PUT", at + "?mark-tasks-as-done=true", named({ archived: true }), "query.mark-tasks-as-done"],
         // Custom fields.
@@ -250,6 +275,10 @@ test("the recorded neighbours of those requests keep their answers", async () =>
     // reports-verify-20261213035909229.json row 8: an update to a second currency of the workspace.
     const moved = await ask({ euro: true }, "PUT", "/clients/" + client.id, { name: "zz-one", archived: false, currencyId: "EUR" });
     for (const { status, answer, sent } of moved) assert.deepEqual([status, answer.currencyId], [200, sent.currencyId]);
+    // clears-roles-member.json row 5 and write-refusals-repeat-people.json: the missing name of a user group comes before the role.
+    for (const role of ["project_manager", "team_manager", "member"]) {
+        for (const { status, answer } of await ask({ role }, "PUT", "/user-groups/" + group.id, {})) assert.deepEqual([status, answer.message], [400, "User group name is required"], role);
+    }
     // directory-custom-fields.json row 121: a time-entry field takes the name of a USER field.
     assert.deepEqual(await statuses({}, "PUT", "/custom-fields/" + id("f1"), { name: "zz-user", type: "TXT" }), [200, 200]);
 });

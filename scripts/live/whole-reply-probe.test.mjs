@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { DEVELOPER_WORKSPACE } from "./developer-recording.mjs";
 import { clockOf } from "./whole-reply-leave.mjs";
-import { addressOf, checkChange, clean, formOf, ownFields, ownRecords, PREFIX, recordingText, routeOf } from "./whole-reply-probe.mjs";
+import { addressOf, bucketOf, checkChange, clean, formOf, ownFields, ownRecords, PREFIX, recordingText, routeOf } from "./whole-reply-probe.mjs";
 
 const ws = "/workspaces/" + DEVELOPER_WORKSPACE, id = "0123456789abcdef01234567", other = "76543210fedcba9876543210";
 const isOwn = (item) => JSON.stringify(item).includes(PREFIX) || JSON.stringify(item).includes(id);
@@ -71,4 +71,10 @@ test("the columns of an approval keep their form and the hours after the decisio
     assert.deepEqual([hours("13/10/2026", "00:30:15"), hours("10/12/2026", "10:30:15 PM"), hours("10/13/2026", "12:30:15 AM"), hours(null, null)], [2, 0, 2, null]);
     const { approvalDate, approvalTime } = clockOf({ approvalDate: "13/10/2026", approvalTime: "12:30:15 AM" }, at);
     assert.deepEqual([approvalDate, approvalTime], ["00/00/0000", "00:00:00 AM"]);
+});
+
+test("a bucket is the one of a Java HashSet with 16 places", () => {
+    // In Java "hello".hashCode() is 99162322, and a HashSet mixes in the upper half: (h ^ h >>> 16) & 15.
+    assert.equal(bucketOf("hello"), (99162322 ^ 99162322 >>> 16) & 15);
+    assert.equal(bucketOf("a"), 97 & 15);
 });

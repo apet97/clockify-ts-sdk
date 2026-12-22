@@ -1,7 +1,7 @@
 // Topics of whole-reply-probe.mjs about projects, custom fields, user groups, profiles, templates, webhooks, capacity,
 // shared reports and time entries: each operation as every role, its refusals, and the read that shows a change.
 import { ALL_ROLES, HOURS, PAGE, UNKNOWN, emptyRange, iso, noNotices, noTimers, nowPlus, oneOf, pause, reportOf, span } from "./whole-reply-helpers.mjs";
-import { projectsWithAmounts } from "./whole-reply-settings.mjs";
+import { overtime, projectsWithAmounts, weekGroups } from "./whole-reply-settings.mjs";
 
 const LOWER_ROLES = ["team_manager", "member"];
 const NO_ID = "zz"; // a path segment that is no ID
@@ -711,5 +711,6 @@ export const topics = {
     "project-amounts": { description: "Who sees the budget and the rates of a project, of its members and of a task, for five projects: with a budget, with a cost rate, with rates of a member, private, and archived.", run: projectAmounts },
     "manager-attendance": { description: "The report of attendance as a team manager, in a week where the manager and a member each have one entry. The manager does not manage this member, but two other people of the workspace.", run: managerAttendance },
     "report-ranges": { description: "How long the range of a report may be: a weekly report around seven days, and the other reports over 5 to 130 years.", run: reportRanges },
+    "attendance-groups": { description: "The report of attendance with the group WEEK, alone and with another group, while overtime is counted by the day.", run: async (run) => { await overtime.prepare(run); await weekGroups(run); } },
     "small-refusals": { description: "Names and filters that differ from a name only in their letter case, and IDs of other forms than those of a record.", run: smallRefusals },
 };

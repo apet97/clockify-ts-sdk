@@ -2,6 +2,7 @@ import { describe, expect, it, onTestFinished } from "vitest";
 
 import { seedWorkspace } from "../../testkit/index.mjs";
 import { createClockifyClient } from "../create-client.js";
+import { createClockifyLag } from "../lag.js";
 import type { WorkspacePlan } from "../plan.js";
 
 import { noMatchingRecords } from "./create-searches.js";
@@ -17,7 +18,13 @@ function batch(role: "member" | "owner" = "member") {
     const project = mock.state.projects.find((row) => row.id === projectId)!;
     const task = mock.tasks.find((row) => row.id === taskId)!;
     const other = { ...task, id: "e".repeat(24) };
-    const state = { ignore: false, plan: "TRIAL", writes: [] as string[], reads: [] as string[] };
+    const state = {
+        ignore: false, plan: "TRIAL", writes: [] as string[], reads: [] as string[],
+        /** Runs at each read of one record, with its ID. */
+        onRead: (_id: string): void => undefined,
+        /** The answers to the first creates. They create nothing. */
+        refusals: [] as Array<() => Response>,
+    };
     const prefix = "/api/v1/workspaces/" + mock.workspaceId;
     const sdk = createClockifyClient({
         apiKey: "offline", retryPolicy: false,
@@ -27,6 +34,7 @@ function batch(role: "member" | "owner" = "member") {
             if (request.method === "GET") {
                 if (path === prefix) return Response.json({ ...mock.workspace, featureSubscriptionType: state.plan });
                 state.reads.push(path.split("/").at(-1)!);
+                state.onRead(path.split("/").at(-1)!);
                 if (path === prefix + "/projects/" + projectId) return Response.json(project);
                 for (const row of [task, other]) {
                     if (path === prefix + "/projects/" + projectId + "/tasks/" + String(row.id)) return Response.json(row);
@@ -43,7 +51,7 @@ function batch(role: "member" | "owner" = "member") {
                 return Response.json({ ...project, archived: true });
             }
             if (path === prefix + "/time-entries" && request.method === "POST") {
-                return Response.json({ workspaceId: mock.workspaceId, id: "a".repeat(24) }, { status: 201 });
+                return state.refusals.shift()?.() ?? Response.json({ workspaceId: mock.workspaceId, id: "a".repeat(24) }, { status: 201 });
             }
             throw new Error("Unexpected request " + path);
         }),
@@ -55,7 +63,7 @@ function batch(role: "member" | "owner" = "member") {
     } as const);
     const log = { key: "linked", action, body: { ...interval, projectId, taskId } } as const;
     const archive = { key: "archive", action: "projects.update", path: { projectId }, patch: { archived: true }, entity } as const;
-    return { ws, state, task, other, taskId, log, update, archive };
+    return { ws, state, project, task, other, taskId, log, update, archive };
 }
 
 describe("a time entry depending on an earlier change in the same plan", () => {
@@ -247,6 +255,29 @@ describe("a time entry depending on an earlier change in the same plan", () => {
         state.ignore = true;
         await expect(ws.apply(plan, { budget: 2 })).rejects.toMatchObject({ code: "stale", key: "linked" });
         expect(state.writes).toEqual(["PUT"]);
+    });
+
+    it.each([
+        ["Clockify refused it for its rate limit", () => Response.json({ message: "Too many requests!", code: 429 }, { status: 429, headers: { "Retry-After": "0" } })],
+        ["its answer was lost and a read shows that it was not applied", () => Response.json({ message: "Service unavailable." }, { status: 503 })],
+    ])("confirms the earlier archive again before it sends an entry again, because %s", async (_why, answer) => {
+        const { ws, state, project, archive, log } = batch("owner");
+        const plan = await ws.plan([archive, log]);
+        state.refusals.push(() => {
+            project.archived = false;
+            return answer();
+        });
+        await expect(ws.apply(plan, { budget: 2, lag: createClockifyLag({ scale: 0 }) })).rejects.toMatchObject({ code: "stale", key: "linked" });
+        expect(state.writes).toEqual(["PUT", "POST"]);
+    });
+
+    it("reads the record of the first change again, because a colleague can change it while the others are read", async () => {
+        const { ws, state, project, task, archive, update } = batch("owner");
+        const plan = await ws.plan([update("DONE"), archive]);
+        state.onRead = (id) => { if (id === project.id) task.name = "Renamed by a colleague"; };
+        await expect(ws.apply(plan, { budget: 2 })).rejects.toMatchObject({ code: "stale", key: "change" });
+        expect(state.writes).toEqual([]);
+        expect(task.name).toBe("Renamed by a colleague");
     });
 
     it("requires membership evidence after a public project is made private", async () => {

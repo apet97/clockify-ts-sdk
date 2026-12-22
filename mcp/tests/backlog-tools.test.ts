@@ -31,6 +31,7 @@ function context(calls: Calls, ledger: PaymentLedger = {}): Context {
     return {
         workspaceId: "ws-1",
         client: {
+            invoices: { get: async () => ({ id: "inv-1", items: [{ order: 1 }, { order: 2 }] }) },
             invoiceItems: {
                 create: record("itemAdd", { id: "inv-1" }),
                 delete: record("itemDelete"),

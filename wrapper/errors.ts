@@ -159,9 +159,11 @@ const ambiguousWrites = ((globalThis as Record<symbol, unknown>)[Symbol.for("@ap
     new WeakSet<object>()) as WeakSet<object>;
 const AMBIGUOUS_WRITE = Symbol.for("@apet97/clockify115-sdk.ambiguousWrite");
 
+/** Whether more may be applied than the answer in the error says: by an earlier attempt, or by an earlier step of the operation. */
 function hadAmbiguousAttempt(err: unknown): boolean {
     const marked = (value: unknown) => typeof value === "object" && value !== null &&
         (ambiguousWrites.has(value) || (value as Record<symbol, unknown>)[AMBIGUOUS_WRITE] === true);
+    if (err instanceof PartialOperationError && err.operation.applied.length > 0) return true;
     return marked(err) || (err instanceof ClockifyApiError && marked(err.rawResponse));
 }
 
