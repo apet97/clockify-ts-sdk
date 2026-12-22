@@ -1,30 +1,19 @@
 # Examples
 
-Runnable, copy-paste examples for all three surfaces of this repo. Pick your surface:
+| Surface | Examples |
+|---|---|
+| SDK (`@apet97/clockify115-sdk`) | TypeScript scripts in [`wrapper/examples/`](../wrapper/examples/README.md). Start with [`quickstart.ts`](https://github.com/apet97/clockify-ts-sdk/blob/main/wrapper/examples/quickstart.ts): local diagnostics, client construction and a health probe. |
+| CLI (`@apet97/clockify115-cli`) | Shell scripts in [`cli/examples/`](../cli/examples/): status, log time, list projects, daily timesheet, JSON export, mock run. |
+| MCP (`@apet97/clockify115-mcp`) | Tool-call recipes and `claude-desktop.json` in [`mcp/examples/`](../mcp/examples/README.md). |
 
-- **SDK** (`@apet97/clockify115-sdk`) — runnable TypeScript scripts in
-  [`wrapper/examples/`](../wrapper/examples/README.md).
-- **CLI** (`@apet97/clockify115-cli`) — runnable shell scripts in
-  [`cli/examples/`](../cli/examples/) (status, log time, list projects,
-  daily timesheet, JSON export, mock run).
-- **MCP** (`@apet97/clockify115-mcp`) — agent tool-call recipes plus
-  `claude-desktop.json`, a compact `agent-mode.md`, and `workflow-transcripts/`
-  in [`mcp/examples/`](../mcp/examples/README.md).
-
-All examples are safe to read offline and never contain secrets. Live runs use a
-**sacrificial** sandbox workspace only (set `CLOCKIFY_API_KEY` +
-`CLOCKIFY_WORKSPACE_ID`). The SDK examples `quickstart.ts`, `first-health-check.ts`,
-`list-all-projects.ts` and `bulk-archive.ts` accept `CLOCKIFY_BASE_URL` for a mock server.
-
-New here? Start with
-[`wrapper/examples/quickstart.ts`](https://github.com/apet97/clockify-ts-sdk/blob/main/wrapper/examples/quickstart.ts)
-— three steps (local diagnostics, client construction, a health probe) as one
-runnable script. Point `CLOCKIFY_BASE_URL` at a mock endpoint to run it
-with no live Clockify account.
+No example holds a secret. For a live run, set `CLOCKIFY_API_KEY` and `CLOCKIFY_WORKSPACE_ID` of a **sacrificial**
+workspace. `quickstart.ts`, `first-health-check.ts`, `list-all-projects.ts` and `bulk-archive.ts` also take
+`CLOCKIFY_BASE_URL` for a mock server, so they run without a live Clockify account.
 
 ## Offline workspace examples
 
-From a clean checkout, prepare the SDK and Testkit at the repository root.
+These scripts use local fixtures and redacted recordings, and need no API key. From a clean checkout, run these commands
+at the repository root first (Node 22.13 or later):
 
 ```sh
 npm ci
@@ -33,40 +22,27 @@ npm run build -w wrapper
 npm run build -w testkit
 ```
 
-The following examples use local fixtures and redacted recordings. They need no API key.
-
-Run `node examples/capabilities.mjs` to count observed actions for the owner and a member offline. It reads a redacted workspace and sends no requests. A plain lookup accepts the data center the workspace returns. A single known role can establish a restriction without a settings read.
-
-Run `node examples/lock-schedules.mjs` to check six recorded cutoffs in the local testkit. It counts requests for refused writes and logs one minute at each cutoff. It also runs with the SDK and testkit installed instead of built.
-
-Run `node examples/entry-fields.mjs` to count local refusals and timer warnings, then check that an explicit false checkbox survives a separate read for four roles.
-
-Run `node examples/intents.mjs` after building to measure a two-hour shift across a DST change and count project creates offline.
-
-Run `node examples/plan.mjs` after building to reopen a saved plan and count skipped, remaining and total creates.
-
-Run `node examples/testkit.mjs` after building to count seeded records and replay a request after closing the server.
-
-Run [`node examples/twin.mjs`](./twin.mjs) to point the SDK quickstart at the twin, the testkit's in-memory emulator: it lists projects and creates an entry with no key.
-
-Run [`node examples/emulator.mjs`](./emulator.mjs) to deliver a tag event to the SDK’s local webhook receiver, check a delayed read and exercise a required description. Everything runs in the current process. The last check waits for the upper bound of the first recorded tag sample. That bound is a conservative POST-to-GET receipt bound that includes pacing and network time. The captured first GET already found the new tag.
-
-Run `node examples/sync.mjs` after building to measure duplicate webhook writes and repair a missed deletion in SQLite. It deletes the tag without a delivery to simulate a missing webhook.
-
-Run [`node examples/changes.mjs`](./changes.mjs) to checkpoint a tag count, restart midway through a change log and recover a missed removal. One SQL statement advances the tag count and the consumer's checkpoint together. Every event advances the checkpoint, including events for other collections. The create hint arrives three times: once, again as a retry for the unchanged tag, and once more as a late copy after the rename, when the API already returns the new name. The first replay stops after the create and leaves the rename in the log. The tag is then deleted while the consumer is offline, so no webhook reports it.
-
-Run [`node examples/emulator-changes.mjs`](./emulator-changes.mjs) with the SDK and testkit built to deliver a local tag webhook, reconcile a rename and deletion, and replay the events from SQLite. It needs Node 22.13 or later, and all requests stay in memory. `NEW_TAG` covers the creation, and a scan finds each later change. Each scan uses most of the Trial request budget, so the example advances the virtual clock between phases and dispatches the create hint immediately.
-
-Run `node examples/report-query.mjs` after building to replay three pages and compare all three report types against five recorded entries. The replay transport holds no keys and makes no network calls. The cassette uses synthetic IDs. The global totals repeat on each page, so the example adds up only the individual rows.
-
-Run `node examples/report-measures.mjs` to compare earned, cost, profit and rounded totals with the recorded entries. It uses replay only. In a separate project, pass the checkout's `spec/evidence/cassettes/elevation` directory as the first argument. The recordings use synthetic IDs. The same two recorded entries, one of them a nonbillable hour, serve all three measures. The original time discrepancy stays visible even when EARNED agrees with the entries. The example compares each measure within its currency, because the raw `totalAmount` can span several currencies. When a rounded report differs from the entries, reconciliation reads an unrounded control.
-
-Run `node examples/domain.mjs` after building to check a local work receipt and a fractional USD quote. It uses checked IDs and elapsed seconds in a local workspace. The quote at USD 12.34 per hour is illustrative. Choose explicitly when to round.
+| Command | What it shows |
+|---|---|
+| `node examples/capabilities.mjs` | Counts the known actions of the owner and a member in a redacted workspace. It sends no request. A plain lookup accepts the data center that the workspace returns. One known role can establish a restriction without a settings read. |
+| `node examples/lock-schedules.mjs` | Checks six recorded lock cutoffs in the local testkit: it counts the requests of refused writes and logs one minute at each cutoff. It also runs with the installed SDK and testkit. |
+| `node examples/entry-fields.mjs` | Counts local refusals and timer warnings, and checks for four roles that an explicit false checkbox survives a separate read. |
+| `node examples/intents.mjs` | Measures a two-hour shift across a DST change and counts project creates offline. |
+| `node examples/plan.mjs` | Opens a saved plan again and counts skipped, remaining and total creates. |
+| `node examples/testkit.mjs` | Counts seeded records and replays a request after the server closes. |
+| [`node examples/twin.mjs`](./twin.mjs) | Points the SDK quickstart at the twin, the testkit's in-memory emulator: it lists projects and creates an entry. |
+| [`node examples/emulator.mjs`](./emulator.mjs) | Delivers a tag event to the SDK's local webhook receiver, checks a delayed read and a required description, all in one process. The last check waits for the upper bound of the first recorded tag sample: a conservative POST-to-GET bound that includes pacing and network time. The first captured GET already found the new tag. |
+| `node examples/sync.mjs` | Measures duplicate webhook writes. It deletes a tag without a delivery, as for a missing webhook, and repairs SQLite. |
+| [`node examples/changes.mjs`](./changes.mjs) | Checkpoints a tag count, restarts in the middle of a change log and recovers a missed removal. One SQL statement moves the count and the consumer's checkpoint together, and every event moves the checkpoint, also events of other collections. The create hint arrives three times: once, as a retry for the unchanged tag, and as a late copy after the rename, when the API returns the new name. The first replay stops after the create. The tag is then deleted while the consumer is offline, so no webhook reports it. |
+| [`node examples/emulator-changes.mjs`](./emulator-changes.mjs) | Delivers a local tag webhook, reconciles a rename and a deletion, and replays the events from SQLite, all in memory. `NEW_TAG` covers the creation, and a scan finds each later change. Each scan uses most of the Trial request budget, so the example moves the virtual clock between phases and dispatches the create hint at once. |
+| `node examples/report-query.mjs` | Replays three pages and compares all three report types with five recorded entries. No keys, no network. The cassette has synthetic IDs. The global totals repeat on each page, so only the rows are added up. |
+| `node examples/report-measures.mjs` | Compares earned, cost, profit and rounded totals with the recorded entries, by replay only. In a separate project, give the checkout's `spec/evidence/cassettes/elevation` directory as the first argument. The same two entries, one of them a nonbillable hour, serve all three measures. The original time discrepancy stays visible when EARNED agrees with the entries. Each measure is compared per currency, because the raw `totalAmount` can span several. When a rounded report differs from the entries, an unrounded control is read. |
+| `node examples/domain.mjs` | Checks a local work receipt and a fractional USD quote with checked IDs and elapsed seconds. The price of USD 12.34 per hour is illustrative. You choose when to round. |
 
 ## Job → surface map
 
-SDK scripts are in `wrapper/examples/`. [`docs/recipes.md`](../docs/recipes.md) walks through
-webhooks, exports, bulk imports and agent setup step by step.
+SDK scripts are in `wrapper/examples/`. For webhooks, exports, bulk imports and agent setup step by step, see
+[`docs/recipes.md`](../docs/recipes.md).
 
 | Job | SDK | CLI | MCP | Safety |
 |---|---|---|---|---|
@@ -88,10 +64,10 @@ webhooks, exports, bulk imports and agent setup step by step.
 For automation, run `bulk-archive.ts --apply --fail-on-error` to return a nonzero
 exit status if any archive fails.
 
-## Shared helpers (any surface)
+## Automation and shared helpers
 
-The CLI and MCP use the SDK's `@apet97/clockify115-sdk/resolve` and
-`@apet97/clockify115-sdk/dates` helpers. Use `clk115 start --project "Acme"` to
-resolve a project by name. For an expense, pass `--date "2026-06-10"`.
-For a relative report range, use `clk115 reports summary --from yesterday --to today`. See
-`wrapper/examples/auth.ts` for the client setup every example shares.
+- `bulk-archive.ts --apply --fail-on-error` exits nonzero if an archive fails.
+- The CLI and the MCP server use `@apet97/clockify115-sdk/resolve` and `@apet97/clockify115-sdk/dates`. So
+  `clk115 start --project "Acme"` resolves a project by name, and `clk115 reports summary --from yesterday --to today`
+  takes relative dates. An expense takes a date such as `--date "2026-06-10"`.
+- [`wrapper/examples/auth.ts`](../wrapper/examples/auth.ts) has the client setup that every SDK example uses.

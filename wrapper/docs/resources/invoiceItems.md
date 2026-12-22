@@ -1,45 +1,35 @@
 # invoiceItems
 
-3 methods on `client.invoiceItems`.
+`client.invoiceItems`: 3 methods. [Full types](https://apet97.github.io/clockify-ts-sdk/).
 
-> Compact reference auto-generated from the synced SDK. For full type expansions, see the [TypeDoc reference](../../../docs/api/).
+A request type with body fields also accepts them nested: the path and query fields, then `body: { ... }`.
 
-## Methods
+## `create`
 
-### `create`
+`AddInvoiceItemRequest`:
 
-**Request fields** (`AddInvoiceItemRequest`):
-
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `invoiceId` (`string`, required) — Represents an invoice identifier across the system.
-- `applyTaxes` (`ClockifyApi.ApplyTaxes`, required)
-- `description` (`string`, required) — Represents an invoice item description.
-- `itemType` (`string`, required) — Represents an item type.
-- `quantity` (`number`, required) — Quantity x100 (100 = 1.00).
-- `unitPrice` (`number`, required) — Minor units (5000 = 50.00).
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `invoiceId` (`string`, required) — Represents an invoice identifier across the system.
-- `body` (`AddInvoiceItemRequestBody`, required)
+- `workspaceId` (`string`, required)
+- `invoiceId` (`string`, required)
 - `applyTaxes` (`ClockifyApi.ApplyTaxes`, required)
 - `description` (`string`, required) — Represents an invoice item description.
 - `itemType` (`string`, required) — Represents an item type.
 - `quantity` (`number`, required) — Quantity x100 (100 = 1.00).
 - `unitPrice` (`number`, required) — Minor units (5000 = 50.00).
 
-### `delete`
+## `delete`
 
-**Request fields** (`DeleteInvoiceItemsRequest`):
+`DeleteInvoiceItemsRequest`:
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `invoiceId` (`string`, required) — Represents an invoice identifier across the system.
+- `workspaceId` (`string`, required)
+- `invoiceId` (`string`, required)
 - `order` (`number`, required) — Represents an invoice item order.
 
-### `import`
+## `import`
 
-**Request fields** (`ImportInvoiceItemsRequest`):
+`ImportInvoiceItemsRequest`:
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `invoiceId` (`string`, required) — Represents an invoice identifier across the system.
+- `workspaceId` (`string`, required)
+- `invoiceId` (`string`, required)
 - `expenseFieldsForDetailedGroup` (`ClockifyApi.ExpenseFieldsForDetailedGroup[]`, optional) — A set of expense fields to include when using the DETAILED expense grouping type.
 - `expensesGroupBy` (`ClockifyApi.ExpensesGroupBy`, optional) — Represents a group field when using the GROUPED expense group type.
 - `expensesGroupType` (`ClockifyApi.ExpensesGroupType`, optional) — Represents an expense group type.
@@ -52,19 +42,3 @@
 - `timeEntryPrimaryGroupBy` (`ClockifyApi.TimeEntryPrimaryGroupBy`, optional)
 - `timeEntrySecondaryGroupBy` (`ClockifyApi.TimeEntrySecondaryGroupBy`, optional)
 - `to` (`string`, required) — Represents date and time in the yyyy-MM-ddThh:mm:ssZ format.
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `invoiceId` (`string`, required) — Represents an invoice identifier across the system.
-- `body` (`ImportInvoiceItemsRequestBody`, required)
-- `expenseFieldsForDetailedGroup` (`ClockifyApi.ExpenseFieldsForDetailedGroup[]`, optional) — A set of expense fields to include when using the DETAILED expense grouping type.
-- `expensesGroupBy` (`ClockifyApi.ExpensesGroupBy`, optional) — Represents a group field when using the GROUPED expense group type.
-- `expensesGroupType` (`ClockifyApi.ExpensesGroupType`, optional) — Represents an expense group type.
-- `from` (`string`, required) — Represents date and time in the yyyy-MM-ddThh:mm:ssZ format.
-- `importExpenses` (`boolean`, required) — Indicates if billable expenses should be imported alongside time entries.
-- `projectFilter` (`ClockifyApi.ContainsArchivedFilterRequest`, required)
-- `roundTimeEntryDuration` (`boolean`, optional) — Indicates if imported time entry durations should be rounded to the nearest 15 minute interval.
-- `timeEntryFieldsForDetailedGroup` (`ClockifyApi.TimeEntryFieldsForDetailedGroup[]`, optional) — A set of time entry fields to include when using DETAILED time entry grouping type.
-- `timeEntryGroupType` (`ClockifyApi.TimeEntryGroupType`, required)
-- `timeEntryPrimaryGroupBy` (`ClockifyApi.TimeEntryPrimaryGroupBy`, optional)
-- `timeEntrySecondaryGroupBy` (`ClockifyApi.TimeEntrySecondaryGroupBy`, optional)
-- `to` (`string`, required) — Represents date and time in the yyyy-MM-ddThh:mm:ssZ format.
-

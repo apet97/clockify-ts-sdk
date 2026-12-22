@@ -19,7 +19,7 @@ import { queueProbe } from "./emulator-probe-queue.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
 import { assigneeRefusal } from "./emulator-projects.mjs";
 import { deletedAssignment } from "./emulator-timeoff.mjs";
-import { administers, rosterAssignment } from "./emulator-controls.mjs";
+import { administers, namedOwner, rosterAssignment } from "./emulator-controls.mjs";
 import { explained } from "./emulator-values.mjs";
 import { createClock, limiter, measuredVisibilityMs, modeledQuota, quotaBody, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
@@ -332,6 +332,11 @@ function listQueryRefusal(action, query) {
 const wholeSeconds = body => ["start", "end"].every(key => body?.[key] === undefined || body[key] === null ||
     (/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.0+)?Z$/.test(body[key]) && Number.isFinite(Date.parse(body[key]))));
 
+/** Operations whose recordings keep the status and not the reply. The reason says which recording is missing. */
+const unmeasuredReplies = {
+    "workspaces.list": "The list of workspaces is recorded only in the role matrix, with its status 200 and without a reply.",
+    "files.uploadImage": "Four uploads are recorded with the status 200, without the file that was sent and without the reply.",
+};
 /** The body code of each JSON reply, which names the recording row that a measured rule's refusal cites. */
 const bodyCodes = new WeakMap();
 function json(status, data, headers, kind) {
@@ -711,10 +716,13 @@ export function createClockifyEmulator(options = {}, addon) {
         // that shows Clockify answering this operation with the same status and body code. The prediction's own source
         // belongs to another answer. Past the request budget the answer is the quota refusal, as everywhere.
         const cited = reply => ({ source: measuredRefusal(route.action, reply.status, bodyCodes.get(reply)) });
-        const rule = (reply, source) => budget.allow() ? finish(reply, source ? { source } : cited(reply)) : finish(quota());
+        // A rule can name its own row. Without any row, the refusal is a guess, and the twin does not guess.
+        const rule = (reply, source = cited(reply).source) => source === undefined ?
+            finish(refuse("The twin has a rule that refuses this request with HTTP " + reply.status + ", and no recording shows that refusal.")) :
+            budget.allow() ? finish(reply, { source }) : finish(quota());
         /**
-         * The answer of a module that decides from the measured rules: its refusal, which names its row where no recording that
-         * `cited` knows shows it, or the 501 with its reason. Undefined for a success.
+         * The answer of a module that decides from the measured rules: its refusal, which may name its own row, or the 501 with
+         * its reason. Undefined for a success.
          */
         const measured = ({ status, code, message, source, why }) => why ? finish(unknown(route.action, why)) :
             message === undefined ? undefined : rule(json(status, { code, message }, {}, "observed"), source);
@@ -741,7 +749,8 @@ export function createClockifyEmulator(options = {}, addon) {
             return finish(route.action === "users.getCurrentUser" ?
                 refuse("The current user is answered only for a GET without a body, with no query parameter or with include-memberships as true or false.",
                     "query." + (Object.keys(request.query).find(key => key !== "include-memberships") ?? "include-memberships")) :
-                refuse("The twin answers only the operations that name its workspace in the path, and the link of a shared report."));
+                refuse(unmeasuredReplies[route.action] ??
+                    "The twin answers only the operations that name its workspace in the path, and the link of a shared report."));
         }
         if (!self && !link && route.params.workspaceId !== workspaceId) {
             return finish(refuse("The path names another workspace. This twin holds workspace " + workspaceId + ".", "path.workspaceId"));
@@ -815,7 +824,8 @@ export function createClockifyEmulator(options = {}, addon) {
             { seed, role: owner ? "owner" : role, userId, workspaceId, settings, entity: prediction.entity }) : undefined;
         const refusedAdministration = administration && measured(administration);
         if (refusedAdministration) return refusedAdministration;
-        if (administration) {
+        // A rule that admits the request does not undo a recorded refusal of it.
+        if (administration && !(prediction.status === "restricted" && prediction.http !== null)) {
             prediction = { ...prediction, status: "supported", http: administration.http, code: null,
                 source: prediction.http === administration.http ? prediction.source : administration.source };
         }
@@ -837,9 +847,7 @@ export function createClockifyEmulator(options = {}, addon) {
         if (money && (prediction.http === null || prediction.http < 400 || money.refusal?.status === prediction.http)) {
             if (money.refusal) {
                 const { status, code, message } = money.refusal, reply = json(status, { code, message }, {}, "observed");
-                if (status !== prediction.http && cited(reply).source) return rule(reply);
-                if (status === prediction.http) return finish(budget.allow() ? reply : quota(), prediction);
-                return finish(refuse("No recording shows Clockify refusing this operation with HTTP " + status + " and code " + code + "."), prediction);
+                return status === prediction.http ? finish(budget.allow() ? reply : quota(), prediction) : rule(reply);
             }
             if (money.why) return finish(unknown(route.action, money.why), prediction);
             prediction = { ...prediction, status: "supported", http: money.status, source: prediction.http === null ? money.source : prediction.source };
@@ -1053,7 +1061,7 @@ export function createClockifyEmulator(options = {}, addon) {
     }
 
     const usable = wanted => state.users.find(user => user.id !== userId && assignment(user.id)?.role === wanted && assignment(user.id).named);
-    const ownerNamed = () => state.users.some(user => user.roles?.some(binding => ["OWNER", "WORKSPACE_OWN"].includes(binding?.role)));
+    const ownerNamed = () => state.users.some(namedOwner);
 
     /** The ID of a roster member that holds one role, adding one when the roster has none. */
     function holder(wanted) {

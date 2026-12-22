@@ -79,7 +79,7 @@ export function environmentPatch(patch) {
 /** Workspace role bindings for a local roster user that holds one emulator role. */
 export function roleBindings(role) {
     switch (role) {
-        case "owner": return [{ role: "WORKSPACE_ADMIN" }, { role: "OWNER" }];
+        case "owner": return [{ role: "WORKSPACE_OWN" }, { role: "WORKSPACE_ADMIN" }];
         case "admin": return [{ role: "WORKSPACE_ADMIN" }];
         case "member": return [];
         case "team_manager": return [{ role: "TEAM_MANAGER" }];

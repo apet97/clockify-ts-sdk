@@ -8,8 +8,8 @@ import { expenseFacts, expenseInput } from "../testkit/emulator-expenses.mjs";
 import { fieldDefaults, fieldRequest } from "../testkit/emulator-fields.mjs";
 import { fieldInstant } from "../testkit/entry-shapes.mjs";
 import { lockProfile } from "../testkit/fixtures.mjs";
-import { asRecorded } from "./twin/projection.mjs";
-import { withheldBody } from "./twin/replay.mjs";
+import { asRecorded, projection, unretained } from "./twin/projection.mjs";
+import { sentBody } from "./twin/sent-body.mjs";
 
 const ok = (status) => status >= 200 && status < 300;
 const record = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
@@ -228,6 +228,20 @@ function rememberTemplates(state, verb, { role, path, request, response, lastPag
         !response.length && state.actor.has(role)) workspace?.listedTemplates.add(role);
 }
 
+/**
+ * The time-off requests that a reply shows. The recorder drops the state of a request. The policy decides it for a new request, and
+ * an accepted change names the next one. A list alone leaves it unknown.
+ */
+function rememberRequests({ seed: { timeOffRequests, policies }, deleted }, verb, { request, response }) {
+    for (const item of verb === "list" ? response?.requests ?? [] : [response]) {
+        if (!id(item?.id) || deleted.has("timeOff/" + item.id)) continue;
+        const prior = timeOffRequests.get(item.id), approval = policies.get(item.policyId)?.approve?.requiresApproval;
+        const statusType = verb === "changeTimeOffRequestStatus" ? request.body?.status :
+            verb.startsWith("submit") && typeof approval === "boolean" ? approval ? "PENDING" : "APPROVED" : prior?.status?.statusType;
+        timeOffRequests.set(item.id, { ...prior, ...item, ...(statusType && { status: { statusType, ...item.status } }) });
+    }
+}
+
 function remember(state, action, row, run, index) {
     const { response, role, status, entity, request } = row;
     if (holdsRole(role, "team_manager") && typeof entity?.teamManagerCreation === "boolean" &&
@@ -340,6 +354,13 @@ function remember(state, action, row, run, index) {
         }
         return;
     }
+    if (action === "workspaces.updateUserStatus") {
+        // The recordings hold no person in the reply. Clockify accepted the write, so the person has the status that it names.
+        const { userId } = routeParams(row.path, request.path);
+        const person = state.seed.users.get(userId);
+        if (person) state.seed.users.set(userId, { ...person, status: request.body.status });
+        return;
+    }
     const objects = state.seed[collections.get(family)];
     if (!objects) return;
     for (const [caller, userId] of identities(action, { ...row, entity: undefined })) rememberActor(state, caller, userId);
@@ -359,6 +380,7 @@ function remember(state, action, row, run, index) {
     if (verb === "delete" || verb === "deleteForWorkspace" || verb === "withdraw" || action === "scheduling.deleteRecurring") {
         return remove(request.path.split("/").at(-1));
     }
+    if (family === "timeOff") return rememberRequests(state, verb, row);
     if (family === "scheduling" && !["list", "createRecurring", "updateRecurring", "changeRecurringPeriod", "copy"].includes(verb)) return;
     if (action === "timeEntries.deleteMany") {
         for (const key of request.query["time-entry-ids"] ?? []) remove(key);
@@ -396,8 +418,14 @@ function remember(state, action, row, run, index) {
             continue;
         }
         if (action === "sharedReports.list") {
-            const prior = objects.get(item.id);
-            if (!prior || prior.workspaceId !== request.path.split("/")[2] ||
+            const prior = objects.get(item.id), workspaceId = request.path.split("/")[2];
+            if (!prior) {
+                // The list shows that the report exists. Its creator stays unknown.
+                const { userId, ...shown } = item;
+                objects.set(item.id, { ...shown, workspaceId });
+                continue;
+            }
+            if (prior.workspaceId !== workspaceId ||
                 !id(prior.userId) || (item.userId != null && item.userId !== prior.userId)) continue;
             objects.set(item.id, { ...prior, ...item });
             continue;
@@ -652,7 +680,24 @@ const mutationFields = {
         "automaticTimeEntryCreation", "users", "userGroups"],
     sharedReports: ["name", "type", "workspaceId", "userId", "isPublic", "visibleToUsers", "visibleToUserGroups"],
 };
-async function transport({ model, claims }, action, request, context, workspace, pathParams) {
+
+/** The table that holds the record of a path parameter. The recorder keeps no reply that shows the records of the last two. */
+const pathTables = { timeEntryId: "entries", projectId: "projects", taskId: "tasks", clientId: "clients", tagId: "tags", invoiceId: "invoices",
+    policyId: "policies", customFieldId: "customFields", balanceAssignmentId: undefined, paymentId: undefined };
+
+/**
+ * Whether Clockify gave a record that no earlier row shows. Its 2xx proves that the record exists, and the emulator cannot know it. A
+ * refused read stays compared, and so does one of a record that the recording deleted.
+ */
+function unshown({ seed, deleted }, { method, status }, params) {
+    return ok(status) && Object.entries(params).some(([name, key]) => {
+        if (!Object.hasOwn(pathTables, name)) return false;
+        const table = pathTables[name];
+        return !table || (method === "GET" && !seed[table].has(key) && ![...deleted].some(item => item.endsWith("/" + key)));
+    });
+}
+
+async function transport({ model, claims }, action, request, context, workspace, pathParams, unknownTarget) {
     if (action === "expenses.create" || action === "expenses.update") return { reason: "expense-form-redacted" };
     if (pathParams.expenseId && action.startsWith("expenses.")) {
         const target = context.seed.expenses.find(item => item.id === pathParams.expenseId);
@@ -664,6 +709,7 @@ async function transport({ model, claims }, action, request, context, workspace,
     if (!context.userId || conflictingCaller(context.seed.users, context.userId, context.role, context.workspaceId)) {
         return { reason: "actor-not-established" };
     }
+    if (unknownTarget) return { reason: "unrecorded-state" };
     if (drafts.has(action) && (!workspace.confirmed || !workspace.singleUsd || !id(workspace.currencyId))) {
         return { reason: "unrecorded-state" };
     }
@@ -801,6 +847,9 @@ function assignmentDifferences(action, predicted, observed, kept) {
     return [...differences];
 }
 
+/** What the recorder keeps of a custom field value in a member profile (scripts/live/elevation-profile-field.mjs, projectedValue). */
+const profileValue = ({ customFieldId, userId, value }) => ({ customFieldId, ...(userId && { userId }), ...(value != null && value !== "" && { value }) });
+
 /** `kept` reduces an item of the prediction to what the recorder keeps, for each value that is compared whole. */
 function fieldDifferences(action, predicted, observed, kept) {
     if (action === "balanceAssignment.getBalanceAssignmentsForUserAndPolicy" && Array.isArray(observed)) {
@@ -811,7 +860,7 @@ function fieldDifferences(action, predicted, observed, kept) {
     }
     if (action.startsWith("memberProfiles.")) {
         if (!Array.isArray(observed?.userCustomFieldValues)) return;
-        return isDeepStrictEqual(kept(predicted)?.userCustomFieldValues, observed.userCustomFieldValues) ? [] : ["userCustomFieldValues"];
+        return isDeepStrictEqual(kept(predicted)?.userCustomFieldValues?.map(profileValue), observed.userCustomFieldValues) ? [] : ["userCustomFieldValues"];
     }
     if (action === "users.updateUserCustomFieldValue") {
         if (id(observed?.customFieldId) && id(observed.userId) && typeof observed.value === "string" && observed.value !== "redacted") {
@@ -967,7 +1016,7 @@ function elsewhere({ workspace }, action, { role, plan, settings, request }) {
 }
 
 /** What the emulator says about one request, from the state that the earlier rows left. */
-async function answered({ model, claims }, state, action, row, run) {
+async function answered({ model, claims }, state, action, row, run, { body, withheld }) {
     const { role, entity: labeled } = row;
     const { workspace } = state;
     if (!workspace?.settings || !Object.keys(workspace.settings).length) return unanswered("no-prior-workspace-snapshot");
@@ -975,7 +1024,7 @@ async function answered({ model, claims }, state, action, row, run) {
     const { plan } = workspace;
     const settings = state.callerSettings.get(role) ?? workspace.settings;
     const { region, tokenType } = row;
-    const { method, request: { path, query, body } } = row;
+    const { method, request: { path, query } } = row;
     const request = { method, path, query, ...(body !== undefined && { body }) };
     const workspaceId = path.split("/")[2];
     const params = routeParams(row.path, path);
@@ -1031,13 +1080,13 @@ async function answered({ model, claims }, state, action, row, run) {
         ![userId, ...(body?.users?.ids ?? [])].every(target => seed.users.some(user =>
             user.id === target && user.status === "ACTIVE" && Array.isArray(user.roles)))) {
         trial = { reason: "unrecorded-state" };
-    } else if (withheldBody(row)) {
-        // The recorder kept no field of the body, so `{}` is not the request that Clockify accepted.
+    } else if (withheld.length) {
+        // The kept body is not the request that Clockify answered.
         trial = { reason: "request-body-withheld" };
     } else if (params.templateId && !listed && !state.seed.templates.has(params.templateId)) {
         // The emulator takes a template that its seed lacks as one that does not exist.
         trial = { reason: "unrecorded-state" };
-    } else trial = await transport({ model, claims }, action, request, wire, workspace, params);
+    } else trial = await transport({ model, claims }, action, request, wire, workspace, params, unshown(state, row, params));
     // The amounts of a report depend on the currencies of the workspace.
     if (reports.has(action) && !workspace.singleUsd) trial.uncompared = true;
     return { prediction, permission, trial };
@@ -1090,12 +1139,16 @@ export async function* compareRecording({ run, source, historical = false, actio
             yield skip("not-selected");
             continue;
         }
-        let reply;
+        let reply, withheld = [];
         if (historical) {
             reply = { trial: { reason: "historical-no-wire-request" }, prediction: model.predictClockifyResponse(action,
                 { role, plan: row.plan, region: "global", tokenType: "apiKey", historical: { profile: row.profile, case: row.case } }) };
         } else {
-            reply = ignored ? unanswered("unverified-workspace-change") : await answered({ model, claims }, state, action, row, run);
+            const mode = source ? projection(source, row, run.settings) : {};
+            if (source) mode.unretained = unretained(run.recordedAt, mode.reports);
+            const sent = sentBody(row, mode, index);
+            ({ withheld } = sent);
+            reply = ignored ? unanswered("unverified-workspace-change") : await answered({ model, claims }, state, action, row, run, sent);
             if (!ignored) remember(state, action, row, run);
         }
         // The row itself disproves another status. Only an answer that equals the recorded one needs a second row that shows it.
@@ -1122,7 +1175,7 @@ export async function* compareRecording({ run, source, historical = false, actio
             transport: trial.http ?? null, transportSource: trial.source, ...(trial.modeled && { transportModeled: true }),
             ...(trial.httpSource && { transportHttpSource: trial.httpSource }),
             ...(trial.entryReceiptSource && { transportEntryReceiptSource: trial.entryReceiptSource }),
-            differingFields: trial.differences,
+            differingFields: trial.differences, ...(withheld.length && { withheld }),
             results,
         };
     }

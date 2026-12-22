@@ -9,13 +9,13 @@ description: Write TypeScript or JavaScript that calls the Clockify API with @ap
 npm install @apet97/clockify115-sdk
 ```
 
-The client retries reads, also after a rate limit, and waits as long as `Retry-After` or `X-RateLimit-Reset` asks, up to a minute. It
-never repeats a write by itself.
-Every API operation is a typed method on a resource, such as `client.projects.list({ workspaceId })`.
+Every API operation is a typed method on a resource, such as `client.projects.list({ workspaceId })`. The client retries
+reads, also after a rate limit, and waits as long as `Retry-After` or `X-RateLimit-Reset` asks, up to one minute. It never
+repeats a write by itself.
 
 ## Find the operation
 
-The catalog holds the input schema and the effect of all 175 operations. `callOperation` checks the input before it
+The catalog has the input schema and the effect of all 175 operations. `callOperation` checks the input before it
 sends anything.
 
 ```ts sdk-include=operation-catalog.ts
@@ -31,9 +31,8 @@ const projects = await callOperation(client, "projects.list", { workspaceId, que
 
 ## Update without losing fields
 
-Most Clockify `PUT` routes replace the record, so a field that is left out is cleared. The helpers in
-`@apet97/clockify115-sdk/updates` read the record, keep what you did not mention, and send nothing when the read is not
-complete: `clientUpdate`, `projectUpdate`, `taskUpdate`, `tagUpdate`, `timeEntryUpdate`, `timeEntriesBulkUpdate`,
+Most Clockify `PUT` routes replace the record, so they clear a field that you do not send. The helpers in
+`@apet97/clockify115-sdk/updates` read the record, keep the other fields, and send nothing if the read is not complete: `clientUpdate`, `projectUpdate`, `taskUpdate`, `tagUpdate`, `timeEntryUpdate`, `timeEntriesBulkUpdate`,
 `customFieldUpdate`, `projectCustomFieldUpdate`, `expenseUpdate`, `expenseCategoryUpdate`, `timeOffPolicyUpdate`,
 `holidayUpdate`, `recurringAssignmentUpdate`, `sharedReportUpdate`, `webhookUpdate` and `invoiceUpdate`.
 
@@ -43,7 +42,7 @@ complete: `clientUpdate`, `projectUpdate`, `taskUpdate`, `tagUpdate`, `timeEntry
 
 ## Read everything
 
-`iterAll` walks every page. Bind the method, so that it keeps its client.
+`iterAll` reads every page. Bind the method, so that it keeps its client.
 
 ```ts sdk-include=bulk-import.ts
 const listEntries = client.timeEntries.listForUser.bind(client.timeEntries);
@@ -51,9 +50,9 @@ const listEntries = client.timeEntries.listForUser.bind(client.timeEntries);
 
 ## Write in bulk
 
-A write that fails without an answer may have applied. Ask `classifyWriteOutcome` before you repeat it, and make the
-job recognise records it already wrote. Clockify's own rate-limit refusal was not applied: `resendRefusedWrite` sends
-it again after a pause.
+A write that fails without an answer can have applied. Call `classifyWriteOutcome` before you repeat it, and make the
+job recognize the records that it wrote before. A write that Clockify refused for its own rate limit was not applied:
+`resendRefusedWrite` sends it again after a pause.
 
 ```ts sdk-include=bulk-import.ts
     } catch (error) {
@@ -63,8 +62,8 @@ it again after a pause.
 
 ## Receive webhooks
 
-`createWebhookReceiver` checks the signing secret before it reads the body. `receiver.node` and `receiver.fetch` plug
-into any server.
+`createWebhookReceiver` checks the signing secret before it reads the body. Use `receiver.node` or `receiver.fetch` with
+any server.
 
 ```ts sdk-include=webhook-express.ts
 export const receiver = createWebhookReceiver({
@@ -78,8 +77,8 @@ export const receiver = createWebhookReceiver({
 });
 ```
 
-A delivery that is not accepted is sent again, with a different `Idempotency-Key`. Recognise a repeated record by its
-own id.
+Clockify sends a delivery again if you do not accept it, with a different `Idempotency-Key`. Recognize a repeated record
+by its own ID.
 
 ## Rules
 

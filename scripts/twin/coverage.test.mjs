@@ -150,7 +150,7 @@ test("an operation whose full replies all differ is marked, with the difference"
     assert.deepEqual([marked.answered, marked.onlyReduced], [true, { rows: 1, rowsOfCause: 1, why: "the twin does not send .color", example: file + "#rows/0" }]);
     assert.equal(count([marked], {}).onlyReduced, 1);
     const table = render([marked], {})[0][1];
-    assert.match(table, /^- `tags\.create`\. Full replies that match: 0 of 1\. Largest difference: 1 row, the twin does not send \.color/m);
+    assert.match(table, /^\| `tags\.create` \| 1 \| 1 \| the twin does not send \.color/m);
     assert.match(table, /^\| `create` \| yes, reduced reply \|/m);
     // One full reply that matches, or no full reply at all, leaves no mark.
     for (const found of [[reduced], [reduced, color, await measured([create()])]]) assert.equal(only(found).onlyReduced, undefined);

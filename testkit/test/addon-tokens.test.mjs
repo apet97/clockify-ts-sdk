@@ -148,6 +148,9 @@ test("the installation token acts as the workspace owner, also when the emulator
         const { local, call } = twin({ role });
         const owner = (await call(local.authToken, "/user")).data.id;
         assert.equal(owner === local.userId, role === "owner");
+        // Each recorded owner has these two codes.
+        const { data: people } = await call(local.authToken, root(local) + "/users?include-roles=true");
+        if (role === "member") assert.deepEqual(people.find(({ id }) => id === owner).roles.map(binding => binding.role), ["WORKSPACE_OWN", "WORKSPACE_ADMIN"]);
         const at = new Date(local.now() - 3_600_000).toISOString().replace(/\.\d+Z/, "Z"), end = new Date(local.now()).toISOString().replace(/\.\d+Z/, "Z");
         const made = await call(local.authToken, root(local) + "/time-entries", write("POST", { start: at, end, description: "Logged by a job" }));
         assert.equal(made.status, 201);

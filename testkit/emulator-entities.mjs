@@ -42,8 +42,6 @@ export function unseenRepeat(query, recorded = []) {
 export const refused = (message, code = 501, status = 400) => ({ status, code, message });
 export const denied = refused("Access Denied", 501, 403);
 const hidden = refused("You don't have permission to perform this action.", 403, 403);
-// The measured refusals of the generated table come from the developer workspace, which did not have this setting.
-const teamPageRow = "spec/evidence/cassettes/elevation/capabilities-sweep-member-team-off-20261214043658590.json#rows/1166";
 const maxPageSize = 5000, maxInteger = 2 ** 31 - 1;
 
 /** Whether the caller may create this kind of record. Undefined where the recordings with these settings differ. */
@@ -170,7 +168,7 @@ export function entityAnswer({ action, params }, { query, body }, ctx, recorded)
     if (repeat) return repeat;
     if (table === "groups" && verb === "list" && role === "member") {
         if (!Array.isArray(settings.adminOnlyPages)) return unseen("The setting adminOnlyPages decides whether a member lists the user groups.", "settings.adminOnlyPages");
-        if (settings.adminOnlyPages.includes("TEAM")) return { ...denied, source: teamPageRow };
+        if (settings.adminOnlyPages.includes("TEAM")) return denied;
     }
     if (verb === "list") return listRefusal(kind, query, seed) ?? success;
     if (verb === "get") {

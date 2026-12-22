@@ -1,15 +1,10 @@
 # workspaceDeprecated
 
-1 methods on `client.workspaceDeprecated`.
+`client.workspaceDeprecated`: 1 method. [Full types](https://apet97.github.io/clockify-ts-sdk/).
 
-> Compact reference auto-generated from the synced SDK. For full type expansions, see the [TypeDoc reference](../../../docs/api/).
+## `removeMember`
 
-## Methods
+`RemoveMemberWorkspaceDeprecatedRequest`:
 
-### `removeMember`
-
-**Request fields** (`RemoveMemberWorkspaceDeprecatedRequest`):
-
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `userId` (`string`, required) — Represents a user identifier across the system.
-
+- `workspaceId` (`string`, required)
+- `userId` (`string`, required)

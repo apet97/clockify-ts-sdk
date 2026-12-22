@@ -128,7 +128,10 @@ export async function reportFailure(
     if (partial) err = partial.cause;
     const guided = err instanceof GuidedFailure ? err : undefined;
     if (guided) err = guided.cause;
-    const message = guided?.message ?? clockifyErrorDetail(err);
+    const detail = clockifyErrorDetail(err);
+    // A walk of `api --all` names the page that failed; Clockify's sentence does not.
+    const { page, statusCode: pageStatus, message: own } = (err ?? {}) as { page?: unknown; statusCode?: unknown; message?: unknown };
+    const message = guided?.message ?? (typeof page === "number" && detail !== own ? `HTTP ${String(pageStatus)} on page ${page}: ${detail}` : detail);
     const selectors = rememberedFollowUp(rootOf(failedCommand));
     const followUp = selectors === undefined ? {} : { followUp: selectors };
     const classified = guided

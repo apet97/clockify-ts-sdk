@@ -15,31 +15,34 @@ function ruleCounts(derivedByRule, derived) {
     return counts;
 }
 
+// One column for each set of plans and regions with the same counts.
 function coverageTable({ coverage: { recorded, heldOut, original } }) {
-    const table = [
-        ["Questions", "Plan", "Region", "Before", "Observed", ...derivedHeaders, "Documented", "Inferred", "Unknown",
-            "Unknown: not applicable", "Unknown: addressable"],
-        ["---", "---", "---", ...Array(7 + derivedHeaders.length).fill("---:")],
-    ];
+    const columns = [];
     for (const [name, cohort] of [["Original", original], ["Recorded", recorded], ["Held out", heldOut]]) {
         const groups = new Map();
         for (const { region, plan, ...counts } of cohort.rows) {
-            const { before, observed, derived, derivedByRule, documented, inferred, unknown, inapplicableUnknown, addressableUnknown } = counts;
+            const { observed, derived, derivedByRule, documented, inferred, unknown, inapplicableUnknown, addressableUnknown } = counts;
             if (inapplicableUnknown + addressableUnknown !== unknown || observed + derived + documented + inferred + unknown !== cohort.total) {
                 throw new Error("Incomplete evidence counts for " + region + "/" + plan);
             }
-            const cells = [before, observed, ...ruleCounts(derivedByRule, derived), documented, inferred, unknown, inapplicableUnknown, addressableUnknown];
-            const key = JSON.stringify([plan, cells]);
-            if (!groups.has(key)) groups.set(key, { plan, cells, regions: [] });
-            groups.get(key).regions.push(region);
+            const cells = [observed, ...ruleCounts(derivedByRule, derived), documented, inferred, unknown, inapplicableUnknown, addressableUnknown];
+            const key = JSON.stringify(cells);
+            if (!groups.has(key)) groups.set(key, { cells: cells.map((count) => share(count, cohort.total)), plans: new Set(), regions: new Set() });
+            groups.get(key).plans.add(plan);
+            groups.get(key).regions.add(region);
         }
-        const plans = [...new Set(cohort.rows.map((row) => row.plan))];
-        const ordered = [...groups.values()].sort((a, b) => plans.indexOf(a.plan) - plans.indexOf(b.plan));
-        for (const { plan, cells, regions } of ordered) {
-            table.push([name, plan, regions.join(", "), ...cells.map((count) => share(count, cohort.total))]);
+        const regions = new Set(cohort.rows.map((row) => row.region)).size;
+        for (const group of groups.values()) {
+            const scope = [...group.plans].join(", ") + (group.regions.size === regions ? "" : " (" + [...group.regions].join(", ") + ")");
+            columns.push({ head: name + ": " + scope, cells: group.cells });
         }
     }
-    return rows(table);
+    const kinds = ["Observed", ...derivedHeaders, "Documented", "Inferred", "Unknown", "Unknown: not applicable", "Unknown: addressable"];
+    return rows([
+        ["Evidence", ...columns.map((column) => column.head)],
+        ["---", ...columns.map(() => "---:")],
+        ...kinds.map((kind, i) => [kind, ...columns.map((column) => column.cells[i])]),
+    ]);
 }
 
 function actorTable(runs) {
@@ -65,9 +68,8 @@ function comparisonNotes({ observedActions, withoutCurrentEvidence, paths }) {
             withoutCurrentEvidence.length + " catalog actions lack a controlled settings comparison. " +
             "The [action table](../spec/evidence/capability-settings.json) links each classification to its evidence.",
         rows([["Setting", "Relevant", "Irrelevant", "Untested"], ["---", "---:", "---:", "---:"], ...classified]),
-        ...(pending.length ? ["The following " + pending.length + " paths remain untested for every action. " +
-            "See [limits of the comparisons](./workspace-evidence.md#limits-of-the-settings-comparisons) for the reasons.",
-        pending.join(", ") + "."] : []),
+        ...(pending.length ? [pending.length + (pending.length === 1 ? " other path is" : " other paths are") + " untested for every action. " +
+            "[The paths and the reasons](./workspace-evidence.md#limits-of-the-settings-comparisons)."] : []),
     ];
 }
 
@@ -94,24 +96,25 @@ function coverageNotes(report) {
     ];
     return [
         "The original " + number(original.total) + " questions use their recorded settings. The panel asks " + number(panel.questions) +
-            " questions per profile across all actions and the four base roles. Admins and combined roles have separate checks below.",
+            " questions per profile, across all actions and the four base roles. Admins and combined roles have separate checks below.",
         rows([["Set", "Profiles", "Questions"], ["---", "---:", "---:"],
             ["Recorded", recorded.profiles, number(recorded.total)], ["Held out", heldOut.profiles, number(heldOut.total)]]),
-        "**Before** counts all known answers in SDK 0.11.0. For current coverage, read **Observed** through **Unknown**. " +
-            "Each question counts once. Only **Observed** matches a recording. The **Derived** columns count refusals by rule.",
-        "**Unknown** splits into impossible inputs (conflicting Kiosk state or a locked entry without a lock) and addressable gaps. " +
-            "Clockify measurements used global Trial. Other plans and regions replay the same inputs offline.",
+        "Each question counts once. Only **Observed** matches a recording. The **Derived** rows count refusals by rule. " +
+            "**Unknown: not applicable** is a locked entry without a lock, or a Kiosk state that contradicts the settings. " +
+            "Clockify was measured on the global region with a Trial plan. Other plans and regions replay the same inputs offline. " +
+            "A column without a region list holds for every region.",
         coverageTable(report),
         "### Held-out requests",
         rows(table),
-        "¹ Count independent settings changes from the closest training profile, including caller views. The two entry visibility flags count as one switch.",
-        "The runs checked " + number(sum("distinctPredictions")) + " distinct predictions using the owner’s settings across four roles. " +
-            "Each caller also used their own settings. This added " + number(sum("callerOnly")) + (sum("callerOnly") === 1 ? " question." : " questions."),
-        "One request can check several predictions. API totals include setup, controls, unknowns and cleanup." +
-            (sum("priorRequests") ? " The table excludes " + number(sum("priorRequests")) + " requests in earlier attempts." : "") +
+        "¹ The number of independent settings changes from the closest training profile, caller views included. " +
+            "The two entry visibility flags count as one switch.",
+        "The runs checked " + number(sum("distinctPredictions")) + " distinct predictions with the owner’s settings across four roles. " +
+            "Each caller’s own settings added " + number(sum("callerOnly")) + (sum("callerOnly") === 1 ? " question. " : " questions. ") +
+            "One request can check several predictions. API requests include setup, controls, unknowns and cleanup." +
+            (sum("priorRequests") ? " The table excludes " + number(sum("priorRequests")) + " requests of earlier attempts." : "") +
             " [Full results](../spec/evidence/capability-coverage.json) · [Reproduce offline](./workspace-evidence.md#reproduce-the-coverage-comparison)",
-        "Each row counts distinct questions. **Unmeasured refusals** are derived answers outside the original checks. " +
-            "**Impossible matches** are observations that would require a locked entry in an unlocked workspace.",
+        "Each row below counts distinct questions. **Unmeasured refusals** are derived answers outside the original checks. " +
+            "**Impossible matches** are observations that need a locked entry in an unlocked workspace.",
         rows([
             ["Profile", "Observed", ...derivedHeaders, "Documented", "Inferred", "Unmeasured refusals", "Impossible matches", "Mismatches"],
             ["---", ...Array(6 + derivedHeaders.length).fill("---:")],
@@ -124,7 +127,7 @@ function coverageNotes(report) {
             " runs. Each run checks the caller’s reference questions. Unknown answers make no prediction.",
         actorTable(actorValidation),
         "### Held-out questions by role",
-        "The four roles use the owner’s settings. **Caller only** counts additional answers from each caller’s view. " +
+        "The four roles use the owner’s settings. **Caller only** counts the extra answers from each caller’s view. " +
             "Changes compare the owner’s view with the [reference settings](../" + report.referenceProfile + ").",
         rows(questions),
         ...comparisonNotes(report.settings),
