@@ -29,6 +29,7 @@ The invoice money helpers (`invoiceItemToWire`, `invoiceItemFromWire`, `invoiceU
 
 | Change | What to do |
 |---|---|
+| Time-entry deliveries of `emulateAddon` have no `tagIds` and no `taskId`, and a rate change also raises `PROJECT_UPDATED`, as recorded. | Read `tags` and `task` in the handler. Expect the events that `ADDON_EMULATOR_EVENTS` names. |
 | An add-on token's 429 reads `Too many requests`, an API key's `Too many requests!`. | Match the message per token type, or the status 429 alone. |
 | A webhook create or update no longer needs `url` and `triggerSource`; a missing URL is stored as `null`. | Assert the stored `null` instead of a refusal. |
 | Deleting an archived project also deletes its tasks and assignments. | Expect them gone after the delete. |

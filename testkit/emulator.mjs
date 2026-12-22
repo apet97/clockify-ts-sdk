@@ -817,7 +817,7 @@ export function createClockifyEmulator(options = {}, addon) {
             default: return assertNever(fault.kind);
         }
         const write = typeof prepared === "function";
-        const removed = addon && method === "DELETE" && addon.snapshot(route);
+        const before = write && addon ? addon.snapshot(route) : undefined;
         let response;
         try {
             response = write ? prepared() : prepared;
@@ -850,7 +850,7 @@ export function createClockifyEmulator(options = {}, addon) {
         finish(result, prediction);
         if (write) {
             if (method !== "DELETE") faults.stored(route.action, response, rate?.previous);
-            if (addon) await hooks.committed(route, response ?? removed, request.body);
+            if (addon) await hooks.committed(route, response ?? before.removed, request.body, before);
         }
         if (fault.kind === "timeout-after-write") throw new CommittedTimeout();
         if (result.status === 0) throw new ConnectionClosed("Connection closed after the write.");
