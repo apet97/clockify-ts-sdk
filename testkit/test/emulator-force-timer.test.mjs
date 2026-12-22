@@ -83,7 +83,8 @@ test("a virtual second is neither a grace period nor an estimate of the allowed 
     for (const key of ["description", "projectId", "taskId", "tagIds"]) {
         const partial = { ...body };
         delete partial[key];
-        assert.equal((await post(e, partial)).status, 501);
+        // A task without its project is refused in every tracking mode the recordings hold (entry-rules-2026-12-22.json).
+        assert.equal((await post(e, partial)).status, key === "projectId" ? 400 : 501);
     }
     await e.advance(411);
     assert.equal((await post(e, body)).status, 501);

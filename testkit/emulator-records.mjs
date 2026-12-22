@@ -395,18 +395,38 @@ function sharedReport({ verb, params, body, page }, { state, userId, workspaceId
 
 const rateSet = rate => rate != null && rate.amount !== 0;
 
+/**
+ * The rates an administrator reads on an entry. In all 297 administrator reads of the walk
+ * developer-walk-001-20261221210901542 each rate is the project's, or the member's in the workspace when the project has
+ * none (a zero rate counts as unset), and the hourly rate of an entry that is not billable is zero. The member's rate
+ * on the project comes before both (entry-rules-2026-12-22.json, rate.member).
+ */
 function entryRates({ userId, projectId, taskId, billable }, { state, workspace }) {
     const currency = workspace.currencies?.find(row => row.isDefault);
-    const project = state.projects.find(row => row.id === projectId);
+    const project = find(state.projects, projectId);
     const client = state.clients.find(row => row.id === project?.clientId);
-    const others = [workspace, workspace.memberships?.find(row => row.userId === userId),
-        project?.memberships?.find(row => row.userId === userId), state.tasks.find(row => row.id === taskId)];
-    if (!currency || (client?.currencyId && client.currencyId !== currency.id) ||
-        others.some(row => rateSet(row?.hourlyRate) || rateSet(row?.costRate)) ||
-        (rateSet(project?.costRate) && workspace.workspaceSettings.isCostRateActive !== true)) return {};
-    const rate = amount => ({ amount, currency: currency.code });
-    return { hourlyRate: rate(billable && rateSet(project?.hourlyRate) ? project.hourlyRate.amount : 0),
-        costRate: rate(rateSet(project?.costRate) ? project.costRate.amount : 0) };
+    const task = find(state.tasks, taskId);
+    const member = rows => rows?.find(row => row.userId === userId);
+    const levels = [member(project?.memberships), project, member(workspace.memberships)];
+    const unmeasured = field => rateSet(task?.[field]) || (rateSet(workspace[field]) && !levels.some(row => rateSet(row?.[field])));
+    if (!currency || (client?.currencyId && client.currencyId !== currency.id) || unmeasured("hourlyRate") || unmeasured("costRate") ||
+        (levels.some(row => rateSet(row?.costRate)) && workspace.workspaceSettings.isCostRateActive !== true)) return {};
+    const rate = (field, shown = true) => ({
+        amount: shown ? levels.map(row => row?.[field]).find(rateSet)?.amount ?? 0 : 0, currency: currency.code });
+    return { hourlyRate: rate("hourlyRate", billable), costRate: rate("costRate") };
+}
+
+/**
+ * The field values of an entry as Clockify stores them on a write (entry-rules-2026-12-22.json, field.*): one for each
+ * time-entry field of the workspace that is not inactive, with the value sent, the value held before, or the default of
+ * the project or the workspace. A value for any other field is dropped. A field made later shows only after the next write.
+ */
+function fieldValues(timeEntryId, projectId, sent = [], held = [], { customFields = [] }) {
+    const first = (rows, match) => rows?.find(row => match(row) && row.value !== undefined)?.value;
+    return customFields.filter(field => field.entityType === "TIMEENTRY" && field.status !== "INACTIVE")
+        .map(({ id, name, type, workspaceDefaultValue, projectDefaultValues }) => ({ customFieldId: id, timeEntryId,
+            value: first(sent, row => row.customFieldId === id) ?? first(held, row => row.customFieldId === id) ??
+                first(projectDefaultValues, row => row.projectId === projectId) ?? workspaceDefaultValue ?? null, name, type }));
 }
 
 function entries({ verb, params, body, query, page, headers, entity, source, fromTimer }, ctx) {
@@ -415,8 +435,8 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     const visible = view.read("entries");
     const masked = !administers(ctx.role) && ctx.workspace.workspaceSettings.onlyAdminsSeeBillableRates === true;
     // Clockify keeps an entry written without a description as an empty one: write replies echo null,
-    // recorded reads show a string. Model decisions read it back that way.
-    const read = row => ctx.environment?.decisions === "model" && row?.description === null ? { ...row, description: "" } : row;
+    // recorded reads show a string.
+    const read = row => row?.description === null ? { ...row, description: "" } : row;
     const shown = row => entryReply(read(masked && row ? { ...row, hourlyRate: null, costRate: null } : row));
     if (verb === "get") return shown(find(visible, id)) ?? notVisible;
     if (verb === "listInProgress") {
@@ -459,10 +479,9 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     if (verb === "getMultipleTimeEntries") return visible.filter((e) => body.timeEntryIds.includes(e.id)).map(shown);
     if (verb === "markInvoiced") return () => null;
     if (verb === "startTimer") {
-        const [{ id: timeEntryId, ...input }] = body;
-        const update = entries({ verb: "update", params: { timeEntryId }, body: { ...input, tagIds: [] }, entity, fromTimer: true }, ctx);
-        if (update) return () => [update()];
-        return;
+        const updates = body.map(({ id: timeEntryId, ...input }) =>
+            entries({ verb: "update", params: { timeEntryId }, body: { ...input, tagIds: input.tagIds ?? [] }, entity, fromTimer: true }, ctx));
+        return updates.every(Boolean) ? () => updates.map(update => update()) : undefined;
     }
     const current = find(state.entries, id);
     if (verb === "delete") {
@@ -474,17 +493,19 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         };
     }
     if (verb === "deleteMany") {
-        const rows = query["time-entry-ids"].map((key) => find(state.entries, key));
+        const rows = [query["time-entry-ids"]].flat().map((key) => find(state.entries, key));
         if (rows.some((r) => !r)) return outside("The seed holds no time entry for one of these IDs.", "query.time-entry-ids");
         return () => {
             for (const row of rows) view.write("entries", row.id, null);
-            return rows;
+            // Recorded replies show the deleted entries without their field values.
+            return rows.map(row => ({ ...row, customFieldValues: [] }));
         };
     }
     if (verb === "duplicate") {
         if (!current) return absent("entries");
         return () => {
             const copy = { ...structuredClone(current), id: nextId() };
+            copy.customFieldValues = copy.customFieldValues?.map(value => value.timeEntryId ? { ...value, timeEntryId: copy.id } : value);
             view.write("entries", copy.id, copy, ctx.role);
             return entryReply(copy);
         };
@@ -506,10 +527,12 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     if (!["create", "createForUser", "update"].includes(verb)) return unbuilt();
     const fields = ["start", "end", "type", "billable", "description", "projectId", "taskId", "tagIds", "customFields"];
     if (!only(body, fields)) return unaccepted("body", body, fields);
+    if (body.type != null && !["REGULAR", "BREAK"].includes(body.type)) return wants("type", "REGULAR or BREAK");
     if (body.description !== undefined && typeof body.description !== "string") return wants("description", "text");
     if (body.billable !== undefined && typeof body.billable !== "boolean") return wants("billable", flag);
-    if (body.tagIds != null && (!Array.isArray(body.tagIds) ||
-        body.tagIds.some((key) => find(state.tags, key)?.archived !== false))) return wants("tagIds", "a list of seeded tags that are not archived");
+    if (body.tagIds != null && (!Array.isArray(body.tagIds) || body.tagIds.some((key) => !find(state.tags, key)))) {
+        return wants("tagIds", "a list of seeded tags");
+    }
     if (body.taskId && find(state.tasks, body.taskId)?.projectId !== body.projectId) return wants("taskId", "a seeded task of the project in projectId");
     if (verb === "createForUser" && !find(state.users, params.userId)) return absent("users");
     const start = stamp(body.start);
@@ -518,20 +541,31 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     const timeZone = find(state.users, userId)?.settings?.timeZone;
     const record = {
         userId: current?.userId ?? params.userId ?? userId, workspaceId,
-        description: body.description ?? null, billable: measuredEntryBillable(source) ?? body.billable ?? false, type: "REGULAR",
+        description: body.description ?? null,
+        // A PUT without billable keeps the entry's flag (68 of 68 recorded updates).
+        billable: measuredEntryBillable(source) ?? body.billable ?? current?.billable ?? false,
+        type: body.type ?? current?.type ?? "REGULAR",
         projectId: body.projectId ?? null, taskId: body.taskId ?? null,
         tagIds: body.tagIds ?? (verb === "update" && administers(ctx.role) ? [] : null),
         timeInterval: { start, end, duration: end ? isoDuration(start, end) : null, ...(timeZone && { timeZone }) },
         isLocked: end !== null && (entity.locked ?? false),
-        // An entry's field values name the field and its value; the request's sourceType is not echoed.
-        customFieldValues: body.customFields?.map(item => ({ customFieldId: item?.customFieldId, value: item?.value })) ??
-            (entity.requiredCustomField === undefined ? [] :
-            state.customFields.filter((f) => f.entityType === "TIMEENTRY" && f.status === "VISIBLE")
-                .map((f) => ({ customFieldId: f.id }))),
     };
     Object.assign(record, entryRates(record, ctx));
+    // A new timer ends the user's running one at the current second.
+    const running = verb !== "update" && end === null ?
+        state.entries.find(row => row.userId === record.userId && row.timeInterval?.end === null) : undefined;
+    const ended = running && stamp(ctx.now());
+    if (running && Date.parse(running.timeInterval.start) > Date.parse(ended)) {
+        return outside("A new timer ends the running one now, and the running one starts after the twin's clock. Advance the clock past its start.",
+            "seed.entries");
+    }
     return () => {
         record.id = current?.id ?? nextId();
+        record.customFieldValues = fieldValues(record.id, record.projectId, body.customFields, current?.customFieldValues, state);
+        if (running) {
+            const { start: began } = running.timeInterval;
+            view.write("entries", running.id, { ...running, timeInterval: { ...running.timeInterval, end: ended, duration: isoDuration(began, ended) } });
+        }
         const own = ctx.role === "owner" && verb === "create" && record.userId === ctx.userId;
         view.write("entries", record.id, record, ctx.role, own ? "create" : undefined);
         // An update reply reports both statuses as UNSUBMITTED; a later read of the same entry reports null.

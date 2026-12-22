@@ -79,7 +79,11 @@ test("removing an overridden globally visible field fails without removing its d
     const field = await send(e, 201, "POST", workspace, text);
     const ref = project(e) + "/" + field.id;
     const updated = await send(e, 200, "PATCH", ref, { status: "VISIBLE", defaultValue: "Pending" });
-    await send(e, 501, "POST", "/time-entries", { ...minute, projectId: e.fixtures.projects.public.id });
+    const made = await e.fetch("/workspaces/" + e.workspaceId + "/time-entries", { method: "POST",
+        body: JSON.stringify({ ...minute, projectId: e.fixtures.projects.public.id }) });
+    assert.equal(made.status, 201);
+    const { customFieldValues } = await made.json();
+    assert.deepEqual(customFieldValues.map(item => item.value), ["Pending"]);
     assert.equal((await send(e, 400, "DELETE", ref)).code, 501);
     assert.deepEqual(e.state.customFields, [updated]);
     await send(e, 204, "DELETE", workspace + "/" + field.id);
@@ -138,7 +142,7 @@ test("required setup uses the saved optional field, then enables, validates and 
         const customFields = [{ customFieldId: field.id, sourceType: "WORKSPACE", value }];
         const saved = await send(e, 201, "POST", route, { ...minute, customFields });
         // Recorded replies name the field and value but do not echo the request's sourceType.
-        assert.deepEqual(saved.customFieldValues, [{ customFieldId: field.id, value }]);
+        assert.deepEqual(saved.customFieldValues, [{ customFieldId: field.id, timeEntryId: saved.id, value, name: field.name, type: field.type }]);
         await send(e, 501, "DELETE", workspace + "/" + field.id);
     }
 });
@@ -151,7 +155,7 @@ test("a fresh required field permits a timer start and refuses the unfilled stop
     const toggle = { name: required.name, type: required.type, status: "VISIBLE", required: true, onlyAdminCanEdit: false };
     await send(e, 200, "PUT", path, toggle);
     const timer = await send(e, 201, "POST", "/time-entries", { description: minute.description, start: minute.start });
-    assert.deepEqual(timer.customFieldValues, [{ customFieldId: field.id }]);
+    assert.deepEqual(timer.customFieldValues, [{ customFieldId: field.id, timeEntryId: timer.id, value: null, name: field.name, type: field.type }]);
     await send(e, 400, "PATCH", "/user/" + e.userId + "/time-entries", { end: minute.end });
     assert.equal(e.state.entries.find(entry => entry.id === timer.id).timeInterval.end, null);
     await send(e, 501, "PUT", path, { ...toggle, required: false });

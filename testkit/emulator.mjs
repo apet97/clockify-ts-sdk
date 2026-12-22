@@ -1,13 +1,14 @@
 import { isDeepStrictEqual } from "node:util";
 import { matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile, measuredDefaultVisibility } from "./emulator-admission.mjs";
 import { changedEntries, rememberEntryReceipt } from "./emulator-entry-controls.mjs";
+import { entryAdmission, entryRefusal, storedEntry } from "./emulator-entry-rules.mjs";
 import { expenseForm } from "./emulator-expenses.mjs";
 import { inputRefusal, storedInput } from "./emulator-input-limits.mjs";
 import { activeMembership, assertNever } from "./entry-shapes.mjs";
 import { emulatorPlans, environmentPatch, expiredTokenBody, roleBindings } from "./emulator-environment.mjs";
 import { bodyRefusal, ownerStatedRefusal, planAnswer, planFeatures, refuseUnavailableSettings } from "./emulator-plans.mjs";
 import { faultControls, prepareRate, staleRates } from "./emulator-faults.mjs";
-import { modelDecision, privateEntryFallback, settledDecision, stateFacts } from "./emulator-outcomes.mjs";
+import { modelDecision, settledDecision, stateFacts } from "./emulator-outcomes.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
 import { rosterAssignment } from "./emulator-controls.mjs";
 import { explained } from "./emulator-values.mjs";
@@ -63,14 +64,10 @@ function absentAnswer(missing) {
 
 // Measured with the owner's API key (spec/evidence/recordings/replace-updates.json): a PUT that omits the field the
 // replace needs answers 400, code 501, and changes nothing. A tag's empty name is refused the same way.
-const replaceStart = "You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be " +
-    "empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the " +
-    "[start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z.";
 const replaceNeeds = {
     "tags.update": { field: "name", table: "tags", id: "tagId", message: "Tag name is required", empty: true },
     "clients.update": { field: "name", table: "clients", id: "clientId", message: "Client name is required" },
     "tasks.update": { field: "name", table: "tasks", id: "taskId", message: "Task name is required" },
-    "timeEntries.update": { field: "start", table: "entries", id: "timeEntryId", message: replaceStart },
 };
 
 // The measured refusal of a replace update without its needed field, for a record the caller can see; else undefined.
@@ -173,12 +170,6 @@ function writeRefusal(route, body, seed, role) {
         }
         return undefined;
     }
-    // Measured with the owner's and the admin's API keys (spec/evidence/recordings/repeats-entries.json,
-    // repeats-admin-entries.json): deleting a time entry that is already gone is refused. The other roles' repeated
-    // delete answered 404 with no body (repeats-member-entries.json); the twin does not model it.
-    if (route.action === "timeEntries.delete" && elevated && !find(seed.entries ?? [], params.timeEntryId)) {
-        return refused("Time entry doesn't belong to Workspace");
-    }
     // Measured with the owner's and the admin's API keys (spec/evidence/recordings/repeats-core.json,
     // repeats-admin-core.json): a group create whose name another group holds, and a rename of a group to the name it
     // already has (the repeated update), are refused. A rename to another group's name is not measured here.
@@ -197,14 +188,6 @@ function writeRefusal(route, body, seed, role) {
         if (verb === "delete" || !input) return undefined;
         if (named(input.name) && sameName(tasks, input.name, params.taskId)) return refused(`Task with name '${input.name}' already exists`);
         return undefined;
-    }
-    if (route.action === "timeEntries.create" && input) {
-        if (named(input.projectId) && !find(seed.projects, input.projectId)) return first(refused("Project doesn't belong to Workspace"));
-        if (named(input.taskId) && named(input.projectId) &&
-            !seed.tasks.some(task => task.id === input.taskId && task.projectId === input.projectId)) return first(refused("Task doesn't belong to Project"));
-        const tags = Array.isArray(input.tagIds) ? input.tagIds.map(id => find(seed.tags, id)) : [];
-        if (tags.some(tag => !tag)) return first(refused("Tag doesn't belong to Workspace"));
-        if (tags.some(tag => tag.archived === true)) return first(refused("You can not create entities for archived tag"));
     }
     return undefined;
 }
@@ -246,7 +229,6 @@ class CommittedTimeout extends DOMException {
 }
 
 const fullUpdates = new Set(["projects.update", "timeEntries.update"]);
-const entryFieldWrites = new Set(["timeEntries.create", "timeEntries.createForUser", "timeEntries.update"]);
 // Entry times the fallback accepts: whole-second UTC instants, as every recorded update sends.
 const wholeSeconds = body => ["start", "end"].every(key => body?.[key] === undefined || body[key] === null ||
     (/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.0+)?Z$/.test(body[key]) && Number.isFinite(Date.parse(body[key]))));
@@ -510,7 +492,7 @@ export function createClockifyEmulator(options = {}, addon) {
         onWebhook: options.onWebhook, webhookRetryMs: options.webhookRetryMs });
     // An add-on emulator delivers the webhooks of the changes it makes outside the REST API.
     addon?.connect?.(hooks.committed);
-    const local = { state, view, workspace, workspaceId, userId, role, hooks, nextId, notVisible, recordedSettings, environment, journal,
+    const local = { state, view, workspace, workspaceId, userId, role, hooks, nextId, notVisible, recordedSettings, environment, journal, now: clock.now,
         addonInstalled: Boolean(addon) };
     const scope = { kiosk: false, ...options.scope };
     const identity = { role, userId, workspaceId, plan, tokenType, region, settings, recordedSettings, scope };
@@ -652,23 +634,19 @@ export function createClockifyEmulator(options = {}, addon) {
             entryReceipts.clear();
             actor.receiptSettings = undefined;
         }
+        const entryRules = { ...local, state: seed, settings, now: clock.now(), role: role === "owner" || addon?.installation(token) ? "owner" : role };
+        request.body = storedEntry(route, request.body, entryRules);
         const entryReceipt = entryReceipts.get(route.params.timeEntryId);
         const rate = (addon || faults.rateWrites) && prepareRate(route, request, local);
         let prediction = self || rate ? { status: "supported", http: 200 } :
             predictClockifyRequest(request, { ...identity, seed, entryReceipt, now: new Date(clock.now()).toISOString(),
                 decisions: environment.decisions });
-        // No recording shows Clockify's answer to a time-entry write that sets a value for a custom field the workspace
-        // does not have, so the twin never admits one: it abstains unless a recording already refuses the request.
-        if (entryFieldWrites.has(route.action) && (prediction.http === null || prediction.http < 400) &&
-            Array.isArray(request.body?.customFields) && request.body.customFields.some(item =>
-                !state.customFields.some(field => field.id === item?.customFieldId && field.entityType === "TIMEENTRY"))) {
-            return finish(refuse("No recording shows a time-entry value for a custom field the workspace does not have.",
-                "body.customFields"), prediction);
-        }
         // Only an owner's refusal was measured; a recorded refusal of the request still comes first.
         const owner = role === "owner" || addon?.installation(token);
         const refusedMissing = !prediction.requiredPlan && missingIdRefusal(route, seed, owner ? "owner" : role);
         if (refusedMissing) return rule(refusedMissing);
+        const refusedEntry = entryRefusal(route, request, entryRules);
+        if (refusedEntry) return rule(json(refusedEntry.status, refusedEntry.body, {}, "observed"));
         const measuredWrite = writeRefusal(route, request.body, seed, owner ? "owner" : role);
         // A recorded refusal with the same status answers with the measured body instead of a summary; a check Clockify
         // makes before the role answers first.
@@ -706,10 +684,11 @@ export function createClockifyEmulator(options = {}, addon) {
         let modeled = false;
         // Project and time-entry updates change fields no recording isolates (billable, client, color, note,
         // custom fields, project, tags). Recorded decisions fall back to the model for them instead of abstaining,
-        // outside timer-only tracking, whose edit refusals the model does not hold.
+        // outside timer-only tracking, whose edit refusals the model does not hold. A time-entry request that the measured
+        // entry rules admit is answered too, on the two plans that they were measured on.
         const modelUpdate = environment.decisions !== "model" && prediction.http === null &&
             ((fullUpdates.has(route.action) && wholeSeconds(request.body) && [undefined, "DEFAULT"].includes(settings.timeTrackingMode)) ||
-                privateEntryFallback(route, request, local));
+                (["TRIAL", "ENTERPRISE"].includes(identity.plan) && entryAdmission(route, request, entryRules)));
         if ((environment.decisions === "model" || modelUpdate) && prediction.http === null &&
             !(prediction.status === "restricted" && prediction.requiredPlan)) {
             const facts = { ...stateFacts(route, request, local), ...prediction.entity };

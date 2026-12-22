@@ -209,15 +209,15 @@ test("model decisions answer a context the recordings do not cover, from state a
     const missingId = "c".repeat(24);
     const strict = createClockifyEmulator({ rateLimit: false, role: "member" });
     const modeled = createClockifyEmulator({ rateLimit: false, role: "member", decisions: "model" });
-    assert.equal((await call(strict, "/time-entries/" + missingId)).status, 501);
-    const answered = await call(modeled, "/time-entries/" + missingId);
+    assert.equal((await call(strict, "/tags/" + missingId)).status, 501);
+    const answered = await call(modeled, "/tags/" + missingId);
     assert.equal(answered.status, 400);
     assert.equal(answered.headers.get("X-Clockify-Emulator"), "synthetic");
     assert.equal((await answered.json()).code, 501);
     assert.throws(() => modeled.configure({ decisions: "guess" }), TypeError);
     assert.equal(modeled.environment().decisions, "model");
     modeled.configure({ decisions: "recorded" });
-    assert.equal((await call(modeled, "/time-entries/" + missingId)).status, 501);
+    assert.equal((await call(modeled, "/tags/" + missingId)).status, 501);
 });
 
 test("a two-currency report prices each currency separately and adds the scalar total without conversion", async () => {
@@ -331,12 +331,13 @@ test("recorded decisions answer project and entry updates that change fields", a
     assert.equal(edit.status, 200);
     const saved = await edit.json();
     assert.equal(saved.billable, true);
-    assert.deepEqual(saved.customFieldValues, [{ customFieldId: field.id, value: "T-1" }]);
+    const values = [{ customFieldId: field.id, timeEntryId: entry.id, value: "T-1", name: "Ticket", type: "TXT" }];
+    assert.deepEqual(saved.customFieldValues, values);
+    // Clockify ignores a value for a field the workspace does not have (entry-rules-2026-12-22.json, field.update.unknown-field).
     const ghost = await call(e, "/time-entries/" + entry.id, "PUT", { start: "2026-11-12T10:00:00Z", end: "2026-11-12T10:01:00Z",
         description: "Work", customFields: [{ customFieldId: "f".repeat(24), value: "T-2" }] });
-    assert.equal(ghost.status, 501);
-    assert.equal((await call(e, "/time-entries", "POST", { start: "2026-11-12T11:00:00Z", end: "2026-11-12T11:01:00Z",
-        customFields: [{ customFieldId: "f".repeat(24), value: "T-3" }] })).status, 501);
+    assert.equal(ghost.status, 200);
+    assert.deepEqual((await ghost.json()).customFieldValues, values);
 });
 
 test("entries on a private project read back for their owner and refuse non-members", async () => {

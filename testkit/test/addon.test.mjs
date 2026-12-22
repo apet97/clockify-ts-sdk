@@ -318,7 +318,7 @@ test("an add-on token with REPORTS_READ reads a detailed report computed from th
     assert.deepEqual([total.totalTime, total.entriesCount, total.amounts], [7200, 2, []]);
 });
 
-test("an installation reads a never-stored entry or expense as the recorded 400, and a deleted one abstains", async () => {
+test("an installation reads a never-stored entry or expense and a deleted entry as the recorded 400, and a deleted expense abstains", async () => {
     const local = emulateAddon({ manifest: { key, scopes: ["TIME_ENTRY_READ", "TIME_ENTRY_WRITE", "EXPENSE_READ", "EXPENSE_WRITE"] } });
     const expense = new globalThis.FormData();
     for (const [name, value] of Object.entries({ amount: 1, billable: false, userId: local.userId,
@@ -332,8 +332,9 @@ test("an installation reads a never-stored entry or expense as the recorded 400,
         assert.equal((await call(local, path)).status, 200, base);
         assert.equal((await call(local, path, { method: "DELETE" })).status, deleted, base);
         const removed = await call(local, path);
-        assert.equal(removed.status, 501, base);
-        assert.match((await removed.json()).message, /deleted/, base);
+        // entry-rules-2026-12-22.json, get.missing: every role read its deleted entry as one that never was.
+        assert.equal(removed.status, base === "/time-entries" ? 400 : 501, base);
+        assert.match((await removed.json()).message, base === "/time-entries" ? /doesn't belong to Workspace/ : /deleted/, base);
         // The owner's own read of an ID that names no record answers the measured 400 too (unknown-ids.json).
         const plain = await local.fetch(local.backendUrl + root(local) + base + "/64b7f0c0000000000000dead");
         assert.equal(plain.status, 400, base);

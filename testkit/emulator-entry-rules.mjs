@@ -1,0 +1,249 @@
+// The measured rules of the time-entry operations: which request Clockify refuses, in the order it checks, and what
+// a timer start keeps. Recorded with each role's API key (spec/evidence/recordings/entry-rules-2026-12-22.json and
+// write-errors*.json) and in the walk developer-walk-001-20261221210901542; a rule from elsewhere names its file.
+import { listInstant } from "./emulator-admission.mjs";
+import { administers, assignedTask, holdsRole, rosterAssignment } from "./emulator-controls.mjs";
+import { isApproved } from "./emulator-entry-controls.mjs";
+import { find, plain } from "./emulator-values.mjs";
+
+const refusal = (message, status = 400, code = 501) => ({ status, body: { code, message } });
+const denied = refusal("Access Denied", 403);
+// A role below administrator reads and writes a missing entry like a path that does not exist: no body.
+const nothing = { status: 404, body: null };
+const startNeeded = refusal("You entered invalid value for field : [start]. Values that represent [start] can't be null and can't be " +
+    "empty. Please make sure that the [start] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the " +
+    "[start] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z.");
+const missingEntry = refusal("Time entry doesn't belong to Workspace");
+const noPermission = refusal("You dont have a permission for that project.");
+const unusable = refusal("Can't save, required fields are missing or archived.");
+const forced = what => refusal("Time entry couldn't be created. " + what + " Please change your input or update your workspace settings.");
+const second = value => new Date(value).toISOString().replace(/\.\d{3}Z$/, "Z");
+const backward = (start, end) => refusal(`Start datetime ${second(start)} is greater than end datetime ${second(end)}.`);
+const given = value => value !== undefined && value !== null && value !== "";
+
+/** The field a workspace asks for and the entry lacks, as a complete entry and a stop are refused for it. */
+function missingField({ projectId, taskId, tagIds, description }, settings) {
+    if (settings.forceProjects === true && !given(projectId)) return forced("Project is either required field or given project is archived.");
+    if (settings.forceTasks === true && !given(taskId)) return forced("Task is either required field or given task is completed.");
+    if (settings.forceTags === true && !tagIds?.length) return forced("Tags are either required or one of the given tags is archived.");
+    if (settings.forceDescription === true && !given(description?.trim?.())) return forced("Description is required field.");
+}
+
+/** Why a role below administrator cannot put a complete entry on this project and task. */
+function unusableWork({ projectId, taskId }, { state, userId, role }) {
+    if (administers(role)) return;
+    const project = find(state.projects, projectId);
+    if (project?.public === false && !project.memberships?.some(row => row.userId === userId)) return noPermission;
+    if (project?.archived === true || find(state.tasks, taskId)?.status === "DONE") return unusable;
+}
+
+/** The records an entry names, in the order Clockify looks them up. Only a new complete entry may not name an archived tag. */
+function badReference({ projectId, taskId, tagIds, end }, { state }, created) {
+    if (given(projectId) && !find(state.projects, projectId)) return refusal("Project doesn't belong to Workspace");
+    if (given(taskId) && !given(projectId)) return refusal(`TASK with ID '${taskId}' has no PROJECT parent.`);
+    if (given(taskId) && find(state.tasks, taskId)?.projectId !== projectId) return refusal("Task doesn't belong to Project");
+    const tags = Array.isArray(tagIds) ? tagIds.map(id => find(state.tags, id)) : [];
+    if (tags.some(tag => !tag)) return refusal("Tag doesn't belong to Workspace");
+    if (created && given(end) && tags.some(tag => tag.archived === true)) return refusal("You can not create entities for archived tag");
+}
+
+const runningOf = (state, userId) => state.entries.find(row => row.userId === userId && row.timeInterval?.end === null);
+
+/** A text field takes text; the answer for the other types is not recorded. */
+function badValue({ customFields }, { state }) {
+    const wrong = Array.isArray(customFields) ? customFields.find(item => item?.value != null && typeof item.value !== "string" &&
+        find(state.customFields, item.customFieldId)?.type === "TXT") : undefined;
+    return wrong && refusal(`${find(state.customFields, wrong.customFieldId).name} custom field expects txt`);
+}
+
+/** What a complete entry needs. Timer-only tracking refuses with its own answer (emulator.mjs, settingRefusal). */
+function incomplete(input, ctx) {
+    if (!given(input.end)) return;
+    return ([undefined, "DEFAULT"].includes(ctx.settings.timeTrackingMode) ? missingField(input, ctx.settings) : undefined) ??
+        (Date.parse(input.start) > Date.parse(input.end) ? backward(input.start, input.end) : undefined);
+}
+
+/** The checks of one entry's content, in Clockify's order. */
+function badEntry(input, ctx, created) {
+    return badReference(input, ctx, created) ?? (given(input.end) ? unusableWork(input, ctx) : undefined) ?? incomplete(input, ctx) ??
+        badValue(input, ctx);
+}
+
+/** The field a timer needs to stop. With the kiosk on, every recorded stop succeeds whatever fields the workspace asks for. */
+const badStop = (timer, settings) => settings.kioskEnabled === true ? undefined : missingField(timer, settings);
+
+/** The refusal of a list of entry IDs: a list of one leaves out the ID in its message. */
+function badList(ids, { state }, userId) {
+    const say = (id, what) => refusal(ids.length > 1 ? `Time entry with ID ${id} doesn't belong to ${what}` : `Time entry doesn't belong to ${what}`);
+    for (const id of ids) {
+        const entry = find(state.entries, id);
+        if (!entry) return say(id, "Workspace");
+        if (userId !== undefined && entry.userId !== userId) return say(id, "User");
+    }
+}
+
+/** The refusal of a user in the path: a malformed ID, or an administrator's request for a user the workspace lacks. */
+function badUser(id, { state, role }, malformed) {
+    if (malformed && /^[0-9a-z]{24}$/i.test(id) && /[g-z]/i.test(id)) return refusal(`invalid hexadecimal character: [${/[g-z]/i.exec(id)[0]}]`);
+    if (administers(role) && !find(state.users, id)) return refusal("User doesn't belong to Workspace");
+}
+
+/** Clockify's recorded refusal of a time-entry request, or undefined. */
+export function entryRefusal({ action, params }, { body, query }, ctx) {
+    const { state, userId, role, settings } = ctx;
+    const [table, verb] = action.split(".");
+    if (table !== "timeEntries") return;
+    const elevated = administers(role);
+    const entry = find(state.entries, params.timeEntryId);
+    const target = params.userId ?? entry?.userId ?? userId;
+    const teamManager = holdsRole(role, "team_manager");
+    // Without canManagerEditUsersTime no manager writes another user's entry; a project manager and a member never do.
+    const foreign = !elevated && target !== userId && !(teamManager && settings.canManagerEditUsersTime !== false);
+    switch (verb) {
+        case "listInProgress":
+            // reads-paging.json#rows/99, with the owner's key.
+            return role === "owner" && Number(query?.["page-size"]) > 1000 ? refusal("must be less than or equal to 1000") : undefined;
+        case "get": return entry ? undefined : missingEntry;
+        case "getMultipleTimeEntries":
+        case "markInvoiced": {
+            const ids = body?.timeEntryIds ?? [];
+            if (!Array.isArray(ids)) return;
+            if (!ids.length) return refusal("At least one time entry must be provided.");
+            if (verb === "markInvoiced" && !elevated) return denied;
+            const malformed = ids.find(id => !/^[0-9a-f]{24}$/i.test(id));
+            return malformed === undefined ? badList(ids, ctx) : refusal(`Invalid ObjectId: '${malformed}'`);
+        }
+        case "create":
+        case "createForUser": {
+            const unknown = verb === "create" ? undefined : badUser(target, ctx, true);
+            if (unknown) return unknown;
+            if (foreign) return denied;
+            if (!plain(body)) return;
+            if (given(body.end) && !given(body.start)) return refusal("Can't create time entry with end time only.");
+            const timer = given(body.end) ? undefined : runningOf(state, target);
+            // A new timer first stops the running one, and is refused as that stop is (effects-w-e1.json#rows/207).
+            return badEntry(body, ctx, true) ?? (timer && badStop(timer, settings));
+        }
+        case "update": {
+            if (plain(body) && Object.keys(body).length && body.start === undefined) return startNeeded;
+            if (!entry) return elevated ? missingEntry : nothing;
+            if (foreign) return denied;
+            if (!plain(body)) return;
+            const other = !given(body.end) && state.entries.some(row => row.id !== entry.id && row.userId === entry.userId && row.timeInterval?.end === null);
+            return badEntry(body, ctx) ?? (other ? refusal("Duplicate unique key error") : undefined);
+        }
+        case "startTimer": {
+            if (!Array.isArray(body) || !body.every(plain)) return;
+            if (foreign) return denied;
+            const unknown = badUser(target, ctx);
+            if (unknown) return unknown;
+            if (body.some(item => item.start === undefined)) return startNeeded;
+            const list = badList(body.map(item => item.id), ctx, target);
+            if (list) return elevated ? list : denied;
+            for (const item of body) {
+                if (given(item.projectId) && !find(state.projects, item.projectId)) return refusal(`PROJECT with ID '${item.projectId}' not found`, 404);
+                const tag = item.tagIds?.find(id => find(state.tags, id)?.archived !== false);
+                const wrong = tag === undefined ? incomplete(item, ctx) : refusal(`TAG with ID '${tag}' not found`, 404);
+                if (wrong) return wrong;
+            }
+            return;
+        }
+        case "delete":
+            if (!entry) return elevated ? missingEntry : nothing;
+            return foreign ? denied : undefined;
+        case "deleteMany": {
+            const ids = [query?.["time-entry-ids"] ?? []].flat();
+            if (!ids.length) return refusal("Time entry id list cannot be empty.");
+            return foreign ? denied : badUser(target, ctx) ?? badList(ids, ctx, target);
+        }
+        case "duplicate":
+            if (foreign) return denied;
+            if (!find(state.users, target)) return badUser(target, ctx);
+            if (!entry) return elevated ? missingEntry : nothing;
+            if (entry.userId !== target) return elevated ? refusal(`Original time entry doesn't belong to user 'AbstractId[id=${target}]'.`) : denied;
+            return entry.timeInterval?.end === null ? refusal("Can't create time entry while another entry is running") : unusableWork(entry, ctx);
+        case "updateForUser": {
+            const unknown = badUser(target, ctx, elevated || teamManager);
+            if (unknown) return unknown;
+            if (foreign) return denied;
+            if (!plain(body) || !given(body.end)) return;
+            const timer = runningOf(state, target);
+            if (!timer) {
+                return refusal(`Currently running time entry doesn't exist on workspace ${params.workspaceId} for user ${target}.`, 404, 404);
+            }
+            const { start } = timer.timeInterval;
+            return badStop(timer, settings) ?? (Date.parse(start) > Date.parse(body.end) ? backward(start, body.end) : undefined);
+        }
+    }
+}
+
+/** An entry without the project or task that a role below administrator cannot use. Clockify drops them without a word. */
+function usableEntry(input, ctx) {
+    if (!unusableWork(input, ctx)) return input;
+    const { projectId, taskId: _, ...rest } = input;
+    return unusableWork({ projectId }, ctx) ? rest : { ...rest, projectId };
+}
+
+/**
+ * The body of a write as Clockify stores it. A new entry without a start starts now. A timer start and a bulk edit by a
+ * role below administrator drop the project and the task that role cannot use, and its update drops archived tags.
+ */
+export function storedEntry({ action }, body, ctx) {
+    if (action === "timeEntries.startTimer" && Array.isArray(body) && body.every(plain)) return body.map(item => usableEntry(item, ctx));
+    if (!plain(body)) return body;
+    if (["timeEntries.create", "timeEntries.createForUser"].includes(action) && !given(body.end)) {
+        return usableEntry(given(body.start) ? body : { ...body, start: second(ctx.now) }, ctx);
+    }
+    if (action === "timeEntries.update" && !administers(ctx.role) && Array.isArray(body.tagIds)) {
+        return { ...body, tagIds: body.tagIds.filter(id => find(ctx.state.tags, id)?.archived !== true) };
+    }
+    return body;
+}
+
+const accepted = { create: 201, createForUser: 201, update: 200, startTimer: 200, updateForUser: 200, delete: 204,
+    deleteMany: 200, duplicate: 201, markInvoiced: 200, get: 200, getMultipleTimeEntries: 200, listInProgress: 200 };
+
+/**
+ * The status of a request that entryRefusal lets through, where no other rule can refuse it: the caller's own entry or
+ * an administrator's request, without timer-only tracking, a lock, an approved period or a required entry field.
+ */
+export function entryAdmission({ action, params }, { body, query }, { state, userId, role, settings }) {
+    const [table, verb] = action.split(".");
+    if (table !== "timeEntries" || !accepted[verb]) return;
+    if (![undefined, "DEFAULT"].includes(settings.timeTrackingMode) || settings.lockTimeEntries != null || settings.automaticLock != null) return;
+    const ids = params.timeEntryId ?? body?.timeEntryIds ?? query?.["time-entry-ids"] ?? (Array.isArray(body) ? body.map(item => item?.id) : []);
+    const entries = [ids].flat().map(id => find(state.entries, id));
+    if (entries.some(row => !row) || new Set(entries).size !== entries.length) return;
+    const owners = new Set([...entries.map(row => row.userId), ...(params.userId ? [params.userId] : [])]);
+    if (!owners.size) owners.add(userId);
+    // These are not recorded: a request for a person who left, a task with assignees, a tag sent twice, a fraction of a
+    // second, a number or checkbox field with a value of another type, and an inactive field with a project default.
+    if (params.userId && !rosterAssignment(state.users, params.userId, params.workspaceId)) return;
+    // Every role reads another person's entry on a public project of a workspace that hides neither.
+    const shared = entry => settings.onlyAdminsSeeAllTimeEntries === false && settings.onlyAdminsSeePublicProjectsEntries === false &&
+        find(state.projects, entry.projectId)?.public === true;
+    if (verb.startsWith("get")) return administers(role) || entries.every(row => row.userId === userId || shared(row)) ? accepted[verb] : undefined;
+    if (!administers(role) && (owners.size > 1 || !owners.has(userId))) return;
+    const writes = Array.isArray(body) ? body : plain(body) ? [body] : [];
+    if (verb === "listInProgress") {
+        const plainPage = Object.entries(query ?? {}).every(([key, value]) => ["page", "page-size"].includes(key) && /^[1-9]\d*$/.test(value));
+        return plainPage && (administers(role) || settings.onlyAdminsSeeAllTimeEntries === false) ? accepted[verb] : undefined;
+    }
+    const mistyped = ({ customFieldId, value } = {}) => value != null &&
+        ({ NUMBER: "number", CHECKBOX: "boolean" }[find(state.customFields ?? [], customFieldId)?.type] ?? typeof value) !== typeof value;
+    if (writes.some(item => assignedTask(find(state.tasks, item.taskId)) || item.customFields?.some?.(mistyped) ||
+        (item.tagIds && new Set(item.tagIds).size !== item.tagIds.length) ||
+        [item.start, item.end].some(time => given(time) && (!listInstant(time) || Date.parse(time) % 1000)))) return;
+    if ((state.customFields ?? []).some(row => row.status === "INACTIVE" && row.projectDefaultValues?.length)) return;
+    // Where only administrators change the billable flag, another role's new entry takes it from its project or task.
+    if (!administers(role) && settings.onlyAdminsCanChangeBillableStatus === true &&
+        (verb.startsWith("create") || writes.some(item => item.billable !== undefined))) return;
+    // No recorded bulk edit is empty, or leaves out the billable flag of a billable entry.
+    if (verb === "startTimer" && (!Array.isArray(body) || !body.length ||
+        writes.some((item, at) => item.billable === undefined && entries[at].billable === true))) return;
+    if (["create", "createForUser", "update", "startTimer", "updateForUser"].includes(verb) &&
+        (state.customFields ?? []).some(row => row.entityType === "TIMEENTRY" && row.status === "VISIBLE" && row.required)) return;
+    const written = writes.map(item => ({ ...item, userId: [...owners][0] }));
+    if ([...entries, ...written].some(row => isApproved(row, state))) return;
+    return accepted[verb];
+}
