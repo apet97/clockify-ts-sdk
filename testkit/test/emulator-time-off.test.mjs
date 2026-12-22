@@ -88,14 +88,33 @@ test("a time-off request is sent, decided, listed and withdrawn with Clockify's 
         state.policies.splice(0, Infinity, ...made(rows.slice(0, 6), "createTimeOffPolicy"));
         state.policies.at(-1).archived = true;
         state.timeOffRequests.length = 0;
-        // live-member-profiles.json row 4: this member works 7 hours a day, and the half day of row 14 has 3.5.
-        state.memberProfiles.push({ id: users.member, workCapacity: "PT7H" });
-        await same(...between(7, 15));
-        // Row 16 lasts from one day to the next. One row does not show how Clockify counts such hours.
-        state.timeOffRequests.push(rows[16].response);
-        await same(...between(17, 142));
+        state.memberProfiles.push(worksSeven(users));
+        await same(...between(7, 142));
     }
 });
+
+test("a time-off request leaves out weekends and holidays, and takes hours and halves of a day in the time zone of the person", async () => {
+    for (const options of [{}, { addon: true }]) {
+        const { state, rows, users, same } = session("live-time-off-details", options);
+        state.policies.splice(0, Infinity, ...made(rows.slice(0, 7), "createTimeOffPolicy"));
+        state.timeOffRequests.length = 0;
+        state.memberProfiles.push(worksSeven(users));
+        // The archived policy in each list, the holiday, and the requests around it.
+        await same(...between(7, 81));
+        // The filter by group, and the requests of another person.
+        state.groups.push(rows[83].response);
+        await same(...between(84, 107));
+    }
+    // The end of a request at the weekend, times with an offset, a half hour, a request that has passed.
+    const { state, rows, users, same } = session("live-time-off-more");
+    state.policies.splice(0, Infinity, ...made(rows.slice(0, 12), "createTimeOffPolicy"));
+    state.timeOffRequests.length = 0;
+    state.memberProfiles.push(worksSeven(users));
+    await same(...between(12, 75));
+});
+
+/** The member of these recordings works 7 hours a day (live-member-profiles.json row 4), the others work the 8 hours of the workspace. */
+const worksSeven = users => ({ id: users.member, workCapacity: "PT7H" });
 
 /** Checks that the twin has no answer for each of these requests, and names the parameter that decides. */
 async function unanswered({ local, send }, cases) {
@@ -112,47 +131,38 @@ test("a time-off request, a decision or a withdrawal that no recording shows get
     state.policies.at(-1).archived = true;
     // 2027-06-18 is a Friday.
     const inDays = (start, more = {}, half = {}) => ({ timeOffPeriod: { period: { start, days: 1, ...more }, ...half } });
-    const inHours = (start, end, more) => ({ timeOffPeriod: { period: { start: "2027-06-" + start, end: "2027-06-" + end, ...more } } });
+    const inHours = (start, end) => ({ timeOffPeriod: { period: { start: "2027-06-" + start, end: "2027-06-" + end } } });
     const first = { isHalfDay: true, halfDayPeriod: "FIRST_HALF" };
-    state.holidays.push({ id: "1".repeat(24), name: "Closed", userIds: [], userGroupIds: [], everyoneIncludingNew: true, occursAnnually: true,
-        datePeriod: { startDate: "2020-06-23", endDate: "2020-06-23" } });
     await unanswered(run, [
         ...["2", -1, 1.5, 400].map(count => [period + ".days", "member", "POST", days, inDays("2027-06-16", { days: count })]),
         [period + ".end", "member", "POST", days, inDays("2027-06-16", { end: "2027-06-16T23:59:59Z" })],
-        [period, "member", "POST", days, inDays("2027-06-18", { days: 2 })], [period, "member", "POST", days, inDays("2027-06-19", { days: 3 })],
-        ["seed.holidays", "member", "POST", days, inDays("2027-06-21", { days: 4 })], ["seed.holidays", "member", "POST", hours, inHours("23T08:00:00Z", "23T10:00:00Z")],
-        ["body.timeOffPeriod.halfDayPeriod", "member", "POST", days, inDays("2027-06-16", {}, { ...first, halfDayPeriod: "SECOND_HALF" })],
-        ["body.timeOffPeriod.halfDayPeriod", "member", "POST", days, inDays("2027-06-16", {}, { halfDayPeriod: "FIRST_HALF" })],
+        ["body.timeOffPeriod.halfDayPeriod", "member", "POST", days, inDays("2027-06-16", {}, { halfDayPeriod: "NOT_DEFINED" })],
         ["body.timeOffPeriod.isHalfDay", "member", "POST", days, inDays("2027-06-16", {}, { isHalfDay: "yes" })],
         ["body.timeOffPeriod.halfDayHours", "member", "POST", days, inDays("2027-06-16", {}, { halfDayHours: {} })],
-        [period + ".days", "member", "POST", days, inDays("2027-06-16", { days: 2 }, first)],
-        ["seed.users", "owner", "POST", days, inDays("2027-06-16", {}, first)], ["seed.memberProfiles", "admin", "POST", days, inDays("2027-06-16", {}, first)],
-        [period, "member", "POST", hours, inHours("16T08:00:00Z", "16T10:00:00Z", { days: 1 })], [period, "member", "POST", hours, inHours("16T08:00:00.000Z", "16T10:00:00.000Z")],
-        [period, "member", "POST", hours, inHours("16T08:00:00Z", "17T10:00:00Z")], [period, "member", "POST", hours, inHours("16T10:00:00Z", "16T08:00:00Z")],
-        [period, "member", "POST", hours, inHours("19T08:00:00Z", "19T10:00:00Z")], [period, "member", "POST", hours, inHours("16T08:00:00Z", "16T08:20:00Z")],
-        // 22:00 to 01:00 in Belgrade, on one day in UTC.
-        [period, "owner", "POST", hours, inHours("16T20:00:00Z", "16T23:00:00Z")],
+        [period, "member", "POST", hours, inHours("16T08:00:00", "16T10:00:00")], [period, "member", "POST", hours, inHours("16T08:15:00Z", "16T09:15:00Z")],
+        [period, "member", "POST", hours, inHours("17T08:00:00Z", "16T10:00:00Z")], [period, "member", "POST", hours, inHours("18T08:00:00Z", "19T10:00:00Z")],
         // Two reasons to refuse, and no recording that shows which one Clockify names.
         ["body", "member", "POST", archived, inDays("2027-06-19")], ["body", "member", "POST", limited, inDays("2027-06-14", { days: 5 }, first)],
+        ["body", "member", "POST", days, inDays("2027-06-19", {}, { isHalfDay: true })],
         ["body.note", "member", "POST", days, { ...inDays("2027-06-16"), note: 5 }], ["body.timeOffPeriod", "member", "POST", days, { timeOffPeriod: { period: "2027-06-16" } }],
         ["path.policyId", "member", "POST", "/time-off/policies/zz/requests", inDays("2027-06-16")],
         ["path.userId", "team_manager", "POST", days.replace("/requests", "/users/" + users.team_manager + "/requests"), inDays("2027-06-16")],
+        ["body.userGroups", "owner", "POST", "/time-off/requests", { userGroups: ["7".repeat(24)] }],
     ]);
-    // The clock stands at 2026-12-22. The time off of the first request has begun, and the second one has passed.
+    // The clock stands at 2026-12-22, a day of the first request. The second one has passed.
     const [now, passed] = [["2026-12-21T00:00:00Z", "2026-12-23T23:59:59Z"], ["2026-12-01T00:00:00Z", "2026-12-01T23:59:59Z"]].map(([start, end], index) => {
         const id = String(index + 1).repeat(24), status = { ...rows[7].response.status, statusType: "APPROVED" };
-        state.timeOffRequests.push({ ...rows[10].response, id, status, timeOffPeriod: { ...rows[10].response.timeOffPeriod, period: { start, end } } });
+        const { timeOffPeriod, ...request } = index ? rows[9].response : rows[10].response;
+        state.timeOffRequests.push({ ...request, id, status, timeOffPeriod: { ...timeOffPeriod, period: { start, end } } });
         return days + "/" + id;
     });
     state.timeOffRequests.push({ ...rows[10].response, id: "3".repeat(24), status: { ...rows[7].response.status, statusType: "REJECTED" } });
-    await unanswered(run, [["seed.timeOffRequests", "member", "DELETE", now], ["seed.timeOffRequests", "member", "DELETE", passed],
+    // The request of the team manager is not in a group that does not hold the team manager.
+    state.groups.push({ id: "7".repeat(24), name: "Others", userIds: [users.member] });
+    await unanswered(run, [["seed.timeOffRequests", "member", "DELETE", now], ["seed.timeOffRequests", "team_manager", "DELETE", passed],
+        ["body.userGroups", "team_manager", "POST", "/time-off/requests", { statuses: ["ALL"], userGroups: ["7".repeat(24)] }],
         ["seed.timeOffRequests", "owner", "PATCH", days + "/" + "3".repeat(24), { status: "REJECTED" }], ["body.note", "owner", "PATCH", now, { status: "REJECTED", note: 5 }],
         ["path.requestId", "member", "PATCH", days + "/zz", { status: "APPROVED" }]]);
-    // live-time-off-entries.json row 71: the member is refused like a stranger when the past days made time entries.
-    state.policies[0].automaticTimeEntryCreation = { enabled: true, defaultEntities: { projectId: null, taskId: null } };
-    for (const [role, status] of [["member", 403], ["owner", 400]]) {
-        assert.equal((await run.send({ role, method: "DELETE", request: { path: "/workspaces/" + run.local.workspaceId + passed } })).status, status);
-    }
 });
 
 test("a policy and the list of policies show each role what Clockify shows it", async () => {
@@ -172,11 +182,6 @@ test("the list of policies has Clockify's filters, pages and refusals", async ()
         await same(...between(2, 25), ...between(28, 32));
         await unanswered(run, [["query.page", "?page=-1"], ["query.page", "?page=1&page=2"], ["query.name", "?name="], ["query.page-size", "?page-size=0"],
             ["query.sort-column", "?sort-column=NAME"], ["query", "?status=ZZ&page=zz"]].map(([parameter, query]) => [parameter, "owner", "GET", path + query]));
-        // No recorded workspace with an archived policy was asked for a list without a status.
-        state.policies[0].archived = true;
-        await unanswered(run, [["query.status", "owner", "GET", path]]);
-        const names = async status => (await run.send({ role: "member", method: "GET", request: { path: "/workspaces/" + run.local.workspaceId + path, query: { status } } })).body.length;
-        assert.deepEqual([await names("ALL"), await names("ARCHIVED"), await names("ACTIVE")], [2, 1, 1]);
     }
 });
 
