@@ -35,6 +35,7 @@ const needed = {
     "timeEntries.getMultipleTimeEntries": () => ({ timeEntryIds: undefined }),
     "timeOff.submit": period, "timeOff.submitForUser": period,
     "users.giveRole": managed, "users.removeRole": managed,
+    "users.updateUserCustomFieldValue": ({ value }) => value === "redacted" ? { value: "Withheld value" } : {},
 };
 
 /**

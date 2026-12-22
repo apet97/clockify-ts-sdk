@@ -139,10 +139,14 @@ const namedNever = /(?:^|[.-])never(?:-(?:user|group|policy|field|project|templa
  * Bind the IDs of a row that no earlier create bound, from what earlier rows showed (seen, and `caller` for the user
  * who sends the row) or the probe named as missing (absent). Returns how each was bound.
  */
-// The answer to a role grant shows no more of the project or the group than its ID. Its success says that the record was there before the
-// recording began, so the replay takes a plain one for it.
-const plainRecords = { "users.giveRole": { projects: { name: "Local project", public: true, archived: false, template: false, memberships: [] },
-    groups: { name: "Local group", userIds: [], teamManagers: [] } } };
+// The answer to a role grant shows no more of the project or the group than its ID, and the answer to the write of a person's value shows of the
+// field its name and its type. The success says that the record was there before the recording began, so the replay takes a plain one for it.
+const plainRecords = {
+    "users.giveRole": { projects: { name: "Local project", public: true, archived: false, template: false, memberships: [] },
+        groups: { name: "Local group", userIds: [], teamManagers: [] } },
+    "users.updateUserCustomFieldValue": { customFields: { name: "Local field", type: "TXT", entityType: "USER", status: "VISIBLE", required: false,
+        onlyAdminCanEdit: false, description: null, placeholder: null, allowedValues: [], workspaceDefaultValue: null, projectDefaultValues: [] } },
+};
 
 function bindIds(row, known, seen, absent, twin, fresh, origin, caller) {
     const raw = (row.request?.path ?? row.path).replaceAll("{workspaceId}", workspaceId).split("?")[0];
