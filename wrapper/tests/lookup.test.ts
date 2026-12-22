@@ -229,6 +229,25 @@ describe("the running timer", () => {
         expect(stops).toHaveLength(2);
     });
 
+    it.each([
+        ["none runs", []],
+        ["another one runs", [{ ...running, id: "later" }]],
+    ])("sends no stop again when the timer was stopped by hand during the pause and %s", async (_name, after) => {
+        const stops: string[] = [];
+        const client = createClockifyClient({
+            apiKey: "k",
+            retryPolicy: false,
+            fetch: async (input, init) => {
+                const request = new Request(input, init);
+                if (request.method === "GET") return Response.json(stops.length === 0 ? [running] : after);
+                stops.push(request.method);
+                return Response.json({ message: "Too many requests!", code: 429 }, { status: 429, headers: { "Retry-After": "0" } });
+            },
+        });
+        await expect(stopRunningEntry(client, ref)).resolves.toEqual({ running: false });
+        expect(stops).toHaveLength(1);
+    });
+
     it("needs a user", async () => {
         const { client, sent } = clientFor(() => [running]);
         await expect(findRunningEntry(client, { workspaceId: "w", userId: " " })).rejects.toThrow("userId");

@@ -1,7 +1,9 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { composedFetch } from "../composed-fetch.js";
+import { isClockifyRateLimitRefusal } from "../errors.js";
 import { ClockifyApiError, classifyWriteOutcome, createClockifyClient, mapAddonTokenRestriction, promoteApiError } from "../index.js";
+import { runWrite } from "../write-outcome.js";
 
 const WORKSPACE = "000000000000000000000001";
 const TAG = "000000000000000000000002";
@@ -189,6 +191,74 @@ it.each([false, true])("preserves the DELETE outcome through add-on mapping (ret
     expect(mapped).toMatchObject(retry ? { statusCode: 429 } : { name: "AddonTokenRestrictionError", statusCode: 401 });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(classifyWriteOutcome(mapped)).toBe("possibly-committed");
+});
+
+describe("a harmless write that repeats by opt-in", () => {
+    const loops: Record<string, Partial<Parameters<typeof createClockifyClient>[0]>> = {
+        "the generated loop": { maxRetries: 1, retryMutationMethods: true },
+        "the composed loop": { retryPolicy: { maxRetries: 1, initialDelayMs: 0, jitter: 0, retryableMethods: ["GET", "PUT"] } },
+    };
+    const answered = (status: number, message: string) => Response.json({ message, code: status }, { status, headers: { "Retry-After": "0" } });
+    const refused = () => answered(429, "Too many requests!");
+    const failed = (code: string) => new TypeError("fetch failed", { cause: Object.assign(new Error(code), { code }) });
+    const neverConnected = () => failed("ECONNREFUSED");
+    const mayHaveApplied: Record<string, () => Response | Error> = {
+        "a 503": () => answered(503, "Service unavailable."),
+        "a 429 of something in front of Clockify": () => answered(429, "Slow down."),
+        "a connection that broke after the send": () => failed("ECONNRESET"),
+    };
+    const call = (loop: string, ...replies: Array<Response | Error>) => {
+        const fetch = scripted(...replies);
+        const client = createClockifyClient({ apiKey: crypto.randomUUID(), fetch, ...loops[loop] } as Parameters<typeof createClockifyClient>[0]);
+        return { fetch, update: () => client.tags.update({ workspaceId: WORKSPACE, tagId: TAG, name: "new", archived: false }) };
+    };
+    const settle = async <T>(started: Promise<T>): Promise<T> => {
+        started.catch(() => undefined);
+        await vi.runAllTimersAsync();
+        return started;
+    };
+    beforeEach(() => { vi.useFakeTimers(); });
+
+    describe.each(Object.keys(loops))("%s", (loop) => {
+        it.each(Object.keys(mayHaveApplied))("does not read a last refusal as proof after %s", async (first) => {
+            const direct = call(loop, mayHaveApplied[first]!(), refused());
+            const error = await rejection(settle(direct.update()));
+            expect(direct.fetch).toHaveBeenCalledTimes(2);
+            expect(error).toMatchObject({ statusCode: 429 });
+            expect(isClockifyRateLimitRefusal(error)).toBe(false);
+            expect(classifyWriteOutcome(error)).toBe("possibly-committed");
+
+            const { fetch, update } = call(loop, mayHaveApplied[first]!(), refused());
+            const readBack = vi.fn(async () => ({ status: "found", value: { id: TAG } }) as const);
+            const lag = { pause: async () => undefined, confirmedAbsent: (read: () => unknown) => read() } as never;
+            expect(await settle(runWrite<{ id?: string }>(update, { readBack, lag }))).toMatchObject({ status: "found" });
+            expect(readBack).toHaveBeenCalledTimes(1);
+            expect(fetch).toHaveBeenCalledTimes(2);
+        });
+
+        it("does not read a last attempt that never connected as proof after a 503", async () => {
+            const error = await rejection(settle(call(loop, mayHaveApplied["a 503"]!(), neverConnected()).update()));
+            expect(classifyWriteOutcome(error)).toBe("possibly-committed");
+        });
+
+        it.each([
+            ["Clockify refused every attempt", refused],
+            ["the attempt before it never connected", neverConnected],
+        ])("reads a last refusal as proof when %s", async (_name, first) => {
+            const { fetch, update } = call(loop, first(), refused());
+            expect(isClockifyRateLimitRefusal(await rejection(settle(update())))).toBe(true);
+            expect(fetch).toHaveBeenCalledTimes(2);
+        });
+
+        it.each([
+            ["refused", refused],
+            ["never connected either", neverConnected],
+        ])("proves that a write whose last attempt never connected was not applied when the one before it was %s", async (_name, first) => {
+            const { fetch, update } = call(loop, first(), neverConnected());
+            expect(classifyWriteOutcome(await rejection(settle(update())))).toBe("definitely-failed");
+            expect(fetch).toHaveBeenCalledTimes(2);
+        });
+    });
 });
 
 it("keeps a raw DELETE 502 and never requests the next response", async () => {

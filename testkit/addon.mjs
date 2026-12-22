@@ -5,9 +5,9 @@ import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "@apet97/clockify115-sdk/webhook-ev
 import scopeMap from "../spec/surface/addon-scopes.json" with { type: "json" };
 import { createClockifyEmulator } from "./emulator.mjs";
 import { keepSubmissions } from "./emulator-approval-records.mjs";
-import { approvalPerson } from "./emulator-approvals.mjs";
+import { approvalPerson, weekly } from "./emulator-approvals.mjs";
 import { emulatorRoles, rosterAssignment } from "./emulator-controls.mjs";
-import { workspaceMember } from "./emulator-people-rules.mjs";
+import { levelAmount, rateLevels, workspaceMember } from "./emulator-people-rules.mjs";
 import { explained } from "./emulator-values.mjs";
 import { releaseDelivery } from "./emulator-webhooks.mjs";
 import { amountOf, clientDocument, money, projectDocument, taskDocument } from "./emulator-changes.mjs";
@@ -165,8 +165,12 @@ const denied = answer(403, 501, "Access Denied");
 const invalidToken = answer(401, 4017, "Token is not valid");
 const exchangePath = /^\/(api\/)?addon\/user\/([^/]+)\/token$/;
 
-function signer(context, seconds, ttlOf) {
-    const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: rsaBits });
+const newKeyPair = () => generateKeyPairSync("rsa", { modulusLength: rsaBits });
+/** Making an RSA pair is most of the cost of an emulator, so the emulators of a process share one, made for the first of them. */
+let sharedKeyPair;
+
+function signer(context, seconds, ttlOf, ownKeyPair) {
+    const { privateKey, publicKey } = ownKeyPair ? newKeyPair() : sharedKeyPair ??= newKeyPair();
     const credentials = new Map();
     /** `bearer` says who a request with this token acts as; the claims hold no exact role. */
     function jwt(kind, claims, bearer) {
@@ -379,17 +383,9 @@ function ratePayload(local, { userId }, project, key, change) {
     };
 }
 
-/**
- * The rate of an entry: its own, else the member's on the project, the project's, the member's in the workspace. Recorded
- * are the member's rate on the project before the one in the workspace, and that a project rate of 0 does not count. No
- * delivery shows where another project rate or the rate of a task stands: notifications() reports a task rate.
- */
-function entryRate(local, row, project, key) {
-    if (key === "hourlyRate" && !row.billable) return 0;
-    const member = rows => rows?.find(item => item.userId === row.userId);
-    return amountOf(row[key]) ?? ([member(project?.memberships), project, ...workspaceMember(row.userId, local)]
-        .map(level => amountOf(level?.[key])).find(Boolean) ?? 0);
-}
+/** The rate of an entry: its own, else the one that a new entry would take. No delivery shows where the rate of a task stands: notifications() reports it. */
+const entryRate = (local, row, project, key) => key === "hourlyRate" && !row.billable ? 0 :
+    amountOf(row[key]) ?? levelAmount(rateLevels(row.userId, project, local), key);
 
 /**
  * One value for each time-entry field of the workspace: the entry's, else the default of the field, else null. A split
@@ -712,7 +708,7 @@ export function emulateAddon(options) {
     const epoch = local.now();
     const seconds = () => Math.floor((Date.now() + local.now() - epoch) / 1000);
     const ttlOf = kind => tokenTtlSeconds ?? (kind === "installation" ? installationTtlSeconds : viewerTtlSeconds);
-    const tokens = signer(() => ({ ...ids, iss: issuer, sub: key, type: "addon" }), seconds, ttlOf);
+    const tokens = signer(() => ({ ...ids, iss: issuer, sub: key, type: "addon" }), seconds, ttlOf, options.ownKeyPair);
     // The installation token names the add-on's own user, not the person who installed it (measured).
     const addonUserId = randomBytes(idBytes).toString("hex");
     // A request with it acts as the workspace owner all the same (measured, addon-user-tokens.json). The owner had also
@@ -954,7 +950,7 @@ export function emulateAddon(options) {
         let row;
         switch (change) {
             case "approvals.submit": {
-                const owner = member(input.userId ?? userId), [person, unknown] = explained(() => approvalPerson(owner.id, state));
+                const owner = member(input.userId ?? userId), [person, unknown] = explained(() => weekly(local.workspace) && approvalPerson(owner.id, state));
                 if (!person) throw new TypeError(unknown.reason);
                 // The person's own week that holds this moment (reads-role-admin-nulls.json row 7: Sunday 22:00 UTC, two hours east of UTC).
                 const { start, end } = approvalPeriod(zonedWallClock(new Date(input.start ?? local.now()).toISOString(), person.timeZone).slice(0, 10), person);

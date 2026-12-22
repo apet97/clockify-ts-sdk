@@ -6,7 +6,7 @@ import { clientUpdate, projectUpdate, taskUpdate } from "@apet97/clockify115-sdk
 
 
 import { isRecord } from "../../is-record.js";
-import { dispatchedWrite, errorResult, PartialWorkflowError, replacedFields, successResult, unchangedSincePreview } from "../../result.js";
+import { checkedWrite, dispatchedWrite, errorResult, PartialWorkflowError, replacedFields, successResult, unchangedSincePreview } from "../../result.js";
 import { workspacePlan } from "../../workspace-diagnostics.js";
 import { collectPagedList } from "../paging.js";
 import { projectAsRead } from "../projects.js";
@@ -455,22 +455,18 @@ export async function executeDemoCleanup(
     const updated: EntityRef[] = [];
     const deleted: EntityRef[] = [];
     const warnings: Warning[] = [];
+    const { tasks, projects, clients } = preview.execution;
+    const taskUnchanged = (plan: typeof tasks[number]) => unchangedSincePreview("task", idOf(plan.value), plan.baseline, async () =>
+        replacedFields(taskUpdate.body, await ctx.client.tasks.get(plan.deleteRequest), { status: "DONE" }));
+    const projectUnchanged = (plan: typeof projects[number]) => unchangedSincePreview("project", idOf(plan.value), plan.baseline, async () =>
+        replacedFields(projectAsRead, await ctx.client.projects.get(plan.deleteRequest), { archived: true }));
+    const clientUnchanged = (plan: typeof clients[number]) => unchangedSincePreview("client", idOf(plan.value), plan.baseline, async () =>
+        replacedFields(clientUpdate.body, await ctx.client.clients.get(plan.deleteRequest), { archived: true }));
 
-    for (const plan of preview.execution.tasks) {
-        await unchangedSincePreview("task", idOf(plan.value), plan.baseline, async () =>
-            replacedFields(taskUpdate.body, await ctx.client.tasks.get(plan.deleteRequest), { status: "DONE" }),
-        );
-    }
-    for (const plan of preview.execution.projects) {
-        await unchangedSincePreview("project", idOf(plan.value), plan.baseline, async () =>
-            replacedFields(projectAsRead, await ctx.client.projects.get(plan.deleteRequest), { archived: true }),
-        );
-    }
-    for (const plan of preview.execution.clients) {
-        await unchangedSincePreview("client", idOf(plan.value), plan.baseline, async () =>
-            replacedFields(clientUpdate.body, await ctx.client.clients.get(plan.deleteRequest), { archived: true }),
-        );
-    }
+    // A record that changed after the preview stops the cleanup before its first write; each update checks its record again.
+    for (const plan of tasks) await taskUnchanged(plan);
+    for (const plan of projects) await projectUnchanged(plan);
+    for (const plan of clients) await clientUnchanged(plan);
 
     for (const plan of preview.execution.entries) {
         await cleanupEntity("entry", plan.value, deleted, updated, warnings, () =>
@@ -478,9 +474,9 @@ export async function executeDemoCleanup(
         );
     }
 
-    for (const plan of preview.execution.tasks) {
+    for (const plan of tasks) {
         await cleanupEntity("task", plan.value, deleted, updated, warnings, async () => {
-            await dispatchedWrite(() => ctx.client.tasks.update(plan.updateRequest));
+            await checkedWrite(() => taskUnchanged(plan), () => ctx.client.tasks.update(plan.updateRequest));
             updated.push({ ...ref("task", plan.value), state: "DONE" });
             await dispatchedWrite(() => ctx.client.tasks.delete(plan.deleteRequest));
         });
@@ -492,17 +488,17 @@ export async function executeDemoCleanup(
         );
     }
 
-    for (const plan of preview.execution.projects) {
+    for (const plan of projects) {
         await cleanupEntity("project", plan.value, deleted, updated, warnings, async () => {
-            await dispatchedWrite(() => ctx.client.projects.update(plan.updateRequest));
+            await checkedWrite(() => projectUnchanged(plan), () => ctx.client.projects.update(plan.updateRequest));
             updated.push({ ...ref("project", plan.value), state: "archived" });
             await dispatchedWrite(() => ctx.client.projects.delete(plan.deleteRequest));
         });
     }
 
-    for (const plan of preview.execution.clients) {
+    for (const plan of clients) {
         await cleanupEntity("client", plan.value, deleted, updated, warnings, async () => {
-            await dispatchedWrite(() => ctx.client.clients.update(plan.updateRequest));
+            await checkedWrite(() => clientUnchanged(plan), () => ctx.client.clients.update(plan.updateRequest));
             updated.push({ ...ref("client", plan.value), state: "archived" });
             await dispatchedWrite(() => ctx.client.clients.delete(plan.deleteRequest));
         });

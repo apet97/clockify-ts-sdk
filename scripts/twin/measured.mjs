@@ -238,8 +238,6 @@ export async function replaySession(file, run, messages, accept) {
         if (run.environment === "developer" && people[role] && !file.endsWith(profileFile)) {
             const { name, email, workCapacity, workingDays, weekStart } = people[role];
             Object.assign(person, { name, email });
-            // The week of an approval request starts on the person's own day. A profile without one goes with MONDAY in the settings.
-            person.settings.weekStart = weekStart ?? "MONDAY";
             twin.state.memberProfiles.push({ id: local, workCapacity, workingDays, weekStart });
         }
         known.set(id, local);
@@ -251,6 +249,10 @@ export async function replaySession(file, run, messages, accept) {
             actors.delete(role);
         }
     }
+    // The default twin has two time entries of its own from the day before the recording. A request for approval of that week would take them, and the
+    // recorded one did not (live-running-in-request.json rows 12 and 13).
+    const weeks = run.environment === "developer" ? run.rows.map(row => row.response?.dateRange).filter(range => range?.start) : [];
+    twin.state.entries = twin.state.entries.filter(({ timeInterval: { start } }) => !weeks.some(week => Date.parse(start) >= Date.parse(week.start) && Date.parse(start) <= Date.parse(week.end)));
     // A recording of a changed setting names the values before the change (context.baseline), and marks the rows of that time.
     let before = false;
     const settle = (baseline) => {

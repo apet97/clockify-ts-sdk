@@ -26,7 +26,7 @@ const backward = (start, end) => refusal(`Start datetime ${second(start)} is gre
 const given = value => value !== undefined && value !== null && value !== "";
 
 /** The field a workspace asks for and the entry lacks, as a complete entry and a stop are refused for it. */
-function missingField({ projectId, taskId, tagIds, description }, settings) {
+export function missingField({ projectId, taskId, tagIds, description }, settings) {
     if (settings.forceProjects === true && !given(projectId)) return forced("Project is either required field or given project is archived.");
     if (settings.forceTasks === true && !given(taskId)) return forced("Task is either required field or given task is completed.");
     if (settings.forceTags === true && !tagIds?.length) return forced("Tags are either required or one of the given tags is archived.");
@@ -401,11 +401,13 @@ function admits(verb, params, { body, query }, ctx) {
     if (!administers(role) && settings.onlyAdminsCanChangeBillableStatus === true &&
         !(role === "member" && verb === "create" && body.billable === undefined) &&
         (verb.startsWith("create") || writes.some(item => item.billable !== undefined))) return;
-    // A lock never refuses an administrator (capabilities-sweep-locks-fixed-20261215210326909.json). No recording moves an
-    // entry across the lock date.
-    const early = row => Date.parse(row.start ?? row.timeInterval?.start) < Date.parse(settings.lockTimeEntries);
-    if ((settings.lockTimeEntries != null || settings.automaticLock != null) && (!administers(role) || !Number.isFinite(Date.parse(settings.lockTimeEntries)) ||
-        (["update", "startTimer"].includes(verb) && writes.some((item, at) => early(item) !== early(entries[at]))))) return;
+    // A lock never refuses an administrator (capabilities-sweep-locks-fixed-20261215210326909.json), who also moves an entry across the date
+    // (live-settings-lock.json rows 125, 126 and 129). Below administrator it refuses what touches an entry before a fixed date (settingRefusal in
+    // emulator.mjs), and nothing after it (rows 51, 54, 56, 82, 85, 89, 225 and 229).
+    const cutoff = Date.parse(settings.lockTimeEntries), touched = verb === "updateForUser" ? [runningOf(state, [...owners][0])] : entries;
+    const early = row => Date.parse(row?.start ?? row?.timeInterval?.start) < cutoff;
+    if ((settings.lockTimeEntries != null || settings.automaticLock != null) && (!Number.isFinite(cutoff) ||
+        (!administers(role) && (settings.automaticLock != null || [...touched, ...writes].some(early))))) return;
     // A bulk edit without the billable flag is recorded for a billable entry only where the project and the task are billable too, and it stays
     // so (live-time-off-entries.json rows 25, 37 and 80). An empty one changes nothing (live-timers.json row 69).
     const paid = item => find(state.projects, item.projectId)?.billable === true && (!given(item.taskId) || find(state.tasks, item.taskId)?.billable === true);

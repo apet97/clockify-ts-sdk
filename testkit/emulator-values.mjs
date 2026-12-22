@@ -3,6 +3,12 @@ export const text = value => typeof value === "string" && value.trim() !== "";
 export const instant = value => typeof value === "string" && Number.isFinite(Date.parse(value));
 export const plain = value => value !== null && typeof value === "object" && !Array.isArray(value);
 export const find = (rows, id) => rows?.find(row => row.id === id);
+/**
+ * The first day of a person's week: the one of the member profile, else the one of the user's settings. GET /user shows it, and the weeks of approval
+ * requests, of the totals of expenses and of a report's groups follow it. The lists of people, the managers of a person and the person in a time entry
+ * show the settings themselves, which say MONDAY for a person whose profile says WEDNESDAY (live-addon-week-starts.json rows 0 to 4).
+ */
+export const weekStartOf = (userId, { users, memberProfiles }) => find(memberProfiles, userId)?.weekStart ?? find(users, userId)?.settings?.weekStart ?? "MONDAY";
 /** An entry that Clockify makes itself, for a day off or a holiday. */
 export const automatic = entry => ["TIME_OFF", "HOLIDAY"].includes(entry?.type);
 /** Whether another record has the name. Clockify compares the whole name in the same letter case (input-limits.json). */
@@ -28,6 +34,13 @@ export function outside(reason, parameter, closest) {
 
 /** The same for a rule that returns its answer: the reason of the 501, and the parameter that decides. */
 export const unseen = (reason, parameter) => ({ why: { reason, parameter } });
+
+/**
+ * The reason and the parameter of a cost rate that no recording writes while cost rates are off. Clockify then refuses the one of a task and the one of
+ * a project member (capabilities-sweep-cost-rates-off-20261214011217437.json rows 757 and 762). For every other cost rate that is not recorded.
+ */
+export const costRatesOff = ({ workspaceSettings }) => workspaceSettings?.isCostRateActive === false &&
+    ["No recording writes this cost rate while cost rates are off.", "settings.isCostRateActive"];
 
 /** Clockify's text for a word that is none of the known ones. `empty` says whether the field "can" or "can't" be empty. */
 export const notInSet = (field, values, empty) => `You entered invalid value for field: [${field}]. This field ${empty} be empty and can be null. ` +

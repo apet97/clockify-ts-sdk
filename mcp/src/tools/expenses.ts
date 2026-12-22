@@ -9,7 +9,7 @@ import { z } from "zod";
 
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, zNumberLike, zPageSize } from "../arg-shapes.js";
 import type { Context } from "../client.js";
-import { deleteAfterUpdateError, dispatchedWrite, defineGuardedTool, defineTool, entityId, replacedFields, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
+import { checkedWrite, deleteAfterUpdateError, dispatchedWrite, defineGuardedTool, defineTool, entityId, replacedFields, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
 
 import { pageWithMeta } from "./paging.js";
 import { UnresolvedCurrentUserError, userRefHelpers } from "./user-refs.js";
@@ -393,11 +393,13 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
                 };
             },
             execute: async (preview) => {
-                await unchangedSincePreview("expense category", preview.id, preview.baseline, async () => {
-                    const now = await findExpenseCategory(ctx.client, { workspaceId: ctx.workspaceId, categoryId: preview.id });
-                    return now === undefined ? undefined : replacedFields(expenseCategoryUpdate.body, now, preview.patch);
-                });
-                const updated = await dispatchedWrite(() => ctx.client.expenseCategories.update(preview.request));
+                const updated = await checkedWrite(
+                    () => unchangedSincePreview("expense category", preview.id, preview.baseline, async () => {
+                        const now = await findExpenseCategory(ctx.client, { workspaceId: ctx.workspaceId, categoryId: preview.id });
+                        return now === undefined ? undefined : replacedFields(expenseCategoryUpdate.body, now, preview.patch);
+                    }),
+                    () => ctx.client.expenseCategories.update(preview.request),
+                );
                 return successResult(
                     "clockify_expenses_categories_update",
                     updated,

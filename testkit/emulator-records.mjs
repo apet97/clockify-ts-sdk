@@ -6,7 +6,7 @@ import {
     measuredDefaultVisibility, measuredProjectVisibility, membershipStates,
 } from "./emulator-admission.mjs";
 import { administrationReads, administrationWrite } from "./emulator-administration.mjs";
-import { approvalFields, recordedChange } from "./emulator-approval-records.mjs";
+import { approvalFields, recordedChange, valueSources } from "./emulator-approval-records.mjs";
 import { overdue } from "./emulator-automatic-entries.mjs";
 import { administers, managesWork } from "./emulator-controls.mjs";
 import { changedEntries } from "./emulator-entry-controls.mjs";
@@ -26,12 +26,12 @@ import { expenseCategory } from "./emulator-categories.mjs";
 import { invoice } from "./emulator-invoices.mjs";
 import { expense } from "./emulator-expenses.mjs";
 import { fieldResult } from "./emulator-fields.mjs";
-import { balanceRows, readablePolicies, timeOffRequests } from "./emulator-timeoff.mjs";
+import { balanceRows, inPolicyOrder, readablePolicies, timeOffRequests } from "./emulator-timeoff.mjs";
 import { approvalList } from "./emulator-approval-list.mjs";
-import { directory, listedPerson, rolesView } from "./emulator-directory.mjs";
+import { directory, personView, rolesView } from "./emulator-directory.mjs";
 import { entityRequest } from "./emulator-entities.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
-import { automatic, outside, refused, unaccepted } from "./emulator-values.mjs";
+import { automatic, costRatesOff, outside, refused, unaccepted } from "./emulator-values.mjs";
 
 const maxPageSize = 200;
 const defaultPageSize = 50;
@@ -159,7 +159,7 @@ function listedUsers(query, at, paged, ctx, modeled, headers) {
     const selected = [];
     const filterMembership = query.status && query.status !== "ALL";
     for (const row of rows) {
-        const { memberships, roles } = row, user = listedPerson(row, workspaceId);
+        const { memberships, roles } = row, user = personView(row, workspaceId);
         let bindings = [];
         if (filterMembership || kinds.includes("WORKSPACE")) {
             bindings = Array.isArray(memberships)
@@ -199,7 +199,7 @@ function listedUsers(query, at, paged, ctx, modeled, headers) {
     }
     const shown = page(selected);
     // The roles of a team manager are recorded (live-roles.json), and those of a project manager follow their form.
-    if (shown?.some(user => user.roles?.some(({ role }) => role === "PROJECT_MANAGER"))) headers["X-Clockify-Emulator"] = "inferred";
+    if (shown?.some(user => user.roles?.some(({ role }) => role === "PROJECT_MANAGER"))) headers["X-Clockify-Emulator-Evidence"] = "inferred";
     return shown;
 }
 
@@ -336,6 +336,7 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
     if (projects && !(rate(body.hourlyRate) && rate(body.costRate))) {
         return wants(rate(body.hourlyRate) ? "costRate" : "hourlyRate", "an object with an amount from 0 and an optional since date");
     }
+    if (projects && body.costRate && costRatesOff(ctx.workspace)) return outside(...costRatesOff(ctx.workspace));
     // A project PUT without billable or isPublic sets them to false, and keeps every other field it leaves out. A client
     // must exist (an empty one clears it), a color is a #RRGGBB hex and a note is text.
     if (projects && (current || administers(role))) {
@@ -479,6 +480,7 @@ function rateWrite(action, params, body, ctx) {
         if (action === "projects.updateMemberships") {
             const rates = body.memberships.flatMap(row => [row.hourlyRate, row.costRate]).filter(value => value != null);
             if (!rates.every(value => Number.isFinite(value.amount))) return wants("memberships", "a list of users whose rates have a number as amount");
+            if (body.memberships.some(row => row.costRate) && costRatesOff(ctx.workspace)) return outside(...costRatesOff(ctx.workspace));
             return store({ memberships: [...body.memberships.map(row => member(row.userId, row)), ...groups.map(id => member(id))] });
         }
         const named = [...groups, ...body.userIds ?? []];
@@ -544,11 +546,14 @@ function endedByStart(verb, targetId, { state, workspace, now }, locked) {
  * default in its place (addon.mjs, `raised`).
  */
 function fieldValues(timeEntryId, projectId, sent = [], held = [], { customFields = [] }) {
-    const first = (rows, match) => rows?.find(row => match(row) && row.value !== undefined)?.value;
+    const given = (rows, match) => [rows?.find(row => match(row) && row.value !== undefined)].find(row => (row?.value ?? null) !== null);
     return customFields.filter(field => field.entityType === "TIMEENTRY" && field.status !== "INACTIVE")
-        .map(({ id, name, type, workspaceDefaultValue, projectDefaultValues }) => ({ customFieldId: id, timeEntryId,
-            value: first(sent, row => row.customFieldId === id) ?? first(held, row => row.customFieldId === id) ??
-                first(projectDefaultValues, row => row.projectId === projectId) ?? workspaceDefaultValue ?? null, name, type }));
+        .map(({ id, name, type, workspaceDefaultValue = null, projectDefaultValues }) => {
+            const own = row => row.customFieldId === id, sentOne = given(sent, own), heldOne = given(held, own), project = given(projectDefaultValues, row => row.projectId === projectId);
+            const value = { customFieldId: id, timeEntryId, value: (sentOne ?? heldOne ?? project)?.value ?? workspaceDefaultValue, name, type };
+            valueSources.set(value, sentOne ? "TIMEENTRY" : heldOne ? valueSources.get(heldOne) : project ? "PROJECT" : "WORKSPACE");
+            return value;
+        });
 }
 
 /**
@@ -566,7 +571,8 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     const { state, view, nextId, workspaceId, userId, notVisible } = ctx;
     const { timeEntryId: id } = params;
     const settings = ctx.workspace.workspaceSettings;
-    const locked = start => entity.locked === true || Date.parse(start) < Date.parse(settings.lockTimeEntries);
+    // The new start decides: an administrator's move out of the locked time unlocks the entry (live-settings-lock.json rows 125 and 129).
+    const locked = start => settings.lockTimeEntries == null ? entity.locked === true : Date.parse(start) < Date.parse(settings.lockTimeEntries);
     const visible = view.read("entries");
     // A new entry and a copy have the caller's zone, not that of the person they are for.
     const callerZone = find(state.users, userId)?.settings?.timeZone;
@@ -864,7 +870,7 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
             return only(body, known) ? listedUsers(asListQuery(body), "body", page, ctx, modeled, headers) : unaccepted("body", body, known);
         }
         case "timeOffPolicies.list": {
-            const rows = matching(readablePolicies(ctx, query.status), "name", query.name, "policies");
+            const found = matching(readablePolicies(ctx, query.status), "name", query.name, "policies"), rows = found && inPolicyOrder(found, state);
             return rows && page(rows);
         }
     }

@@ -5,7 +5,7 @@ import type { Command } from "commander";
 
 import { ownPartialDelete, PartialDeleteError, UsageError } from "../failure.js";
 import { printObject, printRecords } from "../output.js";
-import { dispatchedWrite } from "../write-outcome.js";
+import { dispatchedWrite, replacingWrite } from "../write-outcome.js";
 
 import { clampPageSize, DEFAULT_PAGE_LIMIT, PAGE_LIMIT_HELP, parseIntArg, printDeleted, printWrote, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
@@ -162,18 +162,19 @@ export const registerProjectsCommand: Registrar = (program, services) => {
                 throw new UsageError("projects.update needs a change: provide at least one project field.");
             }
             const { client, workspaceId, output } = await resolveContext(this, services);
-            const current = await client.projects.get({ workspaceId, projectId: id });
-            const plan = await workspacePlan(client, workspaceId);
-            const body = projectUpdate.body(current, {
-                name: opts.name || undefined,
-                clientId: opts.client || undefined,
-                color: opts.color || undefined,
-                note: opts.note,
-                billable: opts.billable,
-                archived: opts.archived,
-            }, { plan });
-            const req: ClockifyApi.UpdateProjectsRequest = { workspaceId, projectId: id, body };
-            const updated: { id?: string; name?: string } = await dispatchedWrite(this, () => client.projects.update(req));
+            const target = { workspaceId, projectId: id };
+            const updated: { id?: string; name?: string } = await replacingWrite(
+                this,
+                async () => projectUpdate.body(await client.projects.get(target), {
+                    name: opts.name || undefined,
+                    clientId: opts.client || undefined,
+                    color: opts.color || undefined,
+                    note: opts.note,
+                    billable: opts.billable,
+                    archived: opts.archived,
+                }, { plan: await workspacePlan(client, workspaceId) }),
+                (body) => client.projects.update({ ...target, body }),
+            );
             const data = { id: updated.id ?? id, name: updated.name ?? "" };
             printWrote(output, {
                 action: "projects.update",
@@ -211,12 +212,15 @@ export const registerProjectsCommand: Registrar = (program, services) => {
                         id: projectId,
                         current,
                     }) => {
+                        const target = { workspaceId: currentWorkspaceId, projectId };
                         const plan = await workspacePlan(client, currentWorkspaceId);
-                        await dispatchedWrite(this, () => client.projects.update({
-                            workspaceId: currentWorkspaceId,
-                            projectId,
-                            body: projectUpdate.body(current, { name: current.name, archived: true }, { plan }),
-                        }));
+                        const archived = (project: typeof current) => projectUpdate.body(project, { name: project.name, archived: true }, { plan });
+                        await replacingWrite(
+                            this,
+                            async () => archived(await client.projects.get(target)),
+                            (body) => client.projects.update({ ...target, body }),
+                            archived(current),
+                        );
                         archivedByCall = true;
                     },
                     delete: async ({ workspaceId: currentWorkspaceId, id: projectId }) => {
