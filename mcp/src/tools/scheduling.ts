@@ -10,13 +10,16 @@ import { z } from "zod";
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, zNumberLike, zPageSize } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import {
+    checkedWrite,
     dispatchedWrite,
     defineGuardedTool,
     defineTool,
     createdRefs,
     type SuccessOptions,
     errorResult,
+    replacedFields,
     successResult,
+    unchangedSincePreview,
     writeReceipt,
 } from "../result.js";
 
@@ -100,7 +103,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                     page,
                     "page-size": 200,
                 }),
-            { pageSize: 200, requireComplete: true },
+            { pageSize: 200 },
         );
         return rows.flatMap((r) => (r.id?.trim() ? [{
             id: r.id,
@@ -388,12 +391,8 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                     );
                 }
                 // Clockify has no read by ID: the assignment is found among those in the new start-end window.
-                const current = await findAssignment(ctx.client, {
-                    workspaceId: ctx.workspaceId,
-                    assignmentId: args.assignmentId,
-                    start: args.start,
-                    end: args.end,
-                });
+                const target = { workspaceId: ctx.workspaceId, assignmentId: args.assignmentId, start: args.start, end: args.end };
+                const current = await findAssignment(ctx.client, target);
                 if (current === undefined) {
                     return errorResult(
                         "clockify_scheduling_assignments_update",
@@ -410,7 +409,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                 }
                 // The PATCH resets hoursPerDay and billable and clears note, taskId and startTime when they are left
                 // out (scheduling.updateRecurring clears claims), so the builder carries them from the read.
-                const body: ClockifyRequestBody<ClockifyApi.UpdateRecurringSchedulingRequest> = recurringAssignmentUpdate.body(current, {
+                const patch = {
                     start: args.start,
                     end: args.end,
                     hoursPerDay: args.hoursPerDay,
@@ -418,11 +417,15 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                     note: args.note,
                     billable: args.billable,
                     seriesUpdateOption: args.seriesUpdateOption,
-                });
+                };
+                const body: ClockifyRequestBody<ClockifyApi.UpdateRecurringSchedulingRequest> = recurringAssignmentUpdate.body(current, patch);
                 return {
                     action: "update",
                     entity: "scheduling_assignment",
                     id: args.assignmentId,
+                    target,
+                    patch,
+                    baseline: replacedFields(recurringAssignmentUpdate.body, current, patch),
                     request: {
                         workspaceId: ctx.workspaceId,
                         assignmentId: args.assignmentId,
@@ -431,7 +434,13 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                 };
             },
             execute: async (preview) => {
-                const updated = await dispatchedWrite(() => ctx.client.scheduling.updateRecurring(preview.request));
+                const updated = await checkedWrite(
+                    () => unchangedSincePreview("scheduling assignment", preview.id, preview.baseline, async () => {
+                        const now = await findAssignment(ctx.client, preview.target);
+                        return now === undefined ? undefined : replacedFields(recurringAssignmentUpdate.body, now, preview.patch);
+                    }),
+                    () => ctx.client.scheduling.updateRecurring(preview.request),
+                );
                 return successResult(
                     "clockify_scheduling_assignments_update",
                     updated,

@@ -126,6 +126,26 @@ afterEach(async () => {
     teardown = async () => {};
 });
 
+describe("the billable time of the App model", () => {
+    it.each([
+        ["summary", { summaryFilter: { groups: ["PROJECT"] } }],
+        ["detailed", { detailedFilter: { page: 1, pageSize: 50 } }],
+        ["weekly", { weeklyFilter: { group: "USER", subgroup: "TIME" } }],
+    ])("%s shows none for a measure whose report always gives 0", async (kind, filter) => {
+        const report = { totals: [{ entriesCount: 1, totalTime: 3600, totalBillableTime: 0 }], groupOne: [], timeEntries: [] };
+        const measures = ["COST", "PROFIT", "HIDE_AMOUNT", "EARNED"];
+        const client = await connect(reportFetch(measures.map(() => report)).fetch);
+        const shown: unknown[] = [];
+        for (const amountShown of measures) {
+            const result = await client.callTool({ name: `clockify_reports_${kind}`, arguments: {
+                dateRangeStart: "2026-08-03", dateRangeEnd: "2026-08-09", extra: { amountShown }, ...filter,
+            } });
+            shown.push(reportsAppModel(result._meta?.[REPORTS_APP_MODEL_META_KEY]).totals.billableSeconds);
+        }
+        expect(shown).toEqual([null, null, null, 0]);
+    });
+});
+
 describe("Reports App canonical paging integration", () => {
     for (const tool of PAGED_TOOLS) {
         describe(tool.name, () => {

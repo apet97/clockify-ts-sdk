@@ -8,7 +8,7 @@ import { compactSettingsKeys, completeManualControl, completeManualPost, entrySe
 import { calendarAction, calendarFacts } from "./emulator-calendar.mjs";
 import { storedInput } from "./emulator-input-limits.mjs";
 import { projectControlFacts } from "./emulator-project-controls.mjs";
-import { recordConflict } from "./emulator-projects.mjs";
+import { keepsAssignees, recordConflict } from "./emulator-projects.mjs";
 import { seesProject } from "./emulator-entities.mjs";
 import { profileFacts } from "./emulator-member-profiles.mjs";
 import { fieldRequest } from "./emulator-fields.mjs";
@@ -20,7 +20,7 @@ import { categoryFacts } from "./emulator-categories.mjs";
 import { invoiceFacts } from "./emulator-invoices.mjs";
 import { expenseFacts } from "./emulator-expenses.mjs";
 import { measuredRefusal } from "./emulator-measured-refusals.generated.mjs";
-import { answeredReport, reportKind, reportRefusal } from "./emulator-report-rules.mjs";
+import { answeredReport, answeredShare, reportKind, reportRefusal } from "./emulator-report-rules.mjs";
 import { sharedReportRefusal } from "./emulator-shared-reports.mjs";
 import { loadEmulatorModel } from "./emulator-model.mjs";
 import { enabledWebhook, modeledWebhookInput } from "./emulator-webhooks.mjs";
@@ -443,7 +443,8 @@ function entryFacts(action, entry, body, ctx) {
     }
     const owner = create ? "self" : subject(userId, entry.userId);
     if (!owner) return noIdentity(at + "userId");
-    const locked = entry.isLocked === true || Date.parse(interval.start) < Date.parse(settings.lockTimeEntries);
+    // A new timer is not locked, whatever its start (capabilities-sweep-locks-fixed-20261215210326909.json rows 112, 182 and 252). Its stop is refused.
+    const locked = !(create && !interval.end) && (entry.isLocked === true || Date.parse(interval.start) < Date.parse(settings.lockTimeEntries));
     const facts = { subject: owner, approved: isApproved(entry, seed), locked, project: Boolean(entry.projectId) };
     if (facts.approved) {
         if (update) {
@@ -715,7 +716,7 @@ const listQueries = {
     "projects.list": { ...searchable, page: fromMinusOne, "page-size": positive, archived: value => value === "" || flag(value), "is-template": flag, billable: flag,
         access: oneOf("PUBLIC", "PRIVATE"), hydrated: flag, "sort-column": oneOf("ID", "NAME", "CLIENT_NAME", "DURATION", "BUDGET", "PROGRESS"), "sort-order": direction,
         clients: singleIds, "contains-client": flag, users: value => [].concat(value).every(id => /^[0-9a-f]{24}$/.test(id)), "contains-user": flag,
-        "client-status": oneOf("ACTIVE", "ARCHIVED", "ALL"), "user-status": oneOf("ACTIVE", "INACTIVE"), "user-groups": singleIds, "contains-group": flag },
+        "client-status": oneOf("ACTIVE", "ARCHIVED", "ALL"), "user-status": oneOf("ACTIVE", "INACTIVE"), userGroups: singleIds, "user-groups": singleIds, "contains-group": flag },
     "clients.list": { ...named, archived: flag },
     "tags.list": { ...searchable, archived: flag, "excluded-ids": singleId },
     "userGroups.list": { ...named, includeTeamManagers: flag },
@@ -980,7 +981,7 @@ function sharedReportDecision(action, params, request, options) {
     const entity = { ...(!isPublic && { visibility: "private" }), ...(target && { subject: subject(userId, target.userId) }) };
     const modeled = predictClockifyResponse(action, { ...options, entity });
     if (modeled.status === "supported") return { ...modeled, entity };
-    const { source, decision } = measuredRoleAnswer(roleOperationId(action), role, settings);
+    const { source: decisive, decision } = measuredRoleAnswer(roleOperationId(action), role, settings), source = decision === "varies" ? answeredShare(action, role) : decisive;
     if (decision === "deny" || !source) return unknown("No recording shows this shared-report request for this role in these settings.", action, "role");
     return { action, entity, status: "supported", evidence: "observed", source, http: action === "sharedReports.delete" ? 204 : 200, code: null };
 }
@@ -1058,6 +1059,10 @@ export function predictClockifyRequest(request, options) {
             }
         }
         return unknown("No matching owner control for this field, operation and workspace.", action);
+    }
+    if (action === "tasks.update" && plain(request.body) && explained(() => keepsAssignees(params, request.body, { role, userId, settings, seed }))[0]) {
+        const reason = "You don't have permission to perform this action.";
+        return { action, status: "restricted", evidence: "observed", source: measuredRefusal(action, 403, 403), http: 403, code: 403, reason, text: reason };
     }
     const [entity, why] = explained(() => requestFacts(route, request, { role, userId, workspaceId, settings, recordedSettings, seed, scope,
         now: options.now, decisions: options.decisions }));

@@ -178,6 +178,33 @@ test("the ID of an entry that Clockify made by itself is the one that the twin m
     assert.deepEqual(found, [[["HOLIDAY"], ["HOLIDAY"]], [["TIME_OFF"], ["TIME_OFF"]]]);
 });
 
+test("a replayed attendance report has neither the twin's own time entries nor a managed person who has left the workspace", async () => {
+    const counted = (body) => body.totals?.[0]?.entriesCount ?? body.totals, totals = async (name, rows) => {
+        const file = "spec/evidence/recordings/" + name + ".json", found = [];
+        await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), ({ index }, row, { status, body }) => {
+            if (rows.includes(index)) found.push([index, [status, counted(body)], [row.status, counted(row.response)]]);
+        });
+        return found;
+    };
+    for (const [name, rows] of [["live-automatic-days", [55, 56, 57, 58, 59]], ["live-manager-attendance", [16, 17, 18]]]) {
+        const found = await totals(name, rows);
+        assert.equal(found.length, rows.length, name);
+        for (const [index, twin, recorded] of found) assert.deepEqual(twin, recorded, name + " " + index);
+    }
+});
+
+test("a replayed report shows the second in which Clockify changed an approval", async () => {
+    for (const [name, at, field] of [["live-approval-columns", 46, "approvalTime"], ["live-moved-records", 65, "approvalSubmissionTime"]]) {
+        const file = "spec/evidence/recordings/" + name + ".json", times = (body) => body.timeentries.map((entry) => entry[field]);
+        let found;
+        await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), ({ index }, row, { body }) => {
+            if (index === at) found = [times(body), times(row.response)];
+        });
+        assert.ok(found[1].some(Boolean), name);
+        assert.deepEqual(found[0], found[1], name);
+    }
+});
+
 test("the head of a recording names its callers with their time zones and rates", async () => {
     const ws = "000000000000000000000001", owner = "000000000000000000000002", member = "000000000000000000000003";
     const create = { case: "create", role: "member", method: "POST", path: "/workspaces/{workspaceId}/time-entries", status: 201, response: {},
@@ -207,6 +234,18 @@ test("the callers of a live recording have their own first day of the week", asy
     new Map(), (score, row, { body }) => weeks.push(body.dateRange));
     // The owner's week starts on Wednesday (live-approval-weeks.json row 0).
     assert.deepEqual(weeks[1], { start: "2016-08-09T22:00:00Z", end: "2016-08-16T21:59:59Z" });
+});
+
+test("a request for approval of the current week does not hold the default twin's own entries", async () => {
+    const file = "spec/evidence/recordings/live-running-in-request.json", run = JSON.parse(readFileSync(new URL(file, root), "utf8")), lists = [], recorded = [];
+    // The items of the submitted week. The default twin has a request of its own for an older one.
+    const entries = items => items.filter(({ approvalRequest }) => approvalRequest.dateRange.start === "2026-12-21T00:00:00Z").map(item => item.entries.length);
+    await replaySession(file, run, new Map(), (score, row, { status, body }) => {
+        if (!row.case.startsWith("list.")) return;
+        lists.push([status, status === 200 ? entries(body) : body]);
+        recorded.push([200, entries(row.response)]);
+    });
+    assert.deepEqual(lists, recorded);
 });
 
 test("the callers of a live recording have their recorded names and working time, except in the recording that shows them", async () => {
@@ -278,6 +317,21 @@ test("the rows after a list of managers know whom the team manager manages, and 
     assert.deepEqual([...shown.values()], [[0, 1], [0, 1]]);
 });
 
+test("the rows after a policy know the order of its people, and those after the holidays of a person know the order of the IDs", async () => {
+    const differing = async (file, operations, valuesOf) => {
+        const rows = [];
+        await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), ({ index, operationId }, { request, response, status }, { body }) => {
+            if (operations.includes(operationId) && status === 200 && JSON.stringify(valuesOf(body, request)) !== JSON.stringify(valuesOf(response, request))) rows.push(index);
+        });
+        return rows;
+    };
+    // Rows 73 to 88 sort by values that several people share.
+    assert.deepEqual(await differing("spec/evidence/recordings/live-balances.json", ["getBalancesForPolicy"], ({ balances }) => balances.map(({ balance, used }) => [balance, used])), []);
+    // Row 32 is the first list of a person.
+    assert.deepEqual(await differing("spec/evidence/recordings/live-holidays.json", ["getWorkspaceHolidays", "getWorkspaceHolidaysInPeriod"],
+        (list, { query }) => query?.["assigned-to"] ? list.map(({ name, datePeriod }) => [name, datePeriod]) : []), [32]);
+});
+
 test("a payment is known to the rows after the list that shows it", async () => {
     const file = "spec/evidence/recordings/live-invoice-parts.json", shown = new Map();
     await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), ({ unbound }, { case: name, role }, { status }) => shown.set(role + " " + name, [status, unbound]));
@@ -288,6 +342,28 @@ test("the company and the item types are known to the rows after the read of the
     const file = "spec/evidence/recordings/live-invoice-parts.json", shown = new Map();
     await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), ({ unbound }, { case: name, role }, { status }) => shown.set(role + " " + name, [status, unbound]));
     assert.deepEqual(shown.get("admin settings.same"), [200, false]);
+});
+
+test("the project and the group that an accepted role grant names are there", async () => {
+    const file = "spec/evidence/recordings/reads-effect-e1-admin.json", shown = [];
+    await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), ({ operationId }, { status, response }, answer) => {
+        if (operationId === "giveUserManagerRole" && status === 201) shown.push([response, answer]);
+    });
+    const form = ([{ role: { name, source } }]) => [name, source?.type];
+    assert.deepEqual(shown.map(([recorded]) => form(recorded)), [["TEAM_MANAGER", "USER_GROUP"], ["PROJECT_MANAGER", undefined]]);
+    for (const [recorded, { status, body, unshown }] of shown) assert.deepEqual([status, unshown, form(body)], [201, false, form(recorded)]);
+});
+
+test("the field whose value an accepted write sets is there, and a masked value is sent as a text", async () => {
+    const file = "spec/evidence/recordings/reads-effect-e1-admin.json", shown = [];
+    await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), ({ operationId, unbound }, { status, response }, answer) => {
+        if (operationId === "updateUserCustomFieldValue" && status === 201) shown.push([response, answer, unbound]);
+    });
+    assert.deepEqual(shown.map(([{ value }]) => value), ["redacted", null]);
+    for (const [recorded, { status, body }, unbound] of shown) {
+        assert.deepEqual([status, unbound, Object.keys(body).sort(), body.customFieldType], [201, false, Object.keys(recorded).sort(), recorded.customFieldType]);
+    }
+    assert.deepEqual(shown.map(([, { body: { value } }]) => value), ["Withheld value", null]);
 });
 
 test("the custom fields that a profile shows are known to the rows after it", async () => {

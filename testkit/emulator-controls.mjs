@@ -12,6 +12,8 @@ export function holdsRole(actor, role) {
 
 export const managesWork = actor => holdsRole(actor, "team_manager") || holdsRole(actor, "project_manager");
 export const administers = actor => actor === "owner" || actor === "admin";
+/** Whether this caller sees the assignments of everybody only because the workspace shares them. */
+export const sharesSchedule = (actor, settings) => !administers(actor) && settings?.schedulingSettings?.everyoneCanSeeAllAssignments === true;
 
 /**
  * Whether the caller manages the project, or any project when the call names none: administrators manage all, a project manager those that

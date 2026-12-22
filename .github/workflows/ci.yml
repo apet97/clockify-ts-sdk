@@ -216,12 +216,18 @@ jobs:
 
   # The TLA+ models, their planted bug and the reviewed-source pins. The job fails when a source that
   # formal/reviewed-source.pins lists changed without a review (exit 4) or when a model no longer holds (exit 1).
+  # Two jobs share the models: one run takes most of the time, so it has a machine of its own and every core.
+  # scripts/release-workflow-rules.test.mjs fails when the two jobs together do not run every model.
   formal:
-    name: Formal models / Node 22.13.0
+    name: Formal models ${{ matrix.part }} / Node 22.13.0
     runs-on: ubuntu-latest
-    # make formal-verify used 20 CPU minutes on 2026-12-21 (5 minutes 44 seconds on a loaded 8-core machine).
-    # The time on a 4-core runner is not measured yet: lower this limit after the first runs.
+    # Measured on a 4-core machine on 2026-12-22: 3 minutes for the first part and 4 for the second. Together they took 6.
+    # The time on a CI runner is not measured yet: lower this limit after the first runs.
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["--only api-key-confirm", "--except api-key-confirm"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -248,7 +254,7 @@ jobs:
           echo "$TLA2TOOLS_SHA256  $jar" | sha256sum -c -
           java -version
       - name: TLA+ models and reviewed-source pins
-        run: make formal-verify
+        run: make formal-verify FORMAL_ARGS="${{ matrix.part }}"
 
   supply-chain:
     name: Supply chain and secrets

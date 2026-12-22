@@ -589,7 +589,7 @@ function isRetryableMutation(method: string): boolean {
     return retry.optInMethods.includes(method);
 }
 
-/** Clockify's two rate-limit messages. A match names the cause. It does not prove that a write was refused. */
+/** Clockify's own rate-limit refusal, by its two messages. Clockify answers it before it applies a write. */
 export function isClockifyRateLimitBody(body: unknown): boolean {
     if (typeof body !== "object" || body === null || !Object.hasOwn(body, "message")) return false;
     const message: unknown = Reflect.get(body, "message");
@@ -639,7 +639,7 @@ export async function readResponse(response: Response, signal: AbortSignal, deco
     }
 }
 
-/** Only a call that may repeat is repeated, and only on these statuses. The body is never evidence. */
+/** Only a call that may repeat is repeated, and only on these statuses. The body does not decide it. */
 export function shouldRetryResponse(response: Response, repeatable: boolean, statuses: readonly number[]): boolean {
     return repeatable && statuses.includes(response.status);
 }
@@ -654,6 +654,8 @@ export interface RepeatBudget {
     readonly fixed: boolean;
     limit: number;
     spent: number;
+    /** An attempt of this write was sent and not refused before the last one, so the write may have been applied. */
+    mayHaveApplied: boolean;
 }
 
 const REPEAT_BUDGET = Symbol.for("@apet97/clockify115-sdk.repeatBudget");
@@ -674,7 +676,7 @@ interface ExecuteRequestOptions {
 
 type ExecuteOutcome<T> =
     | { kind: "complete"; value: T }
-    | { kind: "retry"; delayMs: number };
+    | { kind: "retry"; delayMs: number; mayHaveApplied: boolean };
 
 class FinalResponseError {
     constructor(readonly cause: unknown) {}
@@ -720,6 +722,61 @@ function isBlockedRedirectError(cause: unknown): boolean {
     );
 }
 
+const NEVER_CONNECTED_CODES = new Set([
+    "ECONNREFUSED",
+    "ENOTFOUND",
+    "EAI_AGAIN",
+    "UND_ERR_CONNECT_TIMEOUT",
+    "DEPTH_ZERO_SELF_SIGNED_CERT",
+    "SELF_SIGNED_CERT_IN_CHAIN",
+    "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+    "UNABLE_TO_GET_ISSUER_CERT",
+    "UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
+    "CERT_SIGNATURE_FAILURE",
+    "CERT_NOT_YET_VALID",
+    "CERT_HAS_EXPIRED",
+    "CERT_CHAIN_TOO_LONG",
+    "CERT_REVOKED",
+    "CERT_UNTRUSTED",
+    "CERT_REJECTED",
+    "ERR_TLS_CERT_ALTNAME_INVALID",
+    "ERR_TLS_HANDSHAKE_TIMEOUT",
+]);
+
+const CONNECT_ERROR_DEPTH = 2;
+
+function failedToConnect(cause: unknown): boolean {
+    let link = cause;
+    for (let depth = 0; depth < CONNECT_ERROR_DEPTH && typeof link === "object" && link !== null; depth++) {
+        const code = (link as { code?: unknown }).code;
+        if (typeof code === "string" && NEVER_CONNECTED_CODES.has(code)) return true;
+        link = (link as { cause?: unknown }).cause;
+    }
+    return false;
+}
+
+/** Whether a failed attempt may have applied its write: not when it never left the client. */
+function failureMayHaveApplied(cause: unknown, read: boolean): boolean {
+    const unsent = cause instanceof ClockifyApiTimeoutError ? latched(cause, NOT_SENT) === true : failedToConnect(cause);
+    return !read && !unsent;
+}
+
+/**
+ * Whether an answered attempt that is repeated may have applied its write. Only Clockify's own rate-limit
+ * refusal proves that it did not, so the body of a 429 is read. Any other body is discarded.
+ */
+async function answerMayHaveApplied(response: Response, read: boolean, signal: AbortSignal): Promise<boolean> {
+    if (read || response.status !== 429) {
+        void discardBody(response);
+        return !read;
+    }
+    try {
+        return !isClockifyRateLimitBody(JSON.parse(await readResponse(response, signal)));
+    } catch {
+        return true;
+    }
+}
+
 type NextRequest = (signal: AbortSignal) => Request;
 
 async function runAttempts<T>(
@@ -751,12 +808,17 @@ async function runAttempts<T>(
                 return pending;
             });
             if (outcome.kind === "complete") return outcome.value;
+            if (outcome.mayHaveApplied) budget.mayHaveApplied = true;
             if (!canRetry()) throw new RangeError("Retry limit exceeded");
             budget.spent++;
             cancelUpload(pending);
             pending = undefined;
             await abortableDelay(outcome.delayMs, template.signal);
         }
+    } catch (cause) {
+        // Whatever ended the call, Clockify's own refusal included, proves nothing about an earlier attempt.
+        if (budget.mayHaveApplied) latch(cause instanceof FinalResponseError ? cause.cause : cause, AMBIGUOUS_WRITE, true);
+        throw cause;
     } finally {
         cancelUpload(pending);
         cancelUpload(latestClone);
@@ -778,6 +840,7 @@ async function executeRequest<T>(
         fixed: options.explicitRetries,
         limit: repeatable ? options.maxRetries : 0,
         spent: 0,
+        mayHaveApplied: false,
     };
     const send = (attempt: Request): Promise<Response> => {
         if (options.readsWholeBody) latch(attempt, READS_WHOLE_BODY, true);
@@ -789,8 +852,8 @@ async function executeRequest<T>(
         try {
             return await dispatchTemplate(send, template, nextRequest, deadline, async (response, signal): Promise<ExecuteOutcome<T>> => {
                 if (canRetry() && shouldRetryResponse(response, repeatable, RETRYABLE_STATUS_CODES)) {
-                    void discardBody(response);
-                    return { kind: "retry", delayMs: retryDelayMs(response, attempt) };
+                    const mayHaveApplied = await answerMayHaveApplied(response, read, signal);
+                    return { kind: "retry", delayMs: retryDelayMs(response, attempt), mayHaveApplied };
                 }
                 try {
                     return { kind: "complete", value: await consume(response, signal) };
@@ -801,14 +864,12 @@ async function executeRequest<T>(
             });
         } catch (cause) {
             if (cause instanceof FinalResponseError || isBlockedRedirectError(cause) || isTerminalTransportError(cause)) throw cause;
-            // A repeated write whose later attempt never connected may still have been applied by an earlier one.
-            if (!read && attempt > 0) latch(cause, AMBIGUOUS_WRITE, true);
             if (cause instanceof ClockifyApiTimeoutError && template.signal.aborted) throw cause;
             // A write answered 2xx before its timeout fired was applied; even a harmless write is not sent again.
             if (!read && cause instanceof ClockifyApiTimeoutError && cause.statusCode !== undefined) throw cause;
             assertNotAborted(template.signal);
             if (!repeatable || !canRetry()) throw cause;
-            return { kind: "retry", delayMs: retryDelayMs(undefined, attempt) };
+            return { kind: "retry", delayMs: retryDelayMs(undefined, attempt), mayHaveApplied: failureMayHaveApplied(cause, read) };
         }
     });
 }
@@ -985,6 +1046,7 @@ export {
     READ_ONLY_METHODS, RETRYABLE_STATUS_CODES, MAX_TIMER_MS, BLOCKED_REDIRECT, READS_WHOLE_BODY, ANSWERED_2XX,
     isReadOnlyMethod, repeatBudget,
     isTerminalTransportError, abortable, abortableDelay, discardBody, latch, keepAbortable,
+    answerMayHaveApplied, failedToConnect, failureMayHaveApplied,
     preservedRequestInit, runAttempts, retryHintMs,
 };
 

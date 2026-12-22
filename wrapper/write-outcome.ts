@@ -239,8 +239,9 @@ export interface RefusedWriteOptions {
      */
     readonly rateLimitRetries?: number;
     /**
-     * Runs after each pause, before the write is sent again: check a job's fence or lease here. What it throws
-     * ends the write with that error; nothing was applied, because Clockify refused the earlier send.
+     * Runs after each pause, before the write is sent again. Check here what the write depends on: a job's fence or
+     * lease, or the record that its body was built from, because another client can change the record during the pause.
+     * What it throws ends the write with that error; nothing was applied, because Clockify refused the earlier send.
      */
     readonly beforeResend?: () => void | Promise<void>;
     /** Ends a pause before a resend. The outcome is then the refusal. */
@@ -337,7 +338,9 @@ async function sendOnce<T>(write: Write<T>, options: WriteOptions<T>): Promise<W
 }
 
 /**
- * Runs a typed write. A write Clockify refused for its own rate limit is sent again after a pause, at most
+ * Runs a typed write. `write` sends one write and nothing after it, because its last answer decides: a read that
+ * Clockify's rate limit refuses after an applied write would count as a refused write. Read the record back in
+ * `readBack` or after this call. A write Clockify refused for its own rate limit is sent again after a pause, at most
  * `rateLimitRetries` times, with `beforeResend` before each resend; no other answer is ever resent. Only an
  * uncertain answer starts a supplied marker search.
  */

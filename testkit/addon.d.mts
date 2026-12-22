@@ -28,7 +28,11 @@ export interface EmulateAddonOptions<M extends AddonManifest = AddonManifest> ex
      * Use it to serve the add-on, its pages and the emulator from one local origin. Not with region, developer or listen(). */
     readonly serviceOrigin?: string;
     readonly issuer?: string;
-    /** Lifetime of every token issued. Defaults to the measured lifetimes: 100 years for the installation token, 30 minutes for a component token. Zero creates expired tokens. */
+    /** Sign with a key pair of this emulator's own, for a test of tokens that another key signed. By default all emulators
+     * of a process share one pair, made for the first of them. */
+    readonly ownKeyPair?: boolean;
+    /** Lifetime of every token issued. Defaults to the measured lifetimes: 100 years for the installation token, 30 minutes for a component token.
+     * The tokens of webhooks and lifecycle requests last as long as the installation token: Clockify documents that a webhook token does not expire. Zero creates expired tokens. */
     readonly tokenTtlSeconds?: number;
 }
 

@@ -5,7 +5,7 @@ import type { Command } from "commander";
 
 import { ownPartialDelete, PartialDeleteError, UsageError } from "../failure.js";
 import { printObject, printRecords } from "../output.js";
-import { dispatchedWrite } from "../write-outcome.js";
+import { dispatchedWrite, replacingWrite } from "../write-outcome.js";
 
 import { clampPageSize, DEFAULT_PAGE_LIMIT, PAGE_LIMIT_HELP, parseIntArg, printDeleted, printWrote, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
@@ -126,20 +126,21 @@ export const registerClientsCommand: Registrar = (program, services) => {
                 address: opts.address,
                 archived: opts.archived,
             };
-            const current = await client.clients.get({ workspaceId, clientId: id });
+            const target = { workspaceId, clientId: id };
+            const current = await client.clients.get(target);
             const body = clientUpdate.body(current, patch);
             if (clientUpdate.changed(current, patch).length === 0) {
                 throw new Error("clients.update values are unchanged; provide a different value.");
             }
-            const req: ClockifyApi.UpdateClientsRequest = {
-                workspaceId,
-                clientId: id,
-                body,
-            };
             const updated: {
                 id?: string;
                 name?: string;
-            } = await dispatchedWrite(this, () => client.clients.update(req));
+            } = await replacingWrite(
+                this,
+                async () => clientUpdate.body(await client.clients.get(target), patch),
+                (body) => client.clients.update({ ...target, body }),
+                body,
+            );
             const data = { id: updated.id ?? id, name: updated.name ?? body.name };
             printWrote(output, {
                 action: "clients.update",
@@ -171,11 +172,13 @@ export const registerClientsCommand: Registrar = (program, services) => {
                     getCurrent: ({ workspaceId: currentWorkspaceId, id: clientId }) =>
                         client.clients.get({ workspaceId: currentWorkspaceId, clientId }),
                     archive: async ({ workspaceId: currentWorkspaceId, id: clientId, current }) => {
-                        await dispatchedWrite(this, () => client.clients.update({
-                            workspaceId: currentWorkspaceId,
-                            clientId,
-                            body: clientUpdate.body(current, { archived: true }),
-                        }));
+                        const target = { workspaceId: currentWorkspaceId, clientId };
+                        await replacingWrite(
+                            this,
+                            async () => clientUpdate.body(await client.clients.get(target), { archived: true }),
+                            (body) => client.clients.update({ ...target, body }),
+                            clientUpdate.body(current, { archived: true }),
+                        );
                         archivedByCall = true;
                     },
                     delete: async ({ workspaceId: currentWorkspaceId, id: clientId }) => {

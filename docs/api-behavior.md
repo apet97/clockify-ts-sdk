@@ -231,12 +231,13 @@ Five operations are `unverified`. Their answers left the scope requirement open.
 ## Write outcomes
 
 Save a unique marker before you create a record. A response can be lost after Clockify stores a change.
-`runWrite` from `@apet97/clockify115-sdk/write-outcome` calls the supplied write function once.
+`runWrite` from `@apet97/clockify115-sdk/write-outcome` calls the supplied write function. It calls it again only
+after Clockify's own rate-limit refusal (see below), so the function must send one write and nothing after it.
 
 | Status | Meaning | Next step |
 | --- | --- | --- |
 | `created` | Clockify acknowledged the write and the response passed the ID check. | Keep the result. |
-| `refused` | The SDK established that the request never left (reason `not-sent`, status code 0). | Fix the cause and send it. |
+| `refused` | The write was not applied. It never left the SDK (reason `not-sent`, status code 0), or Clockify's own rate limit refused every send (reason `rate-limited`). | Fix the cause, or wait, and send it. |
 | `possibly-committed` | Clockify may have applied the change. | Search for the marker. Do not resend the write. |
 
 The generated client marks operations that return a newly created record with `Operation.expectsId`.
@@ -259,9 +260,11 @@ exclamation mark for add-ons; the add-on response body remains unmeasured and is
 So `runWrite` sends a write that Clockify refused this way again after a pause, at most
 10 retries: the refusal's `Retry-After` (at most 60 s), or else 1 s
 doubled per resend up to ten times that pause, plus a random jitter of up to half that pause, so writers
-refused together do not resend at once (pass `random` to fix it in tests). `beforeResend` runs before each resend (check a job's fence
-there). Every other writer uses the same loop, `resendRefusedWrite`: plan `apply` and `reconcile` (within the write deadline, and
-checking again before each resend of a create that its matching records are still the ones the plan saw), the CLI batch command, the MCP server's write tools and the add-on SDK's client. When every send was refused, the outcome is `refused` with reason `rate-limited`. A 429 with any other body
+refused together do not resend at once (pass `random` to fix it in tests). `beforeResend` runs before each resend: check a job's fence
+there, and check that the record that the body was built from has not changed. A whole-record body from before the pauses would
+undo what another client changed since. Every other writer uses the same loop, `resendRefusedWrite`: plan `apply` and `reconcile` (within the write deadline, and
+checking again before each resend that a create's matching records, or the record of an update or a delete, are still as the plan saw them), the CLI commands, the MCP server's write tools and the add-on SDK's client.
+An update of the CLI or of the MCP server that sends a whole record reads it again before each resend. When every send was refused, the outcome is `refused` with reason `rate-limited`. A 429 with any other body
 may come from something in front of Clockify after the write was applied, so it is never resent; nor is a timeout or
 a 5xx. A call whose earlier attempt was ambiguous stays uncertain whatever the later 429 says.
 
@@ -327,9 +330,9 @@ waits, readbacks and selective rate corrections. `lag.confirmProjectMemberRates`
   [recorded walk](../spec/evidence/cassettes/elevation/developer-reports-a-20261219171554010.json) of the time entries,
   page 2 of `page-size=2` held two rows and `Last-Page: true`. In the recordings that keep the
   rows, every list page with `Last-Page: false` is full.
-- Unknown: No recording shows a short page before the last one, so nothing says whether such a page lost rows. `iterAll`
-  follows the header: it reads the next page and reports nothing. To notice such a page, walk with `iterPages` and check
-  for `hasNextPage` with fewer `items` than `pageSize`. Do not report that list as complete.
+- Unknown: No recording shows a short page before the last one, so nothing says whether such a page lost rows. `iterAll`,
+  `iterPages` and `paginatedList` follow the header, read the next page and call `onPartialPage`. Throw there when you
+  need the whole list. `collect()` sets `partial`. Do not report that list as complete.
 - Page numbers start at 1. For the entity changes and a webhook's delivery log the official document gives 0 as the default,
   but page 0 answers the same as page 1 (`live-entity-changes.json` rows 19 to 30, `live-webhooks.json` rows 47, 48, 58 and
   59): a walk that starts at 0 reads the first page twice. The page size has other names too: `limit` for the entity changes,
@@ -479,11 +482,13 @@ PUT accepts, and applies only your change. A record without a field that the liv
   Clockify returned a two-minute interval for 65- and 66-second requests.
 - `timeEntries.updateForUser` with an `end` stops the running timer. `findRunningEntry` and `stopRunningEntry` look only
   at one user, because the workspace-wide list answers 403 to members where only admins see all time entries.
-- With a lock date (`lockTimeEntries`), the start of an entry decides. A member or a team manager gets 403 with code 1003, "Can't edit
-  locked time entry.", for a write that touches an own entry before the date or that starts one there: create, update, copy, stop and
-  delete. A bulk update or deletion with one such entry changes none of its entries. An entry after the date passes. Owner and admin may
-  do all of this, and an entry that they move out of the locked time is no longer locked
-  ([lock date](../spec/evidence/recordings/live-settings-lock.json)).
+- With a lock date (`lockTimeEntries`), also one that an automatic lock sets, the start of an entry decides. A member, a project manager
+  or a team manager gets 403 with code 1003, "Can't edit locked time entry.", for a write that touches an own entry before the date or
+  that gives an entry such a start: create, update, copy, stop and delete. A bulk update or deletion with one such entry changes none of
+  its entries. An entry after the date passes. A new timer passes too, whatever its start, while no other timer runs. Its stop is refused
+  when it started before the date. Owner and admin may do all of this, and an entry that they move out of the locked time is no longer
+  locked ([lock date](../spec/evidence/recordings/live-settings-lock.json),
+  [every role](../spec/evidence/cassettes/elevation/capabilities-sweep-locks-fixed-20261215210326909.json)).
 - `timeViewMode=AGGREGATED_TIME_VIEW` and the type BREAK need their workspace settings, otherwise 400 with code 501.
 - A required description applies to API updates: updating an entry that has none answers 400 with code 501 and
   "Description is required field". Entries saved before the requirement keep their empty description.
@@ -590,7 +595,8 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - `invoiceUpdate.apply` reads the invoice back after the update. When Clockify acknowledged the update and the read
   failed, it throws a `PartialOperationError` with `operation.applied` `["update"]` and `operation.failed`
   `"read-back"`: the update was applied and only its verification is missing. Any other error means the update's
-  outcome is the one `classifyWriteOutcome` gives.
+  outcome is the one `classifyWriteOutcome` gives. `projectCustomFieldUpdate.apply` and
+  `recurringAssignmentUpdate.apply` do the same.
 - The status has its own PATCH. A PATCH to `PAID` answers 400 code 501 "Not explicitly possible to change to this status.
   Add payments to invoice to change its status to paid or partially paid." `PAID` and `PARTIALLY_PAID` follow the
   payments: a payment below the balance made the invoice `PARTIALLY_PAID`, and deleting it made it `UNSENT` again
@@ -692,6 +698,10 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - `approvals.submitWithType` carries the request type in the path position that the API names `approvalRequestId`.
   `typedApprovalRequest` builds that request.
 - The list takes PENDING, APPROVED and WITHDRAWN_APPROVAL, so rejected requests and withdrawn submissions cannot be listed.
+  Without `status` it has the pending requests. The request itself is one level down in each item, in `approvalRequest`,
+  beside its `entries` and `expenses`.
+- Without `types` the list leaves out every request of the type EXPENSE, also when nothing else is pending
+  (`live-approval-details.json` rows 23 and 85). `types=TIMESHEET,EXPENSE,TIMESHEET_AND_EXPENSE` gives all requests.
 - `WITHDRAWN_APPROVAL` is not only for an approved request. Sent for a PENDING one it answers 200 as well
   (`addon-tokens-approvals.json` row 16), and the request then stays in the list of withdrawn approvals for good: no
   operation deletes it, and the state cannot change again (400 with code 4006, row 31). To take a pending request back, send
@@ -714,13 +724,21 @@ PUT accepts, and applies only your change. A record without a field that the liv
   Owners, admins and an installation token with the scope USER_READ can read a profile. A team manager and a member get
   403 for every profile, their own included (`live-member-profiles.json` rows 11 to 20). A profile can say null: for those
   two people `GET /user` said MONDAY (rows 2 and 3, and `live-addon-week-starts.json` rows 19 and 29).
-- Adding entries or expenses to a submitted period needs `type`, `TIMESHEET` or `EXPENSE`, in the body. Without it
-  every role is answered 400 with code 501 and "type is null but nullable is false". The submission itself needs no
-  `type`. In an unrecorded live run on 2026-12-18, a resubmit with `type: "TIMESHEET"` answered 200 and added the
-  entry to the same request only while that request was PENDING. For APPROVED, REJECTED and WITHDRAWN_APPROVAL
-  periods both routes answered 400 with code 501 and
-  `Cannot resubmit entries for user <userId>, workspace <workspaceId>, period <start> - <end>`, 7 of 7 times. After a
-  rejection, a new submission answered 201 with a new request ID.
+- A request holds the records that the week had when it was submitted. An entry or an expense that is made later is not in it
+  until the week is sent again: with a resubmission, or with a second `approvals.submit`, which answers 201 with the same
+  request (`live-moved-records.json` rows 38 to 48). A second `approvals.submitWithType` for the same type answers 400 with
+  code 501 and "Period already submitted.", also when the week has a new entry (`live-running-in-request.json` row 15).
+- A request holds no running timer. A week with nothing but a timer can be submitted, and the request is then empty (rows 12
+  and 13 there). The stopped entry joins with a resubmission (rows 18 to 21).
+- A resubmission needs `type`, `TIMESHEET` or `EXPENSE`, in the body. Without it every role is answered 400 with code 501
+  and "type is null but nullable is false". The submission itself needs no `type`.
+- A resubmission works only while the request is PENDING. After a rejection, a withdrawn submission or a withdrawn approval it
+  answers 400 with code 501 and `Cannot resubmit entries for user <userId>, workspace <workspaceId>, period <start> - <end>`
+  (`live-approval-requests.json` rows 127 to 130). An APPROVED period got the same answer in an unrecorded live run on
+  2026-12-18. After a rejection, submit again: that makes a new request with a new ID.
+- When the last record of a pending request is deleted, Clockify withdraws the request by itself. It is gone from the list, and
+  a withdrawal answers 400 with code 4006 (`live-moved-records.json` rows 13 to 34, `live-pending-changes.json` rows 42 to
+  44).
 - An entry in an APPROVED period cannot be edited or deleted, by the owner either: measured on 2026-12-10, the member's
   PUT and DELETE and the owner's PUT were answered 403 with code 4005 and "Can't edit approved time entry.".
   `classifyClockifyError` says `entry_approved`. Withdraw the approval first (state `WITHDRAWN_APPROVAL`, by
@@ -730,7 +748,8 @@ PUT accepts, and applies only your change. A record without a field that the liv
   or withdrawn. Handle the 403 instead of checking these fields first. In an unrecorded live run on 2026-12-18, plain
   GETs read the same after a rejection and after a withdrawn submission, and a hydrated GET left the three keys out.
   The response of an accepted PUT did carry them: `PENDING` with level 1 while the period was submitted, and
-  `detailedApprovalStatus` `REJECTED` or `WITHDRAWN_APPROVAL` with level 1 after those changes.
+  `detailedApprovalStatus` `REJECTED` or `WITHDRAWN_APPROVAL` with level 1 after those changes. `PENDING` and `REJECTED` are
+  recorded too (`live-pending-changes.json` rows 20 and 32).
 - A member can still add a new entry to an approved period (201, measured), and that entry has no approval status.
   An approval that is withdrawn does not go back to PENDING.
 

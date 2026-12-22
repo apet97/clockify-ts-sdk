@@ -10,7 +10,7 @@ import { DEFAULT_PAGE_SIZE, zNumberLike, zPageSize, zStringList } from "../../ar
 import type { Context } from "../../client.js";
 import { failureHint } from "../../diagnose.js";
 import { matchesError } from "../../error-matchers.js";
-import { dispatchedWrite, defineGuardedTool, defineTool, replacedFields, successResult, unchangedSincePreview, writeReceipt, type RecoveryHint, type Warning } from "../../result.js";
+import { checkedWrite, dispatchedWrite, defineGuardedTool, defineTool, replacedFields, successResult, unchangedSincePreview, writeReceipt, type RecoveryHint, type Warning } from "../../result.js";
 import { normalizeDate } from "../workflows/resolve.js";
 
 const INVOICE_STATUSES = ["UNSENT", "SENT", "PAID", "PARTIALLY_PAID", "VOID", "OVERDUE"] as const;
@@ -266,10 +266,11 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                 };
             },
             execute: async (preview) => {
-                await unchangedSincePreview("invoice", preview.id, preview.baseline, async () =>
-                    replacedFields(invoiceUpdate.body, await ctx.client.invoices.get({ workspaceId: ctx.workspaceId, invoiceId: preview.id }), preview.patch),
+                const updated = await checkedWrite(
+                    () => unchangedSincePreview("invoice", preview.id, preview.baseline, async () =>
+                        replacedFields(invoiceUpdate.body, await ctx.client.invoices.get({ workspaceId: ctx.workspaceId, invoiceId: preview.id }), preview.patch)),
+                    () => ctx.client.invoices.update(preview.request),
                 );
-                const updated = await dispatchedWrite(() => ctx.client.invoices.update(preview.request));
                 return successResult(
                     "clockify_invoices_update",
                     updated,

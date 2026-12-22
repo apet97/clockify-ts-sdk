@@ -248,7 +248,8 @@ export function fieldDefaults(verb, params, body, field, prior) {
 }
 
 const statuses = ["INACTIVE", "VISIBLE", "INVISIBLE"], entities = ["TIMEENTRY", "USER"];
-const maxVisible = 5;
+/** How many fields of an entity type may be visible at once (directory-custom-field-limit.json row 12, live-user-field-defaults.json row 13). */
+const maxVisible = { TIMEENTRY: 5, USER: 10 };
 const fits = {
     NUMBER: value => typeof value === "number", CHECKBOX: value => typeof value === "boolean", DROPDOWN_MULTIPLE: Array.isArray,
 };
@@ -273,6 +274,7 @@ function defaultRefusal(field, value) {
 // The JSON types that a recorded write has for each key of its body.
 const writeTypes = { name: ["string"], type: ["string"], allowedValues: ["strings"], description: ["string"], placeholder: ["string"],
     onlyAdminCanEdit: ["boolean"], status: ["string"], entityType: ["string"], required: ["boolean"], workspaceDefaultValue: ["string", "strings", "number", "boolean"] };
+const updateTypes = { ...writeTypes, workspaceDefaultValue: [...writeTypes.workspaceDefaultValue, "null"] }; // live-user-field-defaults.json row 18
 const projectTypes = { status: ["string"], defaultValue: ["string", "strings", "number", "boolean", "null"] };
 // The lists that are recorded with a repeated parameter (directory-custom-fields.json row 40, directory-custom-field-use.json row 22).
 const repeated = { listForWorkspace: ["entity-type", "status"] };
@@ -304,7 +306,8 @@ export function fieldAnswer({ action, params }, { query, body }, ctx) {
     const create = verb === "createForWorkspace", update = verb === "updateForWorkspace", set = verb === "updateForProject";
     const project = params.projectId && find(seed.projects, params.projectId), field = find(seed.customFields, params.customFieldId);
     if ((create || update || set) && !plain(body)) return undefined;
-    const unmeasured = unseenRepeat(query, repeated[verb]) ?? ((create || update || set) ? unseenType(body, set ? projectTypes : writeTypes) : undefined);
+    const types = set ? projectTypes : update ? updateTypes : writeTypes;
+    const unmeasured = unseenRepeat(query, repeated[verb]) ?? ((create || update || set) ? unseenType(body, types) : undefined);
     if (unmeasured) return unmeasured;
     const noProject = params.projectId && !project && refused("Project doesn't belong to Workspace");
     if (verb.startsWith("list")) {
@@ -334,10 +337,12 @@ export function fieldAnswer({ action, params }, { query, body }, ctx) {
     if (unseenUpdate) return unseenUpdate;
     if (body?.status != null && !statuses.includes(upper(body.status))) return wrongChoice("status", ["'t", ""], statuses);
     if (create && body.entityType != null && !entities.includes(upper(body.entityType))) return wrongChoice("entityType", ["'t", ""], entities);
-    // Only time-entry fields count, and a visible field stays visible.
-    const visibleFields = seed.customFields.filter(row => row.entityType === "TIMEENTRY" && row.status === visible);
-    if ((create || update) && upper(body.status) === visible && field?.status !== visible && upper(field?.entityType ?? body.entityType) !== "USER" &&
-        visibleFields.length >= maxVisible) return refused(`You reached the limit of ${maxVisible} visible custom fields.`, 4033);
+    // Only the fields of the same entity type count, and a visible field stays visible.
+    const kind = upper(field?.entityType ?? body?.entityType) === "USER" ? "USER" : "TIMEENTRY", most = maxVisible[kind];
+    if ((create || update) && upper(body.status) === visible && field?.status !== visible &&
+        seed.customFields.filter(row => row.entityType === kind && row.status === visible).length >= most) {
+        return refused(`You reached the limit of ${most} visible custom fields.`, 4033);
+    }
     // A name is taken inside one entity type (row 14). An update to a name of the other entity type passes (row 121).
     const namesakes = create || (update && field.name !== body.name) ? seed.customFields.filter(row => row !== field && row.name === body.name) : [];
     const sameType = namesakes.some(row => row.entityType === (field?.entityType ?? upper(body.entityType) ?? "TIMEENTRY"));
@@ -422,10 +427,11 @@ export function fieldResult(verb, params, request, ctx) {
     if (params.projectId) {
         const settings = field.projectDefaultValues ?? [], current = settings.find(row => row.projectId === project.id);
         // A write without a status keeps the one that the setting has (clears-owner.json rows 114 to 119, reads-effect-e2-admin.json
-        // rows 25 and 32). A new setting is then invisible, while the answer to the request shows null (live-fields.json rows 37 and 38).
+        // rows 25 and 32). A new setting is then invisible, while the answer to the request shows null (live-fields.json rows 37 and 38,
+        // for a visible, an invisible and an inactive field live-project-details.json rows 31 to 52).
         const status = upper(body?.status) ?? current?.status ?? null, removed = verb === "removeFromProject" || status === "INACTIVE";
-        if (!removed && status === null && field.status === visible) {
-            return outside("No recording shows the status of a new project setting of a visible field when the write names none.", "body.status");
+        if (!removed && status === null && field.required === true) {
+            return outside("No recording shows the status of a new project setting of a required field when the write names none.", "body.status");
         }
         // An inactive status, like a removal, leaves no setting on the project.
         const links = removed ? [] : [{ projectId: project.id, value: body?.defaultValue ?? null, status }];

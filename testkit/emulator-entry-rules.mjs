@@ -4,6 +4,7 @@
 import { listInstant } from "./emulator-admission.mjs";
 import { inApprovedWeek, isApproved } from "./emulator-approval-records.mjs";
 import { administers, assignedTask, holdsRole, rosterAssignment } from "./emulator-controls.mjs";
+import { seesProject } from "./emulator-entities.mjs";
 import { boundRefusal } from "./emulator-entry-list.mjs";
 import { moment } from "./emulator-money.mjs";
 import { automatic, find, malformedId, plain, unseen } from "./emulator-values.mjs";
@@ -32,11 +33,14 @@ export function missingField({ projectId, taskId, tagIds, description }, setting
     if (settings.forceDescription === true && !given(description?.trim?.())) return forced("Description is required field.");
 }
 
-/** Why a role below administrator cannot put a complete entry on this project and task. */
+/**
+ * Why a role below administrator cannot put a complete entry on this project and task. The members of a group that is a member of a private
+ * project may use it, until they leave the group (live-project-details.json rows 60, 68 and 74).
+ */
 function unusableWork({ projectId, taskId }, { state, userId, role }) {
     if (administers(role)) return;
     const project = find(state.projects, projectId);
-    if (project?.public === false && !project.memberships?.some(row => row.userId === userId)) return noPermission;
+    if (project?.public === false && !project.memberships?.some(row => row.userId === userId) && !seesProject(project, state, userId)) return noPermission;
     if (project?.archived === true || find(state.tasks, taskId)?.status === "DONE") return unusable;
 }
 
@@ -234,9 +238,12 @@ export function entryRefusal({ action, params }, { body, query }, ctx) {
                 unseen("An entry of the type TIME_OFF or HOLIDAY is recorded only from an administrator and a member.", "body.type");
             if (given(body.end) && body.start === undefined) return refusal("Can't create time entry with end time only.");
             if (sealed({ ...body, userId: target }, ctx)) return verb === "create" ? badReference(body, ctx, true) : undefined;
-            const timer = given(body.end) ? undefined : runningOf(state, target);
+            const timer = given(body.end) ? undefined : runningOf(state, target), wrong = badEntry(body, ctx, true);
+            // A request for a person by ID loses the project that the caller may not use, and is then judged without it (live-outside-projects.json row 54).
+            if (verb === "createForUser" && wrong === noPermission) return incomplete(usableEntry(body, ctx), ctx) ??
+                unseen("An entry for a person by ID on a project that the caller may not use is recorded only where each entry needs a project.", "body.projectId");
             // A new timer first stops the running one, and is refused as that stop is (effects-w-e1.json#rows/207).
-            return badEntry(body, ctx, true) ?? (timer && badStop(timer, settings)) ??
+            return wrong ?? (timer && badStop(timer, settings)) ??
                 (ownFlag && body.billable === true && find(state.projects, body.projectId)?.billable === false && !given(body.taskId) ?
                     refusal("You don't have permission to create billable time entry.") : undefined);
         }

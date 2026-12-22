@@ -311,7 +311,7 @@ test("unmodeled list controls cannot borrow a permission, consume quota, or retu
     const prefix = "/user/" + local.userId + "/time-entries?";
     for (const path of [
         "/users?status=ACTIVE&status=INACTIVE", "/users?project-id=test",
-        "/users?sort-column=ACCESS", "/users?include-roles=yes",
+        "/users?sort-column=STATUS", "/users?include-roles=yes",
         "/projects?hydrated=yes", "/projects?user-groups=" + local.userId, "/projects?users=all", "/projects?name=New&name=Old",
         "/projects/" + local.fixtures.projects.public.id + "/tasks?is-active=all",
         "/shared-reports?name=Review",

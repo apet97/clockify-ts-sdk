@@ -408,6 +408,45 @@ test("unknown, altered, expired, lifecycle and webhook tokens are distinct from 
     assert.doesNotMatch(JSON.stringify(local.requests), /auth_token|eyJ/);
 });
 
+test("the token of a webhook does not expire: a receiver that checks it accepts an event 31 minutes after the installation", async () => {
+    const seen = [], local = emulateAddon({ manifest, handler(request) {
+        // The emulator signs with the real clock plus what `advance` added, and its own clock starts at a fixed time.
+        const now = Date.now() + local.now() - began, token = request.headers.get("clockify-signature");
+        seen.push(request.url);
+        return new Response(null, { status: token && claims(local, token).exp * 1_000 <= now ? 401 : 204 });
+    } }), began = local.now();
+    await local.sendLifecycle("INSTALLED");
+    await local.advance(31 * 60_000);
+    assert.equal((await local.sendWebhook("NEW_TAG", { name: "Backlog" })).status, 204);
+    // The token of a component does end: 30 minutes after the page was opened.
+    await local.sendComponent();
+    const component = claims(local, new URL(seen.at(-1)).searchParams.get("auth_token"));
+    assert.equal(component.exp - component.iat, 1_800);
+});
+
+test("the emulators of a process sign with one key pair, and one with its own pair signs as a stranger", async () => {
+    const { local } = capture(), { local: second } = capture(), { local: stranger } = capture({ ownKeyPair: true });
+    const keysOf = async emulator => (await (await emulator.fetch(emulator.jwksUrl)).json()).keys;
+    assert.equal(second.publicKeyPem, local.publicKeyPem);
+    assert.deepEqual(await keysOf(second), await keysOf(local));
+    assert.notEqual(stranger.publicKeyPem, local.publicKeyPem);
+    assert.notDeepEqual(await keysOf(stranger), await keysOf(local));
+    // Each token holds with the key of its emulator; the stranger's does not hold with the shared one.
+    const holds = (token, pem) => {
+        const [header, body, signature] = token.split(".");
+        return verify("RSA-SHA256", Buffer.from(header + "." + body), pem, Buffer.from(signature, "base64url"));
+    };
+    assert.equal(holds(second.authToken, local.publicKeyPem), true);
+    assert.equal(holds(stranger.authToken, stranger.publicKeyPem), true);
+    assert.equal(holds(stranger.authToken, local.publicKeyPem), false);
+    // An emulator accepts only the tokens that it issued, also when the same key signed them.
+    for (const { authToken } of [second, stranger]) {
+        assert.equal((await call(local, "/tags", { headers: auth(authToken) })).status, 401);
+    }
+    assert.equal((await call(second, "/tags")).status, 200);
+    assert.equal((await call(stranger, "/tags")).status, 200);
+});
+
 test("a committed event uses the installation's RS256 path token and can be replayed byte for byte", async () => {
     const { local, requests } = capture();
     await local.sendLifecycle("INSTALLED");
@@ -1228,6 +1267,9 @@ test("act submits the week of the person's own time zone, and the person can wit
         assert.deepEqual([record.dateRange, record.owner.startOfWeek], [{ start: "2026-08-18T22:00:00Z", end: "2026-08-25T21:59:59Z" }, "WEDNESDAY"]);
         settings.weekStart = "SUNDAY";
         await assert.rejects(local.act("approvals.submit"), /whose week starts on SUNDAY/);
+        settings.weekStart = "MONDAY";
+        local.workspace.workspaceSettings.approvalSettings.approvalPeriod = "MONTHLY";
+        await assert.rejects(local.act("approvals.submit"), /recorded only in a workspace with weekly approval/);
     } finally {
         await local.close?.();
     }

@@ -43,6 +43,16 @@ const ask = (caller, kind, changes) => send(caller, "POST", "/workspaces/" + cal
     Array.isArray(changes) ? changes : { ...week, ...filters[kind], ...changes });
 const share = (caller, verb = "", body, query = "") => send(caller, body ? (verb ? "PUT" : "POST") : "GET", "/workspaces/" + caller.workspaceId + "/shared-reports" + verb + query, body);
 
+test("the first report of the default world answers: each of its entries has the rates of the workspace", async () => {
+    const e = createClockifyEmulator(), range = { dateRangeStart: "2026-12-01T00:00:00Z", dateRangeEnd: "2026-12-31T23:59:59.999Z" };
+    for (const [kind, filter] of [["detailed", { detailedFilter: { page: 1, pageSize: 50 } }], ["summary", { summaryFilter: { groups: ["PROJECT"] } }]]) {
+        const response = await e.fetch(`/workspaces/${e.workspaceId}/reports/${kind}`, { method: "POST", body: JSON.stringify({ ...range, ...filter }) });
+        assert.equal(response.status, 200, kind);
+        const { totals: [total] } = await response.json();
+        assert.deepEqual([total.entriesCount, total.totalTime, total.totalAmount], [2, 7200, 0], kind);
+    }
+});
+
 test("every answer about a report cites a recorded row of the same operation with the same status", async () => {
     const files = new Map(), seen = new Set(), routes = new Map(read("spec/surface/operation-parity.json").operations.map((op) => [op.method + " " + op.path, op.sdk]));
     const check = ({ status, source }, method, path, label) => {

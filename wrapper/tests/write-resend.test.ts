@@ -234,15 +234,18 @@ describe("the generated retry loop", () => {
         expect(fetch).toHaveBeenCalledTimes(3);
     });
 
-    it("reads a repeated write as possibly committed when the repeat never connects", async () => {
+    it.each([
+        ["possibly-committed", "the first attempt may have applied it", () => reply(503, { message: "Service unavailable." })],
+        ["refused", "Clockify refused the first attempt", () => refused()],
+    ])("reads a repeated write as %s when the repeat never connects and %s", async (status, _why, answer) => {
         const refusedConnection = Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" });
         const fetch = vi.fn<typeof globalThis.fetch>()
-            .mockImplementationOnce(async () => refused())
+            .mockImplementationOnce(async () => answer())
             .mockImplementationOnce(async () => { throw new TypeError("fetch failed", { cause: refusedConnection }); });
         const client = new ClockifyApiClient({ apiKey: "k", fetch, maxRetries: 1, retryMutationMethods: true });
         const outcome = await runWrite(() => client.tags.update(update));
         expect(fetch).toHaveBeenCalledTimes(2);
-        expect(outcome.status).toBe("possibly-committed");
+        expect(outcome.status).toBe(status);
         const first = vi.fn<typeof globalThis.fetch>().mockImplementation(async () => { throw new TypeError("fetch failed", { cause: refusedConnection }); });
         const never = await runWrite(() => new ClockifyApiClient({ apiKey: "k", fetch: first, maxRetries: 0, retryMutationMethods: true }).tags.update(update));
         expect(never.status).toBe("refused");

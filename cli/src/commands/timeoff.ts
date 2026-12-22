@@ -84,7 +84,7 @@ export const registerTimeOffCommand: Registrar = (program, services) => {
                 policyId?: string;
                 status?: { statusType?: string } | string | null;
                 timeOffPeriod?: { period?: { start?: string; end?: string } };
-                note?: string;
+                note?: string | null;
             }) => {
                 const statusValue =
                     typeof status === "object" && status !== null

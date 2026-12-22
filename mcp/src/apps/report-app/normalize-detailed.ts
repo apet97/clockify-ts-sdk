@@ -42,7 +42,7 @@ export function normalizeDetailedReport(
     const pageRows = sourceRows.slice(0, REPORT_ROW_LIMIT);
     const rows = pageRows.map((entry) => detailedRow(entry, budget));
     if (sourceRows.length > rows.length) noteReportsAppBudget(budget, BUDGET_WARNINGS.rows);
-    const totals = reportTotals(data.totals, budget);
+    const totals = reportTotals(data.totals, budget, input.amountShown);
     const available = pageAvailable(totals.entriesCount, appPaging.page, appPaging.pageSize);
     const model: ReportsAppModelV1 = {
         version: REPORTS_APP_MODEL_VERSION,

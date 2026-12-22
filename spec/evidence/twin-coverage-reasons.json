@@ -14,68 +14,20 @@
     "boundary": "an invitation",
     "reason": "The request invites a person by email."
   },
-  "workspaces.updateUserCostRate": {
-    "kind": "open",
-    "reason": "The recorded rate changes name a member whom the replay does not add to the twin's workspace, so the twin answers that the user does not belong to it. Let the replay add the member that a recorded success names."
-  },
-  "workspaces.updateUserHourlyRate": {
-    "kind": "open",
-    "reason": "The recorded rate changes name a member whom the replay does not add to the twin's workspace, so the twin answers that the user does not belong to it. Let the replay add the member that a recorded success names."
-  },
   "workspaceDeprecated.removeMember": {
     "kind": "cannot be measured",
     "boundary": "a change of a user",
     "reason": "The request removes a person from the workspace."
-  },
-  "webhooks.searchLogs": {
-    "kind": "open",
-    "reason": "The twin matches only empty logs. The recorded logs of a delivered webhook have no counterpart in the twin."
-  },
-  "webhooks.getWebhookEventStatusesWithLatestLog": {
-    "kind": "open",
-    "reason": "The twin matches only empty lists. The recorded delivery statuses have no counterpart in the twin."
   },
   "auditLogReport.search": {
     "kind": "cannot be measured",
     "boundary": "a production-only host",
     "reason": "The audit log has its own host, and only for production (spec/surface/service-routing-matrix.json). The developer workspace answers 405."
   },
-  "entityChangesExperimental.listCreated": {
-    "kind": "open",
-    "reason": "The twin matches only empty lists. It does not send the records of the two recorded lists that have some."
-  },
-  "entityChangesExperimental.listDeleted": {
-    "kind": "open",
-    "reason": "Every recorded list is empty. Record a list after a deletion."
-  },
-  "entityChangesExperimental.listUpdated": {
-    "kind": "open",
-    "reason": "Every recorded list is empty. Record a list after an update."
-  },
   "files.uploadImage": {
     "kind": "cannot be measured",
     "boundary": "a record outside the test workspace",
     "reason": "The path names no workspace, and the API has no operation that deletes an uploaded image. Four earlier uploads are recorded with the status 200, without the file and without the reply."
-  },
-  "users.getCurrentUser": {
-    "kind": "open",
-    "reason": "Only the role matrix has this read, with a status and no reply. Record one reply for each role."
-  },
-  "users.updateUserCustomFieldValue": {
-    "kind": "open",
-    "reason": "The cassettes hold a reply that the probe wrote. The twin refuses the raw recorded writes, because of the custom fields in its seed."
-  },
-  "users.giveRole": {
-    "kind": "open",
-    "reason": "The twin has no answer for the recorded role grants."
-  },
-  "templateDeprecated.getTemplates": {
-    "kind": "open",
-    "reason": "The twin matches only empty lists. It returns no template where the recording has templates."
-  },
-  "expenses.list": {
-    "kind": "open",
-    "reason": "The twin matches only lists without a recorded field."
   },
   "timeOff.submit": {
     "kind": "open",

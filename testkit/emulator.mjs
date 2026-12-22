@@ -21,7 +21,7 @@ import { queueProbe } from "./emulator-probe-queue.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
 import { assigneeRefusal, estimateRefusal, ownProjectAnswer, recordConflict } from "./emulator-projects.mjs";
 import { deletedAssignment } from "./emulator-timeoff.mjs";
-import { administers, namedOwner, rosterAssignment, tasksReserved } from "./emulator-controls.mjs";
+import { administers, creationRefused, namedOwner, rosterAssignment, tasksReserved } from "./emulator-controls.mjs";
 import { explained, find, malformedId, nameTaken, notInSet, unseen, weekStartOf } from "./emulator-values.mjs";
 import { createClock, limiter, measuredVisibilityMs, modeledQuota, quotaBody, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
@@ -52,6 +52,9 @@ const modelMessage = (status, action, role, facts) => status === 404 ? "Not foun
 // shared-report and report refusals do, and with 1003 as each of the 17 rows with a text (live-settings-lock.json). The body code still
 // comes from the model or the measured decision.
 const deniedText = { 501: "Access Denied", 403: "You don't have a permission for that action", 1003: "Can't edit locked time entry." };
+// Only the read of one task names the project that the caller does not see (live-outside-projects.json rows 41, 51 and 83, live-project-details.json
+// rows 58 and 72). The project, its list of tasks and the writes read "Access Denied" (rows 38 to 40, 46 to 50, 56 and 57).
+const deniedTask = ({ action, params }, code) => action === "tasks.get" && code === 403 ? `You are not allowed to see the project with ID ${params.projectId}.` : undefined;
 const notVisible = Symbol("not visible yet");
 const maxBodyBytes = 1_048_576;
 const maxRequests = 10_000;
@@ -105,33 +108,48 @@ const moduleOff = {
     "projects.updateUserCostRate": s => s.isCostRateActive === false,
 };
 const memberRates = new Set(["projects.updateUserHourlyRate", "projects.updateUserCostRate"]);
-const lockedRoles = new Set(["member", "team_manager", "project_manager"]);
+const lockedRoles = new Map([["team_manager", 0], ["project_manager", 70], ["member", 140]]);
 const futureSince = "You entered invalid value for field : [since]. Values that represent [since] can be null and can't be empty and " +
     "can't be in future. Please make sure that the [since] date is not greater than 9999-12-31 and not less than 0001-01-01. " +
     "Ensure that the [since] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z.";
 const lockedEntry = { status: 403, code: 1003, message: deniedText[1003] };
 
-/** The writes that a lock date refuses, each with its row of live-settings-lock.json for a member and for a team manager. */
-const lockRows = { create: [50, 81], update: [55, 88], startTimer: [61, 94], duplicate: [64, 97], deleteMany: [65, 98], updateForUser: [68, 103], delete: [224, 228] };
+/**
+ * The writes that a lock date refuses, each with its row for a team manager in capabilities-sweep-locks-fixed-20261215210326909.json. The sweep of the
+ * date that an automatic lock sets has the same rows. A project manager's request stands 70 rows later (lockedRoles), and a member's 140.
+ */
+const lockRows = { create: 96, createForUser: 97, update: 99, delete: 101, deleteMany: 104, startTimer: 106, duplicate: 108, updateForUser: 114 };
+/** The rows of live-settings-lock.json where a new timer from before a fixed lock date is refused while another one from before it runs. */
+const lockedTimers = { member: 70, team_manager: 105 };
 
 /**
  * The refusal of a write that touches an own entry from before the lock date, or that gives an entry such a start: one of several is enough
- * (rows 61 and 65), and a move out of the locked time is refused too (row 57). No recording shows a project manager's change of an entry.
+ * (live-settings-lock.json rows 61 and 65), and a move out of the locked time is refused too (row 57). A new timer may start before the date while no
+ * other one runs (rows 112, 182 and 252 of the sweep).
  */
 function lockRefusal({ action, params }, { body, query }, settings, { role, userId, seed }, cutoff) {
-    const [table, verb] = action.split("."), rows = table === "timeEntries" && lockRows[verb];
-    if (!rows || (role === "project_manager" && verb !== "create")) return undefined;
-    const writes = [body].flat().filter(item => item && typeof item === "object"), early = start => Date.parse(start) < cutoff;
+    const [table, verb] = action.split("."), row = table === "timeEntries" ? lockRows[verb] : undefined, early = start => Date.parse(start) < cutoff;
+    if (row === undefined || (verb === "createForUser" && (params.userId !== userId || body?.end == null))) return undefined;
+    const running = seed.entries.filter(item => item.userId === userId && item.timeInterval?.end == null), fixed = settings.automaticLock == null;
+    let source = "spec/evidence/cassettes/elevation/capabilities-sweep-locks-" + (fixed ? "fixed-20261215210326909" : "automatic-20261215210538862") + ".json#/rows/" +
+        (row + lockedRoles.get(role));
+    if (verb === "create" && body?.end == null) {
+        const sides = new Set([body?.start, ...running.map(item => item.timeInterval?.start)].map(early));
+        if (!running.length || !sides.has(true)) return undefined;
+        if (sides.size > 1 || !fixed || !lockedTimers[role]) {
+            return unseen("No recording starts this role's timer under this lock while another one runs and one of the two starts lies before the lock date.", "settings.lockTimeEntries");
+        }
+        source = "spec/evidence/recordings/live-settings-lock.json#/rows/" + lockedTimers[role];
+    }
+    const writes = [body].flat().filter(item => item && typeof item === "object");
     const ids = [params.timeEntryId ?? query?.["time-entry-ids"] ?? writes.map(item => item.id)].flat();
-    const touched = seed.entries.filter(row => row.userId === userId && (verb === "updateForUser" ?
-        params.userId === userId && row.timeInterval?.end == null : ids.includes(row.id)));
-    const own = verb === "create" || touched.length > 0;
-    if (!own || !(touched.some(row => early(row.timeInterval?.start)) || writes.some(item => early(item.start)))) return undefined;
+    const touched = verb === "updateForUser" ? running.filter(() => params.userId === userId) : seed.entries.filter(item => item.userId === userId && ids.includes(item.id));
+    const own = verb.startsWith("create") || touched.length > 0;
+    if (!own || !(touched.some(item => early(item.timeInterval?.start)) || writes.some(item => early(item.start)))) return undefined;
     // No recording says which refusal comes first for an entry that also lacks a field that the workspace asks for.
     const kept = verb.startsWith("delete") ? [] : ["duplicate", "updateForUser"].includes(verb) ? touched : writes;
     if (kept.some(item => missingField(item, settings))) return undefined;
-    return { ...lockedEntry, source: role === "project_manager" ? "spec/evidence/role-rows/settings-one.json#/rows/37" :
-        "spec/evidence/recordings/live-settings-lock.json#/rows/" + rows[Number(role === "team_manager")] };
+    return { ...lockedEntry, source };
 }
 
 /**
@@ -168,12 +186,7 @@ export function settingRefusal(route, { body, query }, settings, { role, userId,
     }
     const cutoff = Date.parse(settings.lockTimeEntries);
     if (!Number.isFinite(cutoff) || !lockedRoles.has(role)) return undefined;
-    // Recorded with a fixed lock date and with the date that an automatic lock sets.
-    if (action === "timeEntries.createForUser" && route.params.userId === userId && manual && Date.parse(body.start) < cutoff) {
-        return { ...lockedEntry, source: "spec/evidence/cassettes/elevation/capabilities-sweep-locks-" +
-            (settings.automaticLock == null ? "fixed-20261215210326909" : "automatic-20261215210538862") + ".json#/rows/97" };
-    }
-    return settings.automaticLock == null ? lockRefusal(route, { body, query }, settings, { role, userId, seed }, cutoff) : undefined;
+    return lockRefusal(route, { body, query }, settings, { role, userId, seed }, cutoff);
 }
 
 // Measured with each role's API key (spec/evidence/recordings/write-errors*.json): writes on projects,
@@ -198,21 +211,33 @@ const taskStates = ["ACTIVE", "DONE", "ALL"], projectColumns = ["ID", "NAME", "C
 const named = value => typeof value === "string" && value !== "";
 // Templates are refused alike for every role (spec/evidence/recordings/write-errors-*.json rows 76 to 81, repeats-*-misc.json,
 // omissions-gap2-*.json, effects-w-e1.json row 173, probe-project-lists.json rows 73 to 75). A missing template also answered "Template doesn't belong to Workspace".
-function templateRefusal(verb, body, templates, id, userId) {
+/**
+ * The refusal of a request for templates (write-errors-*.json, live-templates.json rows 20 to 25, 39 to 62 and 64 to 77). For a template that
+ * does not exist Clockify names the user or the workspace at random (rows 18 and 20 of repeats-member-misc.json); the twin names the user.
+ */
+function templateRefusal(verb, body, { templates, projects }, id, userId, role) {
     const own = templates?.filter(row => row.userId === userId);
     const taken = name => nameTaken(own, name) ? refused(`Template with name '${name}' already exists`) : undefined;
     if (verb === "createMany" && Array.isArray(body)) {
         if (!body.length) return refused("Request body is incorrect");
         const missing = [body.some(item => !named(item?.name)) && "Name is required",
-            body.some(item => !item?.projectsAndTasks?.length) && "Project and task tuples are required"].filter(Boolean);
+            body.some(item => item?.projectsAndTasks == null) && "Project and task tuples are required"].filter(Boolean);
         if (missing.length) return refused(missing.join(","));
         if (body.some(item => item.weekStart != null && !/^\d{4}-\d{2}-\d{2}$/.test(item.weekStart))) {
             return refused("Date must be in following format: yyyy-MM-dd.");
         }
-        return body.map(item => taken(item.name)).find(Boolean);
+        const held = body.map(item => taken(item.name)).find(Boolean), links = body.map(item => [item.projectsAndTasks].flat());
+        const empty = links.some(tuples => !tuples.length), foreign = links.flat().some(link => /^[0-9a-f]{24}$/.test(link?.projectId) && !find(projects, link.projectId));
+        if ([held, empty, foreign].filter(Boolean).length > 1) return unseen("No recording has a new template with two of these faults: a taken name, no project, an unknown project.", "body");
+        if (empty) return refused("You dont have any project in template");
+        if (foreign) return role === "member" ? json(404, null, {}, "observed") : unseen("A new template with an unknown project is recorded only for a member.", "body.projectsAndTasks");
+        return held;
     }
     const template = templates?.find(row => row.id === id);
-    if (verb === "delete1" && template && template.userId !== userId) return refused("Template doesn't belong to User");
+    if (["getTemplate", "update", "delete1"].includes(verb) && template && template.userId !== userId) {
+        return verb !== "update" || named(body?.name) ? refused("Template doesn't belong to User") :
+            unseen("No recording updates the template of another person without a name.", "body.name");
+    }
     if (!templates || !["getTemplate", "update", "delete1"].includes(verb)) return undefined;
     if (template) return verb !== "update" ? undefined : named(body?.name) ? taken(body.name) : refused("Name is required");
     return verb === "getTemplate" ? refused("Template doesn't belong to User") : json(500, { code: 500, message: "Internal server error." }, {}, "observed");
@@ -235,7 +260,7 @@ function memberRateRefusal(projectId, userId, { projects, users, groups }, eleva
     return malformed(userId, "path.userId", null) ?? (find(groups, userId) ?
         unseen("No recording sets the rate of a user group that is no member of the project.", "path.userId") : refused("User doesn't belong to Project"));
 }
-function projectRefusal(verb, input, seed, { projectId: id, userId }, elevated) {
+function projectRefusal(verb, input, seed, { projectId: id, userId }, elevated, reserved) {
     const { projects, users, groups } = seed;
     if (/^updateUser(Hourly|Cost)Rate$/.test(verb)) return memberRateRefusal(id, userId, seed, elevated);
     if (verb !== "createFromTemplate") {
@@ -244,6 +269,11 @@ function projectRefusal(verb, input, seed, { projectId: id, userId }, elevated) 
             if (elevated) return refused("Project doesn't belong to Workspace");
             const foreign = foreignProject(id);
             return Object.assign(verb === "updateTemplate" && !foreign.why ? denied() : foreign, { [measuredFirst]: true });
+        }
+        // Where only administrators create projects, only they mark a template (clears-roles-member.json row 15, live-project-writes.json rows 147, 148).
+        if (verb === "updateTemplate" && reserved) return denied();
+        if (elevated && verb === "updateMemberships" && input && input.memberships === undefined && input.userGroups === undefined) {
+            return refused("Memberships are required"); // live-project-writes.json row 85
         }
         // input-limits.json, project.time-fraction.
         if (elevated && verb === "updateEstimate" && /\.\d+[HM]/.test(input?.timeEstimate?.estimate)) return json(400, { code: 3002,
@@ -263,13 +293,14 @@ function projectRefusal(verb, input, seed, { projectId: id, userId }, elevated) 
     const required = input && (!named(input.templateProjectId) ? "Template project id is required." : !named(input.name) && "Project name is required");
     if (required) return Object.assign(refused(required), { [measuredFirst]: true });
     const template = input && projects.find(row => row.id === input.templateProjectId);
+    if (input && template && reserved) return denied(); // effects-w-e1.json rows 78, 90 and 95, live-project-writes.json rows 160 and 161
     if (!input || (template && !elevated)) return undefined;
     if (!template) return elevated ? refused("Project doesn't belong to Workspace") : denied();
     if (template.template !== true) return json(403, { code: 403, message: "You don't have permission to perform this action." }, {}, "observed");
     const conflict = recordConflict("projects.createFromTemplate", {}, input, seed);
     return conflict && refused(conflict);
 }
-function writeRefusal(route, body, seed, role, { settings, userId }) {
+function writeRefusal(route, body, seed, role, { settings, userId, scope }) {
     const elevated = role === "owner" || role === "admin";
     const first = response => Object.assign(response, { [measuredFirst]: true });
     const [table, verb] = route.action.split(".");
@@ -287,7 +318,7 @@ function writeRefusal(route, body, seed, role, { settings, userId }) {
         return refusal && verb === "update" && find(seed.clients, input.clientId)?.archived === true ?
             Object.assign(refusal, { [storedRate]: input.hourlyRate }) : refusal;
     }
-    if (table === "projects") return projectRefusal(verb, input, seed, params, elevated);
+    if (table === "projects") return projectRefusal(verb, input, seed, params, elevated, !elevated && creationRefused(role, settings, scope, "onlyAdminsCreateProject"));
     if (table === "tasks" && verb === "create" && input && named(input.status) && !taskStates.includes(input.status) && elevated) {
         return refused(notInSet("status", taskStates, "can't"));
     }
@@ -309,7 +340,7 @@ function writeRefusal(route, body, seed, role, { settings, userId }) {
         const writes = elevated || (settings.onlyAdminsCreateTask === false && !tasksReserved(settings) && seesProject(project, seed, userId));
         return writes && input ? conflict() : undefined;
     }
-    if (table === "templateDeprecated") return templateRefusal(verb, body, seed.templates, params.templateId, userId);
+    if (table === "templateDeprecated") return templateRefusal(verb, body, seed, params.templateId, userId, role);
     return undefined;
 }
 
@@ -897,7 +928,7 @@ export function createClockifyEmulator(options = {}, addon) {
         const refusedAdministration = administration && measured(administration);
         if (refusedAdministration) return refusedAdministration;
         // A rule that admits the request does not undo a recorded refusal of it.
-        if (administration && !(prediction.status === "restricted" && prediction.http !== null)) {
+        if (administration && (administration.shared || !(prediction.status === "restricted" && prediction.http !== null))) {
             prediction = { ...prediction, status: "supported", http: administration.http, code: null,
                 source: prediction.http === administration.http ? prediction.source : administration.source };
         }
@@ -944,7 +975,7 @@ export function createClockifyEmulator(options = {}, addon) {
         if (missingRead) return missingRead.why ? measured(missingRead) : rule(missingRead);
         // Under model decisions a seed without templates is a workspace without templates.
         const known = environment.decisions === "model" ? { ...seed, templates: seed.templates ?? [] } : seed;
-        const measuredWrite = writeRefusal(route, request.body, known, owner ? "owner" : role, { settings, userId });
+        const measuredWrite = writeRefusal(route, request.body, known, owner ? "owner" : role, { settings, userId, scope: local.scope });
         // A recorded refusal with the same status answers with the measured body instead of a summary; a check Clockify
         // makes before the role answers first.
         const refusedReplace = (prediction.http === null || prediction.http < 400) ?
@@ -1063,7 +1094,7 @@ export function createClockifyEmulator(options = {}, addon) {
         }
         if (status === "restricted") {
             // Only a recorded text goes out as Clockify's (`text`). A model decision, which its header marks, explains itself.
-            const message = prediction.text ?? (http === 403 ? deniedText[code] : undefined) ?? (modeled ? reason : untoldRefusal);
+            const message = prediction.text ?? (http === 403 ? deniedTask(route, code) ?? deniedText[code] : undefined) ?? (modeled ? reason : untoldRefusal);
             return finish(json(http, { code, message }, modeled ? { [decisionMarker]: "model" } : {},
                 modeled ? "synthetic" : "observed"), prediction);
         }
@@ -1123,7 +1154,7 @@ export function createClockifyEmulator(options = {}, addon) {
             route.action !== "timeEntries.getMultipleTimeEntries" ? withoutRates(response) : response;
         const result = fault.kind === "disconnect-after-write" || fault.kind === "timeout-after-write" ? Response.error() :
             fault.kind === "after-write" ? failure() : json(http, reply, { ...headers, ...(modeled && !recorded && { [decisionMarker]: "model" }) },
-                (self && !ownSource) || rate || (modeled && !recorded) || headers["X-Clockify-Emulator-Evidence"] ? "synthetic" : "observed");
+                (self && !ownSource) || rate || (modeled && !recorded) ? "synthetic" : "observed");
         finish(result, prediction);
         if (write) {
             if (method !== "DELETE") faults.stored(route.action, response, rate?.previous);

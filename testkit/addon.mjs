@@ -5,7 +5,7 @@ import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "@apet97/clockify115-sdk/webhook-ev
 import scopeMap from "../spec/surface/addon-scopes.json" with { type: "json" };
 import { createClockifyEmulator } from "./emulator.mjs";
 import { keepSubmissions } from "./emulator-approval-records.mjs";
-import { approvalPerson } from "./emulator-approvals.mjs";
+import { approvalPerson, weekly } from "./emulator-approvals.mjs";
 import { emulatorRoles, rosterAssignment } from "./emulator-controls.mjs";
 import { levelAmount, rateLevels, workspaceMember } from "./emulator-people-rules.mjs";
 import { explained } from "./emulator-values.mjs";
@@ -38,6 +38,7 @@ const maxDispatchTimeoutMs = 30_000;
 const jwksPath = "/.well-known/jwks.json";
 // Measured on developer.clockify.me (spec/evidence/recordings/addon-token.json): an installation token
 // expires 3,153,600,000 seconds (100 years) after it is issued, a component (viewer) token 1,800 seconds.
+// Clockify's documentation says of a webhook token that it does not expire. It names no end for a lifecycle token either.
 const installationTtlSeconds = 3_153_600_000;
 const viewerTtlSeconds = 1_800;
 const maxTtlSeconds = 365 * 86_400;
@@ -165,8 +166,12 @@ const denied = answer(403, 501, "Access Denied");
 const invalidToken = answer(401, 4017, "Token is not valid");
 const exchangePath = /^\/(api\/)?addon\/user\/([^/]+)\/token$/;
 
-function signer(context, seconds, ttlOf) {
-    const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: rsaBits });
+const newKeyPair = () => generateKeyPairSync("rsa", { modulusLength: rsaBits });
+/** Making an RSA pair is most of the cost of an emulator, so the emulators of a process share one, made for the first of them. */
+let sharedKeyPair;
+
+function signer(context, seconds, ttlOf, ownKeyPair) {
+    const { privateKey, publicKey } = ownKeyPair ? newKeyPair() : sharedKeyPair ??= newKeyPair();
     const credentials = new Map();
     /** `bearer` says who a request with this token acts as; the claims hold no exact role. */
     function jwt(kind, claims, bearer) {
@@ -703,8 +708,8 @@ export function emulateAddon(options) {
     const ids = { workspaceId, addonId };
     const epoch = local.now();
     const seconds = () => Math.floor((Date.now() + local.now() - epoch) / 1000);
-    const ttlOf = kind => tokenTtlSeconds ?? (kind === "installation" ? installationTtlSeconds : viewerTtlSeconds);
-    const tokens = signer(() => ({ ...ids, iss: issuer, sub: key, type: "addon" }), seconds, ttlOf);
+    const ttlOf = kind => tokenTtlSeconds ?? (kind === "viewer" ? viewerTtlSeconds : installationTtlSeconds);
+    const tokens = signer(() => ({ ...ids, iss: issuer, sub: key, type: "addon" }), seconds, ttlOf, options.ownKeyPair);
     // The installation token names the add-on's own user, not the person who installed it (measured).
     const addonUserId = randomBytes(idBytes).toString("hex");
     // A request with it acts as the workspace owner all the same (measured, addon-user-tokens.json). The owner had also
@@ -946,7 +951,7 @@ export function emulateAddon(options) {
         let row;
         switch (change) {
             case "approvals.submit": {
-                const owner = member(input.userId ?? userId), [person, unknown] = explained(() => approvalPerson(owner.id, state));
+                const owner = member(input.userId ?? userId), [person, unknown] = explained(() => weekly(local.workspace) && approvalPerson(owner.id, state));
                 if (!person) throw new TypeError(unknown.reason);
                 // The person's own week that holds this moment (reads-role-admin-nulls.json row 7: Sunday 22:00 UTC, two hours east of UTC).
                 const { start, end } = approvalPeriod(zonedWallClock(new Date(input.start ?? local.now()).toISOString(), person.timeZone).slice(0, 10), person);

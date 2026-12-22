@@ -278,6 +278,9 @@ test("the scheduling totals have the working time of the profile, and 7 hours a 
         local.state.memberProfiles = [{ id: users.member, workCapacity, workingDays }];
         assert.deepEqual(await both(), [response.capacityPerDay, response.workingDays], totals);
     }
+    // Page 0 is the first page of the days (reads-worker-r1-admin.json row 386).
+    const days = page => send("GET", "/scheduling/assignments/users/" + users.member + "/totals?" + new URLSearchParams({ ...period, page })).then(response => response.json());
+    assert.deepEqual(await days(0), await days(1));
     const changed = { workCapacity: "PT6H", workingDays: ["MONDAY", "TUESDAY"] };
     assert.equal((await send("PATCH", "/member-profile/" + users.member, changed)).status, 200);
     assert.deepEqual(await both(), [21_600, changed.workingDays]);
@@ -471,14 +474,16 @@ test("a team manager reads the balance of a user whom the roster says that the m
     await check("reads-role-team-manager-nulls#37", "team_manager", "GET", "/time-off/balance/user/" + users.team_manager, undefined, null);
 });
 
-test("a date that the calendar does not have is refused in a request in days, and has no recorded answer elsewhere", async () => {
+test("a date that the calendar does not have is refused in a request in days and in an own submission, and has no recorded answer elsewhere", async () => {
     const { local, users, send, check, unrecorded, policy, requests } = await people({ allowNegativeBalance: true }), none = "2027-02-30";
     await check("live-time-off#24", "member", "POST", requests, inDays(none));
     await unrecorded("body.timeOffPeriod.period.end", "member", "POST", requests, inDays("2027-02-26", none));
     const holiday = { name: "Closed", everyoneIncludingNew: true, datePeriod: { startDate: "2027-02-26", endDate: none } };
     await unrecorded("body.datePeriod", "admin", "POST", "/holidays", holiday);
     entry(local, users.owner, "2027-03-02T09:00:00Z");
-    await unrecorded("body.periodStart", "owner", "POST", "/approval-requests", { period: "WEEKLY", periodStart: none + "T00:00:00Z" });
+    const week = { period: "WEEKLY", periodStart: none + "T00:00:00Z" };
+    await check("live-submission-forms#16", "owner", "POST", "/approval-requests", week);
+    await unrecorded("body.periodStart", "owner", "POST", "/approval-requests/users/" + users.owner, week);
     const hours = await policyFor(async (...sent) => (await send(sent[1], ...sent.slice(2))).reply, [users.member], { name: "Hours", timeUnit: "HOURS", allowNegativeBalance: true });
     await unrecorded("body.timeOffPeriod.period", "member", "POST", requests.replace(policy, hours),
         { note: "Trip", timeOffPeriod: { period: { start: none + "T09:00:00Z", end: none + "T13:00:00Z" } } });
@@ -522,22 +527,31 @@ test("a list of people shows the rates of a membership to an owner and an admin 
         assert.deepEqual(data.filter(({ id }) => !people.includes(id)).flatMap(user => user.memberships).filter(row => row.membershipType !== type), []);
     }
     for (const role of roles) for (const { data } of await ask(role, "NONE")) assert.ok(data.every(user => user.memberships.length === 0), role);
-    // Not recorded: what other roles see while everyone sees billable rates, the other types, who is in a private project of others, and
-    // the order of several projects.
+    // live-people-filters.json rows 10 to 19: ALL joins the workspace and the projects of a person, and an unknown type is refused.
+    const types = replies => replies.map(({ data }) => data.find(({ id }) => id === people[1]).memberships.map(row => row.membershipType).sort());
+    assert.deepEqual(types(await ask("owner", "ALL")), [["PROJECT", "WORKSPACE"], ["PROJECT", "WORKSPACE"]]);
+    assert.deepEqual((await ask("owner", "BOGUS")).map(({ status, data }) => [status, data.code]), [[400, 501], [400, 501]]);
+    // Not recorded: what other roles see while everyone sees billable rates, and whether a project manager sees who is in a private project of
+    // others. A member does (rows 24 and 25).
     const parameters = replies => replies.map(({ status, data }) => [status, data.parameter]), refused = [[501, "query.memberships"], [501, "body.memberships"]];
-    for (const type of ["ALL", "USERGROUP", "BOGUS"]) assert.deepEqual(parameters(await ask("owner", type)), refused, type);
     const { memberships } = project;
-    Object.assign(project, { public: false, memberships: memberships.filter(({ userId }) => userId !== callers.get("member").userId) });
-    assert.deepEqual(parameters(await ask("member", "PROJECT")), refused);
+    Object.assign(project, { public: false, memberships: memberships.filter(({ userId }) => !["member", "project_manager"].some(role => callers.get(role).userId === userId)) });
+    assert.deepEqual(types(await ask("member", "PROJECT")), [["PROJECT"], ["PROJECT"]]);
+    assert.deepEqual(parameters(await ask("project_manager", "PROJECT")), refused);
     Object.assign(project, { public: true, memberships });
     state.projects.push({ ...structuredClone(project), id: "5eed00000000000000000001" });
-    assert.deepEqual(parameters(await ask("owner", "PROJECT")), refused);
+    assert.deepEqual(types(await ask("owner", "PROJECT")), [["PROJECT", "PROJECT"], ["PROJECT", "PROJECT"]]); // rows 14 and 15
     state.projects.pop();
     local.workspace.workspaceSettings.onlyAdminsSeeBillableRates = false;
     for (const role of roles) callers.set(role, local.asRole(role)); // Each caller holds a copy of the settings.
-    for (const type of ["WORKSPACE", "PROJECT"]) {
-        for (const role of ["owner", "admin"]) assert.deepEqual((await ask(role, type)).map(({ status }) => status), [200, 200], role);
-        for (const role of ["team_manager", "project_manager", "member"]) assert.deepEqual(parameters(await ask(role, type)), refused, role);
+    // live-settings-rates.json rows 79, 80, 112 and 113: then a member and a team manager see both rates of everybody, also the cost rate. What a
+    // project manager sees, and the rates in the membership of a project, are not recorded.
+    const rates = replies => replies.map(({ data }) => people.map(userId => data.find(({ id }) => id === userId).memberships.map(row => [row.hourlyRate, row.costRate])));
+    const shown = people.map((_, i) => [[rate(50 + i), rate(0)]]);
+    for (const role of ["owner", "admin", "team_manager", "member"]) assert.deepEqual(rates(await ask(role, "WORKSPACE")), [shown, shown], role);
+    for (const role of ["owner", "admin"]) assert.deepEqual((await ask(role, "PROJECT")).map(({ status }) => status), [200, 200], role);
+    for (const [role, type] of [["team_manager", "PROJECT"], ["member", "PROJECT"], ["project_manager", "PROJECT"], ["project_manager", "WORKSPACE"]]) {
+        assert.deepEqual(parameters(await ask(role, type)), refused, role + " " + type);
     }
 });
 
@@ -742,9 +756,8 @@ test("the twin gives a 501 with its reason for each request that no recording de
     entry(local, admin, "2021-01-12T09:00:00Z");
     entry(local, member, "2021-01-12T09:00:00Z");
     const week = { period: "WEEKLY", periodStart: "2021-01-11T00:00:00Z" }, { id: submitted } = await made("POST", approval, week);
-    const again = approval + "/resubmit-entries-for-approval";
     for (const [parameter, role, ...request] of [
-        ["body.timeUnit", "admin", "POST", off, { ...complete, timeUnit: "WEEKS" }], ["body.archived", "admin", "POST", off, { ...complete, archived: true }],
+        ["body.timeUnit", "admin", "POST", off, { ...complete, timeUnit: 5 }], ["body.archived", "admin", "POST", off, { ...complete, archived: true }],
         ["seed.policies", "admin", "PUT", off + "/" + old, complete],
         ["body.users.ids", "admin", "POST", off, { ...complete, users: ids(none) }], ["body.users", "admin", "POST", off, { ...complete, users: "all" }],
         ["body.users.contains", "admin", "POST", off, { ...complete, users: { ...ids(member), contains: "NOT" } }],
@@ -752,7 +765,6 @@ test("the twin gives a 501 with its reason for each request that no recording de
         ["body.userIds", "admin", "PATCH", "/time-off/balance/policy/" + policy, { userIds: [admin], value: 1 }],
         ["body.value", "admin", "PATCH", "/time-off/balance/policy/" + policy, { userIds: [member], value: "1" }],
         ["body.userIds", "admin", "POST", grant, { policyId: policy, userIds: [admin], balance: 1 }],
-        ["body.period", "admin", "POST", again, { ...week, type: "TIMESHEET", period: "MONTHLY" }],
         ["body.state", "admin", "PATCH", approval + "/" + submitted, { state: null }],
         ["seed.entries", "admin", "GET", approval],
     ]) await unrecorded(parameter, role, ...request);

@@ -1,5 +1,5 @@
 import { administers, rosterAssignment } from "./emulator-controls.mjs";
-import { absent, cents, dated, decimal, denied, first, firstPage, heldByInvoice, invalidChoice, moment, pageRefusal, refusal, required, stamp, takeEntry, whole } from "./emulator-money.mjs";
+import { absent, cents, dated, decimal, denied, first, heldByInvoice, invalidChoice, moment, pageRefusal, refusal, required, stamp, takeEntry, whole } from "./emulator-money.mjs";
 import { find, outside, unaccepted } from "./emulator-values.mjs";
 import { zonedWallClock } from "./entry-shapes.mjs";
 import { entriesInListWindow, reportRounder } from "./report-rows.mjs";
@@ -495,7 +495,7 @@ function list({ query, page }, ctx) {
     const { state, now } = ctx, wanted = named(query.statuses), column = query["sort-column"]?.toUpperCase();
     const rows = sorted(state.invoices.filter(row => !wanted.length || wanted.includes(shownStatus(row, now()))), state, column,
         column === "BALANCE" ? "ASCENDING" : query["sort-order"]?.toUpperCase(), (a, b) => (a.amount ?? 0) - (b.amount ?? 0));
-    return listed(rows, page(rows, false, firstPage(query)), ctx, false);
+    return listed(rows, page(rows), ctx, false);
 }
 
 const bounds = { exactAmount: (row, value) => row.amount === value, greaterThanAmount: (row, value) => row.amount > value, lessThanAmount: (row, value) => row.amount < value,
@@ -520,7 +520,7 @@ function filter({ body, page }, ctx) {
             Object.entries(bounds).every(([key, holds]) => absent(body[key]) || holds(row, body[key]));
     });
     const ordered = sorted(rows, state, sortColumn ?? undefined, sortOrder ?? undefined);
-    return listed(ordered, page(ordered, false, firstPage(body)), ctx, true);
+    return listed(ordered, page(ordered, false, body), ctx, true);
 }
 
 /** One line for each group of records with the same text and price, in the order of the text and then of the price. */
@@ -679,7 +679,7 @@ export function invoice({ table, verb, params, query, body, page }, ctx) {
     if (table === "invoicePayments" && verb === "list") {
         const payments = paymentsOf(current).map((payment, order) => ({ payment, order }))
             .sort((a, b) => moment(b.payment.date) - moment(a.payment.date) || b.order - a.order);
-        return page(payments.map(({ payment }) => payment), false, firstPage(query));
+        return page(payments.map(({ payment }) => payment));
     }
     if (table === "invoices" && verb === "get") return view(current, ctx);
     // The export is the invoice as a PDF document. Its bytes are not recorded; this stands in for them.

@@ -101,8 +101,7 @@ export const dated = (value, field, optional = false) => () => {
         outside("A date is recorded only as an instant with seconds and Z or an offset, and as a day or a text without digits, which Clockify refuses.", "body." + field);
 };
 
-/** The page check of the lists: an empty page size is refused, and page 0 is page 1. */
+/** The page check of the lists: an empty page size is refused. */
 export function pageRefusal(size) {
     return !absent(size) && Number(size) <= 0 ? refusal("Page size must be a positive value") : undefined;
 }
-export const firstPage = query => String(query.page) === "0" ? { ...query, page: 1 } : query;

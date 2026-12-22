@@ -102,7 +102,9 @@ test("assignments, their series and the schedule totals follow the recorded sess
 
 /** The people of a live recording in the twin, with the names, pictures and working times that they have there, and the map of their IDs. */
 function staffed(name) {
-    const e = createClockifyEmulator({ ...quiet, decisions: "model", plan: "ENTERPRISE" }), { context: { callers } } = evidence(`spec/evidence/recordings/${name}.json`), ids = {};
+    const { context: { callers, workspaceSettings: { schedulingSettings } = {} } } = evidence(`spec/evidence/recordings/${name}.json`), ids = {};
+    const e = createClockifyEmulator({ ...quiet, decisions: "model", plan: "ENTERPRISE" });
+    if (schedulingSettings) e.configure({ settings: { schedulingSettings } });
     const { context: { callers: people }, rows: profiles } = evidence("spec/evidence/recordings/live-member-profiles.json");
     for (const [role, id] of Object.entries(callers)) {
         const { userId } = role === "owner" ? e : e.asRole(role), profile = profiles.find(row => row.request.path.endsWith("/member-profile/" + people[role])).response;
@@ -123,7 +125,8 @@ const withoutDropped = ({ dropped, response, ...row }) => {
     return { ...row, response: dropped && assignments ? kept : response };
 };
 
-for (const name of ["live-assignment-filters", "live-capacity", "live-list-pages", "live-missing-fields", "live-plan-order", "live-plan-lists", "live-schedule-days"]) {
+for (const name of ["live-assignment-filters", "live-capacity", "live-list-pages", "live-missing-fields", "live-plan-order", "live-plan-lists", "live-schedule-days",
+    "live-settings-all-assignments"]) {
     test("the schedule follows the recorded session " + name, async () => {
         const { e, ids } = staffed(name), other = /^(managers|field|project-fields|invoice|payment|payments|tag|updated|deleted)\b/;
         // The recording holds a letter that is in the name of one person only. Its replacement here has the same place in the name that the recording gives that person.
@@ -198,7 +201,8 @@ test("a list of people finds a name in any letter case, shows the settings and n
     };
     assert.deepEqual(await labels(), ["observed", null]);
     e.asRole("project_manager");
-    assert.deepEqual(await labels(), ["synthetic", "inferred"]);
+    // The status is recorded, and a part of the reply is not. A reply marked synthetic would leave the comparison of the agreement gate.
+    assert.deepEqual(await labels(), ["observed", "inferred"]);
 });
 
 test("webhooks of any event follow the recorded session", async () => {
@@ -734,6 +738,14 @@ test("a team manager is listed for the people it manages, and reads their hours"
     // the person (effects-r13-effect.json rows 53 and 56).
     assert.deepEqual(await hours(only([id]), e), [id]);
     assert.deepEqual(await hours(only([e.userId])), []);
+});
+
+test("while everyone sees all assignments, a project manager's list and a member's write have no recorded answer", async () => {
+    const e = createClockifyEmulator(quiet);
+    e.configure({ settings: { schedulingSettings: { everyoneCanSeeAllAssignments: true, whoCanCreateAssignments: "ADMINS" } } });
+    const list = `${schedule(e)}all?${new URLSearchParams(span)}`, statusOf = async (role, ...request) => (await send(e.asRole(role), ...request)).status;
+    assert.deepEqual([await statusOf("member", list), await statusOf("project_manager", list)], [200, 501]);
+    assert.equal(await statusOf("member", schedule(e) + "publish", "PUT", span), 501);
 });
 
 test("the days of a person's hours stand in no order, as Clockify gives them", async () => {

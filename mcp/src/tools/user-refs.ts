@@ -34,7 +34,7 @@ export function userRefHelpers(ctx: Context): UserRefHelpers {
                     "page-size": 200,
                     "include-roles": false,
                 }),
-            { pageSize: 200, requireComplete: true },
+            { pageSize: 200 },
         );
         return rows.flatMap((r) => {
             if (!r.id?.trim()) return [];
@@ -60,7 +60,7 @@ export function listGroupRefs(ctx: Context): Promise<Array<{ id: string; name: s
                 page,
                 "page-size": 200,
             }),
-        { pageSize: 200, requireComplete: true },
+        { pageSize: 200 },
     ).then((rows) => rows.flatMap((r) => (r.id?.trim() ? [{ id: r.id, name: r.name ?? "" }] : [])));
 }
 

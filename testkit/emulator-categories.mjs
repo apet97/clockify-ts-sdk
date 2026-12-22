@@ -1,5 +1,5 @@
 import { administers } from "./emulator-controls.mjs";
-import { denied, firstPage, refusal } from "./emulator-money.mjs";
+import { denied, refusal } from "./emulator-money.mjs";
 import { find, nameTaken, outside, unaccepted } from "./emulator-values.mjs";
 
 const maxNameLength = 250;
@@ -105,7 +105,7 @@ export function expenseCategory({ verb, params, query, body, page }, { state, wo
         const filter = (query.name ?? "").toLowerCase();
         const items = rows.filter(row => row.name.toLowerCase().includes(filter) && (!query.archived || String(row.archived) === query.archived))
             .sort((a, b) => byName(a.name, b.name) * (order === "DESCENDING" ? -1 : 1));
-        const shown = page(items, false, firstPage(query));
+        const shown = page(items);
         return shown && { count: items.length, categories: shown.map(row => categoryView(row, workspaceId)) };
     }
     const index = rows.findIndex(item => item.id === params.categoryId);
