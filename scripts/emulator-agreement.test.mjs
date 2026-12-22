@@ -1071,12 +1071,14 @@ test("recording errors never echo arbitrary wire values", async () => {
 test("validation inputs cannot enter the trusted source set through relabeling or an indirect prediction", () => {
     const primary = { pool: "derive", cassette: training, feature: "capabilities", sha256: "digest", calls: 3 };
     const records = new Map([[training, primary]]);
-    const certify = (file, sha256 = "digest") => checkProvenance(records, { sources: [{ file, sha256 }] });
-    const check = certify(training);
+    const shown = [204, 201, 204].map(status => ({ action: "timeEntries.delete", status }));
+    const certify = (file, sha256 = "digest") => checkProvenance(records, { sources: [{ file, sha256 }] }, [], [], () => shown);
+    const certified = certify(training);
+    const check = prediction => certified(prediction, "timeEntries.delete", "owner");
     check(accepted);
-    const deletion = { ...accepted, http: 204, entryReceiptSource: training + "#rows/0" };
+    const deletion = { ...accepted, http: 204, source: training + "#rows/2", entryReceiptSource: training + "#rows/0" };
     check(deletion);
-    for (const entryReceiptSource of [source, training + "#rows/2", folder + "other.json#rows/0"]) {
+    for (const entryReceiptSource of [training + "#rows/2", training + "#rows/3", folder + "other.json#rows/0"]) {
         assert.throws(() => check({ ...deletion, entryReceiptSource }), /precede/);
     }
     assert.throws(() => certify(training, "changed"), /changed/);
@@ -1535,11 +1537,13 @@ test("a proven retry stays in the HTTP comparison as a difference", () => {
 test("an inferred HTTP prediction needs a policy and an observed training reply", () => {
     const record = { pool: "derive", cassette: training, sha256: "digest", calls: 3, feature: "capabilities" };
     const policy = "spec/evidence/capability-roles.json";
-    const check = checkProvenance(new Map([[training, record]]), { sources: [{ file: training, sha256: "digest" }] }, [policy]);
+    const shown = [200, 400, 200].map(status => ({ action: "timeEntries.update", status }));
+    const certified = checkProvenance(new Map([[training, record]]), { sources: [{ file: training, sha256: "digest" }] }, [policy], [], () => shown);
+    const check = prediction => certified(prediction, "timeEntries.update", "admin");
     const inferred = { status: "restricted", http: 400, code: 501, source: policy + "#/admin/exceptions/0", httpSource: source };
     check(inferred);
     check({ ...inferred, source: policy + "#/admin" });
-    for (const change of [{ httpSource: undefined }, { httpSource: training + "#rows/3" }, { httpSource: policy + "#/admin" },
+    for (const change of [{ httpSource: undefined }, { httpSource: training + "#rows/0" }, { httpSource: training + "#rows/3" }, { httpSource: policy + "#/admin" },
         { source }, { http: null, code: null }]) {
         assert.throws(() => check({ ...inferred, ...change }), /observed training reply/);
     }
@@ -1563,6 +1567,30 @@ test("a measured recording row counts only for the operation and HTTP status it 
     const heldOut = { pool: "heldOut", cassette: file, sha256: "digest", calls: 2, feature: "capabilities" };
     assert.throws(() => checkProvenance(new Map([[file, heldOut]]), { sources: [] }, [], [], measured)(refusal, "tags.create", "owner"),
         /missing, invalid or withheld/);
+});
+
+test("a citation shows the prediction's own answer, also when the prediction names no HTTP status", () => {
+    const measuredFile = "spec/evidence/recordings/example.json", matrix = "spec/evidence/role-access-matrix.json";
+    const rows = [200, 403, 400].map(status => ({ action: "tags.create", status })).concat({ action: "tags.delete", status: 403 });
+    const named = [{ action: "tags.create", status: 200, scenario: "base/member/tag" }, { action: "tags.create", status: 403, scenario: "off/member/tag" }];
+    const records = new Map([[training, { pool: "derive", cassette: training, sha256: "digest", calls: 4, feature: "capabilities" }],
+        [matrix, { pool: "historical", cassette: matrix, sha256: "digest", calls: 2 }]]);
+    const check = checkProvenance(records, { sources: [{ file: training, sha256: "digest" }, { file: matrix, sha256: "digest" }] }, [], [],
+        file => file === matrix ? named : [measuredFile, training].includes(file) ? rows : undefined);
+    const cites = (status, http, citation) => check({ status, http, code: null, source: citation }, "tags.create", "member");
+    for (const at of [measuredFile + "#/rows/", training + "#rows/"]) {
+        cites("restricted", null, at + 1);
+        cites("restricted", null, at + 2);
+        cites("supported", null, at + 0);
+        cites("restricted", 403, at + 1);
+        for (const [status, http, row] of [["restricted", null, 0], ["supported", null, 1], ["restricted", null, 3], ["restricted", 403, 2], ["supported", 200, 1]]) {
+            assert.throws(() => cites(status, http, at + row), /missing, invalid or withheld|shows another answer/);
+        }
+    }
+    cites("restricted", null, matrix + "#off/member/tag");
+    cites("supported", null, matrix + "#base/member/tag");
+    assert.throws(() => cites("restricted", null, matrix + "#base/member/tag"), /shows another answer/);
+    assert.throws(() => cites("restricted", null, matrix + "#other/member/tag"), /shows another answer/);
 });
 
 test("a write that Clockify accepted with a body the recorder withheld never reaches the transport", async () => {
@@ -1590,7 +1618,8 @@ test("a derived refusal needs its rule and every anchor, and never supplies HTTP
     const file = folder + "capabilities-sweep-task-rates-off-20261214010011932.json";
     const ledger = JSON.parse(readFileSync(new URL("../spec/evidence/live-probe-ledger.json", import.meta.url)));
     const record = ledger.elevation.runs.find(item => item.cassette === file);
-    const check = checkProvenance(new Map([[file, record]]), { sources: [{ file, sha256: record.sha256 }] });
+    const refused = Array(record.calls).fill({ action: "tasks.updateCostRate", status: 403 });
+    const check = checkProvenance(new Map([[file, record]]), { sources: [{ file, sha256: record.sha256 }] }, [], [], () => refused);
     const anchor = file + "#rows/757", workspace = file + "#rows/0";
     const derived = { action: "tasks.updateCostRate", role: "member", status: "restricted", evidence: "derived",
         rule: "disabled-module", source: anchor, derivedFrom: [anchor], http: null, code: null };

@@ -45,10 +45,10 @@ function requireThat(condition, message) {
 }
 
 /**
- * `measured(file)` gives the operation and HTTP status of each row of a measured developer-workspace recording
- * (scripts/model/measured-refusals.mjs), or undefined for any other file.
+ * `answers(file)` gives the operation and HTTP status of each row of a recording, or undefined for a file without rows.
+ * A row of the historical matrix also has its `scenario`, the name that a citation may use.
  */
-export function checkProvenance(records, evidence, policyFiles = [], settingSources = [], measured = () => undefined) {
+export function checkProvenance(records, evidence, policyFiles = [], settingSources = [], answers = () => undefined) {
     for (const source of settingSources) {
         const recording = records.get(source);
         requireThat(recording && partition(recording) === "training", "invalid or withheld settings comparison");
@@ -81,14 +81,16 @@ export function checkProvenance(records, evidence, policyFiles = [], settingSour
             (/^\/(actions|rules|creation|sources)\/[\w.]+$/.test(reference) || /^\/admin(\/(exceptions|recordedExceptions)\/\d+)?$/.test(reference));
         return { file, row, observed, policy };
     };
-    // A measured recording is no benchmark recording, so it has no pool. Its row counts only for the answer it shows:
-    // the same operation and, when the prediction names an HTTP status, the same status.
-    const shown = (citation, action, http) => {
+    // The cited row must show the answer of the prediction: the same operation and the same HTTP status. Without a status,
+    // a restriction needs a refusal, and a permission needs an accepted request.
+    const shows = (citation, { status, http }, action) => {
         const [file, reference, extra] = (citation ?? "").split("#");
-        const row = /^\/rows\/(\d+)$/.exec(reference ?? "");
-        if (!row || extra !== undefined || !action || records.has(file)) return false;
-        const answer = measured(file)?.[Number(row[1])];
-        return Boolean(answer) && answer.action === action && (http === null || answer.status === http);
+        const row = /^\/?rows\/(\d+)$/.exec(reference ?? "");
+        const answer = extra === undefined && (row ? answers(file)?.[Number(row[1])] :
+            answers(file)?.find(({ scenario }) => scenario !== undefined && scenario === reference));
+        if (!answer || !action || answer.action !== action) return false;
+        if (http !== null) return answer.status === http;
+        return status === "restricted" ? answer.status >= 400 : status === "supported" && answer.status >= 200 && answer.status < 300;
     };
     let refusals;
     const proves = ({ rule, derivedFrom }, action, role) => {
@@ -114,10 +116,13 @@ export function checkProvenance(records, evidence, policyFiles = [], settingSour
         }
         if (!source && status === "unknown" && entryReceiptSource === undefined && httpSource === undefined) return;
         const { file, row, policy, ...cited } = cite(source);
-        const observed = cited.observed || shown(source, action, http);
+        // A measured recording is no benchmark recording, so it has no pool. A benchmark recording counts by its pool.
+        const observed = cited.observed || (Boolean(source) && !records.has(source.split("#")[0]) && shows(source, prediction, action));
         requireThat(observed || policy, "prediction cites a missing, invalid or withheld source");
-        requireThat(httpSource === undefined ? observed || http === null : policy && answered && cite(httpSource).observed,
-            "HTTP prediction needs an observed training reply");
+        requireThat(!cited.observed || shows(source, prediction, action), "prediction cites a row that shows another answer");
+        requireThat(httpSource === undefined ? observed || http === null :
+            policy && answered && cite(httpSource).observed && shows(httpSource, prediction, action),
+        "HTTP prediction needs an observed training reply");
         if (entryReceiptSource !== undefined) {
             const prior = /^([^#]+)#rows\/(\d+)$/.exec(entryReceiptSource);
             requireThat(http === 204 && observed && row && prior?.[1] === file && Number(prior[2]) < Number(row[1]),
@@ -408,33 +413,32 @@ export function scorecard() {
     };
 }
 
-/** `answer(file, row)` gives the operation and HTTP status that a row of a registered recording shows, or undefined. */
-function registeredAnswer({ records, additional, legacy, actionFor }) {
+/** The operation and HTTP status of each row of a recording: of a benchmark recording, or of a measured one. */
+function recordedAnswers({ records, additional, legacy, actionFor }) {
     const files = new Map();
     const load = (file) => {
-        const record = records.get(file) ?? additional.get(file);
-        if (!record) return;
-        if (records.has(file)) return loadRecording(record, legacy).rows.map(row => ({ action: actionFor(row), status: row.status }));
+        if (records.has(file)) {
+            return loadRecording(records.get(file), legacy).rows.map(row => ({ action: actionFor(row), status: row.status,
+                ...(file === matrix && { scenario: [row.profile, row.role, row.case].join("/") }) }));
+        }
+        const record = ["measured", "historical"].includes(additional.get(file)?.pool) ? additional.get(file) : undefined;
+        if (!(record || MEASURED_FOLDERS.some(folder => file.startsWith(folder) && fileName.test(file.slice(folder.length)))) ||
+            !existsSync(new URL(file, root))) return;
         const bytes = read(file);
-        requireThat(sha256(bytes) === record.sha256, "changed measured recording");
+        requireThat(!record || sha256(bytes) === record.sha256, "changed measured recording");
         return measuredAnswers(JSON.parse(bytes));
     };
-    return (file, row) => {
+    return (file) => {
         if (!files.has(file)) files.set(file, load(file));
-        return files.get(file)?.[row];
+        return files.get(file);
     };
 }
 
 /** Replays one registered recording at a time: `replay(file)` gives its scored rows, each checked for a valid citation. */
 export function recordingReplay(model) {
-    const { records, legacy, policyFiles, settingSources, actionFor } = recordingInventory();
-    const recorded = new Map();
-    const measured = (file) => {
-        if (!MEASURED_FOLDERS.some(folder => file.startsWith(folder) && fileName.test(file.slice(folder.length)))) return undefined;
-        if (!recorded.has(file)) recorded.set(file, existsSync(new URL(file, root)) ? measuredAnswers(JSON.parse(read(file))) : undefined);
-        return recorded.get(file);
-    };
-    const validate = checkProvenance(records, model.emulatorEvidence(), policyFiles, settingSources, measured);
+    const inventory = recordingInventory();
+    const { records, legacy, policyFiles, settingSources, actionFor } = inventory;
+    const validate = checkProvenance(records, model.emulatorEvidence(), policyFiles, settingSources, recordedAnswers(inventory));
     return async (file) => {
         const run = loadRecording(records.get(file), legacy), rows = [];
         for await (const row of compareRecording({ run, historical: file === matrix, actionFor, model })) {
@@ -825,7 +829,9 @@ async function main(args) {
     const budget = JSON.parse(read(budgetFile)), counts = budgetCounts(result);
     const { [openFile]: open, ...reasons } = Object.fromEntries(list(reasonsFolder)
         .map(name => [reasonsFolder + name, JSON.parse(read(reasonsFolder + name))]));
-    const unexplained = unexplainedGroups(result.disagreements, reasons, registeredAnswer(recordingInventory()));
+    const inventory = recordingInventory(), answers = recordedAnswers(inventory);
+    const registered = (file, row) => inventory.records.has(file) || inventory.additional.has(file) ? answers(file)?.[row] : undefined;
+    const unexplained = unexplainedGroups(result.disagreements, reasons, registered);
     const expected = [[output, renderJson(result)], [docs, updateDocumentation(read(docs).toString(), result)],
         [budgetFile, renderBudget(lowerBudget(budget, counts))], [openFile, renderOpen(lowerOpen(open, unexplained))]];
     if (mode === "--write") {

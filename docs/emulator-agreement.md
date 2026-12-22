@@ -331,6 +331,8 @@ The historical matrix and training pool measure consistency with known examples.
 
 The held-out row includes every validation attempt, including interrupted or superseded runs, setup requests and report-subject verification. A labeled sweep profile tests a new settings combination across the primary run, supplements, manager settings and audit checks. The benchmark rejects held-out files in the emulator's declared evidence, compiled settings comparisons or an answer's source.
 
+A cited row must show the answer that cites it: the same operation and the same HTTP status. An answer without an HTTP status needs a refused row for a restriction and an accepted row for a permission.
+
 Workspace settings come from an earlier owner read. When the same caller previously read a complete settings response on this profile, the benchmark uses that response for their own requests. Rate visibility can vary by actor. Changing workspace, plan or profile clears all caller overrides.
 
 ## The agreement budget
