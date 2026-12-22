@@ -540,7 +540,11 @@ PUT accepts, and applies only your change. A record without a field that the liv
   the detailed, summary and weekly reports count it like any entry
   ([days off](../spec/evidence/recordings/live-attendance-days.json), [more days off](../spec/evidence/recordings/live-attendance-more.json),
   [entries](../spec/evidence/recordings/live-time-off-entries.json)).
-- `GET` of a shared report returns the rendered report.
+- `GET /shared-reports/{id}` returns the rendered report with its author's rights. A public report opens for everybody in the
+  workspace. A private one opens for its author and the people in `visibleToUsers`, and for nobody else: the owner of the
+  workspace gets 403 too. `dateRangeStart` and `dateRangeEnd` in the query show another range, unless the report has
+  `fixedDate` (400, "Can't edit range when dates are locked."); `page`, `pageSize`, `sortColumn` and `sortOrder` work for a
+  detailed report ([shared reports](../spec/evidence/recordings/live-shared-reports.json)).
 
 ## Money
 

@@ -83,8 +83,10 @@ export function recordedSession(name, { scopes } = {}) {
 
 /**
  * A reply without what a twin cannot repeat: the colours that Clockify picks, the internal IDs of the currencies, the order of the export
- * fields, the custom fields that the recorder left out, and the text that it masked in the recorded reply.
+ * fields, the custom fields that the recorder left out, the text that it masked in the recorded reply, and the export columns and the copy of the
+ * workspace in the filters of a shared report.
  */
+const savedFilters = ["id", "workspaceId", "userId", "name", "isPublic", "visibleToUserGroups", "visibleToUsers", "fixedDate", "type", "filter"];
 export function comparable(value, recorded, key = "") {
     if (recorded === "redacted" && typeof value === "string" && value) return recorded;
     if (/color$/i.test(key) && value) return "(a colour)";
@@ -92,5 +94,5 @@ export function comparable(value, recorded, key = "") {
     if (key === "exportFields") return value.toSorted();
     if (Array.isArray(value)) return value.map((item, index) => comparable(item, recorded?.[index]));
     if (value === null || typeof value !== "object") return value;
-    return Object.fromEntries(Object.entries(value).filter(([name]) => name !== "customFields").map(([name, item]) => [name, comparable(item, recorded?.[name], name)]));
+    return Object.fromEntries(Object.entries(value).filter(([name]) => name !== "customFields" && (key !== "filters" || savedFilters.includes(name))).map(([name, item]) => [name, comparable(item, recorded?.[name], name)]));
 }

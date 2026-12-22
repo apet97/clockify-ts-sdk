@@ -1,11 +1,11 @@
 // Shared reports: who may save, see, change and open them, what Clockify stores, and the report that a link opens.
 // Every rule was measured in spec/evidence/recordings/report-surface-attendance-expenses-shared.json (row.case shared.*)
-// unless a comment names another file.
+// unless a comment names another file. "live" is live-shared-reports.json.
 import { administers } from "./emulator-controls.mjs";
 import { reportRefusal } from "./emulator-report-rules.mjs";
 import { profile } from "./emulator-report-entries.mjs";
 import { report } from "./emulator-reports.mjs";
-import { nameTaken, outside, plain, refused, text } from "./emulator-values.mjs";
+import { find, nameTaken, outside, plain, refused, text } from "./emulator-values.mjs";
 
 /** The report that a type of shared report opens. */
 const kinds = { SUMMARY: "summary", DETAILED: "detailed", WEEKLY: "weekly", EXPENSE_DETAILED: "expenses" };
@@ -18,6 +18,7 @@ const failed = refuse(500, "Error occurred while generating report", 500);
 const audiences = ["visibleToUsers", "visibleToUserGroups"];
 const listFilters = ["ALL", "ALL_ADMIN", "CREATED_BY_ME", "SHARED_WITH_ME"];
 const wholePage = (value) => value === undefined || /^\d+$/.test(value);
+const exportTypes = ["JSON", "JSON_V1", "PDF", "CSV", "XLSX", "ZIP"], bounds = ["dateRangeStart", "dateRangeEnd"], order = ["sortColumn", "sortOrder"];
 
 /** Whether a query has a key that no recording covers, with the reason noted. */
 function strayQuery(query, keys) {
@@ -34,10 +35,12 @@ function writeProblem(body, creating) {
     const list = audiences.find((key) => body[key] != null && !(Array.isArray(body[key]) && body[key].every(text)));
     if (list) return [list + " is a list of IDs.", "body." + list];
     if (!creating) return;
+    if (bounds.some((key) => body.filter[key] == null)) return ["No recording saves a shared report with one bound of its range.", "body.filter"];
     const { filter, type } = body, own = { SUMMARY: "summaryFilter", DETAILED: "detailedFilter", WEEKLY: "weeklyFilter" }[type];
     const known = { summaryFilter: ["groups"], detailedFilter: ["page", "pageSize"], weeklyFilter: ["group", "subgroup"] };
-    const accepted = ["dateRangeStart", "dateRangeEnd", "timeZone", "exportType", "amountShown", ...(own ? [own] : ["page", "pageSize"])];
-    const other = Object.keys(filter).find((key) => !accepted.includes(key)) ?? (own && Object.keys(filter[own]).find((key) => !known[own].includes(key)));
+    const accepted = [...bounds, "timeZone", "exportType", "amountShown", "projects", ...(own ? [own] : ["page", "pageSize"])];
+    const other = Object.keys(filter).find((key) => !accepted.includes(key)) ?? (own && Object.keys(filter[own]).find((key) => !known[own].includes(key))) ??
+        (filter.projects != null && Object.keys(filter.projects).toSorted().join() !== "contains,ids,status" ? "projects without ids, contains and status" : undefined);
     if (other) return ["No recording shows how Clockify stores " + other + " of a shared report.", "body.filter." + other];
 }
 
@@ -63,6 +66,8 @@ export function sharedReportRefusal(verb, params, { query = {}, body }, { role, 
         if (filter == null) return refuse(400, 'Cannot invoke "com.clockify.adapter.http.requests.v1.ReportFilterV1.getExportType()" because "this.filter" is null');
         if (name === "") return refuse(400, "saveSharedReportV1.arg0.name: Name must contain more than 2 characters");
         if (type === undefined || (text(type) && !reportTypes.split(", ").includes(type))) return refuse(400, typeRefusal);
+        // live row 24
+        if (plain(filter) && bounds.every((key) => filter[key] == null)) return refuse(400, bounds.map((key) => "saveSharedReportV1.arg0.filter." + key + ": Field " + key + " is required").join(", "));
         if (type === "ATTENDANCE" && administers(role)) return failed;
         if (!Object.hasOwn(kinds, type) || !plain(filter)) return unknown("Shared reports are recorded for " + Object.keys(kinds).join(", ") + ".", "body.type");
         if (name != null && (!text(name) || name.length < 3)) return unknown("Recorded names have three or more characters.", "body.name");
@@ -79,15 +84,23 @@ export function sharedReportRefusal(verb, params, { query = {}, body }, { role, 
         return problem && unknown(...problem);
     }
     if (verb === "update" && (body.name === undefined || body.name === "")) return refuse(400, "updateSharedReportV1.arg0.name: Name can't be empty.");
+    if (verb === "view" && query.exportType !== undefined && !exportTypes.includes(query.exportType)) {
+        return refuse(400, "generateSharedReportV1.arg5: You entered invalid value for field : 'exportType'. Value must be from the following set: [" + exportTypes.join(", ") + "]");
+    }
     if (!target) return missing;
     if (verb === "view") {
-        if (strayQuery(query, ["exportType", "page", "pageSize"])) return null;
-        if (query.exportType !== "JSON") {
-            return unknown("Opening a shared report is recorded with exportType JSON, page and pageSize.", "query.exportType");
+        if (strayQuery(query, ["exportType", "page", "pageSize", ...bounds, ...order])) return null;
+        // Without exportType the reply is JSON too (live row 58).
+        if (!["JSON", undefined].includes(query.exportType)) return unknown("Opening a shared report is recorded only as JSON.", "query.exportType");
+        // A public report opens for everybody (reads-uncalled-*.json), a private one for its author and the people it names, and for no one else, the
+        // owner of the workspace included (live rows 27 to 45).
+        if (target.isPublic !== true && !own && !target.visibleToUsers?.includes(userId)) {
+            if (role === "project_manager") return unknown("No recording shows a project manager who opens a private shared report.", "role");
+            return target.visibleToUserGroups?.length ? unknown("No recording opens a shared report that names a user group.", "seed.sharedReports") : forbidden;
         }
-        if (role === "project_manager") return unknown("No recording shows a project manager who opens a shared report.", "role");
-        // reports.json rows 137 to 140, reads-uncalled-*.json: a public report opens for the other roles, a private one for its author.
-        return target.isPublic === true || own ? undefined : unknown("No recording opens a private shared report of another user.", "seed.sharedReports");
+        if (bounds.every((key) => query[key] === undefined)) return undefined;
+        if (target.fixedDate === true) return refuse(501, "Can't edit range when dates are locked.");
+        return bounds.some((key) => query[key] === undefined) ? unknown("No recording opens a shared report with one bound of a range.", "query.dateRangeStart") : undefined;
     }
     if (!text(target.userId)) return unknown("The seeded shared report needs the user who made it.", "seed.sharedReports");
     if (!own && (verb === "delete" || !administers(role))) return forbidden;
@@ -103,7 +116,7 @@ function storedFilter(body, ctx) {
     const { filter, type } = body, { timeZone, timeFormat = "HOUR24", dateFormat = "DD/MM/YYYY", weekStart = "MONDAY" } = profile(ctx);
     const amountShown = filter.amountShown ?? "EARNED", part = (name, wanted, extra) => type === wanted ? { ...filter[name], ...extra } : null;
     return {
-        dateRangeStart: filter.dateRangeStart, dateRangeEnd: filter.dateRangeEnd, dateRangeType: null, users: null, userGroups: null, clients: null, projects: null,
+        dateRangeStart: filter.dateRangeStart, dateRangeEnd: filter.dateRangeEnd, dateRangeType: null, users: null, userGroups: null, clients: null, projects: filter.projects ?? null,
         currency: null, tasks: null, tags: null, billable: null, archived: null, description: null, withoutDescription: false,
         detailedFilter: part("detailedFilter", "DETAILED", { sortColumn: "DATE", auditFilter: null, options: { totals: "CALCULATE" } }),
         summaryFilter: part("summaryFilter", "SUMMARY", { sortColumn: "GROUP", summaryChartType: "BILLABILITY" }), weeklyFilter: part("weeklyFilter", "WEEKLY"),
@@ -112,6 +125,7 @@ function storedFilter(body, ctx) {
     };
 }
 
+const given = (query, keys) => Object.fromEntries(keys.filter((key) => query[key] !== undefined).map((key) => [key, query[key]]));
 /** A filter that Clockify has read back from its store: whole seconds lose their milliseconds, and the range has a type. */
 const readBack = (filter) => filter && { ...filter, dateRangeStart: filter.dateRangeStart.replace(".000Z", "Z"), dateRangeEnd: filter.dateRangeEnd.replace(".000Z", "Z"), dateRangeType: "ABSOLUTE" };
 const envelope = (body) => ({ name: body.name ?? null, isPublic: body.isPublic ?? false, visibleToUserGroups: body.visibleToUserGroups ?? null,
@@ -127,6 +141,8 @@ function listed(row, { role, userId, state }, filter) {
 
 function listReports({ query, page }, ctx) {
     const { state } = ctx, filter = query.sharedReportsFilter ?? "ALL";
+    // An ID that names nobody is left out (live row 26).
+    const viewers = (ids, table) => (ids ?? []).filter((id) => find(table, id)).map((id) => ({ id, name: nameOf(table, id) }));
     const nameOf = (rows, id) => rows.find((row) => row.id === id)?.name;
     const rows = state.sharedReports.filter((row) => listed(row, ctx, filter));
     if (rows.some((row) => !text(row.userId))) return refused("A list needs the author of each seeded shared report.", "seed.sharedReports");
@@ -135,32 +151,43 @@ function listReports({ query, page }, ctx) {
     const items = page(rows, false, { page: Number(query.page) || 1, pageSize: Number(query.pageSize ?? 50) }, Infinity);
     return { reports: items.map((row) => ({
         reportAuthor: nameOf(state.users, row.userId) ?? null, name: row.name ?? null, link: "https://developer.clockify.me/shared/" + row.id, id: row.id,
-        visibleToUsers: (row.visibleToUsers ?? []).map((id) => ({ id, name: nameOf(state.users, id) })), fixedDate: row.fixedDate ?? false, type: row.type,
-        visibleToUserGroups: (row.visibleToUserGroups ?? []).map((id) => ({ id, name: nameOf(state.groups, id) })), isPublic: row.isPublic })), count: rows.length };
+        visibleToUsers: viewers(row.visibleToUsers, state.users), fixedDate: row.fixedDate ?? false, type: row.type,
+        visibleToUserGroups: viewers(row.visibleToUserGroups, state.groups), isPublic: row.isPublic })), count: rows.length };
 }
+
+/** What Clockify adds to the saved filter of an opened link, the same in all 27 recorded links (live rows 27 to 79, reads-uncalled-*.json). */
+const opened = { schedulingFilter: null, userCustomFields: null, showEstimate: false, kioskIds: [], timeEntryType: [], includeUsersWithoutTime: false, sortUsersWithoutTime: false,
+    colors: {}, timeViewMode: "TIME_SENSITIVE_VIEW" };
+const openedParts = { summaryFilter: { page: 1, pageSize: 0 }, detailedFilter: { options: null, quickbooksSelectType: "ALL", addonKey: null, addonTimeEntriesSentStatus: null } };
 
 /**
  * The report behind a link, computed as its author sees it: reads-uncalled-member.json row 5 shows amounts to a role that may not see them itself.
- * filters holds what the twin stores of the report; Clockify adds the export columns and a copy of the workspace settings.
+ * A range, a page and an order in the query replace the saved ones for this reply (live rows 60 to 64). filters holds what the twin knows of the
+ * report; Clockify adds the export columns and a copy of the workspace.
  */
 function openReport(row, { query, page }, ctx) {
     if (!plain(row.filter)) return refused("Opening a shared report needs its saved filter: create it in the twin, or seed it with filter.", "seed.sharedReports");
-    if (!["SUMMARY", "DETAILED"].includes(row.type)) return refused("Recorded links open SUMMARY and DETAILED reports.", "seed.sharedReports");
+    if (!["SUMMARY", "DETAILED", "WEEKLY"].includes(row.type)) return refused("Recorded links open SUMMARY, DETAILED and WEEKLY reports.", "seed.sharedReports");
     if (row.type === "DETAILED" && ctx.state.customFields.length) return refused("A detailed link lists the definitions of the custom fields, which the twin does not hold in full.", "seed.customFields");
     // The formats are for exported files. A JSON report has none of them.
-    const { timeFormat: _time, dateFormat: _date, ...body } = structuredClone(row.filter), paged = Object.fromEntries(["page", "pageSize"].filter((key) => query[key] !== undefined).map((key) => [key, Number(query[key])]));
+    const { timeFormat, dateFormat, ...body } = structuredClone({ ...row.filter, ...given(query, bounds) }), paged = Object.fromEntries(["page", "pageSize"].filter((key) => query[key] !== undefined).map((key) => [key, Number(query[key])]));
     if (Object.keys(paged).length && (row.type !== "DETAILED" || Object.values(paged).some((value) => !(value > 0)))) {
         return refused("Pages of a shared report are recorded for DETAILED, from page 1.", "query.page");
     }
-    if (body.detailedFilter) Object.assign(body.detailedFilter, paged);
+    if (body.detailedFilter) Object.assign(body.detailedFilter, paged, given(query, ["sortColumn"]));
+    Object.assign(body, given(query, ["sortOrder"]));
+    if (order.some((key) => query[key] !== undefined) && (row.type !== "DETAILED" || reportRefusal("detailed", body, { role: "owner", settings: ctx.workspace.workspaceSettings }) !== undefined)) {
+        return refused("Recorded links take the order of a DETAILED report.", "query.sortColumn");
+    }
     const author = ctx.state.users.find((user) => user.id === row.userId);
     if (!author) return refused("Opening a shared report needs its author in the seeded roster.", "seed.users");
     const role = author.roles?.some((item) => ["WORKSPACE_OWN", "WORKSPACE_ADMIN"].includes(item?.role)) || (row.userId === ctx.userId && administers(ctx.role)) ? "admin" : undefined;
     if (!role) return refused("Recorded links open reports of an administrator.", "seed.users");
     const result = report({ kind: kinds[row.type], query: {}, body, page }, { ...ctx, userId: row.userId, role });
     if (typeof result === "string") return result;
-    const { workspaceId } = ctx, { id, userId, type } = row;
-    return { ...result, ...(row.type === "DETAILED" && { customFields: [] }), filters: { id, workspaceId, userId, ...envelope(row), type, filter: readBack(row.filter) } };
+    const { workspaceId } = ctx, { id, userId, type } = row, parts = Object.entries(openedParts).filter(([part]) => body[part]).map(([part, extra]) => [part, { ...body[part], ...extra }]);
+    return { ...result, ...(row.type === "DETAILED" && { customFields: [] }),
+        filters: { id, workspaceId, userId, ...envelope(row), type, filter: readBack({ ...body, ...Object.fromEntries(parts), ...opened, timeFormat, dateFormat }) } };
 }
 
 /** The answer to a request that sharedReportRefusal accepts. A write is a function that makes the change. */
@@ -169,6 +196,8 @@ export function sharedReport(input, ctx) {
     if (verb === "list") return listReports(input, ctx);
     const index = reports.findIndex((row) => row.id === params.sharedReportId);
     if (verb === "view") return openReport(reports[index], input, ctx);
+    const problem = ["create", "update"].includes(verb) ? writeProblem(body, verb === "create") : undefined;
+    if (problem) return refused(...problem);
     if (verb === "create") return () => {
         const { type } = body, row = { id: nextId(), workspaceId, userId, ...envelope(body), type, filter: storedFilter(body, ctx) };
         reports.push(row);

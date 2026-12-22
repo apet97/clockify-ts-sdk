@@ -24,10 +24,10 @@ const grants = { owner: ["WORKSPACE_OWN", "WORKSPACE_ADMIN"], admin: ["WORKSPACE
     "team_manager+project_manager": ["TEAM_MANAGER", "PROJECT_MANAGER"] };
 
 /** A twin whose caller has this role. `settings` changes the workspace, `seed` replaces tables. */
-function twin({ role = "owner", settings = {}, ...seed } = {}) {
+function twin({ role = "owner", settings = {}, decisions = "recorded", ...seed } = {}) {
     const people = [{ id: self, name: "Caller", email: "caller@example.invalid", status: "ACTIVE", settings: clock, roles: grants[role].map((name) => ({ role: name, entities: [] })) },
         { id: other, name: "Other", email: "other@example.invalid", status: "ACTIVE", settings: clock, roles: role === "owner" ? [] : grants.owner.map((name) => ({ role: name })) }];
-    return createClockifyEmulator({ role, userId: self, rateLimit: false, settings: { ...local.settings, ...settings }, seed: {
+    return createClockifyEmulator({ role, userId: self, decisions, rateLimit: false, settings: { ...local.settings, ...settings }, seed: {
         users: people, projects: [{ id: project, name: "Billing", public: true, clientId: null }], expenseCategories: [{ id: category, name: "Travel" }], ...seed } });
 }
 const filters = { detailed: { detailedFilter: { page: 1, pageSize: 50 } }, summary: { summaryFilter: { groups: ["PROJECT"] } },
@@ -273,11 +273,21 @@ test("a shared report that no recording covers is not saved, listed or opened", 
         await missing(share(owner, "", { ...saved, type, filter: { ...week, ...filter, dateRangeStart: "garbage" } }), /dateRangeStart is not an instant/);
     }
     assert.deepEqual(owner.state.sharedReports, []);
-    const open = (caller) => send(caller, "GET", "/shared-reports/" + kept.id + "?exportType=JSON");
-    await missing(open(twin({ sharedReports: [{ ...kept, isPublic: false, userId: other }] })), /private shared report of another user/);
+    // A twin that asks the model saves no part of a filter that it would leave out later.
+    for (const decisions of ["recorded", "model"]) for (const [filter, reason] of [[{ ...saved.filter, billable: true }, /stores billable/],
+        [{ ...saved.filter, projects: { ids: [project] } }, /stores projects without/], [{ ...filters.summary, dateRangeStart: week.dateRangeStart }, /one bound|shows this filter/]]) {
+        const caller = twin({ decisions });
+        await missing(share(caller, "", { ...saved, filter }), reason);
+        assert.deepEqual(caller.state.sharedReports, []);
+    }
+    const open = (caller, query = "?exportType=JSON") => send(caller, "GET", "/shared-reports/" + kept.id + query), closed = { ...kept, isPublic: false, userId: other };
+    await missing(open(twin({ sharedReports: [{ ...closed, visibleToUserGroups: [hex(9)] }] })), /names a user group/);
     await missing(open(twin({ sharedReports: [{ ...kept, userId: other }] })), /reports of an administrator/);
-    // The recorded project managers list a workspace without reports of others, and open none.
-    await missing(open(twin({ role: "project_manager", sharedReports: [{ ...kept, userId: other }] })), /project manager who opens/);
+    const own = twin({ sharedReports: [{ ...kept, userId: self }] });
+    for (const [query, reason] of [["?exportType=PDF", /only as JSON/], ["?dateRangeStart=" + week.dateRangeStart, /one bound/], ["?sortColumn=USER", /order of a DETAILED report/]]) await missing(open(own, query), reason);
+    // The recorded project managers list a workspace without reports of others, and open public ones (reads-uncalled-project-manager.json rows 6 and 7).
+    assert.equal((await open(twin({ role: "project_manager", sharedReports: [{ ...kept, userId: other }] }))).status, 200);
+    await missing(open(twin({ role: "project_manager", sharedReports: [closed] })), /project manager who opens a private/);
     await missing(share(twin({ role: "project_manager", sharedReports: [{ ...kept, userId: other }] })), /project manager's list/);
     await missing(share(twin({ role: "project_manager" }), "", undefined, "?sharedReportsFilter=ALL_ADMIN"), /project manager's list/);
     assert.equal((await share(twin({ role: "project_manager", sharedReports: [{ ...kept, isPublic: false, userId: self }] }))).body.count, 1);
