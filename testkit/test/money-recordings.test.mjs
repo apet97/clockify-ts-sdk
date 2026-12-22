@@ -14,7 +14,6 @@ const topics = ["invoices", "items", "payments", "statuses", "states", "status-w
 // The twin says that it does not know the answer to these requests, and why the recording does not settle it.
 const abstains = {
     owners: { "duplicate.long-digits": "A copy after a number with twenty digits is called \"…Invoice1\"." },
-    payments: { "pay.missing": "Clockify answers 500 to a payment without an amount, and stores one." },
     "list-sorts": { "info.page-size-0": "The filter shows no rows for a page size of 0, and still counts them." },
 };
 const bindings = { admin: [{ role: "WORKSPACE_ADMIN" }], team_manager: [{ role: "TEAM_MANAGER", entities: [] }],
@@ -134,8 +133,6 @@ async function replay(topic, decisions) {
         }
         // The records of the run are not on this page of the live list.
         if (row.others && row.lastPage === false) continue;
-        // The payment without an amount, which Clockify stored with its error.
-        if (topic === "payments" && Array.isArray(row.response)) row.response = row.response.filter(item => item.amount !== null);
         // The twin did not make the record that this row removes.
         if (row.case.startsWith("cleanup") && row.request.path.split("/").some(part => isId(part) && part !== ids.get(part) && !ids.has(part) && part !== workspaceId)) continue;
         const got = await send(actors[callerOf(row, recording.context.users)], row, ids);
