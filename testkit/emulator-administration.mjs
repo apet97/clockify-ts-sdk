@@ -5,7 +5,7 @@ import { joinedKinds, listedAccounts, peopleColumns } from "./emulator-admission
 import { administers, managesProject } from "./emulator-controls.mjs";
 import { EMPTY_BODY_REFUSALS } from "./emulator-write-refusals.mjs";
 import { workspaceMember, workspaceMembers } from "./emulator-people-rules.mjs";
-import { find, instant, nameTaken, outside, plain, text, unseen } from "./emulator-values.mjs";
+import { costRatesOff, find, instant, nameTaken, outside, plain, text, unseen } from "./emulator-values.mjs";
 import { listedHookTypes } from "./emulator-webhooks.mjs";
 
 const recordings = "spec/evidence/recordings/";
@@ -161,6 +161,10 @@ function ratedMember(input) {
     return (row.membershipStatus ?? "ACTIVE") === "ACTIVE" ? undefined :
         unseen("A member's rate is recorded only for an active member. This one is " + row.membershipStatus + ".", "path.userId");
 }
+function costRate({ workspace }) {
+    const why = costRatesOff(workspace);
+    return why ? unseen(...why) : undefined;
+}
 
 /** Clockify names one wrong field of a webhook, and not always the same one. The rule names the first in this order. */
 function webhookFields({ body, query }) {
@@ -265,9 +269,9 @@ const rules = {
         fields: ({ body }) => !plain(body) ? unrecorded : statuses.has(body.status) ? undefined : invalid(fromSet("status", statuses)),
         state: statusChange },
     "workspaces.updateBillableRate": { http: 200, source: "reads-r13-admin.json#/rows/36", fields: amount("must not be null") },
-    "workspaces.updateCostRate": { http: 200, source: "reads-r13-admin.json#/rows/35", fields: amount("Amount is required") },
+    "workspaces.updateCostRate": { http: 200, source: "reads-r13-admin.json#/rows/35", fields: amount("Amount is required"), state: costRate },
     "workspaces.updateUserHourlyRate": { http: 200, source: "reads-r13-admin.json#/rows/37", fields: amount("must not be null"), state: ratedMember },
-    "workspaces.updateUserCostRate": { http: 200, source: "repeats-misc.json#/rows/42", fields: amount("Amount is required"), state: ratedMember },
+    "workspaces.updateUserCostRate": { http: 200, source: "repeats-misc.json#/rows/42", fields: amount("Amount is required"), state: input => ratedMember(input) ?? costRate(input) },
     // The recorded list of add-on webhooks (row 34) is cut, so the twin has no answer for that type.
     "webhooks.list": { http: 200, source: "live-webhooks.json#/rows/32",
         fields: ({ query }) => text(query.type) && !hookTypes.includes(query.type) ? invalid(fromSet("type", hookTypes)) : undefined,

@@ -244,6 +244,25 @@ test("a policy is created, updated, archived and deleted with Clockify's replies
     await unanswered(run, [["body.users.ids", "owner", "POST", path, { ...complete, users: { ...users, ids: ["7".repeat(24)] } }]]);
 });
 
+test("a policy keeps its unit, and a list has the active policies by name, then the archived ones", async () => {
+    const run = session("live-policy-writes"), { state, rows, same, send, local } = run, path = "/time-off/policies";
+    // Clockify gives the people of a new policy an order of its own.
+    for (const { request, response } of [rows[10], rows[21]]) request.body.users.ids = response.userIds;
+    state.policies.length = 0;
+    // Row 32 lists the second policy first. Rows 33 to 36 are creates with a wrong unit.
+    await same(...between(10, 36));
+    const { timeUnit: _, ...complete } = rows[35].request.body;
+    await unanswered(run, [["body.timeUnit", "owner", "POST", path, { ...complete, timeUnit: 5 }], ["body", "owner", "POST", path, { ...complete, timeUnit: "days", name: state.policies[0].name }]]);
+    const cassette = "capabilities-sweep-targets-time-off-20261214050522978.json";
+    const { response: listed } = JSON.parse(readFileSync(new URL("../../spec/evidence/cassettes/elevation/" + cassette, import.meta.url), "utf8")).rows[67];
+    assert.deepEqual(listed.map(({ archived }) => archived), [...Array(8).fill(false), ...Array(4).fill(true)]);
+    state.policies.splice(0, Infinity, ...listed.toSorted((a, b) => a.id < b.id ? -1 : 1));
+    const { body } = await send({ role: "owner", method: "GET", request: { path: "/workspaces/" + local.workspaceId + path, query: { status: "ALL", "page-size": 200 } } });
+    assert.deepEqual(body.map(({ name }) => name), listed.map(({ name }) => name));
+    state.policies[0].name = "ZZ" + state.policies[0].name.slice(2);
+    await unanswered(run, [["seed.policies", "owner", "GET", path + "?status=ALL"]]);
+});
+
 test("a holiday needs default entities in its part for automatic time entries, also when the part is off", async () => {
     for (const options of [{}, { addon: true }]) {
         const run = session("live-holiday-parts", options), { rows, same } = run;

@@ -26,12 +26,12 @@ import { expenseCategory } from "./emulator-categories.mjs";
 import { invoice } from "./emulator-invoices.mjs";
 import { expense } from "./emulator-expenses.mjs";
 import { fieldResult } from "./emulator-fields.mjs";
-import { balanceRows, readablePolicies, timeOffRequests } from "./emulator-timeoff.mjs";
+import { balanceRows, inPolicyOrder, readablePolicies, timeOffRequests } from "./emulator-timeoff.mjs";
 import { approvalList } from "./emulator-approval-list.mjs";
 import { directory, personView, rolesView } from "./emulator-directory.mjs";
 import { entityRequest } from "./emulator-entities.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
-import { automatic, outside, refused, unaccepted } from "./emulator-values.mjs";
+import { automatic, costRatesOff, outside, refused, unaccepted } from "./emulator-values.mjs";
 
 const maxPageSize = 200;
 const defaultPageSize = 50;
@@ -199,7 +199,7 @@ function listedUsers(query, at, paged, ctx, modeled, headers) {
     }
     const shown = page(selected);
     // The roles of a team manager are recorded (live-roles.json), and those of a project manager follow their form.
-    if (shown?.some(user => user.roles?.some(({ role }) => role === "PROJECT_MANAGER"))) headers["X-Clockify-Emulator"] = "inferred";
+    if (shown?.some(user => user.roles?.some(({ role }) => role === "PROJECT_MANAGER"))) headers["X-Clockify-Emulator-Evidence"] = "inferred";
     return shown;
 }
 
@@ -336,6 +336,7 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
     if (projects && !(rate(body.hourlyRate) && rate(body.costRate))) {
         return wants(rate(body.hourlyRate) ? "costRate" : "hourlyRate", "an object with an amount from 0 and an optional since date");
     }
+    if (projects && body.costRate && costRatesOff(ctx.workspace)) return outside(...costRatesOff(ctx.workspace));
     // A project PUT without billable or isPublic sets them to false, and keeps every other field it leaves out. A client
     // must exist (an empty one clears it), a color is a #RRGGBB hex and a note is text.
     if (projects && (current || administers(role))) {
@@ -459,7 +460,10 @@ function rateWrite(action, params, body, ctx) {
         return estimates && store(estimates);
     }
     if (action === "projects.updateTemplate") {
-        if (!only(body, ["isTemplate"]) || !["undefined", "boolean", "string"].includes(typeof body.isTemplate)) return wants("isTemplate", "true or false, or absent");
+        const unmarked = body.isTemplate === null && project.template === false; // live-project-writes.json row 175
+        if (!only(body, ["isTemplate"]) || (!unmarked && !["undefined", "boolean", "string"].includes(typeof body.isTemplate))) {
+            return wants("isTemplate", "true or false, or absent. null is recorded only for a project that is no template");
+        }
         return store({ template: /^true$/i.test(body.isTemplate) });
     }
     if (["projects.setMembers", "projects.updateMemberships"].includes(action)) {
@@ -468,11 +472,15 @@ function rateWrite(action, params, body, ctx) {
         // remove takes groups too (probe-project-writes.json rows 19 and 10).
         const amount = value => value ? { amount: Math.trunc(value.amount ?? 0), currency } : null;
         const member = (id, rates = {}) => ({ userId: id, membershipStatus: "ACTIVE", hourlyRate: amount(rates.hourlyRate), costRate: amount(rates.costRate) });
-        const groups = body.userGroups?.ids ?? [];
-        if (!Array.isArray(groups) || !groups.every(id => find(state.groups ?? [], id))) return wants("userGroups", "a filter whose ids name seeded groups");
+        const listed = body.userGroups?.ids ?? [], seeded = id => find(state.groups ?? [], id);
+        // One unknown group alone adds nobody, and the reply is 200 (live-project-writes.json row 65).
+        const nobody = action === "projects.setMembers" && body.remove !== true && listed.length === 1 && !seeded(listed[0]) && /^[0-9a-f]{24}$/.test(listed[0]);
+        if (!Array.isArray(listed) || !(nobody || listed.every(seeded))) return wants("userGroups", "a filter whose ids name seeded groups");
+        const groups = nobody ? [] : listed;
         if (action === "projects.updateMemberships") {
             const rates = body.memberships.flatMap(row => [row.hourlyRate, row.costRate]).filter(value => value != null);
             if (!rates.every(value => Number.isFinite(value.amount))) return wants("memberships", "a list of users whose rates have a number as amount");
+            if (body.memberships.some(row => row.costRate) && costRatesOff(ctx.workspace)) return outside(...costRatesOff(ctx.workspace));
             return store({ memberships: [...body.memberships.map(row => member(row.userId, row)), ...groups.map(id => member(id))] });
         }
         const named = [...groups, ...body.userIds ?? []];
@@ -859,7 +867,7 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
             return only(body, known) ? listedUsers(asListQuery(body), "body", page, ctx, modeled, headers) : unaccepted("body", body, known);
         }
         case "timeOffPolicies.list": {
-            const rows = matching(readablePolicies(ctx, query.status), "name", query.name, "policies");
+            const found = matching(readablePolicies(ctx, query.status), "name", query.name, "policies"), rows = found && inPolicyOrder(found, state);
             return rows && page(rows);
         }
     }

@@ -15,6 +15,9 @@ const sessions = { "live-break-reports": undefined, "live-submissions": undefine
     "live-attendance-more": /^(managers|saturday)/, "live-resubmitted-expenses": /^managers/, "live-automatic-days": /^managers/,
     // Without a filter, the attendance of administrators has more people than the session names.
     "live-settings-entries": /^(?!report\.)|^report\.attendance\.no-filter as (admin|owner)$/,
+    "live-settings-entry-reports": /^(?!report\.)/,
+    // The recorder masked the names of the weeks in the other reports.
+    "live-settings-overtime": /^(?!report\.attendance\.part-of-a-week)/,
     "live-shared-reports": /^managers|^list\.(read|page|filter-shared).* as (admin|member)$/,
     "live-time-off-entries": /^(?!first\.report|holiday\.(past|yesterday|today|future)|(fourth|fifth|future)\.entries)/, "live-approval-details": /^(?!report\.)/, "live-pending-changes": /^(?!pending\.report)/ };
 

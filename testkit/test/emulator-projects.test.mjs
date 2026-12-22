@@ -853,6 +853,25 @@ test("a workspace without cost rates refuses a project member's cost rate and st
     }
 });
 
+test("without cost rates, every other write of a cost rate says that no recording shows it, and stores nothing", async () => {
+    // The refusals above are recorded for a task and for a project member. No recording sends one of these five writes while cost rates are off.
+    for (const [isCostRateActive, status] of [[true, 200], [false, 501]]) {
+        const local = twin({ settings: { isCostRateActive } }), person = local.fixtures.otherUserId;
+        local.state.projects.push(project(24, "open", { memberships: [{ userId: local.userId, membershipStatus: "ACTIVE", hourlyRate: null, costRate: null }] }));
+        const before = structuredClone([local.workspace.costRate, local.workspace.memberships, local.state.projects]), costRate = { amount: 125 };
+        for (const [method, path, body] of [["PUT", "/cost-rate", costRate], ["PUT", "/users/" + person + "/cost-rate", costRate],
+            ["PUT", "/projects/" + id(24), { name: "open", isPublic: true, billable: true, costRate }],
+            ["PATCH", "/projects/" + id(24) + "/memberships", { memberships: [{ userId: person, costRate }] }], ["POST", "/projects", { name: "new", isPublic: true, costRate }]]) {
+            const reply = await send(local, method, path, body);
+            assert.deepEqual([reply.status, reply.data.parameter], [method === "POST" && status === 200 ? 201 : status, status === 501 ? "settings.isCostRateActive" : undefined], method + " " + path);
+        }
+        if (status === 501) assert.deepEqual([local.workspace.costRate, local.workspace.memberships, local.state.projects], before);
+        // A request without a cost rate does not ask for the setting.
+        assert.equal((await send(local, "PUT", "/projects/" + id(24), { name: "open", isPublic: true, billable: true, hourlyRate: { amount: 110 } })).status, 200);
+        assert.equal((await send(local, "PUT", "/users/" + person + "/hourly-rate", { amount: 110 })).status, 200);
+    }
+});
+
 test("a caller who may not write tasks reads no taken name", async () => {
     // write-errors-*.json row 58 with onlyAdminsCreateTask on; the developer walk, row 606, with it off.
     const seed = { projects: [project(24, "open")], tasks: [task(65, 24, "taken")] };
@@ -938,11 +957,15 @@ test("a request in a form that no recording has answers 501 and stores nothing",
         ["POST", "/projects/from-template", { name, templateProjectId: id(4), isPublic: "yes" }],
         ["POST", "/projects/from-template", { name, templateProjectId: id(4), color: "red" }],
         ["POST", "/projects/from-template", { name, templateProjectId: id(4), clientId: id(2) }],
-        ["POST", "/projects/from-template", { name: "held", templateProjectId: id(4), clientId: id(1) }],
         ["DELETE", "/projects/" + id(6)], ["DELETE", "/projects/" + id(5) + "/tasks/" + id(8)],
     ];
     for (const [method, path, body] of cases) {
         assert.equal((await send(local, method, path, body)).status, 501, method + " " + path + " " + JSON.stringify(body));
         assert.deepEqual(stored(), before, method + " " + path + " " + JSON.stringify(body));
+    }
+    // live-project-writes.json rows 165 and 166.
+    for (const [clientId, message] of [[id(1), "held project for client client already exists."], [id(999), "Client doesn't belong to Workspace"]]) {
+        const { status, data } = await send(local, "POST", "/projects/from-template", { name: "held", templateProjectId: id(4), clientId });
+        assert.deepEqual([status, data, stored()], [400, { code: 501, message }, before]);
     }
 });

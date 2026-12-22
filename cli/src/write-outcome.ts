@@ -11,6 +11,8 @@ export type WriteStage =
     | "partially_applied";
 
 type WriteProgress =
+    /** A check or a new read runs before the next send. Clockify refused the earlier sends, if any, so this write applied nothing. */
+    | { readonly kind: "unsent" }
     | { readonly kind: "sent" }
     | { readonly kind: "answered"; readonly status: number }
     | { readonly kind: "resolved" };
@@ -133,8 +135,10 @@ export function guardRefusal(err: unknown): { code: string; recovery: string; re
  * Sends a write. While Clockify refuses it for its own rate limit, which it answers before applying it, the write is
  * sent again through the SDK's `resendRefusedWrite`; no other answer is resent. A raw answer refused every time is
  * returned as it is. The client's write policy (the SDK's plan, settings and role guard) runs inside `send`.
+ * `beforeResend` runs after each pause, because another client can change the record during it; what it throws ends the
+ * write.
  */
-export async function dispatchedWrite<T>(command: Command, send: () => PromiseLike<T>): Promise<T> {
+export async function dispatchedWrite<T>(command: Command, send: () => PromiseLike<T>, beforeResend?: () => Promise<void>): Promise<T> {
     const [{ resendRefusedWrite, clockifyRefusal }, { isClockifyRateLimitBody }] = await Promise.all([
         import("@apet97/clockify115-sdk/write-outcome"),
         import("@apet97/clockify115-sdk/errors"),
@@ -142,11 +146,38 @@ export async function dispatchedWrite<T>(command: Command, send: () => PromiseLi
     try {
         return await resendRefusedWrite(() => sendOnce(command, send, isClockifyRateLimitBody), {
             refusal: (error) => error instanceof RefusedAnswer ? error.refusal : clockifyRefusal(error),
+            ...(beforeResend && { beforeResend: () => unsent(command, beforeResend) }),
         });
     } catch (error) {
         if (error instanceof RefusedAnswer) return error.response as T;
         throw error;
     }
+}
+
+async function unsent(command: Command, check: () => Promise<void>): Promise<void> {
+    beginAttempt(command).progress = { kind: "unsent" };
+    await check();
+}
+
+/** Sends a write that stands on a check of the current record: `check` runs before each send. */
+export async function checkedWrite<T>(command: Command, check: () => Promise<void>, send: () => PromiseLike<T>): Promise<T> {
+    await unsent(command, check);
+    return dispatchedWrite(command, send, check);
+}
+
+/**
+ * Sends a full replacement. `build` reads the record and makes the body from it, before the first send (unless the caller
+ * already has that body: `first`) and again before each resend. The first body would undo what another client changed
+ * during the pause.
+ */
+export async function replacingWrite<Body, T>(
+    command: Command,
+    build: () => Promise<Body>,
+    send: (body: Body) => PromiseLike<T>,
+    first?: Body,
+): Promise<T> {
+    let body = first ?? await build();
+    return dispatchedWrite(command, () => send(body), async () => { body = await build(); });
 }
 
 export function failureStatus(cause: unknown): number | undefined {
@@ -178,8 +209,10 @@ export async function writeFailure(command: Command | undefined, cause: unknown)
 
 async function writeStage(attempt: WriteAttempt | undefined, cause: unknown, status: number | undefined): Promise<WriteStage> {
     if (attempt === undefined) return "before_dispatch";
-    if (applied(attempt.progress) || (status !== undefined && isSuccess(status))) return "applied_render_failed";
+    const held = attempt.progress.kind === "unsent";
+    if (!held && (applied(attempt.progress) || (status !== undefined && isSuccess(status)))) return "applied_render_failed";
     if (attempt.afterAppliedWrite) return "partially_applied";
+    if (held) return "dispatched_rejected";
     const { classifyWriteOutcome, isClockifyRateLimitRefusal } = await import("@apet97/clockify115-sdk/errors");
     // Clockify's own rate-limit refusal, on every send, applied nothing.
     return classifyWriteOutcome(cause) === "definitely-failed" || isClockifyRateLimitRefusal(cause)
