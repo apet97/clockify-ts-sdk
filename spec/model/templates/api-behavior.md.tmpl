@@ -219,7 +219,7 @@ Measured on 2026-12-20 with the owner's API key ([recording](../spec/evidence/re
 | Payments | At least 1 |
 | Tax | -100 to 100 |
 | Balances | At most 10000 |
-| Entry, expense and invoice dates | Seconds and a zone are required (a date, no zone or no seconds is refused). Milliseconds are cut, offsets stored in UTC. |
+| Entry, expense and invoice dates | Seconds and a zone are required (a date, no zone or no seconds is refused). Offsets are stored in UTC. An expense, an invoice and a payment keep the milliseconds, an entry only in [some updates](#time-entries-and-the-timer). |
 | Entries | An end before the start and an entry over 999 hours are refused. Zero length, over 24 hours, across midnight, overlapping and future entries are accepted. |
 | Bulk | An empty ID list is refused. 1000 unknown IDs are checked one by one. 500 IDs in a bulk delete's query get an HTML 400. |
 
@@ -503,11 +503,19 @@ the PUT accepts, and applies only your change. It refuses a record without a fie
 - Custom fields are read as `customFieldValues` and written as `customFields`. A write under the read name succeeds
   and stores nothing.
 - A create without `start` starts a timer at the server's time.
+- An update without `end` starts a finished entry again: it runs, and its `end` and `duration` are null
+  ([recording](../spec/evidence/recordings/live-update-part-of-a-second.json)). While another timer of that person runs,
+  Clockify answers 400, "Duplicate unique key error". Send the stored `end`, or use `timeEntryUpdate` of the SDK, which
+  keeps it.
 - An entry created without a description has `description: null` in the
   [create response](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-duplicates-20261214003724148.json#L32)
   and a string in a [later read](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-duplicates-20261214003724148.json#L50).
 - An entry can be created on an archived project.
-- Milliseconds of `start` and `end` are cut off.
+- Clockify cuts the fraction of a second off `start` and `end` when it creates an entry or stops a timer. An update cuts
+  the fraction of `end`, and that of `start` only when the sent `end` has one
+  ([recording](../spec/evidence/recordings/live-update-part-of-a-second.json)). The bulk edit keeps both
+  ([recording](../spec/evidence/recordings/live-same-second.json)). A `start` that is later than its `end` by a fraction
+  is refused.
 - Check the end time in a successful stop response: with [Compact duration](./capabilities.md#timer-duration),
   Clockify returned a two-minute interval for 65- and 66-second requests.
 - `timeEntries.updateForUser` with an `end` stops the running timer. `findRunningEntry` and `stopRunningEntry` look

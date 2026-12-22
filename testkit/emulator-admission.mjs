@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { fixtureFieldValue, splitSecond, utcInstant } from "./entry-shapes.mjs";
+import { fixtureFieldValue, utcInstant } from "./entry-shapes.mjs";
 import {
     administers, assignedTask, conflictingCaller, creationRefused, creationRow, emulatorRoles, holdsRole, managesProject, managesWork, rosterAssignment, timerStartAt,
 } from "./emulator-controls.mjs";
@@ -146,7 +146,7 @@ export function predictClockifyResponse(action, context) {
 
 /**
  * Settings that decide no request, each with its value in the workspace of the live recordings. The older recordings have only the value of the twin's own
- * settings. The live recordings hold the same requests by each role, and every answer has the status of the older ones (emulator-projects.test.mjs).
+ * settings. The live recordings hold the same requests by each role, and every answer has the status of the older ones (recorded-projects.test.mjs).
  */
 const neutralSettings = { "auditLogSettings.timeEntryAuditing": false, currencyFormat: "VALUE_SPACE_CURRENCY", favoriteEntriesEnabled: false, locationsEnabled: true,
     lockTimeZone: "Europe/Belgrade", numberFormat: "PERIOD_COMMA", whitelistedForAggregateView: false };
@@ -450,23 +450,17 @@ function entryFacts(action, entry, body, ctx) {
     const read = action === "timeEntries.get" || action === "timeEntries.getMultipleTimeEntries";
     const interval = create || forUser ? entry : entry?.timeInterval;
     const at = create || forUser ? "body." : "seed.entries.";
-    if (create || forUser || stop || update || bulk) {
-        const { start, end } = { ...(stop && { start: interval?.start }), ...body };
-        if (splitSecond(start, end)) return outside("No recording gives an entry two times of one second with a part of it.", "body.end");
-    }
-    // Clockify accepted a new entry whose end equals its start, with duration PT0S (spec/evidence/recordings/input-limits.json,
-    // duration-zero); other collapsed intervals stay unmeasured.
-    if (!utcInstant(interval?.start) || (interval.end != null && (!utcInstant(interval.end) ||
-        Date.parse(interval.end) < Date.parse(interval.start) || (!create && Date.parse(interval.end) === Date.parse(interval.start))))) {
-        return outside("An entry is recorded with start and end in UTC or with an offset, with no, three or nine digits after the second, and an end after its start.", at + "start");
+    // An entry can end when it starts, with the duration PT0S: a new one (spec/evidence/recordings/input-limits.json, duration-zero), a stopped timer
+    // and an updated one (live-same-second.json rows 13, 28, 66 and 70).
+    if (!utcInstant(interval?.start) || (interval.end != null && (!utcInstant(interval.end) || Date.parse(interval.end) < Date.parse(interval.start)))) {
+        return outside("An entry is recorded with start and end in UTC or with an offset, with no, three or nine digits after the second, and an end that is not before its start.", at + "start");
     }
     if (stop && (interval.end || !utcInstant(body.end) ||
-        Math.floor(Date.parse(body.end) / 1000) * 1000 <= Date.parse(interval.start))) {
-        return outside("A stop is recorded for a running entry, with an end after the entry's start, in UTC or with an offset, and with no, three or nine digits after the second.", "body.end");
+        Math.floor(Date.parse(body.end) / 1000) * 1000 < Date.parse(interval.start))) {
+        return outside("A stop is recorded for a running entry, with an end that is not before the entry's start, in UTC or with an offset, and with no, three or nine digits after the second.", "body.end");
     }
-    if ((update || bulk) && (!utcInstant(body.start) || !utcInstant(body.end) ||
-        Date.parse(body.end) <= Date.parse(body.start))) {
-        return outside("An update is recorded with start and end in UTC or with an offset, with no, three or nine digits after the second, and an end after its start.", "body.start");
+    if ((update || bulk) && (!utcInstant(body.start) || !utcInstant(body.end) || Date.parse(body.end) < Date.parse(body.start))) {
+        return outside("An update is recorded with start and end in UTC or with an offset, with no, three or nine digits after the second, and an end that is not before its start.", "body.start");
     }
     if (!create && !stop && !interval.end) return outside("Only a stop is recorded for a running entry.", "seed.entries");
     if ((entry.type && entry.type !== "REGULAR") || (body.type !== undefined && body.type !== "REGULAR")) {
@@ -1060,7 +1054,8 @@ export function predictClockifyRequest(request, options) {
     const running = action === "timeEntries.get" && byId(seed, "entries", params.timeEntryId);
     if (running?.timeInterval?.end === null) {
         if (!administers(role) || plan !== "TRIAL" || tokenType !== "apiKey") {
-            return unknown("Only the owner's read of a running entry is recorded.", action, administers(role) ? undefined : "role");
+            return unknown("The read of a running entry is recorded on the plans TRIAL and ENTERPRISE, and for a role below administrator with an entry of its own or of a public project " +
+                "whose entries the workspace does not hide.", action, administers(role) ? undefined : "role");
         }
         const entity = { subject: subject(userId, running.userId), running: true };
         return { action, entity, ...recordedReply(role, model().runningRead), status: "supported", http: 200, code: null };

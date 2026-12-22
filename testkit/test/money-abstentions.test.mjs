@@ -231,10 +231,8 @@ test("an invoice and its imported records are not answered where no recording sh
     assert.equal((await send(marked, marked, ...mark(true, ids.entry))).status, 200);
     assert.deepEqual((await send(marked, marked, "POST", item + "/items/import", lines)).body.items.map(({ importType }) => importType), ["EXPENSE_IMPORT"]);
     assert.equal(await parameter(marked, marked, "POST", own + "/" + ids.entry + "/duplicate"), "seed.entries");
-    // An invoice loses all of its entries at once, but not one of two.
-    const local = await imported(), before = structuredClone(local.state.invoices);
-    assert.equal(await parameter(local, local, ...mark(false, ids.entry)), "seed.invoices");
-    assert.deepEqual(local.state.invoices, before);
+    // An invoice loses all of its entries at once.
+    const local = await imported();
     assert.equal((await send(local, local, ...mark(false, ids.entry, other))).status, 200);
     assert.equal((await send(local, local, "GET", item)).body.containsImportedTimes, false);
     // No recording writes a line after the delete of the last expense. The twin leaves the flag alone.

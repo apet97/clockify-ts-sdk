@@ -6,9 +6,9 @@ import { inApprovedWeek, isApproved } from "./emulator-approval-records.mjs";
 import { administers, assignedTask, coversPerson, holdsRole, roleForGroup, rosterAssignment } from "./emulator-controls.mjs";
 import { seesProject } from "./emulator-entities.mjs";
 import { boundRefusal } from "./emulator-entry-list.mjs";
-import { entryTime, splitSecond } from "./entry-shapes.mjs";
+import { entryTime, hasPart } from "./entry-shapes.mjs";
 import { moment } from "./emulator-money.mjs";
-import { automatic, find, malformedId, plain, unseen } from "./emulator-values.mjs";
+import { automatic, find, malformedId, plain, stamp, unseen } from "./emulator-values.mjs";
 
 const refusal = (message, status = 400, code = 501) => ({ status, body: { code, message } });
 const denied = refusal("Access Denied", 403);
@@ -22,8 +22,9 @@ const missingEntry = refusal("Time entry doesn't belong to Workspace");
 const noPermission = refusal("You dont have a permission for that project.");
 const unusable = refusal("Can't save, required fields are missing or archived.");
 const forced = what => refusal("Time entry couldn't be created. " + what + " Please change your input or update your workspace settings.");
-const second = value => new Date(value).toISOString().replace(/\.\d{3}Z$/, "Z");
-const backward = (start, end) => refusal(`Start datetime ${second(start)} is greater than end datetime ${second(end)}.`);
+const later = (start, end) => Date.parse(start) > Date.parse(end);
+/** The times are compared and named as they were sent, with their parts of a second (live-same-second.json rows 34, 61, 74, 78 and 115). */
+const backward = (start, end) => refusal(`Start datetime ${stamp(start)} is greater than end datetime ${stamp(end)}.`);
 const given = value => value !== undefined && value !== null && value !== "";
 
 /** The field a workspace asks for and the entry lacks, as a complete entry and a stop are refused for it. */
@@ -85,7 +86,7 @@ function incomplete(input, ctx) {
     if (!given(input.end)) return;
     const missing = [undefined, "DEFAULT"].includes(ctx.settings.timeTrackingMode) ? missingField(input, ctx.settings) : undefined;
     if (missing) return missing;
-    if (Date.parse(input.start) > Date.parse(input.end) && !splitSecond(input.start, input.end)) return backward(input.start, input.end);
+    if (later(input.start, input.end)) return backward(input.start, input.end);
     // input-limits-<role>.json, entry.over-999h. A day that no calendar has gives no length: its answer is not recorded.
     if (moment(input.end) - moment(input.start) > 999 * 3_600_000) return refusal("Time entry cannot have duration more than 999 hours.");
 }
@@ -172,9 +173,9 @@ const timerStart = ({ action, params }, { state }) => action === "timeEntries.up
 
 /** Clockify's recorded refusal of a time-entry request, the reason why no recording answers it, or undefined. */
 export function entryRefusal(route, request, ctx) {
-    const split = item => plain(item) && splitSecond(item.start ?? timerStart(route, ctx), item.end);
-    return recordedRefusal(route, request, ctx) ?? (route.action.startsWith("timeEntries.") && [request.body].flat().some(split) ?
-        unseen("No recording gives an entry two times of one second with a part of it.", "body.end") : undefined);
+    const start = timerStart(route, ctx), end = request.body?.end;
+    return recordedRefusal(route, request, ctx) ?? (later(start, entryTime(end)) && !later(start, end) ?
+        unseen("Start and end are in the same second, and the stored start has a part of a second. No recording shows such a stop. Stop the timer at least one second after its start.", "body.end") : undefined);
 }
 
 function recordedRefusal({ action, params }, { body, query }, ctx) {
@@ -279,16 +280,23 @@ function recordedRefusal({ action, params }, { body, query }, ctx) {
             if (unknown) return unknown;
             if (nameless && startless) return unseen("No recording shows a bulk edit that lacks an ID and a start.", "body");
             const list = startless ? startNeeded : nameless ? refusal("Time entry id cannot have a null value.") : badList(ids, ctx, target);
-            if (list) return list;
-            if (holdsAutomatic(ids, ctx)) return holdsAutomatic(ids, ctx);
-            if (body.some(item => sealed(find(state.entries, item.id), ctx) || sealed({ ...item, userId: target }, ctx))) return;
-            for (const item of body) {
-                if (given(item.projectId) && !find(state.projects, item.projectId)) return refusal(`PROJECT with ID '${item.projectId}' not found`, 404);
-                const tag = item.tagIds?.find(id => find(state.tags, id)?.archived !== false);
-                const wrong = tag === undefined ? incomplete(item, ctx) : refusal(`TAG with ID '${tag}' not found`, 404);
-                if (wrong) return wrong;
-            }
-            return body.map(item => flagRefusal(item, find(state.entries, item.id))).find(Boolean);
+            const locks = !list && body.some(item => sealed(find(state.entries, item.id), ctx) || sealed({ ...item, userId: target }, ctx));
+            const rest = () => {
+                if (holdsAutomatic(ids, ctx)) return holdsAutomatic(ids, ctx);
+                if (locks) return;
+                for (const item of body) {
+                    if (given(item.projectId) && !find(state.projects, item.projectId)) return refusal(`PROJECT with ID '${item.projectId}' not found`, 404);
+                    const tag = item.tagIds?.find(id => find(state.tags, id)?.archived !== false);
+                    const wrong = tag === undefined ? incomplete(item, ctx) : refusal(`TAG with ID '${tag}' not found`, 404);
+                    if (wrong) return wrong;
+                }
+                return body.map(item => flagRefusal(item, find(state.entries, item.id))).find(Boolean);
+            };
+            const wrong = list ?? rest();
+            // live-null-fields.json row 45: the owner's request, with nothing else wrong. Without a start too, Clockify asks for that one (live-timers.json row 26).
+            if (startless || body.every(item => given(item.end))) return wrong;
+            return wrong || locks ? unseen("No recording shows a bulk edit without an end that has another fault too.", "body") :
+                { ...refusal("All time entries must have end time defined when updating multiple time entries."), assumed: role !== "owner" };
         }
         case "delete":
             if (!entry) return elevated ? missingEntry : nothing;
@@ -324,7 +332,7 @@ function recordedRefusal({ action, params }, { body, query }, ctx) {
             }
             if (sealed(timer, ctx)) return;
             const { start } = timer.timeInterval;
-            return badStop(timer, settings) ?? (Date.parse(start) > Date.parse(body.end) && !splitSecond(start, body.end) ? backward(start, body.end) : undefined);
+            return badStop(timer, settings) ?? (later(start, body.end) ? backward(start, body.end) : undefined);
         }
     }
 }
@@ -337,13 +345,19 @@ function usableEntry(input, ctx) {
 }
 
 /**
- * The writes that keep parts of a second, and in which time: an update of one entry only in its start (live-time-forms.json rows 34 to 37,
- * live-more-time-forms.json rows 48 to 51), a bulk edit in both (rows 41 and 42, row 64). A new entry and a stop drop them (rows 15 to 26, 50 and 52).
- * Two times of one second stay as they are, because Clockify may compare them before it drops the parts.
+ * The times that keep their parts of a second. An update keeps those of the start unless it sends an end that has some, and never those of the end
+ * (live-same-second.json rows 66 to 109, live-update-part-of-a-second.json rows 12 to 26, live-time-forms.json rows 34 to 37). A bulk edit keeps both
+ * (live-same-second.json rows 70, 86, 100 and 106). A new entry, also one for another person, keeps none (rows 11 to 64 and 112 to 117), and a stop
+ * takes them from the stored start too (live-update-part-of-a-second.json row 27).
  */
-const keptParts = { "timeEntries.update": ["start"], "timeEntries.startTimer": ["start", "end"] };
-const withTimes = (action, item, timer) => plain(item) && !splitSecond(item.start ?? timer, item.end) ? { ...item, ...Object.fromEntries(["start", "end"].map(key => [key, entryTime(item[key], keptParts[action]?.includes(key))])
-    .filter(([, time]) => time !== undefined)) } : item;
+const keptParts = { "timeEntries.update": ({ end }) => hasPart(end) ? [] : ["start"], "timeEntries.startTimer": () => ["start", "end"] };
+
+/** The entry of a write with its times as Clockify stores them. A start after its end stays as it was sent, because the refusal names both so. */
+function withTimes(action, item, timer) {
+    if (!plain(item) || later(item.start ?? timer, item.end)) return item;
+    const kept = keptParts[action]?.(item) ?? [], [start, end] = ["start", "end"].map(key => entryTime(item[key], kept.includes(key)));
+    return later(start ?? timer, end) ? item : { ...item, ...(start && { start }), ...(end && { end }) };
+}
 
 /**
  * The body of a write as Clockify stores it: each time in UTC. Where people may only use the timer, Clockify compares the start of a new one with
@@ -359,12 +373,21 @@ export function storedEntry(route, sent, ctx) {
     if (action === "timeEntries.startTimer" && Array.isArray(body) && body.every(plain)) return body.map(item => usableEntry(item, ctx));
     if (!plain(body)) return body;
     if (starts) {
-        return usableEntry(body.start === undefined ? { ...body, start: second(ctx.now) } : body, ctx);
+        return usableEntry(body.start === undefined ? { ...body, start: entryTime(stamp(ctx.now)) } : body, ctx);
     }
     if (action === "timeEntries.update" && !administers(ctx.role) && Array.isArray(body.tagIds)) {
         return { ...body, tagIds: body.tagIds.filter(id => find(ctx.state.tags, id)?.archived !== true) };
     }
     return body;
+}
+
+/**
+ * Whether a project manager reads another person's running entry. The twin answers as for a member, a team manager and an administrator
+ * (live-settings-entries.json rows 34, 67 and 100, live-settings-lock.json rows 43, 74 and 109). A project manager is recorded only with finished ones.
+ */
+export function assumedRead({ action, params }, { body }, { state, userId, role }) {
+    if (role !== "project_manager" || !["timeEntries.get", "timeEntries.getMultipleTimeEntries"].includes(action)) return false;
+    return [params.timeEntryId ?? body?.timeEntryIds].flat().map(id => find(state.entries, id)).some(row => row && row.userId !== userId && row.timeInterval?.end === null);
 }
 
 // The status of each accepted request, with a row of entry-rules-2026-12-22.json that shows it.
@@ -405,8 +428,9 @@ function admits(verb, params, { body, query }, ctx) {
     // These are not recorded: a request for a person who left, a task with assignees, a tag sent twice, a fraction of a
     // second, and an inactive field with a default for the project.
     if (params.userId && !rosterAssignment(state.users, params.userId, params.workspaceId)) return;
-    // Every role reads another person's entry on a public project of a workspace that hides neither.
-    const shared = entry => settings.onlyAdminsSeeAllTimeEntries === false && settings.onlyAdminsSeePublicProjectsEntries === false &&
+    // Every role reads another person's entry on a public project by its ID, and a member and a team manager also read a running one so. The setting
+    // onlyAdminsSeeAllTimeEntries hides only the lists (live-settings-entries.json rows 25, 34, 35, 62, 67 and 68).
+    const shared = entry => typeof settings.onlyAdminsSeeAllTimeEntries === "boolean" && settings.onlyAdminsSeePublicProjectsEntries === false &&
         find(state.projects, entry.projectId)?.public === true;
     if (verb.startsWith("get")) return administers(role) || entries.every(row => row.userId === userId || shared(row));
     const edits = target => target === userId ||

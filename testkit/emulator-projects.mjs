@@ -34,10 +34,10 @@ function ordered(rows, column, order, compare = columns[column], ties = () => 0)
 export const wholeTask = (row, { state }) => ({ assigneeIds: [], assigneeId: null, userGroupIds: [], estimate: "PT0S", status: "ACTIVE",
     billable: find(state.projects, row.projectId)?.billable, hourlyRate: null, costRate: null, ...row, budgetEstimate: row.budgetEstimate ?? 0 });
 
-/** The same with the total of its completed entries. Without such an entry a list shows null and a single reply shows PT0S. */
+/** The same with the total of its completed entries. A task that never had one shows null in a list and PT0S in a single reply (emulator-time.mjs, `emptied`). */
 export function taskFields(row, ctx, inList = false) {
     const total = projectDuration(row.projectId, ctx.view.totals("tasks"), row.id);
-    return { ...wholeTask(row, ctx), duration: inList && total === "PT0S" ? null : total };
+    return { ...wholeTask(row, ctx), duration: inList && total === "PT0S" && !ctx.view.emptied(row.id) ? null : total };
 }
 
 /**
@@ -240,7 +240,9 @@ export function managerAnswer(action, { visibility, archived, projectMember, tas
             "settings.onlyAdminsCreateProject");
     }
     if (shown.refusal === hiddenRates || /^tasks\..*Rate$/.test(action)) {
-        if (settings?.onlyAdminsSeeBillableRates === false) return outside("No recording shows " + who + " and writes a rate while onlyAdminsSeeBillableRates is false.", "settings.onlyAdminsSeeBillableRates");
+        if (settings?.onlyAdminsSeeBillableRates === false) return outside("No recording names the settings under which " + who + " may write a rate. " +
+            "The walk of the roles had it allowed under Roles & permissions (role-access-matrix.json rows 1192 to 1196), and this workspace has onlyAdminsSeeBillableRates false.",
+            "settings.onlyAdminsSeeBillableRates");
     }
     const state = archived === inArchive.has(row), needed = shown.taskStatus ?? "ACTIVE", status = table !== "tasks" || /^(?:list|create)$/.test(verb) || taskStatus === needed;
     if (!free && verb !== "get" && !(state && status)) {
@@ -359,7 +361,7 @@ export const visibleProjects = (rows, { role, userId, state }) => administers(ro
  * The projects of a list, by the client, user and group filters of the request and in its order. Names order them by
  * default. Clockify accepts `access` and lists every project whatever it says (probe-project-lists.json, rows 27, 28 and 47).
  */
-export function projectRows(rows, query, ctx) {
+export function projectRows(rows, query, ctx, headers) {
     const { state } = ctx;
     const clients = many(query.clients), users = many(query.users), status = query["client-status"] ?? "ALL";
     if (clients) rows = rows.filter(row => clients.includes(row.clientId) === (query["contains-client"] !== "false"));
@@ -391,7 +393,12 @@ export function projectRows(rows, query, ctx) {
     // Projects with the same total or progress come in the order of their names (live-project-writes.json rows 197 to 200), and those of the same client too
     // (live-page-sizes.json rows 87 to 91).
     const by = { CLIENT_NAME: (a, b) => text(clientName(a), clientName(b)), PROGRESS: (a, b) => used.get(a) - used.get(b) };
-    return ordered(rows, column, query["sort-order"], by[column], ["DURATION", "PROGRESS", "CLIENT_NAME"].includes(column) ? columns.NAME : undefined);
+    const sorted = ordered(rows, column, query["sort-order"], by[column], ["DURATION", "PROGRESS", "CLIENT_NAME"].includes(column) ? columns.NAME : undefined);
+    // For the descending order, and for projects without a client, the names in the recording run like the IDs, so that either may decide
+    // (probe-project-lists.json rows 18 and 19).
+    const untold = (row, next) => next && (query["sort-order"] === "DESCENDING" || !clientName(row)) && clientName(row) === clientName(next) && next.id < row.id;
+    if (column === "CLIENT_NAME" && sorted.some((row, at) => untold(row, sorted[at + 1]))) headers["X-Clockify-Emulator-Evidence"] = "inferred";
+    return sorted;
 }
 
 /**

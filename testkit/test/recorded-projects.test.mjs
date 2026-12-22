@@ -323,7 +323,7 @@ test("each answer to a project manager about the project that it manages cites i
         ...[["9".repeat(24)], [], undefined].map((userIds) => [{}, ["POST", add[1], { userIds, remove: false }], "body.userIds", /only with userIds/]),
         [{}, ["PATCH", rates[1], { memberships: [{ userId: other }] }], "body.memberships", /that it made itself/],
         [{}, ["PUT", memberRate[1].replace(boss, other), rate], "path.userId", /only for the rate of a member of the project/],
-        [open, taskRate, "settings.onlyAdminsSeeBillableRates", /onlyAdminsSeeBillableRates is false/], [open, memberRate, "settings.onlyAdminsSeeBillableRates", /onlyAdminsSeeBillableRates is false/],
+        [open, taskRate, "settings.onlyAdminsSeeBillableRates", /onlyAdminsSeeBillableRates false/], [open, memberRate, "settings.onlyAdminsSeeBillableRates", /onlyAdminsSeeBillableRates false/],
         [hiddenProject, taskRate, "seed.projects", /private project that it manages/], [hiddenProject, memberRate, "seed.projects", /private project that it manages/],
         ...[create, rename, remove].map((request) => [{ ...done, ...forAdmins }, request, "settings.entityCreationPermissions", /this public project while whoCanCreateTasks is not EVERYONE/]),
         ...[create, rename].map((request) => [{ ...hiddenProject, ...forManagers }, request, "settings.entityCreationPermissions", /this private project while whoCanCreateTasks is not EVERYONE/]),
@@ -447,11 +447,13 @@ test("a member and a team manager write the tasks of a private project that they
 
 test("without model decisions too, the settings that the workspace of the live recordings has for itself keep no request about projects, tasks and entries from its answer", async () => {
     const open = [], seen = new Set();
-    for (const name of ["live-outside-projects", "live-task-rates", "live-other-entries", "live-read-lag", "live-read-lag-of-roles", "live-settings-entry-reports", "probe-project-records"]) {
+    for (const name of ["live-outside-projects", "live-task-rates", "live-other-entries", "live-read-lag", "live-read-lag-of-roles", "live-settings-entries", "live-settings-entry-reports", "probe-project-records"]) {
         await replaySession(name + ".json", { ...session(name), decisions: "recorded" }, new Map(), ({ index, role, matched, recorded, twin }, { method, path }) => {
             const table = ["time-entries", "tasks", "projects"].find((name) => path.includes("/" + name));
             // The default mode knows a change of the members and of the template mark only for the project of the first recordings, and says so. So no project is a template here.
             if (!table || /\/(?:memberships|template|from-template)$/.test(path)) return;
+            // The lists of a team manager ask for a right that no reply of the recordings states.
+            if (/scope\.managerEntryVisibility/.test(twin.message)) return;
             if (matched) seen.add([method, table, role, recorded.status].join(" "));
             else open.push([name, index, role, method, path, recorded.status, twin.status, twin.message].join(" "));
         });

@@ -7,12 +7,64 @@ import { isDeepStrictEqual } from "node:util";
 import { replaySession } from "../../scripts/twin/measured.mjs";
 import { replay } from "../../scripts/twin/replay.mjs";
 import { createClockifyEmulator, emulatorSettings } from "../emulator.mjs";
-import { differences, recordedSession, same } from "./recorded-session.mjs";
+import { comparable, differences, recordedSession, same } from "./recorded-session.mjs";
+
+/** The recorded status and refusal, or the whole recorded reply. */
+const whole = (row, reply) => same(row, reply) && (row.status >= 300 || isDeepStrictEqual(comparable(reply.body, row.response), comparable(row.response)));
 
 test("a request about several entries, or about a deleted one, is refused as Clockify refuses it, for each role", async () => {
     // The two cases that are left out: who manages whom, and the refusal of the web server, for which 500 IDs make the address too long.
     assert.deepEqual(await differences("live-timers", (row) => !/^managers\.|^delete-many\.500-ids$/.test(row.case)), []);
     assert.deepEqual(await differences("live-entry-replacements"), []);
+});
+
+test("null and an empty text in a field of an entry, a project or a task count as left out, and a bulk edit needs an end", async () => {
+    // The other writes and the lists of these sessions have their own tests.
+    const mine = ({ request: { path, query } }) => /\/(?:time-entries|projects|tasks)(?:\/|$)/.test(path) && !/\/(?:custom-fields|invoices|expenses|scheduling|reports)/.test(path) && !query;
+    for (const name of ["live-empty-texts", "live-null-fields", "live-settings-no-project"]) assert.deepEqual(await differences(name, mine, whole), [], name);
+});
+
+test("a hydrated entry without a project shows its person to an administrator, and to the member who made it none", async () => {
+    assert.deepEqual(await differences("live-settings-no-project", (row) => /^(?:submitted|second-week)\..*(?:hydrated|list)$/.test(row.case), whole), []);
+});
+
+test("where no recording has the null, the reply says that it is inferred, and a bulk edit without an end and with another fault is unknown", async () => {
+    const e = createClockifyEmulator({ decisions: "model", seed: { tasks: [{ id: "a".repeat(24), projectId: "b".repeat(24), name: "one", status: "ACTIVE", estimate: "PT1H" },
+        { id: "c".repeat(24), projectId: "b".repeat(24), name: "two", status: "ACTIVE" }], projects: [{ id: "b".repeat(24), name: "work", public: true, archived: false }] } });
+    const send = async (method, path, body, caller = e) => {
+        const reply = await caller.fetch("/workspaces/" + e.workspaceId + path, { method, body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
+        return [reply.status, reply.headers.get("X-Clockify-Emulator-Evidence"), await reply.json()];
+    };
+    const tasks = "/projects/" + "b".repeat(24) + "/tasks/", times = { start: "2026-12-01T10:00:00Z", end: "2026-12-01T11:00:00Z", projectId: "b".repeat(24) };
+    // An update keeps an estimate that it leaves out. The owner sent null for a task without one (live-empty-texts.json row 127).
+    for (const [task, evidence, estimate] of [["a", "inferred", "PT1H"], ["c", null, "PT0S"]]) {
+        const [status, label, body] = await send("PUT", tasks + task.repeat(24), { name: "task " + task, estimate: null });
+        assert.deepEqual([status, label, body.estimate], [200, evidence, estimate]);
+    }
+    for (const [caller, evidence] of [[e, null], [e.asRole("member"), "inferred"]]) {
+        const [status, label, { id, billable }] = await send("POST", "/time-entries", { ...times, billable: null }, caller);
+        assert.deepEqual([status, label, billable], [201, evidence, false]);
+        const bulk = "/user/" + (caller === e ? e.userId : caller.userId) + "/time-entries";
+        // Row 45 of live-null-fields.json is the owner's.
+        assert.deepEqual((await send("PUT", bulk, [{ ...times, id, end: null }], caller)).slice(0, 2), [400, evidence]);
+        assert.deepEqual((await send("PUT", bulk, [{ ...times, id, end: null, projectId: "d".repeat(24) }], caller)).slice(0, 1), [501]);
+    }
+});
+
+test("a project manager's read of another person's running entry says that it is inferred", async () => {
+    const [mine, theirs] = ["a", "b"].map((letter) => letter.repeat(24)), at = "2026-12-01T10:00:00Z", project = "c".repeat(24);
+    const settings = { ...emulatorSettings(), onlyAdminsSeeAllTimeEntries: false, onlyAdminsSeePublicProjectsEntries: false };
+    for (const decisions of ["recorded", "model"]) for (const role of ["project_manager", "member", "team_manager", "admin"]) {
+        const e = createClockifyEmulator({ role, decisions, settings, seed: { projects: [{ id: project, name: "work", public: true, archived: false }] } });
+        const other = e.asRole(role === "admin" ? "member" : "admin").userId;
+        const entry = { workspaceId: e.workspaceId, projectId: project, billable: false, description: "work", tagIds: [], type: "REGULAR", isLocked: false };
+        e.state.entries.push({ ...entry, id: mine, userId: e.userId, timeInterval: { start: at, end: null, duration: null } },
+            { ...entry, id: theirs, userId: other, timeInterval: { start: at, end: null, duration: null } });
+        for (const [id, evidence] of [[mine, null], [theirs, role === "project_manager" ? "inferred" : null]]) {
+            const reply = await e.fetch("/workspaces/" + e.workspaceId + "/time-entries/" + id);
+            assert.deepEqual([reply.status, reply.headers.get("X-Clockify-Emulator-Evidence")], [200, evidence], [decisions, role, id].join(" "));
+        }
+    }
 });
 
 test("an ID that is no 24 hexadecimal digits is refused by its length or its first wrong letter, and a capital letter is none", async () => {
@@ -188,11 +240,12 @@ test("a new rate reaches the entries that start at or after its date, without on
     }
 });
 
-test("a time takes an offset everywhere, an update keeps the parts of a second of a start, a bulk edit those of both times, and nothing else keeps any", async () => {
-    // Every write and read of an entry in the two recordings that send each time in ten forms. A list says which entries it holds, in their order, and their times.
+test("a time takes an offset everywhere, an update keeps the parts of a second of a start unless its end has some, a bulk edit keeps those of both times, and nothing else keeps any", async () => {
+    // Every write and read of an entry in the two recordings that send each time in ten forms, and in the two about times with parts of a second.
+    // A list says which entries it holds, in their order, and their times.
     const times = (reply) => [reply].flat().map(({ id, timeInterval: { timeZone: _, ...interval } }) => [id, interval]);
     const right = (row, reply) => same(row, reply) && (row.status >= 400 || isDeepStrictEqual(times(reply.body), times(row.response)));
-    for (const session of ["live-time-forms", "live-more-time-forms"]) {
+    for (const session of ["live-time-forms", "live-more-time-forms", "live-same-second", "live-update-part-of-a-second"]) {
         assert.deepEqual(await differences(session, (row) => /\/time-entries(?:\/|$)/.test(row.request.path), right), [], session);
     }
 });

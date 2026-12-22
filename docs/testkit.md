@@ -82,10 +82,11 @@ Projects and tasks:
 
 Entries and timers:
 
-- Use whole UTC seconds for starts, manual ends and replacement intervals, as `Z` or `.000Z`. A [recorded timer stop](../spec/evidence/cassettes/elevation/intent-normal-20261213024322531.json) saved a fractional end at the start of that second; the emulator does this only while the duration stays positive. An impossible date, or an interval that collapses to zero seconds, is unknown. The [Compact stop controls](./capabilities.md#timer-duration) are outside the measured exact writes.
+- A time of an entry ends in `Z` or in an offset such as `+02:00`, and may have a part of a second. A new entry and a stop drop that part, so a timer can stop in the second of its start, with the duration `PT0S`. The update of one entry keeps it in the start unless it sends an `end` that has one ([recording](../spec/evidence/recordings/live-update-part-of-a-second.json)), and a bulk edit keeps it in both times ([recording](../spec/evidence/recordings/live-same-second.json)). An impossible date, and a stop in the second of a start that kept such a part, are unknown. The [Compact stop controls](./capabilities.md#timer-duration) are outside the measured exact writes.
 - `timeEntries.startTimer` is a [bulk PUT](../scripts/live/elevation-time.mjs): its measured input edits one completed entry and omits tags. To start a running timer, use `timeEntries.create` without an end. The [paired operations](../scripts/live/elevation-batch.mjs) need two distinct confirmed entries of the same person.
 - Invoice PATCH receipts confirm acceptance or refusal; follow-up reads showed no invoiced flag, so the field stays absent.
-- The owner, and an admin by the owner's rule, reads a running entry with null `end` and `duration`, as recorded. Other roles get the unknown result.
+- A running entry has a null `end` and `duration`. An administrator reads the one of everybody, and another role its own and, by its ID, the one of another person on a public project. `onlyAdminsSeeAllTimeEntries` hides only the lists.
+- A null in a field of a write to an entry, a project or a task counts as left out. In the update of a project, null as `clientId`, `hourlyRate` or `costRate` takes the value away. A bulk edit needs an `end` in every entry.
 - With no project or on a private project, a create without a description is unknown; only the public project is modeled, and such an entry reads `description: null`. Clockify returns `null` in the [create response](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-duplicates-20261214003724148.json#L32) and a string in a [later read](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-duplicates-20261214003724148.json#L50). In an unrecorded check on 2026-12-18, two entries created without a description on a private project answered 201 with `description: null`, and every later read returned `""`.
 
 Missing and deleted records:
@@ -207,7 +208,6 @@ Seeded invoices can omit fields. The payments of a seeded invoice with a `paid` 
 - a value of another JSON type than recorded, such as `"false"` for a flag
 - a percentage such as 8.2, whose hundredths have no exact binary value
 - a copy when the newest invoice has no number or a number that ends in more than three digits
-- `invoiced: false` for one of several time entries of an invoice
 - an import that groups or rounds in an unrecorded way, mixes currencies or takes an expense whose category now has another unit price
 
 The recordings are the `money-*.json` files in [the recordings folder](../spec/evidence/recordings), and the [replay test](../testkit/test/money-recordings.test.mjs) compares every reply with them.

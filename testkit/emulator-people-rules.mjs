@@ -171,6 +171,9 @@ export function newRate(level, field, since, ctx, concerns) {
     });
 }
 
+/** Whether `newRate` took this rate away from the entry. A seeded entry without rates does not have the field. */
+export const lostRate = (entry, field) => Object.hasOwn(entry, field) && entry[field] === undefined;
+
 /** A new rate of a task, which later entries take only from its date on. */
 export function newTaskRate(task, field, since, ctx) {
     if (!rateDates.has(ctx.state)) rateDates.set(ctx.state, new Map());

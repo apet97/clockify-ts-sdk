@@ -90,7 +90,7 @@ function memberRosterDecision({ action }, { role }) {
 
 /**
  * With Kiosk on, a caller stops its own running timer whatever fields the workspace forces, as every recorded
- * stop in a Kiosk workspace shows: the end must be a whole-second instant after the start, with no lock set.
+ * stop in a Kiosk workspace shows: the end must be a whole-second instant that is not before the start, with no lock set.
  */
 function kioskStopDecision({ action, params }, { body }, { state, userId }, settings) {
     if (action !== "timeEntries.updateForUser" || params.userId !== userId || settings.kioskEnabled !== true ||
@@ -99,7 +99,7 @@ function kioskStopDecision({ action, params }, { body }, { state, userId }, sett
     const running = state.entries.filter(entry => entry.userId === userId && entry.timeInterval?.end == null);
     const end = Date.parse(body.end);
     if (running.length !== 1 || !Number.isFinite(end) || end % 1000 ||
-        end <= Date.parse(running[0].timeInterval.start)) return;
+        end < Date.parse(running[0].timeInterval.start)) return;
     return { status: 200 };
 }
 

@@ -13,10 +13,10 @@ const released = Symbol("released");
 /** The invoice with a line that holds this time entry or expense: an import puts its ID there. */
 export const heldByInvoice = ({ invoices = [] }, id) =>
     invoices.find(row => !row[released]?.has(id) && row.items?.some(line => line.timeEntryIds?.includes(id) || line.expenseIds?.includes(id)));
-/** The invoice does not hold the entry any more, and another import takes the entry again (row 33). */
+/** The invoice does not hold the entry any more, and another import takes the entry again (row 33), also beside entries that it still holds (live-invoiced-cases.json rows 18 to 24). */
 export function releaseEntry(invoice, id) {
     invoice[released] = new Set(invoice[released]).add(id);
-    invoice.containsImportedTimes = false;
+    invoice.containsImportedTimes = invoice.items.some(line => line.timeEntryIds?.some(key => !invoice[released].has(key)));
 }
 export const takeEntry = (invoice, id) => invoice[released]?.delete(id);
 /** What a time report says about the invoice of an entry, or undefined for an entry that is not invoiced (live-invoiced.json). */
