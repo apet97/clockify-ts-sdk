@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {table,citationFindings,checkRoleMatrix,normalPath,recordingState,stateApplies,stateOf,decide,gateOf,ROLES} from "./role-matrix.mjs";
+import {compact,table,citationFindings,checkRoleMatrix,normalPath,recordingState,stateApplies,stateOf,decide,gateOf,ROLES} from "./role-matrix.mjs";
 import {measuredRoleAnswer,roleOperationId} from "../../testkit/emulator-roles.generated.mjs";
 
 const official=JSON.parse(readFileSync(new URL("../../spec/official/clockify.official.2026-12-18.openapi.json",import.meta.url),"utf8"));
@@ -93,6 +93,19 @@ test("a grant that no request shows leaves a team manager's creations open, and 
         assert.deepEqual([denial.status,denial.code],[403,501]);
         assert.match(denial.source,/settings-one\.json#\/rows\/14[79]$/);
     }
+});
+
+test("each refusal in the generated tables cites a request that Clockify refused with it", () => {
+    const t=table(),data=compact(t),answers=new Map(t.rows.flatMap(r=>(r.answers??[]).map(a=>[[r.operation,r.role,a.source].join(" "),a])));
+    let refusals=0;
+    for(const [operation,role,,,denial,file,row] of data.rows) {
+        const a=answers.get([data.operations[operation],ROLES[role],data.files[file]+"#/rows/"+row].join(" "));
+        assert.equal(a.gate,denial<0?"passed":"denied",a.source);
+        if(denial<0)continue;
+        refusals++;
+        assert.deepEqual([a.status,a.code??null,a.message??null],data.denials[denial],a.source);
+    }
+    assert.ok(refusals>500);
 });
 
 test("a lock date refuses the entries before it with 403 code 1003 and settles no role below administrator; admin and owner pass", () => {

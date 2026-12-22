@@ -668,7 +668,7 @@
         {
           "repo": "C",
           "file": "wrapper/errors.ts",
-          "hash": "61cbf4ef9b1e4f28df5f7c9fb052270b7fbd51f38e80298c406c113c648e7415"
+          "hash": "9548968d517624daab75171df07f9c980b601502f4f6480abb638a9571f573a9"
         }
       ],
       "value": "reads-only",
