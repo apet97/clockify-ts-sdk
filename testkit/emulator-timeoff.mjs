@@ -3,6 +3,7 @@
 // effects-r13-effect.json, repeats-timeoff.json, repeats-*-r13.json and reads-*.json. Clockify checks the body first, then the role,
 // then the record. A request that no recording decides gets no answer and a reason.
 import { createHash } from "node:crypto";
+import { entriesOfApproval, entriesOfRejection } from "./emulator-automatic-entries.mjs";
 import { administers, holdsRole, namedOwner } from "./emulator-controls.mjs";
 import { dated, datesBetween, holidaysOf } from "./emulator-holidays.mjs";
 import { workingTime, workweek } from "./emulator-member-profiles.mjs";
@@ -184,12 +185,13 @@ const notOneOf = values => refusal(400, 501, "You entered invalid value for fiel
     `Value must be from the following set: [${values.join(", ")}]`);
 const zoneOf = user => user.settings?.timeZone ?? "UTC";
 
-/** The days from the first to the last one, and how many of them are neither at a weekend nor a holiday of the person. */
-function daysOff(first, last, user, state) {
+/** The days from the first to the last one, and those that are neither at a weekend nor a holiday of the person, with their number. */
+export function daysOff(first, last, user, state) {
     const dates = Array.from({ length: (Date.parse(last) - Date.parse(first)) / (24 * HOUR) + 1 },
         (_, index) => new Date(Date.parse(first) + index * 24 * HOUR).toISOString().slice(0, 10));
     const holidays = holidaysOf(user.id, state).flatMap(row => datesBetween(first, last, row));
-    return { dates, working: dates.filter(date => !weekend(date) && !holidays.some(({ startDate, endDate }) => startDate <= date && date <= endDate)).length };
+    const worked = dates.filter(date => !weekend(date) && !holidays.some(({ startDate, endDate }) => startDate <= date && date <= endDate));
+    return { dates, worked, working: worked.length };
 }
 
 /**
@@ -288,6 +290,9 @@ function submit({ params, body }, ctx) {
     if (!half) return;
     const balanceDiff = request.balanceDiff * (half.halfDay ? 0.5 : 1), { total, used } = balanceOf(policy, target, state), balance = total - used - balanceDiff;
     const limit = !policy.allowNegativeBalance ? 0 : plain(policy.negativeBalance) ? policy.negativeBalance.amount : Infinity;
+    // Without an approver the request is approved at once.
+    const writeEntries = policy.approve?.requiresApproval || request.refused || wrong || noHalves ? () => undefined :
+        entriesOfApproval({ userId: target, timeUnit: policy.timeUnit, timeOffPeriod: { period: request.period, ...half } }, policy, ctx);
     return unless([
         request.refused,
         policy.archived && refusal(400, 400, "Policy is archived."),
@@ -297,7 +302,7 @@ function submit({ params, body }, ctx) {
         wrong,
         noHalves && refusal(400, 400, "Half day time off is only available for policies with Days as time unit"),
         balance < -limit && refusal(400, 400, "Insufficient time off balance"),
-    ], "body", success(200, "live-time-off.json#/rows/" + (forUser ? 45 : 7), () => {
+    ], "body", writeEntries && success(200, "live-time-off.json#/rows/" + (forUser ? 45 : 7), () => {
         const { name: caller = "" } = find(state.users, userId) ?? {}, record = {
             id: nextId(), workspaceId, policyId: policy.id, policyName: policy.name, timeUnit: policy.timeUnit, userId: target, userName: user.name ?? "",
             userEmail: user.email ?? "", userTimeZone: user.settings?.timeZone ?? "UTC", timeOffPeriod: { period: request.period, ...half }, note: body.note ?? null,
@@ -306,6 +311,7 @@ function submit({ params, body }, ctx) {
             balanceDiff, createdAt: new Date(now).toISOString(), balance, requesterUserId: userId, requesterUserName: caller,
         };
         state.timeOffRequests.push(record);
+        writeEntries(record.id);
         return record;
     }));
 }
@@ -372,7 +378,9 @@ function changeStatus({ params, body }, ctx) {
     if (approve && status === "APPROVED") return refusal(400, 400, "This request has already been approved");
     if (approve && status === "REJECTED") return refusal(400, 400, "Rejected requests can't be approved");
     if (status !== "PENDING" && status !== "APPROVED") return outside("No recording rejects a rejected request.", "seed.timeOffRequests");
-    return success(200, "live-time-off.json#/rows/" + (approve ? 97 : 98), () => {
+    const changeEntries = (approve ? entriesOfApproval : entriesOfRejection)(record, find(state.policies, record.policyId), ctx);
+    return changeEntries && success(200, "live-time-off.json#/rows/" + (approve ? 97 : 98), () => {
+        changeEntries(record.id);
         const caller = find(state.users, userId);
         // Clockify drops the note of an approval. A rejection without a note has an empty one.
         record.status = { ...record.status, statusType: body.status, changedByUserId: userId, changedByUserName: caller?.name ?? "",

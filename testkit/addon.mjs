@@ -1,15 +1,17 @@
 import { createHash, generateKeyPairSync, randomBytes, randomUUID, sign } from "node:crypto";
+import { approvalPeriod } from "@apet97/clockify115-sdk/dates";
 import { WEBHOOK_PAYLOAD_EVIDENCE } from "@apet97/clockify115-sdk/webhook-codecs";
 import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "@apet97/clockify115-sdk/webhook-events";
 import scopeMap from "../spec/surface/addon-scopes.json" with { type: "json" };
 import { createClockifyEmulator } from "./emulator.mjs";
 import { keepSubmissions } from "./emulator-approval-records.mjs";
+import { approvalPerson } from "./emulator-approvals.mjs";
 import { emulatorRoles, rosterAssignment } from "./emulator-controls.mjs";
 import { workspaceMember } from "./emulator-people-rules.mjs";
+import { explained } from "./emulator-values.mjs";
 import { releaseDelivery } from "./emulator-webhooks.mjs";
 import { amountOf, clientDocument, money, projectDocument, taskDocument } from "./emulator-changes.mjs";
 import { assertNever, isoDuration, personSettings, projectDuration, zonedInterval, zonedWallClock } from "./entry-shapes.mjs";
-import { wallClockInstant } from "./report-rows.mjs";
 
 const permissions = new Map(scopeMap.operations.map(({ operation, addonScope }) => [operation, addonScope]));
 const regions = new Map([["eu", "euc1"], ["us", "use2"], ["uk", "euw2"], ["au", "apse2"]]);
@@ -391,10 +393,12 @@ function entryRate(local, row, project, key) {
 function fieldValues({ state, workspaceId }, event, row) {
     const fields = state.customFields.filter(({ entityType, status }) => entityType === "TIMEENTRY" &&
         (event === "TIME_ENTRY_RESTORED" ? status === "VISIBLE" : status !== "INACTIVE"));
+    // The delivery of a deletion shows the defaults, as it shows no rates (webhook-log/entries.json step 40).
+    const held = event === "TIME_ENTRY_DELETED" ? [] : row.customFieldValues ?? [];
     return fields.map(field => {
         const { id, name, type, status, workspaceDefaultValue = null } = field;
         return { customFieldId: id, timeEntryId: row.id,
-            value: row.customFieldValues?.find(item => item.customFieldId === id)?.value ?? workspaceDefaultValue, name,
+            value: held.find(item => item.customFieldId === id)?.value ?? workspaceDefaultValue, name,
             ...(event === "TIME_ENTRY_SPLIT" && { sourceType: "WORKSPACE", type, customFieldDto: {
                 id, workspaceId, name, description: field.description ?? null, type, placeholder: field.placeholder ?? null,
                 allowedValues: field.allowedValues ?? [], workspaceDefaultValue, onlyAdminCanEdit: field.onlyAdminCanEdit ?? false,
@@ -541,7 +545,11 @@ function raised(local, { action, params }, reply, body, before) {
                 return runs(was) && !runs(row) ? "TIMER_STOPPED" : "TIME_ENTRY_UPDATED";
             };
             const replaced = before.entries.filter(row => runs(row) && !byId(one, row.id)).map(row => byId(local.state.entries, row.id));
-            return [...replaced.filter(row => row && !runs(row)), ...one].map(row => [name(row), row]);
+            // An update delivers only the field values that it sends, and the defaults for the others, although the entry keeps them
+            // (webhook-log/entries.json steps 18, 19 and 21, live-entry-replacements.json rows 73 and 74).
+            const edits = action === "timeEntries.startTimer" ? body : action === "timeEntries.update" ? [{ ...body, id: params.timeEntryId }] : [];
+            const sent = row => edits.some(({ id }) => id === row.id) ? { ...row, customFieldValues: byId(edits, row.id).customFields ?? [] } : row;
+            return [...replaced.filter(row => row && !runs(row)), ...one].map(row => [name(row), sent(row)]);
         }
         // A reply to a delete can leave out fields; the delivery has the entry as it was.
         case "timeEntries.deleteMany": return one.map(row => [event, byId(before.entries, row.id)]);
@@ -917,19 +925,15 @@ export function emulateAddon(options) {
         let row;
         switch (change) {
             case "approvals.submit": {
-                const owner = member(input.userId ?? userId);
-                const { timeZone = "UTC", weekStart = "MONDAY" } = owner.settings ?? {};
-                if (weekStart !== "MONDAY") throw new TypeError("Approval requests are recorded only for a week that starts on a Monday.");
-                // The week of the owner's own time zone (reads-role-admin-nulls.json row 7: Sunday 22:00 UTC, two hours east of UTC).
-                const monday = new Date(zonedWallClock(new Date(input.start ?? local.now()).toISOString(), timeZone).slice(0, 10));
-                monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7);
-                const from = days => wallClockInstant(new Date(monday.getTime() + days * 86_400_000).toISOString(), timeZone);
+                const owner = member(input.userId ?? userId), [person, unknown] = explained(() => approvalPerson(owner.id, state));
+                if (!person) throw new TypeError(unknown.reason);
+                // The person's own week that holds this moment (reads-role-admin-nulls.json row 7: Sunday 22:00 UTC, two hours east of UTC).
+                const { start, end } = approvalPeriod(zonedWallClock(new Date(input.start ?? local.now()).toISOString(), person.timeZone).slice(0, 10), person);
                 const seconds = time => new Date(time).toISOString().replace(".000Z", "Z");
-                row = { id: newId(), workspaceId, dateRange: { start: seconds(from(0)), end: seconds(from(7) - 1000) },
-                    owner: { userId: owner.id, userName: owner.name ?? "", timeZone, startOfWeek: weekStart },
+                row = { id: newId(), workspaceId, dateRange: { start: seconds(start), end: seconds(Date.parse(end) - 1000) },
+                    owner: { userId: owner.id, userName: owner.name ?? "", timeZone: person.timeZone, startOfWeek: person.weekStart },
                     status: { state: "PENDING", updatedBy: userId, updatedByUserName: caller.name ?? "", updatedAt: at, note: "", currentApprovalLevel: 1 } };
                 state.approvals.push(row);
-                keepSubmissions(state);
                 break;
             }
             case "approvals.updateStatus":
@@ -1016,6 +1020,7 @@ export function emulateAddon(options) {
             }
             default: return assertNever(change);
         }
+        keepSubmissions(state);
         const record = structuredClone(row);
         if (change === "workspaces.changeUserEmail") delete row.oldEmail;
         await commit({ action: change, params: input }, record, input);

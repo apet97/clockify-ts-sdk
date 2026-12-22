@@ -228,9 +228,11 @@ export async function replaySession(file, run, messages, accept) {
         Object.assign(person.memberships.find(({ membershipType }) => membershipType === "WORKSPACE"), structuredClone(context.rates?.[role]));
         // The recording of the profiles does not get them, because its rows would then be compared with themselves.
         if (run.environment === "developer" && people[role] && !file.endsWith(profileFile)) {
-            const { name, email, workCapacity, workingDays } = people[role];
+            const { name, email, workCapacity, workingDays, weekStart } = people[role];
             Object.assign(person, { name, email });
-            twin.state.memberProfiles.push({ id: local, workCapacity, workingDays });
+            // The week of an approval request starts on the person's own day. A profile without one goes with MONDAY in the settings.
+            person.settings.weekStart = weekStart ?? "MONDAY";
+            twin.state.memberProfiles.push({ id: local, workCapacity, workingDays, weekStart });
         }
         known.set(id, local);
         origin.set(id, "caller");

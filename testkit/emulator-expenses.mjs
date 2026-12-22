@@ -1,4 +1,4 @@
-import { inApprovedWeek, recordedChange, withdrawEmpty } from "./emulator-approval-records.mjs";
+import { inApprovedWeek, recordedChange } from "./emulator-approval-records.mjs";
 import { administers, holdsRole, rosterAssignment } from "./emulator-controls.mjs";
 import { categoryView } from "./emulator-categories.mjs";
 import { seesProject } from "./emulator-entities.mjs";
@@ -371,7 +371,6 @@ export function expense({ verb, params, query, body, page }, ctx) {
             // The invoice keeps the line, with the ID of the expense, and its amount. The flag changes with the last of its expenses
             // (live-imported-expenses.json rows 14 to 17).
             if (invoice && !invoice.items.some(line => line.expenseIds?.some(id => find(state.expenses, id)))) invoice.containsImportedExpenses = false;
-            withdrawEmpty(state);
             return null;
         };
     }

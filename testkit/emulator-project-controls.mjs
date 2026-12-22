@@ -47,6 +47,11 @@ export function projectFields(row, { state, workspace }) {
  */
 export function projectReply(row, ctx) {
     const full = projectFields(row, ctx), { memberships, budgetEstimate } = full;
+    // An active estimate of the type AUTO comes from the tasks. It is recorded with a task that has none (live-project-writes.json rows 19 to 24).
+    const summed = estimate => estimate?.active && estimate.type === "AUTO", tasks = ctx.state.tasks?.filter(task => task.projectId === row.id) ?? [];
+    if (tasks.some(task => (summed(full.timeEstimate) && (task.estimate ?? "PT0S") !== "PT0S") || (summed(budgetEstimate) && task.budgetEstimate))) {
+        return outside("A project whose estimate comes from its tasks is recorded only with tasks that have no estimate.", "seed.tasks");
+    }
     if (administers(ctx.role)) return full;
     const hides = ctx.workspace?.workspaceSettings?.onlyAdminsSeeBillableRates, memberCosts = memberships.some(member => member.costRate);
     if (hides === false) {

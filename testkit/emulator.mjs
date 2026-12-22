@@ -19,10 +19,10 @@ import { modelDecision, settledDecision, stateFacts } from "./emulator-outcomes.
 import { answersPeople, peopleAnswer, timeOffIsOff } from "./emulator-people.mjs";
 import { queueProbe } from "./emulator-probe-queue.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
-import { assigneeRefusal, ownProjectAnswer, recordConflict } from "./emulator-projects.mjs";
+import { assigneeRefusal, estimateRefusal, ownProjectAnswer, recordConflict } from "./emulator-projects.mjs";
 import { deletedAssignment } from "./emulator-timeoff.mjs";
 import { administers, namedOwner, rosterAssignment, tasksReserved } from "./emulator-controls.mjs";
-import { explained, find, malformedId, nameTaken } from "./emulator-values.mjs";
+import { explained, find, malformedId, nameTaken, notInSet, unseen } from "./emulator-values.mjs";
 import { createClock, limiter, measuredVisibilityMs, modeledQuota, quotaBody, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
@@ -103,6 +103,7 @@ const moduleOff = {
     // Row 762 of the same file. Row 761 stores the hourly rate.
     "projects.updateUserCostRate": s => s.isCostRateActive === false,
 };
+const memberRates = new Set(["projects.updateUserHourlyRate", "projects.updateUserCostRate"]);
 const lockedRoles = new Set(["member", "team_manager", "project_manager"]);
 const futureSince = "You entered invalid value for field : [since]. Values that represent [since] can be null and can't be empty and " +
     "can't be in future. Please make sure that the [since] date is not greater than 9999-12-31 and not less than 0001-01-01. " +
@@ -116,9 +117,13 @@ const lockedEntry = { status: 403, code: 1003, message: "Can't edit locked time 
  */
 export function settingRefusal(route, body, settings, { role, userId, workspaceName, seed, now }) {
     const action = route?.action;
-    // A user rate whose since lies in the future is refused whatever the settings, as recorded.
-    if (action === "workspaces.updateUserHourlyRate" && body && typeof body.since === "string" && Date.parse(body.since) > now) {
-        return { status: 400, code: 501, message: futureSince };
+    // A user rate whose since lies in the future is refused whatever the settings, as recorded (settings-variation.json row 86,
+    // live-project-writes.json rows 106 and 130).
+    if (typeof body?.since === "string" && Date.parse(body.since) > now) {
+        if (action === "workspaces.updateUserHourlyRate" || (memberRates.has(action) && administers(role))) return { status: 400, code: 501, message: futureSince };
+        if (memberRates.has(action) || /^tasks\.update(Billable|Cost)Rate$/.test(action)) {
+            return unseen("No recording sends this request with a since that lies in the future.", "body.since");
+        }
     }
     if (moduleOff[action]?.(settings)) return { status: 403, code: 501, message: "Access Denied" };
     const manual = body && typeof body === "object" && !Array.isArray(body) && body.end != null;
@@ -171,8 +176,6 @@ const malformed = (id, parameter, text) => {
 };
 // A role that may not write in every project is refused one that it names wrongly: 403 for an ID that names none, 400 for one that is no ID.
 const foreignProject = id => malformed(id, "path.projectId") ?? denied();
-const notInSet = (field, values, empty) => `You entered invalid value for field: [${field}]. This field ${empty} be empty and can be null. ` +
-    `Make sure that every value representing: [${field}] must be from the following set: ${values.join(", ")}.`;
 const taskStates = ["ACTIVE", "DONE", "ALL"], projectColumns = ["ID", "NAME", "CLIENT_NAME", "DURATION", "BUDGET", "PROGRESS"];
 const named = value => typeof value === "string" && value !== "";
 // Templates are refused alike for every role (spec/evidence/recordings/write-errors-*.json rows 76 to 81, repeats-*-misc.json,
@@ -199,8 +202,24 @@ function templateRefusal(verb, body, templates, id, userId) {
 // The other project writes, measured with each role's API key (write-errors-*.json rows 23 to 27 and 37 to 49). A copy checks its body
 // before the role.
 const projectWrites = ["updateEstimate", "setMembers", "updateMemberships", "updateTemplate"];
-function projectRefusal(verb, input, seed, id, elevated) {
+/**
+ * The refusal of a member's rate on a project (live-project-writes.json rows 107 to 118 and 131 to 142). For an unknown project the older
+ * recordings also have 400 "Project doesn't belong to Workspace", and for an unknown person "User doesn't belong to Workspace", at random
+ * (write-errors-repeat-owner.json rows 244 to 253 and 259 to 268).
+ */
+function memberRateRefusal(projectId, userId, { projects, users, groups }, elevated) {
+    const project = find(projects, projectId);
+    if (!elevated) return project ? undefined : Object.assign(foreignProject(projectId), { [measuredFirst]: true });
+    const notFound = text => json(404, { code: 501, message: text + " not found" }, {}, "observed");
+    if (!project) return notFound(`PROJECT with ID '${projectId}'`);
+    if (!Array.isArray(project.memberships) || project.memberships.some(row => row.userId === userId)) return undefined;
+    if (find(users, userId)) return notFound(`User membership on project with ID '${userId}'`);
+    return malformed(userId, "path.userId", null) ?? (find(groups, userId) ?
+        unseen("No recording sets the rate of a user group that is no member of the project.", "path.userId") : refused("User doesn't belong to Project"));
+}
+function projectRefusal(verb, input, seed, { projectId: id, userId }, elevated) {
     const { projects, users, groups } = seed;
+    if (/^updateUser(Hourly|Cost)Rate$/.test(verb)) return memberRateRefusal(id, userId, seed, elevated);
     if (verb !== "createFromTemplate") {
         if (!projectWrites.includes(verb)) return undefined;
         if (!projects.some(row => row.id === id)) {
@@ -211,6 +230,10 @@ function projectRefusal(verb, input, seed, id, elevated) {
         // input-limits.json, project.time-fraction.
         if (elevated && verb === "updateEstimate" && /\.\d+[HM]/.test(input?.timeEstimate?.estimate)) return json(400, { code: 3002,
             message: "JSON parse error: Cannot construct instance of `TimeEstimateRequest`, problem: Text cannot be parsed to a Duration" }, {}, "observed");
+        const estimate = verb === "updateEstimate" && input ? estimateRefusal(input) : undefined;
+        if (estimate && elevated) return estimate.why ? estimate : refused(estimate.message);
+        // An amount below zero is refused before the role. No recording shows whether these faults are too.
+        if (estimate) return Object.assign(unseen("The refusal of these estimates is recorded only for administrators.", "body"), { [measuredFirst]: true });
         // write-errors-admin.json rows 40, 41 and 45.
         const set = verb === "setMembers";
         const members = set ? input?.userIds : verb === "updateMemberships" ? input?.memberships?.map?.(row => row?.userId) : undefined;
@@ -246,7 +269,7 @@ function writeRefusal(route, body, seed, role, { settings, userId }) {
         return refusal && verb === "update" && find(seed.clients, input.clientId)?.archived === true ?
             Object.assign(refusal, { [storedRate]: input.hourlyRate }) : refusal;
     }
-    if (table === "projects") return projectRefusal(verb, input, seed, params.projectId, elevated);
+    if (table === "projects") return projectRefusal(verb, input, seed, params, elevated);
     if (table === "tasks" && verb === "create" && input && named(input.status) && !taskStates.includes(input.status) && elevated) {
         return refused(notInSet("status", taskStates, "can't"));
     }
@@ -1060,6 +1083,7 @@ export function createClockifyEmulator(options = {}, addon) {
             if (!modeled) throw error;
             return finish(refuse("A model decision admits this request, and the twin holds no state change for its input."), prediction);
         }
+        if (write) keepSubmissions(state);
         if (response === notVisible) return finish(invisible());
         if (method !== "GET" && route.action.startsWith("timeEntries.")) {
             const touched = changedEntries(route.action, route.params, request, response);
