@@ -226,7 +226,7 @@ Measured on 2026-12-20 with the owner's API key ([recording](../spec/evidence/re
 - A name with `<`, other characters and then `>`, such as `a<b>`, is refused with 400 in each of these records and
   in a user group, on create and update. `a<b`, `a>b` and `a<>b` are stored (`live-renamed-tags.json`).
 - A second tag, client, project (of one client), task, custom field, category or policy with the same name is refused.
-  So are a padded copy of a tag, client or project name and the name of an archived one; a delete frees the name.
+  For a tag, client or project, also a padded copy and the name of an archived record are refused. A delete frees the name.
   Another letter case is accepted (not measured for a policy). Invoice numbers can repeat.
 - With the admin, team manager, project manager and member keys (`input-limits-<role>.json`), the same limit answers
   come before any role check: a member gets `Tag name cannot be longer than 100.` also where it cannot create the
