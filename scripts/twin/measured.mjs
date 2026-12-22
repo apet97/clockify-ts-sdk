@@ -66,10 +66,12 @@ const referenceTables = { ...paramTables, id: undefined, assignee: "users", user
     tasks: "tasks", tags: "tags", tagIds: "tags", userIds: "users", userGroups: "groups", userGroupIds: "groups", timeEntryIds: "entries",
     templateProjectId: "projects", "assigned-to": "users", "project-id": "projects", "user-id": "users" };
 
+/** What `entityId` names in the grant or the removal of a role: a project, or for a team manager a group or a person. */
+const managed = ({ role, sourceType }) => role === "PROJECT_MANAGER" ? "projectId" : sourceType === "USER_GROUP" ? "groupId" : "userId";
 /** Each ID that a query or a body names, with the twin table of the key above it. */
 function references(value, key = "", out = []) {
     if (Array.isArray(value)) value.forEach(item => references(item, key, out));
-    else if (value && typeof value === "object") for (const [k, item] of Object.entries(value)) references(item, k === "ids" ? key : k, out);
+    else if (value && typeof value === "object") for (const [k, item] of Object.entries(value)) references(item, k === "ids" ? key : k === "entityId" && value.role ? managed(value) : k, out);
     else if (typeof value === "string" && objectId.test(value)) out.push([referenceTables[key], value]);
     return out;
 }
@@ -137,12 +139,17 @@ const namedNever = /(?:^|[.-])never(?:-(?:user|group|policy|field|project|templa
  * Bind the IDs of a row that no earlier create bound, from what earlier rows showed (seen, and `caller` for the user
  * who sends the row) or the probe named as missing (absent). Returns how each was bound.
  */
+// The answer to a role grant shows no more of the project or the group than its ID. Its success says that the record was there before the
+// recording began, so the replay takes a plain one for it.
+const plainRecords = { "users.giveRole": { projects: { name: "Local project", public: true, archived: false, template: false, memberships: [] },
+    groups: { name: "Local group", userIds: [], teamManagers: [] } } };
+
 function bindIds(row, known, seen, absent, twin, fresh, origin, caller) {
     const raw = (row.request?.path ?? row.path).replaceAll("{workspaceId}", workspaceId).split("?")[0];
     const route = matchRoute({ method: row.method, path: raw });
     const how = new Set(raw.split("/").map(part => origin.get(part)).filter(Boolean));
     const bind = (table, id) => {
-        const record = seen.get(id);
+        const record = seen.get(id) ?? (row.status < 300 ? plainRecords[route.action]?.[table] : undefined);
         const keep = (local, name) => { known.set(id, local); origin.set(id, name); how.add(name); };
         if (table === "users") {
             if (caller.recorded === id) return keep(caller.local, "caller");
