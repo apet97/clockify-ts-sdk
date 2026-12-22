@@ -19,6 +19,7 @@ const LOCAL_DIST_MODULES = [
     "http-context",
     "http-limits",
     "index",
+    "invoice-line",
     "is-record",
     "listed-schema",
     "output-schema",
@@ -36,6 +37,7 @@ const LOCAL_DIST_MODULES = [
     "tool-registry",
     "tool-risk",
     "workspace-diagnostics",
+    "write-guard",
 ];
 const REMOTE_DIST_DIRECTORIES = ["remote"];
 const REMOTE_DIST_MODULES = [
