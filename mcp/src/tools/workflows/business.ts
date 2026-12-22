@@ -202,16 +202,12 @@ export async function requestTimeOff(
         ...(validatedEnd ? { end: validatedEnd } : {}),
         ...(days !== undefined ? { days } : {}),
     };
-    const halfDayPeriod: ClockifyApi.HalfDayPeriod = args.half_day
-        ? str(args.half_day_period) === "SECOND_HALF"
-            ? "SECOND_HALF"
-            : "FIRST_HALF"
-        : "NOT_DEFINED";
+    const half = str(args.half_day_period) === "SECOND_HALF" ? "SECOND_HALF" : "FIRST_HALF";
     const body: ClockifyRequestBody<ClockifyApi.SubmitTimeOffRequest> = {
         note: str(args.note),
         timeOffPeriod: {
             isHalfDay: args.half_day === true,
-            halfDayPeriod,
+            ...(args.half_day === true && { halfDayPeriod: half }),
             period,
         },
     };

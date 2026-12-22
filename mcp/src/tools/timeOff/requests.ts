@@ -133,7 +133,7 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
                 halfDayPeriod: z
                     .enum(["FIRST_HALF", "SECOND_HALF", "NOT_DEFINED"])
                     .optional()
-                    .describe("FIRST_HALF | SECOND_HALF | NOT_DEFINED."),
+                    .describe("Which half, with isHalfDay."),
             },
         },
         {
@@ -144,7 +144,7 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
                     note: args.note ?? "",
                     timeOffPeriod: {
                         isHalfDay: args.isHalfDay === true,
-                        halfDayPeriod: args.halfDayPeriod ?? "NOT_DEFINED",
+                        ...(args.halfDayPeriod && args.halfDayPeriod !== "NOT_DEFINED" && { halfDayPeriod: args.halfDayPeriod }),
                         period,
                     },
                 };
@@ -311,11 +311,7 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
                         userId,
                         body: {
                             note: args.note ?? "",
-                            timeOffPeriod: {
-                                isHalfDay: false,
-                                halfDayPeriod: "NOT_DEFINED",
-                                period,
-                            },
+                            timeOffPeriod: { isHalfDay: false, period },
                         },
                     } satisfies ClockifyApi.SubmitForUserTimeOffRequest,
                 };

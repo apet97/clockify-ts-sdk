@@ -100,3 +100,29 @@ describe("a project estimate", () => {
         expect(await estimates()).toMatchObject({ timeEstimate: { estimate: "PT40H", active: false }, budgetEstimate: { estimate: 100000, active: false } });
     });
 });
+
+describe("a time-off request", () => {
+    const policy = "Mock Vacation";
+    // No recording shows a request with halfDayPeriod "NOT_DEFINED". Clockify writes that value itself into a request without a half day.
+    it.each([
+        ["clockify_request_time_off", { policy, start: "2027-02-01", days: 1 }],
+        ["clockify_time_off_requests_submit", { policyId: policy, start: "2027-02-01", days: 1 }],
+        ["clockify_time_off_requests_create_for_user", { policyId: policy, userId: "me", start: "2027-02-01", days: 1, note: "Family" }],
+    ])("for whole days is filed without a half: %s", async (name, args) => {
+        const { write, sent } = await session();
+        const filed = await write(name, args);
+        expect(filed.timeOffPeriod).toMatchObject({ halfDay: false, period: { start: "2027-02-01T00:00:00Z", end: "2027-02-01T23:59:59Z" } });
+        expect(sent).toHaveLength(1);
+        expect(sent[0]!.body).toMatchObject({ timeOffPeriod: { isHalfDay: false } });
+        expect(sent[0]!.body).not.toHaveProperty("timeOffPeriod.halfDayPeriod");
+    });
+
+    it.each([
+        ["clockify_request_time_off", { policy, start: "2027-02-01", days: 1, half_day: true, half_day_period: "SECOND_HALF" }],
+        ["clockify_time_off_requests_submit", { policyId: policy, start: "2027-02-01", days: 1, isHalfDay: true, halfDayPeriod: "SECOND_HALF" }],
+    ])("for half a day names the half: %s", async (name, args) => {
+        const { call } = await session();
+        const preview = await call(name, { ...args, dry_run: true });
+        expect(preview.text).toContain('"isHalfDay":true,"halfDayPeriod":"SECOND_HALF"');
+    });
+});

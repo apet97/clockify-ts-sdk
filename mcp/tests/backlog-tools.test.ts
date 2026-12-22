@@ -396,7 +396,6 @@ describe("clockify_time_off_requests_create_for_user", () => {
                 note: "",
                 timeOffPeriod: {
                     isHalfDay: false,
-                    halfDayPeriod: "NOT_DEFINED",
                     period: { start: "2099-06-01", days: 2 },
                 },
             },
