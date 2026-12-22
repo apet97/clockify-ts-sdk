@@ -150,6 +150,16 @@ test("a list of time-off requests does not show the request that the twin starts
     assert.deepEqual(found, [[2, 2]]);
 });
 
+// The twin starts with a tag, a client, three projects, two entries, a policy and more of its own. A recorded workspace has none of them.
+test("a replay starts without the records of the twin, and with its people", async () => {
+    const ws = "/workspaces/000000000000000000000001", owner = "000000000000000000000002", shown = {};
+    const lists = ["/tags", "/clients", "/projects", "/user-groups", "/time-off/policies", "/expenses/categories", "/approval-requests", "/user/" + owner + "/time-entries", "/users"];
+    const rows = lists.map(path => ({ case: "list", role: "owner", method: "GET", path: ws + path, status: 200, response: [], request: { path: ws + path } }));
+    await replaySession("live-start-example.json", { context: { plan: "ENTERPRISE", callers: { owner } }, rows }, new Map(),
+        (score, row, { body }) => { shown[row.path.slice(ws.length)] = (body.categories ?? body).length; });
+    assert.deepEqual(shown, { ...Object.fromEntries(lists.map(path => [path, 0])), "/users": 2 });
+});
+
 test("the ID of a balance assignment is the one that the twin made for the person and the policy", async () => {
     const file = "spec/evidence/recordings/live-balances.json", found = [];
     const run = JSON.parse(readFileSync(new URL(file, root), "utf8"));
@@ -342,6 +352,18 @@ test("the project and the group that an accepted role grant names are there", as
     const form = ([{ role: { name, source } }]) => [name, source?.type];
     assert.deepEqual(shown.map(([recorded]) => form(recorded)), [["TEAM_MANAGER", "USER_GROUP"], ["PROJECT_MANAGER", undefined]]);
     for (const [recorded, { status, body, unshown }] of shown) assert.deepEqual([status, unshown, form(body)], [201, false, form(recorded)]);
+});
+
+test("the field whose value an accepted write sets is there, and a masked value is sent as a text", async () => {
+    const file = "spec/evidence/recordings/reads-effect-e1-admin.json", shown = [];
+    await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), ({ operationId, unbound }, { status, response }, answer) => {
+        if (operationId === "updateUserCustomFieldValue" && status === 201) shown.push([response, answer, unbound]);
+    });
+    assert.deepEqual(shown.map(([{ value }]) => value), ["redacted", null]);
+    for (const [recorded, { status, body }, unbound] of shown) {
+        assert.deepEqual([status, unbound, Object.keys(body).sort(), body.customFieldType], [201, false, Object.keys(recorded).sort(), recorded.customFieldType]);
+    }
+    assert.deepEqual(shown.map(([, { body: { value } }]) => value), ["Withheld value", null]);
 });
 
 test("the custom fields that a profile shows are known to the rows after it", async () => {

@@ -173,6 +173,8 @@ const MUTANT_RUNS = [
     m("mut-write-forbidden-drops-read-back", RECOVERY, RECOVERY_CFG, { ForbiddenDropsReadBack: "TRUE" }, "DispatchedWriteRecovery", "replace the read-back with the 403 explanation"),
     m("mut-write-repeat-limited-write", RECOVERY, RECOVERY_CFG, { RepeatWrite: "TRUE" }, "DispatchedWriteRecovery",
         "result.ts offerRepeatWhenRateLimited without the risk === \"read\" gate: a rate-limited write that may have applied offers itself again"),
+    m("mut-write-ignore-applied", RECOVERY, RECOVERY_CFG, { IgnoreApplied: "TRUE" }, "DispatchedWriteRecovery",
+        "report a call whose earlier write stays applied as an ordinary failure that can be repeated"),
     m("mut-key-unverified", API_KEY, API_KEY_CFG, { SkipVerification: "TRUE" }, "VerifiedOwners", "admit without an authenticated key"),
     m("mut-key-unbounded", API_KEY, API_KEY_CFG, { UnboundedGrace: "TRUE" }, "StaleAdmissionBound", "admit indefinitely on an old success"),
     m("mut-key-negative", API_KEY, API_KEY_CFG, { AcceptNegative: "TRUE" }, "NegativeDenied", "treat a definitive 401 as positive"),
@@ -1262,11 +1264,15 @@ const ANCHORS = [
         'await connection.query("BEGIN");',
         'await connection.query("COMMIT");',
     ]),
-    a("mcp/src/result.ts", "dispatchedWrite, errorResult, offerRepeatWhenRateLimited, explainForbidden and invokeTool: invocation-local read-back recovery; a write is resent only after Clockify's own refusal, which is never flagged; only a read repeats itself after a rate limit (ErrorResult repeat, Fail refused)", [
+    a("mcp/src/result.ts", "dispatchedWrite, errorResult, offerRepeatWhenRateLimited, explainForbidden and invokeTool: invocation-local read-back recovery; a write is resent only after Clockify's own refusal, which is never flagged; only a read repeats itself after a rate limit; a call whose earlier write stays applied does not (ErrorResult repeat and partial, Fail refused)", [
         "return resendRefusedWrite(async () => {\n        try {\n            return await send();\n        } catch (cause) {",
         "const outcome = refusedByBudget(cause) ? undefined : writeOutcome.getStore();",
         'if (outcome && classifyWriteOutcome(cause) !== "definitely-failed" && !isClockifyRateLimitRefusal(cause)) {\n                outcome.needsVerification = true;',
         "refusal: (error) => refusedByBudget(error) ? undefined : clockifyRefusal(error),",
+        "envelope.error.stage = \"applied_render_failed\";",
+        "if (staysApplied(changed)) {\n" +
+            "        envelope.error.stage ??= \"partially_applied\";\n" +
+            "        if (envelope.recovery.retryable) envelope.recovery = { retryable: false, hint: PARTIALLY_APPLIED };",
         "if (!acknowledged && outcome?.needsVerification) {",
         "const { tool, args, hint } = envelope.recovery ?? {};",
         "envelope.recovery = {\n            retryable: false,",
@@ -1489,7 +1495,7 @@ const COVERAGE = [
     ["mcp/src/http-auth.ts", "probeKey, remember, keyVerifier", VERIFY_KEY, "Start, Finish, Remember"],
     ["mcp/src/http-auth.ts", "apiKeyStrategy", API_KEY, "Request, Sweep"],
     ["mcp/src/orchestration/confirmation.ts", "forBinding, issueBound, makeRoom, deleteStored, transitionConsume, pruneExpired, storageKey", API_KEY, "Request, MakeRoom, Consume, Sweep, Tick, Remember"],
-    ["mcp/src/result.ts", "dispatchedWrite, invokeTool, errorResult, offerRepeatWhenRateLimited, explainForbidden", RECOVERY, "Fail, ErrorResult"],
+    ["mcp/src/result.ts", "dispatchedWrite, invokeTool, errorResult, staysApplied, offerRepeatWhenRateLimited, explainForbidden", RECOVERY, "Fail, Apply, ErrorResult"],
     ["mcp/src/rate-limit-budget.ts", "rateLimitBudgetFetch, withRateLimitBudget, rateLimitRefusal, refusedByBudget", RECOVERY, "Fail, ErrorResult"],
     ["mcp/src/write-guard.ts", "guidedWriteGuard", RECOVERY, "Fail"],
     ["mcp/src/result.ts", "classifyGuardedCall, defineGuardedTool, confirmationStore", CONFIRM, "IssueCommit, ConsumeDelete, Execute"],

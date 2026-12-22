@@ -114,7 +114,7 @@ These hold whatever a garbage collector takes, at any step, for typed calls, `cl
 | Property | Bounded promise |
 | --- | --- |
 | `StaleIgnored`, `SettingsPreserveStatus`, `OnlyInstallRevives` | Stale replies cannot change the current installation. Settings preserve status. Only a valid current install can restore a deleted add-on. |
-| `AccessNeedsAnswer`, `AccessEndsFirst` | The installation token works only after the add-on answered `INSTALLED` with success. It has ended before the add-on hears that it is switched off or removed. |
+| `AccessNeedsAnswer`, `AccessEndsFirst` | The token of the current installation works only after the add-on answered its `INSTALLED` with success. It has ended before the add-on hears that it is switched off or removed. No property looks at the tokens of older installations. |
 | `DispatchBounded` | Each outstanding delivery has a timeout transition. |
 | `TargetBound`, `MatchingReadsOnly`, `ConsumptionBound` | A waiting fault cannot serve reads. A written fault serves only its target. Stale rates require the owner. The last permitted read consumes the fault. |
 
@@ -168,5 +168,6 @@ These hold whatever a garbage collector takes, at any step, for typed calls, `cl
 
 - A dispatched write that is unknown or possibly committed sets a sticky flag for that invocation. Lookups, previews without a write and definite failures do not. An unrelated invocation that fails at the same time does not get the flag.
 - A write that Clockify acknowledged, with a response that cannot be read or decoded, reports the stage `applied_render_failed`. A write that can have applied gets no retry delay.
+- A call whose earlier write stays applied reports the stage `partially_applied`, also when its last error says that nothing was applied, and it gets no retry delay. The stage of an acknowledged last write goes first.
 - The override keeps an action that the tool named only if the action is a read. The 403 explanation that comes after `errorResult` keeps the read-back of a flagged invocation. So neither offers a write that can already have applied.
 - A rate-limited read offers the same call again, with its arguments, unless its recovery names another tool. An invocation that is not a read never repeats itself.
