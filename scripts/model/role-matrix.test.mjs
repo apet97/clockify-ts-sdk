@@ -160,3 +160,21 @@ test("a row that was sent while a setting was changed answers only for that sett
     assert.deepEqual(recordingState({workspaceSettings:{...dev,timeOff:{active:true}}},{}),{before:dev,now:dev});
     assert.deepEqual(recordingState(undefined,dev),{before:dev,now:dev});
 });
+
+test("a record that the owner prepared for a role recording is no answer of that role", () => {
+    // repeats-member-finance.json rows 9 and 22: the owner (actor) creates and deletes the client that the member tries to change.
+    const rows=table().rows.filter(r=>["createClient","deleteClient"].includes(r.operation)&&JSON.stringify(r.when)===JSON.stringify(dev));
+    const cited=(role)=>rows.filter(r=>r.role===role).flatMap(r=>r.answers.map(a=>a.source)).filter(s=>/repeats-member-finance\.json#\/rows\/(?:9|22)$/.test(s));
+    assert.equal(cited("owner").length,2);
+    assert.equal(cited("member").length,0);
+    for(const role of staff)assert.deepEqual(rows.filter(r=>r.role===role).map(r=>r.decision),["deny","deny"],role);
+});
+
+test("the reads that an administrator sent around a write are no answers of the role that wrote", () => {
+    // omissions-gap3-member.json rows 19 to 24: an administrator reads the invoice before and after the member's refused import.
+    const rows=table().rows.filter(r=>r.operation==="getInvoice"&&JSON.stringify(r.when)===JSON.stringify(dev));
+    const cited=(role)=>rows.filter(r=>r.role===role).flatMap(r=>r.answers.map(a=>a.source)).filter(s=>/omissions-gap3-/.test(s));
+    assert.equal(cited("member").length,0);
+    assert.ok(cited("admin").length>0);
+    for(const role of staff)assert.deepEqual(rows.filter(r=>r.role===role).map(r=>r.decision),["deny"],role);
+});

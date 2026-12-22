@@ -1,6 +1,6 @@
 // Topics of whole-reply-probe.mjs about projects, custom fields, user groups, profiles, templates, webhooks, capacity,
 // shared reports and time entries: each operation as every role, its refusals, and the read that shows a change.
-import { ALL_ROLES, HOURS, PAGE, UNKNOWN, emptyRange, iso, noTimers, nowPlus, oneOf, pause, span } from "./whole-reply-helpers.mjs";
+import { ALL_ROLES, HOURS, PAGE, UNKNOWN, emptyRange, iso, noTimers, nowPlus, oneOf, pause, reportOf, span } from "./whole-reply-helpers.mjs";
 import { projectsWithAmounts } from "./whole-reply-settings.mjs";
 
 const LOWER_ROLES = ["team_manager", "member"];
@@ -609,6 +609,67 @@ async function projectAmounts(run) {
     }
 }
 
+/** Lists of entries that belong to two people, an empty list for another person, and IDs that are none, as a member and as a team manager. */
+async function mixedEntries({ call, make, name, users }) {
+    const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true });
+    let hour = 0;
+    const work = (role, label) => { const body = { ...span("2016-10-10T" + String(hour++ % 24).padStart(2, "0") + ":00:00Z", HOURS), projectId: project.id, description: name(label), billable: true }; return make("entry", role, "entry." + label, body).then(({ id }) => ({ id, ...body })); };
+    for (const role of LOWER_ROLES) {
+        const at = "/user/" + users[role] + "/time-entries";
+        for (const order of ["own-first", "other-first"]) for (const method of ["PUT", "DELETE"]) {
+            const own = await work(role, "own"), other = await work("owner", "of-owner"), both = order === "own-first" ? [own, other] : [other, own], label = [method.toLowerCase(), order].join(".");
+            await call(role, label, method, at, method === "PUT" ? { body: both.map((entry) => ({ ...entry, description: name("changed-by-" + role) })) } : { query: both.map(({ id }) => ["time-entry-ids", id]) });
+            for (const [whose, { id }] of [["own", own], ["of-owner", other]]) await call("owner", label + ".read-" + whose, "GET", "/time-entries/" + id);
+        }
+        await call(role, "put.empty.own", "PUT", at, { body: [] });
+        for (const who of ALL_ROLES) if (who !== role) await call(role, "put.empty.of-" + who, "PUT", "/user/" + users[who] + "/time-entries", { body: [] });
+        for (const tail of ["/user/not-an-id/time-entries", "/projects/not-an-id", "/projects/not-an-id/tasks"]) await call(role, "no-id." + tail.split("/").at(-1), "GET", tail, { query: tail.endsWith("s") ? PAGE : undefined });
+    }
+}
+
+/** Which names with < or > Clockify refuses, in a creation and in an update of each kind of record. */
+async function renamedTags({ call, claim, make, name, users }) {
+    const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true }), task = await make("task", "owner", "task", { name: name("task") }, { tail: "/projects/" + project.id + "/tasks" });
+    const field = { type: "TXT", entityType: "TIMEENTRY", status: "VISIBLE" }, holiday = { datePeriod: { startDate: "2099-06-10", endDate: "2099-06-10" }, occursAnnually: false, everyoneIncludingNew: false, users: oneOf(users.member) };
+    const policy = { timeUnit: "DAYS", allowHalfDay: false, allowNegativeBalance: true, approve: { requiresApproval: true, specificMembers: false, teamManagers: false, userIds: [] }, everyoneIncludingNew: false, users: oneOf(users.member) };
+    const records = [["tag", "/tags", {}], ["client", "/clients", {}], ["project", "/projects", {}, project], ["task", "/projects/" + project.id + "/tasks", {}, task], ["group", "/user-groups", {}], ["category", "/expenses/categories", {}],
+        ["field", "/custom-fields", field], ["holiday", "/holidays", holiday], ["policy", "/time-off/policies", policy]];
+    const some = { both: "a<b>", less: "a<b", greater: "a>b" };
+    const all = { ...some, reversed: "a>b<c", "empty-pair": "a<>b", "pair-with-blanks": "a < b > c", "pair-of-numbers": "1<2>0", "pair-over-two-lines": "a<b\nc>d", closing: "a</b", "opening-twice": "a<<b", comment: "<!--a" };
+    for (const [kind, tail, more, made] of records) {
+        const { id } = made ?? await make(kind, "owner", kind, { ...more, name: name(kind) }), texts = Object.entries(kind === "tag" ? all : some);
+        for (const [label, text] of texts) {
+            const { data } = await call("owner", kind + ".create." + label, "POST", tail, { body: { ...more, name: name(kind) + "-new" + text } });
+            if (data?.id) claim(kind, data.id, data.name);
+        }
+        for (const [label, text] of texts) await call("owner", kind + ".rename." + label, "PUT", tail + "/" + id, { body: { ...more, name: name(kind) + text } });
+        if (kind === "tag") for (const role of ["admin", ...LOWER_ROLES]) for (const label of ["both", "less"]) await call(role, "tag.rename." + label, "PUT", tail + "/" + id, { body: { name: name(kind) + all[label] } });
+        if (kind === "tag" || kind === "client" || kind === "project") await call("owner", kind + ".list", "GET", tail, { query: { ...PAGE, name: name(kind) } });
+        else if (kind !== "policy" && kind !== "category") await call("owner", kind + ".list", "GET", tail, { query: PAGE });
+    }
+}
+
+/** The three time reports with whole entries as each role: with amounts, without them, over the own entries and over everybody's. */
+async function ownReports({ call, make, quiet, name, users }) {
+    const start = "2016-05-02";
+    await emptyRange(quiet, start, 7, Object.values(users));
+    const client = await make("client", "owner", "client", { name: name("client") }), project = await make("project", "owner", "project", { name: name("project"), clientId: client.id, isPublic: true, billable: true, hourlyRate: { amount: 5000 } });
+    const task = await make("task", "owner", "task", { name: name("task") }, { tail: "/projects/" + project.id + "/tasks" }), tag = await make("tag", "owner", "tag", { name: name("tag") });
+    const field = await make("field", "owner", "field", { name: name("field"), type: "TXT", entityType: "TIMEENTRY", status: "VISIBLE" });
+    for (const [i, role] of ALL_ROLES.entries()) {
+        const body = { projectId: project.id, taskId: task.id, tagIds: [tag.id], billable: true, customFields: [{ customFieldId: field.id, sourceType: "WORKSPACE", value: name("value") }] };
+        for (const day of ["02", "03"]) await make("entry", role, "entry." + role + ".day-" + day, { ...span("2016-05-" + day + "T0" + (6 + i) + ":00:00Z", HOURS), description: name(role + "-" + day), ...body });
+    }
+    const kinds = { detailed: { detailedFilter: { page: 1, pageSize: 50 } }, summary: { summaryFilter: { groups: ["USER", "PROJECT"] } }, weekly: { weeklyFilter: { group: "USER", subgroup: "TIME" } } };
+    for (const role of ALL_ROLES) for (const [kind, filter] of Object.entries(kinds)) {
+        for (const [whose, people] of [["own", [users[role]]], ["of-all", Object.values(users)]]) {
+            for (const amountShown of whose === "own" ? ["HIDE_AMOUNT", "EARNED"] : ["HIDE_AMOUNT"]) {
+                await call(role, [kind, whose, amountShown].join("."), "POST", "/reports/" + kind, { body: { ...reportOf(start, 7, oneOf(...people)), ...filter, amountShown }, all: true });
+            }
+        }
+    }
+}
+
 export const topics = {
     "project-writes": { description: "Projects: estimate, members, rates of a member, template mark, a copy of a template, lists by a person or a group, and tasks, with what each role is refused.", run: projectWrites },
     fields: { description: "Custom fields made and changed by an admin, on the workspace and on a project, with what each role is refused.", run: fields },
@@ -622,6 +683,9 @@ export const topics = {
     "user-field-defaults": { description: "User fields with a default value: what a profile, the list of people and a person's own record show, before and after the default changes. No value of a person is set.", run: userFieldDefaults },
     "project-details": { description: "Smaller questions about projects, fields and entries: what an estimate leaves behind, the setting of a field on a project, a private project that a group shares, the pages of a person's entries, and the entries of nobody.", run: projectDetails },
     "list-pages": { description: "Lists with two records, one on a page: which records the pages 0, 1, 2 and 3 hold.", run: listPages },
+    "renamed-tags": { description: "Names with < or > in a creation and an update of tags, clients, projects, tasks, groups, categories, custom fields, holidays and time-off policies.", run: renamedTags },
+    "own-reports": { description: "The detailed, summary and weekly report as each role, over the own entries with and without amounts, and over the entries of all four people.", run: ownReports },
+    "mixed-entries": { description: "Bulk writes to entries of two people, an empty bulk edit of another person, and IDs that are none, as a member and as a team manager.", run: mixedEntries },
     "project-amounts": { description: "Who sees the budget and the rates of a project, of its members and of a task, for five projects: with a budget, with a cost rate, with rates of a member, private, and archived.", run: projectAmounts },
     "manager-attendance": { description: "The report of attendance as a team manager, in a week where the manager and a member each have one entry. The manager does not manage this member, but two other people of the workspace.", run: managerAttendance },
     "report-ranges": { description: "How long the range of a report may be: a weekly report around seven days, and the other reports over 5 to 130 years.", run: reportRanges },
