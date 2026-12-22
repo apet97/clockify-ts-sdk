@@ -193,14 +193,18 @@ export function assigned(filter, rows, where, { active = ids => ids, drop = fals
     return filter.status === "ACTIVE" ? active(ids) : ids;
 }
 
+const alphabet = new Intl.Collator("en", { sensitivity: "accent" }).compare;
+
 /**
- * The rows by name, or undefined with the reason: no recording of these lists has names of which a capital letter decides the order. `first`
- * compares two rows before their names do.
+ * The rows by name without regard to capital letters, and equal names in the order of creation (live-leave-answers.json rows 22 to 31). The
+ * recorder numbers the names of people in this order too, and the numbers rise in each recorded list. Undefined, with the reason, when the
+ * alphabet and the codes of the signs differ, as for a first letter with an accent. `first` compares two rows before their names do.
  */
 export function byName(rows, nameOf, parameter, first = () => 0) {
-    const by = value => rows.toSorted((a, b) => first(a, b) || (value(a) < value(b) ? -1 : value(a) > value(b) ? 1 : 0)), sorted = by(nameOf);
-    return by(row => nameOf(row).toLowerCase()).every((row, index) => row === sorted[index]) ? sorted :
-        outside("No recording shows where a name with a capital letter stands in this list.", parameter);
+    const by = compare => rows.toSorted((a, b) => first(a, b) || compare(nameOf(a).toLowerCase(), nameOf(b).toLowerCase()));
+    const sorted = by((a, b) => a < b ? -1 : a > b ? 1 : 0);
+    return by(alphabet).every((row, index) => row === sorted[index]) ? sorted :
+        outside("No recording shows where a name with such a letter or sign stands in this list.", parameter);
 }
 
 /**

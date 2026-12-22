@@ -77,6 +77,17 @@ function session(file, { addon = false, others = {} } = {}) {
 const made = (rows, operationId) => rows.filter(row => row.operationId === operationId && row.status < 300).map(({ response }) => response);
 const between = (first, last) => Array.from({ length: last - first + 1 }, (_, index) => first + index);
 
+/**
+ * The smaller cases of live-leave-answers.json from their first row, without the policies and the holidays that the workspace had before. The
+ * counts of the balances of the member count three more policies.
+ */
+function withAnswers(options) {
+    const run = session("live-leave-answers", options), { state, rows, users } = run;
+    state.policies.length = state.holidays.length = state.timeOffRequests.length = 0;
+    const before = [1, 2, 3].map(index => ({ ...rows[25].response, id: String(index).repeat(24), name: "Before", userIds: [users.member] }));
+    return { ...run, earlier: () => state.policies.push(...before) };
+}
+
 /** The recorded time-off policies, and the requests that the recording had made before the row. */
 function withRequests(before, options) {
     const run = session("live-time-off", options), { state, rows } = run;
@@ -266,6 +277,29 @@ test("a policy is created, updated, archived and deleted with Clockify's replies
     await unanswered(run, [["body.users.ids", "owner", "POST", path, { ...complete, users: { ...users, ids: ["7".repeat(24)] } }]]);
 });
 
+test("the lists of policies, holidays and balances sort names without regard to capital letters, and equal names by their age", async () => {
+    for (const options of [{}, { addon: true }]) {
+        const { same, earlier } = withAnswers(options);
+        // alpha, ALPHA, Alpha, ALPHb, beta, Beta. The holidays of one period stand by their age alone (row 24).
+        await same(...between(10, 24));
+        earlier();
+        await same(...between(25, 31));
+    }
+    const run = withAnswers(), { state, rows, users, local } = run, [policy, holiday] = [10, 16].map(row => rows[row].response), id = index => String(index).repeat(24);
+    // The code of the letter puts the second name first, the alphabet the first one.
+    const names = ["\u010ca\u010dak", "Zagreb"], person = "/time-off/balance/user/" + users.member, named = item => names.map((name, index) => ({ ...item, id: id(index + 1), name }));
+    Object.assign(state, { policies: named(policy), holidays: named(holiday) });
+    await unanswered(run, [["seed.policies", "owner", "GET", "/time-off/policies"], ["seed.policies", "member", "GET", person], ["seed.holidays", "owner", "GET", "/holidays"]]);
+    state.users.find(user => user.id === users.owner).name = names[0];
+    state.users.find(user => user.id === users.member).name = names[1];
+    await unanswered(run, [["seed.users", "owner", "GET", "/time-off/balance/policy/" + id(1)]]);
+    // Both orders put a lower case letter where its capital letter stands.
+    Object.assign(state.users.find(user => user.id === users.owner), { name: "bo" });
+    Object.assign(state.users.find(user => user.id === users.member), { name: "Cy" });
+    const { body } = await run.send({ role: "owner", method: "GET", request: { path: "/workspaces/" + local.workspaceId + "/time-off/balance/policy/" + id(1) } });
+    assert.deepEqual(body.balances.map(({ userName }) => userName).filter(name => name.length === 2), ["bo", "Cy"]);
+});
+
 test("a policy keeps its unit, and a list has the active policies by name, then the archived ones", async () => {
     const run = session("live-policy-writes"), { state, rows, same, send, local } = run, path = "/time-off/policies";
     state.policies.length = 0;
@@ -279,8 +313,6 @@ test("a policy keeps its unit, and a list has the active policies by name, then 
     state.policies.splice(0, Infinity, ...listed.toSorted((a, b) => a.id < b.id ? -1 : 1));
     const { body } = await send({ role: "owner", method: "GET", request: { path: "/workspaces/" + local.workspaceId + path, query: { status: "ALL", "page-size": 200 } } });
     assert.deepEqual(body.map(({ name }) => name), listed.map(({ name }) => name));
-    state.policies[0].name = "ZZ" + state.policies[0].name.slice(2);
-    await unanswered(run, [["seed.policies", "owner", "GET", path + "?status=ALL"]]);
 });
 
 test("a holiday needs default entities in its part for automatic time entries, also when the part is off", async () => {
@@ -337,13 +369,6 @@ test("the lists of holidays have Clockify's order, years, people and refusals fo
     const parts = session("live-holiday-parts");
     parts.state.holidays = parts.rows[11].response.toReversed();
     await parts.same(11);
-    // A capital letter would decide the order of these names. On two dates the names do not matter.
-    const [first, second] = parts.state.holidays, path = parts.rows[11].request.path, list = path.slice(path.indexOf("/holidays"));
-    parts.state.holidays = [{ ...first, name: "alpha" }, { ...second, name: "Beta" }];
-    await unanswered(parts, [["seed.holidays", "owner", "GET", list], ["seed.holidays", "member", "GET", list]]);
-    second.datePeriod = { startDate: "2098-01-01", endDate: "2098-01-01" };
-    parts.state.holidays[1].datePeriod = second.datePeriod;
-    assert.deepEqual((await parts.send({ role: "owner", method: "GET", request: { path } })).body.map(({ name }) => name), ["alpha", "Beta"]);
 });
 
 test("the holidays in a period are found by the days in the time zone of the caller", async () => {
@@ -382,7 +407,7 @@ function withBalances(options) {
 test("the balances of a policy and of a person have Clockify's order, pages and refusals for each role", async () => {
     // The updates of rows 8 to 29 add to a balance. Rows 36 to 50 are the other roles, rows 53 to 68 the pages, rows 69 to 88 the sorts.
     for (const options of [{}, { addon: true }]) await withBalances(options).same(...between(4, 88));
-    const run = withBalances(), { local, state, rows, users, same } = run, [policy, person] = [31, 34].map(row => rows[row].request.path.split("/workspaces/" + local.workspaceId)[1]);
+    const run = withBalances(), { local, state, rows, same } = run, [policy, person] = [31, 34].map(row => rows[row].request.path.split("/workspaces/" + local.workspaceId)[1]);
     for (const decisions of ["model", "recorded"]) {
         local.configure({ decisions });
         await same(32, 35, 42, 44, 47, 50);
@@ -391,10 +416,6 @@ test("the balances of a policy and of a person have Clockify's order, pages and 
     await unanswered(run, [["query.sort-order", policy + "?sort=USED"], ["query.sort-order", person + "?sort-order=ASCENDING"], ["query.sort-order", policy + "?sort=USED&sort-order=ZZ"],
         ["query", policy + "?sort=ZZ&page-size=0"], ["query.name", policy + "?name=zz"], ["path.policyId", policy.slice(0, -24) + "zz"], ["path.userId", person.slice(0, -24) + "zz"],
     ].map(([parameter, path]) => [parameter, "owner", "GET", path]));
-    // A capital letter would decide the order of these names.
-    state.users.find(user => user.id === users.owner).name = "person 01";
-    state.policies[0].name = "before";
-    await unanswered(run, [["seed.users", "owner", "GET", policy], ["seed.policies", "owner", "GET", person]]);
     state.policies.at(-1).archived = true;
     await unanswered(run, [["seed.policies", "member", "GET", person]]);
 });
