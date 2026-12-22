@@ -3,7 +3,7 @@
 // Admission and the behaviour model decide the status; these handlers compute the body.
 import { alphabetical, contains, reachedPeople } from "./emulator-assignments.mjs";
 import { changes } from "./emulator-changes.mjs";
-import { administers, holdsRole, managesProject, managesWork } from "./emulator-controls.mjs";
+import { administers, holdsRole, managesProject, managesWork, sharesSchedule } from "./emulator-controls.mjs";
 import { workingTime, workweek } from "./emulator-member-profiles.mjs";
 import { workspaceMembers } from "./emulator-people-rules.mjs";
 import { find, instant, outside, refused, text, unaccepted } from "./emulator-values.mjs";
@@ -111,11 +111,12 @@ function projectTotals(project, assignments, input, state, workspaceId) {
     };
 }
 
+/** A new template. Clockify stores neither its `weekStart` nor its `timeEntryIds` (live-templates.json rows 18 and 19). */
 function template(body, userId, workspaceId, nextId) {
     const links = Array.isArray(body?.projectsAndTasks) ? body.projectsAndTasks : [];
     return { id: nextId(), name: body.name, userId, workspaceId,
         projectsAndTasks: links.map(link => ({ projectId: link.projectId, taskId: link.taskId ?? null })),
-        weekStart: body.weekStart ?? null, entries: [] };
+        weekStart: null, entries: [] };
 }
 
 /** Compute a reply from local state. Undefined means the request is outside what state can answer. */
@@ -180,9 +181,11 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             const managed = holdsRole(role, "team_manager") ? find(state.users, userId)?.roles?.filter(row => row?.role === "TEAM_MANAGER")
                 .flatMap(row => row.entities?.map(entity => entity.id) ?? []) ?? [] : [];
             const own = id => !administers(role) && id === userId;
-            const people = state.users.filter(user => (administers(role) || own(user.id) || managed.includes(user.id)) &&
+            // With the setting on, a member and a team manager get the published assignments of everybody (live-settings-all-assignments.json rows 19 and 25).
+            const shared = sharesSchedule(role, ctx.workspace.workspaceSettings);
+            const people = state.users.filter(user => (administers(role) || shared || own(user.id) || managed.includes(user.id)) &&
                 reached(user.id) && contains(user.name, search)).sort((a, b) => alphabetical(a.name ?? "", b.name ?? ""));
-            if (people.some(user => draftOf(user, body))) return drafts();
+            if (!shared && people.some(user => draftOf(user, body))) return drafts();
             const assignments = planned(body), hoursOf = user => assignedHours(assignments.filter(row => row.userId === user.id), body);
             const rows = people.map(user => [user, hoursOf(user)]).filter(([user, hours]) => own(user.id) || hours.length)
                 .map(([user, hours]) => capacity(user, hours, ctx));
@@ -208,7 +211,9 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             return assignments.length ? projectTotals(project, assignments, query, state, workspaceId) : null;
         }
         case "templateDeprecated.getTemplates": {
-            let rows = state.templates.filter(row => row.userId === userId);
+            if (query.hydrated === "true") return outside("The hydrated list is recorded for one plain project only, in a form of its own.", "query.hydrated");
+            // The newest template comes first, and page 0 is the first page (live-templates.json rows 29 to 37).
+            let rows = state.templates.filter(row => row.userId === userId).toReversed();
             if (text(query.name)) rows = rows.filter(row => row.name.toLowerCase().includes(query.name.toLowerCase()));
             return page(rows);
         }

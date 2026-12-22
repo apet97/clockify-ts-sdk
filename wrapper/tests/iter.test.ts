@@ -18,6 +18,7 @@ import {
     RepeatedPageError,
     type PaginatedRequest,
 } from "../iter.js";
+import { paginatedList } from "../paginated-list.js";
 import { ClockifyApiError } from "../src/errors/index.js";
 
 async function collect<T>(iter: AsyncIterable<T>): Promise<T[]> {
@@ -459,11 +460,25 @@ describe("iterPages — Last-Page header consumption", () => {
             { items: [2], page: 2, pageSize: 2, hasNextPage: false },
         ]);
         expect(seen).toEqual([1, 2]);
-        // iterAll does not report it: only the page envelope shows that rows may be missing.
+        // The short page is reported, also through iterAll, because rows may be missing.
         const onPartialPage = vi.fn();
         expect(await collect(iterAll(fetcher, {}, { pageSize: 2, onPartialPage }))).toEqual([1, 2]);
+        expect(onPartialPage).toHaveBeenCalledExactlyOnceWith({ page: 1, count: 1 });
+        const list = paginatedList(fetcher, {}, { pageSize: 2 });
+        expect(await list.collect()).toEqual({ items: [1, 2], truncated: false, partial: true });
+        expect(await list.collect({ limit: 1 })).toEqual({ items: [1], truncated: false, partial: true, limited: true });
+        const reported = vi.fn();
+        await paginatedList(fetcher, {}, { pageSize: 2, onPartialPage: reported }).collect();
+        expect(reported).toHaveBeenCalledExactlyOnceWith({ page: 1, count: 1 });
+    });
+
+    it("reports neither a full page nor a short last page", async () => {
+        const onPartialPage = vi.fn();
+        const fetcher = ({ page }: PaginatedRequest) =>
+            page === 1 ? fakeHttpResponsePromise([1, 2], "false") : fakeHttpResponsePromise([3], "true");
+        const list = paginatedList(fetcher, {}, { pageSize: 2, onPartialPage });
+        expect(await list.collect()).toEqual({ items: [1, 2, 3], truncated: false });
         expect(onPartialPage).not.toHaveBeenCalled();
-        expect(pages.map(({ items, pageSize, hasNextPage }) => hasNextPage && items.length < pageSize)).toEqual([true, false]);
     });
 
     it("maxPages still bounds the walk when Last-Page: false never flips to true", async () => {

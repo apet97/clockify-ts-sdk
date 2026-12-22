@@ -15,8 +15,6 @@ interface PageMeta {
 interface CollectPageOptions {
     pageSize?: number;
     maxPages?: number;
-    /** A verified name or ID lookup needs every item before it can authorize a write. */
-    requireComplete?: boolean;
 }
 
 export async function pageWithMeta<T>(
@@ -39,6 +37,7 @@ export function pageMeta(
     };
 }
 
+/** Every row of a list. It refuses to return a part of it. */
 export async function collectPagedList<T>(
     fetchPage: (page: number) => PromiseLike<readonly T[]>,
     opts: CollectPageOptions = {},
@@ -46,6 +45,7 @@ export async function collectPagedList<T>(
     const pageSize = opts.pageSize ?? policy.paging.toolCollect;
     const maxPages = opts.maxPages ?? DEFAULT_MAX_PAGES;
     const rows: T[] = [];
+    let partial = false;
     if (!Number.isSafeInteger(maxPages) || maxPages <= 0) {
         throw new RangeError(`collectPagedList: maxPages must be a positive safe integer (got ${maxPages})`);
     }
@@ -53,15 +53,16 @@ export async function collectPagedList<T>(
         ({ page }: { page: number }) => mapPage(fetchPage(page), pageItems), {},
         {
             pageSize, maxPages,
-            onPartialPage() {
-                if (opts.requireComplete) throw new Error("The reference list is incomplete. Check the workspace and retry the lookup.");
-            },
+            onPartialPage() { partial = true; },
             onTruncated() {
                 throw new Error(`collectPagedList: maxPages (${maxPages}) was exhausted; refusing to return a partial result`);
             },
         },
     );
-    for await (const page of pages) rows.push(...page.items);
+    for await (const { page, items } of pages) {
+        if (partial) throw new Error(`The list is incomplete: page ${page} may have lost rows. Run the tool again.`);
+        rows.push(...items);
+    }
     return rows;
 }
 

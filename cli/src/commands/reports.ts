@@ -23,7 +23,7 @@ const DEFAULT_REPORT_PAGE_SIZE = policy.paging.reportDefault;
 const MAX_REPORT_PAGE_SIZE = policy.paging.reportCap;
 
 const AMOUNTS_HIDDEN =
-    'This role may not see amounts ("View hourly rates and amounts", Workspace settings > Roles & permissions), so the report was run without them. The time totals cover the time entries this user is allowed to see, with the amounts left out.';
+    'This role may not see amounts ("View hourly rates and amounts", Workspace settings > Roles & permissions), so the report was run without them. The time totals cover the time entries this user is allowed to see, with the amounts left out. The billable time of such a report is 0 whatever was tracked.';
 
 function printReport(report: unknown, lists: readonly string[], output: OutputOptions): readonly unknown[] {
     const answer = (report ?? { totals: [] }) as Record<string, unknown>;

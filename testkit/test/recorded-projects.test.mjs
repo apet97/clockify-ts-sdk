@@ -56,3 +56,15 @@ test("a team manager or a member who leaves out the assignees of a task is refus
     const steps = (row) => /^(?:task\.|tasks\.list)/.test(row.case);
     assert.deepEqual(await differences("live-project-writes", steps, right), []);
 });
+
+test("the setting of a field for a project is written as recorded, whatever the status of the field, and a new one without a status is invisible", async () => {
+    const byField = (value) => Array.isArray(value) ? value.toSorted((a, b) => a.name < b.name ? -1 : 1) : value;
+    const shown = (row, reply) => right({ ...row, response: byField(row.response) }, { ...reply, body: byField(reply.body) });
+    assert.deepEqual(await differences("live-project-details", (row) => /^field\./.test(row.case), shown), []);
+});
+
+test("the templates of a person are written, listed and refused as recorded, for each role", async () => {
+    // For a template that does not exist, Clockify names the user or the workspace at random (row 52).
+    const judged = (row) => /^(?:create|list|get|update|delete)\./.test(row.case) && row.case !== "list.hydrated" && row.response?.message !== "Template doesn't belong to Workspace";
+    assert.deepEqual(await differences("live-templates", judged, right), []);
+});

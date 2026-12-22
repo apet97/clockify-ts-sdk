@@ -12,15 +12,17 @@ export function settings({row,run}) {
     return named.get(profile);
 }
 
-export function contextOf({row,record}) {
+export function contextOf({row,run,record}) {
     const context={};
     // callerTimeZone: the profile time zone of the calling user, on rows of a window recording.
     for(const k of ["role","plan","tokenType","environment","region","callerTimeZone"]) {
         if(Object.hasOwn(row,k))context[k]=row[k];
     }
     if(["derive","timing","interrupted","heldOut","other"].includes(record.pool)) {
-        if(context.environment && context.environment!=="production")throw new Error("Recording environment disagrees with pool");
-        context.environment="production";
+        // Only the recordings of the developer workspace name their environment. The others are of the Trial workspace.
+        const environment=run?.environment??"production";
+        if(context.environment && context.environment!==environment)throw new Error("Recording environment disagrees with its rows");
+        context.environment=environment;
     }
     if(row.setting && Object.keys(row.setting).length)context.settings=row.setting;
     if(row.entity && Object.keys(row.entity).length)context.state=row.entity;

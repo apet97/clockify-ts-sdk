@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import { CLOCKIFY_ERROR_CODES } from "../error-codes.js";
@@ -275,6 +277,37 @@ describe("error-code wiring: reachable codes are actually emitted", () => {
         expect(getStableErrorCode(new ClockifyApiError({ statusCode: 400, body: { message: "Invalid date", code: 501 } }))).toBe(
             "invalid_request",
         );
+    });
+
+    it("feature_unavailable: each recorded refusal of a FREE workspace whose text tells the plan or feature", () => {
+        const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/plan-free-20261222.json", import.meta.url), "utf8")) as {
+            rows: { case: string; status: number; outcome: string; response: { code?: number; message?: string } }[];
+        };
+        const codes: Record<string, Set<string>> = {};
+        for (const { status, outcome, response } of rows) {
+            if (outcome !== "refused") continue;
+            const code = classifyClockifyError(new ClockifyApiError({ statusCode: status, body: response }))!.code;
+            (codes[code] ??= new Set()).add(response.message!);
+        }
+        expect(codes).toEqual({
+            feature_unavailable: new Set([
+                "This feature (BILLABLE_HOURS) is not available on your current plan. Please upgrade to continue.",
+                "Export type: CSV is not supported on current plan. Please upgrade your subscription plan.",
+                "You don't have access to shared reports. To access shared reports upgrade to Basic plan",
+                "You don't have a permission for attendance reports.",
+                "You don't have permission to update time entry billability.",
+                "Action not allowed. Enable rates in your workspace settings.",
+            ]),
+            // These name neither a plan nor a feature. A role gets them too.
+            auth_or_permission: new Set([
+                "You don't have permission to perform this action.",
+                "You don't have permission to update project with id {id}.",
+                "Access Denied",
+            ]),
+        });
+        for (const message of ["You don't have a permission for that project.", "Your plan is invalid", "You don't have access to this report."]) {
+            expect(getStableErrorCode(new ClockifyApiError({ statusCode: 400, body: { code: 501, message } })), message).toBe("invalid_request");
+        }
     });
 
     it.each([

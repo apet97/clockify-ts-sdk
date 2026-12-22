@@ -470,6 +470,7 @@ export function coveredApprovalPeriod(startDay: string, person: ApprovalPerson, 
  * `timeInterval.end` is null). It lists `timeEntries.listForUser` with {@link entryListBounds} page by page and keeps
  * the rows {@link entryStartsIn} accepts, so the answer is exact however Clockify reads the bounds. Pass a scoped
  * client's or an add-on handler's `timeEntries`; an add-on handler declares `timeEntries.listForUser` in `uses`.
+ * A page that may have lost rows ends the walk with an error, unless `onPartialPage` is given.
  */
 export async function* entriesStartingIn(
     timeEntries: Pick<Workspace["timeEntries"], "listForUser">,
@@ -478,13 +479,19 @@ export async function* entriesStartingIn(
     options?: IterOptions,
 ): AsyncGenerator<ClockifyApi.TimeEntry, void, void> {
     const bounds = entryListBounds(window);
+    let partial: number | undefined;
+    const complete = () => {
+        if (partial !== undefined) throw new Error(`Page ${partial} of the time entries of user ${userId} is incomplete.`);
+    };
     for await (const entry of iterAll(
         (request: Parameters<typeof timeEntries.listForUser>[0]) => timeEntries.listForUser(request),
         { userId, ...bounds },
-        options,
+        { ...options, onPartialPage: options?.onPartialPage ?? (({ page }) => { partial ??= page; }) },
     )) {
+        complete();
         if (entryStartsIn(entry, window)) yield entry;
     }
+    complete();
 }
 
 /** What {@link entriesInPeriod} reads: whose entries, and of which period. */
@@ -503,7 +510,8 @@ export interface EntriesInPeriodRequest {
  * entries of this day, week or month": on a scoped client it is `workspace.entries.inPeriod(...)`. Clockify reads the
  * `start` and `end` of `timeEntries.listForUser` as wall-clock time in the caller's time zone, so a window sent to that
  * list directly is shifted by the caller's UTC offset; this reads each user with {@link entriesStartingIn}, which is
- * exact in every zone. Entries come user by user, newest first within a user, each once.
+ * exact in every zone. Entries come user by user, newest first within a user, each once. A page that may have lost
+ * rows ends the walk with an error, unless `onPartialPage` is given.
  */
 export async function* entriesInPeriod(
     timeEntries: Pick<Workspace["timeEntries"], "listForUser">,

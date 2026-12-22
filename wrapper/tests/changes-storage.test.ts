@@ -167,7 +167,7 @@ describe("durable change history", () => {
         }]);
     });
 
-    it.each(["partial-list", "range-only", "partial-workspace", "nonfinal-workspace", "oversized-final"] as const)(
+    it.each(["partial-list", "short-nonfinal", "range-only", "partial-workspace", "nonfinal-workspace", "oversized-final"] as const)(
         "leaves the log unchanged after an incomplete response (%s)", async fault => {
             let incomplete = false;
             const { ws, mock, storage } = await setup({ seed: { tags: [{ name: "Blue" }, { name: "Green" }] } },
@@ -181,6 +181,11 @@ describe("durable change history", () => {
                         url.searchParams.get("archived") === "false") {
                         if (fault === "oversized-final") {
                             return Response.json(mock.state.tags.slice(0, 2), { headers: { "Last-Page": "true" } });
+                        }
+                        if (fault === "short-nonfinal") {
+                            const last = url.searchParams.get("page") !== "1";
+                            return Response.json(last ? mock.state.tags.slice(2) : mock.state.tags.slice(0, 1),
+                                { headers: { "Last-Page": String(last) } });
                         }
                         return Response.json(mock.state.tags.slice(0, 1), {
                             status: fault === "range-only" ? 200 : 206, headers: { "Content-Range": "items 0-0/3" },

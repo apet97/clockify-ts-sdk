@@ -205,7 +205,7 @@ export const PLAN_REQUIREMENTS: Readonly<Record<OperationName, Requirement & {
     "templateDeprecated.getTemplate": {"plan":"FREE","features":["timesheets"],"source":"spec/model/plans.json#/actions/templateDeprecated.getTemplate"},
     "templateDeprecated.update": {"plan":"FREE","features":["timesheets"],"source":"spec/model/plans.json#/actions/templateDeprecated.update"},
     "templateDeprecated.delete1": {"plan":"FREE","features":["timesheets"],"source":"spec/model/plans.json#/actions/templateDeprecated.delete1"},
-    "timeEntries.create": {"plan":"FREE","features":["time-tracking"],"source":"spec/model/plans.json#/actions/timeEntries.create","when":[{"field":"billable","value":true,"plan":"BASIC","features":["billable-rates"]},{"field":"entryType","value":"BREAK","plan":"BASIC","features":["breaks"]}]},
+    "timeEntries.create": {"plan":"FREE","features":["time-tracking"],"source":"spec/model/plans.json#/actions/timeEntries.create","when":[{"field":"billable","value":true,"plan":"BASIC","features":["billable-rates"]},{"field":"customFieldSupplied","value":true,"plan":"PRO","features":["custom-fields"]},{"field":"entryType","value":"BREAK","plan":"BASIC","features":["breaks"]}]},
     "timeEntries.getMultipleTimeEntries": {"plan":"FREE","features":["time-tracking"],"source":"spec/model/plans.json#/actions/timeEntries.getMultipleTimeEntries"},
     "timeEntries.markInvoiced": {"plan":"STANDARD","features":["invoicing"],"source":"spec/model/plans.json#/actions/timeEntries.markInvoiced"},
     "timeEntries.listInProgress": {"plan":"FREE","features":["time-tracking"],"source":"spec/model/plans.json#/actions/timeEntries.listInProgress"},

@@ -198,21 +198,33 @@ const taskStates = ["ACTIVE", "DONE", "ALL"], projectColumns = ["ID", "NAME", "C
 const named = value => typeof value === "string" && value !== "";
 // Templates are refused alike for every role (spec/evidence/recordings/write-errors-*.json rows 76 to 81, repeats-*-misc.json,
 // omissions-gap2-*.json, effects-w-e1.json row 173, probe-project-lists.json rows 73 to 75). A missing template also answered "Template doesn't belong to Workspace".
-function templateRefusal(verb, body, templates, id, userId) {
+/**
+ * The refusal of a request for templates (write-errors-*.json, live-templates.json rows 20 to 25, 39 to 62 and 64 to 77). For a template that
+ * does not exist Clockify names the user or the workspace at random (rows 18 and 20 of repeats-member-misc.json); the twin names the user.
+ */
+function templateRefusal(verb, body, { templates, projects }, id, userId, role) {
     const own = templates?.filter(row => row.userId === userId);
     const taken = name => nameTaken(own, name) ? refused(`Template with name '${name}' already exists`) : undefined;
     if (verb === "createMany" && Array.isArray(body)) {
         if (!body.length) return refused("Request body is incorrect");
         const missing = [body.some(item => !named(item?.name)) && "Name is required",
-            body.some(item => !item?.projectsAndTasks?.length) && "Project and task tuples are required"].filter(Boolean);
+            body.some(item => item?.projectsAndTasks == null) && "Project and task tuples are required"].filter(Boolean);
         if (missing.length) return refused(missing.join(","));
         if (body.some(item => item.weekStart != null && !/^\d{4}-\d{2}-\d{2}$/.test(item.weekStart))) {
             return refused("Date must be in following format: yyyy-MM-dd.");
         }
-        return body.map(item => taken(item.name)).find(Boolean);
+        const held = body.map(item => taken(item.name)).find(Boolean), links = body.map(item => [item.projectsAndTasks].flat());
+        const empty = links.some(tuples => !tuples.length), foreign = links.flat().some(link => /^[0-9a-f]{24}$/.test(link?.projectId) && !find(projects, link.projectId));
+        if ([held, empty, foreign].filter(Boolean).length > 1) return unseen("No recording has a new template with two of these faults: a taken name, no project, an unknown project.", "body");
+        if (empty) return refused("You dont have any project in template");
+        if (foreign) return role === "member" ? json(404, null, {}, "observed") : unseen("A new template with an unknown project is recorded only for a member.", "body.projectsAndTasks");
+        return held;
     }
     const template = templates?.find(row => row.id === id);
-    if (verb === "delete1" && template && template.userId !== userId) return refused("Template doesn't belong to User");
+    if (["getTemplate", "update", "delete1"].includes(verb) && template && template.userId !== userId) {
+        return verb !== "update" || named(body?.name) ? refused("Template doesn't belong to User") :
+            unseen("No recording updates the template of another person without a name.", "body.name");
+    }
     if (!templates || !["getTemplate", "update", "delete1"].includes(verb)) return undefined;
     if (template) return verb !== "update" ? undefined : named(body?.name) ? taken(body.name) : refused("Name is required");
     return verb === "getTemplate" ? refused("Template doesn't belong to User") : json(500, { code: 500, message: "Internal server error." }, {}, "observed");
@@ -319,7 +331,7 @@ function writeRefusal(route, body, seed, role, { settings, userId, scope }) {
         const writes = elevated || (settings.onlyAdminsCreateTask === false && !tasksReserved(settings) && seesProject(project, seed, userId));
         return writes && input ? conflict() : undefined;
     }
-    if (table === "templateDeprecated") return templateRefusal(verb, body, seed.templates, params.templateId, userId);
+    if (table === "templateDeprecated") return templateRefusal(verb, body, seed, params.templateId, userId, role);
     return undefined;
 }
 
@@ -907,7 +919,7 @@ export function createClockifyEmulator(options = {}, addon) {
         const refusedAdministration = administration && measured(administration);
         if (refusedAdministration) return refusedAdministration;
         // A rule that admits the request does not undo a recorded refusal of it.
-        if (administration && !(prediction.status === "restricted" && prediction.http !== null)) {
+        if (administration && (administration.shared || !(prediction.status === "restricted" && prediction.http !== null))) {
             prediction = { ...prediction, status: "supported", http: administration.http, code: null,
                 source: prediction.http === administration.http ? prediction.source : administration.source };
         }

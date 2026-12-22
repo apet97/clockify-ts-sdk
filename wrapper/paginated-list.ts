@@ -11,6 +11,8 @@ export interface PaginatedListCollectResult<TItem> {
     items: TItem[];
     /** A page limit (`maxPages`) stopped the walk while more pages were available. */
     truncated: boolean;
+    /** Set if a page was partial, short or oversized, so rows may be missing. See `IterOptions.onPartialPage`. */
+    partial?: true;
     /** Set if the item limit stopped the walk before the end of the list was confirmed. */
     limited?: true;
 }
@@ -41,17 +43,28 @@ export class PaginatedList<TItem> implements AsyncIterable<TItem> {
             throw new RangeError("limit must be a non-negative finite integer");
         }
         const items: TItem[] = [];
-        if (limit === 0) return { items, truncated: false, limited: true };
-        for await (const { items: rows, hasNextPage } of this.pages()) {
+        const [fetcher, baseRequest, options] = this.source;
+        let partial = false;
+        const result = (truncated: boolean, limited?: true) =>
+            ({ items, truncated, ...(partial && { partial }), ...(limited && { limited }) });
+        const pages = iterPages(fetcher, baseRequest, {
+            ...options,
+            onPartialPage(info) {
+                partial = true;
+                options.onPartialPage?.(info);
+            },
+        });
+        if (limit === 0) return result(false, true);
+        for await (const { items: rows, hasNextPage } of pages) {
             for (const [index, item] of rows.entries()) {
                 items.push(item);
                 if (items.length === limit && (hasNextPage || index + 1 < rows.length)) {
-                    return { items, truncated: false, limited: true };
+                    return result(false, true);
                 }
             }
-            if (!hasNextPage) return { items, truncated: false };
+            if (!hasNextPage) return result(false);
         }
-        return { items, truncated: true };
+        return result(true);
     }
 
     [Symbol.asyncIterator](): AsyncIterator<TItem> {

@@ -98,10 +98,21 @@ test("a project setting keeps its status when a write names none, and a new one 
         const body = index === 19 ? { status: "INVISIBLE", defaultValue: "redacted" } : index === 25 ? { defaultValue: "redacted" } : {};
         assert.deepEqual(shown([await send(e, 200, "PATCH", project(e) + "/" + id, body)]), shown([response]), "reads-effect-e2-admin.json row " + index);
     }
-    // No recording has a write without a status for a visible field that has no setting on the project.
-    seeded({ projectDefaultValues: [] });
+    // No recording has a write without a status for a required field that has no setting on the project.
+    seeded({ projectDefaultValues: [], required: true });
     assert.equal((await send(e, 501, "PATCH", project(e) + "/" + id, {})).parameter, "body.status");
     assert.deepEqual(e.state.customFields[0].projectDefaultValues, []);
+});
+
+test("ten USER fields may be visible, the next one is refused, and an update can take the default away", async () => {
+    // live-user-field-defaults.json rows 11, 13 and 18. The recorded workspace had seven visible USER fields before.
+    const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/live-user-field-defaults.json", import.meta.url), "utf8"));
+    const e = createClockifyEmulator({ decisions: "model", rateLimit: false }), next = rows[13].request.body;
+    const number = await send(e, 201, "POST", workspace, rows[11].request.body);
+    for (let index = 2; index <= 10; index++) await send(e, 201, "POST", workspace, { ...next, name: "Field " + index });
+    assert.deepEqual(await send(e, 400, "POST", workspace, next), rows[13].response);
+    assert.equal((await send(e, 201, "POST", workspace, { ...next, status: "INVISIBLE" })).status, "INVISIBLE");
+    assert.equal((await send(e, 200, "PUT", workspace + "/" + number.id, rows[18].request.body)).workspaceDefaultValue, null);
 });
 
 test("removing an overridden globally visible field fails without removing its default or the field", async () => {
