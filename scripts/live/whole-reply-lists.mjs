@@ -1,0 +1,297 @@
+// Topics of whole-reply-probe.mjs: the lists of people, of changed records and of assignments in the cases that no earlier recording shows.
+import { HOURS, PAGE, UNKNOWN, iso, noNotices, nowPlus, pause, span } from "./whole-reply-helpers.mjs";
+
+const WEEK = 7 * 24 * HOURS * 1000;
+const people = (ids, change) => ({ ids, contains: "CONTAINS", status: "ALL", ...change });
+
+/** Which memberships the two lists of people show, and how these lists compare a name, sort and take the state of an account. */
+async function peopleFilters({ call, make, name, users }) {
+    const four = Object.values(users), made = {};
+    // The four people of the run, with their memberships of the workspace and of the run's own projects and groups, in the order of the reply.
+    const keep = (list) => list.filter(({ id }) => four.includes(id)).map(({ id, memberships }) => ({ id,
+        memberships: memberships.filter(({ membershipType, targetId }) => membershipType === "WORKSPACE" || Object.values(made).includes(targetId)) }));
+    const lists = async (label, types, roles = ["owner"]) => {
+        for (const role of roles) for (const type of types) {
+            await call(role, `${label}.${type}.list`, "GET", "/users", { query: { ...PAGE, memberships: type }, all: true, keep });
+            await call(role, `${label}.${type}.filter`, "POST", "/users/info", { body: { memberships: type, page: 1, pageSize: 200 }, all: true, keep });
+        }
+    };
+    // The people join the second project before the first one, and the member is not in the private one.
+    for (const [text, isPublic] of [["first", true], ["second", true], ["private", false]]) {
+        made[text] = (await make("project", "owner", "project." + text, { name: name(text), isPublic })).id;
+    }
+    const member = (label, project, body) => call("owner", label, "POST", "/projects/" + made[project] + "/memberships", { body });
+    await member("join.second", "second", { userIds: [users.member, users.team_manager], remove: false });
+    await member("join.first", "first", { userIds: [users.member, users.team_manager], remove: false });
+    await member("join.private", "private", { userIds: [users.team_manager], remove: false });
+    for (const text of ["group-one", "group-two"]) {
+        made[text] = (await make("group", "owner", text, { name: name(text) })).id;
+        await call("owner", text + ".add", "POST", "/user-groups/" + made[text] + "/users", { body: { userId: users.member } });
+    }
+    await lists("joined", ["ALL", "NONE", "PROJECT", "USERGROUP", "ZZ"], ["owner", "member"]);
+    await call("owner", "archive.first", "PUT", "/projects/" + made.first, { body: { archived: true } });
+    await lists("archived", ["PROJECT"]);
+    await member("leave.second", "second", { userIds: [users.member], remove: true });
+    await lists("left", ["PROJECT"]);
+    await member("join.second-again", "second", { userIds: [users.member], remove: false });
+    await lists("joined-again", ["PROJECT"]);
+    await call("owner", "delete.first", "DELETE", "/projects/" + made.first);
+    await call("owner", "delete.group-one", "DELETE", "/user-groups/" + made["group-one"]);
+    await lists("deleted", ["PROJECT", "USERGROUP"]);
+
+    const short = (list) => list.map(({ id, name, status }) => ({ id, name, status }));
+    // One letter names nobody. The same answer to both cases shows that the filter does not tell them apart.
+    for (const field of ["name", "email"]) {
+        for (const [label, text] of [["lower", "a"], ["upper", "A"]]) {
+            await call("owner", `text.${field}.${label}.list`, "GET", "/users", { query: { ...PAGE, [field]: text }, all: true, keep: short });
+            await call("owner", `text.${field}.${label}.filter`, "POST", "/users/info", { body: { [field]: text, page: 1, pageSize: 200 }, all: true, keep: short });
+        }
+    }
+    for (const state of ["ACTIVE", "PENDING_EMAIL_VERIFICATION", "NOT_REGISTERED", "LIMITED", "DELETED", "LIMITED_DELETED"]) {
+        await call("owner", "accounts." + state, "GET", "/users", { query: { ...PAGE, "account-statuses": state }, all: true, keep: short });
+    }
+    for (const column of ["NAME", "EMAIL", "ID", "ACCESS", "HOURLYRATE", "COSTRATE"]) {
+        for (const order of ["ASCENDING", "DESCENDING"]) {
+            await call("owner", `sort.${column}.${order}.list`, "GET", "/users", { query: { ...PAGE, "sort-column": column, "sort-order": order }, all: true, keep: short });
+        }
+        await call("owner", `sort.${column}.filter`, "POST", "/users/info", { body: { sortColumn: column, sortOrder: "ASCENDING", page: 1, pageSize: 200 }, all: true, keep: short });
+    }
+    for (const [label, body] of Object.entries({ "no-roles": { roles: [] }, "no-accounts": { accountStatuses: [] }, "no-groups": { userGroups: [] } })) {
+        await call("owner", "empty." + label, "POST", "/users/info", { body: { ...body, page: 1, pageSize: 200 }, all: true, keep: short });
+    }
+}
+
+/** The order of several records in the lists of changes, two types in one list, and which changes elsewhere count as an update of a record. */
+async function changeOrder({ call, make, quiet, name, users }) {
+    const project = await make("project", "owner", "create.project", { name: name("order"), isPublic: true }), path = "/projects/" + project.id;
+    await pause(1_100);
+    const start = nowPlus(0);
+    const list = (label, kind, types, from, more) => call("owner", kind + "." + label, "GET", "/entities/" + kind,
+        { query: [...types.map((type) => ["type", type]), ["start", from], ["end", nowPlus(60_000)], ...Object.entries({ limit: 200, ...more })] });
+    const both = ["TAGS", "CLIENTS"];
+    const pages = async (label, kind, types, from, limit, last) => {
+        for (let page = 1; page <= last; page++) await list(`${label}.limit-${limit}.page-${page}`, kind, types, from, { limit, page });
+    };
+    // Tags and clients in turn, so that the order of a list with both types can be seen.
+    const records = {};
+    for (const text of ["tag-one", "client-one", "tag-two", "client-two"]) {
+        records[text] = await make(text.split("-")[0], "owner", "create." + text, { name: name(text) });
+        await pause(1_100);
+    }
+    const task = await make("task", "owner", "create.task", { name: name("task") }, { tail: path + "/tasks" });
+    await make("task", "owner", "create.task-with-fields", { name: name("task-with-fields"), estimate: "PT2H", assigneeIds: [users.member] }, { tail: path + "/tasks" });
+    // The entries start in another order than they are created.
+    const entries = {}, fields = { eight: { taskId: task.id, tagIds: [records["tag-one"].id], billable: true } };
+    const times = { ten: span("2018-07-09T10:00:00Z", HOURS), eight: span("2018-07-09T08:00:00Z", HOURS), twelve: span("2018-07-09T12:00:00Z", HOURS) };
+    const entry = (label, text) => ({ ...times[label], projectId: project.id, description: name(text), ...fields[label] });
+    for (const label of Object.keys(times)) {
+        entries[label] = await make("entry", "owner", "create.entry-" + label, entry(label, "entry-" + label));
+        await pause(1_100);
+    }
+    await list("entries", "created", ["TIME_ENTRY"], start);
+    await pages("entries", "created", ["TIME_ENTRY"], start, 1, 4);
+    await list("tasks", "created", ["TASKS"], start);
+    await list("tags-clients", "created", both, start);
+    await list("clients-tags", "created", both.toReversed(), start);
+    await pages("tags-clients", "created", both, start, 3, 3);
+    await list("tags-clients-tasks", "created", [...both, "TASKS"], start);
+
+    const { data: running } = await quiet("owner", "GET", "/time-entries/status/in-progress", { query: PAGE });
+    if (!running.some(({ userId }) => userId === users.member)) {
+        const from = nowPlus(0);
+        await pause(1_100);
+        await make("entry", "member", "create.entry-running", { start: nowPlus(-600_000), projectId: project.id, description: name("entry-running") });
+        await list("entry-running", "created", ["TIME_ENTRY"], from);
+        await call("member", "stop.entry-running", "PATCH", "/user/" + users.member + "/time-entries", { body: { end: nowPlus(0) } });
+    }
+
+    const field = await make("field", "owner", "create.field", { name: name("field"), type: "TXT", entityType: "TIMEENTRY", status: "VISIBLE" });
+    const day = { datePeriod: { startDate: "2018-07-11", endDate: "2018-07-11" }, occursAnnually: false, everyoneIncludingNew: false, users: people([users.owner]) };
+    const holiday = await make("holiday", "owner", "create.holiday", { name: name("holiday"), ...day });
+
+    // A list of updates leaves out a record that was created in its period.
+    await pause(1_100);
+    const between = nowPlus(0);
+    await pause(1_100);
+    for (const label of ["twelve", "ten", "eight"]) {
+        await call("owner", "update.entry-" + label, "PUT", "/time-entries/" + entries[label].id, { body: entry(label, "entry-" + label + "-b") });
+        await pause(1_100);
+    }
+    await list("entries", "updated", ["TIME_ENTRY"], between);
+    await pages("entries", "updated", ["TIME_ENTRY"], between, 1, 4);
+    for (const text of ["tag-two", "client-two", "tag-one", "client-one"]) {
+        await call("owner", "update." + text, "PUT", (text.startsWith("tag") ? "/tags/" : "/clients/") + records[text].id, { body: { name: name(text + "-b") } });
+        await pause(1_100);
+    }
+    await list("tags", "updated", ["TAGS"], between);
+    await list("tags-clients", "updated", both, between);
+    await list("clients-tags", "updated", both.toReversed(), between);
+    await pages("tags-clients", "updated", both, between, 3, 3);
+    await call("owner", "update.field", "PUT", "/custom-fields/" + field.id, { body: { name: name("field-b"), type: "TXT", status: "VISIBLE" } });
+    await list("field", "updated", ["CUSTOM_FIELDS"], between);
+    await call("owner", "update.holiday", "PUT", "/holidays/" + holiday.id, { body: { name: name("holiday-b"), ...day } });
+    await list("holiday", "updated", ["HOLIDAYS"], between);
+    await pause(1_100);
+    const defaultSet = nowPlus(0);
+    await call("owner", "update.project-field", "PATCH", path + "/custom-fields/" + field.id, { body: { defaultValue: "zz-default", status: "VISIBLE" } });
+    await list("field.after-project-default", "updated", ["CUSTOM_FIELDS"], defaultSet);
+    await list("field.after-project-default", "created", ["CUSTOM_FIELDS"], start);
+
+    // Which records elsewhere a change also counts as an update of. The entry at eight has the tag and the task, the one at twelve a value of the
+    // field; one of the two tasks has the member as its assignee.
+    const withClient = { clientId: records["client-one"].id }, members = (body) => ["POST", path + "/memberships", { body }];
+    const group = await make("group", "owner", "create.group", { name: name("group") });
+    await call("owner", "update.project-client", "PUT", path, { body: { name: name("order-b"), ...withClient } });
+    await call("owner", "update.entry-value", "PUT", "/time-entries/" + entries.twelve.id, { body: { ...entry("twelve", "entry-twelve-b"), customFields: [{ customFieldId: field.id, value: "zz-value" }] } });
+    const steps = {
+        "group-member": [["USER_GROUPS"], ["POST", "/user-groups/" + group.id + "/users", { body: { userId: users.member } }]],
+        "project-member": [["PROJECTS", "TASKS"], members({ userIds: [users.member, users.team_manager], remove: false })],
+        "project-group": [["PROJECTS", "USER_GROUPS"], members({ userIds: [], userGroups: people([group.id]), remove: false })],
+        "member-rate": [["PROJECTS"], ["PUT", `${path}/users/${users.member}/hourly-rate`, { body: { amount: 4000 } }]],
+        "project-estimate": [["PROJECTS"], ["PATCH", path + "/estimate", { body: { timeEstimate: { estimate: "PT10H", type: "MANUAL", active: true, includeNonBillable: false } } }]],
+        "assignee-left": [["PROJECTS", "TASKS"], members({ userIds: [users.member], remove: true })],
+        "client-renamed": [["PROJECTS"], ["PUT", "/clients/" + records["client-one"].id, { body: { name: name("client-one-c") } }]],
+        "project-renamed": [["TIME_ENTRY", "TASKS"], ["PUT", path, { body: { name: name("order-c"), ...withClient } }]],
+        "tag-deleted": [["TIME_ENTRY"], ["DELETE", "/tags/" + records["tag-one"].id]],
+        "field-deleted": [["TIME_ENTRY"], ["DELETE", "/custom-fields/" + field.id]],
+        "task-deleted": [["TIME_ENTRY"], ["PUT", path + "/tasks/" + task.id, { body: { name: name("task"), status: "DONE" } }], ["DELETE", path + "/tasks/" + task.id]],
+        "group-deleted": [["PROJECTS"], ["DELETE", "/user-groups/" + group.id]],
+        "client-deleted": [["PROJECTS"], ["PUT", "/clients/" + records["client-one"].id, { body: { name: name("client-one-c"), archived: true } }], ["DELETE", "/clients/" + records["client-one"].id]],
+        "project-archived": [["TIME_ENTRY", "TASKS"], ["PUT", path, { body: { archived: true } }]],
+        "project-deleted": [["TIME_ENTRY"], ["DELETE", path]],
+    };
+    for (const [label, [types, ...requests]] of Object.entries(steps)) {
+        await pause(1_100);
+        const from = nowPlus(0);
+        for (const [method, tail, options] of requests) await call("owner", "step." + label, method, tail, options);
+        for (const type of types) await list(`${type}.after-${label}`, "updated", [type], from);
+    }
+    await call("owner", "entry-eight.at-the-end", "GET", "/time-entries/" + entries.eight.id);
+    for (const text of ["client-two", "tag-two"]) {
+        if (text.startsWith("client")) await call("owner", "archive." + text, "PUT", "/clients/" + records[text].id, { body: { name: name(text + "-b"), archived: true } });
+        await call("owner", "delete." + text, "DELETE", (text.startsWith("tag") ? "/tags/" : "/clients/") + records[text].id);
+        await pause(1_100);
+    }
+    await list("tags", "deleted", ["TAGS"], between);
+    await list("tags-clients", "deleted", both, between);
+    await list("clients-tags", "deleted", both.toReversed(), between);
+    await pages("tags-clients", "deleted", both, between, 3, 3);
+}
+
+/** Which drafts the text, the status and the group in a publication reach, what the totals by project find, and how a part of a series changes. */
+async function assignmentFilters({ call, make, quiet, claim, name, users, roster }) {
+    noNotices(roster);
+    const all = "/scheduling/assignments/all", totals = "/scheduling/assignments/projects/totals", recurring = "/scheduling/assignments/recurring";
+    const first = Date.parse("2095-03-01T00:00:00Z"); // a Tuesday
+    const window = { ...PAGE, start: iso(first), end: iso(first + 40 * WEEK) };
+    if ((await quiet("owner", "GET", all, { query: window })).data.length) throw new Error("the period holds assignments already");
+    const projects = {};
+    for (const text of ["alpha", "alpha-two", "beta"]) projects[text] = await make("project", "owner", "project." + text, { name: name(text), isPublic: true });
+    const group = await make("group", "owner", "group", { name: name("group") });
+    await call("owner", "group.add", "POST", "/user-groups/" + group.id + "/users", { body: { userId: users.member } });
+    let week = 0;
+    /** The next empty week, with one draft for each pair of a project and a person. */
+    const drafts = async (label) => {
+        const start = first + week++ * WEEK, period = { start: iso(start), end: iso(start + WEEK - 24 * HOURS * 1000) }, made = [];
+        for (const [project, person] of [["alpha", "member"], ["alpha-two", "owner"], ["beta", "member"], ["beta", "owner"]]) {
+            made.push(await make("assignment", "owner", `${label}.draft.${project}.${person}`, { start: period.start, end: iso(start + 24 * HOURS * 1000), hoursPerDay: 2, userId: users[person], projectId: projects[project].id }));
+        }
+        return { period, made };
+    };
+    const { period: open, made: unpublished } = await drafts("totals");
+    const searches = { whole: projects["alpha-two"].name, "part-of-another": projects.alpha.name, start: name("alph"), end: "beta", "upper-case": projects.beta.name.toUpperCase(),
+        "space-around": " " + projects.beta.name + " ", nothing: name("gamma"), empty: "" };
+    for (const [label, search] of Object.entries(searches)) await call("owner", "totals.search." + label, "POST", totals, { body: { ...open, search, page: 1, pageSize: 50 } });
+    await call("owner", "totals.status-unknown", "POST", totals, { body: { ...open, statusFilter: "ZZ", page: 1, pageSize: 50 } });
+    for (const { id } of unpublished) await quiet("owner", "DELETE", recurring + "/" + id, { query: { seriesUpdateOption: "THIS_ONE" } });
+
+    const filters = {
+        "search-whole": { search: projects["alpha-two"].name }, "search-part-of-another": { search: projects.alpha.name }, "search-end": { search: "beta" },
+        "search-upper-case": { search: projects.beta.name.toUpperCase() }, "search-nothing": { search: name("gamma") }, "search-empty": { search: "" },
+        "search-and-person": { search: projects.beta.name, userFilter: people([users.member]) }, "search-view-team": { search: projects.beta.name, viewType: "TEAM" },
+        "person-active": { userFilter: people([users.member], { status: "ACTIVE" }) }, "person-inactive": { userFilter: people([users.member], { status: "INACTIVE" }) },
+        "person-no-status": { userFilter: people([users.member], { status: undefined }) }, "person-contains-only": { userFilter: people([users.member], { contains: "CONTAINS_ONLY" }) },
+        "two-people": { userFilter: people([users.member, users.owner]) }, "unknown-person": { userFilter: people([UNKNOWN]) },
+        "group": { userGroupFilter: people([group.id]) }, "not-group": { userGroupFilter: people([group.id], { contains: "DOES_NOT_CONTAIN" }) },
+        "group-as-user-filter": { userFilter: people([group.id], { sourceType: "USER_GROUP" }) },
+    };
+    for (const [label, filter] of Object.entries(filters)) {
+        const { period, made } = await drafts(label);
+        const { status } = await call("owner", label + ".publish", "PUT", "/scheduling/assignments/publish", { body: { ...period, notifyUsers: false, ...filter } });
+        if (label === "person-active") {
+            // Now one project holds a published assignment and a draft.
+            for (const statusFilter of ["PUBLISHED", "UNPUBLISHED", "ALL"]) {
+                await call("owner", "mixed.totals." + statusFilter, "POST", totals, { body: { ...period, statusFilter, page: 1, pageSize: 50 } });
+                await call("owner", "mixed.people." + statusFilter, "POST", "/scheduling/assignments/user-filter/totals", { body: { ...period, statusFilter, page: 1, pageSize: 50 }, all: true });
+            }
+            for (const contains of ["DOES_NOT_CONTAIN", "CONTAINS_ONLY"]) {
+                await call("owner", "mixed.people." + contains, "POST", "/scheduling/assignments/user-filter/totals", { body: { ...period, statusFilter: "ALL", userFilter: people([users.member], { contains }), page: 1, pageSize: 50 }, all: true });
+            }
+        }
+        // The reply of a deletion shows whether the assignment is published.
+        for (const { id } of made) await call("owner", label + ".delete", "DELETE", recurring + "/" + id, { query: { seriesUpdateOption: "THIS_ONE" }, record: status === 200 });
+    }
+
+    const series = async (label, weeks = 4) => {
+        const start = first + week * WEEK;
+        week += weeks + 3;
+        const body = { userId: users.member, projectId: projects.beta.id, start: iso(start), end: iso(start), hoursPerDay: 2, recurringAssignment: { repeat: true, weeks } };
+        const { status, data } = await call("owner", label + ".create", "POST", recurring, { body });
+        if (status !== 201) throw new Error("no series");
+        for (const row of data) claim("assignment", row.id);
+        const period = { start: iso(start), end: iso(start + (weeks + 2) * WEEK) };
+        return { rows: data, period, day: (index, days = 0) => ({ start: iso(start + index * WEEK + days * 24 * HOURS * 1000), end: iso(start + index * WEEK + days * 24 * HOURS * 1000) }) };
+    };
+    const change = (label, id, weeks) => call("owner", label + ".series", "PUT", "/scheduling/assignments/series/" + id, { body: { repeat: true, weeks } });
+    const update = (label, id, body) => call("owner", label + ".update", "PATCH", recurring + "/" + id, { body });
+    const cases = {
+        "published-series": async (label, { rows, period }) => {
+            await call("owner", label + ".publish", "PUT", "/scheduling/assignments/publish", { body: { ...period, notifyUsers: false } });
+            await change(label, rows[0].id, 5);
+        },
+        "series-without-its-first": async (label, { rows }) => {
+            await call("owner", label + ".delete", "DELETE", recurring + "/" + rows[0].id, { query: { seriesUpdateOption: "THIS_ONE" } });
+            await change(label, rows[2].id, 4);
+        },
+        "series-with-a-changed-week": async (label, { rows, day }) => {
+            await update(label, rows[1].id, { ...day(1, 1), hoursPerDay: 5, seriesUpdateOption: "THIS_ONE" });
+            await change(label, rows[0].id, 4);
+        },
+        "following-from-third": (label, { rows, day }) => update(label, rows[2].id, { ...day(2, 1), hoursPerDay: 3, seriesUpdateOption: "THIS_AND_FOLLOWING" }),
+        "all-from-second": (label, { rows, day }) => update(label, rows[1].id, { ...day(1, 1), hoursPerDay: 3, seriesUpdateOption: "ALL" }),
+        "no-option-from-second": (label, { rows, day }) => update(label, rows[1].id, { ...day(1, 1), hoursPerDay: 3 }),
+        "delete-following-from-third": (label, { rows }) => call("owner", label + ".delete", "DELETE", recurring + "/" + rows[2].id, { query: { seriesUpdateOption: "THIS_AND_FOLLOWING" } }),
+        "delete-all-from-second": (label, { rows }) => call("owner", label + ".delete", "DELETE", recurring + "/" + rows[1].id, { query: { seriesUpdateOption: "ALL" } }),
+        ...Object.fromEntries(["THIS_ONE", "THIS_AND_FOLLOWING", "ALL"].map((option) => ["copy-" + option, async (label, { rows }) => {
+            const { status, data } = await call("owner", label + ".copy", "POST", "/scheduling/assignments/" + rows[1].id + "/copy", { body: { userId: users.owner, seriesUpdateOption: option } });
+            if (status === 200) for (const { id } of data) claim("assignment", id);
+        }])),
+    };
+    for (const [label, run] of Object.entries(cases)) {
+        const made = await series(label);
+        await run(label, made);
+        await call("owner", label + ".list", "GET", all, { query: { ...PAGE, ...made.period } });
+    }
+}
+
+/** Which of several missing fields a refusal names. Each request is sent eight times, because one body got two different answers before. */
+async function missingFields({ call, name, users }) {
+    const recurring = "/scheduling/assignments/recurring", some = { hoursPerDay: 2, note: name("note") };
+    const requests = {
+        "create.empty": ["POST", recurring, {}], "create.no-dates": ["POST", recurring, { userId: users.owner, projectId: UNKNOWN, ...some }],
+        "update.empty": ["PATCH", recurring + "/" + UNKNOWN, {}], "update.no-dates": ["PATCH", recurring + "/" + UNKNOWN, { ...some, seriesUpdateOption: "THIS_ONE" }],
+        "publish.empty": ["PUT", "/scheduling/assignments/publish", {}], "publish.no-dates": ["PUT", "/scheduling/assignments/publish", { notifyUsers: false, viewType: "PROJECTS" }],
+        "totals.empty": ["POST", "/scheduling/assignments/projects/totals", {}], "totals.no-dates": ["POST", "/scheduling/assignments/projects/totals", { page: 1, pageSize: 50 }],
+        "people.empty": ["POST", "/scheduling/assignments/user-filter/totals", {}], "people.no-dates": ["POST", "/scheduling/assignments/user-filter/totals", { page: 1, pageSize: 50 }],
+    };
+    for (let round = 1; round <= 8; round++) {
+        for (const [label, [method, tail, body]] of Object.entries(requests)) await call("owner", label + ".never", method, tail, { body, more: { round } });
+    }
+}
+
+export const topics = {
+    "people-filters": { description: "The two lists of people: the memberships of projects and groups in their order, a name in small and in capital letters, the sorts and the states of an account. A list with memberships has the four people of the run only.", run: peopleFilters },
+    "change-order": { description: "The lists of created, updated and deleted records with several records and with two types, and the changes elsewhere that count as an update of a record.", run: changeOrder },
+    "assignment-filters": { description: "The filters of a publication and of the totals by project, and the update, the deletion and the copy of a part of a series of scheduling assignments.", run: assignmentFilters },
+    "missing-fields": { description: "The field that a refusal names when a scheduling request lacks several.", run: missingFields },
+};
