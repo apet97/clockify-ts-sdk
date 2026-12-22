@@ -213,6 +213,8 @@ jobs:
       - name: Doc and contract drift suite
         run: make contract-gates -o model-gates -o testkit-check -o cassettes-run
         env:
+          # A run started by hand has no earlier commit to compare the changelogs with.
+          CHANGELOG_BASE_REF: ${{ github.event_name == 'workflow_dispatch' && 'origin/main' || '' }}
           CLOCKIFY_API_KEY: ""
           CLOCKIFY_WORKSPACE_ID: ""
           GITHUB_BASE_REF: ${{ github.base_ref }}

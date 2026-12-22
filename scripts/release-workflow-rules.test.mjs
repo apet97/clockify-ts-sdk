@@ -102,6 +102,14 @@ test("every gate of make contract-gates, and every later check of the Contracts 
     }
 });
 
+test("a CI run started by hand compares the changelogs with main, and has the history for it", () => {
+    const jobs = Object.values(load("ci.yml").jobs).filter((job) => job.steps?.some((step) => runs(step, /make contract-gates/)));
+    assert.equal(jobs.length, 1);
+    const { env } = jobs[0].steps.find((step) => runs(step, /make contract-gates/));
+    assert.equal(env.CHANGELOG_BASE_REF, "${{ github.event_name == 'workflow_dispatch' && 'origin/main' || '' }}");
+    assert.equal(jobs[0].steps.find((step) => step.uses?.startsWith("actions/checkout@")).with["fetch-depth"], 0);
+});
+
 test("a CI job builds and starts the MCP container image on every push, with the commands of the operations guide", () => {
     const guide = readFileSync(new URL("../docs/mcp-remote-operations.md", import.meta.url), "utf8");
     const commands = /^```sh\n(export CLOCKIFY_MCP_HOST_ALLOWLIST=[^`]+docker compose [^`]+\/healthz\n[^`]+)```$/m.exec(guide)?.[1];
