@@ -12,7 +12,7 @@ import { limitForEveryRole, statedBody, storedInput } from "./emulator-input-lim
 import { activeMembership, assertNever, projectColor, utcInstant } from "./entry-shapes.mjs";
 import { emulatorPlans, environmentPatch, expiredTokenBody, roleBindings } from "./emulator-environment.mjs";
 import { bodyRefusal, planFeatures, planOf, planRefusal, refuseUnavailableSettings } from "./emulator-plans.mjs";
-import { faultControls, prepareRate, staleRates } from "./emulator-faults.mjs";
+import { faultControls, ratedProject, staleRates } from "./emulator-faults.mjs";
 import { listedWorkspace, personView } from "./emulator-directory.mjs";
 import { boundRefusal } from "./emulator-entry-list.mjs";
 import { modelDecision, settledDecision, stateFacts } from "./emulator-outcomes.mjs";
@@ -969,10 +969,11 @@ export function createClockifyEmulator(options = {}, addon) {
         });
         request.body = storedEntry(route, stated.body, entryRules);
         const entryReceipt = entryReceipts.get(route.params.timeEntryId);
-        const rate = (addon || faults.rateWrites) && prepareRate(route, request, local);
+        // In a twin with an add-on, or with this fault, the owner writes a rate under every setting. The write itself is the same as in any other twin.
+        const rated = (addon || faults.rateWrites) && ratedProject(route, request, local);
         // The reply to an add-on token and the memberships of the caller are not recorded.
         const ownSource = token === null && !request.query["include-memberships"] ? ownReads[route.action] : undefined;
-        let prediction = self || rate ? { status: "supported", http: 200, ...(ownSource && { source: ownSource }) } :
+        let prediction = self || rated ? { status: "supported", http: 200, ...(ownSource && { source: ownSource }) } :
             predictClockifyRequest(request, { ...identity, seed, entryReceipt, now: new Date(clock.now()).toISOString(),
                 decisions: environment.decisions, madeProject: makers.get(route.params.projectId) === userId, twinAsks: true });
         const owner = role === "owner" || addon?.installation(token);
@@ -1132,7 +1133,7 @@ export function createClockifyEmulator(options = {}, addon) {
         } else if (status === "supported") {
             let why;
             try {
-                [prepared, why] = rate?.commit ? [rate.commit] : explained(() => prepareRequest(route, request, prediction,
+                [prepared, why] = explained(() => prepareRequest(route, request, prediction,
                     modeled && modelUpdate ? { ...local, environment: { ...environment, decisions: "model" } } : local, headers));
             } catch (error) {
                 // A model decision can admit input the strict admission never let through.
@@ -1223,10 +1224,10 @@ export function createClockifyEmulator(options = {}, addon) {
             route.action !== "timeEntries.getMultipleTimeEntries" ? withoutRates(response) : response;
         const result = fault.kind === "disconnect-after-write" || fault.kind === "timeout-after-write" ? Response.error() :
             fault.kind === "after-write" ? failure() : json(http, reply, { ...headers, ...(modeled && !recorded && { [decisionMarker]: "model" }) },
-                (self && !ownSource) || rate || (modeled && !recorded) ? "synthetic" : "observed");
+                (self && !ownSource) || rated || (modeled && !recorded) ? "synthetic" : "observed");
         finish(result, prediction);
         if (write) {
-            if (method !== "DELETE") faults.stored(route.action, response, rate?.previous);
+            if (method !== "DELETE") faults.stored(route.action, response, rated);
             if (addon) await hooks.committed(route, response ?? before.removed, request.body, before);
         }
         if (fault.kind === "timeout-after-write") throw new CommittedTimeout();
