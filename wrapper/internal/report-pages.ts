@@ -52,6 +52,7 @@ export async function* reportPages<T extends { data: DetailedReportResponse }>(
     let nextCheckpoint = 2;
     let received = 0;
     let expected: number | "untracked" | undefined;
+    let short: number | undefined;
 
     for (let page = paging.reportStart; page <= maxPages; page++) {
         signal?.throwIfAborted();
@@ -78,6 +79,11 @@ export async function* reportPages<T extends { data: DetailedReportResponse }>(
         for (const id of current.ids) {
             if (previous?.ids.has(id)) throw new Error("Adjacent detailed report pages overlap.");
         }
+        // Without a tracked count, rows after a short page are the only sign that the short page lost some.
+        if (short !== undefined && typeof expected !== "number") {
+            throw new Error(`Detailed report page ${short} is short but not the last one.`);
+        }
+        if (entries.length < pageSize) short ??= page;
         first ??= current.fingerprint;
         if (page === nextCheckpoint) {
             checkpoint = current.fingerprint;

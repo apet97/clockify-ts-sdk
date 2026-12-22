@@ -174,8 +174,8 @@ test("a two-month detailed report meets the plan gate on FREE and not on a paid 
         amountShown: "HIDE_AMOUNT", detailedFilter: { page: 1, pageSize: 50 } };
     const free = createClockifyEmulator({ plan: "FREE", rateLimit: false });
     const response = await send(free, "/reports/detailed", "POST", report);
-    assert.equal(response.status, 501);
-    assert.match((await response.json()).message, /no extended-report-range feature \(it needs BASIC\)/);
+    assert.equal(response.status, 400);
+    assert.deepEqual(await response.json(), recorded.rows.find((row) => row.case === "reports.detailed" && row.when?.over31Days).response);
     const month = { ...report, dateRangeStart: "2026-11-01T00:00:00Z" };
     assert.equal((await send(free, "/reports/detailed", "POST", { ...month, dateRangeEnd: "2026-11-30T23:59:59.999Z" })).status, 200);
     assert.equal((await send(createClockifyEmulator({ plan: "BASIC", rateLimit: false }), "/reports/detailed", "POST", report)).status, 200);

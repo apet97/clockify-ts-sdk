@@ -75,6 +75,10 @@ function session(file, { addon = false } = {}) {
     return { local, state: local.state, rows, users, senders, same, send };
 }
 const made = (rows, operationId) => rows.filter(row => row.operationId === operationId && row.status < 300).map(({ response }) => response);
+/** Clockify gives the people of a new policy an order of its own, so each create asks for them in that order. */
+const inRecordedOrder = rows => {
+    for (const { request, response } of rows.filter(row => row.operationId === "createTimeOffPolicy" && row.status < 300)) request.body.users.ids = response.userIds;
+};
 const between = (first, last) => Array.from({ length: last - first + 1 }, (_, index) => first + index);
 
 /** The recorded time-off policies, and the requests that the recording had made before the row. */
@@ -189,8 +193,7 @@ test("a time-off request, a decision or a withdrawal that no recording shows get
 
 test("a person whom the policy names decides about its requests, also a plain member", async () => {
     const run = session("live-other-roles"), { local, state, rows, users, same } = run;
-    // Clockify gives the people of a new policy an order of its own.
-    for (const { request, response } of [rows[46], rows[54]]) request.body.users.ids = response.userIds;
+    inRecordedOrder(rows);
     state.policies.length = state.timeOffRequests.length = 0;
     await same(...between(46, 61));
     // The second policy names the member. Here the member asks for time off too.
@@ -236,12 +239,30 @@ test("a policy is created, updated, archived and deleted with Clockify's replies
         // Row 52: an update leaves out a person that the workspace does not have. Rows 59 and 60: a create needs a time unit.
         await same(...between(33, 90));
     }
-    // The project of the automatic entries stands in the policy too. Clockify gives the people of a new policy an order of its own.
+    // The project of the automatic entries stands in the policy too.
     const entries = session("live-time-off-entries");
-    for (const { request, response } of entries.rows.slice(21, 23)) request.body.users.ids = response.userIds;
+    inRecordedOrder(entries.rows);
     await entries.same(21, 22);
     const run = session("live-policies"), path = "/time-off/policies", { users, everyoneIncludingNew, ...complete } = run.rows[1].request.body;
     await unanswered(run, [["body.users.ids", "owner", "POST", path, { ...complete, users: { ...users, ids: ["7".repeat(24)] } }]]);
+});
+
+test("a policy keeps its unit, and a list has the active policies by name, then the archived ones", async () => {
+    const run = session("live-policy-writes"), { state, rows, same, send, local } = run, path = "/time-off/policies";
+    inRecordedOrder(rows);
+    state.policies.length = 0;
+    // Row 32 lists the second policy first. Rows 33 to 36 are creates with a wrong unit.
+    await same(...between(10, 36));
+    const { timeUnit: _, ...complete } = rows[35].request.body;
+    await unanswered(run, [["body.timeUnit", "owner", "POST", path, { ...complete, timeUnit: 5 }], ["body", "owner", "POST", path, { ...complete, timeUnit: "days", name: state.policies[0].name }]]);
+    const cassette = "capabilities-sweep-targets-time-off-20261214050522978.json";
+    const { response: listed } = JSON.parse(readFileSync(new URL("../../spec/evidence/cassettes/elevation/" + cassette, import.meta.url), "utf8")).rows[67];
+    assert.deepEqual(listed.map(({ archived }) => archived), [...Array(8).fill(false), ...Array(4).fill(true)]);
+    state.policies.splice(0, Infinity, ...listed.toSorted((a, b) => a.id < b.id ? -1 : 1));
+    const { body } = await send({ role: "owner", method: "GET", request: { path: "/workspaces/" + local.workspaceId + path, query: { status: "ALL", "page-size": 200 } } });
+    assert.deepEqual(body.map(({ name }) => name), listed.map(({ name }) => name));
+    state.policies[0].name = "ZZ" + state.policies[0].name.slice(2);
+    await unanswered(run, [["seed.policies", "owner", "GET", path + "?status=ALL"]]);
 });
 
 test("a holiday needs default entities in its part for automatic time entries, also when the part is off", async () => {
@@ -375,19 +396,21 @@ test("a balance is granted, changed and removed with Clockify's replies and refu
 });
 
 test("a value below 0 lowers a balance to 0 at the least, and no list shows an assignment of 0", async () => {
-    const run = session("live-balance-changes"), { state, rows, send, same } = run;
-    // Clockify gives the people of a new policy an order of its own.
-    for (const { request, response } of rows.filter(row => row.operationId === "createTimeOffPolicy")) request.body.users.ids = response.userIds;
+    const run = session("live-balance-changes"), { state, rows, same } = run;
+    inRecordedOrder(rows);
     // Three policies: one lets a balance go below 0, one does not, and one has a limit.
     await same(...between(10, 129));
-    const { path, body: { userIds } } = rows[124].request, policy = path.slice(path.indexOf("/time-off")), policyId = policy.split("/").at(-1);
-    const change = async value => (await send({ role: "owner", method: "PATCH", request: { path, body: { userIds, value } } })).status;
+    const { path, body: { userIds } } = rows[124].request, policyId = path.split("/").at(-1);
     const own = "/time-off/balance/assignment/" + state.balanceAssignments.find(row => row.policyId === policyId).id + "/user/" + userIds[0] + "/policy/" + policyId;
     await unanswered(run, [["path.balanceAssignmentId", "owner", "PUT", own, { balanceChange: 1 }], ["path.balanceAssignmentId", "owner", "DELETE", own, { note: "zz" }]]);
-    // A request uses 3 of 5 days.
-    state.timeOffRequests.push({ id: "9".repeat(24), policyId, userId: userIds[0], balanceDiff: 3, status: { statusType: "PENDING" } });
-    assert.deepEqual([await change(5), await change(-2)], [204, 204]);
-    await unanswered(run, [["body.value", "owner", "PATCH", policy, { userIds, value: -1 }]]);
+});
+
+test("a value may take time that a request uses: the balance is 0 then, and the request stays", async () => {
+    const { state, rows, same } = session("live-used-balances");
+    inRecordedOrder(rows);
+    state.policies.length = 0;
+    // Six policies in days: with and without a negative balance, and a pending or an approved request for one day.
+    await same(...between(10, 108));
 });
 
 test("a balance assignment shows what the requests of its user leave of it", async () => {
@@ -411,8 +434,7 @@ test("with time off switched off, each role gets Clockify's refusals, and the li
         for (const role of ["admin", "team_manager", "member"]) senders[role] = local.asUser(users[role], { settings: local.settings });
     };
     state.policies.length = state.holidays.length = state.timeOffRequests.length = 0;
-    // Clockify gives the people of a new policy an order of its own.
-    for (const { request, response } of rows.slice(10, 13)) request.body.users.ids = response.userIds;
+    inRecordedOrder(rows);
     switched(true);
     // Row 26: the balance is 0 after a grant of 2 to a person who asked for 5 days.
     await same(...between(10, 26));

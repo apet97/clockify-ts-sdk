@@ -13,7 +13,8 @@ const HELP = `Formal verification runner (TLA+ / TLC).
   node formal/verify.mjs --mutants    broken variants and defence-in-depth controls
   node formal/verify.mjs --deep       larger SDK and SQL bounds
   node formal/verify.mjs --all        default, mutants and deep
-  node formal/verify.mjs --only ID    one run, of any suite
+  node formal/verify.mjs --only ID    one run, of any suite, on every core
+  node formal/verify.mjs --except ID  the current-code suite without one run
   node formal/verify.mjs --list       run IDs
   node formal/verify.mjs --coverage   covered sources, functions and model actions
   node formal/verify.mjs --anchors    code anchors, coverage names and the generated runtime only, without TLC
@@ -96,6 +97,8 @@ const MUTANT_RUNS = [
     m("mut-addon-stale", ADDON, ADDON_CFG, { IgnoreTarget: "TRUE" }, "StaleIgnored", "apply a previous installation's reply"),
     m("mut-addon-settings", ADDON, ADDON_CFG, { RestoreSettings: "TRUE" }, "SettingsPreserveStatus", "reactivate the add-on after a settings update"),
     m("mut-addon-no-timeout", ADDON, ADDON_CFG, { IgnoreDeadline: "TRUE" }, "DispatchBounded", "wait indefinitely for an in-process handler"),
+    m("mut-addon-late-end", ADDON, ADDON_CFG, { EndAfterSend: "TRUE" }, "AccessEndsFirst", "keep the installation token while the add-on hears of its removal"),
+    m("mut-addon-failed-install", ADDON, ADDON_CFG, { AcceptFailedInstall: "TRUE" }, "AccessNeedsAnswer", "accept the installation token after the add-on answered INSTALLED with an error"),
     m("mut-fault-owner", FAULTS, FAULTS_CFG, { IgnoreOwner: "TRUE" }, "MatchingReadsOnly", "serve stale rates to a member"),
     m("mut-fault-target", FAULTS, FAULTS_CFG, { IgnoreTarget: "TRUE" }, "MatchingReadsOnly", "consume read lag on a different record"),
     m("mut-fault-retained", FAULTS, FAULTS_CFG, { KeepConsumed: "TRUE" }, "ConsumptionBound", "retain a control after its final occurrence"),
@@ -170,6 +173,8 @@ const MUTANT_RUNS = [
     m("mut-write-forbidden-drops-read-back", RECOVERY, RECOVERY_CFG, { ForbiddenDropsReadBack: "TRUE" }, "DispatchedWriteRecovery", "replace the read-back with the 403 explanation"),
     m("mut-write-repeat-limited-write", RECOVERY, RECOVERY_CFG, { RepeatWrite: "TRUE" }, "DispatchedWriteRecovery",
         "result.ts offerRepeatWhenRateLimited without the risk === \"read\" gate: a rate-limited write that may have applied offers itself again"),
+    m("mut-write-ignore-applied", RECOVERY, RECOVERY_CFG, { IgnoreApplied: "TRUE" }, "DispatchedWriteRecovery",
+        "report a call whose earlier write stays applied as an ordinary failure that can be repeated"),
     m("mut-key-unverified", API_KEY, API_KEY_CFG, { SkipVerification: "TRUE" }, "VerifiedOwners", "admit without an authenticated key"),
     m("mut-key-unbounded", API_KEY, API_KEY_CFG, { UnboundedGrace: "TRUE" }, "StaleAdmissionBound", "admit indefinitely on an old success"),
     m("mut-key-negative", API_KEY, API_KEY_CFG, { AcceptNegative: "TRUE" }, "NegativeDenied", "treat a definitive 401 as positive"),
@@ -247,7 +252,7 @@ const MUTANT_RUNS = [
     m("mut-body-cut-retries-post", SDK, "sdk/sdk-full.cfg", { MUT_BodyCutRetriesPost: "TRUE" }, "NoUnsafeRedispatch",
         "request.ts retries a POST whose 2xx body was cut"),
     m("mut-sent-failure-never-sent", SDK, "sdk/sdk-full.cfg", { MUT_SentFailureIsNeverSent: "TRUE" }, "WriteOutcomeSound",
-        "errors.ts NEVER_CONNECTED_CODES also lists a failure after the request was sent, such as ECONNRESET"),
+        "request.ts NEVER_CONNECTED_CODES also lists a failure after the request was sent, such as ECONNRESET"),
     m("mut-body-cut-retries-write", SDK, "sdk/sdk-full.cfg", { MUT_BodyCutRetriesWrite: "TRUE" }, "BodyCutEndsWrite",
         "request.ts consume catch rethrows a write's 2xx body-read failure into the retry branch: an opted-in PUT or DELETE the server answered 2xx is sent again"),
     m("mut-timeout-ignores-unsent-mark", SDK, "sdk/sdk-full.cfg", { MUT_TimeoutIgnoresUnsentMark: "TRUE" }, "WriteOutcomeSound",
@@ -294,6 +299,8 @@ const MUTANT_RUNS = [
         "the generated and composed loops each keep a counter and the inner one restarts per outer attempt"),
     m("mut-ambiguous-reply-refusal", AMBIG, AMBIG_CFG, { ReplyIsRefusal: "TRUE" }, "OutcomeTruthful",
         "AM-4 reverted: a write answered 429 or another 4xx is reported as never applied"),
+    m("mut-ambiguous-last-reply", AMBIG, AMBIG_CFG, { LastReplyDecides: "TRUE" }, "OutcomeTruthful",
+        "runAttempts does not mark what ends the call: an attempt of a harmless write applied it, the last one got Clockify's own refusal, and the call is reported as never applied"),
     links("core-template", "core keeps template", "AbortReachesTransport", "dispatchTemplate omits the template from keepAbortable"),
     links("core-sent", "core keeps sent", "AbortReachesTransport", "dispatchTemplate omits the attempt from keepAbortable"),
     links("property-request", "passthrough keeps property request", "AbortReachesTransport", "client.fetch() keeps no property Request"),
@@ -408,23 +415,24 @@ const ANCHORS = [
         "} finally {",
         "clearTimeout(dispatchTimer);",
     ]),
-    a("testkit/addon.mjs", "Finish applies a successful reply only to its original installation", [
+    a("testkit/addon.mjs", "The installation token works from the answer to INSTALLED until the add-on is switched off or removed (Works, Dispatch, Finish)", [
         "get subscriptions() { return status === \"ACTIVE\" ? installation.hooks : []; },",
         "let installation = issueInstallation();",
         "let status = \"ACTIVE\";",
-        "function nextStatus(current, type, payload) {",
-        "case \"SETTINGS_UPDATED\": return current;",
-        "case \"STATUS_CHANGED\": return current === \"DELETED\" ? current : payload.status;",
-        "case \"INSTALLED\": return tokens.read(payload.authToken)?.kind === \"installation\" ? \"ACTIVE\" : current;",
-        "case \"DELETED\": return \"DELETED\";",
+        "const why = installation.handling ? \"while the add-on handles INSTALLED\" : installation.failed ? \"after the add-on answered INSTALLED with an error\" :\n" +
+            "            status === \"INACTIVE\" ? \"while the add-on is inactive\" : status === \"DELETED\" ? \"after the add-on was removed\" : undefined;",
+        "const { kind, bearer } = credential, inactive = closed(kind);\n        if (inactive) return inactive;",
+        "const inactive = closed(credential.kind);\n        if (inactive) return inactive;",
         "if (type === \"INSTALLED\" && (status === \"DELETED\" || !tokens.read(installation.authToken))) {",
         "installation = issueInstallation();",
         "const target = installation;",
-        "const result = await receiverApi.post(path, JSON.stringify({ ...ids, ...payload }), {",
-        "if (result.ok && target === installation) {",
-        "const next = nextStatus(status, type, payload);",
-        "if (next !== status) status = next;",
-        "if (type === \"DELETED\") tokens.revoke();",
+        "case \"SETTINGS_UPDATED\": return send();",
+        "if (status !== \"DELETED\") status = payload.status;\n                return send();",
+        "status = \"DELETED\";\n                tokens.revoke();\n                return send();",
+        "Object.assign(target, { handling: true, failed: false });",
+        "result = await send();",
+        "Object.assign(target, { handling: false, failed: !result?.ok });",
+        "if (result?.ok && target === installation && tokens.read(target.authToken)) status = \"ACTIVE\";",
     ]),
     a("testkit/emulator-faults.mjs", "Stored binds a waiting control. Take consumes only matching reads from the aimed caller", [
         "const maxFaults = 100;",
@@ -521,6 +529,15 @@ const ANCHORS = [
         'const init: RequestInit = { method: operation.method, headers, redirect: "manual", signal: requestOptions?.abortSignal ?? null };',
         'const readsWholeBody = operation.responseType !== "binary" && operation.responseType !== "mixed" && operation.responseType !== "void";',
     ]),
+    ...gen("The write policy judges a write once, before its first attempt, and its refusal is marked as never sent. A call that began an attempt withdraws that mark from what it rejects with (PolicyRefuses)", [
+        "await policy(write);\n    } catch (error) {\n        latch(error, NOT_SENT, true);\n        throw error;\n    }\n    assertNotAborted(signal);",
+        'if (repeat !== "read" && operation.operationId !== undefined) {\n        await admitWrite(clientOptions, {',
+        "return await executeRequest(",
+        "Object.defineProperty(error, NOT_SENT, { value: false, configurable: false });",
+        'if (timedAttempt !== undefined && winner?.kind !== "timeout") withdrawNotSent(winner?.kind === "caller" ? winner.reason : cause);',
+        'const repeat = repeatClass({ method }, clientTokenType(clientOptions, requestOptions));\n    if (repeat !== "read") {',
+        "await admitWrite(clientOptions, {",
+    ]),
     ...gen("GErrorBodyReadFailed preserves HTTP context and marks incomplete error bodies", [
         "const rawResponse = toRawResponse(response);\n                if (!response.ok) {",
         'body = await parseBody(response, signal, "json");',
@@ -585,7 +602,7 @@ const ANCHORS = [
         "fixed: options.explicitRetries,",
         "const repeat = repeatClass({ method }, clientTokenType(clientOptions, requestOptions));",
     ]),
-    ...gen("Verified names Clockify's own 429 message. It is not evidence that a write was refused", [
+    ...gen("Verified names Clockify's own 429 message, which AmbiguousWrite reads as own429", [
         "export function isClockifyRateLimitBody(body: unknown): boolean {",
         'if (typeof body !== "object" || body === null || !Object.hasOwn(body, "message")) return false;',
         'const message: unknown = Reflect.get(body, "message");',
@@ -612,7 +629,7 @@ const ANCHORS = [
         "void reader.cancel(error).catch(() => undefined);",
         "reader.releaseLock();",
     ]),
-    ...gen("CPost and GOnCResolved share one status gate. The body is never evidence", [
+    ...gen("CPost and GOnCResolved share one status gate. The body does not decide it", [
         "export function shouldRetryResponse(response: Response, repeatable: boolean, statuses: readonly number[]): boolean {",
         "return repeatable && statuses.includes(response.status);",
     ]),
@@ -622,6 +639,26 @@ const ANCHORS = [
         'const READS_WHOLE_BODY = Symbol.for("@apet97/clockify115-sdk.readsWholeBody");',
         'const NOT_SENT = Symbol.for("@apet97/clockify115-sdk.notSent");',
         'const ANSWERED_2XX = Symbol.for("@apet97/clockify115-sdk.answered2xx");',
+    ]),
+    ...gen("Only a listed connect code in the first two causes proves a connection was never made", [
+        'const NEVER_CONNECTED_CODES = new Set([\n    "ECONNREFUSED",\n    "ENOTFOUND",\n    "EAI_AGAIN",\n    "UND_ERR_CONNECT_TIMEOUT",',
+        '"ERR_TLS_HANDSHAKE_TIMEOUT",',
+        "const CONNECT_ERROR_DEPTH = 2;",
+        'for (let depth = 0; depth < CONNECT_ERROR_DEPTH && typeof link === "object" && link !== null; depth++) {',
+        'if (typeof code === "string" && NEVER_CONNECTED_CODES.has(code)) return true;',
+        "link = (link as { cause?: unknown }).cause;",
+    ]),
+    ...gen("Clears: an attempt that is repeated cleared its write only when it never left the client or Clockify's own rate limit refused it (Clears, RepeatHarmless)", [
+        "const unsent = cause instanceof ClockifyApiTimeoutError ? latched(cause, NOT_SENT) === true : failedToConnect(cause);",
+        "return !read && !unsent;",
+        "if (read || response.status !== 429) {\n        void discardBody(response);\n        return !read;",
+        "return !isClockifyRateLimitBody(JSON.parse(await readResponse(response, signal)));",
+        "return true;",
+    ]),
+    ...gen("Both loops keep that on the call's one budget, and whatever ends the call carries it, an answered last failure included (uncertain, Verdict)", [
+        "if (outcome.mayHaveApplied) budget.mayHaveApplied = true;",
+        "if (budget.mayHaveApplied) latch(cause instanceof FinalResponseError ? cause.cause : cause, AMBIGUOUS_WRITE, true);\n        throw cause;",
+        "mayHaveApplied: false,",
     ]),
     ...gen("RequestLinks keeps the latest preflight or fallback clone through each attempt", [
         "async function runAttempts<T>(",
@@ -659,7 +696,7 @@ const ANCHORS = [
     ...gen("GOnCResolved discards retry answers without waiting. Only a read can retry an interrupted body", [
         "return await dispatchTemplate(send, template, nextRequest, deadline, async (response, signal): Promise<ExecuteOutcome<T>> => {",
         "if (canRetry() && shouldRetryResponse(response, repeatable, RETRYABLE_STATUS_CODES)) {",
-        'void discardBody(response);\n                    return { kind: "retry", delayMs: retryDelayMs(response, attempt) };',
+        'const mayHaveApplied = await answerMayHaveApplied(response, read, signal);\n                    return { kind: "retry", delayMs: retryDelayMs(response, attempt), mayHaveApplied };',
         'return { kind: "complete", value: await consume(response, signal) };',
         "if (read && latched(error, BODY_READ_FAILED) === true) throw error;",
         "throw new FinalResponseError(error);",
@@ -667,9 +704,10 @@ const ANCHORS = [
     ...gen("GCatch stops on a final response, blocked redirect, terminal error, caller abort or a call that may not repeat", [
         "} catch (cause) {\n            if (cause instanceof FinalResponseError || isBlockedRedirectError(cause) || isTerminalTransportError(cause)) throw cause;",
         "if (cause instanceof ClockifyApiTimeoutError && template.signal.aborted) throw cause;",
+        "if (!read && cause instanceof ClockifyApiTimeoutError && cause.statusCode !== undefined) throw cause;",
         "assertNotAborted(template.signal);",
         "if (!repeatable || !canRetry()) throw cause;",
-        'return { kind: "retry", delayMs: retryDelayMs(undefined, attempt) };',
+        'return { kind: "retry", delayMs: retryDelayMs(undefined, attempt), mayHaveApplied: failureMayHaveApplied(cause, read) };',
         'function isTerminalTransportError(cause: unknown): boolean {\n    return cause instanceof ResponseTooLargeError || (typeof cause === "object" && cause !== null && "name" in cause && cause.name === "AbortError");',
     ]),
     ...gen("Kept appends the requests and signals of both layers to the weak response-body entry", [
@@ -783,7 +821,7 @@ const ANCHORS = [
         "const repeat = shared?.repeat ?? (transport.isReadOnlyMethod(template.method) ? \"read\" : \"write\");",
         "const read = repeat === \"read\";",
         "const repeatable = policy.retryableMethods.includes(shared && read ? \"GET\" : template.method) &&",
-        "const budget = shared ?? { repeat, fixed: true, limit: repeatable ? policy.maxRetries : 0, spent: 0 };",
+        "const budget = shared ?? { repeat, fixed: true, limit: repeatable ? policy.maxRetries : 0, spent: 0, mayHaveApplied: false };",
         "const readAhead = read && input instanceof Request && Reflect.get(input, transport.READS_WHOLE_BODY) === true;",
         "return transport.runAttempts<Response>(template, budget, (attempt, mayRetry, nextRequest) => timedAttempt(template.method, template.signal, async signal => {",
         "const sent = nextRequest(signal);",
@@ -795,15 +833,16 @@ const ANCHORS = [
         "response = await dispatch(input, template.redirect, ctx, hooks, send, signal, canRetry && readAhead);",
         "if (!canRetry || !transport.shouldRetryResponse(response, repeatable, policy.retryableStatusCodes)) {",
         'return { kind: "complete", value: response };',
-        "void transport.discardBody(response);",
+        "mayHaveApplied = await transport.answerMayHaveApplied(response, read, signal);",
         "signal.throwIfAborted();",
         "if (error instanceof RedirectNotAllowedError) throw error;",
         "signal.throwIfAborted();",
         "if (!canRetry || transport.isTerminalTransportError(error)) {",
         "throw error instanceof Error ? error : new Error(String(error), { cause: error });",
+        "mayHaveApplied = transport.failureMayHaveApplied(error, read);",
         "const delayMs = computeRetryDelay(attempt, response, policy);",
         "await safeHook(signal, hooks?.onRetry, { ...ctx, cause, nextAttempt, delayMs });",
-        'return { kind: "retry", delayMs };',
+        'return { kind: "retry", delayMs, mayHaveApplied };',
     ]),
     a("wrapper/composed-fetch.ts", "ComposedDeadline spans dispatch, hooks and refusal inspection on each attempt", [
         "async function timedAttempt<T>(method: string, caller: AbortSignal | null | undefined, run: (signal: AbortSignal) => Promise<T>): Promise<T> {",
@@ -900,7 +939,7 @@ const ANCHORS = [
         "fetch: authenticatedBoundaryFetch(rawFetch, allowAlternateHost),",
         "const effectiveMaxRetries = retryPolicy !== undefined ? retry.composedInner : maxRetries;",
     ]),
-    a("wrapper/errors.ts", "Error promotion preserves marks from older clients (Classify)", [
+    a("wrapper/errors.ts", "Error promotion preserves the marks of the retry loops and of older clients (Classify)", [
         "return preserveAmbiguousAttempt(err, promoteUnlatched(err));",
         'if (promoted !== err && hadAmbiguousAttempt(err) && typeof promoted === "object" && promoted !== null) {\n' +
             "        ambiguousWrites.add(promoted);\n" +
@@ -919,6 +958,7 @@ const ANCHORS = [
         "if (err instanceof ClockifyApiTimeoutError) {",
         'return Reflect.get(err, NOT_SENT) === true ? "definitely-failed" : "possibly-committed";',
         'if (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError" ||\n        err instanceof ResponseTooLargeError || err.cause instanceof ResponseTooLargeError)) {\n        return "possibly-committed";',
+        'if (typeof err === "object" && err !== null && Reflect.get(err, NOT_SENT) === true) return "definitely-failed";',
     ]),
     a("wrapper/errors.ts", "RefusalEvidence: only a connection that was never made proves a write failed. Every answered write is possibly-committed (AM-4)", [
         "const promoted = promoteApiError(err);",
@@ -933,14 +973,6 @@ const ANCHORS = [
         'const BODY_READ_FAILED = Symbol.for("@apet97/clockify115-sdk.bodyReadFailed");',
         "if (Reflect.get(err, BODY_READ_FAILED) === true) {",
         "return new ClockifyConnectionError({ statusCode, body, rawResponse, cause, message: text });",
-    ]),
-    a("wrapper/errors.ts", "Only a listed connect code in the first two causes proves a connection was never made", [
-        'const NEVER_CONNECTED_CODES = new Set([\n    "ECONNREFUSED",\n    "ENOTFOUND",\n    "EAI_AGAIN",\n    "UND_ERR_CONNECT_TIMEOUT",',
-        '"ERR_TLS_HANDSHAKE_TIMEOUT",',
-        "const CONNECT_ERROR_DEPTH = 2;",
-        'for (let depth = 0; depth < CONNECT_ERROR_DEPTH && typeof link === "object" && link !== null; depth++) {',
-        'if (typeof code === "string" && NEVER_CONNECTED_CODES.has(code)) return true;',
-        "link = (link as { cause?: unknown }).cause;",
     ]),
     a("wrapper/errors.ts", "An add-on restriction preserves earlier uncertainty (Classify)", [
         "if (!bodyMentionsAddonRestriction(err.body)) return err;\n    return preserveAmbiguousAttempt(err, new AddonTokenRestrictionError({",
@@ -1059,10 +1091,10 @@ const ANCHORS = [
         "const id = value.id;",
         'return typeof id === "string" && id.trim() ? id : undefined;',
     ]),
-    a("wrapper/internal/plan-engine.ts", "DecideWrite and Absent: a reservation is sent once, and again only after Clockify's own refusal within the write deadline. Only a read-back that finds it not applied permits one more send (AmbiguousWrite)", [
+    a("wrapper/internal/plan-engine.ts", "DecideWrite and Absent: a reservation is sent once, and again only after Clockify's own refusal within the write deadline. Only a read-back that finds it not applied permits one more send (AmbiguousWrite). Each resend first confirms what the plan read", [
         "response = await resendRefusedWrite<unknown>(() => callOperation(client, change.action, { ...request, workspaceId }, {",
         'maxRetries: retry.plan, retryMutationMethods: false, jsonDecoding: "strict",',
-        "deadline,\n            beforeResend: async () => {",
+        "deadline,\n            beforeResend: async () => {\n                resend.unsent = true;\n                await confirm();",
         "if (Date.now() >= deadline) throw DEADLINE_PASSED;",
         'const reapply = classifyWriteOutcome(error) === "definitely-failed" || isClockifyRateLimitRefusal(error) ||\n            (retry.planReapply429 && promoteApiError(error) instanceof RateLimitError);',
         'const status = reapply ? "failed" : "reconcile";',
@@ -1075,7 +1107,7 @@ const ANCHORS = [
         "return { ...outcome, record: offered, reason: result.reason, candidate: result.candidate };",
         'if (resent) return { ...outcome, reason: "A second attempt was also uncertain." };',
         'await resolveMutation(journal, item.journalKey, record, { outcome: "not-applied" });',
-        "outcome = await dispatch(client, workspaceId, journal, item);",
+        "outcome = await dispatch(client, workspaceId, journal, item, () => env.confirm(item));",
         "resent = true;",
     ]),
     a("wrapper/internal/plan-readback.ts", "Search: a create is not applied only after resolveUncertainWrite's settled, twice-empty, complete search (AmbiguousWrite)", [
@@ -1120,7 +1152,7 @@ const ANCHORS = [
         ".find(value => value !== undefined && value !== page);",
         "const hasNextPage = !(lastPageHeader ?? count !== pageSize);",
         "const skipped = received !== undefined || (hasNextPage && !count);",
-        "if (partial || count > pageSize || skipped) options.onPartialPage?.({ page, count });",
+        "if (partial || count > pageSize || skipped || (hasNextPage && count < pageSize)) options.onPartialPage?.({ page, count });",
         "if (skipped) throw new IncompletePagesError({",
         "kind: \"skipped-page\", page,",
         "...typeof received === \"number\" && { requested: page, received },",
@@ -1232,9 +1264,15 @@ const ANCHORS = [
         'await connection.query("BEGIN");',
         'await connection.query("COMMIT");',
     ]),
-    a("mcp/src/result.ts", "dispatchedWrite, errorResult, offerRepeatWhenRateLimited, explainForbidden and invokeTool: invocation-local read-back recovery; a write is resent only after Clockify's own refusal, which is never flagged; only a read repeats itself after a rate limit (ErrorResult repeat, Fail refused)", [
-        "return await resendRefusedWrite(send, signal ? { signal } : {});",
-        'if (outcome && classifyWriteOutcome(cause) !== "definitely-failed" && !isClockifyRateLimitRefusal(cause)) {\n            outcome.needsVerification = true;',
+    a("mcp/src/result.ts", "dispatchedWrite, errorResult, offerRepeatWhenRateLimited, explainForbidden and invokeTool: invocation-local read-back recovery; a write is resent only after Clockify's own refusal, which is never flagged; only a read repeats itself after a rate limit; a call whose earlier write stays applied does not (ErrorResult repeat and partial, Fail refused)", [
+        "return resendRefusedWrite(async () => {\n        try {\n            return await send();\n        } catch (cause) {",
+        "const outcome = refusedByBudget(cause) ? undefined : writeOutcome.getStore();",
+        'if (outcome && classifyWriteOutcome(cause) !== "definitely-failed" && !isClockifyRateLimitRefusal(cause)) {\n                outcome.needsVerification = true;',
+        "refusal: (error) => refusedByBudget(error) ? undefined : clockifyRefusal(error),",
+        "envelope.error.stage = \"applied_render_failed\";",
+        "if (staysApplied(changed)) {\n" +
+            "        envelope.error.stage ??= \"partially_applied\";\n" +
+            "        if (envelope.recovery.retryable) envelope.recovery = { retryable: false, hint: PARTIALLY_APPLIED };",
         "if (!acknowledged && outcome?.needsVerification) {",
         "const { tool, args, hint } = envelope.recovery ?? {};",
         "envelope.recovery = {\n            retryable: false,",
@@ -1272,7 +1310,7 @@ const ANCHORS = [
             "                            risk,\n" +
             "                            businessArgs: transition.businessArgs,",
         "const storedPreview = (await confirmationStore(ctx).consume(",
-        "return await handlers.execute(storedPreview, extra);",
+        "return await handlers.execute(storedPreview, extra, transition.businessArgs);",
     ]),
     a("mcp/src/result.ts", "every invocation is authorized before its handler, and so before its confirmation is consumed (RefusedAtOnce)", [
         "throwIfRequestAborted();\n            await authorizeToolRequest(server, name);\n            result = await handler();",
@@ -1427,10 +1465,10 @@ function gen(model, fragments) {
 }
 
 const COVERAGE = [
-    ["testkit/addon.mjs", "emulateAddon, receiver, dispatch, issueInstallation, sendLifecycle, nextStatus", ADDON, "Init, Dispatch, Timeout, Expire, Finish, NextStatus, StaleIgnored, SettingsPreserveStatus, OnlyInstallRevives, DispatchBounded"],
+    ["testkit/addon.mjs", "emulateAddon, receiver, dispatch, issueInstallation, closed, sendLifecycle", ADDON, "Init, Works, SentStatus, Dispatch, Finish, Timeout, Expire, StaleIgnored, SettingsPreserveStatus, OnlyInstallRevives, DispatchBounded, AccessNeedsAnswer, AccessEndsFirst"],
     ["testkit/emulator-faults.mjs", "faultControls, control, inject, stored, aimed, matches, take", FAULTS, "Init, Stored, Aimed, Matches, Take, TargetBound, MatchingReadsOnly, ConsumptionBound"],
     [GENERATED, "request, makePassthroughRequest, validatedBaseUrl, runAttempts, executeRequest, dispatchTemplate, isBlockedRedirectError, isTerminalTransportError, abortable, discardBody, abortableDelay", SDK, "GStart, GenMayRetry, GeneratedRespectsPolicy, GCatch, GRetry, GAbandonOnSignal, GLateResponse, GOnCResolved, GOnCRejected, GSettle, GSleepDone, GSleepAbort, TimerFires, Abort, BodyReadDone, BodyReadCancelled, WrapCause"],
-    [GENERATED, "repeatClass, isReadOnlyMethod, isRetryableMutation, isClockifyRateLimitBody, shouldRetryResponse, readResponse, parseBody, markBodyError, localBodyError, bodyReadFailure", SDK, "RepeatOptions, GRepeatable, Limit, Spendable, WriteSentAtMostOnce, ReadOnly, MutationOptIn, ReadRetry, Verified, RateAnswers, ReadFault, LocalBodyError, BodyReadFailed, GConsumeDone, GStrictDecodeFailed, GBodyReadFailed, GErrorBodyReadFailed, GLimitedUser404, ForeignErrorKeepsStatus, Empty404Uncertain"],
+    [GENERATED, "repeatClass, isReadOnlyMethod, isRetryableMutation, isClockifyRateLimitBody, failedToConnect, shouldRetryResponse, readResponse, parseBody, markBodyError, localBodyError, bodyReadFailure", SDK, "RepeatOptions, GRepeatable, Limit, Spendable, WriteSentAtMostOnce, ReadOnly, MutationOptIn, ReadRetry, Verified, RateAnswers, ReadFault, LocalBodyError, BodyReadFailed, GConsumeDone, GStrictDecodeFailed, GBodyReadFailed, GErrorBodyReadFailed, GLimitedUser404, ForeignErrorKeepsStatus, Empty404Uncertain"],
     [EMITTER, "writeCore, operationSpecSource, requestRuntimeSourceWithTimeoutAndRetry", SDK, "ExpectsId, GenMayRetry, Verified, RateAnswers, ReadFault, GOnCResolved, GCatch, BodySigAborted, TimerFires"],
     [GENERATED, "makePassthroughRequest, retargetRequest, runAttempts, cloneForAttempt, cancelUpload, dispatchTemplate, keepAbortable, parseBody", LINKS, "Kept, Clones, Roots, Active, Start, Dispatch, RespondRetryable, BackoffDone, RespondFinal, ReadDone, CallRejects"],
     [EMITTER, "requestRuntimeSourceWithTimeoutAndRetry", LINKS, "Kept, Clones, Preflight, FreePending, FreeTemplates, ReleaseOnReturn"],
@@ -1439,7 +1477,11 @@ const COVERAGE = [
     ["wrapper/internal/redirect-not-allowed-error.ts", "RedirectNotAllowedError, followNotAllowed, blockedResponse", SDK, "CBlockedBeforeSend, LatchBlocked, WrapCause, Classify"],
     ["wrapper/internal/authenticated-boundary-fetch.ts", "authenticatedBoundaryFetch, validateClockifyBaseUrl", SDK, "HostRejected, PassthroughRejectsFollow, CBlockedBeforeSend, CDispatch"],
     ["wrapper/create-client.ts", "createClockifyClient", SDK, "GenMayRetry, ComposedRetryable"],
-    ["wrapper/errors.ts", "classifyWriteOutcome, failedToConnect, promoteApiError, promoteUnlatched, mapAddonTokenRestriction, preserveAmbiguousAttempt, hadAmbiguousAttempt", SDK, "Classify, CRespond, RefusalEvidence, WriteOutcomeSound"],
+    [GENERATED, "admitWrite, withdrawNotSent", SDK, "PolicyRefuses, Classify"],
+    ["wrapper/write-guard.ts", "writeGuard, decideWrite, identify, readWorkspace", SDK, "PolicyRefuses"],
+    ["wrapper/plan-guard.ts", "planGuard, checkPlan, checkSettings, readRequiredFields", SDK, "PolicyRefuses"],
+    ["wrapper/role-guard.ts", "checkRole", SDK, "PolicyRefuses"],
+    ["wrapper/errors.ts", "classifyWriteOutcome, promoteApiError, promoteUnlatched, mapAddonTokenRestriction, preserveAmbiguousAttempt, hadAmbiguousAttempt", SDK, "Classify, CRespond, RefusalEvidence, WriteOutcomeSound"],
     ["wrapper/rate-limit.ts", "createRequestPacer, release, send, rejectUnsent, markSent", SDK, "CDispatch, TimerFires, Classify"],
     ["wrapper/bounded-fetch.ts", "boundedFetch, oversized, finish, abort", SDK, "CDispatch, CRespond, ReadFault, TimerFires, GBodyReadFailed, GErrorBodyReadFailed"],
     ["wrapper/operation-receipt.ts", "toOperationReceipt, toOperationErrorReceipt, entityId", SDK, "Classify, RefusalEvidence, GMissingId"],
@@ -1453,16 +1495,17 @@ const COVERAGE = [
     ["mcp/src/http-auth.ts", "probeKey, remember, keyVerifier", VERIFY_KEY, "Start, Finish, Remember"],
     ["mcp/src/http-auth.ts", "apiKeyStrategy", API_KEY, "Request, Sweep"],
     ["mcp/src/orchestration/confirmation.ts", "forBinding, issueBound, makeRoom, deleteStored, transitionConsume, pruneExpired, storageKey", API_KEY, "Request, MakeRoom, Consume, Sweep, Tick, Remember"],
-    ["mcp/src/result.ts", "dispatchedWrite, invokeTool, errorResult, offerRepeatWhenRateLimited, explainForbidden", RECOVERY, "Fail, ErrorResult"],
-    ["mcp/src/rate-limit-budget.ts", "rateLimitBudgetFetch, withRateLimitBudget, rateLimitRefusal", RECOVERY, "Fail, ErrorResult"],
+    ["mcp/src/result.ts", "dispatchedWrite, invokeTool, errorResult, staysApplied, offerRepeatWhenRateLimited, explainForbidden", RECOVERY, "Fail, Apply, ErrorResult"],
+    ["mcp/src/rate-limit-budget.ts", "rateLimitBudgetFetch, withRateLimitBudget, rateLimitRefusal, refusedByBudget", RECOVERY, "Fail, ErrorResult"],
+    ["mcp/src/write-guard.ts", "guidedWriteGuard", RECOVERY, "Fail"],
     ["mcp/src/result.ts", "classifyGuardedCall, defineGuardedTool, confirmationStore", CONFIRM, "IssueCommit, ConsumeDelete, Execute"],
     ["mcp/src/tool-authorization.ts", "authorizeToolRequest, configureToolAuthorization", CONFIRM, "Load, RefusedAtOnce"],
     ["mcp/src/server.ts", "buildServer", CONFIRM, "Load, RefusedAtOnce"],
     ["wrapper/errors.ts", "promoteApiError, classifyWriteOutcome", BATCH, "Answer, OutcomeIsTruthful, WriteSentOnce"],
     ["cli/src/commands/batch.ts", "parseRows, attempt, registerBatchCommand", BATCH, "Take, Answer, ReadsResentOnlyAfter429, WriteSentOnce, UnknownStopsBatch, OutcomeIsTruthful, Wake, Interrupt, GiveUp, LoseOutput, Write, Finish"],
-    [GENERATED, "repeatClass, runAttempts, executeRequest", AMBIG, "Limit, CanRepeat, Spend, ReadBudgetBounded"],
-    ["wrapper/composed-fetch.ts", "runWithRetries", AMBIG, "Limit, CanRepeat, Spend"],
-    ["wrapper/errors.ts", "classifyWriteOutcome, failedToConnect, isClockifyRateLimitRefusal", AMBIG, "Attempt, DecideWrite"],
+    [GENERATED, "repeatClass, runAttempts, executeRequest, failedToConnect, failureMayHaveApplied, answerMayHaveApplied", AMBIG, "Limit, CanRepeat, Spend, ReadBudgetBounded, RepeatHarmless, Clears, Verdict, HarmlessRepeatsBounded"],
+    ["wrapper/composed-fetch.ts", "runWithRetries", AMBIG, "Limit, CanRepeat, Spend, RepeatHarmless"],
+    ["wrapper/errors.ts", "classifyWriteOutcome, hadAmbiguousAttempt, isClockifyRateLimitRefusal", AMBIG, "Attempt, Verdict, DecideWrite"],
     ["wrapper/write-outcome.ts", "runWrite, sendOnce, refusalPauseMs, pause, failure, resolveUncertainWrite", AMBIG, "DecideWrite, Settle, Search, ConfirmWait, OutcomeTruthful, AmbiguousEnds, RefusalsBounded"],
     ["wrapper/lag.ts", "confirmedAbsent", AMBIG, "Search, ConfirmWait"],
     ["wrapper/internal/plan-engine.ts", "dispatch, settleOutcome", AMBIG, "Attempt, DecideWrite, Absent, NoBlindResend, WriteSentAtMostOnce"],
@@ -1519,13 +1562,18 @@ if (flag("--anchors")) {
 }
 const onlyIndex = args.indexOf("--only");
 const only = onlyIndex === -1 ? undefined : args[onlyIndex + 1];
+const exceptIndex = args.indexOf("--except");
 const ALL_RUNS = [...DEFAULT_RUNS, ...MUTANT_RUNS, ...DEEP_RUNS];
 if (flag("--list")) {
     for (const r of ALL_RUNS) console.log(`${r.id.padEnd(30)} ${r.cfg ?? `${r.base} + ${JSON.stringify(r.set)}`}`);
     process.exit(0);
 }
 let runs;
-if (only !== undefined) {
+if (exceptIndex !== -1) {
+    const except = args[exceptIndex + 1];
+    runs = DEFAULT_RUNS.filter((r) => r.id !== except);
+    if (runs.length !== DEFAULT_RUNS.length - 1) die(1, `--except needs the id of one run of the current-code suite, not ${JSON.stringify(except)}`);
+} else if (only !== undefined) {
     runs = ALL_RUNS.filter((r) => r.id === only);
     if (runs.length === 0) die(1, `unknown run id ${JSON.stringify(only)} (see --list)`);
 } else {
@@ -1684,7 +1732,7 @@ console.log(`TLC: ${jar} (${JAR_VERSION})   reviewed sources: ${PINNED_FILES.len
 const t0 = Date.now();
 const CORES = Math.max(2, cpus().length);
 const HEAVY = new Set(["api-key-confirm", "sdk-full", "sdk-deep", "confirm-deep", "confirm-race", "confirm-clients"]);
-const want = (run) => Math.min(CORES, HEAVY.has(run.id) ? Math.max(2, Math.floor(CORES / 2)) : 2);
+const want = (run) => runs.length === 1 ? CORES : Math.min(CORES, HEAVY.has(run.id) ? Math.max(2, Math.floor(CORES / 2)) : 2);
 const results = [];
 const queue = [...runs].sort((x, y) => want(y) - want(x));
 let free = CORES;

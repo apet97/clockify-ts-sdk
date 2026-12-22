@@ -8,7 +8,7 @@ import { requestView } from "./emulator-approval-list.mjs";
 import { heldRecords, inSubmittedWeek, keepSubmissions } from "./emulator-approval-records.mjs";
 import { approvalPerson, approvals, weekly } from "./emulator-approvals.mjs";
 import { emulatorRoles, rosterAssignment } from "./emulator-controls.mjs";
-import { workspaceMember } from "./emulator-people-rules.mjs";
+import { levelAmount, rateLevels, workspaceMember } from "./emulator-people-rules.mjs";
 import { explained } from "./emulator-values.mjs";
 import { releaseDelivery } from "./emulator-webhooks.mjs";
 import { amountOf, clientDocument, money, projectDocument, taskDocument } from "./emulator-changes.mjs";
@@ -39,6 +39,7 @@ const maxDispatchTimeoutMs = 30_000;
 const jwksPath = "/.well-known/jwks.json";
 // Measured on developer.clockify.me (spec/evidence/recordings/addon-token.json): an installation token
 // expires 3,153,600,000 seconds (100 years) after it is issued, a component (viewer) token 1,800 seconds.
+// Clockify's documentation says of a webhook token that it does not expire. It names no end for a lifecycle token either.
 const installationTtlSeconds = 3_153_600_000;
 const viewerTtlSeconds = 1_800;
 const maxTtlSeconds = 365 * 86_400;
@@ -382,17 +383,9 @@ function ratePayload(local, { userId }, project, key, change) {
     };
 }
 
-/**
- * The rate of an entry: its own, else the member's on the project, the project's, the member's in the workspace. Recorded
- * are the member's rate on the project before the one in the workspace, and that a project rate of 0 does not count. No
- * delivery shows where another project rate or the rate of a task stands: notifications() reports a task rate.
- */
-function entryRate(local, row, project, key) {
-    if (key === "hourlyRate" && !row.billable) return 0;
-    const member = rows => rows?.find(item => item.userId === row.userId);
-    return amountOf(row[key]) ?? ([member(project?.memberships), project, ...workspaceMember(row.userId, local)]
-        .map(level => amountOf(level?.[key])).find(Boolean) ?? 0);
-}
+/** The rate of an entry: its own, else the one that a new entry would take. No delivery shows where the rate of a task stands: notifications() reports it. */
+const entryRate = (local, row, project, key) => key === "hourlyRate" && !row.billable ? 0 :
+    amountOf(row[key]) ?? levelAmount(rateLevels(row.userId, project, local), key);
 
 /**
  * One value for each time-entry field of the workspace: the entry's, else the default of the field, else null. A split
@@ -740,7 +733,7 @@ export function emulateAddon(options) {
     const ids = { workspaceId, addonId };
     const epoch = local.now();
     const seconds = () => Math.floor((Date.now() + local.now() - epoch) / 1000);
-    const ttlOf = kind => tokenTtlSeconds ?? (kind === "installation" ? installationTtlSeconds : viewerTtlSeconds);
+    const ttlOf = kind => tokenTtlSeconds ?? (kind === "viewer" ? viewerTtlSeconds : installationTtlSeconds);
     const tokens = signer(() => ({ ...ids, iss: issuer, sub: key, type: "addon" }), seconds, ttlOf, options.ownKeyPair);
     // The installation token names the add-on's own user, not the person who installed it (measured).
     const addonUserId = randomBytes(idBytes).toString("hex");

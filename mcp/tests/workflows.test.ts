@@ -1015,18 +1015,18 @@ describe("workflow tools", () => {
         expect(creates).toHaveLength(1);
     });
 
-    it("record_expense resolves a category after a short non-final envelope page", async () => {
+    it("record_expense resolves a category after a full non-final envelope page", async () => {
         const ctx = fakeContext();
         const pages: number[] = [];
         (ctx.client.expenseCategories as { list: unknown }).list = (request: { page: number }) => {
             pages.push(request.page);
             return request.page === 1
                 ? responseAware(
-                      { categories: [{ id: "cat-other", name: "Other" }], count: 2 },
+                      { categories: Array.from({ length: 200 }, (_, i) => ({ id: `cat-${i}`, name: `Other ${i}` })), count: 201 },
                       false,
                   )
                 : responseAware(
-                      { categories: [{ id: "cat-meals", name: "Meals" }], count: 2 },
+                      { categories: [{ id: "cat-meals", name: "Meals" }], count: 201 },
                       true,
                   );
         };
@@ -2539,6 +2539,32 @@ describe("create_work_package — transactional rollback (P1-2 compose)", () => 
         });
         expect(ctx.state.projects).toHaveLength(0);
         expect(ctx.state.clients).toHaveLength(0);
+    });
+
+    it.each([
+        ["says not to repeat a call whose created client stays, because Clockify refused the cleanup too", true],
+        ["may be repeated when the cleanup removed the created client", false],
+    ])("%s", async (_name, stays) => {
+        const refused = () => new ClockifyApiError({
+            statusCode: 429, body: { message: "Too many requests!" }, rawResponse: new Response(null, { headers: { "Retry-After": "0" } }),
+        });
+        const ctx = fakeContext();
+        Object.assign(ctx.client.projects, {
+            create: async () => {
+                Object.assign(ctx.state.clients[0]!, { address: "", email: "", note: "", ccEmails: null });
+                throw refused();
+            },
+        });
+        if (stays) Object.assign(ctx.client.clients, { update: async () => { throw refused(); } });
+        const client = await connect(ctx);
+        const reply = parse(await client.callTool({ name: "clockify_create_work_package", arguments: { client: "Acme", project: "Launch" } }));
+
+        expect(reply).toMatchObject({ ok: false, error: { status: 429 }, recovery: { retryable: !stays }, changed: { created: [{ type: "client", id: "c1" }] } });
+        expect((reply.error as { stage?: string }).stage).toBe(stays ? "partially_applied" : undefined);
+        const { hint } = reply.recovery as { hint: string };
+        if (stays) expect(hint).toBe("Part of this call was applied and stays. Read back the affected records before repeating the call.");
+        else expect(hint).not.toContain("Part of this call was applied");
+        expect(ctx.state.clients).toHaveLength(stays ? 1 : 0);
     });
 
     it("never reports a clean workspace after a best-effort client create timed out", async () => {

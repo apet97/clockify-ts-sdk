@@ -52,10 +52,12 @@ const shownPolicy = ({ hasExpiration: _, ...policy }, { users, groups }) => poli
 function writePolicy(create, { params, body }, ctx) {
     const { state, role } = ctx;
     if ((body.name ?? "") === "") return refusal(400, 501, "Name is required");
-    if (create && (body.timeUnit === undefined || body.timeUnit === null)) {
+    // live-policy-writes.json rows 33 to 36. An update keeps the unit of the policy and says nothing about another one (rows 11 to 31).
+    const { timeUnit = null } = body, smallLetters = create && !units.includes(timeUnit) && units.includes(String(timeUnit).toUpperCase());
+    if (create && timeUnit !== null && typeof timeUnit !== "string") return outside("The time unit of a policy is recorded only as text.", "body.timeUnit", units);
+    if (create && !units.includes(timeUnit) && !smallLetters) {
         return refusal(400, 501, "You entered invalid value for field : 'timeUnit'. Value must be from the following set: [DAYS, HOURS]");
     }
-    if (create && !units.includes(body.timeUnit)) return outside("A policy is recorded only with the time unit DAYS or HOURS.", "body.timeUnit", units);
     if (!plain(body.approve)) return refusal(400, 501, "must not be null");
     const refused = limitOrRole(create ? "timeOffPolicies.create" : "timeOffPolicies.update", body, administers(role));
     if (refused) return refused === "unknown" ? undefined : refused;
@@ -71,6 +73,7 @@ function writePolicy(create, { params, body }, ctx) {
         body.archived === true && refusal(400, 400, "Updating policy status is not allowed"),
         nameTaken(state.policies, body.name, current) && refusal(400, 501, `Policy with name ${body.name} already exists.`),
         nobody && (create ? withoutText(400, 400) : refusal(400, 400, "At least one user or user group must be assigned")),
+        smallLetters && refusal(400, 400, "Policy time unit invalid or not provided. Should be of type [DAYS, HOURS]."),
     ], "body", success(create ? 201 : 200, create ? "live-policies.json#/rows/0" : "live-policies.json#/rows/35", () => {
         const record = policyRecord(body, current, everyone, { userIds, userGroupIds }, ctx);
         if (current) Object.assign(current, record);
@@ -96,7 +99,7 @@ const readsPolicy = (policy, { state, role, userId }) => members(policy, state).
 const policyStates = ["ACTIVE", "ARCHIVED", "ALL"];
 
 /**
- * The policies that the caller reads, the oldest first, as the caller sees them. A list without a status has the active ones. The flags of
+ * The policies that the caller reads, as the caller sees them. A list without a status has the active ones. The flags of
  * an archived policy and of a policy for everyone read false (live-time-off-details.json rows 8 to 19).
  */
 export function readablePolicies(ctx, status = "ACTIVE") {
@@ -104,6 +107,23 @@ export function readablePolicies(ctx, status = "ACTIVE") {
     const shown = policy => shownPolicy(policy, ctx.state);
     return administers(ctx.role) ? rows.map(shown) : rows.filter(policy => readsPolicy(policy, ctx)).map(policy => ({ ...shown(policy),
         ...Object.fromEntries(administratorsOnly.map(key => [key, null])), archived: false, everyoneIncludingNew: false }));
+}
+
+/** The rows by name, or undefined with the reason: no recording of these lists has names of which a capital letter decides the order. */
+function byName(rows, nameOf, parameter) {
+    const by = value => rows.toSorted((a, b) => value(a) < value(b) ? -1 : value(a) > value(b) ? 1 : 0), sorted = by(nameOf);
+    return by(row => nameOf(row).toLowerCase()).every((row, index) => row === sorted[index]) ? sorted :
+        outside("No recording shows where a name with a capital letter stands in this list.", parameter);
+}
+
+/**
+ * The policies of a list in Clockify's order: the active ones by name, then the archived ones by name (live-policy-writes.json row 32 and
+ * capabilities-sweep-targets-time-off-20261214050522978.json row 67).
+ */
+export function inPolicyOrder(rows, state) {
+    const [active, archived] = [false, true].map(flag =>
+        byName(rows.filter(({ id }) => (find(state.policies, id).archived === true) === flag), row => row.name, "seed.policies"));
+    return active && archived && [...active, ...archived];
 }
 
 // A list that each role got.
@@ -435,7 +455,10 @@ function balanceUsers(ids, policy, state) {
 const expires = policy => "hasExpiration" in policy && policy.hasExpiration === undefined ?
     outside("The policy was updated without hasExpiration. No recording shows whether its balances still expire.", "seed.policies") : policy.hasExpiration === true;
 
-/** Adds the value to the balance of each person (live-balances.json rows 8 to 29, omissions-balances-owner.json rows 4 to 17). */
+/**
+ * Adds the value to the balance of each person (live-balances.json rows 8 to 29, omissions-balances-owner.json rows 4 to 17). It may take time
+ * that a request uses, and the request stays (live-used-balances.json rows 10 to 108).
+ */
 function updateBalances({ params, body }, ctx) {
     const { state, role } = ctx;
     if (!Array.isArray(body.userIds) || !body.userIds.length) return refusal(400, 501, "must not be empty");
@@ -446,8 +469,6 @@ function updateBalances({ params, body }, ctx) {
     const users = balanceUsers(body.userIds, policy, state), ending = expires(policy);
     if (value === undefined || !users || ending === undefined) return;
     if (ending) return outside("No recording updates the balances of a policy whose balances expire.", "seed.policies");
-    const usesMore = id => { const { total, used } = balanceOf(policy, id, state); return used > Math.max(total + value, 0); };
-    if (value < 0 && users.some(usesMore)) return outside("No recording takes time that a request uses from a balance.", "body.value");
     return success(204, "live-balances.json#/rows/8", () => {
         for (const id of users) addBalance(policy.id, id, value, null, ctx);
         return null;
@@ -506,11 +527,9 @@ function listBalances(action, { params, query }, ctx) {
 export function balanceRows(action, { params, query = {} }, ctx) {
     const read = balancesOf(action, params, ctx), key = balanceSorts[query.sort ?? (action === "balances.getForUser" ? "POLICY" : "USER")];
     if (!read) return;
-    const by = value => read.rows.toSorted((a, b) => value(a) < value(b) ? -1 : value(a) > value(b) ? 1 : 0), sorted = by(row => row[key]);
-    if (key.endsWith("Name") && by(row => row[key].toLowerCase()).some((row, index) => row !== sorted[index])) {
-        return outside("No recording shows where a name with a capital letter stands in this list.", key === "userName" ? "seed.users" : "seed.policies");
-    }
-    return query["sort-order"] === "DESCENDING" ? sorted.reverse() : sorted;
+    const sorted = key.endsWith("Name") ? byName(read.rows, row => row[key], key === "userName" ? "seed.users" : "seed.policies") :
+        read.rows.toSorted((a, b) => a[key] - b[key]);
+    return sorted && query["sort-order"] === "DESCENDING" ? sorted.reverse() : sorted;
 }
 
 const notFound = id => refusal(404, 501, `BALANCE_ASSIGNMENT with ID '${id}' not found`);

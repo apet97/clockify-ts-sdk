@@ -8,6 +8,7 @@ import { MissingCredentialsError } from "../src/client.js";
 import { MCP_RESULT_OUTPUT_SCHEMA } from "../src/output-schema.js";
 import {
     AcknowledgedWriteError,
+    PartialWorkflowError,
     createdRefs,
     defineTool,
     deleteAfterUpdateError,
@@ -536,6 +537,7 @@ describe("receipts carry only what happened", () => {
             error: {
                 code: "error",
                 message: "project p-1 was marked archived. Delete was not confirmed: boom",
+                stage: "partially_applied",
             },
             recovery: {
                 retryable: false,
@@ -588,6 +590,11 @@ describe("error envelopes", () => {
             status: 201,
             stage: "applied_render_failed",
         });
+        // The stage names the last write, also when earlier records of the call stay.
+        expect(errorOf(new PartialWorkflowError("tag failed", acknowledged, { created: [{ type: "client", id: "c1" }] })))
+            .toMatchObject({ status: 201, stage: "applied_render_failed" });
+        expect(errorOf(new PartialWorkflowError("tag failed", cause, { created: [{ type: "client", id: "c1" }] })))
+            .toMatchObject({ stage: "partially_applied" });
     });
 });
 

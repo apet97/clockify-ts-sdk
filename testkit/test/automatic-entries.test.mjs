@@ -58,6 +58,18 @@ test("a day off whose entry has not begun has none yet, and nobody knows whether
     }
 });
 
+test("a decision about a seeded request without its days needs them only for a policy with automatic entries", async () => {
+    const missing = [501, "seed.timeOffRequests", "PENDING"], withoutEnd = { timeOffPeriod: { period: { start: "2018-09-10T00:00:00Z" } } };
+    for (const [automatic, expected, days] of [[undefined, [200, undefined, "APPROVED"]], [entries, missing], [entries, missing, withoutEnd]]) {
+        const seeded = { id: hex(5), policyId: hex(3), status: { statusType: "PENDING" }, ...days };
+        const { state, userId, decide, starts } = workspace({ automatic: automatic ?? null, timeOffRequests: [seeded] });
+        state.timeOffRequests[0].userId = userId;
+        const { status, body } = await decide(seeded.id, "APPROVED");
+        assert.deepEqual([status, body.parameter, state.timeOffRequests[0].status.statusType], expected);
+        assert.deepEqual(starts(), []);
+    }
+});
+
 test("an automatic entry that no recording shows gets a 501 that names what decides, and nothing is written", async () => {
     const day = "2026-12-01", approved = { id: hex(9), period: "WEEKLY", dateRange: { start: "2026-11-30T00:00:00Z", end: "2026-12-06T23:59:59Z" } };
     for (const [parameter, options, ask] of [

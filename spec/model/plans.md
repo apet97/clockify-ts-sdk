@@ -130,7 +130,7 @@ The [free trial](https://clockify.me/learn/resources/discovering-clockifys-extra
 | `templateDeprecated.getTemplate` | FREE | `timesheets` | — | These are timesheet templates. Project templates use the projects API. |
 | `templateDeprecated.getTemplates` | FREE | `timesheets` | — | These are timesheet templates. Project templates use the projects API. |
 | `templateDeprecated.update` | FREE | `timesheets` | — | These are timesheet templates. Project templates use the projects API. |
-| `timeEntries.create` | FREE | `time-tracking` | `billable = true` → BASIC (`billable-rates`)<br>`entryType = BREAK` → BASIC (`breaks`) | — |
+| `timeEntries.create` | FREE | `time-tracking` | `billable = true` → BASIC (`billable-rates`)<br>`customFieldSupplied = true` → PRO (`custom-fields`)<br>`entryType = BREAK` → BASIC (`breaks`) | A supplied custom field needs Pro, as documented for custom fields on time entries. No recording shows this create with a custom field on a lower plan. |
 | `timeEntries.createForUser` | FREE | `time-tracking` | `billable = true` → BASIC (`billable-rates`)<br>`subject = other` → BASIC (`add-time-for-others`)<br>`customFieldSupplied = true` → PRO (`custom-fields`)<br>`entryType = BREAK` → BASIC (`breaks`) | The path can also target the caller. A supplied custom field needs Pro. |
 | `timeEntries.delete` | FREE | `time-tracking` | — | — |
 | `timeEntries.deleteMany` | BASIC | `bulk-delete` | — | — |
@@ -455,7 +455,7 @@ Every WorkspaceSettingsDtoV1 property and the feature it belongs to. feature nul
 
 ## Answers when a feature is unavailable
 
-What Clockify answers when a feature is unavailable. onPlan: recorded on the FREE plan, one request for each case; a refusal has its own status, code and sentence for each group of operations. An operation without a recording takes the answer that every recorded request of the feature got, labelled inferred; it has no answer when the feature has no recording or when its recorded requests got different answers (billable-rates). featureOff: recorded on Enterprise with the feature's switch off; every role gets 403 code 501 Access Denied, but request validation (400) runs before that gate (spec/evidence/plan-unavailable-20261220.json#/rows/9). settingOn: recorded with a restricting setting on.
+What Clockify answers when a feature is unavailable. onPlan: recorded on the FREE plan, one request for each case; a refusal has its own status, code and sentence for each group of operations. An operation without a recording takes the answer that every recorded request of the feature got, labelled inferred; it has no answer when the feature has no recording or when its recorded requests got different answers (billable-rates). Most of these refusals are 403 "Access Denied" or 403 "You don't have permission to perform this action.". Both name no plan and a role gets them too, so the SDK classifies them as auth_or_permission; planGuard reads the workspace's plan and features and tells a plan from a role. featureOff: recorded on Enterprise with the feature's switch off; every role gets 403 code 501 Access Denied, but request validation (400) runs before that gate (spec/evidence/plan-unavailable-20261220.json#/rows/9). settingOn: recorded with a restricting setting on.
 
 | Feature | Switch | Recorded answer with the switch off or the setting on | Evidence |
 | --- | --- | --- | --- |
@@ -503,6 +503,8 @@ What Clockify answers when a feature is unavailable. onPlan: recorded on the FRE
 | `customFields.createForWorkspace` | — | `custom-fields` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/36 |
 | `customFields.listForProject` | — | `custom-fields` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/37 |
 | `scheduling.createRecurring` | — | `scheduling` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/38 |
+| `reports.detailed` | `over31Days = true` | `extended-report-range` | 400 `{"code":501,"message":"Your workspace's subscription plan doesn't support the selected date range."}` | spec/evidence/plan-free-20261222.json#/rows/39 |
+| `reports.summary` | `over31Days = true` | `extended-report-range` | 400 `{"code":501,"message":"Your workspace's subscription plan doesn't support the selected date range."}` | spec/evidence/plan-free-20261222.json#/rows/40 |
 
 ## Owner-stated facts
 

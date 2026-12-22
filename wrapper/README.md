@@ -391,8 +391,9 @@ on the time-entry, project, client and tag lists.
 Every walk has a 5,000-request safety limit (`MAX_WALK_PAGES`).
 If another page is needed, the walk throws `IncompletePagesError`. A `maxPages` of 5,000 or less
 permits truncation and calls `onTruncated` when more pages remain.
-A page with `Last-Page: false` and fewer rows than `pageSize` does not stop the walk, and `iterAll` does not
-report it. No recording shows such a page. With `iterPages`, `hasNextPage && items.length < pageSize` finds it.
+A page with `Last-Page: false` and fewer rows than `pageSize` does not stop the walk, but rows may be missing.
+The walk calls `onPartialPage` for it, and `paginatedList(...).collect()` sets `partial: true`. Throw in
+`onPartialPage` before you delete the records that a list does not show. No recording shows such a page.
 
 `iterPages` checks reported positions and remembers at most 5,000 page fingerprints.
 Inspect `reason.kind` for `skipped-page`, `repeated-page` or `page-limit`. A repeat
@@ -838,7 +839,8 @@ Clockify's own rate-limit refusal, a 429 whose body `message` is
 - It waits the refusal's `Retry-After` (at most 60 s), or else 1 s doubled per
   resend up to 10 s, plus a random jitter of up to half that wait.
 - It resends at most 10 times (`rateLimitRetries`; 0 sends once).
-- `beforeResend` runs before each resend. Check a job's lease or fence there;
+- `beforeResend` runs before each resend. Check a job's lease or fence there, and
+  check that the record that the body was built from has not changed;
   what it throws ends the write. `signal` ends a wait.
 - A write refused on every send is `refused` with reason `rate-limited`. Nothing
   was applied, so it is safe to send later.
@@ -922,7 +924,8 @@ was sent. A reset, an unknown connection code or a missing code leaves the write
 uncertain. See [queue timeouts](#staying-under-the-rate-limit) for the pacer exception.
 
 Save a unique marker before you create a record. `runWrite` from
-`@apet97/clockify115-sdk/write-outcome` calls the write function once and returns
+`@apet97/clockify115-sdk/write-outcome` calls the write function, calls it again
+only after Clockify's own rate-limit refusal, and returns
 `created`, `refused` or `possibly-committed`. A typed create that returns a new
 record needs a nonblank string `id`. For a custom promise, give `extractId` for
 another shape, or `extractId: false` for a write without an ID.

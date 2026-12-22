@@ -5,7 +5,7 @@ import type { Command } from "commander";
 
 import { LookupError, UsageError } from "../failure.js";
 import { printObject, printRecords, type OutputRecord } from "../output.js";
-import { dispatchedWrite } from "../write-outcome.js";
+import { dispatchedWrite, replacingWrite } from "../write-outcome.js";
 
 import {
     parseTimeViewMode,
@@ -122,7 +122,7 @@ export const registerSharedReportsCommand: Registrar = (program, services) => {
             const request: ClockifyApi.SharedReportCreate = { workspaceId, body };
             const created: {
                 id?: string;
-                name?: string;
+                name?: string | null;
             } = await dispatchedWrite(this, () => client.sharedReports.create(request));
             const data = { id: created.id ?? "", name: created.name ?? opts.name };
             printWrote(output, {
@@ -159,24 +159,21 @@ export const registerSharedReportsCommand: Registrar = (program, services) => {
             const { parseSharedReportBody } = await import("./shared-report-body.js");
             const { isPublic, name, type, filter } = parseSharedReportBody(opts, "shared-reports.update");
             const { client, workspaceId, output } = await resolveContext(this, services);
-            const current = await findSharedReport(client, { workspaceId, sharedReportId: id });
-            if (current === undefined) throw new LookupError("not_found", `Shared report ${id} was not found.`);
-            // Clockify resets isPublic and fixedDate and clears the shared users and groups when the update
-            // leaves them out (sharedReports.update clears claims), so the builder carries them from the read.
-            const body: ClockifyRequestBody<ClockifyApi.UpdateSharedReportsRequest> = {
-                ...sharedReportUpdate.body(current, { name, isPublic }),
-                type,
-                filter,
-            };
-            const request: ClockifyApi.UpdateSharedReportsRequest = {
-                workspaceId,
-                sharedReportId: id,
-                body,
-            };
+            const target = { workspaceId, sharedReportId: id };
             const updated: {
                 id?: string;
-                name?: string;
-            } = await dispatchedWrite(this, () => client.sharedReports.update(request));
+                name?: string | null;
+            } = await replacingWrite(
+                this,
+                async (): Promise<ClockifyRequestBody<ClockifyApi.UpdateSharedReportsRequest>> => {
+                    const current = await findSharedReport(client, target);
+                    if (current === undefined) throw new LookupError("not_found", `Shared report ${id} was not found.`);
+                    // Clockify resets isPublic and fixedDate and clears the shared users and groups when the update
+                    // leaves them out (sharedReports.update clears claims), so the builder carries them from the read.
+                    return { ...sharedReportUpdate.body(current, { name, isPublic }), type, filter };
+                },
+                (body) => client.sharedReports.update({ ...target, body }),
+            );
             const data = { id: updated.id ?? id, name: updated.name ?? opts.name };
             printWrote(output, {
                 action: "shared-reports.update",

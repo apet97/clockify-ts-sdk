@@ -24,6 +24,7 @@ export const DESCRIPTION_BYTE_LIMIT = 512;
 const AMOUNT_TOTAL_LIMIT = 20;
 const LABEL_BYTE_LIMIT = 256;
 const LISTED_CURRENCIES = 5;
+const UNPROVEN_BILLABLE = new Set<string | undefined>(["COST", "PROFIT", "HIDE_AMOUNT"]);
 
 export function reportQuery(
     input: ReportsAppPagedInput,
@@ -46,15 +47,18 @@ export function reportQuery(
 export function reportTotals(
     totals: Array<ClockifyApi.TimeEntryReportTotals | null> | undefined,
     budget: ReportsAppBudget,
+    amountShown?: string,
 ): ReportsAppTotals {
     const total = totals?.find((candidate) => candidate !== null);
+    const billable = finiteNumber(total?.totalBillableTime);
     const sourceAmounts = total?.amounts ?? [];
     if (sourceAmounts.length > AMOUNT_TOTAL_LIMIT) {
         noteReportsAppBudget(budget, BUDGET_WARNINGS.totals);
     }
     return {
         durationSeconds: finiteNumber(total?.totalTime),
-        billableSeconds: finiteNumber(total?.totalBillableTime),
+        // Clockify reports billable time for EARNED only and answers 0 for these measures (claim data.earned-time).
+        billableSeconds: billable === 0 && UNPROVEN_BILLABLE.has(amountShown) ? null : billable,
         entriesCount: finiteNumber(total?.entriesCount),
         amounts: sourceAmounts.slice(0, AMOUNT_TOTAL_LIMIT).flatMap((amount) => {
             const value = finiteNumber(amount.value);

@@ -64,8 +64,8 @@ export const CLOCKIFY_ERROR_CODES = [
             "cli",
             "mcp"
         ],
-        "meaning": "The endpoint exists but the workspace plan or feature configuration does not expose it: HTTP 402, or HTTP 401/403 whose body is exactly \"Wrong subscription plan\" (Clockify's plan gate on Enterprise-only endpoints), or HTTP 400 when a workspace setting the request needs is switched off (\"Action cannot be performed because Original time view is disabled on workspace.\" for timeViewMode=AGGREGATED_TIME_VIEW; \"...since break feature is not enabled.\" for a BREAK entry); HTTP 403 code 501 \"Action not allowed. Enable rates in your workspace settings.\" on a rate write; HTTP 400 code 501 \"Export type: ... is not supported on current plan.\"; or an HTTP 400 plan quota identified by body code alone (4000 seat limit, 4033 custom-field limit, 40999 organization workspace cap).",
-        "recovery": "Use a supported workspace plan, skip the gated workflow, or fall back to a lower-level read operation. For a disabled workspace setting, omit the option (timeViewMode, type BREAK) or have an admin enable Original time view or Breaks. For rates, have an admin enable rates in workspace settings. For an export type, use one the plan supports (or upgrade). For a seat, custom-field, or workspace quota (codes 4000, 4033, 40999), free capacity or upgrade the plan; retrying does not help.",
+        "meaning": "The endpoint exists but the workspace plan or feature configuration does not expose it: HTTP 402, or HTTP 401/403 whose body is exactly \"Wrong subscription plan\" (Clockify's plan gate on Enterprise-only endpoints), or HTTP 400 when a workspace setting the request needs is switched off (\"Action cannot be performed because Original time view is disabled on workspace.\" for timeViewMode=AGGREGATED_TIME_VIEW; \"...since break feature is not enabled.\" for a BREAK entry); HTTP 403 code 501 \"Action not allowed. Enable rates in your workspace settings.\" on a rate write; HTTP 400 code 501 \"Export type: ... is not supported on current plan.\"; HTTP 400 when the plan lacks the feature: \"This feature (BILLABLE_HOURS) is not available on your current plan.\" (code 400), \"To access shared reports upgrade to Basic plan\" (code 402), \"You don't have a permission for attendance reports.\", \"You don't have permission to update time entry billability.\" and, for a long report, \"Your workspace's subscription plan doesn't support the selected date range.\" (code 501); or an HTTP 400 plan quota identified by body code alone (4000 seat limit, 4033 custom-field limit, 40999 organization workspace cap).",
+        "recovery": "Use a supported workspace plan, skip the gated workflow, or fall back to a lower-level read operation. For a disabled workspace setting, omit the option (timeViewMode, type BREAK) or have an admin enable Original time view or Breaks. For rates, have an admin enable rates in workspace settings. For an export type or the date range of a report, use one the plan supports (or upgrade). For a seat, custom-field, or workspace quota (codes 4000, 4033, 40999), free capacity or upgrade the plan; retrying does not help.",
         "reachable": true
     },
     {
@@ -110,7 +110,7 @@ export const CLOCKIFY_ERROR_CODES = [
             "mcp"
         ],
         "meaning": "Clockify rate-limited the caller.",
-        "recovery": "Wait out Retry-After or X-RateLimit-Reset if sent, else back off; retry reads only. Read a write back, never resend it.",
+        "recovery": "Wait out Retry-After or X-RateLimit-Reset if sent, else back off, then repeat a read. A write that Clockify's own rate limit refused (Too many requests!) was not applied and can be sent again. Read any other write back first.",
         "reachable": true
     },
     {
@@ -167,7 +167,7 @@ export const CLOCKIFY_ERROR_CODES = [
             "mcp"
         ],
         "meaning": "Clockify returned 429 with a Retry-After or X-RateLimit-Reset header naming when the caller may resume.",
-        "recovery": "Wait the Retry-After seconds or until the X-RateLimit-Reset epoch; retry a read once, never a write.",
+        "recovery": "Wait the Retry-After seconds or until the X-RateLimit-Reset epoch, then repeat a read once. A write that Clockify's own rate limit refused (Too many requests!) was not applied and can be sent again. Read any other write back first.",
         "reachable": true
     },
     {

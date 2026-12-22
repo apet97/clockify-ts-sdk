@@ -45,6 +45,23 @@ function clientFor(answer: (request: Sent) => unknown, status = 200) {
     return { client, sent, traces };
 }
 
+const incomplete = (rows: object[]) => createClockifyClient({
+    apiKey: "k",
+    fetch: async (input, init) => new URL(new Request(input, init).url).searchParams.get("page") === "1"
+        ? Response.json(rows, { headers: { "Last-Page": "false" } })
+        : Response.json([{ id: "last" }], { headers: { "Last-Page": "true" } }),
+});
+
+describe("a short page before the last one", () => {
+    it("proves no absence, and still finds a record that was read", async () => {
+        const client = incomplete([{ id: "group" }]);
+        const find = (userGroupId: string) => findUserGroup(client, { workspaceId: "ws", userGroupId });
+        await expect(find("absent")).rejects.toThrow("incomplete page 1");
+        expect(await find("group")).toEqual({ id: "group" });
+        expect(await find("last")).toEqual({ id: "last" });
+    });
+});
+
 const page = (from: number, count: number) => Array.from({ length: count }, (_, i) => ({ id: `id-${from + i}` }));
 
 type Find = (client: never, ref: never, options?: LookupOptions) => Promise<{ id?: string } | undefined>;
@@ -170,6 +187,17 @@ describe("listGroupMembers", () => {
         expect(traces).toEqual(["t", "t"]);
     });
 
+    it("refuses a short page before the last one", async () => {
+        const client = createClockifyClient({
+            apiKey: "k",
+            fetch: async (input, init) => {
+                const { page: number } = await new Request(input, init).json() as { page: number };
+                return Response.json([{ id: `member-${number}` }], { headers: { "Last-Page": String(number === 2) } });
+            },
+        });
+        await expect(listGroupMembers(client, ref)).rejects.toThrow("Page 1 of the members of group g is incomplete.");
+    });
+
     it("refuses to return part of a group", async () => {
         const { client } = clientFor(({ body }) => page((body as { page: number }).page * 200, 200));
         await expect(listGroupMembers(client, ref, { maxPages: 2 })).rejects.toThrow("more members than 2 pages");
@@ -227,6 +255,25 @@ describe("the running timer", () => {
         });
         await expect(stopRunningEntry(client, ref)).resolves.toMatchObject({ running: true, entry: { id: running.id } });
         expect(stops).toHaveLength(2);
+    });
+
+    it.each([
+        ["none runs", []],
+        ["another one runs", [{ ...running, id: "later" }]],
+    ])("sends no stop again when the timer was stopped by hand during the pause and %s", async (_name, after) => {
+        const stops: string[] = [];
+        const client = createClockifyClient({
+            apiKey: "k",
+            retryPolicy: false,
+            fetch: async (input, init) => {
+                const request = new Request(input, init);
+                if (request.method === "GET") return Response.json(stops.length === 0 ? [running] : after);
+                stops.push(request.method);
+                return Response.json({ message: "Too many requests!", code: 429 }, { status: 429, headers: { "Retry-After": "0" } });
+            },
+        });
+        await expect(stopRunningEntry(client, ref)).resolves.toEqual({ running: false });
+        expect(stops).toHaveLength(1);
     });
 
     it("needs a user", async () => {

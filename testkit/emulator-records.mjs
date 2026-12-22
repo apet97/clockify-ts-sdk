@@ -8,7 +8,7 @@ import {
 import { administrationReads, administrationWrite } from "./emulator-administration.mjs";
 import { approvalFields, recordedChange, valueSources } from "./emulator-approval-records.mjs";
 import { overdue } from "./emulator-automatic-entries.mjs";
-import { administers, managesWork } from "./emulator-controls.mjs";
+import { administers, holdsRole, managesWork } from "./emulator-controls.mjs";
 import { changedEntries } from "./emulator-entry-controls.mjs";
 import { heldByInvoice, releaseEntry } from "./emulator-money.mjs";
 import { reportKind } from "./emulator-report-rules.mjs";
@@ -26,20 +26,20 @@ import { expenseCategory } from "./emulator-categories.mjs";
 import { invoice } from "./emulator-invoices.mjs";
 import { expense } from "./emulator-expenses.mjs";
 import { fieldResult } from "./emulator-fields.mjs";
-import { balanceRows, readablePolicies, timeOffRequests } from "./emulator-timeoff.mjs";
+import { balanceRows, inPolicyOrder, readablePolicies, timeOffRequests } from "./emulator-timeoff.mjs";
 import { approvalList } from "./emulator-approval-list.mjs";
 import { directory, personView, rolesView } from "./emulator-directory.mjs";
 import { entityRequest } from "./emulator-entities.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
-import { automatic, outside, refused, unaccepted } from "./emulator-values.mjs";
+import { automatic, costRatesOff, outside, refused, unaccepted } from "./emulator-values.mjs";
 
 const maxPageSize = 200;
 const defaultPageSize = 50;
 const timerSchemaDefault = 10;
-// The numbers that ask for the first page of a list, beside 1 (live-project-details.json rows 80 to 86 for the entries, live-approval-requests.json
-// row 25 and live-approval-details.json row 32 for the approval requests). The page -1 of a list of policies does not come this far.
-const firstPageAlso = { "projects.list": ["0", "-1"], "tasks.list": ["0", "-1"], "timeOffPolicies.list": ["0"], "timeEntries.listForUser": ["0", "-1"],
-    "approvals.list": ["0", "-1"] };
+// Page 0 is the first page of each list: 35 lists are recorded, and only the running timers refuse it (live-timers.json row 100). In these
+// lists page -1 is the first page too (rows 5, 34, 63, 86, 32, 25, 24 and 41 of admin-domain-reads.json, probe-project-lists.json (two),
+// live-project-details.json, live-approval-details.json, directory-clients.json, directory-tags.json and directory-user-groups.json).
+const minusOneAlso = new Set(["users.list", "projects.list", "tasks.list", "timeEntries.listForUser", "approvals.list", "clients.list", "tags.list", "userGroups.list"]);
 const stamp = (instant) => new Date(instant).toISOString().replace(/\.\d{3}Z$/, "Z");
 const only = (body, fields) => Object.keys(body).every((key) => fields.includes(key));
 const find = (rows, id) => rows.find((row) => row.id === id);
@@ -142,8 +142,7 @@ function joinedMemberships(user, kinds, workspace, { projects, groups }) {
  */
 function listedUsers(query, at, paged, ctx, modeled, headers) {
     const { state, workspaceId } = ctx, accounts = query["account-statuses"] ? [query["account-statuses"]].flat() : defaultAccounts;
-    // Page 0 and a page below it answer the first page, as recorded.
-    const page = rows => paged(rows, false, { ...query, page: Math.max(1, Number(query.page ?? 1)) });
+    const page = rows => paged(rows, false, query);
     const kinds = query.memberships === "ALL" ? ["WORKSPACE", "PROJECT", "USERGROUP"] : [query.memberships || "NONE"];
     let rows = state.users;
     if (rows.some(row => !accountStates.includes(row.status))) return unfiltered("status", "users", "one of " + accountStates.join(", "));
@@ -178,12 +177,14 @@ function listedUsers(query, at, paged, ctx, modeled, headers) {
         if (managesWork(ctx.role) && user.memberships.some(({ membershipType, targetId }) => membershipType === "PROJECT" && isClosedTo(find(state.projects, targetId), ctx.userId))) {
             return outside("No recording shows whether this role sees who is in a private project of others.", at + ".memberships");
         }
-        // live-people-rates.json rows 2 to 9: null for both rates, also in the caller's own membership. Only administrators saw billable rates.
-        if (!administers(ctx.role) && user.memberships?.some(({ hourlyRate, costRate }) => hourlyRate || costRate)) {
-            if (ctx.workspace.workspaceSettings?.onlyAdminsSeeBillableRates !== true) {
-                return outside("What this role sees of the rates in a list of people is recorded only with onlyAdminsSeeBillableRates on.", at + ".memberships");
-            }
-            user.memberships = user.memberships.map(binding => ({ ...binding, hourlyRate: null, costRate: null }));
+        // While only administrators see billable rates, the others get null for both rates, also in the own membership (live-people-rates.json
+        // rows 2 to 9). Else a member and a team manager get both rates of everybody, also the cost rate (live-settings-rates.json rows 79, 80,
+        // 112 and 113, for the membership of the workspace).
+        const { onlyAdminsSeeBillableRates: hidden } = ctx.workspace.workspaceSettings ?? {};
+        if (!administers(ctx.role) && hidden) user.memberships = user.memberships.map(binding => ({ ...binding, hourlyRate: null, costRate: null }));
+        else if (!administers(ctx.role) && user.memberships.some(({ hourlyRate, costRate, membershipType }) => (hourlyRate || costRate) &&
+            (hidden === undefined || membershipType !== "WORKSPACE" || holdsRole(ctx.role, "project_manager")))) {
+            return outside("With onlyAdminsSeeBillableRates off, the rates are recorded for a member and a team manager, in the membership of the workspace.", at + ".memberships");
         }
         if (query["include-roles"] === "true") {
             if (!Array.isArray(roles)) return outside("The twin answers include-roles only when each seeded user holds roles as a list.", "seed.users");
@@ -199,7 +200,7 @@ function listedUsers(query, at, paged, ctx, modeled, headers) {
     }
     const shown = page(selected);
     // The roles of a team manager are recorded (live-roles.json), and those of a project manager follow their form.
-    if (shown?.some(user => user.roles?.some(({ role }) => role === "PROJECT_MANAGER"))) headers["X-Clockify-Emulator"] = "inferred";
+    if (shown?.some(user => user.roles?.some(({ role }) => role === "PROJECT_MANAGER"))) headers["X-Clockify-Emulator-Evidence"] = "inferred";
     return shown;
 }
 
@@ -337,6 +338,7 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
     if (projects && !(rate(body.hourlyRate) && rate(body.costRate))) {
         return wants(rate(body.hourlyRate) ? "costRate" : "hourlyRate", "an object with an amount from 0 and an optional since date");
     }
+    if (projects && body.costRate && costRatesOff(ctx.workspace)) return outside(...costRatesOff(ctx.workspace));
     // A project PUT without billable or isPublic sets them to false, and keeps every other field it leaves out. A client
     // must exist (an empty one clears it), a color is a #RRGGBB hex and a note is text.
     if (projects && (current || administers(role))) {
@@ -460,7 +462,10 @@ function rateWrite(action, params, body, ctx) {
         return estimates && store(estimates);
     }
     if (action === "projects.updateTemplate") {
-        if (!only(body, ["isTemplate"]) || !["undefined", "boolean", "string"].includes(typeof body.isTemplate)) return wants("isTemplate", "true or false, or absent");
+        const unmarked = body.isTemplate === null && project.template === false; // live-project-writes.json row 175
+        if (!only(body, ["isTemplate"]) || (!unmarked && !["undefined", "boolean", "string"].includes(typeof body.isTemplate))) {
+            return wants("isTemplate", "true or false, or absent. null is recorded only for a project that is no template");
+        }
         return store({ template: /^true$/i.test(body.isTemplate) });
     }
     if (["projects.setMembers", "projects.updateMemberships"].includes(action)) {
@@ -469,11 +474,15 @@ function rateWrite(action, params, body, ctx) {
         // remove takes groups too (probe-project-writes.json rows 19 and 10).
         const amount = value => value ? { amount: Math.trunc(value.amount ?? 0), currency } : null;
         const member = (id, rates = {}) => ({ userId: id, membershipStatus: "ACTIVE", hourlyRate: amount(rates.hourlyRate), costRate: amount(rates.costRate) });
-        const groups = body.userGroups?.ids ?? [];
-        if (!Array.isArray(groups) || !groups.every(id => find(state.groups ?? [], id))) return wants("userGroups", "a filter whose ids name seeded groups");
+        const listed = body.userGroups?.ids ?? [], seeded = id => find(state.groups ?? [], id);
+        // One unknown group alone adds nobody, and the reply is 200 (live-project-writes.json row 65).
+        const nobody = action === "projects.setMembers" && body.remove !== true && listed.length === 1 && !seeded(listed[0]) && /^[0-9a-f]{24}$/.test(listed[0]);
+        if (!Array.isArray(listed) || !(nobody || listed.every(seeded))) return wants("userGroups", "a filter whose ids name seeded groups");
+        const groups = nobody ? [] : listed;
         if (action === "projects.updateMemberships") {
             const rates = body.memberships.flatMap(row => [row.hourlyRate, row.costRate]).filter(value => value != null);
             if (!rates.every(value => Number.isFinite(value.amount))) return wants("memberships", "a list of users whose rates have a number as amount");
+            if (body.memberships.some(row => row.costRate) && costRatesOff(ctx.workspace)) return outside(...costRatesOff(ctx.workspace));
             return store({ memberships: [...body.memberships.map(row => member(row.userId, row)), ...groups.map(id => member(id))] });
         }
         const named = [...groups, ...body.userIds ?? []];
@@ -776,7 +785,8 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     // A measured list keeps its own default and largest page size.
     const measured = PAGING.operations[action];
     function page(rows, zeroBased = false, at = query, limit = measured?.maxPageSize ?? maxPageSize) {
-        const offset = !zeroBased && firstPageAlso[action]?.includes(at.page) ? 0 : Number(at.page ?? (zeroBased ? 0 : 1)) - (zeroBased ? 0 : 1);
+        const lowest = String(at.page) === "0" || (String(at.page) === "-1" && minusOneAlso.has(action));
+        const offset = lowest ? 0 : Number(at.page ?? (zeroBased ? 0 : 1)) - (zeroBased ? 0 : 1);
         const size = Math.min(limit, Number(at["page-size"] ?? at.pageSize ?? at.size ?? measured?.defaultSize ?? defaultPageSize));
         // Without a row, every page is empty, whatever its number and its size mean (admin-domain-reads.json row 79 has size 0).
         if (Number.isSafeInteger(offset) && Number.isSafeInteger(size) && !rows.length) {
@@ -812,13 +822,13 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
         return modeled && administers(ctx.role) ? rateWrite(action, params, body, ctx) : projectControl(action, params, request, ctx);
     }
     if (action === "timeOff.list") {
-        // Page 0 is the first page, and the count is the count of all pages.
-        const rows = timeOffRequests(request, ctx), shown = rows && page(rows, false, { ...body, page: Math.max(1, body.page ?? 1) });
+        // The count is the count of all pages.
+        const rows = timeOffRequests(request, ctx), shown = rows && page(rows, false, body);
         return shown && { count: rows.length, requests: shown };
     }
     if (action === "balances.listForPolicy" || action === "balances.getForUser") {
         // The same, but a page after the last one has the count 0 (live-balances.json rows 57 to 60).
-        const rows = balanceRows(action, { params, query }, ctx), shown = rows && page(rows, false, { ...query, page: Math.max(1, Number(query.page ?? 1)) });
+        const rows = balanceRows(action, { params, query }, ctx), shown = rows && page(rows);
         return shown && { count: shown.length && rows.length, balances: shown };
     }
     if (action === "approvals.list") return approvalList(request, page, ctx);
@@ -863,7 +873,7 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
             return only(body, known) ? listedUsers(asListQuery(body), "body", page, ctx, modeled, headers) : unaccepted("body", body, known);
         }
         case "timeOffPolicies.list": {
-            const rows = matching(readablePolicies(ctx, query.status), "name", query.name, "policies");
+            const found = matching(readablePolicies(ctx, query.status), "name", query.name, "policies"), rows = found && inPolicyOrder(found, state);
             return rows && page(rows);
         }
     }

@@ -8,6 +8,7 @@
 | --- | --- |
 | AM-4 resend after 429 | `planted-resend-after-429` (default suite) and `mut-ambiguous-resend-429` send a write again after a 429 with another body, and TLC finds the duplicate. `mut-ambiguous-own429-applies` lets Clockify's own refusal apply the write, to show what the resend depends on. `mut-sdk-resend-429` and `mut-composed-resend-429` do it in each SDK loop, `mut-batch-resend-429` in `batch`. `mut-sdk-ignore-repeat-class` lets `retryMutationMethods` repeat a PUT or DELETE without harmless-write evidence. |
 | Read-back | `mut-ambiguous-trust-first-absence` resends after one empty search. `mut-ambiguous-reply-refusal` reports an answered write as never applied. |
+| Harmless repeat | `mut-ambiguous-last-reply` judges a repeated harmless write by its last reply. TLC finds the write that the first attempt applied and that is reported as refused. |
 | Method restrictions | `mut-sdk-opt-in-post` and `mut-sdk-opt-in-patch` let the generated option repeat the wrong method. |
 | Shared budget | `mut-composed-budget` and `mut-ambiguous-separate-budgets` give each loop its own counter. `mut-sdk-borrow-opt-in` uses the composed opt-in in the generated layer. `mut-sdk-disabled-429` ignores the configured status list. |
 | Lost answer | Generated and composed mutants retry on a 5xx or I/O failure. `mut-sdk-apply-twice` checks the effect on the server. The timeout, cut, oversize, decode and missing-ID controls test the paths after a send. A proven connect failure also permits no automatic write retry. |
@@ -15,11 +16,11 @@
 | Marker search | `mut-sdk-skip-confirm` reports absence too early. `mut-sdk-readback-third` starts one more lookup. `mut-sdk-readback-resends` sends the write again after two absences. |
 | Body and write errors | SDK controls replace the response with a stream error, accept invalid UTF-8, treat an empty limited-user 404 as a refusal or accept a failed raw response. Two ID controls disable the required check or ignore a custom extractor. |
 | Standalone deadline | `mut-sdk-no-composed-deadline` removes the timeout while an eligible attempt inspects a 429. |
-| Testkit | The add-on controls accept a stale reply, restore the status on settings or remove the timeout. The fault controls ignore the owner or target, or keep a consumed fault. |
+| Testkit | The add-on controls accept a stale reply, restore the status on settings, remove the timeout, keep the token while the add-on hears of its removal, or accept it after a failed `INSTALLED`. The fault controls ignore the owner or target, or keep a consumed fault. |
 | Batch | `mut-batch-missing-create-id` reports a create without the required ID as successful. `mut-batch-reply-rejected` reports an answered write as rejected. `mut-batch-delay-stop` lets the batch run after an unknown result. `mut-batch-wait-for-reader` waits for an output that nobody reads. |
 | Pages | The `mut-iter-*` runs cover: yield before the skip rejection, a missed non-adjacent repeat, a wrong first-seen page, an ignored history cap, truncation at the safety cap, a safety truncation notice and one extra request. |
 | Upload lifetime | Both loops use `runAttempts`, which must release the pending upload before backoff. `links-early-response` drops the pending upload before cleanup on success. A preflight copy must survive a composed hook and be cancelled on an early failure. The latest clone must stay reachable while a retry is possible. |
-| Expired tokens and read repeat | `mut-key-forget-pruned` makes a late confirmation read as used, not as expired. `mut-key-remember-consumed`, `mut-key-remember-unbound` and `mut-key-unbounded-memory` break the three guards of that memory: only pruning remembers, the key holds the binding, the memory is capped. `mut-write-repeat-limited-write` removes the read-only gate of the repeat. |
+| Expired tokens and read repeat | `mut-key-forget-pruned` makes a late confirmation read as used, not as expired. `mut-key-remember-consumed`, `mut-key-remember-unbound` and `mut-key-unbounded-memory` break the three guards of that memory: only pruning remembers, the key holds the binding, the memory is capped. `mut-write-repeat-limited-write` removes the read-only gate of the repeat. `mut-write-ignore-applied` reports a call whose earlier write stays applied as an ordinary failure. |
 
 ## Closed findings
 

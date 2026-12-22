@@ -10,24 +10,24 @@ export const seconds = duration => {
     return Number(hours) * 3600 + Number(minutes) * 60 + Number(rest);
 };
 const columns = { NAME: (a, b) => text(a.name.toLowerCase(), b.name.toLowerCase()), ID: (a, b) => text(a.id, b.id),
-    DURATION: (a, b) => seconds(a.duration) - seconds(b.duration), PROGRESS: (a, b) => progress(a) - progress(b) };
+    DURATION: (a, b) => seconds(a.duration) - seconds(b.duration) };
 
 /**
  * The part of its estimate that a project used, or undefined where no recording shows it: a budget is measured only without
- * entries. A project without an active estimate comes before one that used nothing (probe-project-lists.json rows 22 and 23,
- * probe-project-records.json rows 16 and 17).
+ * entries and expenses. A project without an active estimate comes before one that used nothing (probe-project-lists.json rows 22 and 23,
+ * probe-project-records.json rows 16 and 17, live-project-writes.json row 197).
  */
-function progress({ timeEstimate: time, budgetEstimate: budget, duration }) {
+function progress({ id, timeEstimate: time, budgetEstimate: budget, duration }, expenses = []) {
     if (!time?.active && !budget?.active) return -1;
     if ((time?.active && budget?.active) || (time?.active ? time : budget).resetOption) return undefined;
-    if (budget?.active) return budget.includeExpenses !== true && seconds(duration) === 0 ? 0 : undefined;
+    if (budget?.active) return seconds(duration) === 0 && (budget.includeExpenses !== true || !expenses.some(row => row.projectId === id)) ? 0 : undefined;
     return time.type === "MANUAL" && time.includeNonBillable !== false && seconds(time.estimate) > 0 ? seconds(duration) / seconds(time.estimate) : undefined;
 }
 
-/** Sort one list. Rows that compare equal stay in the order of their IDs in both directions. */
-function ordered(rows, column, order, compare = columns[column]) {
+/** Sort one list. Rows that compare equal stay in the order of `ties`, or else of their IDs, in both directions. */
+function ordered(rows, column, order, compare = columns[column], ties = () => 0) {
     const sign = order === "DESCENDING" ? -1 : 1;
-    return [...rows].sort((a, b) => sign * compare(a, b) || text(a.id, b.id));
+    return [...rows].sort((a, b) => sign * compare(a, b) || ties(a, b) || text(a.id, b.id));
 }
 
 /** A task with every field of the recorded replies (live-task-rates.json rows 11 to 29) but its total, as an administrator reads it. */
@@ -67,8 +67,9 @@ export const taskNameTaken = ({ tasks }, name, projectId, current) => nameTaken(
 
 /**
  * Clockify's refusal of a write because of another record, or undefined: a client that is unknown or archived, and a taken name
- * (write-errors-*.json, input-limits.json rows 43 to 61, input-limits-admin.json row 9, probe-project-records.json rows 27 to 30). An
- * update and a copy to a name that another project of a client has are not recorded: emulator-records.mjs answers neither.
+ * (write-errors-*.json, input-limits.json rows 43 to 61, input-limits-admin.json row 9, probe-project-records.json rows 27 to 30,
+ * live-project-writes.json rows 165 and 166). Two cases are not recorded, and emulator-records.mjs answers neither: an update to a name that
+ * another project of a client has, and a copy for an archived client.
  */
 export function recordConflict(action, params, body, seed) {
     const { name } = body;
@@ -76,13 +77,14 @@ export function recordConflict(action, params, body, seed) {
         return filled(name) && taskNameTaken(seed, name, params.projectId, find(seed.tasks, params.taskId)) ? `Task with name '${name}' already exists` : undefined;
     }
     if (!["projects.create", "projects.update", "projects.createFromTemplate"].includes(action)) return undefined;
-    const create = action === "projects.create", current = action === "projects.update" ? find(seed.projects, params.projectId) : undefined;
+    const create = action === "projects.create", copy = action === "projects.createFromTemplate", current = action === "projects.update" ? find(seed.projects, params.projectId) : undefined;
     const client = filled(body.clientId) ? find(seed.clients, body.clientId) ?? null : undefined;
-    if (action !== "projects.createFromTemplate" && client !== undefined) {
+    if (client !== undefined) {
         if (!client) return "Client doesn't belong to Workspace";
+        if (copy && client.archived !== false) return undefined;
         if (client.archived === true) return create ? "You can not create entities for archived client." : "Can't set archived client.";
     }
-    if (!filled(name) || (!create && (client !== undefined || current?.clientId))) return undefined;
+    if (!filled(name) || (!create && !copy && (client !== undefined || current?.clientId))) return undefined;
     return projectNameTaken(seed, name, body.clientId, current) ? `${name} project for client ${client?.name ?? ""} already exists.` : undefined;
 }
 
@@ -172,24 +174,32 @@ export function projectRows(rows, query, ctx) {
         return outside("user-status is recorded only with users that are active members of the workspace, and without contains-user=false.", "query.user-status");
     }
     if (query["user-status"] === "INACTIVE") rows = [];
-    const groups = many(query["user-groups"]);
-    if ((groups || query["contains-group"]) && !groups?.every(id => find(state.groups, id)?.userIds?.length === 0)) {
-        return outside("user-groups is recorded only with a group that has no members. Record the list for a group with a member in one of the projects.",
-            "query.user-groups");
+    // The filter by groups is `userGroups`, always together with contains-group. `user-groups` filters nothing, whatever the group has
+    // (live-project-writes.json rows 189 to 194).
+    const groups = many(query.userGroups), ignored = many(query["user-groups"]);
+    if ([...groups ?? [], ...ignored ?? []].some(id => !find(state.groups, id))) {
+        return outside("The filter by groups is recorded only with groups that exist.", groups ? "query.userGroups" : "query.user-groups");
     }
+    if (groups ? !query["contains-group"] || ignored : query["contains-group"] && !ignored) {
+        return outside("contains-group and userGroups are recorded only together, and without user-groups.", "query." + (groups ? "userGroups" : "contains-group"));
+    }
+    if (groups) rows = rows.filter(row => Boolean(row.memberships?.some(item => groups.includes(item.userId))) === (query["contains-group"] !== "false"));
     const column = query["sort-column"] ?? "NAME", clientName = row => state.clients.find(client => client.id === row.clientId)?.name ?? "";
-    if (["NAME", "BUDGET"].includes(column) && rows.some(row => typeof row.name !== "string")) return outside(
+    if (["NAME", "BUDGET", "DURATION", "PROGRESS"].includes(column) && rows.some(row => typeof row.name !== "string")) return outside(
         "The twin orders projects by name only when each seeded project holds its name.", "seed.projects");
-    if (column === "PROGRESS" && rows.some(row => progress(row) === undefined)) return outside("The order by PROGRESS is recorded only for a time estimate " +
-        "and for a budget without entries, both without a reset. Record it for a budget with a billable entry.", "query.sort-column");
-    if (column === "BUDGET") rows = ordered(rows, "NAME"); // Clockify accepts BUDGET and lists by name, in both directions.
-    else rows = ordered(rows, column, query["sort-order"], column === "CLIENT_NAME" ? (a, b) => text(clientName(a), clientName(b)) : undefined);
-    return rows;
+    const used = new Map(column === "PROGRESS" ? rows.map(row => [row, progress(row, state.expenses)]) : []);
+    if ([...used.values()].includes(undefined)) return outside("The order by PROGRESS is recorded only for a time estimate and for a budget " +
+        "without entries and expenses, both without a reset. Record it for a budget with a billable entry.", "query.sort-column");
+    if (column === "BUDGET") return ordered(rows, "NAME"); // Clockify accepts BUDGET and lists by name, in both directions.
+    // Projects with the same total or progress come in the order of their names (live-project-writes.json rows 197 to 200).
+    const by = { CLIENT_NAME: (a, b) => text(clientName(a), clientName(b)), PROGRESS: (a, b) => used.get(a) - used.get(b) };
+    return ordered(rows, column, query["sort-order"], by[column], ["DURATION", "PROGRESS"].includes(column) ? columns.NAME : undefined);
 }
 
 /**
- * A new project from a template (probe-project-records.json, rows 23 to 30): it has the template's budget, tasks, all of them
- * ACTIVE, and field values, and only the client and color of the request. `present` makes the reply to the caller.
+ * A new project from a template (probe-project-records.json, rows 23 to 30, live-project-writes.json rows 157 to 159): it has the template's
+ * rates, note, estimates, members with their rates, tasks, all of them ACTIVE, and field values, and only the client and color of the
+ * request. Its budget counts no expenses, also where that of the template does. `present` makes the reply to the caller.
  */
 export function copiedProject(template, body, ctx, present) {
     const { state, workspace, workspaceId, userId, nextId, view } = ctx;
@@ -199,11 +209,13 @@ export function copiedProject(template, body, ctx, present) {
     const currency = workspace.currencies?.find(row => row.isDefault)?.code;
     if (!currency) return outside("The workspace has no default currency.");
     const blank = { hourlyRate: null, costRate: null };
-    const memberships = template.memberships.map(({ userId: member, membershipStatus }) => ({ userId: member, membershipStatus, ...blank }));
+    const memberships = template.memberships.map(({ userId: member, membershipStatus, hourlyRate = null, costRate = null }) =>
+        ({ userId: member, membershipStatus, hourlyRate, costRate }));
     if (!memberships.some(row => row.userId === userId)) memberships.push({ userId, membershipStatus: "ACTIVE", ...blank });
     const project = { name: body.name, workspaceId, archived: false, public: isPublic, memberships,
-        hourlyRate: { amount: 0, currency }, costRate: null, template: false, billable: template.billable, clientId: body.clientId ?? "",
-        ...(template.budgetEstimate && { budgetEstimate: template.budgetEstimate }), duration: "PT0S" };
+        hourlyRate: template.hourlyRate ?? { amount: 0, currency }, costRate: template.costRate ?? null, template: false, billable: template.billable,
+        clientId: body.clientId ?? "", ...(template.note && { note: template.note }), ...(template.timeEstimate && { timeEstimate: template.timeEstimate }),
+        ...(template.budgetEstimate && { budgetEstimate: { ...template.budgetEstimate, includeExpenses: false } }), duration: "PT0S" };
     return present(project) && (() => {
         project.id = nextId();
         project.color = projectColor({ ...body, id: project.id });

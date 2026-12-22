@@ -11,7 +11,7 @@ import { z } from "zod";
 
 import { zNumberLike, zTimeViewMode } from "../arg-shapes.js";
 import type { Context } from "../client.js";
-import { dispatchedWrite, defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../result.js";
+import { checkedWrite, dispatchedWrite, defineGuardedTool, defineTool, entityId, replacedFields, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
 
 const containsSchema = z.enum(["CONTAINS", "DOES_NOT_CONTAIN", "CONTAINS_ONLY"]);
 const sharedUsersFilterSchema = z
@@ -195,8 +195,9 @@ export function registerSharedReportsTools(server: McpServer, ctx: Context): voi
                 if (current === undefined) throw new TypeError(`Shared report ${sharedReportId} was not found.`);
                 // Clockify resets isPublic and fixedDate and clears the shared users and groups when the update
                 // leaves them out (sharedReports.update clears claims), so the builder carries them from the read.
+                const patch = { name, isPublic };
                 const body: ClockifyRequestBody<ClockifyApi.UpdateSharedReportsRequest> = defined({
-                    ...sharedReportUpdate.body(current, { name, isPublic }),
+                    ...sharedReportUpdate.body(current, patch),
                     type,
                     filter,
                 });
@@ -205,6 +206,8 @@ export function registerSharedReportsTools(server: McpServer, ctx: Context): voi
                     entity: "shared_report",
                     id: sharedReportId,
                     name: args.name,
+                    patch,
+                    baseline: replacedFields(sharedReportUpdate.body, current, patch),
                     request: {
                         workspaceId: ctx.workspaceId,
                         sharedReportId,
@@ -213,14 +216,18 @@ export function registerSharedReportsTools(server: McpServer, ctx: Context): voi
                 };
             },
             execute: async (preview) => {
-                const updated = await dispatchedWrite(() => ctx.client.sharedReports.update(preview.request));
+                const { workspaceId, sharedReportId } = preview.request;
+                const updated = await checkedWrite(
+                    () => unchangedSincePreview("shared report", preview.id, preview.baseline, async () => {
+                        const now = await findSharedReport(ctx.client, { workspaceId, sharedReportId });
+                        return now === undefined ? undefined : replacedFields(sharedReportUpdate.body, now, preview.patch);
+                    }),
+                    () => ctx.client.sharedReports.update(preview.request),
+                );
                 return successResult(
                     "clockify_shared_reports_update",
                     updated,
-                    {
-                        workspaceId: preview.request.workspaceId,
-                        sharedReportId: preview.id,
-                    },
+                    { workspaceId, sharedReportId },
                     writeReceipt("updated", "shared_report", {
                         id: preview.id,
                         name: preview.name,

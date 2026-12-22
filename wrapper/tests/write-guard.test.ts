@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createClockifyClient, type ClockifyClient } from "../create-client.js";
@@ -124,6 +126,27 @@ describe("the write guard under a lock date", () => {
         expect(lockless.writes).toEqual([ENTRIES]);
     });
 
+    it("sends a timer stop, a duplicate and the bulk writes, because it does not know whether their entries are locked", async () => {
+        const { call, writes, warnings } = workspace({ settings: locked });
+        await call("timeEntries.updateForUser", { path: { userId }, body: { end: "2026-12-21T10:00:00Z" } });
+        await call("timeEntries.duplicate", { path: { userId, timeEntryId } });
+        await call("timeEntries.startTimer", { path: { userId }, body: [{ id: timeEntryId, start: "2026-12-21T09:00:00Z", end: "2026-12-21T10:00:00Z" }] });
+        await call("timeEntries.deleteMany", { path: { userId }, query: { "time-entry-ids": [timeEntryId] } });
+        expect(writes.map((write) => write.split(" ")[0])).toEqual(["PATCH", "POST", "PUT", "DELETE"]);
+        expect(warnings).toEqual([]);
+    });
+
+    it("cites the refusal of a locked entry, not an accepted one", async () => {
+        const { call } = workspace({ settings: locked });
+        const refusal = await call("timeEntries.create", entry("2026-12-19T09:00:00Z")).catch((error: unknown) => error);
+        expect(refusal).toMatchObject({ role: "member", denial: { status: 403, code: 1003 } });
+        const { source, denial } = refusal as RoleDeniedError;
+        expect(denial!.source).toBe(source);
+        const [file = "", row = ""] = source!.split("#/rows/");
+        const cited = JSON.parse(readFileSync(new URL("../../" + file, import.meta.url), "utf8")).rows[Number(row)];
+        expect([cited.role, cited.status, cited.response.code]).toEqual(["member", 403, 1003]);
+    });
+
     it("never refuses an exempt role", async () => {
         const { call, writes } = workspace({ settings: locked, roles: [{ role: "WORKSPACE_ADMIN" }] });
         await call("timeEntries.create", entry("2026-12-01T09:00:00Z"));
@@ -168,6 +191,46 @@ describe("the write guard on the plan and the role", () => {
         const admin = workspace({ roles: [{ role: "WORKSPACE_ADMIN" }] });
         await admin.call("invoices.create", { body: invoice });
         expect(admin.writes).toEqual([`POST /api/v1/workspaces/${workspaceId}/invoices`]);
+    });
+
+    it("refuses no creation that Clockify accepted from the same role under the same policy", async () => {
+        // The right to create can be a grant in Roles & permissions, which no request shows. Four recordings of one workspace: with either
+        // policy a team manager got 201 with the grant and 403 without it. A refusal by the role alone would be wrong for one of them.
+        interface Recording { settings: Record<string, Record<string, unknown>>; rows: Array<{ role: string; method: string; path: string; settings: string; status: number }> }
+        const creations: Record<string, [name: OperationName, input: OperationInput]> = {
+            clients: ["clients.create", { body: { name: "New" } }], projects: ["projects.create", { body: { name: "New" } }],
+            tags: ["tags.create", { body: { name: "New" } }], tasks: ["tasks.create", { path: { projectId: "p".repeat(24) }, body: { name: "New" } }],
+        };
+        const codes: Record<string, string> = { owner: "OWNER", team_manager: "TEAM_MANAGER", project_manager: "PROJECT_MANAGER" };
+        const found = new Map<string, { statuses: Set<number>; refused: Set<boolean> }>();
+        for (const name of ["062936918", "063057786", "063218389", "063328538"]) {
+            const file = new URL(`../../spec/evidence/cassettes/elevation/capabilities-creation-20261213${name}.json`, import.meta.url);
+            const { settings, rows } = JSON.parse(readFileSync(file, "utf8")) as Recording;
+            for (const row of rows) {
+                const kind = /\/(clients|projects|tags|tasks)$/.exec(row.path)?.[1];
+                if (row.method !== "POST" || kind === undefined) continue;
+                const recorded = settings[row.settings]!, code = codes[row.role];
+                const { whoCanCreateProjectsAndClients: policy } = recorded.entityCreationPermissions as Record<string, string>;
+                const key = [row.role, kind, policy].join(" "), seen = found.get(key) ?? { statuses: new Set(), refused: new Set() };
+                found.set(key, seen);
+                seen.statuses.add(row.status);
+                // As recorded, and with only the switch of this creation beside onlyAdminsCreateProject, as in the role table.
+                for (const switches of [{}, { onlyAdminsCreateTag: kind === "tags", onlyAdminsCreateTask: kind === "tasks" }]) {
+                    const { call, writes } = workspace({ plan: "ENTERPRISE", settings: { ...recorded, ...switches }, roles: code === undefined ? [] : [{ role: code }] });
+                    const refusal = await call(...creations[kind]!).then(() => undefined, (error: unknown) => error);
+                    if (refusal !== undefined) expect(refusal).toBeInstanceOf(RoleDeniedError);
+                    expect(writes).toHaveLength(refusal === undefined ? 1 : 0);
+                    seen.refused.add(refusal !== undefined);
+                }
+            }
+        }
+        for (const [key, { statuses, refused }] of found) if (statuses.has(201)) expect([...refused], key).toEqual([false]);
+        for (const policy of ["ADMINS", "ADMINS_AND_PROJECT_MANAGERS"]) {
+            for (const kind of Object.keys(creations)) expect([...found.get(`team_manager ${kind} ${policy}`)!.statuses].sort(), kind).toEqual([201, 403]);
+            // The guard still refuses what every recording refuses.
+            for (const kind of ["clients", "projects"]) expect(found.get(`member ${kind} ${policy}`)!.refused, kind).toContain(true);
+        }
+        expect(found.get("project_manager clients ADMINS")!.refused).toContain(true);
     });
 
     it("reads nothing for a read", async () => {

@@ -578,7 +578,7 @@ export const MATCHERS = /* @__PURE__ */ deep([
         "statuses": [
             400
         ],
-        "pattern": "original time view is disabled|break feature is not enabled|not supported on current plan",
+        "pattern": "original time view is disabled|break feature is not enabled|not supported on current plan|is not available on your current plan|to access [^\\n]* upgrade to [a-z]+ plan|don't have a permission for attendance reports|don't have permission to update time entry billability",
         "flags": "i",
         "sample": "Break feature is not enabled",
         "claim": "text.feature",
@@ -1002,7 +1002,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
     "balances.getForUser": [
         ["member","TRIAL",{"subject":"other"},403,501],
         ["member","TRIAL",{},200,null],
-        ["owner","ENTERPRISE",{},200,null],
         ["owner","TRIAL",{},200,null],
         ["project_manager","TRIAL",{"subject":"other","managerEntryVisibility":"all"},403,501],
         ["project_manager","TRIAL",{"subject":"other"},403,501],
@@ -1015,7 +1014,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
     "balances.listForPolicy": [
         ["member","TRIAL",{"policyScope":"emptyGroup","archived":false},403,501],
         ["member","TRIAL",{},200,null],
-        ["owner","ENTERPRISE",{},200,null],
         ["owner","TRIAL",{},200,null],
         ["owner","TRIAL",{},200,null],
         ["project_manager","TRIAL",{"policyScope":"emptyGroup","archived":false},403,501],
@@ -1038,7 +1036,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
         ["member","TRIAL",{"teamManagerCreation":false},403,501],
         ["member","TRIAL",{"teamManagerCreation":true},403,501],
         ["member","TRIAL",{},201,null],
-        ["owner","ENTERPRISE",{},201,null],
         ["owner","TRIAL",{"teamManagerCreation":false},201,null],
         ["owner","TRIAL",{"teamManagerCreation":true},201,null],
         ["owner","TRIAL",{},201,null],
@@ -1050,7 +1047,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
         ["team_manager+project_manager","TRIAL",{},201,null]
     ],
     "clients.delete": [
-        ["member","ENTERPRISE",{},403,501],
         ["member","TRIAL",{"archived":false},403,501],
         ["member","TRIAL",{"archived":true},403,501],
         ["member","TRIAL",{},403,501],
@@ -1060,7 +1056,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
         ["project_manager","TRIAL",{"archived":false},403,501],
         ["project_manager","TRIAL",{"archived":true},403,501],
         ["project_manager","TRIAL",{},403,501],
-        ["team_manager","ENTERPRISE",{},403,501],
         ["team_manager","TRIAL",{"archived":false},403,501],
         ["team_manager","TRIAL",{"archived":true},403,501],
         ["team_manager","TRIAL",{},403,501],
@@ -1092,12 +1087,9 @@ export const OUTCOMES = /* @__PURE__ */ deep({
         ["team_manager+project_manager","TRIAL",{},200,null]
     ],
     "clients.update": [
-        ["admin","ENTERPRISE",{},200,null],
-        ["member","ENTERPRISE",{},403,501],
         ["member","TRIAL",{"archived":false},403,501],
         ["member","TRIAL",{"archived":true},403,501],
         ["member","TRIAL",{},403,501],
-        ["owner","ENTERPRISE",{},200,null],
         ["owner","TRIAL",{"archived":false},200,null],
         ["owner","TRIAL",{"archived":true},200,null],
         ["owner","TRIAL",{},200,null],
@@ -1105,7 +1097,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
         ["project_manager","TRIAL",{"archived":false},403,501],
         ["project_manager","TRIAL",{"archived":true},403,501],
         ["project_manager","TRIAL",{},403,501],
-        ["team_manager","ENTERPRISE",{},403,501],
         ["team_manager","TRIAL",{"archived":false},403,501],
         ["team_manager","TRIAL",{"archived":true},403,501],
         ["team_manager","TRIAL",{},403,501],
@@ -1158,7 +1149,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
     "customFields.listForWorkspace": [
         ["member","TRIAL",{},200,null],
         ["member","TRIAL",{},200,null],
-        ["owner","ENTERPRISE",{},200,null],
         ["owner","TRIAL",{},200,null],
         ["owner","TRIAL",{},200,null],
         ["project_manager","TRIAL",{},200,null],
@@ -1504,7 +1494,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
     "expenseReport.generateDetailedReportV1": [
         ["member","TRIAL",{},200,null],
         ["member","TRIAL",{},200,null],
-        ["owner","ENTERPRISE",{},200,null],
         ["owner","TRIAL",{},200,null],
         ["owner","TRIAL",{},200,null],
         ["project_manager","TRIAL",{},200,null],
@@ -1811,7 +1800,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
         ["team_manager+project_manager","TRIAL",{"subject":"self","fieldType":"TXT","fieldTarget":"USER","requiredCustomField":false,"onlyAdminCanEdit":false},403,501]
     ],
     "projects.create": [
-        ["member","ENTERPRISE",{},403,501],
         ["member","TRIAL",{"teamManagerCreation":false},403,501],
         ["member","TRIAL",{"teamManagerCreation":true},403,501],
         ["member","TRIAL",{"usesProjectDefault":true},201,null],
@@ -1850,8 +1838,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
         ["team_manager+project_manager","TRIAL",{"archived":false,"visibility":"public","managed":false,"template":true},200,null]
     ],
     "projects.delete": [
-        ["admin","ENTERPRISE",{},200,null],
-        ["member","ENTERPRISE",{},403,501],
         ["member","TRIAL",{"visibility":"private","archived":false,"managed":false,"projectMember":false},403,501],
         ["member","TRIAL",{"visibility":"private","archived":true,"managed":false,"projectMember":false},403,501],
         ["member","TRIAL",{"visibility":"public","archived":false,"managed":false},403,501],
@@ -1866,7 +1852,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
         ["project_manager","TRIAL",{"visibility":"private","archived":true,"managed":false,"projectMember":false},403,501],
         ["project_manager","TRIAL",{"visibility":"public","archived":false,"managed":false},403,501],
         ["project_manager","TRIAL",{"visibility":"public","archived":true,"managed":false},403,501],
-        ["team_manager","ENTERPRISE",{},403,501],
         ["team_manager","TRIAL",{"visibility":"private","archived":false,"managed":false,"projectMember":false},403,501],
         ["team_manager","TRIAL",{"visibility":"private","archived":true,"managed":false,"projectMember":false},403,501],
         ["team_manager","TRIAL",{"visibility":"public","archived":false,"managed":false},403,501],
@@ -1896,7 +1881,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
         ["team_manager+project_manager","TRIAL",{"archived":false,"visibility":"public","managed":true},200,null]
     ],
     "projects.list": [
-        ["member","ENTERPRISE",{},200,null],
         ["member","TRIAL",{},200,null],
         ["member","TRIAL",{},200,null],
         ["owner","TRIAL",{},200,null],
@@ -1918,7 +1902,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
         ["team_manager+project_manager","TRIAL",{"archived":false,"visibility":"public","managed":false,"empty":true},403,501]
     ],
     "projects.update": [
-        ["member","ENTERPRISE",{},403,501],
         ["member","TRIAL",{"visibility":"private","archived":false,"managed":false,"projectMember":false},403,501],
         ["member","TRIAL",{"visibility":"private","archived":true,"managed":false,"projectMember":false},403,501],
         ["member","TRIAL",{"visibility":"public","archived":false,"managed":false},403,501],
@@ -1933,7 +1916,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
         ["project_manager","TRIAL",{"visibility":"private","archived":true,"managed":false,"projectMember":false},403,501],
         ["project_manager","TRIAL",{"visibility":"public","archived":false,"managed":false},403,501],
         ["project_manager","TRIAL",{"visibility":"public","archived":true,"managed":false},403,501],
-        ["team_manager","ENTERPRISE",{},403,501],
         ["team_manager","TRIAL",{"visibility":"private","archived":false,"managed":false,"projectMember":false},403,501],
         ["team_manager","TRIAL",{"visibility":"private","archived":true,"managed":false,"projectMember":false},403,501],
         ["team_manager","TRIAL",{"visibility":"public","archived":false,"managed":false},403,501],
@@ -2015,7 +1997,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
     ],
     "reports.attendance": [
         ["member","TRIAL",{},200,null],
-        ["owner","ENTERPRISE",{},400,501],
         ["owner","TRIAL",{},200,null],
         ["owner","TRIAL",{},200,null],
         ["project_manager","TRIAL",{},200,null],
@@ -2165,7 +2146,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
         ["member","TRIAL",{"subject":"self","measure":"PROFIT","visibility":"public"},403,403],
         ["member","TRIAL",{"subject":"self","project":true,"visibility":"public","archived":false,"measure":"HIDE_AMOUNT"},200,null],
         ["member","TRIAL",{"subject":"self"},200,null],
-        ["owner","ENTERPRISE",{},200,null],
         ["owner","TRIAL",{"subject":"other","measure":"COST","visibility":"public"},200,null],
         ["owner","TRIAL",{"subject":"other","measure":"EARNED","visibility":"public"},200,null],
         ["owner","TRIAL",{"subject":"other","measure":"EARNED"},200,null],
@@ -2289,7 +2269,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
         ["member","TRIAL",{"subject":"self","measure":"PROFIT","visibility":"public"},403,403],
         ["member","TRIAL",{"subject":"self"},200,null],
         ["member","TRIAL",{},200,null],
-        ["owner","ENTERPRISE",{},400,501],
         ["owner","TRIAL",{"subject":"other","measure":"COST","visibility":"public"},200,null],
         ["owner","TRIAL",{"subject":"other","measure":"EARNED","visibility":"public"},200,null],
         ["owner","TRIAL",{"subject":"other","measure":"EARNED"},200,null],
@@ -2399,7 +2378,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
     "scheduling.changeRecurringPeriod": [
         ["member","TRIAL",{"subject":"self","visibility":"public","archived":false,"managed":false,"published":false,"recurring":false},403,501],
         ["member","TRIAL",{},403,501],
-        ["owner","ENTERPRISE",{},200,null],
         ["owner","TRIAL",{},200,null],
         ["project_manager","TRIAL",{"subject":"self","visibility":"public","archived":false,"managed":false,"published":false,"recurring":false},403,501],
         ["project_manager","TRIAL",{},200,null],
@@ -2410,7 +2388,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
     "scheduling.copy": [
         ["member","TRIAL",{"subject":"self","visibility":"public","archived":false,"managed":false,"published":false,"recurring":false},403,501],
         ["member","TRIAL",{},403,501],
-        ["owner","ENTERPRISE",{},200,null],
         ["owner","TRIAL",{},200,null],
         ["project_manager","TRIAL",{"subject":"self","visibility":"public","archived":false,"managed":false,"published":false,"recurring":false},403,501],
         ["project_manager","TRIAL",{},200,null],
@@ -2441,7 +2418,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
     "scheduling.getUserCapacity": [
         ["member","TRIAL",{"subject":"other"},403,501],
         ["member","TRIAL",{},200,null],
-        ["owner","ENTERPRISE",{},200,null],
         ["owner","TRIAL",{},200,null],
         ["project_manager","TRIAL",{"subject":"other","managerEntryVisibility":"all"},200,null],
         ["project_manager","TRIAL",{"subject":"other","managerEntryVisibility":"own"},200,null],
@@ -2457,7 +2433,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
     ],
     "scheduling.getUsersCapacityFiltered": [
         ["member","TRIAL",{},200,null],
-        ["owner","ENTERPRISE",{},200,null],
         ["owner","TRIAL",{},200,null],
         ["project_manager","TRIAL",{},200,null],
         ["team_manager","TRIAL",{},200,null],
@@ -2465,7 +2440,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
     ],
     "scheduling.list": [
         ["member","TRIAL",{},403,501],
-        ["owner","ENTERPRISE",{},200,null],
         ["owner","TRIAL",{},200,null],
         ["project_manager","TRIAL",{},200,null],
         ["team_manager","TRIAL",{},403,501],
@@ -2477,7 +2451,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
         ["member","TRIAL",{"visibility":"public","archived":false,"managed":false},403,501],
         ["member","TRIAL",{"visibility":"public","archived":true,"managed":false},403,501],
         ["member","TRIAL",{},403,501],
-        ["owner","ENTERPRISE",{},200,null],
         ["owner","TRIAL",{},200,null],
         ["project_manager","TRIAL",{},200,null],
         ["team_manager","TRIAL",{"visibility":"private","archived":false,"managed":false,"projectMember":false},403,501],
@@ -2493,7 +2466,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
     "scheduling.listPerProject": [
         ["member","TRIAL",{},403,501],
         ["member","TRIAL",{},403,501],
-        ["owner","ENTERPRISE",{},200,null],
         ["owner","TRIAL",{},200,null],
         ["project_manager","TRIAL",{},200,null],
         ["team_manager","TRIAL",{},403,501],
@@ -2503,7 +2475,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
     "scheduling.publish": [
         ["member","TRIAL",{"empty":true,"notifyUsers":false},403,501],
         ["member","TRIAL",{},403,501],
-        ["owner","ENTERPRISE",{},200,null],
         ["owner","TRIAL",{"empty":true,"notifyUsers":false},200,null],
         ["owner","TRIAL",{},200,null],
         ["project_manager","TRIAL",{"empty":true,"notifyUsers":false},403,501],
@@ -2597,8 +2568,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
         ["team_manager+project_manager","TRIAL",{},201,null]
     ],
     "tags.delete": [
-        ["admin","ENTERPRISE",{},200,null],
-        ["member","ENTERPRISE",{},403,501],
         ["member","TRIAL",{"archived":false},403,501],
         ["member","TRIAL",{"archived":true},403,501],
         ["member","TRIAL",{},403,501],
@@ -2608,7 +2577,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
         ["project_manager","TRIAL",{"archived":false},403,501],
         ["project_manager","TRIAL",{"archived":true},403,501],
         ["project_manager","TRIAL",{},403,501],
-        ["team_manager","ENTERPRISE",{},403,501],
         ["team_manager","TRIAL",{"archived":false},403,501],
         ["team_manager","TRIAL",{"archived":true},403,501],
         ["team_manager","TRIAL",{},403,501],
@@ -2630,10 +2598,8 @@ export const OUTCOMES = /* @__PURE__ */ deep({
         ["team_manager+project_manager","TRIAL",{"archived":false},200,null]
     ],
     "tags.list": [
-        ["admin","ENTERPRISE",{},200,null],
         ["member","TRIAL",{},200,null],
         ["member","TRIAL",{},200,null],
-        ["owner","ENTERPRISE",{},200,null],
         ["owner","TRIAL",{},200,null],
         ["owner","TRIAL",{},200,null],
         ["project_manager","TRIAL",{},200,null],
@@ -2643,8 +2609,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
         ["team_manager+project_manager","TRIAL",{},200,null]
     ],
     "tags.update": [
-        ["admin","ENTERPRISE",{},200,null],
-        ["member","ENTERPRISE",{},403,501],
         ["member","TRIAL",{"archived":false},403,501],
         ["member","TRIAL",{"archived":true},403,501],
         ["member","TRIAL",{},403,501],
@@ -2655,7 +2619,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
         ["project_manager","TRIAL",{"archived":false},403,501],
         ["project_manager","TRIAL",{"archived":true},403,501],
         ["project_manager","TRIAL",{},403,501],
-        ["team_manager","ENTERPRISE",{},403,501],
         ["team_manager","TRIAL",{"archived":false},403,501],
         ["team_manager","TRIAL",{"archived":true},403,501],
         ["team_manager","TRIAL",{},403,501],
@@ -2690,7 +2653,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
         ["team_manager+project_manager","TRIAL",{"archived":false,"visibility":"public","managed":true},201,null]
     ],
     "tasks.delete": [
-        ["member","ENTERPRISE",{},403,501],
         ["member","TRIAL",{"visibility":"private","archived":false,"managed":false,"projectMember":false,"taskStatus":"ACTIVE"},403,501],
         ["member","TRIAL",{"visibility":"private","archived":false,"managed":false,"projectMember":false,"taskStatus":"DONE"},403,501],
         ["member","TRIAL",{"visibility":"private","archived":true,"managed":false,"projectMember":false,"taskStatus":"ACTIVE"},403,501],
@@ -2718,7 +2680,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
         ["project_manager","TRIAL",{"visibility":"public","archived":false,"managed":false,"taskStatus":"DONE"},403,501],
         ["project_manager","TRIAL",{"visibility":"public","archived":true,"managed":false,"taskStatus":"ACTIVE"},403,501],
         ["project_manager","TRIAL",{"visibility":"public","archived":true,"managed":false,"taskStatus":"DONE"},403,501],
-        ["team_manager","ENTERPRISE",{},403,501],
         ["team_manager","TRIAL",{"visibility":"private","archived":false,"managed":false,"projectMember":false,"taskStatus":"ACTIVE"},403,501],
         ["team_manager","TRIAL",{"visibility":"private","archived":false,"managed":false,"projectMember":false,"taskStatus":"DONE"},403,501],
         ["team_manager","TRIAL",{"visibility":"private","archived":true,"managed":false,"projectMember":false,"taskStatus":"ACTIVE"},403,501],
@@ -4019,8 +3980,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
         ["team_manager+project_manager","TRIAL",{"subject":"self","locked":false,"approved":false,"project":true,"visibility":"public","archived":false,"task":true,"taskStatus":"ACTIVE","tag":true,"description":true,"kiosk":false},200,null]
     ],
     "timeEntries.updateForUser": [
-        ["admin","ENTERPRISE",{},400,501],
-        ["member","ENTERPRISE",{},400,501],
         ["member","TRIAL",{"subject":"other","approved":false,"locked":false,"project":false,"running":true},403,501],
         ["member","TRIAL",{"subject":"self","approved":false,"locked":false,"project":false,"running":true},200,null],
         ["member","TRIAL",{"subject":"self","approved":false,"locked":false,"project":true,"visibility":"public","archived":false,"running":true},200,null],
@@ -4170,7 +4129,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
     "timeOff.changeTimeOffRequestStatus": [
         ["member","TRIAL",{"subject":"other","approvalState":"PENDING"},403,501],
         ["member","TRIAL",{},403,501],
-        ["owner","ENTERPRISE",{},403,501],
         ["owner","TRIAL",{"subject":"other","approvalState":"PENDING"},200,null],
         ["owner","TRIAL",{},200,null],
         ["owner","TRIAL",{},200,null],
@@ -4181,7 +4139,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
     ],
     "timeOff.list": [
         ["member","TRIAL",{},200,null],
-        ["owner","ENTERPRISE",{},200,null],
         ["owner","TRIAL",{},200,null],
         ["project_manager","TRIAL",{},200,null],
         ["team_manager","TRIAL",{},200,null],
@@ -4200,7 +4157,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
     "timeOff.submitForUser": [
         ["member","TRIAL",{"subject":"other"},403,501],
         ["member","TRIAL",{},403,501],
-        ["owner","ENTERPRISE",{},400,400],
         ["owner","TRIAL",{"subject":"other"},200,null],
         ["owner","TRIAL",{},200,null],
         ["owner","TRIAL",{},200,null],
@@ -4213,7 +4169,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
         ["member","TRIAL",{"subject":"other","approvalState":"PENDING"},403,501],
         ["member","TRIAL",{"subject":"self","approvalState":"PENDING"},200,null],
         ["member","TRIAL",{},200,null],
-        ["owner","ENTERPRISE",{},403,501],
         ["owner","TRIAL",{"subject":"other","approvalState":"PENDING"},200,null],
         ["owner","TRIAL",{"subject":"self","approvalState":"PENDING"},200,null],
         ["owner","TRIAL",{},200,null],
@@ -4264,7 +4219,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
     ],
     "timeOffPolicies.list": [
         ["member","TRIAL",{},200,null],
-        ["owner","ENTERPRISE",{},200,null],
         ["owner","TRIAL",{},200,null],
         ["project_manager","TRIAL",{},200,null],
         ["team_manager","TRIAL",{},200,null],
@@ -4283,7 +4237,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
     "timeOffPolicies.updateStatus": [
         ["member","TRIAL",{"policyScope":"emptyGroup","archived":false},403,501],
         ["member","TRIAL",{},403,501],
-        ["owner","ENTERPRISE",{},200,null],
         ["owner","TRIAL",{},200,null],
         ["owner","TRIAL",{},200,null],
         ["project_manager","TRIAL",{"policyScope":"emptyGroup","archived":false},403,501],
@@ -4408,7 +4361,6 @@ export const OUTCOMES = /* @__PURE__ */ deep({
         ["team_manager","TRIAL",{},403,501]
     ],
     "users.list": [
-        ["owner","ENTERPRISE",{},200,null],
         ["owner","TRIAL",{},200,null],
         ["owner","TRIAL",{},200,null],
         ["project_manager","TRIAL",{},200,null],
@@ -4537,16 +4489,12 @@ export const OUTCOMES = /* @__PURE__ */ deep({
         ["team_manager+project_manager","TRIAL",{"webhookEvent":"NEW_TAG","subject":"other"},403,501]
     ],
     "workspaces.get": [
-        ["admin","ENTERPRISE",{},200,null],
-        ["member","ENTERPRISE",{},200,null],
         ["member","TRIAL",{},200,null],
         ["member","TRIAL",{},200,null],
-        ["owner","ENTERPRISE",{},200,null],
         ["owner","TRIAL",{},200,null],
         ["owner","TRIAL",{},200,null],
         ["project_manager","TRIAL",{},200,null],
         ["project_manager","TRIAL",{},200,null],
-        ["team_manager","ENTERPRISE",{},200,null],
         ["team_manager","TRIAL",{},200,null],
         ["team_manager","TRIAL",{},200,null],
         ["team_manager+project_manager","TRIAL",{},200,null]

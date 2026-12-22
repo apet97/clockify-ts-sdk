@@ -265,7 +265,7 @@ export function entityRequest({ verb, params, body, query, page }, resource, ctx
             if (seen.includes(undefined)) return outside(...unseenClient(all, { role, settings }));
             rows = rows.filter((_, at) => seen[at]);
         }
-        rows &&= page(rows, false, { page: Math.max(1, Number(first(query.page) ?? 1)), "page-size": first(query["page-size"]) })?.map(shown);
+        rows &&= page(rows, false, { page: first(query.page), "page-size": first(query["page-size"]) })?.map(shown);
         return rows?.every(Boolean) ? rows : undefined;
     }
     if (verb === "get") {

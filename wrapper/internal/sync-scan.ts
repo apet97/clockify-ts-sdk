@@ -58,8 +58,9 @@ function checkedListPage(kind: SyncKind, list: List, page: PaginatedRequest) {
         const { data, rawResponse } = response;
         const last = checkComplete(kind, rawResponse);
         if (!Array.isArray(data)) throw new TypeError("Invalid " + kind + " list.");
-        if ((last === false && data.length === 0) ||
-            (page["page-size"] !== undefined && data.length > page["page-size"])) {
+        const size = page["page-size"];
+        if ((last === false && (data.length === 0 || (size !== undefined && data.length < size))) ||
+            (size !== undefined && data.length > size)) {
             throw new RangeError(`Incomplete ${kind} scan at page ${page.page ?? 1}.`);
         }
         return response;

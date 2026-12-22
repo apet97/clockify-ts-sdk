@@ -46,9 +46,36 @@ test("an entry has the rate of its task, and the setting that hides the amounts 
     }
 });
 
+test("a copy of a template, the template mark and the members of a project are answered as recorded, for each role", async () => {
+    const steps = /^(?:template|templates|copy|members|replace-members)\b/;
+    // The lists of the recording leave out the projects that it did not make.
+    const own = (row, reply) => Array.isArray(row.response) ? row.status === reply.status : right(row, reply);
+    assert.deepEqual(await differences("live-project-writes", (row) => steps.test(row.case), own), []);
+});
+
+test("the setting of a field for a project is written as recorded, whatever the status of the field, and a new one without a status is invisible", async () => {
+    const byField = (value) => Array.isArray(value) ? value.toSorted((a, b) => a.name < b.name ? -1 : 1) : value;
+    const shown = (row, reply) => right({ ...row, response: byField(row.response) }, { ...reply, body: byField(reply.body) });
+    assert.deepEqual(await differences("live-project-details", (row) => /^field\./.test(row.case), shown), []);
+});
+
+test("the templates of a person are written, listed and refused as recorded, for each role", async () => {
+    // For a template that does not exist, Clockify names the user or the workspace at random (row 52).
+    const judged = (row) => /^(?:create|list|get|update|delete)\./.test(row.case) && row.case !== "list.hydrated" && row.response?.message !== "Template doesn't belong to Workspace";
+    assert.deepEqual(await differences("live-templates", judged, right), []);
+});
+
+test("the list of projects by a person, a group, the budget, the progress and the total is the recorded one, for an owner and a member", async () => {
+    // The copies of a template also have a copy of its task, and only the hydrated list shows the ID of that one.
+    const plain = (projects) => projects.map((project) => project.tasks ? { ...project, tasks: project.tasks.map(({ id: _, ...task }) => task) } : project);
+    const ids = (projects) => JSON.stringify(projects.map((project) => project.id));
+    const order = (row, reply) => right({ ...row, response: plain(row.response) }, { ...reply, body: plain(reply.body) }) && ids(reply.body) === ids(row.response);
+    assert.deepEqual(await differences("live-project-writes", (row) => /^list\.(?:of|without|by|hydrated)/.test(row.case), order), []);
+});
+
 test("a team manager and a member rename a task, but do not take its assignees away by an update without them", async () => {
     // The assignee is the member, and he is refused like the team manager. An owner and an admin do both, and the refused task keeps its assignee.
-    const steps = /^(?:task\.assign|task\.update|tasks\.list)$/, seen = [];
+    const steps = /^(?:task\.|tasks\.list)/, seen = [];
     const answers = await differences("live-project-writes", (row) => steps.test(row.case), (row, reply) => {
         seen.push([row.role, row.case, reply.status].join(" "));
         return right(row, reply);

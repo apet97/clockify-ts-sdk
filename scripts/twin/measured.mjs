@@ -66,10 +66,12 @@ const referenceTables = { ...paramTables, id: undefined, assignee: "users", user
     tasks: "tasks", tags: "tags", tagIds: "tags", userIds: "users", userGroups: "groups", userGroupIds: "groups", timeEntryIds: "entries",
     templateProjectId: "projects", "assigned-to": "users", "project-id": "projects", "user-id": "users" };
 
+/** What `entityId` names in the grant or the removal of a role: a project, or for a team manager a group or a person. */
+const managed = ({ role, sourceType }) => role === "PROJECT_MANAGER" ? "projectId" : sourceType === "USER_GROUP" ? "groupId" : "userId";
 /** Each ID that a query or a body names, with the twin table of the key above it. */
 function references(value, key = "", out = []) {
     if (Array.isArray(value)) value.forEach(item => references(item, key, out));
-    else if (value && typeof value === "object") for (const [k, item] of Object.entries(value)) references(item, k === "ids" ? key : k, out);
+    else if (value && typeof value === "object") for (const [k, item] of Object.entries(value)) references(item, k === "ids" ? key : k === "entityId" && value.role ? managed(value) : k, out);
     else if (typeof value === "string" && objectId.test(value)) out.push([referenceTables[key], value]);
     return out;
 }
@@ -137,12 +139,21 @@ const namedNever = /(?:^|[.-])never(?:-(?:user|group|policy|field|project|templa
  * Bind the IDs of a row that no earlier create bound, from what earlier rows showed (seen, and `caller` for the user
  * who sends the row) or the probe named as missing (absent). Returns how each was bound.
  */
+// The answer to a role grant shows no more of the project or the group than its ID, and the answer to the write of a person's value shows of the
+// field its name and its type. The success says that the record was there before the recording began, so the replay takes a plain one for it.
+const plainRecords = {
+    "users.giveRole": { projects: { name: "Local project", public: true, archived: false, template: false, memberships: [] },
+        groups: { name: "Local group", userIds: [], teamManagers: [] } },
+    "users.updateUserCustomFieldValue": { customFields: { name: "Local field", type: "TXT", entityType: "USER", status: "VISIBLE", required: false,
+        onlyAdminCanEdit: false, description: null, placeholder: null, allowedValues: [], workspaceDefaultValue: null, projectDefaultValues: [] } },
+};
+
 function bindIds(row, known, seen, absent, twin, fresh, origin, caller) {
     const raw = (row.request?.path ?? row.path).replaceAll("{workspaceId}", workspaceId).split("?")[0];
     const route = matchRoute({ method: row.method, path: raw });
     const how = new Set(raw.split("/").map(part => origin.get(part)).filter(Boolean));
     const bind = (table, id) => {
-        const record = seen.get(id);
+        const record = seen.get(id) ?? (row.status < 300 ? plainRecords[route.action]?.[table] : undefined);
         const keep = (local, name) => { known.set(id, local); origin.set(id, name); how.add(name); };
         if (table === "users") {
             if (caller.recorded === id) return keep(caller.local, "caller");
@@ -264,6 +275,11 @@ export async function replaySession(file, run, messages, accept) {
         }
         actors.clear(); // Each caller holds a copy of the settings.
     };
+    // A report must not count the two time entries that the twin starts with, from the day before the recording (live-automatic-days.json rows 58 and 59).
+    const reported = run.rows.map(row => row.request?.body).filter(body => body?.dateRangeStart && body.dateRangeEnd);
+    if (run.environment === "developer") twin.state.entries = twin.state.entries.filter(({ timeInterval: { start } }) =>
+        !reported.some(body => Date.parse(start) >= Date.parse(body.dateRangeStart) && Date.parse(start) <= Date.parse(body.dateRangeEnd)));
+    const shown = JSON.stringify(run.rows.map(({ response }) => response));
     try {
         for (const [index, row] of run.rows.entries()) {
             if (!Number.isInteger(row.status) || !row.method) continue;
@@ -275,7 +291,10 @@ export async function replaySession(file, run, messages, accept) {
             const { body: sent, withheld } = sentBody(named, {}, index);
             const { target, init, unbound } = requestFor({ ...named, request: { ...named.request, body: sent } }, known);
             // The clock follows the recording, because a period can lie between two of its writes. A row without a time does not move it.
-            const time = Date.parse(run.recordedAt) + row.observed?.sentMs;
+            // Clockify stamps a change of an approval in whole seconds. A stamp after the request was sent means that the change fell into the next second,
+            // which a report shows (live-approval-columns.json rows 45 and 46).
+            const asked = Date.parse(run.recordedAt) + row.observed?.sentMs, stamped = Date.parse(row.response?.status?.updatedAt);
+            const time = stamped > asked && stamped - asked < 1000 ? stamped : asked;
             if (time > twin.now()) await twin.advance(time - twin.now());
             let status, body;
             try {
@@ -291,7 +310,9 @@ export async function replaySession(file, run, messages, accept) {
             const person = known.get(/\/users\/([0-9a-f]{24})\/managers$/.exec(row.request?.path ?? "")?.[1]);
             if (person && Array.isArray(row.response) && row.response.some(({ id }) => id === callers.get("team_manager"))) {
                 const { entities } = twin.state.users.find(({ id }) => id === known.get(callers.get("team_manager"))).roles.find((binding) => binding.role === "TEAM_MANAGER");
-                if (!entities.some(({ id }) => id === person)) entities.push({ id: person, name: "", source: null });
+                // One of the two managed people has left the workspace (live-roles.json row 8), and no report of a recording names that person.
+                const left = !shown.includes('"userId":"' + /\/users\/([0-9a-f]{24})/.exec(row.request.path)[1] + '"');
+                if (!entities.some(({ id }) => id === person)) entities.push({ id: person, name: "", source: null, membershipStatus: left ? "INACTIVE" : "ACTIVE" });
                 actors.delete("team_manager"); // A caller holds a copy of its roles.
             }
             // Bind a record the recording created to the one the twin created. A write can answer with several records in one order, such as
@@ -318,6 +339,16 @@ export async function replaySession(file, run, messages, accept) {
                 if (!customField || known.has(customField.id)) continue;
                 known.set(customField.id, fresh("5eed"));
                 twin.state.customFields.push({ ...customField, id: known.get(customField.id), workspaceId });
+            }
+            // Clockify gives the people of a policy an order of its own, and the balances of the policy follow it. The holidays of a person stand by
+            // ID, and IDs of one second do not follow the order of creation. The rows after the first reply that shows such an order know it.
+            const policy = twin.state.policies.find(({ id }) => id === known.get(row.response?.id)), people = row.response?.userIds?.map?.(id => known.get(id));
+            if (policy?.userIds && people?.length === policy.userIds.length && policy.userIds.every(id => people.includes(id))) policy.userIds = people;
+            if (row.request?.query?.["assigned-to"] && status === 200 && Array.isArray(row.response) && /\/holidays/.test(row.path)) {
+                const order = new Set([undefined, ...row.response.map(({ id }) => known.get(id))]);
+                let last;
+                const after = Map.groupBy(twin.state.holidays, ({ id }) => last = order.has(id) ? id : last);
+                twin.state.holidays = [...order].flatMap(id => after.get(id) ?? []);
             }
             // Only now, after the row ran, does its answer become something later rows may be seeded from.
             if (row.status < 300) for (const record of shownRecords(row.response)) seen.set(record.id, record);

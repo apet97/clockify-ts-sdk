@@ -33,7 +33,7 @@ A request type with body fields also accepts them nested: the path and query fie
 - `icon` (`"UMBRELLA" | "SNOWFLAKE" | "FAMILY" | "PLANE" | "STETHOSCOPE" | "HEALTH_METRICS" | "CHILDCARE" | "LUGGAGE" | "MONETIZATION" | "CALENDAR"`, optional) — Policy icon.
 - `name` (`string`, required) — Represents a name of the new policy.
 - `negativeBalance` (`ClockifyApi.NegativeBalanceRequest`, optional)
-- `timeUnit` (`"DAYS" | "HOURS"`, optional) — Indicates time unit of the policy.
+- `timeUnit` (`"DAYS" | "HOURS"`, optional) — Time unit of the policy. Clockify refuses a create without it with 400 code 501: "You entered invalid value for field : 'timeUnit'. Value must be from the following set: [DAYS, HOURS]".
 - `userGroups` (`ClockifyApi.PoliciesUserGroupIdsSchema`, optional)
 - `users` (`ClockifyApi.PoliciesUserIdsSchema`, optional)
 

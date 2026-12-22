@@ -100,6 +100,9 @@ test("mixed operations depend on the requested features and require all of them"
     expectUpgrade("projects.create", { ...free, entity: { visibility: "private" } }, "BASIC");
     assert.equal(canPerform("projects.create", { ...free, entity: { visibility: "public" } }).status, "unknown");
     expectUpgrade("timeEntries.create", { ...free, entity: { billable: true } }, "BASIC");
+    const customField = (action) => table.actions[action].when.filter(({ field }) => field === "customFieldSupplied");
+    assert.deepEqual(customField("timeEntries.create"), customField("timeEntries.createForUser"));
+    expectUpgrade("timeEntries.create", { ...free, entity: { customFieldSupplied: true } }, "PRO");
     expectUpgrade("timeEntries.update", { ...free, entity: { changesBillable: true } }, "BASIC");
     assert.equal(canPerform("timeEntries.update", {
         ...free, entity: { billable: true, changesBillable: false },
