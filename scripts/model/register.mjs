@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Registers the recordings. spec/evidence/live-probe-ledger.json gets an entry for each file: what it is for, its checksum
 // and its number of rows. scripts/twin/baseline-inputs.json pins these checksums and the ledger itself.
-//   npm run evidence:register
+//   npm run evidence:register                  registers them
+//   node scripts/model/register.mjs --check    fails when one is not registered as it is
 // Run it when a recording is new, was recorded again or was deleted, then `npm run regenerate`. A file that the model cannot
 // read stops it before it writes anything. A registered file keeps its place, its feature and its pool.
 // A capture in spec/evidence/cassettes/elevation/ has a registrar of its own, because a person chooses its pool:
@@ -68,19 +69,20 @@ export function registered({ ledger, pins, files, read }) {
     return { added, renewed, gone, texts: [[LEDGER, ledgerText], [PINS, text(Object.fromEntries(Object.entries(pinned).sort(([a], [b]) => a.localeCompare(b))))]] };
 }
 
-/** Registers the files of this checkout and says what it did. */
-export function registerRecordings(print = console.log) {
+/** Registers the files of this checkout and says what it did. With `check` it writes nothing and throws when something is to do. */
+export function registerRecordings({ print = console.log, check = false } = {}) {
     const read = file => existsSync(new URL(file, root)) ? readFileSync(new URL(file, root)) : undefined;
     const { texts, ...changes } = registered({ ledger: JSON.parse(read(LEDGER)), pins: JSON.parse(read(PINS)), files: evidenceFiles(), read });
     for (const [name, entries] of Object.entries(changes)) for (const { cassette, feature, calls } of entries) print(name + ": " + cassette + " (" + feature + ", " + calls + " rows)");
     const stale = texts.filter(([file, content]) => read(file).toString() !== content);
+    if (check && stale.length) throw new Error(stale.map(([file]) => file).join(" and ") + " do not fit the recordings. Run npm run evidence:register, then npm run regenerate");
     for (const [file, content] of stale) writeFileSync(new URL(file, root), content);
     print(stale.length ? "Wrote " + stale.map(([file]) => file).join(" and ") + ". Next: npm run regenerate" : "Nothing to register: the ledger has every recording as it is.");
 }
 
 if (isDirectInvocation(process.argv[1], import.meta.filename)) {
     try {
-        registerRecordings();
+        registerRecordings({ check: process.argv.includes("--check") });
     } catch (error) {
         console.error(error.message);
         process.exitCode = 1;
