@@ -1749,6 +1749,25 @@ async function rareDays(run) {
     }
 }
 
+/** The list of requests without `statuses` where an approved one exists, and a request in days whose start has a time. It approves nothing. */
+async function daysWithTime(run) {
+    const { call, users, roster } = run, list = "/time-off/requests";
+    noNotices(roster); // so nobody gets an email about a request
+    // The month holds one request, which is approved. The run did not make it, so the reply leaves it out and `found` counts it by status.
+    const month = { page: 1, pageSize: 50, start: "2026-09-01T00:00:00Z", end: "2026-09-30T23:59:59Z" };
+    for (const [label, statuses] of [["approved", ["APPROVED"]], ["left-out", undefined]]) {
+        const { data, row } = await call("owner", "list.statuses-" + label, "POST", list, { body: { ...month, statuses } });
+        row.found = Object.fromEntries(Object.entries(Object.groupBy(data.requests, ({ status }) => status.statusType)).map(([status, found]) => [status, found.length]));
+    }
+    const days = await policyMaker(run)("days", { approve: { requiresApproval: false, specificMembers: false, teamManagers: false, userIds: [] }, ...scope(users.member) });
+    const read = (label) => call("owner", label, "POST", list, { body: { page: 1, pageSize: 50, statuses: ["ALL"], users: [users.member], start: "2027-06-01T00:00:00Z", end: "2027-06-30T23:59:59Z" } });
+    const made = await asker(run)("member", "days.start-with-a-time", days.id, { period: { days: 1, start: "2027-06-16T00:00:00Z" } }, true);
+    await read("days.start-with-a-time.read");
+    if (!made) return;
+    await call("owner", "days.start-with-a-time.remove", "DELETE", made);
+    await read("days.start-with-a-time.removed");
+}
+
 /** What a new value does to a balance of 5 while a request for one day uses a part of it, and what is left when the request goes. */
 async function usedBalances(run) {
     const { call, quiet, undo, name, users, roster } = run, policy = policyMaker(run), person = users.member;
@@ -1916,6 +1935,8 @@ export const topics = {
     "pending-records": { description: "Pending requests of the member: records that come after the submission, get another day or leave the week, submissions of another type, a start whose day depends on its zone, and values that Clockify refuses.", run: pendingRecords },
     "moved-records": { description: "Pending requests of the member: the last record is deleted, more records come after the submission and it is submitted again, and entries move from one week to another.", run: movedRecords },
     "resubmitted-expenses": { description: "The approval columns of two expenses and two entries in the reports, when the second ones came after the submission and the week is submitted again for the time only, then for the expenses.", run: resubmittedExpenses },
+    "time-off-days-with-time": { description: "The list of time-off requests in a month whose one request is approved, with statuses and without. Then a request of the member in a policy in days, with days: 1 and a start that has a time, and the list after it. The policy needs no approval, and the run approves nothing. `found` counts the requests of a reply by status, also the one that the run did not make.",
+        run: daysWithTime },
     "used-balances": { description: "What a new value does to a balance of 5 while a request for one day uses a part of it: a pending and an approved request, in a policy that allows a negative balance and in one that does not, and the balance after the request is withdrawn or rejected.", run: usedBalances },
     "rare-days": { description: "The attendance report of the member over a yearly holiday in the year after its date, two holidays on one day, and a whole day off beside two hours off of another policy.", run: rareDays },
     "balance-changes": { description: "What a new value does to a balance: above and below zero, for a person without and with an assignment, in a policy that allows a negative balance, in one that does not, and in one with a limit.", run: balanceChanges },
