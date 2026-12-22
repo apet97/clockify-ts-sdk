@@ -6,8 +6,8 @@ The behaviour of the twin (the emulator) in detail. The [package README](../test
 
 | Function | Use |
 |---|---|
-| `createClockifyEmulator` | Change a workspace and read it again |
-| `seedWorkspace` | [Named scenarios](#select-a-workspace) |
+| `createClockifyEmulator` | Test your code: change a workspace and read it again |
+| `seedWorkspace` | The older mock server, only for the [scenarios](#select-a-workspace) `dst` and `multiple-currencies` and for `reportRounding` |
 | `createReplay` | Replay one recording in order |
 
 The [agreement report](./emulator-agreement.md) measures the emulator against the [role matrix](../spec/evidence/role-access-matrix.json) and the [registered recordings](../spec/evidence/live-probe-ledger.json). The [coverage table](./twin-coverage.md) shows which of the 175 operations have a recorded reply behind the answer, for which roles, and why others do not.
