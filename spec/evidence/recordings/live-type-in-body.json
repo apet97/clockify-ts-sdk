@@ -1,0 +1,265 @@
+{
+ "description": "Which types the body of a submission may name, for the member and for another person, three times each. Recorded by scripts/live/whole-reply-probe.mjs with one API key for each role; the roster of the same run confirmed the roles. Replies are whole. IDs, people and foreign text are replaced, and a list leaves out the records that the run did not make (dropped, foreignFields). Every record was removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-22T11:47:51.601Z",
+ "producer": "scripts/live/whole-reply-probe.mjs type-in-body",
+ "context": {
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "workspaceSettings": {
+   "timeRoundingInReports": false,
+   "onlyAdminsSeeBillableRates": true,
+   "activeBillableHours": true,
+   "onlyAdminsCanChangeBillableStatus": false,
+   "onlyAdminsCreateProject": true,
+   "onlyAdminsSeeDashboard": false,
+   "defaultBillableProjects": true,
+   "lockTimeEntries": null,
+   "lockTimeZone": "Europe/Belgrade",
+   "round": {
+    "round": "Round to nearest",
+    "minutes": "15"
+   },
+   "projectFavorites": true,
+   "canSeeTimeSheet": true,
+   "canSeeTracker": true,
+   "projectPickerSpecialFilter": false,
+   "forceProjects": true,
+   "forceTasks": false,
+   "forceTags": false,
+   "forceDescription": false,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeePublicProjectsEntries": false,
+   "onlyAdminsSeeProjectStatus": false,
+   "trackTimeDownToSecond": true,
+   "projectGroupingLabel": "CLIENT",
+   "adminOnlyPages": [],
+   "automaticLock": null,
+   "onlyAdminsCreateTag": false,
+   "timeApprovalEnabled": true,
+   "approvalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "screenshotsEnabled": false,
+   "highResolutionScreenshots": false,
+   "locationsEnabled": true,
+   "onlyAdminsCreateTask": false,
+   "timeTrackingMode": "DEFAULT",
+   "taskBillableEnabled": false,
+   "taskRateEnabled": false,
+   "invoicingEnabled": true,
+   "expensesEnabled": true,
+   "schedulingEnabled": true,
+   "companyAddress": "",
+   "canManagerEditUsersTime": false,
+   "timeOff": {
+    "active": true,
+    "regularUserCanSeeOtherUsersTimeOff": false,
+    "showDefaultPoliciesMessageToUsers": []
+   },
+   "auditLogSettings": {
+    "timeEntryStartedRecording": null,
+    "projectStartedRecording": null,
+    "clientStartedRecording": null,
+    "tagStartedRecording": null,
+    "expensesStartedRecording": null,
+    "auditEnabled": false,
+    "timeEntryAuditing": false,
+    "projectAuditing": false,
+    "clientAuditing": false,
+    "tagAuditing": false,
+    "expensesAuditing": false
+   },
+   "schedulingSettings": {
+    "enabled": true,
+    "everyoneCanSeeAllAssignments": false,
+    "whoCanCreateAssignments": "ADMINS",
+    "canSeeBillableAndCostAmount": false
+   },
+   "kioskEnabled": false,
+   "kioskAuthType": null,
+   "kioskProjectsAndTasksEnabled": false,
+   "kioskAutologinEnabled": false,
+   "canManagerLaunchKiosk": false,
+   "kioskPhotoCaptureEnabled": false,
+   "multiFactorEnabled": false,
+   "numberFormat": "PERIOD_COMMA",
+   "currencyFormat": "VALUE_SPACE_CURRENCY",
+   "favoriteEntriesEnabled": false,
+   "breakSettings": {
+    "breaksEnabled": true,
+    "defaultBreakEntities": {
+     "projectId": null,
+     "taskId": null
+    }
+   },
+   "weekStart": "MONDAY",
+   "timeViewMode": "TIME_SENSITIVE_VIEW",
+   "whitelistedForAggregateView": false,
+   "workCapacity": "PT8H",
+   "overtimeCalculationPeriod": "DAILY",
+   "decimalFormat": false,
+   "durationFormat": "FULL",
+   "entityCreationPermissions": {
+    "whoCanCreateTasks": "EVERYONE",
+    "whoCanCreateProjectsAndClients": "ADMINS",
+    "whoCanCreateTags": "EVERYONE"
+   },
+   "projectLabel": "redacted",
+   "taskLabel": "redacted",
+   "customLabels": {
+    "projectGroupingLabel": "redacted",
+    "projectLabel": "redacted",
+    "taskLabel": "redacted"
+   },
+   "workingDays": [
+    "FRIDAY",
+    "WEDNESDAY",
+    "MONDAY",
+    "THURSDAY",
+    "TUESDAY"
+   ],
+   "isCostRateActive": true,
+   "expenseApprovalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "isProjectPublicByDefault": true
+  },
+  "callers": {
+   "owner": "000000000000000000000002",
+   "admin": "000000000000000000000003",
+   "team_manager": "000000000000000000000004",
+   "member": "000000000000000000000005"
+  },
+  "timeZones": {
+   "owner": "Europe/Belgrade",
+   "admin": "Etc/UTC",
+   "team_manager": "Etc/UTC",
+   "member": "Etc/UTC"
+  },
+  "idBuckets": {
+   "000000000000000000000006": 2,
+   "000000000000000000000003": 4,
+   "000000000000000000000007": 4,
+   "000000000000000000000008": 15,
+   "000000000000000000000005": 0,
+   "000000000000000000000004": 0,
+   "000000000000000000000009": 0,
+   "000000000000000000000010": 6,
+   "000000000000000000000002": 8,
+   "000000000000000000000011": 2
+  },
+  "rates": {
+   "workspace": {
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   },
+   "owner": {
+    "hourlyRate": {
+     "amount": 1200,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   },
+   "admin": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": null
+   },
+   "team_manager": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": null
+   },
+   "member": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   }
+  }
+ },
+ "rows": [
+  {"case":"managers.of-owner","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":0,"receivedMs":268},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000002/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-admin","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":269,"receivedMs":526},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000003/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-team_manager","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":527,"receivedMs":689},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000004/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-member","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":690,"receivedMs":854},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000005/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-person-1","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":854,"receivedMs":1015},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000006/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-person-2","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1015,"receivedMs":1181},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000007/managers","query":{"page-size":"200"}},"response":[{"id":"000000000000000000000004","email":"person-05@example.invalid","name":"Person 05","memberships":[],"profilePicture":"https://example.invalid/image.png","activeWorkspace":"000000000000000000000001","defaultWorkspace":"000000000000000000000001","settings":{"weekStart":"MONDAY","timeZone":"Etc/UTC","timeFormat":"HOUR24","dateFormat":"DD/MM/YYYY","sendNewsletter":false,"weeklyUpdates":false,"longRunning":false,"scheduledReports":false,"approval":false,"pto":false,"alerts":false,"reminders":false,"timeTrackingManual":false,"summaryReportSettings":{"group":"Project","subgroup":"Time Entry"},"isCompactViewOn":false,"dashboardSelection":"ME","dashboardViewType":"PROJECT","dashboardPinToTop":false,"projectListCollapse":50,"collapseAllProjectLists":false,"groupSimilarEntriesDisabled":false,"myStartOfDay":"09:00","projectPickerTaskFilter":false,"lang":"EN","multiFactorEnabled":false,"theme":"DEFAULT","scheduling":false,"onboarding":false,"invoiceReminders":false,"showOnlyWorkingDays":false},"status":"ACTIVE","customFields":[]}],"foreignFields":8},
+  {"case":"managers.of-person-3","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1182,"receivedMs":1352},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000008/managers","query":{"page-size":"200"}},"response":[{"id":"000000000000000000000004","email":"person-05@example.invalid","name":"Person 05","memberships":[],"profilePicture":"https://example.invalid/image.png","activeWorkspace":"000000000000000000000001","defaultWorkspace":"000000000000000000000001","settings":{"weekStart":"MONDAY","timeZone":"Etc/UTC","timeFormat":"HOUR24","dateFormat":"DD/MM/YYYY","sendNewsletter":false,"weeklyUpdates":false,"longRunning":false,"scheduledReports":false,"approval":false,"pto":false,"alerts":false,"reminders":false,"timeTrackingManual":false,"summaryReportSettings":{"group":"Project","subgroup":"Time Entry"},"isCompactViewOn":false,"dashboardSelection":"ME","dashboardViewType":"PROJECT","dashboardPinToTop":false,"projectListCollapse":50,"collapseAllProjectLists":false,"groupSimilarEntriesDisabled":false,"myStartOfDay":"09:00","projectPickerTaskFilter":false,"lang":"EN","multiFactorEnabled":false,"theme":"DEFAULT","scheduling":false,"onboarding":false,"invoiceReminders":false,"showOnlyWorkingDays":false},"status":"ACTIVE","customFields":[]}],"foreignFields":8},
+  {"case":"managers.of-person-4","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1353,"receivedMs":1514},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000009/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-person-5","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1514,"receivedMs":1677},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000010/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-person-6","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1678,"receivedMs":1839},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000011/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"project","role":"owner","operationId":"createProject","method":"POST","path":"/workspaces/{workspaceId}/projects","status":201,"observed":{"sentMs":2212,"receivedMs":2550},"request":{"path":"/workspaces/000000000000000000000001/projects","body":{"name":"zz-live-mxyn3hyp-project","isPublic":true,"billable":true}},"response":{"id":"000000000000000000000012","name":"zz-live-mxyn3hyp-project","hourlyRate":{"amount":0,"currency":"USD"},"clientId":"","workspaceId":"000000000000000000000001","billable":true,"memberships":[{"userId":"000000000000000000000002","hourlyRate":null,"costRate":null,"targetId":"000000000000000000000012","membershipType":"PROJECT","membershipStatus":"ACTIVE"}],"color":"#689F38","estimate":{"estimate":"PT0S","type":"AUTO"},"archived":false,"duration":"PT0S","clientName":"","note":"","costRate":null,"timeEstimate":{"estimate":"PT0S","type":"AUTO","resetOption":null,"active":false,"includeNonBillable":true},"budgetEstimate":null,"estimateReset":null,"template":false,"public":true}},
+  {"case":"category","role":"owner","operationId":"addExpenseCategory","method":"POST","path":"/workspaces/{workspaceId}/expenses/categories","status":201,"observed":{"sentMs":2552,"receivedMs":2720},"request":{"path":"/workspaces/000000000000000000000001/expenses/categories","body":{"name":"zz-live-mxyn3hyp-category"}},"response":{"id":"000000000000000000000013","name":"zz-live-mxyn3hyp-category","hasUnitPrice":false,"priceInCents":0,"unit":"","workspaceId":"000000000000000000000001","archived":false}},
+  {"case":"own.timesheet","role":"member","operationId":"submitApprovalRequest","method":"POST","path":"/workspaces/{workspaceId}/approval-requests","status":400,"observed":{"sentMs":2720,"receivedMs":2914},"request":{"path":"/workspaces/000000000000000000000001/approval-requests","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":"TIMESHEET"}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"own.expense","role":"member","operationId":"submitApprovalRequest","method":"POST","path":"/workspaces/{workspaceId}/approval-requests","status":400,"observed":{"sentMs":2915,"receivedMs":3100},"request":{"path":"/workspaces/000000000000000000000001/approval-requests","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":"EXPENSE"}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"own.everything","role":"member","operationId":"submitApprovalRequest","method":"POST","path":"/workspaces/{workspaceId}/approval-requests","status":400,"observed":{"sentMs":3101,"receivedMs":3273},"request":{"path":"/workspaces/000000000000000000000001/approval-requests","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":"TIMESHEET_AND_EXPENSE"}},"response":{"message":"must match \"TIMESHEET|EXPENSE\"","code":501}},
+  {"case":"own.small-letters","role":"member","operationId":"submitApprovalRequest","method":"POST","path":"/workspaces/{workspaceId}/approval-requests","status":400,"observed":{"sentMs":3274,"receivedMs":3453},"request":{"path":"/workspaces/000000000000000000000001/approval-requests","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":"timesheet"}},"response":{"message":"must match \"TIMESHEET|EXPENSE\"","code":501}},
+  {"case":"own.empty","role":"member","operationId":"submitApprovalRequest","method":"POST","path":"/workspaces/{workspaceId}/approval-requests","status":400,"observed":{"sentMs":3453,"receivedMs":3670},"request":{"path":"/workspaces/000000000000000000000001/approval-requests","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":""}},"response":{"message":"must match \"TIMESHEET|EXPENSE\"","code":501}},
+  {"case":"own.null","role":"member","operationId":"submitApprovalRequest","method":"POST","path":"/workspaces/{workspaceId}/approval-requests","status":400,"observed":{"sentMs":3670,"receivedMs":3848},"request":{"path":"/workspaces/000000000000000000000001/approval-requests","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":null}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"own.unknown","role":"member","operationId":"submitApprovalRequest","method":"POST","path":"/workspaces/{workspaceId}/approval-requests","status":400,"observed":{"sentMs":3848,"receivedMs":4027},"request":{"path":"/workspaces/000000000000000000000001/approval-requests","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":"ZZ"}},"response":{"message":"You entered invalid value for field: [type]. This field can be empty and can be null. Make sure that every value representing: [type] must be from the following set: TIMESHEET_AND_EXPENSE, TIMESHEET, EXPENSE.","code":501}},
+  {"case":"for-member.timesheet","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":4028,"receivedMs":4196},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":"TIMESHEET"}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"for-member.expense","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":4196,"receivedMs":4367},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":"EXPENSE"}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"for-member.everything","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":4367,"receivedMs":4531},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":"TIMESHEET_AND_EXPENSE"}},"response":{"message":"must match \"TIMESHEET|EXPENSE\"","code":501}},
+  {"case":"for-member.small-letters","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":4531,"receivedMs":4692},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":"timesheet"}},"response":{"message":"must match \"TIMESHEET|EXPENSE\"","code":501}},
+  {"case":"for-member.empty","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":4692,"receivedMs":4859},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":""}},"response":{"message":"must match \"TIMESHEET|EXPENSE\"","code":501}},
+  {"case":"for-member.null","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":4859,"receivedMs":5027},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":null}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"for-member.unknown","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":5028,"receivedMs":5190},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":"ZZ"}},"response":{"message":"must match \"TIMESHEET|EXPENSE\"","code":501}},
+  {"case":"own.timesheet","role":"member","operationId":"submitApprovalRequest","method":"POST","path":"/workspaces/{workspaceId}/approval-requests","status":400,"observed":{"sentMs":5191,"receivedMs":5377},"request":{"path":"/workspaces/000000000000000000000001/approval-requests","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":"TIMESHEET"}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"own.expense","role":"member","operationId":"submitApprovalRequest","method":"POST","path":"/workspaces/{workspaceId}/approval-requests","status":400,"observed":{"sentMs":5377,"receivedMs":5558},"request":{"path":"/workspaces/000000000000000000000001/approval-requests","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":"EXPENSE"}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"own.everything","role":"member","operationId":"submitApprovalRequest","method":"POST","path":"/workspaces/{workspaceId}/approval-requests","status":400,"observed":{"sentMs":5559,"receivedMs":5749},"request":{"path":"/workspaces/000000000000000000000001/approval-requests","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":"TIMESHEET_AND_EXPENSE"}},"response":{"message":"must match \"TIMESHEET|EXPENSE\"","code":501}},
+  {"case":"own.small-letters","role":"member","operationId":"submitApprovalRequest","method":"POST","path":"/workspaces/{workspaceId}/approval-requests","status":400,"observed":{"sentMs":5749,"receivedMs":5928},"request":{"path":"/workspaces/000000000000000000000001/approval-requests","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":"timesheet"}},"response":{"message":"must match \"TIMESHEET|EXPENSE\"","code":501}},
+  {"case":"own.empty","role":"member","operationId":"submitApprovalRequest","method":"POST","path":"/workspaces/{workspaceId}/approval-requests","status":400,"observed":{"sentMs":5928,"receivedMs":6100},"request":{"path":"/workspaces/000000000000000000000001/approval-requests","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":""}},"response":{"message":"must match \"TIMESHEET|EXPENSE\"","code":501}},
+  {"case":"own.null","role":"member","operationId":"submitApprovalRequest","method":"POST","path":"/workspaces/{workspaceId}/approval-requests","status":400,"observed":{"sentMs":6101,"receivedMs":6291},"request":{"path":"/workspaces/000000000000000000000001/approval-requests","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":null}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"own.unknown","role":"member","operationId":"submitApprovalRequest","method":"POST","path":"/workspaces/{workspaceId}/approval-requests","status":400,"observed":{"sentMs":6291,"receivedMs":6474},"request":{"path":"/workspaces/000000000000000000000001/approval-requests","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":"ZZ"}},"response":{"message":"You entered invalid value for field: [type]. This field can be empty and can be null. Make sure that every value representing: [type] must be from the following set: TIMESHEET_AND_EXPENSE, TIMESHEET, EXPENSE.","code":501}},
+  {"case":"for-member.timesheet","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":6474,"receivedMs":6642},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":"TIMESHEET"}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"for-member.expense","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":6643,"receivedMs":6813},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":"EXPENSE"}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"for-member.everything","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":6814,"receivedMs":6979},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":"TIMESHEET_AND_EXPENSE"}},"response":{"message":"must match \"TIMESHEET|EXPENSE\"","code":501}},
+  {"case":"for-member.small-letters","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":6980,"receivedMs":7143},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":"timesheet"}},"response":{"message":"must match \"TIMESHEET|EXPENSE\"","code":501}},
+  {"case":"for-member.empty","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":7144,"receivedMs":7307},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":""}},"response":{"message":"must match \"TIMESHEET|EXPENSE\"","code":501}},
+  {"case":"for-member.null","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":7308,"receivedMs":7476},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":null}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"for-member.unknown","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":7476,"receivedMs":7642},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":"ZZ"}},"response":{"message":"must match \"TIMESHEET|EXPENSE\"","code":501}},
+  {"case":"own.timesheet","role":"member","operationId":"submitApprovalRequest","method":"POST","path":"/workspaces/{workspaceId}/approval-requests","status":400,"observed":{"sentMs":7642,"receivedMs":7823},"request":{"path":"/workspaces/000000000000000000000001/approval-requests","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":"TIMESHEET"}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"own.expense","role":"member","operationId":"submitApprovalRequest","method":"POST","path":"/workspaces/{workspaceId}/approval-requests","status":400,"observed":{"sentMs":7824,"receivedMs":8000},"request":{"path":"/workspaces/000000000000000000000001/approval-requests","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":"EXPENSE"}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"own.everything","role":"member","operationId":"submitApprovalRequest","method":"POST","path":"/workspaces/{workspaceId}/approval-requests","status":400,"observed":{"sentMs":8000,"receivedMs":8180},"request":{"path":"/workspaces/000000000000000000000001/approval-requests","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":"TIMESHEET_AND_EXPENSE"}},"response":{"message":"must match \"TIMESHEET|EXPENSE\"","code":501}},
+  {"case":"own.small-letters","role":"member","operationId":"submitApprovalRequest","method":"POST","path":"/workspaces/{workspaceId}/approval-requests","status":400,"observed":{"sentMs":8181,"receivedMs":8353},"request":{"path":"/workspaces/000000000000000000000001/approval-requests","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":"timesheet"}},"response":{"message":"must match \"TIMESHEET|EXPENSE\"","code":501}},
+  {"case":"own.empty","role":"member","operationId":"submitApprovalRequest","method":"POST","path":"/workspaces/{workspaceId}/approval-requests","status":400,"observed":{"sentMs":8354,"receivedMs":8545},"request":{"path":"/workspaces/000000000000000000000001/approval-requests","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":""}},"response":{"message":"must match \"TIMESHEET|EXPENSE\"","code":501}},
+  {"case":"own.null","role":"member","operationId":"submitApprovalRequest","method":"POST","path":"/workspaces/{workspaceId}/approval-requests","status":400,"observed":{"sentMs":8545,"receivedMs":8731},"request":{"path":"/workspaces/000000000000000000000001/approval-requests","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":null}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"own.unknown","role":"member","operationId":"submitApprovalRequest","method":"POST","path":"/workspaces/{workspaceId}/approval-requests","status":400,"observed":{"sentMs":8732,"receivedMs":8906},"request":{"path":"/workspaces/000000000000000000000001/approval-requests","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":"ZZ"}},"response":{"message":"You entered invalid value for field: [type]. This field can be empty and can be null. Make sure that every value representing: [type] must be from the following set: TIMESHEET_AND_EXPENSE, TIMESHEET, EXPENSE.","code":501}},
+  {"case":"for-member.timesheet","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":8906,"receivedMs":9080},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":"TIMESHEET"}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"for-member.expense","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":9080,"receivedMs":9251},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":"EXPENSE"}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"for-member.everything","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":9251,"receivedMs":9415},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":"TIMESHEET_AND_EXPENSE"}},"response":{"message":"must match \"TIMESHEET|EXPENSE\"","code":501}},
+  {"case":"for-member.small-letters","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":9415,"receivedMs":9586},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":"timesheet"}},"response":{"message":"must match \"TIMESHEET|EXPENSE\"","code":501}},
+  {"case":"for-member.empty","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":9587,"receivedMs":9858},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":""}},"response":{"message":"must match \"TIMESHEET|EXPENSE\"","code":501}},
+  {"case":"for-member.null","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":9858,"receivedMs":10174},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":null}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"for-member.unknown","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":10174,"receivedMs":10361},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"2018-01-08T00:00:00Z","period":"WEEKLY","type":"ZZ"}},"response":{"message":"You entered invalid value for field: [type]. This field can be empty and can be null. Make sure that every value representing: [type] must be from the following set: TIMESHEET_AND_EXPENSE, TIMESHEET, EXPENSE.","code":501}}
+ ]
+}
