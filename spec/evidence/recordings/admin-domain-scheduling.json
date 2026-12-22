@@ -1,0 +1,4050 @@
+{
+  "description": "Answers of the scheduling operations of the admin domain (scripts/live/admin-domain-probe.mjs) on developer.clockify.me, each row with the role of its API key. No person was invited or changed and no schedule was published. Every record made was removed. In a success, text other than IDs, enums, instants and the probe's own names is masked as redacted, and a list keeps its first rows and its count.",
+  "environment": "developer",
+  "recordedAt": "2026-12-22T01:10:44.301Z",
+  "producer": "scripts/live/admin-domain-probe.mjs",
+  "context": {
+    "role": "owner",
+    "plan": "ENTERPRISE",
+    "tokenType": "apiKey",
+    "workspaceSettings": {
+      "activeBillableHours": true,
+      "adminOnlyPages": [],
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "ADMIN",
+          "TEAM_MANAGER"
+        ]
+      },
+      "auditLogSettings": {
+        "auditEnabled": false,
+        "clientAuditing": false,
+        "clientStartedRecording": null,
+        "expensesAuditing": false,
+        "expensesStartedRecording": null,
+        "projectAuditing": false,
+        "projectStartedRecording": null,
+        "tagAuditing": false,
+        "tagStartedRecording": null,
+        "timeEntryAuditing": false,
+        "timeEntryStartedRecording": null
+      },
+      "automaticLock": null,
+      "breakSettings": {
+        "breaksEnabled": true,
+        "defaultBreakEntities": {
+          "projectId": null,
+          "taskId": null
+        }
+      },
+      "canManagerEditUsersTime": false,
+      "canManagerLaunchKiosk": false,
+      "canSeeTimeSheet": true,
+      "canSeeTracker": true,
+      "companyAddress": "",
+      "currencyFormat": "VALUE_SPACE_CURRENCY",
+      "customLabels": {
+        "projectGroupingLabel": "project",
+        "projectLabel": "project",
+        "taskLabel": "task"
+      },
+      "decimalFormat": false,
+      "defaultBillableProjects": true,
+      "durationFormat": "FULL",
+      "entityCreationPermissions": {
+        "whoCanCreateProjectsAndClients": "ADMINS",
+        "whoCanCreateTags": "EVERYONE",
+        "whoCanCreateTasks": "EVERYONE"
+      },
+      "expenseApprovalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "ADMIN",
+          "TEAM_MANAGER"
+        ]
+      },
+      "expensesEnabled": true,
+      "favoriteEntriesEnabled": false,
+      "forceDescription": false,
+      "forceProjects": true,
+      "forceTags": false,
+      "forceTasks": false,
+      "highResolutionScreenshots": false,
+      "invoicingEnabled": true,
+      "isCostRateActive": true,
+      "isProjectPublicByDefault": true,
+      "kioskAuthType": null,
+      "kioskAutologinEnabled": false,
+      "kioskEnabled": false,
+      "kioskPhotoCaptureEnabled": false,
+      "kioskProjectsAndTasksEnabled": false,
+      "locationsEnabled": true,
+      "lockTimeEntries": null,
+      "lockTimeZone": "Europe/Belgrade",
+      "multiFactorEnabled": false,
+      "numberFormat": "PERIOD_COMMA",
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": true,
+      "onlyAdminsCreateTag": false,
+      "onlyAdminsCreateTask": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeeBillableRates": true,
+      "onlyAdminsSeeDashboard": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "overtimeCalculationPeriod": "DAILY",
+      "projectFavorites": true,
+      "projectGroupingLabel": "CLIENT",
+      "projectLabel": "project",
+      "projectPickerSpecialFilter": false,
+      "round": {
+        "minutes": "15",
+        "round": "Round to nearest"
+      },
+      "schedulingEnabled": true,
+      "schedulingSettings": {
+        "canSeeBillableAndCostAmount": false,
+        "enabled": true,
+        "everyoneCanSeeAllAssignments": false,
+        "whoCanCreateAssignments": "ADMINS"
+      },
+      "screenshotsEnabled": false,
+      "taskBillableEnabled": false,
+      "taskLabel": "task",
+      "taskRateEnabled": false,
+      "timeApprovalEnabled": true,
+      "timeOff": {
+        "active": true,
+        "regularUserCanSeeOtherUsersTimeOff": false,
+        "showDefaultPoliciesMessageToUsers": []
+      },
+      "timeRoundingInReports": false,
+      "timeTrackingMode": "DEFAULT",
+      "timeViewMode": "TIME_SENSITIVE_VIEW",
+      "trackTimeDownToSecond": true,
+      "weekStart": "MONDAY",
+      "whitelistedForAggregateView": false,
+      "workCapacity": "PT8H",
+      "workingDays": [
+        "FRIDAY",
+        "MONDAY",
+        "THURSDAY",
+        "TUESDAY",
+        "WEDNESDAY"
+      ]
+    }
+  },
+  "workspaceSettings": {
+    "unchanged": true
+  },
+  "rows": [
+    {
+      "case": "roster",
+      "operationId": "findWorkspaceUsers",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/users",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/users",
+        "query": {
+          "include-roles": "true",
+          "page-size": "200"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000002",
+          "email": "redacted",
+          "name": "redacted",
+          "memberships": [],
+          "profilePicture": "redacted",
+          "activeWorkspace": "000000000000000000000001",
+          "defaultWorkspace": "000000000000000000000001",
+          "settings": {
+            "weekStart": "MONDAY",
+            "timeZone": "redacted",
+            "timeFormat": "HOUR24",
+            "dateFormat": "redacted",
+            "sendNewsletter": false,
+            "weeklyUpdates": false,
+            "longRunning": false,
+            "scheduledReports": false,
+            "approval": false,
+            "pto": false,
+            "alerts": false,
+            "reminders": false,
+            "timeTrackingManual": false,
+            "summaryReportSettings": {
+              "group": "redacted",
+              "subgroup": "redacted"
+            },
+            "isCompactViewOn": false,
+            "dashboardSelection": "ME",
+            "dashboardViewType": "PROJECT",
+            "dashboardPinToTop": false,
+            "projectListCollapse": 50,
+            "collapseAllProjectLists": false,
+            "groupSimilarEntriesDisabled": false,
+            "myStartOfDay": "redacted",
+            "projectPickerTaskFilter": false,
+            "lang": "EN",
+            "multiFactorEnabled": false,
+            "theme": "DEFAULT",
+            "scheduling": false,
+            "onboarding": false,
+            "invoiceReminders": false,
+            "showOnlyWorkingDays": false
+          },
+          "status": "ACTIVE",
+          "roles": [],
+          "customFields": [
+            {
+              "customFieldId": "000000000000000000000003",
+              "userId": "000000000000000000000002",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85o7-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000004",
+              "userId": "000000000000000000000002",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85o2-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000005",
+              "userId": "000000000000000000000002",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwgb5mo-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000006",
+              "userId": "000000000000000000000002",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85ob-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000007",
+              "userId": "000000000000000000000002",
+              "value": null,
+              "customFieldName": "zz-measure-m-errors2-mxwd8e78-ucf",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000008",
+              "userId": "000000000000000000000002",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85o5-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000009",
+              "userId": "000000000000000000000002",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwgbvcd-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000010",
+              "userId": "000000000000000000000002",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwgbi63-ufield",
+              "customFieldType": "TXT"
+            }
+          ]
+        },
+        {
+          "id": "000000000000000000000011",
+          "email": "redacted",
+          "name": "redacted",
+          "memberships": [],
+          "profilePicture": "redacted",
+          "activeWorkspace": "000000000000000000000001",
+          "defaultWorkspace": "000000000000000000000001",
+          "settings": {
+            "weekStart": "MONDAY",
+            "timeZone": "redacted",
+            "timeFormat": "HOUR24",
+            "dateFormat": "redacted",
+            "sendNewsletter": false,
+            "weeklyUpdates": false,
+            "longRunning": false,
+            "scheduledReports": false,
+            "approval": false,
+            "pto": false,
+            "alerts": false,
+            "reminders": false,
+            "timeTrackingManual": false,
+            "summaryReportSettings": {
+              "group": "redacted",
+              "subgroup": "redacted"
+            },
+            "isCompactViewOn": false,
+            "dashboardSelection": "ME",
+            "dashboardViewType": "PROJECT",
+            "dashboardPinToTop": false,
+            "projectListCollapse": 50,
+            "collapseAllProjectLists": false,
+            "groupSimilarEntriesDisabled": false,
+            "myStartOfDay": "redacted",
+            "projectPickerTaskFilter": false,
+            "lang": "EN",
+            "multiFactorEnabled": false,
+            "theme": "DEFAULT",
+            "scheduling": false,
+            "onboarding": false,
+            "invoiceReminders": false,
+            "showOnlyWorkingDays": false
+          },
+          "status": "ACTIVE",
+          "roles": [
+            {
+              "formatterRoleName": "redacted",
+              "role": "WORKSPACE_ADMIN",
+              "entities": [
+                {
+                  "id": "000000000000000000000001",
+                  "name": "redacted",
+                  "membershipStatus": "",
+                  "source": null
+                }
+              ]
+            }
+          ],
+          "customFields": [
+            {
+              "customFieldId": "000000000000000000000004",
+              "userId": "000000000000000000000011",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85o2-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000009",
+              "userId": "000000000000000000000011",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwgbvcd-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000006",
+              "userId": "000000000000000000000011",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85ob-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000003",
+              "userId": "000000000000000000000011",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85o7-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000005",
+              "userId": "000000000000000000000011",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwgb5mo-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000007",
+              "userId": "000000000000000000000011",
+              "value": null,
+              "customFieldName": "zz-measure-m-errors2-mxwd8e78-ucf",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000008",
+              "userId": "000000000000000000000011",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85o5-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000010",
+              "userId": "000000000000000000000011",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwgbi63-ufield",
+              "customFieldType": "TXT"
+            }
+          ]
+        },
+        {
+          "id": "000000000000000000000012",
+          "email": "redacted",
+          "name": "redacted",
+          "memberships": [],
+          "profilePicture": "redacted",
+          "activeWorkspace": "000000000000000000000001",
+          "defaultWorkspace": "000000000000000000000001",
+          "settings": {
+            "weekStart": "MONDAY",
+            "timeZone": "redacted",
+            "timeFormat": "HOUR24",
+            "dateFormat": "redacted",
+            "sendNewsletter": false,
+            "weeklyUpdates": false,
+            "longRunning": false,
+            "scheduledReports": false,
+            "approval": false,
+            "pto": false,
+            "alerts": false,
+            "reminders": false,
+            "timeTrackingManual": false,
+            "summaryReportSettings": {
+              "group": "redacted",
+              "subgroup": "redacted"
+            },
+            "isCompactViewOn": false,
+            "dashboardSelection": "ME",
+            "dashboardViewType": "PROJECT",
+            "dashboardPinToTop": false,
+            "projectListCollapse": 50,
+            "collapseAllProjectLists": false,
+            "groupSimilarEntriesDisabled": false,
+            "myStartOfDay": "redacted",
+            "projectPickerTaskFilter": false,
+            "lang": "EN",
+            "multiFactorEnabled": false,
+            "theme": "DEFAULT",
+            "scheduling": false,
+            "onboarding": false,
+            "invoiceReminders": false,
+            "showOnlyWorkingDays": false
+          },
+          "status": "ACTIVE",
+          "roles": [],
+          "customFields": [
+            {
+              "customFieldId": "000000000000000000000009",
+              "userId": "000000000000000000000012",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwgbvcd-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000007",
+              "userId": "000000000000000000000012",
+              "value": null,
+              "customFieldName": "zz-measure-m-errors2-mxwd8e78-ucf",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000008",
+              "userId": "000000000000000000000012",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85o5-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000006",
+              "userId": "000000000000000000000012",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85ob-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000005",
+              "userId": "000000000000000000000012",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwgb5mo-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000010",
+              "userId": "000000000000000000000012",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwgbi63-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000003",
+              "userId": "000000000000000000000012",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85o7-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000004",
+              "userId": "000000000000000000000012",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85o2-ufield",
+              "customFieldType": "TXT"
+            }
+          ]
+        },
+        {
+          "id": "000000000000000000000013",
+          "email": "redacted",
+          "name": "redacted",
+          "memberships": [],
+          "profilePicture": "redacted",
+          "activeWorkspace": "000000000000000000000001",
+          "defaultWorkspace": "000000000000000000000001",
+          "settings": {
+            "weekStart": "MONDAY",
+            "timeZone": "redacted",
+            "timeFormat": "HOUR24",
+            "dateFormat": "redacted",
+            "sendNewsletter": false,
+            "weeklyUpdates": false,
+            "longRunning": false,
+            "scheduledReports": false,
+            "approval": false,
+            "pto": false,
+            "alerts": false,
+            "reminders": false,
+            "timeTrackingManual": false,
+            "summaryReportSettings": {
+              "group": "redacted",
+              "subgroup": "redacted"
+            },
+            "isCompactViewOn": false,
+            "dashboardSelection": "ME",
+            "dashboardViewType": "PROJECT",
+            "dashboardPinToTop": false,
+            "projectListCollapse": 50,
+            "collapseAllProjectLists": false,
+            "groupSimilarEntriesDisabled": false,
+            "myStartOfDay": "redacted",
+            "projectPickerTaskFilter": false,
+            "lang": "EN",
+            "multiFactorEnabled": false,
+            "theme": "DEFAULT",
+            "scheduling": false,
+            "onboarding": false,
+            "invoiceReminders": false,
+            "showOnlyWorkingDays": false
+          },
+          "status": "ACTIVE",
+          "roles": [],
+          "customFields": [
+            {
+              "customFieldId": "000000000000000000000003",
+              "userId": "000000000000000000000013",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85o7-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000010",
+              "userId": "000000000000000000000013",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwgbi63-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000007",
+              "userId": "000000000000000000000013",
+              "value": null,
+              "customFieldName": "zz-measure-m-errors2-mxwd8e78-ucf",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000009",
+              "userId": "000000000000000000000013",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwgbvcd-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000004",
+              "userId": "000000000000000000000013",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85o2-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000006",
+              "userId": "000000000000000000000013",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85ob-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000008",
+              "userId": "000000000000000000000013",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85o5-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000005",
+              "userId": "000000000000000000000013",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwgb5mo-ufield",
+              "customFieldType": "TXT"
+            }
+          ]
+        },
+        {
+          "id": "000000000000000000000014",
+          "email": "redacted",
+          "name": "redacted",
+          "memberships": [],
+          "profilePicture": "redacted",
+          "activeWorkspace": "000000000000000000000001",
+          "defaultWorkspace": "000000000000000000000001",
+          "settings": {
+            "weekStart": "MONDAY",
+            "timeZone": "redacted",
+            "timeFormat": "HOUR24",
+            "dateFormat": "redacted",
+            "sendNewsletter": false,
+            "weeklyUpdates": false,
+            "longRunning": false,
+            "scheduledReports": false,
+            "approval": false,
+            "pto": false,
+            "alerts": false,
+            "reminders": false,
+            "timeTrackingManual": false,
+            "summaryReportSettings": {
+              "group": "redacted",
+              "subgroup": "redacted"
+            },
+            "isCompactViewOn": false,
+            "dashboardSelection": "ME",
+            "dashboardViewType": "PROJECT",
+            "dashboardPinToTop": false,
+            "projectListCollapse": 50,
+            "collapseAllProjectLists": false,
+            "groupSimilarEntriesDisabled": false,
+            "myStartOfDay": "redacted",
+            "projectPickerTaskFilter": false,
+            "lang": "EN",
+            "multiFactorEnabled": false,
+            "theme": "DEFAULT",
+            "scheduling": false,
+            "onboarding": false,
+            "invoiceReminders": false,
+            "showOnlyWorkingDays": false
+          },
+          "status": "ACTIVE",
+          "roles": [],
+          "customFields": [
+            {
+              "customFieldId": "000000000000000000000004",
+              "userId": "000000000000000000000014",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85o2-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000003",
+              "userId": "000000000000000000000014",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85o7-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000005",
+              "userId": "000000000000000000000014",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwgb5mo-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000009",
+              "userId": "000000000000000000000014",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwgbvcd-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000008",
+              "userId": "000000000000000000000014",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85o5-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000010",
+              "userId": "000000000000000000000014",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwgbi63-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000007",
+              "userId": "000000000000000000000014",
+              "value": null,
+              "customFieldName": "zz-measure-m-errors2-mxwd8e78-ucf",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000006",
+              "userId": "000000000000000000000014",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85ob-ufield",
+              "customFieldType": "TXT"
+            }
+          ]
+        },
+        {
+          "id": "000000000000000000000015",
+          "email": "redacted",
+          "name": "redacted",
+          "memberships": [],
+          "profilePicture": "redacted",
+          "activeWorkspace": "000000000000000000000001",
+          "defaultWorkspace": "000000000000000000000001",
+          "settings": {
+            "weekStart": "MONDAY",
+            "timeZone": "redacted",
+            "timeFormat": "HOUR24",
+            "dateFormat": "redacted",
+            "sendNewsletter": false,
+            "weeklyUpdates": false,
+            "longRunning": false,
+            "scheduledReports": false,
+            "approval": false,
+            "pto": false,
+            "alerts": false,
+            "reminders": false,
+            "timeTrackingManual": false,
+            "summaryReportSettings": {
+              "group": "redacted",
+              "subgroup": "redacted"
+            },
+            "isCompactViewOn": false,
+            "dashboardSelection": "ME",
+            "dashboardViewType": "PROJECT",
+            "dashboardPinToTop": false,
+            "projectListCollapse": 50,
+            "collapseAllProjectLists": false,
+            "groupSimilarEntriesDisabled": false,
+            "myStartOfDay": "redacted",
+            "projectPickerTaskFilter": false,
+            "lang": "EN",
+            "multiFactorEnabled": false,
+            "theme": "DEFAULT",
+            "scheduling": false,
+            "onboarding": false,
+            "invoiceReminders": false,
+            "showOnlyWorkingDays": false
+          },
+          "status": "ACTIVE",
+          "roles": [
+            {
+              "formatterRoleName": "redacted",
+              "role": "TEAM_MANAGER",
+              "entities": [
+                {
+                  "id": "000000000000000000000013",
+                  "name": "redacted",
+                  "membershipStatus": "INACTIVE",
+                  "source": null
+                },
+                {
+                  "id": "000000000000000000000012",
+                  "name": "redacted",
+                  "membershipStatus": "ACTIVE",
+                  "source": null
+                }
+              ]
+            }
+          ],
+          "customFields": [
+            {
+              "customFieldId": "000000000000000000000005",
+              "userId": "000000000000000000000015",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwgb5mo-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000003",
+              "userId": "000000000000000000000015",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85o7-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000008",
+              "userId": "000000000000000000000015",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85o5-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000007",
+              "userId": "000000000000000000000015",
+              "value": null,
+              "customFieldName": "zz-measure-m-errors2-mxwd8e78-ucf",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000004",
+              "userId": "000000000000000000000015",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85o2-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000010",
+              "userId": "000000000000000000000015",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwgbi63-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000009",
+              "userId": "000000000000000000000015",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwgbvcd-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000006",
+              "userId": "000000000000000000000015",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85ob-ufield",
+              "customFieldType": "TXT"
+            }
+          ]
+        },
+        {
+          "id": "000000000000000000000016",
+          "email": "redacted",
+          "name": "redacted",
+          "memberships": [],
+          "profilePicture": "redacted",
+          "activeWorkspace": "000000000000000000000001",
+          "defaultWorkspace": "000000000000000000000001",
+          "settings": {
+            "weekStart": "MONDAY",
+            "timeZone": "redacted",
+            "timeFormat": "HOUR24",
+            "dateFormat": "redacted",
+            "sendNewsletter": false,
+            "weeklyUpdates": false,
+            "longRunning": false,
+            "scheduledReports": false,
+            "approval": false,
+            "pto": false,
+            "alerts": false,
+            "reminders": false,
+            "timeTrackingManual": false,
+            "summaryReportSettings": {
+              "group": "redacted",
+              "subgroup": "redacted"
+            },
+            "isCompactViewOn": false,
+            "dashboardSelection": "ME",
+            "dashboardViewType": "PROJECT",
+            "dashboardPinToTop": false,
+            "projectListCollapse": 50,
+            "collapseAllProjectLists": false,
+            "groupSimilarEntriesDisabled": false,
+            "myStartOfDay": "redacted",
+            "projectPickerTaskFilter": false,
+            "lang": "EN",
+            "multiFactorEnabled": false,
+            "theme": "DEFAULT",
+            "scheduling": false,
+            "onboarding": false,
+            "invoiceReminders": false,
+            "showOnlyWorkingDays": false
+          },
+          "status": "ACTIVE",
+          "roles": [],
+          "customFields": [
+            {
+              "customFieldId": "000000000000000000000010",
+              "userId": "000000000000000000000016",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwgbi63-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000008",
+              "userId": "000000000000000000000016",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85o5-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000004",
+              "userId": "000000000000000000000016",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85o2-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000009",
+              "userId": "000000000000000000000016",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwgbvcd-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000006",
+              "userId": "000000000000000000000016",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85ob-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000007",
+              "userId": "000000000000000000000016",
+              "value": null,
+              "customFieldName": "zz-measure-m-errors2-mxwd8e78-ucf",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000003",
+              "userId": "000000000000000000000016",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85o7-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000005",
+              "userId": "000000000000000000000016",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwgb5mo-ufield",
+              "customFieldType": "TXT"
+            }
+          ]
+        },
+        {
+          "id": "000000000000000000000017",
+          "email": "redacted",
+          "name": "redacted",
+          "memberships": [],
+          "profilePicture": "redacted",
+          "activeWorkspace": "000000000000000000000001",
+          "defaultWorkspace": "000000000000000000000001",
+          "settings": {
+            "weekStart": "MONDAY",
+            "timeZone": "redacted",
+            "timeFormat": "HOUR24",
+            "dateFormat": "redacted",
+            "sendNewsletter": false,
+            "weeklyUpdates": false,
+            "longRunning": false,
+            "scheduledReports": false,
+            "approval": false,
+            "pto": false,
+            "alerts": false,
+            "reminders": false,
+            "timeTrackingManual": false,
+            "summaryReportSettings": {
+              "group": "redacted",
+              "subgroup": "redacted"
+            },
+            "isCompactViewOn": false,
+            "dashboardSelection": "ME",
+            "dashboardViewType": "PROJECT",
+            "dashboardPinToTop": false,
+            "projectListCollapse": 50,
+            "collapseAllProjectLists": false,
+            "groupSimilarEntriesDisabled": false,
+            "myStartOfDay": "redacted",
+            "projectPickerTaskFilter": false,
+            "lang": "EN",
+            "multiFactorEnabled": false,
+            "theme": "DEFAULT",
+            "scheduling": false,
+            "onboarding": false,
+            "invoiceReminders": false,
+            "showOnlyWorkingDays": false
+          },
+          "status": "ACTIVE",
+          "roles": [
+            {
+              "formatterRoleName": "redacted",
+              "role": "WORKSPACE_ADMIN",
+              "entities": [
+                {
+                  "id": "000000000000000000000001",
+                  "name": "redacted",
+                  "membershipStatus": "",
+                  "source": null
+                }
+              ]
+            }
+          ],
+          "customFields": [
+            {
+              "customFieldId": "000000000000000000000009",
+              "userId": "000000000000000000000017",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwgbvcd-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000010",
+              "userId": "000000000000000000000017",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwgbi63-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000007",
+              "userId": "000000000000000000000017",
+              "value": null,
+              "customFieldName": "zz-measure-m-errors2-mxwd8e78-ucf",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000004",
+              "userId": "000000000000000000000017",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85o2-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000005",
+              "userId": "000000000000000000000017",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwgb5mo-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000008",
+              "userId": "000000000000000000000017",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85o5-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000003",
+              "userId": "000000000000000000000017",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85o7-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000006",
+              "userId": "000000000000000000000017",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85ob-ufield",
+              "customFieldType": "TXT"
+            }
+          ]
+        },
+        {
+          "id": "000000000000000000000018",
+          "email": "redacted",
+          "name": "redacted",
+          "memberships": [],
+          "profilePicture": "redacted",
+          "activeWorkspace": "000000000000000000000001",
+          "defaultWorkspace": "000000000000000000000001",
+          "settings": {
+            "weekStart": "MONDAY",
+            "timeZone": "redacted",
+            "timeFormat": "HOUR24",
+            "dateFormat": "redacted",
+            "sendNewsletter": false,
+            "weeklyUpdates": false,
+            "longRunning": false,
+            "scheduledReports": false,
+            "approval": false,
+            "pto": false,
+            "alerts": false,
+            "reminders": false,
+            "timeTrackingManual": true,
+            "summaryReportSettings": {
+              "group": "redacted",
+              "subgroup": "redacted"
+            },
+            "isCompactViewOn": false,
+            "dashboardSelection": "TEAM",
+            "dashboardViewType": "PROJECT",
+            "dashboardPinToTop": true,
+            "projectListCollapse": 50,
+            "collapseAllProjectLists": false,
+            "groupSimilarEntriesDisabled": false,
+            "myStartOfDay": "redacted",
+            "projectPickerTaskFilter": false,
+            "lang": "EN",
+            "multiFactorEnabled": false,
+            "theme": "DEFAULT",
+            "scheduling": false,
+            "onboarding": false,
+            "invoiceReminders": false,
+            "showOnlyWorkingDays": false
+          },
+          "status": "ACTIVE",
+          "roles": [
+            {
+              "formatterRoleName": "redacted",
+              "role": "WORKSPACE_ADMIN",
+              "entities": [
+                {
+                  "id": "000000000000000000000001",
+                  "name": "redacted",
+                  "membershipStatus": "",
+                  "source": null
+                }
+              ]
+            },
+            {
+              "formatterRoleName": "redacted",
+              "role": "WORKSPACE_OWN",
+              "entities": [
+                {
+                  "id": "000000000000000000000001",
+                  "name": "redacted",
+                  "membershipStatus": "",
+                  "source": null
+                }
+              ]
+            }
+          ],
+          "customFields": [
+            {
+              "customFieldId": "000000000000000000000003",
+              "userId": "000000000000000000000018",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85o7-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000010",
+              "userId": "000000000000000000000018",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwgbi63-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000008",
+              "userId": "000000000000000000000018",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85o5-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000006",
+              "userId": "000000000000000000000018",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85ob-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000007",
+              "userId": "000000000000000000000018",
+              "value": null,
+              "customFieldName": "zz-measure-m-errors2-mxwd8e78-ucf",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000005",
+              "userId": "000000000000000000000018",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwgb5mo-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000004",
+              "userId": "000000000000000000000018",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85o2-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000009",
+              "userId": "000000000000000000000018",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwgbvcd-ufield",
+              "customFieldType": "TXT"
+            }
+          ]
+        },
+        {
+          "id": "000000000000000000000019",
+          "email": "redacted",
+          "name": "redacted",
+          "memberships": [],
+          "profilePicture": "redacted",
+          "activeWorkspace": "000000000000000000000001",
+          "defaultWorkspace": "000000000000000000000001",
+          "settings": {
+            "weekStart": "MONDAY",
+            "timeZone": "redacted",
+            "timeFormat": "HOUR24",
+            "dateFormat": "redacted",
+            "sendNewsletter": false,
+            "weeklyUpdates": false,
+            "longRunning": false,
+            "scheduledReports": false,
+            "approval": false,
+            "pto": false,
+            "alerts": false,
+            "reminders": false,
+            "timeTrackingManual": false,
+            "summaryReportSettings": {
+              "group": "redacted",
+              "subgroup": "redacted"
+            },
+            "isCompactViewOn": false,
+            "dashboardSelection": "ME",
+            "dashboardViewType": "PROJECT",
+            "dashboardPinToTop": false,
+            "projectListCollapse": 50,
+            "collapseAllProjectLists": false,
+            "groupSimilarEntriesDisabled": false,
+            "myStartOfDay": "redacted",
+            "projectPickerTaskFilter": false,
+            "lang": "EN",
+            "multiFactorEnabled": false,
+            "theme": "DEFAULT",
+            "scheduling": false,
+            "onboarding": false,
+            "invoiceReminders": false,
+            "showOnlyWorkingDays": false
+          },
+          "status": "ACTIVE",
+          "roles": [],
+          "customFields": [
+            {
+              "customFieldId": "000000000000000000000006",
+              "userId": "000000000000000000000019",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85ob-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000007",
+              "userId": "000000000000000000000019",
+              "value": null,
+              "customFieldName": "zz-measure-m-errors2-mxwd8e78-ucf",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000005",
+              "userId": "000000000000000000000019",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwgb5mo-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000010",
+              "userId": "000000000000000000000019",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwgbi63-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000009",
+              "userId": "000000000000000000000019",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwgbvcd-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000004",
+              "userId": "000000000000000000000019",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85o2-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000008",
+              "userId": "000000000000000000000019",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85o5-ufield",
+              "customFieldType": "TXT"
+            },
+            {
+              "customFieldId": "000000000000000000000003",
+              "userId": "000000000000000000000019",
+              "value": null,
+              "customFieldName": "zz-measure-m-repeat-projects-mxwg85o7-ufield",
+              "customFieldType": "TXT"
+            }
+          ]
+        }
+      ],
+      "count": 10,
+      "lastPage": true
+    },
+    {
+      "case": "project",
+      "operationId": "createProject",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects",
+      "status": 201,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects",
+        "body": {
+          "name": "zz-tw-admin-1797901800151",
+          "isPublic": true,
+          "billable": true
+        }
+      },
+      "response": {
+        "id": "000000000000000000000020",
+        "name": "zz-tw-admin-1797901800151",
+        "hourlyRate": {
+          "amount": 0,
+          "currency": "USD"
+        },
+        "clientId": "",
+        "workspaceId": "000000000000000000000001",
+        "billable": true,
+        "memberships": [
+          {
+            "userId": "000000000000000000000018",
+            "hourlyRate": null,
+            "costRate": null,
+            "targetId": "000000000000000000000020",
+            "membershipType": "PROJECT",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "color": "#039BE5",
+        "estimate": {
+          "estimate": "PT0S",
+          "type": "AUTO"
+        },
+        "archived": false,
+        "duration": "PT0S",
+        "clientName": "redacted",
+        "note": "",
+        "costRate": null,
+        "timeEstimate": {
+          "estimate": "PT0S",
+          "type": "AUTO",
+          "resetOption": null,
+          "active": false,
+          "includeNonBillable": true
+        },
+        "budgetEstimate": null,
+        "estimateReset": null,
+        "template": false,
+        "public": true
+      }
+    },
+    {
+      "case": "task",
+      "operationId": "addTaskOnProject",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+      "status": 201,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects/000000000000000000000020/tasks",
+        "body": {
+          "name": "zz-tw-admin-task"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000021",
+        "name": "zz-tw-admin-task",
+        "projectId": "000000000000000000000020",
+        "assigneeIds": [],
+        "assigneeId": null,
+        "userGroupIds": [],
+        "estimate": "PT0S",
+        "status": "ACTIVE",
+        "budgetEstimate": 0,
+        "duration": "PT0S",
+        "billable": true,
+        "hourlyRate": null,
+        "costRate": null
+      }
+    },
+    {
+      "case": "create.least",
+      "operationId": "createRecurringAssignment",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+      "status": 201,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+        "body": {
+          "userId": "000000000000000000000018",
+          "projectId": "000000000000000000000020",
+          "start": "2099-06-15T00:00:00Z",
+          "end": "2099-06-17T00:00:00Z",
+          "hoursPerDay": 2
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000022",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "projectId": "000000000000000000000020",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-17T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "startTime": null,
+          "note": null,
+          "excludeDays": [],
+          "includeNonWorkingDays": false,
+          "published": false,
+          "billable": true,
+          "recurring": null,
+          "taskId": null
+        }
+      ],
+      "count": 1
+    },
+    {
+      "case": "create.full",
+      "operationId": "createRecurringAssignment",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+      "status": 201,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+        "body": {
+          "userId": "000000000000000000000018",
+          "projectId": "000000000000000000000020",
+          "start": "2099-06-20T00:00:00Z",
+          "end": "2099-06-23T00:00:00Z",
+          "hoursPerDay": 2,
+          "taskId": "000000000000000000000021",
+          "note": "zz-note",
+          "startTime": "10:00",
+          "includeNonWorkingDays": true,
+          "billable": false,
+          "recurringAssignment": {
+            "repeat": false,
+            "weeks": 1
+          }
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000023",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "projectId": "000000000000000000000020",
+          "period": {
+            "start": "2099-06-20T00:00:00Z",
+            "end": "2099-06-23T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "startTime": "redacted",
+          "note": "zz-note",
+          "excludeDays": [],
+          "includeNonWorkingDays": true,
+          "published": false,
+          "billable": false,
+          "recurring": null,
+          "taskId": "000000000000000000000021"
+        }
+      ],
+      "count": 1
+    },
+    {
+      "case": "create.weekend",
+      "operationId": "createRecurringAssignment",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+      "status": 201,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+        "body": {
+          "userId": "000000000000000000000018",
+          "projectId": "000000000000000000000020",
+          "start": "2099-06-26T00:00:00Z",
+          "end": "2099-06-29T00:00:00Z",
+          "hoursPerDay": 1
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000024",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "projectId": "000000000000000000000020",
+          "period": {
+            "start": "2099-06-26T00:00:00Z",
+            "end": "2099-06-29T00:00:00Z"
+          },
+          "hoursPerDay": 1,
+          "startTime": null,
+          "note": null,
+          "excludeDays": [
+            {
+              "date": "2099-06-28T00:00:00Z",
+              "type": "WEEKEND"
+            },
+            {
+              "date": "2099-06-27T00:00:00Z",
+              "type": "WEEKEND"
+            }
+          ],
+          "includeNonWorkingDays": false,
+          "published": false,
+          "billable": true,
+          "recurring": null,
+          "taskId": null
+        }
+      ],
+      "count": 1
+    },
+    {
+      "case": "create.series",
+      "operationId": "createRecurringAssignment",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+      "status": 201,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+        "body": {
+          "userId": "000000000000000000000018",
+          "projectId": "000000000000000000000020",
+          "start": "2099-07-06T00:00:00Z",
+          "end": "2099-07-07T00:00:00Z",
+          "hoursPerDay": 2,
+          "recurringAssignment": {
+            "repeat": true,
+            "weeks": 3
+          }
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000025",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "projectId": "000000000000000000000020",
+          "period": {
+            "start": "2099-07-06T00:00:00Z",
+            "end": "2099-07-07T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "startTime": null,
+          "note": null,
+          "excludeDays": [],
+          "includeNonWorkingDays": false,
+          "published": false,
+          "billable": true,
+          "recurring": {
+            "repeat": true,
+            "weeks": 3,
+            "frequency": "WEEKLY",
+            "interval": 1,
+            "monthlyRecurringType": null,
+            "until": "2099-07-20T00:00:00Z",
+            "occurrences": 3,
+            "seriesId": "000000000000000000000026"
+          },
+          "taskId": null
+        },
+        {
+          "id": "000000000000000000000027",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "projectId": "000000000000000000000020",
+          "period": {
+            "start": "2099-07-13T00:00:00Z",
+            "end": "2099-07-14T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "startTime": null,
+          "note": null,
+          "excludeDays": [],
+          "includeNonWorkingDays": false,
+          "published": false,
+          "billable": true,
+          "recurring": {
+            "repeat": true,
+            "weeks": 3,
+            "frequency": "WEEKLY",
+            "interval": 1,
+            "monthlyRecurringType": null,
+            "until": "2099-07-20T00:00:00Z",
+            "occurrences": 3,
+            "seriesId": "000000000000000000000026"
+          },
+          "taskId": null
+        },
+        {
+          "id": "000000000000000000000028",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "projectId": "000000000000000000000020",
+          "period": {
+            "start": "2099-07-20T00:00:00Z",
+            "end": "2099-07-21T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "startTime": null,
+          "note": null,
+          "excludeDays": [],
+          "includeNonWorkingDays": false,
+          "published": false,
+          "billable": true,
+          "recurring": {
+            "repeat": true,
+            "weeks": 3,
+            "frequency": "WEEKLY",
+            "interval": 1,
+            "monthlyRecurringType": null,
+            "until": "2099-07-20T00:00:00Z",
+            "occurrences": 3,
+            "seriesId": "000000000000000000000026"
+          },
+          "taskId": null
+        }
+      ],
+      "count": 3
+    },
+    {
+      "case": "create.unknown-user",
+      "operationId": "createRecurringAssignment",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+      "status": 400,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+        "body": {
+          "userId": "000000000000000000000029",
+          "projectId": "000000000000000000000020",
+          "start": "2099-06-15T00:00:00Z",
+          "end": "2099-06-17T00:00:00Z",
+          "hoursPerDay": 2
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "User doesn't belong to Workspace"
+      }
+    },
+    {
+      "case": "create.unknown-project",
+      "operationId": "createRecurringAssignment",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+      "status": 400,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+        "body": {
+          "userId": "000000000000000000000018",
+          "projectId": "000000000000000000000029",
+          "start": "2099-06-15T00:00:00Z",
+          "end": "2099-06-17T00:00:00Z",
+          "hoursPerDay": 2
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Project doesn't belong to Workspace"
+      }
+    },
+    {
+      "case": "create.unknown-task",
+      "operationId": "createRecurringAssignment",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+      "status": 400,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+        "body": {
+          "userId": "000000000000000000000018",
+          "projectId": "000000000000000000000020",
+          "start": "2099-06-15T00:00:00Z",
+          "end": "2099-06-17T00:00:00Z",
+          "hoursPerDay": 2,
+          "taskId": "000000000000000000000029"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Task doesn't belong to Project"
+      }
+    },
+    {
+      "case": "create.reversed",
+      "operationId": "createRecurringAssignment",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+      "status": 400,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+        "body": {
+          "userId": "000000000000000000000018",
+          "projectId": "000000000000000000000020",
+          "start": "2099-06-17T00:00:00Z",
+          "end": "2099-06-15T00:00:00Z",
+          "hoursPerDay": 2
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Start datetime 2099-06-17T00:00:00Z is greater than end datetime 2099-06-15T00:00:00Z."
+      }
+    },
+    {
+      "case": "create.hours-negative",
+      "operationId": "createRecurringAssignment",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+      "status": 400,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+        "body": {
+          "userId": "000000000000000000000018",
+          "projectId": "000000000000000000000020",
+          "start": "2099-06-15T00:00:00Z",
+          "end": "2099-06-17T00:00:00Z",
+          "hoursPerDay": -1
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Assignment hours per day should be greater than zero."
+      }
+    },
+    {
+      "case": "create.hours-25",
+      "operationId": "createRecurringAssignment",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+      "status": 400,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+        "body": {
+          "userId": "000000000000000000000018",
+          "projectId": "000000000000000000000020",
+          "start": "2099-06-15T00:00:00Z",
+          "end": "2099-06-17T00:00:00Z",
+          "hoursPerDay": 25
+        }
+      },
+      "response": {
+        "code": 400,
+        "message": "Hours per day must contain a value between 0.01 and 24"
+      }
+    },
+    {
+      "case": "create.no-userId",
+      "operationId": "createRecurringAssignment",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+      "status": 400,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+        "body": {
+          "projectId": "000000000000000000000020",
+          "start": "2099-06-15T00:00:00Z",
+          "end": "2099-06-17T00:00:00Z",
+          "hoursPerDay": 2
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "User id is required"
+      }
+    },
+    {
+      "case": "create.no-projectId",
+      "operationId": "createRecurringAssignment",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+      "status": 400,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+        "body": {
+          "userId": "000000000000000000000018",
+          "start": "2099-06-15T00:00:00Z",
+          "end": "2099-06-17T00:00:00Z",
+          "hoursPerDay": 2
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Project id is required"
+      }
+    },
+    {
+      "case": "create.no-start",
+      "operationId": "createRecurringAssignment",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+      "status": 400,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+        "body": {
+          "userId": "000000000000000000000018",
+          "projectId": "000000000000000000000020",
+          "end": "2099-06-17T00:00:00Z",
+          "hoursPerDay": 2
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "You entered invalid value for field : [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |]. Values that represent [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] can't be null and can't be empty. Please make sure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+      }
+    },
+    {
+      "case": "create.no-end",
+      "operationId": "createRecurringAssignment",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+      "status": 400,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+        "body": {
+          "userId": "000000000000000000000018",
+          "projectId": "000000000000000000000020",
+          "start": "2099-06-15T00:00:00Z",
+          "hoursPerDay": 2
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z."
+      }
+    },
+    {
+      "case": "create.no-hoursPerDay",
+      "operationId": "createRecurringAssignment",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+      "status": 400,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+        "body": {
+          "userId": "000000000000000000000018",
+          "projectId": "000000000000000000000020",
+          "start": "2099-06-15T00:00:00Z",
+          "end": "2099-06-17T00:00:00Z"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Assignment hours per day is required."
+      }
+    },
+    {
+      "case": "list",
+      "operationId": "getAllSchedulingAssignments",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-01T00:00:00Z",
+          "end": "2099-08-01T00:00:00Z",
+          "page-size": "200"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000022",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "userName": "redacted",
+          "projectId": "000000000000000000000020",
+          "projectName": "zz-tw-admin-1797901800151",
+          "clientId": "",
+          "clientName": "redacted",
+          "projectColor": "#039BE5",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-17T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "startTime": null,
+          "note": null,
+          "billable": true,
+          "taskId": null,
+          "taskName": null,
+          "projectBillable": true,
+          "projectArchived": false
+        },
+        {
+          "id": "000000000000000000000023",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "userName": "redacted",
+          "projectId": "000000000000000000000020",
+          "projectName": "zz-tw-admin-1797901800151",
+          "clientId": "",
+          "clientName": "redacted",
+          "projectColor": "#039BE5",
+          "period": {
+            "start": "2099-06-20T00:00:00Z",
+            "end": "2099-06-23T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "startTime": "redacted",
+          "note": "zz-note",
+          "billable": false,
+          "taskId": "000000000000000000000021",
+          "taskName": "zz-tw-admin-task",
+          "projectBillable": true,
+          "projectArchived": false
+        },
+        {
+          "id": "000000000000000000000024",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "userName": "redacted",
+          "projectId": "000000000000000000000020",
+          "projectName": "zz-tw-admin-1797901800151",
+          "clientId": "",
+          "clientName": "redacted",
+          "projectColor": "#039BE5",
+          "period": {
+            "start": "2099-06-26T00:00:00Z",
+            "end": "2099-06-29T00:00:00Z"
+          },
+          "hoursPerDay": 1,
+          "startTime": null,
+          "note": null,
+          "billable": true,
+          "taskId": null,
+          "taskName": null,
+          "projectBillable": true,
+          "projectArchived": false
+        },
+        {
+          "id": "000000000000000000000025",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "userName": "redacted",
+          "projectId": "000000000000000000000020",
+          "projectName": "zz-tw-admin-1797901800151",
+          "clientId": "",
+          "clientName": "redacted",
+          "projectColor": "#039BE5",
+          "period": {
+            "start": "2099-07-06T00:00:00Z",
+            "end": "2099-07-07T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "startTime": null,
+          "note": null,
+          "billable": true,
+          "taskId": null,
+          "taskName": null,
+          "projectBillable": true,
+          "projectArchived": false
+        },
+        {
+          "id": "000000000000000000000027",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "userName": "redacted",
+          "projectId": "000000000000000000000020",
+          "projectName": "zz-tw-admin-1797901800151",
+          "clientId": "",
+          "clientName": "redacted",
+          "projectColor": "#039BE5",
+          "period": {
+            "start": "2099-07-13T00:00:00Z",
+            "end": "2099-07-14T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "startTime": null,
+          "note": null,
+          "billable": true,
+          "taskId": null,
+          "taskName": null,
+          "projectBillable": true,
+          "projectArchived": false
+        },
+        {
+          "id": "000000000000000000000028",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "userName": "redacted",
+          "projectId": "000000000000000000000020",
+          "projectName": "zz-tw-admin-1797901800151",
+          "clientId": "",
+          "clientName": "redacted",
+          "projectColor": "#039BE5",
+          "period": {
+            "start": "2099-07-20T00:00:00Z",
+            "end": "2099-07-21T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "startTime": null,
+          "note": null,
+          "billable": true,
+          "taskId": null,
+          "taskName": null,
+          "projectBillable": true,
+          "projectArchived": false
+        }
+      ],
+      "count": 6,
+      "lastPage": true
+    },
+    {
+      "case": "on-project",
+      "operationId": "getScheduledAssignmentsOnProject",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals/{projectId}",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/projects/totals/000000000000000000000020",
+        "query": {
+          "start": "2099-06-14T00:00:00Z",
+          "end": "2099-07-01T00:00:00Z"
+        }
+      },
+      "response": {
+        "workspaceId": "000000000000000000000001",
+        "projectId": "000000000000000000000020",
+        "projectName": "zz-tw-admin-1797901800151",
+        "projectColor": "#039BE5",
+        "projectArchived": false,
+        "clientName": null,
+        "totalHours": 16,
+        "assignments": [
+          {
+            "date": "2099-06-15T00:00:00Z",
+            "hasAssignment": true
+          },
+          {
+            "date": "2099-06-16T00:00:00Z",
+            "hasAssignment": true
+          },
+          {
+            "date": "2099-06-17T00:00:00Z",
+            "hasAssignment": true
+          },
+          {
+            "date": "2099-06-20T00:00:00Z",
+            "hasAssignment": true
+          },
+          {
+            "date": "2099-06-21T00:00:00Z",
+            "hasAssignment": true
+          },
+          {
+            "date": "2099-06-22T00:00:00Z",
+            "hasAssignment": true
+          },
+          {
+            "date": "2099-06-23T00:00:00Z",
+            "hasAssignment": true
+          },
+          {
+            "date": "2099-06-26T00:00:00Z",
+            "hasAssignment": true
+          },
+          {
+            "date": "2099-06-27T00:00:00Z",
+            "hasAssignment": false
+          },
+          {
+            "date": "2099-06-28T00:00:00Z",
+            "hasAssignment": false
+          },
+          {
+            "date": "2099-06-29T00:00:00Z",
+            "hasAssignment": true
+          },
+          {
+            "date": "2099-06-18T00:00:00Z",
+            "hasAssignment": false
+          },
+          {
+            "date": "2099-06-19T00:00:00Z",
+            "hasAssignment": false
+          },
+          {
+            "date": "2099-06-24T00:00:00Z",
+            "hasAssignment": false
+          },
+          {
+            "date": "2099-06-25T00:00:00Z",
+            "hasAssignment": false
+          }
+        ],
+        "milestones": [],
+        "projectBillable": true,
+        "taskId": null,
+        "taskName": null
+      }
+    },
+    {
+      "case": "on-project",
+      "operationId": "getScheduledAssignmentsOnProject",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals/{projectId}",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/projects/totals/000000000000000000000020",
+        "query": {
+          "start": "2098-06-14T00:00:00Z",
+          "end": "2098-06-24T00:00:00Z"
+        }
+      },
+      "response": null
+    },
+    {
+      "case": "per-project",
+      "operationId": "getScheduledAssignmentsPerProject",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/projects/totals",
+        "body": {
+          "start": "2099-06-14T00:00:00Z",
+          "end": "2099-07-01T00:00:00Z"
+        }
+      },
+      "response": [
+        {
+          "workspaceId": "000000000000000000000001",
+          "projectId": "000000000000000000000020",
+          "projectName": "zz-tw-admin-1797901800151",
+          "projectColor": "#039BE5",
+          "projectArchived": false,
+          "clientName": null,
+          "totalHours": 16,
+          "assignments": [
+            {
+              "date": "2099-06-15T00:00:00Z",
+              "hasAssignment": true
+            },
+            {
+              "date": "2099-06-16T00:00:00Z",
+              "hasAssignment": true
+            },
+            {
+              "date": "2099-06-17T00:00:00Z",
+              "hasAssignment": true
+            },
+            {
+              "date": "2099-06-20T00:00:00Z",
+              "hasAssignment": true
+            },
+            {
+              "date": "2099-06-21T00:00:00Z",
+              "hasAssignment": true
+            },
+            {
+              "date": "2099-06-22T00:00:00Z",
+              "hasAssignment": true
+            },
+            {
+              "date": "2099-06-23T00:00:00Z",
+              "hasAssignment": true
+            },
+            {
+              "date": "2099-06-26T00:00:00Z",
+              "hasAssignment": true
+            },
+            {
+              "date": "2099-06-27T00:00:00Z",
+              "hasAssignment": false
+            },
+            {
+              "date": "2099-06-28T00:00:00Z",
+              "hasAssignment": false
+            },
+            {
+              "date": "2099-06-29T00:00:00Z",
+              "hasAssignment": true
+            },
+            {
+              "date": "2099-06-18T00:00:00Z",
+              "hasAssignment": false
+            },
+            {
+              "date": "2099-06-19T00:00:00Z",
+              "hasAssignment": false
+            },
+            {
+              "date": "2099-06-24T00:00:00Z",
+              "hasAssignment": false
+            },
+            {
+              "date": "2099-06-25T00:00:00Z",
+              "hasAssignment": false
+            }
+          ],
+          "milestones": [],
+          "projectBillable": true,
+          "taskId": null,
+          "taskName": null
+        }
+      ],
+      "count": 1,
+      "lastPage": true
+    },
+    {
+      "case": "project-totals",
+      "operationId": "getProjectTotals",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/projects/totals",
+        "query": {
+          "start": "2099-06-14T00:00:00Z",
+          "end": "2099-07-01T00:00:00Z"
+        }
+      },
+      "response": [
+        {
+          "workspaceId": "000000000000000000000001",
+          "projectId": "000000000000000000000020",
+          "projectName": "zz-tw-admin-1797901800151",
+          "projectColor": "#039BE5",
+          "projectArchived": false,
+          "clientName": null,
+          "totalHours": 16,
+          "assignments": [
+            {
+              "date": "2099-06-15T00:00:00Z",
+              "hasAssignment": true
+            },
+            {
+              "date": "2099-06-16T00:00:00Z",
+              "hasAssignment": true
+            },
+            {
+              "date": "2099-06-17T00:00:00Z",
+              "hasAssignment": true
+            },
+            {
+              "date": "2099-06-20T00:00:00Z",
+              "hasAssignment": true
+            },
+            {
+              "date": "2099-06-21T00:00:00Z",
+              "hasAssignment": true
+            },
+            {
+              "date": "2099-06-22T00:00:00Z",
+              "hasAssignment": true
+            },
+            {
+              "date": "2099-06-23T00:00:00Z",
+              "hasAssignment": true
+            },
+            {
+              "date": "2099-06-26T00:00:00Z",
+              "hasAssignment": true
+            },
+            {
+              "date": "2099-06-27T00:00:00Z",
+              "hasAssignment": false
+            },
+            {
+              "date": "2099-06-28T00:00:00Z",
+              "hasAssignment": false
+            },
+            {
+              "date": "2099-06-29T00:00:00Z",
+              "hasAssignment": true
+            },
+            {
+              "date": "2099-06-18T00:00:00Z",
+              "hasAssignment": false
+            },
+            {
+              "date": "2099-06-19T00:00:00Z",
+              "hasAssignment": false
+            },
+            {
+              "date": "2099-06-24T00:00:00Z",
+              "hasAssignment": false
+            },
+            {
+              "date": "2099-06-25T00:00:00Z",
+              "hasAssignment": false
+            }
+          ],
+          "milestones": [],
+          "projectBillable": true,
+          "taskId": null,
+          "taskName": null
+        }
+      ],
+      "count": 1,
+      "lastPage": true
+    },
+    {
+      "case": "capacity",
+      "operationId": "getUserCapacityTotal",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/users/{userId}/totals",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/users/000000000000000000000018/totals",
+        "query": {
+          "start": "2099-06-12T00:00:00Z",
+          "end": "2099-07-01T00:00:00Z"
+        }
+      },
+      "response": {
+        "userId": "000000000000000000000018",
+        "workspaceId": "000000000000000000000001",
+        "userName": "redacted",
+        "userImage": "redacted",
+        "userStatus": "ACTIVE",
+        "capacityPerDay": 28800,
+        "workingDays": [
+          "MONDAY",
+          "TUESDAY",
+          "WEDNESDAY",
+          "THURSDAY",
+          "FRIDAY"
+        ],
+        "totalHoursPerDay": [
+          {
+            "date": "2099-06-17T00:00:00Z",
+            "totalHours": 2
+          },
+          {
+            "date": "2099-06-22T00:00:00Z",
+            "totalHours": 2
+          },
+          {
+            "date": "2099-06-28T00:00:00Z",
+            "totalHours": 0
+          },
+          {
+            "date": "2099-06-23T00:00:00Z",
+            "totalHours": 2
+          },
+          {
+            "date": "2099-06-21T00:00:00Z",
+            "totalHours": 2
+          },
+          {
+            "date": "2099-06-20T00:00:00Z",
+            "totalHours": 2
+          },
+          {
+            "date": "2099-06-15T00:00:00Z",
+            "totalHours": 2
+          },
+          {
+            "date": "2099-06-26T00:00:00Z",
+            "totalHours": 1
+          },
+          {
+            "date": "2099-06-29T00:00:00Z",
+            "totalHours": 1
+          },
+          {
+            "date": "2099-06-27T00:00:00Z",
+            "totalHours": 0
+          },
+          {
+            "date": "2099-06-16T00:00:00Z",
+            "totalHours": 2
+          }
+        ]
+      },
+      "lastPage": true
+    },
+    {
+      "case": "capacity",
+      "operationId": "getUserCapacityTotal",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/users/{userId}/totals",
+      "status": 403,
+      "role": "member",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/users/000000000000000000000018/totals",
+        "query": {
+          "start": "2099-06-12T00:00:00Z",
+          "end": "2099-07-01T00:00:00Z"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "update.least",
+      "operationId": "updateRecurringAssignment",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000022",
+        "body": {
+          "start": "2099-06-15T00:00:00Z",
+          "end": "2099-06-18T00:00:00Z"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000022",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "projectId": "000000000000000000000020",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-18T00:00:00Z"
+          },
+          "hoursPerDay": null,
+          "startTime": null,
+          "note": null,
+          "excludeDays": [],
+          "includeNonWorkingDays": false,
+          "published": false,
+          "billable": true,
+          "recurring": null,
+          "taskId": null
+        }
+      ],
+      "count": 1
+    },
+    {
+      "case": "update.one",
+      "operationId": "updateRecurringAssignment",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000027",
+        "body": {
+          "start": "2099-07-13T00:00:00Z",
+          "end": "2099-07-14T00:00:00Z",
+          "hoursPerDay": 4,
+          "seriesUpdateOption": "THIS_ONE"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000027",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "projectId": "000000000000000000000020",
+          "period": {
+            "start": "2099-07-13T00:00:00Z",
+            "end": "2099-07-14T00:00:00Z"
+          },
+          "hoursPerDay": 4,
+          "startTime": null,
+          "note": null,
+          "excludeDays": [],
+          "includeNonWorkingDays": false,
+          "published": false,
+          "billable": true,
+          "recurring": null,
+          "taskId": null
+        }
+      ],
+      "count": 1
+    },
+    {
+      "case": "list",
+      "operationId": "getAllSchedulingAssignments",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-01T00:00:00Z",
+          "end": "2099-08-01T00:00:00Z",
+          "page-size": "200"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000022",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "userName": "redacted",
+          "projectId": "000000000000000000000020",
+          "projectName": "zz-tw-admin-1797901800151",
+          "clientId": "",
+          "clientName": "redacted",
+          "projectColor": "#039BE5",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-18T00:00:00Z"
+          },
+          "hoursPerDay": 0,
+          "startTime": null,
+          "note": null,
+          "billable": true,
+          "taskId": null,
+          "taskName": null,
+          "projectBillable": true,
+          "projectArchived": false
+        },
+        {
+          "id": "000000000000000000000023",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "userName": "redacted",
+          "projectId": "000000000000000000000020",
+          "projectName": "zz-tw-admin-1797901800151",
+          "clientId": "",
+          "clientName": "redacted",
+          "projectColor": "#039BE5",
+          "period": {
+            "start": "2099-06-20T00:00:00Z",
+            "end": "2099-06-23T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "startTime": "redacted",
+          "note": "zz-note",
+          "billable": false,
+          "taskId": "000000000000000000000021",
+          "taskName": "zz-tw-admin-task",
+          "projectBillable": true,
+          "projectArchived": false
+        },
+        {
+          "id": "000000000000000000000024",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "userName": "redacted",
+          "projectId": "000000000000000000000020",
+          "projectName": "zz-tw-admin-1797901800151",
+          "clientId": "",
+          "clientName": "redacted",
+          "projectColor": "#039BE5",
+          "period": {
+            "start": "2099-06-26T00:00:00Z",
+            "end": "2099-06-29T00:00:00Z"
+          },
+          "hoursPerDay": 1,
+          "startTime": null,
+          "note": null,
+          "billable": true,
+          "taskId": null,
+          "taskName": null,
+          "projectBillable": true,
+          "projectArchived": false
+        },
+        {
+          "id": "000000000000000000000025",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "userName": "redacted",
+          "projectId": "000000000000000000000020",
+          "projectName": "zz-tw-admin-1797901800151",
+          "clientId": "",
+          "clientName": "redacted",
+          "projectColor": "#039BE5",
+          "period": {
+            "start": "2099-07-06T00:00:00Z",
+            "end": "2099-07-07T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "startTime": null,
+          "note": null,
+          "billable": true,
+          "taskId": null,
+          "taskName": null,
+          "projectBillable": true,
+          "projectArchived": false
+        },
+        {
+          "id": "000000000000000000000027",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "userName": "redacted",
+          "projectId": "000000000000000000000020",
+          "projectName": "zz-tw-admin-1797901800151",
+          "clientId": "",
+          "clientName": "redacted",
+          "projectColor": "#039BE5",
+          "period": {
+            "start": "2099-07-13T00:00:00Z",
+            "end": "2099-07-14T00:00:00Z"
+          },
+          "hoursPerDay": 4,
+          "startTime": null,
+          "note": null,
+          "billable": true,
+          "taskId": null,
+          "taskName": null,
+          "projectBillable": true,
+          "projectArchived": false
+        },
+        {
+          "id": "000000000000000000000028",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "userName": "redacted",
+          "projectId": "000000000000000000000020",
+          "projectName": "zz-tw-admin-1797901800151",
+          "clientId": "",
+          "clientName": "redacted",
+          "projectColor": "#039BE5",
+          "period": {
+            "start": "2099-07-20T00:00:00Z",
+            "end": "2099-07-21T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "startTime": null,
+          "note": null,
+          "billable": true,
+          "taskId": null,
+          "taskName": null,
+          "projectBillable": true,
+          "projectArchived": false
+        }
+      ],
+      "count": 6,
+      "lastPage": true
+    },
+    {
+      "case": "update.following",
+      "operationId": "updateRecurringAssignment",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000027",
+        "body": {
+          "start": "2099-07-13T00:00:00Z",
+          "end": "2099-07-14T00:00:00Z",
+          "hoursPerDay": 5,
+          "seriesUpdateOption": "THIS_AND_FOLLOWING"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000027",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "projectId": "000000000000000000000020",
+          "period": {
+            "start": "2099-07-13T00:00:00Z",
+            "end": "2099-07-14T00:00:00Z"
+          },
+          "hoursPerDay": 5,
+          "startTime": null,
+          "note": null,
+          "excludeDays": [],
+          "includeNonWorkingDays": false,
+          "published": false,
+          "billable": true,
+          "recurring": null,
+          "taskId": null
+        }
+      ],
+      "count": 1
+    },
+    {
+      "case": "list",
+      "operationId": "getAllSchedulingAssignments",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-01T00:00:00Z",
+          "end": "2099-08-01T00:00:00Z",
+          "page-size": "200"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000022",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "userName": "redacted",
+          "projectId": "000000000000000000000020",
+          "projectName": "zz-tw-admin-1797901800151",
+          "clientId": "",
+          "clientName": "redacted",
+          "projectColor": "#039BE5",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-18T00:00:00Z"
+          },
+          "hoursPerDay": 0,
+          "startTime": null,
+          "note": null,
+          "billable": true,
+          "taskId": null,
+          "taskName": null,
+          "projectBillable": true,
+          "projectArchived": false
+        },
+        {
+          "id": "000000000000000000000023",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "userName": "redacted",
+          "projectId": "000000000000000000000020",
+          "projectName": "zz-tw-admin-1797901800151",
+          "clientId": "",
+          "clientName": "redacted",
+          "projectColor": "#039BE5",
+          "period": {
+            "start": "2099-06-20T00:00:00Z",
+            "end": "2099-06-23T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "startTime": "redacted",
+          "note": "zz-note",
+          "billable": false,
+          "taskId": "000000000000000000000021",
+          "taskName": "zz-tw-admin-task",
+          "projectBillable": true,
+          "projectArchived": false
+        },
+        {
+          "id": "000000000000000000000024",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "userName": "redacted",
+          "projectId": "000000000000000000000020",
+          "projectName": "zz-tw-admin-1797901800151",
+          "clientId": "",
+          "clientName": "redacted",
+          "projectColor": "#039BE5",
+          "period": {
+            "start": "2099-06-26T00:00:00Z",
+            "end": "2099-06-29T00:00:00Z"
+          },
+          "hoursPerDay": 1,
+          "startTime": null,
+          "note": null,
+          "billable": true,
+          "taskId": null,
+          "taskName": null,
+          "projectBillable": true,
+          "projectArchived": false
+        },
+        {
+          "id": "000000000000000000000025",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "userName": "redacted",
+          "projectId": "000000000000000000000020",
+          "projectName": "zz-tw-admin-1797901800151",
+          "clientId": "",
+          "clientName": "redacted",
+          "projectColor": "#039BE5",
+          "period": {
+            "start": "2099-07-06T00:00:00Z",
+            "end": "2099-07-07T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "startTime": null,
+          "note": null,
+          "billable": true,
+          "taskId": null,
+          "taskName": null,
+          "projectBillable": true,
+          "projectArchived": false
+        },
+        {
+          "id": "000000000000000000000027",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "userName": "redacted",
+          "projectId": "000000000000000000000020",
+          "projectName": "zz-tw-admin-1797901800151",
+          "clientId": "",
+          "clientName": "redacted",
+          "projectColor": "#039BE5",
+          "period": {
+            "start": "2099-07-13T00:00:00Z",
+            "end": "2099-07-14T00:00:00Z"
+          },
+          "hoursPerDay": 5,
+          "startTime": null,
+          "note": null,
+          "billable": true,
+          "taskId": null,
+          "taskName": null,
+          "projectBillable": true,
+          "projectArchived": false
+        },
+        {
+          "id": "000000000000000000000028",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "userName": "redacted",
+          "projectId": "000000000000000000000020",
+          "projectName": "zz-tw-admin-1797901800151",
+          "clientId": "",
+          "clientName": "redacted",
+          "projectColor": "#039BE5",
+          "period": {
+            "start": "2099-07-20T00:00:00Z",
+            "end": "2099-07-21T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "startTime": null,
+          "note": null,
+          "billable": true,
+          "taskId": null,
+          "taskName": null,
+          "projectBillable": true,
+          "projectArchived": false
+        }
+      ],
+      "count": 6,
+      "lastPage": true
+    },
+    {
+      "case": "update.unknown",
+      "operationId": "updateRecurringAssignment",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "status": 403,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000029",
+        "body": {
+          "start": "2099-06-15T00:00:00Z",
+          "end": "2099-06-18T00:00:00Z",
+          "hoursPerDay": 1
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "copy.unknown",
+      "operationId": "copyScheduledAssignment",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+      "status": 404,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000029/copy",
+        "body": {
+          "userId": "000000000000000000000018"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "SCHEDULE_ASSIGNMENT with ID '000000000000000000000029' not found"
+      }
+    },
+    {
+      "case": "series.unknown",
+      "operationId": "changeRecurringPeriod",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+      "status": 403,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000029",
+        "body": {
+          "repeat": true,
+          "weeks": 1
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "series.longer",
+      "operationId": "changeRecurringPeriod",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000022",
+        "body": {
+          "repeat": true,
+          "weeks": 2
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000022",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "projectId": "000000000000000000000020",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-18T00:00:00Z"
+          },
+          "hoursPerDay": 0,
+          "startTime": null,
+          "note": null,
+          "excludeDays": [],
+          "includeNonWorkingDays": false,
+          "published": false,
+          "billable": true,
+          "recurring": {
+            "repeat": true,
+            "weeks": 2,
+            "frequency": "WEEKLY",
+            "interval": 1,
+            "monthlyRecurringType": null,
+            "until": "2099-06-22T00:00:00Z",
+            "occurrences": 2,
+            "seriesId": "000000000000000000000030"
+          },
+          "taskId": null
+        },
+        {
+          "id": "000000000000000000000031",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "projectId": "000000000000000000000020",
+          "period": {
+            "start": "2099-06-22T00:00:00Z",
+            "end": "2099-06-25T00:00:00Z"
+          },
+          "hoursPerDay": 0,
+          "startTime": null,
+          "note": null,
+          "excludeDays": [],
+          "includeNonWorkingDays": false,
+          "published": false,
+          "billable": true,
+          "recurring": {
+            "repeat": true,
+            "weeks": 2,
+            "frequency": "WEEKLY",
+            "interval": 1,
+            "monthlyRecurringType": null,
+            "until": "2099-06-22T00:00:00Z",
+            "occurrences": 2,
+            "seriesId": "000000000000000000000030"
+          },
+          "taskId": null
+        }
+      ],
+      "count": 2
+    },
+    {
+      "case": "series.shorter",
+      "operationId": "changeRecurringPeriod",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000022",
+        "body": {
+          "repeat": true,
+          "weeks": 1
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000022",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "projectId": "000000000000000000000020",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-18T00:00:00Z"
+          },
+          "hoursPerDay": 0,
+          "startTime": null,
+          "note": null,
+          "excludeDays": [],
+          "includeNonWorkingDays": false,
+          "published": false,
+          "billable": true,
+          "recurring": {
+            "repeat": true,
+            "weeks": 1,
+            "frequency": "WEEKLY",
+            "interval": 1,
+            "monthlyRecurringType": null,
+            "until": "2099-06-15T00:00:00Z",
+            "occurrences": 1,
+            "seriesId": "000000000000000000000032"
+          },
+          "taskId": null
+        }
+      ],
+      "count": 1
+    },
+    {
+      "case": "series.no-repeat",
+      "operationId": "changeRecurringPeriod",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000022",
+        "body": {
+          "weeks": 3
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000022",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "projectId": "000000000000000000000020",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-18T00:00:00Z"
+          },
+          "hoursPerDay": 0,
+          "startTime": null,
+          "note": null,
+          "excludeDays": [],
+          "includeNonWorkingDays": false,
+          "published": false,
+          "billable": true,
+          "recurring": null,
+          "taskId": null
+        }
+      ],
+      "count": 1
+    },
+    {
+      "case": "series.no-weeks",
+      "operationId": "changeRecurringPeriod",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000022",
+        "body": {
+          "repeat": true
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000022",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "projectId": "000000000000000000000020",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-18T00:00:00Z"
+          },
+          "hoursPerDay": 0,
+          "startTime": null,
+          "note": null,
+          "excludeDays": [],
+          "includeNonWorkingDays": false,
+          "published": false,
+          "billable": true,
+          "recurring": null,
+          "taskId": null
+        }
+      ],
+      "count": 1
+    },
+    {
+      "case": "series.empty",
+      "operationId": "changeRecurringPeriod",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000022",
+        "body": {}
+      },
+      "response": [
+        {
+          "id": "000000000000000000000022",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "projectId": "000000000000000000000020",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-18T00:00:00Z"
+          },
+          "hoursPerDay": 0,
+          "startTime": null,
+          "note": null,
+          "excludeDays": [],
+          "includeNonWorkingDays": false,
+          "published": false,
+          "billable": true,
+          "recurring": null,
+          "taskId": null
+        }
+      ],
+      "count": 1
+    },
+    {
+      "case": "series.frequency",
+      "operationId": "changeRecurringPeriod",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000022",
+        "body": {
+          "frequency": "WEEKLY",
+          "interval": 1,
+          "recurringEndType": "AFTER_OCCURRENCES",
+          "occurrences": 2
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000022",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "projectId": "000000000000000000000020",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-18T00:00:00Z"
+          },
+          "hoursPerDay": 0,
+          "startTime": null,
+          "note": null,
+          "excludeDays": [],
+          "includeNonWorkingDays": false,
+          "published": false,
+          "billable": true,
+          "recurring": {
+            "repeat": true,
+            "weeks": 2,
+            "frequency": "WEEKLY",
+            "interval": 1,
+            "monthlyRecurringType": null,
+            "until": "2099-06-22T00:00:00Z",
+            "occurrences": 2,
+            "seriesId": "000000000000000000000033"
+          },
+          "taskId": null
+        },
+        {
+          "id": "000000000000000000000034",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "projectId": "000000000000000000000020",
+          "period": {
+            "start": "2099-06-22T00:00:00Z",
+            "end": "2099-06-25T00:00:00Z"
+          },
+          "hoursPerDay": 0,
+          "startTime": null,
+          "note": null,
+          "excludeDays": [],
+          "includeNonWorkingDays": false,
+          "published": false,
+          "billable": true,
+          "recurring": {
+            "repeat": true,
+            "weeks": 2,
+            "frequency": "WEEKLY",
+            "interval": 1,
+            "monthlyRecurringType": null,
+            "until": "2099-06-22T00:00:00Z",
+            "occurrences": 2,
+            "seriesId": "000000000000000000000033"
+          },
+          "taskId": null
+        }
+      ],
+      "count": 2
+    },
+    {
+      "case": "series.repeat-false",
+      "operationId": "changeRecurringPeriod",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000022",
+        "body": {
+          "repeat": false,
+          "weeks": 1
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000022",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "projectId": "000000000000000000000020",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-18T00:00:00Z"
+          },
+          "hoursPerDay": 0,
+          "startTime": null,
+          "note": null,
+          "excludeDays": [],
+          "includeNonWorkingDays": false,
+          "published": false,
+          "billable": true,
+          "recurring": null,
+          "taskId": null
+        }
+      ],
+      "count": 1
+    },
+    {
+      "case": "copy",
+      "operationId": "copyScheduledAssignment",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+      "status": 400,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000022/copy",
+        "body": {
+          "userId": "000000000000000000000018",
+          "seriesUpdateOption": "ALL"
+        }
+      },
+      "response": {
+        "code": 400,
+        "message": "Hours per day must contain a value between 0.01 and 24"
+      }
+    },
+    {
+      "case": "list",
+      "operationId": "getAllSchedulingAssignments",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-01T00:00:00Z",
+          "end": "2099-08-01T00:00:00Z",
+          "page-size": "200"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000022",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "userName": "redacted",
+          "projectId": "000000000000000000000020",
+          "projectName": "zz-tw-admin-1797901800151",
+          "clientId": "",
+          "clientName": "redacted",
+          "projectColor": "#039BE5",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-18T00:00:00Z"
+          },
+          "hoursPerDay": 0,
+          "startTime": null,
+          "note": null,
+          "billable": true,
+          "taskId": null,
+          "taskName": null,
+          "projectBillable": true,
+          "projectArchived": false
+        },
+        {
+          "id": "000000000000000000000023",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "userName": "redacted",
+          "projectId": "000000000000000000000020",
+          "projectName": "zz-tw-admin-1797901800151",
+          "clientId": "",
+          "clientName": "redacted",
+          "projectColor": "#039BE5",
+          "period": {
+            "start": "2099-06-20T00:00:00Z",
+            "end": "2099-06-23T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "startTime": "redacted",
+          "note": "zz-note",
+          "billable": false,
+          "taskId": "000000000000000000000021",
+          "taskName": "zz-tw-admin-task",
+          "projectBillable": true,
+          "projectArchived": false
+        },
+        {
+          "id": "000000000000000000000024",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "userName": "redacted",
+          "projectId": "000000000000000000000020",
+          "projectName": "zz-tw-admin-1797901800151",
+          "clientId": "",
+          "clientName": "redacted",
+          "projectColor": "#039BE5",
+          "period": {
+            "start": "2099-06-26T00:00:00Z",
+            "end": "2099-06-29T00:00:00Z"
+          },
+          "hoursPerDay": 1,
+          "startTime": null,
+          "note": null,
+          "billable": true,
+          "taskId": null,
+          "taskName": null,
+          "projectBillable": true,
+          "projectArchived": false
+        },
+        {
+          "id": "000000000000000000000025",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "userName": "redacted",
+          "projectId": "000000000000000000000020",
+          "projectName": "zz-tw-admin-1797901800151",
+          "clientId": "",
+          "clientName": "redacted",
+          "projectColor": "#039BE5",
+          "period": {
+            "start": "2099-07-06T00:00:00Z",
+            "end": "2099-07-07T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "startTime": null,
+          "note": null,
+          "billable": true,
+          "taskId": null,
+          "taskName": null,
+          "projectBillable": true,
+          "projectArchived": false
+        },
+        {
+          "id": "000000000000000000000027",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "userName": "redacted",
+          "projectId": "000000000000000000000020",
+          "projectName": "zz-tw-admin-1797901800151",
+          "clientId": "",
+          "clientName": "redacted",
+          "projectColor": "#039BE5",
+          "period": {
+            "start": "2099-07-13T00:00:00Z",
+            "end": "2099-07-14T00:00:00Z"
+          },
+          "hoursPerDay": 5,
+          "startTime": null,
+          "note": null,
+          "billable": true,
+          "taskId": null,
+          "taskName": null,
+          "projectBillable": true,
+          "projectArchived": false
+        },
+        {
+          "id": "000000000000000000000028",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "userName": "redacted",
+          "projectId": "000000000000000000000020",
+          "projectName": "zz-tw-admin-1797901800151",
+          "clientId": "",
+          "clientName": "redacted",
+          "projectColor": "#039BE5",
+          "period": {
+            "start": "2099-07-20T00:00:00Z",
+            "end": "2099-07-21T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "startTime": null,
+          "note": null,
+          "billable": true,
+          "taskId": null,
+          "taskName": null,
+          "projectBillable": true,
+          "projectArchived": false
+        }
+      ],
+      "count": 6,
+      "lastPage": true
+    },
+    {
+      "case": "delete.following",
+      "operationId": "deleteRecurringAssignment",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000027",
+        "query": {
+          "seriesUpdateOption": "THIS_AND_FOLLOWING"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000027",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "projectId": "000000000000000000000020",
+          "period": {
+            "start": "2099-07-13T00:00:00Z",
+            "end": "2099-07-14T00:00:00Z"
+          },
+          "hoursPerDay": 5,
+          "startTime": null,
+          "note": null,
+          "excludeDays": [],
+          "includeNonWorkingDays": false,
+          "published": false,
+          "billable": true,
+          "recurring": null,
+          "taskId": null
+        }
+      ],
+      "count": 1
+    },
+    {
+      "case": "delete.least",
+      "operationId": "deleteRecurringAssignment",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000022"
+      },
+      "response": [
+        {
+          "id": "000000000000000000000022",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "projectId": "000000000000000000000020",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-18T00:00:00Z"
+          },
+          "hoursPerDay": 0,
+          "startTime": null,
+          "note": null,
+          "excludeDays": [],
+          "includeNonWorkingDays": false,
+          "published": false,
+          "billable": true,
+          "recurring": null,
+          "taskId": null
+        }
+      ],
+      "count": 1
+    },
+    {
+      "case": "list",
+      "operationId": "getAllSchedulingAssignments",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-01T00:00:00Z",
+          "end": "2099-08-01T00:00:00Z",
+          "page-size": "200"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000023",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "userName": "redacted",
+          "projectId": "000000000000000000000020",
+          "projectName": "zz-tw-admin-1797901800151",
+          "clientId": "",
+          "clientName": "redacted",
+          "projectColor": "#039BE5",
+          "period": {
+            "start": "2099-06-20T00:00:00Z",
+            "end": "2099-06-23T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "startTime": "redacted",
+          "note": "zz-note",
+          "billable": false,
+          "taskId": "000000000000000000000021",
+          "taskName": "zz-tw-admin-task",
+          "projectBillable": true,
+          "projectArchived": false
+        },
+        {
+          "id": "000000000000000000000024",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "userName": "redacted",
+          "projectId": "000000000000000000000020",
+          "projectName": "zz-tw-admin-1797901800151",
+          "clientId": "",
+          "clientName": "redacted",
+          "projectColor": "#039BE5",
+          "period": {
+            "start": "2099-06-26T00:00:00Z",
+            "end": "2099-06-29T00:00:00Z"
+          },
+          "hoursPerDay": 1,
+          "startTime": null,
+          "note": null,
+          "billable": true,
+          "taskId": null,
+          "taskName": null,
+          "projectBillable": true,
+          "projectArchived": false
+        },
+        {
+          "id": "000000000000000000000025",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "userName": "redacted",
+          "projectId": "000000000000000000000020",
+          "projectName": "zz-tw-admin-1797901800151",
+          "clientId": "",
+          "clientName": "redacted",
+          "projectColor": "#039BE5",
+          "period": {
+            "start": "2099-07-06T00:00:00Z",
+            "end": "2099-07-07T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "startTime": null,
+          "note": null,
+          "billable": true,
+          "taskId": null,
+          "taskName": null,
+          "projectBillable": true,
+          "projectArchived": false
+        },
+        {
+          "id": "000000000000000000000028",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "userName": "redacted",
+          "projectId": "000000000000000000000020",
+          "projectName": "zz-tw-admin-1797901800151",
+          "clientId": "",
+          "clientName": "redacted",
+          "projectColor": "#039BE5",
+          "period": {
+            "start": "2099-07-20T00:00:00Z",
+            "end": "2099-07-21T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "startTime": null,
+          "note": null,
+          "billable": true,
+          "taskId": null,
+          "taskName": null,
+          "projectBillable": true,
+          "projectArchived": false
+        }
+      ],
+      "count": 4,
+      "lastPage": true
+    },
+    {
+      "case": "left",
+      "operationId": "getAllSchedulingAssignments",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-01T00:00:00Z",
+          "end": "2099-08-01T00:00:00Z",
+          "page-size": "200"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000023",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "userName": "redacted",
+          "projectId": "000000000000000000000020",
+          "projectName": "zz-tw-admin-1797901800151",
+          "clientId": "",
+          "clientName": "redacted",
+          "projectColor": "#039BE5",
+          "period": {
+            "start": "2099-06-20T00:00:00Z",
+            "end": "2099-06-23T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "startTime": "redacted",
+          "note": "zz-note",
+          "billable": false,
+          "taskId": "000000000000000000000021",
+          "taskName": "zz-tw-admin-task",
+          "projectBillable": true,
+          "projectArchived": false
+        },
+        {
+          "id": "000000000000000000000024",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "userName": "redacted",
+          "projectId": "000000000000000000000020",
+          "projectName": "zz-tw-admin-1797901800151",
+          "clientId": "",
+          "clientName": "redacted",
+          "projectColor": "#039BE5",
+          "period": {
+            "start": "2099-06-26T00:00:00Z",
+            "end": "2099-06-29T00:00:00Z"
+          },
+          "hoursPerDay": 1,
+          "startTime": null,
+          "note": null,
+          "billable": true,
+          "taskId": null,
+          "taskName": null,
+          "projectBillable": true,
+          "projectArchived": false
+        },
+        {
+          "id": "000000000000000000000025",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "userName": "redacted",
+          "projectId": "000000000000000000000020",
+          "projectName": "zz-tw-admin-1797901800151",
+          "clientId": "",
+          "clientName": "redacted",
+          "projectColor": "#039BE5",
+          "period": {
+            "start": "2099-07-06T00:00:00Z",
+            "end": "2099-07-07T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "startTime": null,
+          "note": null,
+          "billable": true,
+          "taskId": null,
+          "taskName": null,
+          "projectBillable": true,
+          "projectArchived": false
+        },
+        {
+          "id": "000000000000000000000028",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "userName": "redacted",
+          "projectId": "000000000000000000000020",
+          "projectName": "zz-tw-admin-1797901800151",
+          "clientId": "",
+          "clientName": "redacted",
+          "projectColor": "#039BE5",
+          "period": {
+            "start": "2099-07-20T00:00:00Z",
+            "end": "2099-07-21T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "startTime": null,
+          "note": null,
+          "billable": true,
+          "taskId": null,
+          "taskName": null,
+          "projectBillable": true,
+          "projectArchived": false
+        }
+      ],
+      "count": 4,
+      "lastPage": true
+    },
+    {
+      "case": "cleanup",
+      "operationId": "deleteRecurringAssignment",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000023",
+        "query": {
+          "seriesUpdateOption": "THIS_ONE"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000023",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "projectId": "000000000000000000000020",
+          "period": {
+            "start": "2099-06-20T00:00:00Z",
+            "end": "2099-06-23T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "startTime": "redacted",
+          "note": "zz-note",
+          "excludeDays": [],
+          "includeNonWorkingDays": true,
+          "published": false,
+          "billable": false,
+          "recurring": null,
+          "taskId": "000000000000000000000021"
+        }
+      ],
+      "count": 1
+    },
+    {
+      "case": "cleanup",
+      "operationId": "deleteRecurringAssignment",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000024",
+        "query": {
+          "seriesUpdateOption": "THIS_ONE"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000024",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "projectId": "000000000000000000000020",
+          "period": {
+            "start": "2099-06-26T00:00:00Z",
+            "end": "2099-06-29T00:00:00Z"
+          },
+          "hoursPerDay": 1,
+          "startTime": null,
+          "note": null,
+          "excludeDays": [
+            {
+              "date": "2099-06-27T00:00:00Z",
+              "type": "WEEKEND"
+            },
+            {
+              "date": "2099-06-28T00:00:00Z",
+              "type": "WEEKEND"
+            }
+          ],
+          "includeNonWorkingDays": false,
+          "published": false,
+          "billable": true,
+          "recurring": null,
+          "taskId": null
+        }
+      ],
+      "count": 1
+    },
+    {
+      "case": "cleanup",
+      "operationId": "deleteRecurringAssignment",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000025",
+        "query": {
+          "seriesUpdateOption": "THIS_ONE"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000025",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "projectId": "000000000000000000000020",
+          "period": {
+            "start": "2099-07-06T00:00:00Z",
+            "end": "2099-07-07T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "startTime": null,
+          "note": null,
+          "excludeDays": [],
+          "includeNonWorkingDays": false,
+          "published": false,
+          "billable": true,
+          "recurring": {
+            "repeat": true,
+            "weeks": 3,
+            "frequency": "WEEKLY",
+            "interval": 1,
+            "monthlyRecurringType": null,
+            "until": "2099-07-20T00:00:00Z",
+            "occurrences": 3,
+            "seriesId": "000000000000000000000026"
+          },
+          "taskId": null
+        }
+      ],
+      "count": 1
+    },
+    {
+      "case": "cleanup",
+      "operationId": "deleteRecurringAssignment",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000028",
+        "query": {
+          "seriesUpdateOption": "THIS_ONE"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000028",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000018",
+          "projectId": "000000000000000000000020",
+          "period": {
+            "start": "2099-07-20T00:00:00Z",
+            "end": "2099-07-21T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "startTime": null,
+          "note": null,
+          "excludeDays": [],
+          "includeNonWorkingDays": false,
+          "published": false,
+          "billable": true,
+          "recurring": null,
+          "taskId": null
+        }
+      ],
+      "count": 1
+    },
+    {
+      "case": "gone",
+      "operationId": "getAllSchedulingAssignments",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-01T00:00:00Z",
+          "end": "2099-08-01T00:00:00Z",
+          "page-size": "200"
+        }
+      },
+      "response": [],
+      "count": 0,
+      "lastPage": true
+    },
+    {
+      "case": "project.read",
+      "operationId": "getProjectById",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects/000000000000000000000020"
+      },
+      "response": {
+        "id": "000000000000000000000020",
+        "name": "zz-tw-admin-1797901800151",
+        "hourlyRate": {
+          "amount": 0,
+          "currency": "USD"
+        },
+        "clientId": "",
+        "workspaceId": "000000000000000000000001",
+        "billable": true,
+        "memberships": [
+          {
+            "userId": "000000000000000000000018",
+            "hourlyRate": null,
+            "costRate": null,
+            "targetId": "000000000000000000000020",
+            "membershipType": "PROJECT",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "color": "#039BE5",
+        "estimate": {
+          "estimate": "PT0S",
+          "type": "AUTO"
+        },
+        "archived": false,
+        "duration": "PT0S",
+        "clientName": "redacted",
+        "note": "",
+        "costRate": null,
+        "timeEstimate": {
+          "estimate": "PT0S",
+          "type": "AUTO",
+          "resetOption": null,
+          "active": false,
+          "includeNonBillable": true
+        },
+        "budgetEstimate": null,
+        "estimateReset": null,
+        "template": false,
+        "public": true
+      }
+    },
+    {
+      "case": "project.archive",
+      "operationId": "updateProject",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects/000000000000000000000020",
+        "body": {
+          "name": "zz-tw-admin-1797901800151",
+          "archived": true
+        }
+      },
+      "response": {
+        "id": "000000000000000000000020",
+        "name": "zz-tw-admin-1797901800151",
+        "hourlyRate": {
+          "amount": 0,
+          "currency": "USD"
+        },
+        "clientId": "",
+        "workspaceId": "000000000000000000000001",
+        "billable": false,
+        "memberships": [
+          {
+            "userId": "000000000000000000000018",
+            "hourlyRate": null,
+            "costRate": null,
+            "targetId": "000000000000000000000020",
+            "membershipType": "PROJECT",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "color": "#039BE5",
+        "estimate": {
+          "estimate": "PT0S",
+          "type": "AUTO"
+        },
+        "archived": true,
+        "duration": "PT0S",
+        "clientName": "redacted",
+        "note": "",
+        "costRate": null,
+        "timeEstimate": {
+          "estimate": "PT0S",
+          "type": "AUTO",
+          "resetOption": null,
+          "active": false,
+          "includeNonBillable": true
+        },
+        "budgetEstimate": null,
+        "estimateReset": null,
+        "template": false,
+        "public": false
+      }
+    },
+    {
+      "case": "project.delete",
+      "operationId": "deleteProject",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects/000000000000000000000020"
+      },
+      "response": {
+        "id": "000000000000000000000020",
+        "name": "zz-tw-admin-1797901800151",
+        "hourlyRate": {
+          "amount": 0,
+          "currency": "USD"
+        },
+        "clientId": "",
+        "workspaceId": "000000000000000000000001",
+        "billable": false,
+        "memberships": [
+          {
+            "userId": "000000000000000000000018",
+            "hourlyRate": null,
+            "costRate": null,
+            "targetId": "000000000000000000000020",
+            "membershipType": "PROJECT",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "color": "#039BE5",
+        "estimate": {
+          "estimate": "PT0S",
+          "type": "AUTO"
+        },
+        "archived": true,
+        "duration": "PT0S",
+        "clientName": "redacted",
+        "note": "",
+        "costRate": null,
+        "timeEstimate": {
+          "estimate": "PT0S",
+          "type": "AUTO",
+          "resetOption": null,
+          "active": false,
+          "includeNonBillable": true
+        },
+        "budgetEstimate": null,
+        "estimateReset": null,
+        "template": false,
+        "public": false
+      }
+    },
+    {
+      "case": "project.gone",
+      "operationId": "getProjectById",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "status": 400,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects/000000000000000000000020"
+      },
+      "response": {
+        "code": 501,
+        "message": "Project doesn't belong to Workspace"
+      }
+    }
+  ]
+}
