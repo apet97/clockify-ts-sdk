@@ -25,6 +25,12 @@ export function personView({ id, email, name, profilePicture = "", activeWorkspa
         defaultWorkspace: defaultWorkspace ?? workspaceId, settings: { ...personSettings("UTC"), ...settings }, status, customFields };
 }
 
+/** A person in a list. Every list shows MONDAY, and only the caller's own read shows the person's day (live-roles.json rows 0 and 8 to 13, live-approval-weeks.json rows 0 and 1). */
+export function listedPerson(user, workspaceId) {
+    const { settings, ...person } = personView(user, workspaceId);
+    return { ...person, settings: { ...settings, weekStart: "MONDAY" } };
+}
+
 /** The members that the workspace itself lists. A seed may state the row of a person here or with the person (workspaceMember). */
 export const workspaceMembers = ({ id: workspaceId, memberships: listed = [] }, { users }) => [...listed, ...users.filter(({ id }) => !listed.some(row => row.userId === id))
     .flatMap(({ id, memberships = [] }) => memberships.filter(row => row.membershipType === "WORKSPACE" && row.targetId === workspaceId).map(row => ({ userId: id, ...row })))];
@@ -35,7 +41,7 @@ export const listedWorkspace = (workspace, state) => ({ ...workspace,
 
 /**
  * The roles of a person as a list shows them (live-roles.json, rows 8 to 15). An administrator's role names the workspace.
- * No recording lists a project manager with its projects: that form follows the one of a team manager.
+ * No recording lists a project manager with its projects: that form follows the one of a team manager, and the reply has the label "inferred".
  */
 export function rolesView({ roles }, { state, workspaceId }) {
     return roles.map(({ role, entities = [] }) => role === "TEAM_MANAGER" || role === "PROJECT_MANAGER" ?
@@ -94,12 +100,16 @@ function totalsTime(userId, { state, workspace }) {
         refused("The totals of a person without an own working time are recorded only in a workspace that works 8 hours from Monday to Friday.", "settings.workCapacity");
 }
 
-/** The hours of one person on each assigned day of a period, as the two capacity reads answer them. */
+/**
+ * The hours of one person on each assigned day of a period, as the two capacity reads answer them. Clockify gives the days in another order
+ * from call to call (live-schedule-days.json rows 32 and 33), so the first day is the last one here: code that takes the first one for the
+ * earliest fails as it does there.
+ */
 function capacity(user, hours, ctx) {
     const { workspaceId, state } = ctx, userStatus = membershipStatus(user, workspaceId), time = totalsTime(user.id, ctx);
     return typeof time === "string" ? undefined : { userId: user.id, workspaceId, userName: user.name ?? "", userImage: user.profilePicture ?? "", userStatus,
         capacityPerDay: hours.length || find(state.memberProfiles, user.id)?.workCapacity ? time.seconds : null, workingDays: userStatus === "ACTIVE" ? time.days : null,
-        totalHoursPerDay: hours.map(({ date, total }) => ({ date: date + "T00:00:00Z", totalHours: total })) };
+        totalHoursPerDay: [...hours.slice(1), ...hours.slice(0, 1)].map(({ date, total }) => ({ date: date + "T00:00:00Z", totalHours: total })) };
 }
 
 /** One project's schedule: first each date of an assignment, then the dates between them. */
@@ -146,7 +156,7 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             const rows = state.users.filter(user => user.id !== params.userId && user.status === "ACTIVE" &&
                 user.roles?.some(binding => binding?.role === "TEAM_MANAGER" &&
                     (!Array.isArray(binding.entities) || binding.entities.some(item => item?.id === params.userId))));
-            return page(rows)?.map(user => personView(user, workspaceId));
+            return page(rows)?.map(user => listedPerson(user, workspaceId));
         }
         case "scheduling.getUserCapacity": {
             const user = find(state.users, params.userId);
