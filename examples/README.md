@@ -61,9 +61,6 @@ SDK scripts are in `wrapper/examples/`. For webhooks, exports, bulk imports and 
 | **Errors** | `typed-errors.ts`, `handle-rate-limit.ts`, `handle-abort.ts` | `--json` errors with `code`, `recovery` and `retryable` | error envelopes with `error.code` and `recovery` | Use the recovery hint before you try anything else. |
 | **Demo**: seed, then clean up | `bulk-archive.ts` | create and delete commands | `clockify_demo_seed`, `clockify_demo_cleanup` | Sandbox only. The cleanup receipt is the proof. |
 
-For automation, run `bulk-archive.ts --apply --fail-on-error` to return a nonzero
-exit status if any archive fails.
-
 ## Automation and shared helpers
 
 - `bulk-archive.ts --apply --fail-on-error` exits nonzero if an archive fails.
