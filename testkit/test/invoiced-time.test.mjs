@@ -50,12 +50,11 @@ test("reports show marked time, and the time and expenses of an invoice, until t
     }
 });
 
-test("an invoice keeps its lines and its amount when an imported expense changes and is deleted", async () => {
-    const { send, close } = session(changed), last = changed.rows.findIndex(row => row.case === "entry.delete");
-    const shown = ({ amount, containsImportedTimes, containsImportedExpenses, items }) => [amount, containsImportedTimes, containsImportedExpenses,
-        ...items.map(({ amount, importType, timeEntryIds, expenseIds }) => [amount, importType, timeEntryIds, expenseIds])];
+test("an invoice keeps its lines and its amount when its imported entry and expense change and are deleted", async () => {
+    const { send, close } = session(changed);
+    const shown = ({ items, amount, containsImportedTimes, containsImportedExpenses }) => ({ items, amount, containsImportedTimes, containsImportedExpenses });
     try {
-        for (const [index, row] of changed.rows.slice(0, last).entries()) {
+        for (const [index, row] of changed.rows.entries()) {
             const { status, body } = await send(row), at = index + " " + row.case;
             assert.equal(status, row.status, at + " " + JSON.stringify(body)?.slice(0, 300));
             if (row.method === "GET" && row.request.path.includes("/invoices/")) assert.deepEqual(shown(body), shown(row.response), at);
