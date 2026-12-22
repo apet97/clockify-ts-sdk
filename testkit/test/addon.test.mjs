@@ -564,7 +564,7 @@ test("project and member rates read back stale while authoritative rates are cur
     const initial = await read();
     local.inject({ kind: "stale-rates", remaining: 2 });
     const save = async (url, body) => assert.equal((await call(local, url, write(body, "PUT"))).status, 200);
-    await save(path, { name: initial.name, hourlyRate: { amount: 9000 } });
+    await save(path, { name: initial.name, isPublic: true, hourlyRate: { amount: 9000 } });
     await save(member + "/cost-rate", { amount: 2400 });
     await save(member + "/hourly-rate", { amount: 7500, since: "2026-12-01T00:00:00Z" });
     const current = local.state.projects.find(row => row.id === id);
@@ -585,7 +585,7 @@ test("a member cannot see or consume the owner's previous hourly rate", async ()
     const local = createClockifyEmulator({ faults: [{ kind: "stale-rates", remaining: 1 }] });
     const member = local.asUser(local.fixtures.otherUserId, { settings: local.settings });
     const path = root(local) + "/projects/" + local.fixtures.projects.public.id;
-    const set = amount => local.fetch(path, write({ hourlyRate: { amount } }, "PUT"));
+    const set = amount => local.fetch(path, write({ isPublic: true, hourlyRate: { amount } }, "PUT"));
     assert.equal((await set(9000)).status, 200);
     assert.equal((await local.fetch(path)).status, 200);
     local.inject({ kind: "stale-rates", remaining: 1 });
@@ -598,18 +598,20 @@ test("a member cannot see or consume the owner's previous hourly rate", async ()
     assert.equal((await set(2400)).status, 200);
 });
 
-test("an admin sees current rates without consuming the owner's stale read or making a synthetic rate edit", async () => {
+test("an admin edits and sees current rates without consuming the owner's stale read", async () => {
     const local = createClockifyEmulator({ faults: [{ kind: "stale-rates", remaining: 1 }] });
     const id = local.fixtures.otherUserId;
     local.state.users.find(user => user.id === id).roles = [{ role: "WORKSPACE_ADMIN" }];
     const admin = local.asUser(id, { settings: local.settings });
     const path = root(local) + "/projects/" + local.fixtures.projects.public.id;
     const initial = await (await local.fetch(path)).json();
-    assert.equal((await local.fetch(path, write({ hourlyRate: { amount: 9000 } }, "PUT"))).status, 200);
-    assert.equal((await admin.fetch(path, write({ hourlyRate: { amount: 100 } }, "PUT"))).status, 501);
+    assert.equal((await local.fetch(path, write({ isPublic: true, hourlyRate: { amount: 9000 } }, "PUT"))).status, 200);
     assert.equal((await (await admin.fetch(path)).json()).hourlyRate.amount, 9000);
+    // An admin's project update stores the rate it sends: developer-walk-001-20261221210901542.json row 389.
+    assert.equal((await admin.fetch(path, write({ isPublic: true, hourlyRate: { amount: 100 } }, "PUT"))).status, 200);
+    assert.equal((await (await admin.fetch(path)).json()).hourlyRate.amount, 100);
     assert.deepEqual(await (await local.fetch(path)).json(), initial);
-    assert.equal((await (await local.fetch(path)).json()).hourlyRate.amount, 9000);
+    assert.equal((await (await local.fetch(path)).json()).hourlyRate.amount, 100);
 });
 
 test("Clockify 429 with and without Retry-After and a proxy 429 all precede the write", async () => {

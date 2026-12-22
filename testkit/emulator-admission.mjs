@@ -129,20 +129,32 @@ export function predictClockifyResponse(action, context) {
     const httpSource = decision.evidence === "inferred" ? inferredReceipt(role, decision, outcomes) : undefined;
     const [http, code] = outcomes.get(decision.evidence === "observed" ? decision.source : httpSource) ?? [null, null];
     if (decision.status === "unknown" && role !== undefined) {
-        const measured = measuredDenial(action, role, context.settings);
+        const measured = measuredForRole(action, role, context);
         if (measured) return measured;
     }
     return { action, ...decision, http, code, ...(httpSource && { httpSource }) };
 }
 
+// An administrator who is not the owner sets a task's rates when the workspace has them: rows 419 and 420 of two recordings.
+const adminTaskRates = "spec/evidence/cassettes/elevation/capabilities-validation-sweep-admin-heldout-b-20261215233045451.json#/rows/";
+const taskRates = {
+    "tasks.updateBillableRate": { row: 419, needs: ["taskRateEnabled"] },
+    "tasks.updateCostRate": { row: 420, needs: ["taskRateEnabled", "isCostRateActive"] },
+};
+
 /**
- * A refusal from the generated role x setting table (spec/model/roles.json) when the rule model
- * has no answer. Only a measured denial answers; otherwise the result stays unknown.
+ * An answer that was measured for the role when the rule model has none: a refusal from the generated role x setting
+ * table (spec/model/roles.json) or a stored task rate. Otherwise the result stays unknown.
  */
-function measuredDenial(action, role, settings = {}) {
+function measuredForRole(action, role, { settings = {}, entity }) {
     const operationId = roleOperationId(action);
     if (operationId === action || !plain(settings)) return undefined;
     const nested = plain(settings.entityCreationPermissions) ? settings.entityCreationPermissions : {};
+    const rate = role === "admin" && taskRates[action];
+    if (rate && rate.needs.every(key => settings[key] === true)) {
+        return entity?.archived !== false ? undefined : { action, status: "supported", evidence: "observed",
+            source: adminTaskRates + rate.row, http: 200, code: null, reason: "Measured role answer." };
+    }
     const answer = measuredRoleAnswer(operationId, role, { ...nested, ...settings });
     if (answer.decision !== "deny" || !answer.denial) return undefined;
     return { action, status: "restricted", evidence: "observed", source: answer.denial.source,
@@ -680,6 +692,10 @@ const page = { page: positive, "page-size": size };
 const named = { ...page, name: nonempty };
 const searchable = { ...named, "strict-name-search": flag };
 const singleId = value => nonempty(value) && !value.includes(",");
+const oneOf = (...values) => value => values.includes(value);
+const direction = oneOf("ASCENDING", "DESCENDING");
+/** Page 0 is the first page of these lists, as page 1 is. */
+const fromMinusOne = value => ["0", "-1"].includes(value) || positive(value);
 export const listInstant = utcInstant;
 /** A list bound: a UTC instant, or one written with a numeric offset (measured with +02:00 and -05:00). */
 const listBound = value => utcInstant(value) || (typeof value === "string" && /[+-]\d{2}:\d{2}$/.test(value) &&
@@ -687,14 +703,18 @@ const listBound = value => utcInstant(value) || (typeof value === "string" && /[
 export const membershipStates = ["PENDING", "ACTIVE", "DECLINED", "INACTIVE"];
 export const defaultAccounts = ["ACTIVE", "PENDING_EMAIL_VERIFICATION", "NOT_REGISTERED"];
 export const accountStates = [...defaultAccounts, "LIMITED", "DELETED", "LIMITED_DELETED"];
+const singleIds = value => [].concat(value).every(singleId);
 const listQueries = {
+    "projects.get": { hydrated: flag, "custom-field-entity-type": oneOf("TIMEENTRY", "USER") },
     "users.list": { ...named, email: nonempty, "include-roles": flag,
         status: value => value === "ALL" || membershipStates.includes(value),
         memberships: value => value === "NONE" || value === "WORKSPACE",
         "account-statuses": value => accountStates.includes(value) },
-    "tasks.list": { ...searchable, "is-active": flag },
-    "projects.list": { ...searchable, archived: flag, "is-template": flag, billable: value => value === "true",
-        access: value => ["PUBLIC", "PRIVATE"].includes(value), hydrated: value => value === "false" },
+    "tasks.list": { ...searchable, page: fromMinusOne, "page-size": positive, "is-active": flag, "sort-column": oneOf("ID", "NAME"), "sort-order": direction },
+    "projects.list": { ...searchable, page: fromMinusOne, "page-size": positive, archived: value => value === "" || flag(value), "is-template": flag, billable: flag,
+        access: oneOf("PUBLIC", "PRIVATE"), hydrated: flag, "sort-column": oneOf("ID", "NAME", "CLIENT_NAME", "DURATION", "BUDGET"), "sort-order": direction,
+        clients: singleIds, "contains-client": flag, users: value => [].concat(value).every(id => /^[0-9a-f]{24}$/.test(id)), "contains-user": flag,
+        "client-status": oneOf("ACTIVE", "ARCHIVED", "ALL") },
     "clients.list": { ...named, archived: flag },
     "tags.list": { ...searchable, archived: flag, "excluded-ids": singleId },
     "userGroups.list": { ...named, includeTeamManagers: flag },
@@ -847,13 +867,17 @@ function requestFacts({ action, params }, request, ctx) {
     }
     if (["tags.create", "clients.create", "projects.create"].includes(action)) {
         if (!nonempty(body.name)) return outside("A create is recorded only with a nonempty name.", "body.name");
-        const unrecorded = ["hourlyRate", "costRate", "memberships", "userGroups", "currencyId", "tasks"].find(key => body[key]);
-        if (unrecorded) return outside("No recording creates this record with " + unrecorded + " in the body.", "body." + unrecorded);
         const grant = creationGrant(action, settings, scope);
-        if (action !== "projects.create") return grant;
-        if (body.billable !== undefined && (!administers(ctx.role) || body.isPublic !== true ||
-            typeof body.billable !== "boolean")) {
-            return outside("billable is recorded only as true or false in an owner's or admin's create of a project with isPublic true.", "body.billable");
+        const project = action === "projects.create";
+        // A caller who may create no project is refused whatever else the body holds.
+        if (project && settings.onlyAdminsCreateProject === true && (ctx.role === "member" || (ctx.role === "team_manager" &&
+            grant.teamManagerCreation === false))) return grant;
+        const unrecorded = ["hourlyRate", "costRate", "memberships", "userGroups", "currencyId", "tasks"].find(key => body[key] &&
+            !(project && administers(ctx.role) && ["hourlyRate", "costRate"].includes(key)));
+        if (unrecorded) return outside("No recording creates this record with " + unrecorded + " in the body.", "body." + unrecorded);
+        if (!project) return grant;
+        if (body.billable !== undefined && (!administers(ctx.role) || typeof body.billable !== "boolean")) {
+            return outside("billable is recorded only as true or false in an owner's or admin's create of a project.", "body.billable");
         }
         if (body.isPublic === undefined) return { ...grant, usesProjectDefault: true };
         if (body.isPublic === false) return { ...grant, visibility: "private" };
@@ -892,12 +916,8 @@ function requestFacts({ action, params }, request, ctx) {
         }
         if (resource === "projects") {
             if (verb === "update") {
-                if (!nonempty(body.name)) return outside("An update is recorded only with a nonempty name.", "body.name");
-                const unrecorded = ["hourlyRate", "costRate", "memberships"].find(key => body[key]) ??
-                    (body.isPublic != null && body.isPublic !== project.public ? "isPublic" : undefined);
-                if (unrecorded) {
-                    return outside("No recording updates a project with rates or memberships in the body, or with a changed isPublic.", "body." + unrecorded);
-                }
+                if (body.name !== undefined && !nonempty(body.name)) return outside("An update is recorded only without a name or with a nonempty one.", "body.name");
+                if (body.memberships) return outside("No recording updates a project with memberships in the body.", "body.memberships");
             }
             if (["updateTemplate", "setMembers", "updateMemberships"].includes(verb)) {
                 return projectControlFacts(action, params, request, ctx, facts);

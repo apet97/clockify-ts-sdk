@@ -61,16 +61,25 @@ export function privateEntryFallback({ action, params }, { body }, { state, user
 export function settledDecision(route, request, local, settings) {
     return entryDecision(route, request, local, settings) ?? holidayDecision(route, request, local) ??
         invoiceDecision(route, local, settings) ?? kioskStopDecision(route, request, local, settings) ??
-        memberCreationDecision(route, local, settings);
+        memberCreationDecision(route, local, settings) ?? taskListDecision(route, local);
+}
+
+/** Every role lists the tasks of a public project: 200, as recorded. */
+function taskListDecision({ action, params }, { state }) {
+    if (action === "tasks.list" && find(state.projects, params.projectId)?.public === true) return { status: 200, code: null };
 }
 
 const creationSettings = { "projects.create": "onlyAdminsCreateProject", "clients.create": "onlyAdminsCreateProject",
     "tasks.create": "onlyAdminsCreateTask", "tags.create": "onlyAdminsCreateTag" };
 
-/** A plain member creates no project, client, task or tag the workspace reserves for admins: 403, as recorded. */
-function memberCreationDecision({ action }, { role }, settings) {
+/**
+ * A plain member, or a team manager whom Roles & permissions leaves out, creates no project, client, task or tag the
+ * workspace reserves for admins: 403, as recorded.
+ */
+function memberCreationDecision({ action }, { role, scope }, settings) {
     const setting = creationSettings[action];
-    if (role === "member" && setting && settings[setting] === true) return { status: 403, code: 501 };
+    if (!setting || settings[setting] !== true) return;
+    if (role === "member" || (role === "team_manager" && scope?.teamManagerCreation === false)) return { status: 403, code: 501 };
 }
 
 /**
