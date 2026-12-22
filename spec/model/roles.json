@@ -8892,33 +8892,6 @@
    "action": "clients.list",
    "role": "project_manager",
    "when": {
-    "onlyAdminsCreateProject": true,
-    "onlyAdminsCreateTag": false,
-    "onlyAdminsCreateTask": false
-   },
-   "decision": "allow",
-   "answers": [
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "restricted.unlinked",
-     "source": "spec/evidence/recordings/directory-clients.json#/rows/46"
-    },
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "restricted.public-project",
-     "source": "spec/evidence/recordings/directory-clients.json#/rows/55"
-    }
-   ]
-  },
-  {
-   "operation": "getClients",
-   "action": "clients.list",
-   "role": "project_manager",
-   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -9300,7 +9273,21 @@
      "gate": "passed",
      "plan": "ENTERPRISE",
      "case": "restricted.unlinked",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/46"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "restricted.unlinked",
      "source": "spec/evidence/recordings/directory-clients.json#/rows/48"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "restricted.public-project",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/55"
     },
     {
      "status": 200,
@@ -10928,37 +10915,6 @@
    "action": "clients.create",
    "role": "project_manager",
    "when": {
-    "onlyAdminsCreateProject": true,
-    "onlyAdminsCreateTag": false,
-    "onlyAdminsCreateTask": false
-   },
-   "decision": "deny",
-   "answers": [
-    {
-     "status": 403,
-     "code": 501,
-     "message": "Access Denied",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "create.role",
-     "source": "spec/evidence/recordings/directory-clients.json#/rows/147"
-    },
-    {
-     "status": 403,
-     "code": 501,
-     "message": "Access Denied",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "create.role-taken",
-     "source": "spec/evidence/recordings/directory-clients.json#/rows/148"
-    }
-   ]
-  },
-  {
-   "operation": "createClient",
-   "action": "clients.create",
-   "role": "project_manager",
-   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -11893,6 +11849,24 @@
      "gate": "denied",
      "plan": "ENTERPRISE",
      "case": "create.role",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/147"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "create.role-taken",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/148"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "create.role",
      "source": "spec/evidence/recordings/directory-clients.json#/rows/152"
     },
     {
@@ -12818,28 +12792,6 @@
    "action": "clients.delete",
    "role": "project_manager",
    "when": {
-    "onlyAdminsCreateProject": true,
-    "onlyAdminsCreateTag": false,
-    "onlyAdminsCreateTask": false
-   },
-   "decision": "deny",
-   "answers": [
-    {
-     "status": 403,
-     "code": 501,
-     "message": "Access Denied",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "delete.role-unknown",
-     "source": "spec/evidence/recordings/directory-clients.json#/rows/151"
-    }
-   ]
-  },
-  {
-   "operation": "deleteClient",
-   "action": "clients.delete",
-   "role": "project_manager",
-   "when": {
     "roleProfile": "a"
    },
    "decision": "deny",
@@ -13348,6 +13300,15 @@
      "plan": "ENTERPRISE",
      "case": "delete.in-use.member",
      "source": "spec/evidence/recordings/directory-clients.json#/rows/79"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "delete.role-unknown",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/151"
     },
     {
      "status": 403,
@@ -14019,44 +13980,6 @@
    "action": "clients.get",
    "role": "project_manager",
    "when": {
-    "onlyAdminsCreateProject": true,
-    "onlyAdminsCreateTag": false,
-    "onlyAdminsCreateTask": false
-   },
-   "decision": "varies",
-   "answers": [
-    {
-     "status": 403,
-     "code": 403,
-     "message": "You don't have permission to perform this action.",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "restricted.unlinked",
-     "source": "spec/evidence/recordings/directory-clients.json#/rows/47"
-    },
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "restricted.public-project",
-     "source": "spec/evidence/recordings/directory-clients.json#/rows/56"
-    },
-    {
-     "status": 403,
-     "code": 403,
-     "message": "You don't have permission to perform this action.",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "restricted.private-project",
-     "source": "spec/evidence/recordings/directory-clients.json#/rows/57"
-    }
-   ]
-  },
-  {
-   "operation": "getClient",
-   "action": "clients.get",
-   "role": "project_manager",
-   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -14281,7 +14204,32 @@
      "gate": "denied",
      "plan": "ENTERPRISE",
      "case": "restricted.unlinked",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/47"
+    },
+    {
+     "status": 403,
+     "code": 403,
+     "message": "You don't have permission to perform this action.",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "restricted.unlinked",
      "source": "spec/evidence/recordings/directory-clients.json#/rows/49"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "restricted.public-project",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/56"
+    },
+    {
+     "status": 403,
+     "code": 403,
+     "message": "You don't have permission to perform this action.",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "restricted.private-project",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/57"
     },
     {
      "status": 200,
@@ -15451,28 +15399,6 @@
    "action": "clients.update",
    "role": "project_manager",
    "when": {
-    "onlyAdminsCreateProject": true,
-    "onlyAdminsCreateTag": false,
-    "onlyAdminsCreateTask": false
-   },
-   "decision": "deny",
-   "answers": [
-    {
-     "status": 403,
-     "code": 501,
-     "message": "Access Denied",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "update.role",
-     "source": "spec/evidence/recordings/directory-clients.json#/rows/149"
-    }
-   ]
-  },
-  {
-   "operation": "updateClient",
-   "action": "clients.update",
-   "role": "project_manager",
-   "when": {
     "roleProfile": "a"
    },
    "decision": "deny",
@@ -15977,6 +15903,15 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "update.role",
+     "source": "spec/evidence/recordings/directory-clients.json#/rows/149"
+    },
     {
      "status": 403,
      "code": 501,
@@ -17944,47 +17879,6 @@
    "action": "customFields.listForWorkspace",
    "role": "project_manager",
    "when": {
-    "onlyAdminsCreateProject": true,
-    "onlyAdminsCreateTag": false,
-    "onlyAdminsCreateTask": false
-   },
-   "decision": "allow",
-   "answers": [
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "list.role.entity-type=USER",
-     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/11"
-    },
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "list.role.status=INVISIBLE",
-     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/12"
-    },
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "list.role.status=VISIBLE",
-     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/13"
-    },
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "list.role",
-     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/60"
-    }
-   ]
-  },
-  {
-   "operation": "ofWorkspace",
-   "action": "customFields.listForWorkspace",
-   "role": "project_manager",
-   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -18161,6 +18055,27 @@
      "gate": "passed",
      "plan": "ENTERPRISE",
      "case": "list.role.entity-type=USER",
+     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/11"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.role.status=INVISIBLE",
+     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/12"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.role.status=VISIBLE",
+     "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/13"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.role.entity-type=USER",
      "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/15"
     },
     {
@@ -18176,6 +18091,13 @@
      "plan": "ENTERPRISE",
      "case": "list.role.status=VISIBLE",
      "source": "spec/evidence/recordings/directory-custom-field-use.json#/rows/17"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.role",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/60"
     },
     {
      "status": 200,
@@ -19012,28 +18934,6 @@
   {
    "operation": "create",
    "action": "customFields.createForWorkspace",
-   "role": "project_manager",
-   "when": {
-    "onlyAdminsCreateProject": true,
-    "onlyAdminsCreateTag": false,
-    "onlyAdminsCreateTask": false
-   },
-   "decision": "deny",
-   "answers": [
-    {
-     "status": 403,
-     "code": 501,
-     "message": "Access Denied",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "create.role",
-     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/31"
-    }
-   ]
-  },
-  {
-   "operation": "create",
-   "action": "customFields.createForWorkspace",
    "role": "team_manager",
    "when": {
     "onlyAdminsCreateProject": true,
@@ -19362,6 +19262,15 @@
      "plan": "ENTERPRISE",
      "case": "create.role",
      "source": "spec/evidence/recordings/directory-custom-field-limit.json#/rows/18"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "create.role",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/31"
     },
     {
      "status": 403,
@@ -19854,28 +19763,6 @@
   {
    "operation": "delete",
    "action": "customFields.deleteForWorkspace",
-   "role": "project_manager",
-   "when": {
-    "onlyAdminsCreateProject": true,
-    "onlyAdminsCreateTag": false,
-    "onlyAdminsCreateTask": false
-   },
-   "decision": "deny",
-   "answers": [
-    {
-     "status": 403,
-     "code": 501,
-     "message": "Access Denied",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "delete.role",
-     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/129"
-    }
-   ]
-  },
-  {
-   "operation": "delete",
-   "action": "customFields.deleteForWorkspace",
    "role": "team_manager",
    "when": {
     "onlyAdminsCreateProject": true,
@@ -20168,6 +20055,15 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "delete.role",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/129"
+    },
     {
      "status": 403,
      "code": 501,
@@ -20942,28 +20838,6 @@
   {
    "operation": "editCustomField",
    "action": "customFields.updateForWorkspace",
-   "role": "project_manager",
-   "when": {
-    "onlyAdminsCreateProject": true,
-    "onlyAdminsCreateTag": false,
-    "onlyAdminsCreateTask": false
-   },
-   "decision": "deny",
-   "answers": [
-    {
-     "status": 403,
-     "code": 501,
-     "message": "Access Denied",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "update.role",
-     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/128"
-    }
-   ]
-  },
-  {
-   "operation": "editCustomField",
-   "action": "customFields.updateForWorkspace",
    "role": "team_manager",
    "when": {
     "onlyAdminsCreateProject": true,
@@ -21094,6 +20968,15 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "update.role",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/128"
+    },
     {
      "status": 403,
      "code": 501,
@@ -24268,38 +24151,6 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
-     "case": "list.project_manager",
-     "source": "spec/evidence/recordings/money-expense-lists.json#/rows/25"
-    },
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "list.page.project_manager",
-     "source": "spec/evidence/recordings/money-expense-lists.json#/rows/26"
-    },
-    {
-     "status": 403,
-     "code": 403,
-     "message": "You don't have permission to perform this action.",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "list.user-owner.project_manager",
-     "source": "spec/evidence/recordings/money-expense-lists.json#/rows/27"
-    },
-    {
-     "status": 403,
-     "code": 403,
-     "message": "You don't have permission to perform this action.",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "list.user-member.project_manager",
-     "source": "spec/evidence/recordings/money-expense-lists.json#/rows/28"
-    },
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
      "case": "nulls.getWorkspaceExpenses",
      "source": "spec/evidence/recordings/reads-role-project-manager-nulls.json#/rows/9"
     },
@@ -24923,6 +24774,38 @@
      "gate": "passed",
      "plan": "ENTERPRISE",
      "source": "spec/evidence/role-rows/settings-one.json#/rows/67"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.second_member",
+     "source": "spec/evidence/recordings/money-expense-lists.json#/rows/25"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.page.second_member",
+     "source": "spec/evidence/recordings/money-expense-lists.json#/rows/26"
+    },
+    {
+     "status": 403,
+     "code": 403,
+     "message": "You don't have permission to perform this action.",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "list.user-owner.second_member",
+     "source": "spec/evidence/recordings/money-expense-lists.json#/rows/27"
+    },
+    {
+     "status": 403,
+     "code": 403,
+     "message": "You don't have permission to perform this action.",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "list.user-member.second_member",
+     "source": "spec/evidence/recordings/money-expense-lists.json#/rows/28"
     },
     {
      "status": 200,
@@ -25859,47 +25742,6 @@
      "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
-     "case": "create.project_manager",
-     "source": "spec/evidence/recordings/money-expense-lists.json#/rows/9"
-    },
-    {
-     "status": 201,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "expense.create.own",
-     "source": "spec/evidence/recordings/money-roles.json#/rows/54"
-    },
-    {
-     "status": 403,
-     "code": 403,
-     "message": "User assigned to expense does not have permissions to view the expense's project",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "expense.create.no-project",
-     "source": "spec/evidence/recordings/money-roles.json#/rows/60"
-    },
-    {
-     "status": 403,
-     "code": 403,
-     "message": "User assigned to expense does not have permissions to view the expense's project",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "expense.create.private-project",
-     "source": "spec/evidence/recordings/money-roles.json#/rows/61"
-    },
-    {
-     "status": 403,
-     "code": 501,
-     "message": "Access Denied",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "expense.create.other",
-     "source": "spec/evidence/recordings/money-roles.json#/rows/66"
-    },
-    {
-     "status": 201,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
      "case": "fixture.expense",
      "source": "spec/evidence/recordings/omissions-expense-project_manager.json#/rows/5"
     },
@@ -26273,8 +26115,49 @@
      "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "create.second_member",
+     "source": "spec/evidence/recordings/money-expense-lists.json#/rows/9"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "create.member",
      "source": "spec/evidence/recordings/money-expense-lists.json#/rows/10"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "expense.create.own",
+     "source": "spec/evidence/recordings/money-roles.json#/rows/54"
+    },
+    {
+     "status": 403,
+     "code": 403,
+     "message": "User assigned to expense does not have permissions to view the expense's project",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "expense.create.no-project",
+     "source": "spec/evidence/recordings/money-roles.json#/rows/60"
+    },
+    {
+     "status": 403,
+     "code": 403,
+     "message": "User assigned to expense does not have permissions to view the expense's project",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "expense.create.private-project",
+     "source": "spec/evidence/recordings/money-roles.json#/rows/61"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "expense.create.other",
+     "source": "spec/evidence/recordings/money-roles.json#/rows/66"
     },
     {
      "status": 201,
@@ -28071,13 +27954,6 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
-     "case": "categories",
-     "source": "spec/evidence/recordings/money-roles.json#/rows/84"
-    },
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
      "case": "before.name",
      "source": "spec/evidence/recordings/omissions-expense-project_manager.json#/rows/7"
     },
@@ -28479,6 +28355,13 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "categories",
+     "source": "spec/evidence/recordings/money-roles.json#/rows/84"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -33665,22 +33548,6 @@
      "source": "spec/evidence/recordings/effects-w-e3.json#/rows/119"
     },
     {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "expense.delete.own",
-     "source": "spec/evidence/recordings/money-roles.json#/rows/59"
-    },
-    {
-     "status": 403,
-     "code": 501,
-     "message": "Access Denied",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "expense.delete.other",
-     "source": "spec/evidence/recordings/money-roles.json#/rows/68"
-    },
-    {
      "status": 403,
      "code": 501,
      "message": "redacted",
@@ -33959,6 +33826,22 @@
      "plan": "ENTERPRISE",
      "case": "deleteExpense.120",
      "source": "spec/evidence/recordings/effects-w-e3.json#/rows/120"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "expense.delete.own",
+     "source": "spec/evidence/recordings/money-roles.json#/rows/59"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "expense.delete.other",
+     "source": "spec/evidence/recordings/money-roles.json#/rows/68"
     },
     {
      "status": 200,
@@ -34489,20 +34372,6 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
-     "case": "expense.read.own",
-     "source": "spec/evidence/recordings/money-roles.json#/rows/55"
-    },
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "expense.read.other",
-     "source": "spec/evidence/recordings/money-roles.json#/rows/64"
-    },
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
      "case": "before.amount",
      "source": "spec/evidence/recordings/omissions-expense-project_manager.json#/rows/30"
     },
@@ -34875,6 +34744,20 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "expense.read.own",
+     "source": "spec/evidence/recordings/money-roles.json#/rows/55"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "expense.read.other",
+     "source": "spec/evidence/recordings/money-roles.json#/rows/64"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -35870,31 +35753,6 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
-     "case": "expense.update.own",
-     "source": "spec/evidence/recordings/money-roles.json#/rows/57"
-    },
-    {
-     "status": 403,
-     "code": 403,
-     "message": "You don't have permission to perform this action.",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "expense.update.give-away",
-     "source": "spec/evidence/recordings/money-roles.json#/rows/58"
-    },
-    {
-     "status": 403,
-     "code": 501,
-     "message": "Access Denied",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "expense.update.other",
-     "source": "spec/evidence/recordings/money-roles.json#/rows/67"
-    },
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
      "case": "prime",
      "source": "spec/evidence/recordings/omissions-expense-project_manager.json#/rows/29"
     },
@@ -36327,6 +36185,31 @@
      "gate": "passed",
      "plan": "ENTERPRISE",
      "case": "expense.update.own",
+     "source": "spec/evidence/recordings/money-roles.json#/rows/57"
+    },
+    {
+     "status": 403,
+     "code": 403,
+     "message": "You don't have permission to perform this action.",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "expense.update.give-away",
+     "source": "spec/evidence/recordings/money-roles.json#/rows/58"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "expense.update.other",
+     "source": "spec/evidence/recordings/money-roles.json#/rows/67"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "expense.update.own",
      "source": "spec/evidence/recordings/money-roles.json#/rows/88"
     },
     {
@@ -36683,24 +36566,8 @@
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
-   "decision": "varies",
+   "decision": "deny",
    "answers": [
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "expense.file.own",
-     "source": "spec/evidence/recordings/money-roles.json#/rows/56"
-    },
-    {
-     "status": 403,
-     "code": 403,
-     "message": "You don't have permission to perform this action.",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "expense.file.other",
-     "source": "spec/evidence/recordings/money-roles.json#/rows/65"
-    },
     {
      "status": 403,
      "code": 403,
@@ -36767,6 +36634,22 @@
    },
    "decision": "varies",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "expense.file.own",
+     "source": "spec/evidence/recordings/money-roles.json#/rows/56"
+    },
+    {
+     "status": 403,
+     "code": 403,
+     "message": "You don't have permission to perform this action.",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "expense.file.other",
+     "source": "spec/evidence/recordings/money-roles.json#/rows/65"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -37147,18 +37030,21 @@
     {
      "status": 200,
      "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "holidays-list",
      "source": "spec/evidence/recordings/reads-holidays-paging.json#/rows/0"
     },
     {
      "status": 200,
      "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "holidays-list",
      "source": "spec/evidence/recordings/reads-holidays-paging.json#/rows/1"
     },
     {
      "status": 200,
      "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "holidays-list",
      "source": "spec/evidence/recordings/reads-holidays-paging.json#/rows/2"
     },
@@ -46223,24 +46109,6 @@
     {
      "status": 403,
      "code": 501,
-     "message": "Access Denied",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "invoice.create",
-     "source": "spec/evidence/recordings/money-roles.json#/rows/71"
-    },
-    {
-     "status": 403,
-     "code": 501,
-     "message": "Access Denied",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "invoice.create.unknown-client",
-     "source": "spec/evidence/recordings/money-roles.json#/rows/72"
-    },
-    {
-     "status": 403,
-     "code": 501,
      "message": "redacted",
      "gate": "denied",
      "plan": "ENTERPRISE",
@@ -46765,6 +46633,24 @@
      "plan": "ENTERPRISE",
      "case": "invoices.create#2",
      "source": "spec/evidence/recordings/lag-more-member.json#/rows/29"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "invoice.create",
+     "source": "spec/evidence/recordings/money-roles.json#/rows/71"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "invoice.create.unknown-client",
+     "source": "spec/evidence/recordings/money-roles.json#/rows/72"
     },
     {
      "status": 403,
@@ -51150,15 +51036,6 @@
     {
      "status": 403,
      "code": 501,
-     "message": "Access Denied",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "invoice.delete",
-     "source": "spec/evidence/recordings/money-roles.json#/rows/83"
-    },
-    {
-     "status": 403,
-     "code": 501,
      "message": "redacted",
      "gate": "denied",
      "plan": "ENTERPRISE",
@@ -51282,6 +51159,15 @@
      "plan": "ENTERPRISE",
      "case": "deleteInvoice.134",
      "source": "spec/evidence/recordings/effects-w-e1.json#/rows/134"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "invoice.delete",
+     "source": "spec/evidence/recordings/money-roles.json#/rows/83"
     },
     {
      "status": 403,
@@ -53722,24 +53608,6 @@
    "decision": "varies",
    "answers": [
     {
-     "status": 403,
-     "code": 501,
-     "message": "Access Denied",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "invoice.read",
-     "source": "spec/evidence/recordings/money-roles.json#/rows/69"
-    },
-    {
-     "status": 403,
-     "code": 501,
-     "message": "Access Denied",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "invoice.read.unknown",
-     "source": "spec/evidence/recordings/money-roles.json#/rows/70"
-    },
-    {
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
@@ -54558,6 +54426,24 @@
    },
    "decision": "varies",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "invoice.read",
+     "source": "spec/evidence/recordings/money-roles.json#/rows/69"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "invoice.read.unknown",
+     "source": "spec/evidence/recordings/money-roles.json#/rows/70"
+    },
     {
      "status": 403,
      "code": 501,
@@ -55807,15 +55693,6 @@
      "message": "Access Denied",
      "gate": "denied",
      "plan": "ENTERPRISE",
-     "case": "invoice.update",
-     "source": "spec/evidence/recordings/money-roles.json#/rows/73"
-    },
-    {
-     "status": 403,
-     "code": 501,
-     "message": "Access Denied",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
      "case": "prime",
      "source": "spec/evidence/recordings/omissions-invoice-project_manager.json#/rows/6"
     },
@@ -56301,6 +56178,15 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "invoice.update",
+     "source": "spec/evidence/recordings/money-roles.json#/rows/73"
+    },
     {
      "status": 403,
      "code": 501,
@@ -57031,15 +56917,6 @@
     {
      "status": 403,
      "code": 501,
-     "message": "Access Denied",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "invoice.duplicate",
-     "source": "spec/evidence/recordings/money-roles.json#/rows/82"
-    },
-    {
-     "status": 403,
-     "code": 501,
      "message": "redacted",
      "gate": "denied",
      "plan": "ENTERPRISE",
@@ -57319,6 +57196,15 @@
      "gate": "denied",
      "plan": "ENTERPRISE",
      "case": "invoice.duplicate",
+     "source": "spec/evidence/recordings/money-roles.json#/rows/82"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "invoice.duplicate",
      "source": "spec/evidence/recordings/money-roles.json#/rows/113"
     },
     {
@@ -57444,15 +57330,6 @@
    },
    "decision": "deny",
    "answers": [
-    {
-     "status": 403,
-     "code": 501,
-     "message": "Access Denied",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "invoice.export",
-     "source": "spec/evidence/recordings/money-roles.json#/rows/81"
-    },
     {
      "status": 403,
      "code": 501,
@@ -57584,6 +57461,15 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "invoice.export",
+     "source": "spec/evidence/recordings/money-roles.json#/rows/81"
+    },
     {
      "status": 403,
      "code": 501,
@@ -58475,15 +58361,6 @@
      "plan": "ENTERPRISE",
      "case": "invoice-item.quantity-negative",
      "source": "spec/evidence/recordings/input-limits-project-manager-more.json#/rows/3"
-    },
-    {
-     "status": 403,
-     "code": 501,
-     "message": "Access Denied",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "invoice.line",
-     "source": "spec/evidence/recordings/money-roles.json#/rows/75"
     }
    ]
   },
@@ -58581,6 +58458,15 @@
      "plan": "ENTERPRISE",
      "case": "invoice-item.quantity-negative",
      "source": "spec/evidence/recordings/input-limits-member-more.json#/rows/3"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "invoice.line",
+     "source": "spec/evidence/recordings/money-roles.json#/rows/75"
     },
     {
      "status": 403,
@@ -60234,15 +60120,6 @@
     {
      "status": 403,
      "code": 501,
-     "message": "Access Denied",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "invoice.line.delete",
-     "source": "spec/evidence/recordings/money-roles.json#/rows/76"
-    },
-    {
-     "status": 403,
-     "code": 501,
      "message": "redacted",
      "gate": "denied",
      "plan": "ENTERPRISE",
@@ -60586,6 +60463,15 @@
      "plan": "ENTERPRISE",
      "case": "deleteInvoiceItem.489",
      "source": "spec/evidence/recordings/effects-w-e2.json#/rows/489"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "invoice.line.delete",
+     "source": "spec/evidence/recordings/money-roles.json#/rows/76"
     },
     {
      "status": 403,
@@ -61474,15 +61360,6 @@
    "answers": [
     {
      "status": 403,
-     "code": 501,
-     "message": "Access Denied",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "invoice.payments",
-     "source": "spec/evidence/recordings/money-roles.json#/rows/80"
-    },
-    {
-     "status": 403,
      "gate": "denied",
      "plan": "ENTERPRISE",
      "case": "imported.getInvoicePayments.default",
@@ -61738,6 +61615,15 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "invoice.payments",
+     "source": "spec/evidence/recordings/money-roles.json#/rows/80"
+    },
     {
      "status": 403,
      "code": 501,
@@ -62500,15 +62386,6 @@
     {
      "status": 403,
      "code": 501,
-     "message": "Access Denied",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "invoice.payment",
-     "source": "spec/evidence/recordings/money-roles.json#/rows/77"
-    },
-    {
-     "status": 403,
-     "code": 501,
      "message": "redacted",
      "gate": "denied",
      "plan": "ENTERPRISE",
@@ -62596,6 +62473,15 @@
      "plan": "ENTERPRISE",
      "case": "addInvoicePayment.29",
      "source": "spec/evidence/recordings/effects-w-e3.json#/rows/29"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "invoice.payment",
+     "source": "spec/evidence/recordings/money-roles.json#/rows/77"
     },
     {
      "status": 403,
@@ -62973,15 +62859,6 @@
     {
      "status": 403,
      "code": 501,
-     "message": "Access Denied",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "invoice.payment.delete",
-     "source": "spec/evidence/recordings/money-roles.json#/rows/79"
-    },
-    {
-     "status": 403,
-     "code": 501,
      "message": "redacted",
      "gate": "denied",
      "plan": "ENTERPRISE",
@@ -63119,6 +62996,15 @@
      "plan": "ENTERPRISE",
      "case": "deleteInvoicePayment.259",
      "source": "spec/evidence/recordings/effects-w-e3.json#/rows/259"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "invoice.payment.delete",
+     "source": "spec/evidence/recordings/money-roles.json#/rows/79"
     },
     {
      "status": 403,
@@ -64235,15 +64121,6 @@
      "message": "Access Denied",
      "gate": "denied",
      "plan": "ENTERPRISE",
-     "case": "invoice.status",
-     "source": "spec/evidence/recordings/money-roles.json#/rows/74"
-    },
-    {
-     "status": 403,
-     "code": 501,
-     "message": "Access Denied",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
      "case": "prime",
      "source": "spec/evidence/recordings/omissions-invoice-project_manager.json#/rows/63"
     },
@@ -64512,6 +64389,15 @@
      "plan": "ENTERPRISE",
      "case": "changeInvoiceStatus.397",
      "source": "spec/evidence/recordings/effects-w-e2.json#/rows/397"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "invoice.status",
+     "source": "spec/evidence/recordings/money-roles.json#/rows/74"
     },
     {
      "status": 403,
@@ -82844,26 +82730,6 @@
    "action": "customFields.listForProject",
    "role": "project_manager",
    "when": {
-    "onlyAdminsCreateProject": true,
-    "onlyAdminsCreateTag": false,
-    "onlyAdminsCreateTask": false
-   },
-   "decision": "allow",
-   "answers": [
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "project.list.role",
-     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/67"
-    }
-   ]
-  },
-  {
-   "operation": "getCustomFieldsOfProject",
-   "action": "customFields.listForProject",
-   "role": "project_manager",
-   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -83052,6 +82918,13 @@
    },
    "decision": "varies",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.list.role",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/67"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -83450,28 +83323,6 @@
   {
    "operation": "removeDefaultValueOfProject",
    "action": "customFields.removeFromProject",
-   "role": "project_manager",
-   "when": {
-    "onlyAdminsCreateProject": true,
-    "onlyAdminsCreateTag": false,
-    "onlyAdminsCreateTask": false
-   },
-   "decision": "deny",
-   "answers": [
-    {
-     "status": 403,
-     "code": 501,
-     "message": "Access Denied",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "project.remove.role",
-     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/98"
-    }
-   ]
-  },
-  {
-   "operation": "removeDefaultValueOfProject",
-   "action": "customFields.removeFromProject",
    "role": "team_manager",
    "when": {
     "onlyAdminsCreateProject": true,
@@ -83696,6 +83547,15 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "project.remove.role",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/98"
+    },
     {
      "status": 403,
      "code": 501,
@@ -84403,28 +84263,6 @@
   {
    "operation": "editProjectCustomFieldDefaultValue",
    "action": "customFields.updateForProject",
-   "role": "project_manager",
-   "when": {
-    "onlyAdminsCreateProject": true,
-    "onlyAdminsCreateTag": false,
-    "onlyAdminsCreateTask": false
-   },
-   "decision": "deny",
-   "answers": [
-    {
-     "status": 403,
-     "code": 501,
-     "message": "Access Denied",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "project.set.role",
-     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/97"
-    }
-   ]
-  },
-  {
-   "operation": "editProjectCustomFieldDefaultValue",
-   "action": "customFields.updateForProject",
    "role": "team_manager",
    "when": {
     "onlyAdminsCreateProject": true,
@@ -84771,6 +84609,15 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "project.set.role",
+     "source": "spec/evidence/recordings/directory-custom-fields.json#/rows/97"
+    },
     {
      "status": 403,
      "code": 501,
@@ -117187,26 +117034,6 @@
    "action": "tags.list",
    "role": "project_manager",
    "when": {
-    "onlyAdminsCreateProject": true,
-    "onlyAdminsCreateTag": false,
-    "onlyAdminsCreateTask": false
-   },
-   "decision": "allow",
-   "answers": [
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "list.role",
-     "source": "spec/evidence/recordings/directory-tags.json#/rows/53"
-    }
-   ]
-  },
-  {
-   "operation": "getTags",
-   "action": "tags.list",
-   "role": "project_manager",
-   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -117835,6 +117662,13 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.role",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/53"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -119012,26 +118846,6 @@
    "action": "tags.create",
    "role": "project_manager",
    "when": {
-    "onlyAdminsCreateProject": true,
-    "onlyAdminsCreateTag": false,
-    "onlyAdminsCreateTask": false
-   },
-   "decision": "allow",
-   "answers": [
-    {
-     "status": 201,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "create.project-manager",
-     "source": "spec/evidence/recordings/directory-tags.json#/rows/3"
-    }
-   ]
-  },
-  {
-   "operation": "createNewTag",
-   "action": "tags.create",
-   "role": "project_manager",
-   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -119690,6 +119504,13 @@
      "plan": "ENTERPRISE",
      "case": "create.member",
      "source": "spec/evidence/recordings/directory-tags.json#/rows/1"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.second-member",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/3"
     }
    ]
   },
@@ -120584,37 +120405,6 @@
      "plan": "ENTERPRISE",
      "case": "tag.delete.active.repeat5",
      "source": "spec/evidence/recordings/write-errors-repeat-project-manager.json#/rows/89"
-    }
-   ]
-  },
-  {
-   "operation": "deleteTag",
-   "action": "tags.delete",
-   "role": "project_manager",
-   "when": {
-    "onlyAdminsCreateProject": true,
-    "onlyAdminsCreateTag": false,
-    "onlyAdminsCreateTask": false
-   },
-   "decision": "deny",
-   "answers": [
-    {
-     "status": 403,
-     "code": 501,
-     "message": "Access Denied",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "delete.role",
-     "source": "spec/evidence/recordings/directory-tags.json#/rows/59"
-    },
-    {
-     "status": 403,
-     "code": 501,
-     "message": "Access Denied",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "delete.unknown",
-     "source": "spec/evidence/recordings/directory-tags.json#/rows/60"
     }
    ]
   },
@@ -121521,6 +121311,24 @@
      "gate": "denied",
      "plan": "ENTERPRISE",
      "case": "delete.role",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/59"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "delete.unknown",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/60"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "delete.role",
      "source": "spec/evidence/recordings/directory-tags.json#/rows/67"
     },
     {
@@ -122212,33 +122020,6 @@
    "action": "tags.get",
    "role": "project_manager",
    "when": {
-    "onlyAdminsCreateProject": true,
-    "onlyAdminsCreateTag": false,
-    "onlyAdminsCreateTask": false
-   },
-   "decision": "allow",
-   "answers": [
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "get.role",
-     "source": "spec/evidence/recordings/directory-tags.json#/rows/54"
-    },
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "get.archived",
-     "source": "spec/evidence/recordings/directory-tags.json#/rows/55"
-    }
-   ]
-  },
-  {
-   "operation": "getTag",
-   "action": "tags.get",
-   "role": "project_manager",
-   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -122620,6 +122401,20 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "get.role",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/54"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "get.archived",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/55"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -123409,28 +123204,6 @@
    "action": "tags.update",
    "role": "project_manager",
    "when": {
-    "onlyAdminsCreateProject": true,
-    "onlyAdminsCreateTag": false,
-    "onlyAdminsCreateTask": false
-   },
-   "decision": "deny",
-   "answers": [
-    {
-     "status": 403,
-     "code": 501,
-     "message": "Access Denied",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "update.role",
-     "source": "spec/evidence/recordings/directory-tags.json#/rows/57"
-    }
-   ]
-  },
-  {
-   "operation": "updateTag",
-   "action": "tags.update",
-   "role": "project_manager",
-   "when": {
     "roleProfile": "a"
    },
    "decision": "deny",
@@ -124115,6 +123888,15 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "update.role",
+     "source": "spec/evidence/recordings/directory-tags.json#/rows/57"
+    },
     {
      "status": 403,
      "code": 501,
@@ -162049,26 +161831,6 @@
    "action": "userGroups.list",
    "role": "project_manager",
    "when": {
-    "onlyAdminsCreateProject": true,
-    "onlyAdminsCreateTag": false,
-    "onlyAdminsCreateTask": false
-   },
-   "decision": "allow",
-   "answers": [
-    {
-     "status": 200,
-     "gate": "passed",
-     "plan": "ENTERPRISE",
-     "case": "list.role",
-     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/58"
-    }
-   ]
-  },
-  {
-   "operation": "getUserGroups",
-   "action": "userGroups.list",
-   "role": "project_manager",
-   "when": {
     "roleProfile": "a"
    },
    "decision": "allow",
@@ -162427,6 +162189,13 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.role",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/58"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -163402,28 +163171,6 @@
    "action": "userGroups.create",
    "role": "project_manager",
    "when": {
-    "onlyAdminsCreateProject": true,
-    "onlyAdminsCreateTag": false,
-    "onlyAdminsCreateTask": false
-   },
-   "decision": "deny",
-   "answers": [
-    {
-     "status": 403,
-     "code": 501,
-     "message": "Access Denied",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "create.role",
-     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/9"
-    }
-   ]
-  },
-  {
-   "operation": "createUserGroup",
-   "action": "userGroups.create",
-   "role": "project_manager",
-   "when": {
     "roleProfile": "a"
    },
    "decision": "deny",
@@ -163896,6 +163643,15 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "create.role",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/9"
+    },
     {
      "status": 403,
      "code": 501,
@@ -164657,28 +164413,6 @@
    "action": "userGroups.delete",
    "role": "project_manager",
    "when": {
-    "onlyAdminsCreateProject": true,
-    "onlyAdminsCreateTag": false,
-    "onlyAdminsCreateTask": false
-   },
-   "decision": "deny",
-   "answers": [
-    {
-     "status": 403,
-     "code": 501,
-     "message": "Access Denied",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "delete.role",
-     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/76"
-    }
-   ]
-  },
-  {
-   "operation": "deleteUserGroup",
-   "action": "userGroups.delete",
-   "role": "project_manager",
-   "when": {
     "roleProfile": "a"
    },
    "decision": "deny",
@@ -164993,6 +164727,15 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "delete.role",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/76"
+    },
     {
      "status": 403,
      "code": 501,
@@ -165329,28 +165072,6 @@
    "action": "userGroups.update",
    "role": "project_manager",
    "when": {
-    "onlyAdminsCreateProject": true,
-    "onlyAdminsCreateTag": false,
-    "onlyAdminsCreateTask": false
-   },
-   "decision": "deny",
-   "answers": [
-    {
-     "status": 403,
-     "code": 501,
-     "message": "Access Denied",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "rename.role",
-     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/75"
-    }
-   ]
-  },
-  {
-   "operation": "updateUserGroup",
-   "action": "userGroups.update",
-   "role": "project_manager",
-   "when": {
     "roleProfile": "a"
    },
    "decision": "deny",
@@ -165499,6 +165220,15 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "rename.role",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/75"
+    },
     {
      "status": 403,
      "code": 501,
@@ -165956,28 +165686,6 @@
    "action": "userGroups.addMembers",
    "role": "project_manager",
    "when": {
-    "onlyAdminsCreateProject": true,
-    "onlyAdminsCreateTag": false,
-    "onlyAdminsCreateTask": false
-   },
-   "decision": "deny",
-   "answers": [
-    {
-     "status": 403,
-     "code": 501,
-     "message": "Access Denied",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "add.role",
-     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/22"
-    }
-   ]
-  },
-  {
-   "operation": "addUser",
-   "action": "userGroups.addMembers",
-   "role": "project_manager",
-   "when": {
     "roleProfile": "a"
    },
    "decision": "deny",
@@ -166148,6 +165856,15 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "add.role",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/22"
+    },
     {
      "status": 403,
      "code": 501,
@@ -166610,28 +166327,6 @@
    "action": "userGroups.removeMember",
    "role": "project_manager",
    "when": {
-    "onlyAdminsCreateProject": true,
-    "onlyAdminsCreateTag": false,
-    "onlyAdminsCreateTask": false
-   },
-   "decision": "deny",
-   "answers": [
-    {
-     "status": 403,
-     "code": 501,
-     "message": "Access Denied",
-     "gate": "denied",
-     "plan": "ENTERPRISE",
-     "case": "remove.role",
-     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/23"
-    }
-   ]
-  },
-  {
-   "operation": "deleteUser",
-   "action": "userGroups.removeMember",
-   "role": "project_manager",
-   "when": {
     "roleProfile": "a"
    },
    "decision": "deny",
@@ -166964,6 +166659,15 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "remove.role",
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/23"
+    },
     {
      "status": 403,
      "code": 501,
