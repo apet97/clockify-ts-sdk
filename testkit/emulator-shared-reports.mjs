@@ -112,14 +112,16 @@ export function sharedReportRefusal(verb, params, { query = {}, body }, { role, 
             return role === "project_manager" ? unknown("No recording shows a project manager who opens a private shared report.", "role") : forbidden;
         }
         if (bounds.every((key) => query[key] === undefined)) return undefined;
-        if (target.fixedDate === true) return refuse(501, "Can't edit range when dates are locked.");
         if (bounds.some((key) => query[key] === undefined)) return unknown("No recording opens a shared report with one bound of a range.", "query.dateRangeStart");
         // Unlike a report, a link takes an offset, and refuses a time without a zone (live-more-time-forms.json rows 179 to 185).
-        const { dateRangeStart: start, dateRangeEnd: end } = query;
+        const { dateRangeStart: start, dateRangeEnd: end } = query, locked = target.fixedDate === true;
         if (!end.endsWith("Z") || !realInstant(end)) return unknown("Recorded links have the end of a range in UTC, such as 2026-12-31T23:59:59.999Z.", "query.dateRangeEnd");
-        if (/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(Z|:\d{2}([+-]\d{4})?))?$/.test(start)) return refuse(501, invalidDate);
+        if (/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(Z|:\d{2}([+-]\d{4})?))?$/.test(start)) {
+            return locked ? unknown("The link has locked dates, and it refuses this form of a time. No recording shows which refusal comes first.", "query.dateRangeStart") : refuse(501, invalidDate);
+        }
         const inZone = start.replace(/[+-]\d{2}:\d{2}$/, "Z");
-        return inZone.endsWith("Z") && realInstant(inZone) ? undefined : unknown("No recording opens a link with this form of a time.", "query.dateRangeStart");
+        if (!inZone.endsWith("Z") || !realInstant(inZone)) return unknown("No recording opens a link with this form of a time.", "query.dateRangeStart");
+        return locked ? refuse(501, "Can't edit range when dates are locked.") : undefined;
     }
     if (!text(target.userId)) return unknown("The seeded shared report needs the user who made it.", "seed.sharedReports");
     if (!own && (verb === "delete" || !administers(role))) return forbidden;
