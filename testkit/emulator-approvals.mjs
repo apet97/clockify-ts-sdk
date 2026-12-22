@@ -3,6 +3,7 @@
 // repeats-approvals.json, repeats-approvals3.json and reads-effect-e1-*.json. Clockify checks the body first, then the role.
 import { administers } from "./emulator-controls.mjs";
 import { approver, keepCovered, listAnswer } from "./emulator-approval-list.mjs";
+import { keepSubmissions, newRecords, resubmitRecords } from "./emulator-approval-records.mjs";
 import { actsFor, denied, inCalendar, manages, onlyQuery, outOfSet, refusal, success } from "./emulator-people-rules.mjs";
 import { find, outside, text } from "./emulator-values.mjs";
 
@@ -60,11 +61,6 @@ const submitted = {
 // The same submission again while the request is pending. approvals.submitWithType refuses it.
 const repeated = { "approvals.submit": live + 15, "approvals.submitForUser": "repeats-approvals.json#/rows/12", "approvals.submitForUserWithType": "repeats-approvals.json#/rows/20" };
 
-/** When each request was submitted, and the entries and expenses that its week had then. A decision replaces the status, and a report still shows both. */
-export const submissions = new WeakMap();
-const recordsIn = (state, userId, { start, end }) => new Set([...state.entries.filter(row => row.timeInterval?.end && within(row.timeInterval.start, start, end)),
-    ...state.expenses.filter(row => within(row.date, start, end))].filter(row => row.userId === userId).map(row => row.id));
-
 /** Clockify's refusals of the values in a submission, by the parameter that is wrong. */
 function wrongValues(action, type, { period = "WEEKLY", periodStart }) {
     const row = first => live + (first + submitting.indexOf(action));
@@ -92,8 +88,9 @@ function readable({ period, periodStart }) {
 const closed = ["REJECTED", "WITHDRAWN_SUBMISSION", "WITHDRAWN_APPROVAL"];
 
 /** The submission of a week that has pending requests for the same records. */
-function submittedAgain(action, type, open, period, { userId }) {
+function submittedAgain(action, type, open, period, { state, userId }) {
     const [row, second] = open, withType = action === "approvals.submitWithType", time = open.find(item => typeOf(item) === "TIMESHEET");
+    if (newRecords(row, state, type).length) return outside("No recording submits a week again that got a new time entry or expense since.", "seed.approvals");
     if (open.every(item => sameWeek(item, period) && item.status?.state === "PENDING" && item.status.updatedBy === userId)) {
         if (!second && typeOf(row) === type) return withType ? refusal(400, 501, "Period already submitted.", live + 90) : success(201, repeated[action], row);
         // The time or the expenses of a week that was submitted for both: its request stays as it is.
@@ -140,7 +137,7 @@ function submit(action, { params, body }, ctx) {
     return open.length ? submittedAgain(action, type, open, period, ctx) : success(201, submitted[action][type], () => {
         const made = record(target, type, period, ctx);
         state.approvals.push(made);
-        submissions.set(made, { at: made.status.updatedAt, ids: recordsIn(state, target, period) });
+        keepSubmissions(state);
         return made;
     });
 }
@@ -178,14 +175,12 @@ function resubmit(action, { params, body }, ctx) {
     if (!found) {
         return refusal(400, 501, `Cannot resubmit entries for user ${target}, workspace ${workspaceId}, period ${seconds(window.start)} - ${seconds(window.end - 1000)}`, live + (forUser ? 154 : 134));
     }
-    // The request stays as it is, also its type. The reply puts the name of the caller beside the IDs of the persons who made and changed it (row 146).
+    // The request stays as it is, also its type and its last change. The reply puts the name of the caller beside the IDs of the persons who made and
+    // changed it (row 146).
     const { name: userName = "", email: userEmail = "" } = find(state.users, userId) ?? {};
-    const reply = { ...found, status: { ...found.status, updatedByUserName: userName }, creator: { ...found.creator, userName, userEmail } };
     return success(200, forUser ? live + 146 : type === "EXPENSE" ? live + 135 : "effects-r13-effect.json#/rows/106", () => {
-        // It now holds what the week got since the submission, and a report shows the time of the resubmission for all of it (live-approval-details.json
-        // rows 44 and 49). No report shows the expenses of a request for everything after a resubmission for its time.
-        submissions.set(found, { at: seconds(now), ids: recordsIn(state, target, window), timeOnly: typeOf(found) !== type });
-        return reply;
+        resubmitRecords(found, state, type, seconds(now));
+        return { ...found, status: { ...found.status, updatedByUserName: userName }, creator: { ...found.creator, userName, userEmail } };
     });
 }
 

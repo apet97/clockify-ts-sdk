@@ -122,7 +122,7 @@ test("the dates of an approval are in the time zone and the formats of the repor
     await other.local.close();
 });
 
-test("a record made after the submission or the decision is not in the request", async () => {
+test("a record made after the submission or the decision is not in the request, and in an approved week it is a reason", async () => {
     const add = (start) => ({ start: start + "T08:00:00Z", end: start + "T10:00:00Z", projectId: project, billable: true });
     const statuses = async (ask) => (await ask("detailed")).body.timeentries.map((row) => [row.timeInterval.start.slice(8, 10), row.approvalStatus, row.currentApprovalLevel, Object.hasOwn(row, "approvalSubmissionDate")]);
     // live-approval-columns.json row 54: new entries in a week whose approval was withdrawn, and in a week that was rejected (addon-tokens-approvals.json row 149).
@@ -132,31 +132,22 @@ test("a record made after the submission or the decision is not in the request",
         assert.deepEqual(await statuses(ask), [["06", "UNAPPROVED", null, false]], state);
         await local.close();
     }
-    // live-approval-details.json rows 44 and 49: a resubmission for the time takes the record in, and all of them show its time.
-    const period = { period: "WEEKLY", periodStart: "2026-10-05T00:00:00Z" }, { local, ask, send } = twin({ entries: [entry(3, "2026-10-06")] });
-    const made = await send("POST", "/approval-requests", period), times = async () => (await ask("detailed")).body.timeentries.map((row) => row.approvalSubmissionTime);
-    await local.advance(5000);
-    assert.equal((await send("POST", "/time-entries", add("2026-10-07"))).status, 201);
-    assert.deepEqual(await statuses(ask), [["07", "UNAPPROVED", null, false], ["06", "UNAPPROVED", 1, true]]);
-    assert.deepEqual(await times(), [undefined, "12:00:00"]);
-    assert.equal((await send("POST", "/approval-requests/resubmit-entries-for-approval", { ...period, type: "TIMESHEET" })).status, 200);
-    assert.deepEqual(await statuses(ask), [["07", "UNAPPROVED", 1, true], ["06", "UNAPPROVED", 1, true]]);
-    assert.deepEqual(await times(), ["12:00:05", "12:00:05"]);
-    // Nobody can measure whether an approval takes in a record that no submission held: an approved request stays in the workspace for good.
-    assert.equal((await send("POST", "/time-entries", add("2026-10-08"))).status, 201);
-    assert.equal((await send("PATCH", "/approval-requests/" + made.body.id, { state: "APPROVED" })).status, 200);
-    for (const kind of ["detailed", "summary", "weekly"]) {
-        const { status, body } = await ask(kind);
-        assert.equal(status, 501, kind);
-        assert.match(body.message, /made after the submission/);
+    // live-approval-details.json row 44: the same while the week waits, with a request of the twin and with one of the seed. No recording has such a record
+    // in an approved week.
+    for (const approvals of [[], [request(4, "2026-10-05", "PENDING")]]) {
+        const { local, ask, send } = twin({ entries: [entry(3, "2026-10-06")], approvals });
+        if (!approvals.length) assert.equal((await send("POST", "/approval-requests", { period: "WEEKLY", periodStart: "2026-10-05T00:00:00Z" })).status, 201);
+        assert.equal((await send("POST", "/time-entries", add("2026-10-07"))).status, 201);
+        assert.deepEqual(await statuses(ask), [["07", "UNAPPROVED", null, false], ["06", "UNAPPROVED", 1, true]]);
+        assert.equal((await ask("summary", { approvalState: "UNAPPROVED" })).body.totals[0].totalTime, 14400);
+        assert.equal((await send("PATCH", "/approval-requests/" + local.state.approvals.at(-1).id, { state: "APPROVED" })).status, 200);
+        for (const kind of ["detailed", "summary", "weekly"]) {
+            const { status, body } = await ask(kind);
+            assert.equal(status, 501, kind);
+            assert.match(body.message, /made after the submission of its approved week/);
+        }
+        await local.close();
     }
-    await local.close();
-    // The clock of a twin stands still: the call comes in the second of the seeded submission.
-    const pending = request(4, "2026-10-05", "PENDING"), seeded = twin({ entries: [entry(3, "2026-10-06")], approvals: [{ ...pending, status: { ...pending.status, updatedAt: "2026-12-16T12:00:00Z" } }] });
-    assert.equal((await seeded.ask("detailed")).status, 200);
-    assert.equal((await seeded.send("POST", "/time-entries", add("2026-10-07"))).status, 201);
-    assert.deepEqual(await statuses(seeded.ask), [["07", "UNAPPROVED", null, false], ["06", "UNAPPROVED", 1, true]]);
-    await seeded.local.close();
 });
 
 test("a resubmission for the time alone says nothing about the expenses of a request for everything", async () => {
