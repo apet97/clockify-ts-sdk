@@ -232,6 +232,8 @@ test("a weekly group without a project has no name, colour or client", async () 
     assert.deepEqual(person.children.map((group) => [group._id, group.name]), [[project, "Billing"], [null, undefined]]);
 });
 
+/** The settings of the workspace whose links are recorded, with the overtime period that all but one of them show. */
+const recordedCopy = { ...recording("live-settings-overtime")[51].response.workspaceSettings, overtimeCalculationPeriod: "DAILY" };
 /** Whether the twin marks this answer as inferred. */
 const inferred = async (caller, method, path, body) => (await caller.fetch(path, { method, ...(body && { body: JSON.stringify(body) }) })).headers.get("X-Clockify-Emulator-Evidence") === "inferred";
 
@@ -337,8 +339,9 @@ test("the link of a detailed shared report lists the custom fields of the time e
     assert.deepEqual(body.customFields.map(definition), response.customFields.map(definition));
     assert.deepEqual(ids(body.customFields), ids(fields));
     assert.deepEqual([body.filters.exportVisibleCustomFieldIds.toSorted(), body.filters.exportVisibleUserCustomFieldIds], [ids(fields).toSorted(), []]);
+    // An inactive field is only among the IDs of the filters (live-inactive-field-link.json rows 15 and 19).
     const inactive = await open([...fields, { ...fields[0], id: hex(82), status: "INACTIVE" }]);
-    assert.deepEqual([inactive.status, inactive.body.parameter], [501, "seed.customFields"]);
+    assert.deepEqual([ids(inactive.body.customFields), inactive.body.filters.exportVisibleCustomFieldIds.toSorted()], [ids(fields), [...ids(fields), hex(82)].toSorted()]);
 });
 
 test("a shared report that no recording covers is not saved, listed or opened", async () => {
@@ -375,6 +378,11 @@ test("a shared report that no recording covers is not saved, listed or opened", 
     for (const settings of [{ kioskEnabled: true }, { onlyAdminsSeePublicProjectsEntries: true }, { trackTimeDownToSecond: false }, { lockTimeEntries: "2026-12-02T00:00:00Z" },
         { round: { round: "Round up to", minutes: "5" } }]) {
         await missing(open(twin({ settings, sharedReports: [{ ...kept, userId: self }] })), new RegExp("this value of " + Object.keys(settings)[0]));
+    }
+    // The other settings of the copy follow the workspace. The recorded links show each of them in one state, apart from the overtime period.
+    for (const [settings, marked] of [[recordedCopy, false], [{ ...recordedCopy, overtimeCalculationPeriod: "WEEKLY" }, false], [{ ...recordedCopy, decimalFormat: true }, true],
+        [{ ...recordedCopy, breakSettings: { breaksEnabled: false } }, true], [{ ...recordedCopy, workingDays: ["MONDAY"] }, true]]) {
+        assert.equal(await inferred(twin({ settings, sharedReports: [{ ...kept, userId: self }] }), "GET", "/shared-reports/" + kept.id + "?exportType=JSON"), marked, JSON.stringify(settings));
     }
     // The recorded project managers list a workspace without reports of others, and open public ones (reads-uncalled-project-manager.json rows 6 and 7).
     assert.equal((await open(twin({ role: "project_manager", sharedReports: [{ ...kept, userId: other }] }))).status, 200);
