@@ -159,6 +159,13 @@ test("a second type joins or repeats the request of its week, and a rejected wee
     await replay("live-approval-types", [10, 11, 14, 15], [15]);
 });
 
+test("a second submission joins the pending request whoever made it, and a week with one kind of record is empty for the other type", async () => {
+    // Rows 25 to 27: after a request for the time, the person's own submission for everything takes the expense in, and changes the type of the request.
+    // Rows 45 to 62: a week with an expense and no time, and one the other way round. Rows 63 to 83: the member and the owner in turns.
+    const { rows } = recordedSession("live-pending-changes"), submissions = between(25, 83).filter(row => rows[row].method !== "GET" && rows[row].request.path.includes("/approval-requests"));
+    await replay("live-pending-changes", [...between(10, 18), 20, 22, ...between(25, 83).filter(row => rows[row].method !== "GET")], submissions);
+});
+
 test("a request holds what its week had at the submission, and a resubmission adds the later records", async () => {
     // Row 40 makes an entry in the submitted week, and row 45 resubmits the time. The entry stands last in row 46, although its start is the latest.
     // The reports of rows 44, 49 and 56 show it without a request, then submitted with the others at the time of the resubmission, and withdrawn.
@@ -301,7 +308,7 @@ test("the twin answers 501 for a change of state that no recording shows", async
 });
 
 test("the twin answers 501 for a submission that no recording shows", async () => {
-    const { twin, state, id } = seeded(), other = twin.asRole("member").userId, base = "/workspaces/" + twin.workspaceId, day = "2026-12-08T09:00:00Z";
+    const { twin, state, id } = seeded(), base = "/workspaces/" + twin.workspaceId, day = "2026-12-08T09:00:00Z";
     const send = async (path, body, caller = twin) => {
         const response = await caller.fetch(base + "/approval-requests" + path, { method: "POST", body: JSON.stringify({ periodStart: "2026-12-07T00:00:00Z", ...body }) });
         const reply = await response.json();
@@ -313,23 +320,20 @@ test("the twin answers 501 for a submission that no recording shows", async () =
         [{ periodStart: "2027-02-30T00:00:00Z" }, "body.periodStart"], [{ period: "" }, "body.period"], [{ type: "EXPENSE" }, "body.type"], [{ periodStart: "zz", period: "ZZ" }, "body.period"]]) {
         assert.deepEqual(await send("", body), [501, parameter], JSON.stringify(body));
     }
-    state.expenses.splice(0, Infinity, expense(twin.userId));
-    assert.deepEqual([await send("/TIMESHEET"), await send("")], [[501, "seed.entries"], [501, "seed.entries"]]);
     state.entries.splice(0, Infinity, entry(twin.userId));
-    state.expenses.splice(0);
-    assert.deepEqual(await send("/EXPENSE"), [501, "seed.expenses"]);
     state.expenses.splice(0, Infinity, expense(twin.userId));
-    // A request for everything is recorded beside one for the time and one for the expenses, and not beside one of them.
-    assert.deepEqual([await send("/TIMESHEET"), await send("")], [["TIMESHEET", "PENDING"], [501, "seed.approvals"]]);
+    const own = "/users/" + twin.userId, unknown = [501, "seed.approvals"];
+    // Everything, after a request for the expenses alone. The caller's own ID in the path, after a request for the time.
+    assert.deepEqual([await send("/EXPENSE"), await send("")], [["EXPENSE", "PENDING"], unknown]);
+    state.approvals.splice(0);
+    assert.deepEqual([await send("/TIMESHEET"), await send(own)], [["TIMESHEET", "PENDING"], unknown]);
+    state.approvals.splice(0);
+    // One type after a request for everything: for another person, and for a week with a new entry.
+    assert.deepEqual([await send(""), await send(own + "/TIMESHEET")], [["TIMESHEET_AND_EXPENSE", "PENDING"], unknown]);
+    assert.equal((await twin.fetch(base + "/time-entries", { method: "POST", body: JSON.stringify({ start: "2026-12-09T09:00:00Z", end: "2026-12-09T10:00:00Z", projectId: state.projects[0].id }) })).status, 201);
+    assert.deepEqual(await send("/TIMESHEET"), unknown);
     state.approvals[0].status = { ...state.approvals[0].status, state: "APPROVED" };
-    assert.deepEqual(await send("/TIMESHEET"), [501, "seed.approvals"]);
-    state.approvals.splice(0);
-    // The recorded repetitions came from the person who had made the request.
-    state.entries.splice(0, Infinity, entry(other));
-    state.approvals.splice(0);
-    assert.deepEqual(await send("/users/" + other), ["TIMESHEET_AND_EXPENSE", "PENDING"]);
-    assert.deepEqual(await send("/users/" + other), ["TIMESHEET_AND_EXPENSE", "PENDING"]);
-    assert.deepEqual(await send("/users/" + other, {}, twin.asRole("admin")), [501, "seed.approvals"]);
+    assert.deepEqual(await send("/TIMESHEET"), unknown);
     assert.equal(state.approvals.length, 1);
     // A caller who may not submit for the person, with a wrong value: which refusal comes first is not recorded.
     assert.deepEqual(await send("/users/" + twin.userId, { period: "ZZ" }, twin.asRole("member")), [501, "body.period"]);
