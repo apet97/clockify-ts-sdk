@@ -3,7 +3,7 @@
 import { mkdirSync, rmdirSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 
-import { ALL_ROLES, HOURS, LOCK, PAGE, UNKNOWN, emptyRange, nowPlus, oneOf, pause, span } from "./whole-reply-helpers.mjs";
+import { ALL_ROLES, HOURS, LOCK, PAGE, UNKNOWN, emptyRange, iso, nowPlus, oneOf, pause, span } from "./whole-reply-helpers.mjs";
 
 const LOWER_ROLES = ["team_manager", "member"];
 
@@ -284,7 +284,117 @@ async function importedExpenses({ call, make, name, users }) {
     }
 }
 
+/**
+ * What a new rate inside one project does to entries that exist already: the rate of the project and of one member of it, for billing and for cost, with
+ * and without a moment from which it holds, and taken away again. The rate of a task is refused while the workspace has the rates of tasks switched off. The entries lie in 2015, around the last midnight in UTC and in 2033. Two of
+ * them are marked as invoiced, and one is not billable. After each change both lists show every entry; at four points each entry is read by ID and two
+ * reports show the amounts. New entries between the changes show which rate they start with. No rate outside the project changes.
+ */
+async function ratesOnEntries({ call, make, quiet, name, users, undo }) {
+    const early = "2015-11-16", late = "2015-11-18", between = "2015-11-17T00:00:00Z", before = "2015-11-01T00:00:00Z", future = "2033-06-01";
+    const midnight = Date.parse(new Date().toISOString().slice(0, 10)), around = (minutes) => iso(midnight + minutes * 60_000);
+    await emptyRange(quiet, early, 5, [users.owner, users.member]);
+    const shape = { name: name("project"), isPublic: true, billable: true }, project = await make("project", "owner", "project", shape), path = "/projects/" + project.id;
+    await call("owner", "project.add-member", "POST", path + "/memberships", { body: { userIds: [users.member], remove: false } });
+    const task = await make("task", "owner", "task", { name: name("task") }, { tail: path + "/tasks" }), entries = {};
+    const work = (label, start, more) => ({ ...span(start, 600), projectId: project.id, description: name(label), billable: true, ...more });
+    const entry = async (role, label, start, more) => { entries[label] = await make("entry", role, "entry." + label, work(label, start, more)); };
+    await entry("member", "early", early + "T08:00:00Z");
+    await entry("member", "early-afternoon", early + "T14:00:00Z");
+    await entry("member", "early-evening", early + "T18:00:00Z");
+    await entry("member", "over-the-moment", early + "T23:55:00Z");
+    await entry("member", "late", late + "T08:00:00Z");
+    await entry("member", "late-invoiced", late + "T10:00:00Z");
+    await entry("member", "late-not-billable", late + "T12:00:00Z", { billable: false });
+    await entry("member", "late-with-task", late + "T14:00:00Z", { taskId: task.id });
+    await entry("owner", "late-of-owner", late + "T08:00:00Z");
+    // Midnight in UTC, the zone of the member, is one hour later than midnight in the zone of the owner.
+    await entry("member", "before-midnight", around(-30));
+    await entry("owner", "before-midnight-of-owner", around(-30));
+    await entry("member", "at-midnight", around(0));
+    await entry("member", "future", future + "T08:00:00Z");
+    await entry("member", "future-invoiced", future + "T10:00:00Z");
+    await entry("member", "future-with-task", future + "T12:00:00Z", { taskId: task.id });
+    const timeEntryIds = [entries["late-invoiced"].id, entries["future-invoiced"].id], mark = (label, invoiced) => call("owner", label, "PATCH", "/time-entries/invoiced", { body: { timeEntryIds, invoiced } });
+    undo.push(() => quiet("owner", "PATCH", "/time-entries/invoiced", { body: { timeEntryIds, invoiced: false } }));
+
+    const range = { dateRangeStart: early + "T00:00:00.000Z", dateRangeEnd: future + "T23:59:59.999Z", users: oneOf(users.owner, users.member), projects: oneOf(project.id), amounts: ["EARNED", "COST", "PROFIT"] };
+    const lists = async (label) => {
+        for (const role of ["member", "owner"]) await call("owner", label + ".list-of-" + role, "GET", "/user/" + users[role] + "/time-entries", { query: { ...PAGE, project: project.id } });
+    };
+    const everything = async (label) => {
+        for (const [each, { id }] of Object.entries(entries)) await call("owner", label + ".get." + each, "GET", "/time-entries/" + id);
+        await lists(label);
+        await call("owner", label + ".detailed", "POST", "/reports/detailed", { body: { ...range, detailedFilter: { page: 1, pageSize: 50 } }, all: true });
+        await call("owner", label + ".summary", "POST", "/reports/summary", { body: { ...range, summaryFilter: { groups: ["USER", "TIMEENTRY"] } }, all: true });
+    };
+    const ofProject = (label, hourlyRate, costRate) => call("owner", label + ".change", "PUT", path, { body: { ...shape, hourlyRate, costRate } });
+    const ofMember = (label, kind, body) => call("owner", label + ".change", "PUT", path + "/users/" + users.member + "/" + kind + "-rate", { body });
+    const ofTask = (label, kind, body) => call("owner", label + ".change", "PUT", path + "/tasks/" + task.id + "/" + kind + "-rate", { body });
+    const added = async (label, start) => {
+        const { id } = await make("entry", "member", label, work(label, start));
+        await call("owner", label + ".get", "GET", "/time-entries/" + id);
+    };
+    const update = async (label, id, body) => {
+        await call("owner", label, "PUT", "/time-entries/" + id, { body });
+        await call("owner", label + ".get", "GET", "/time-entries/" + id);
+    };
+
+    await mark("invoiced", true);
+    await everything("no-rate");
+    await ofProject("project-hourly", { amount: 1000 });
+    await lists("project-hourly");
+    await ofProject("project-cost", { amount: 1000 }, { amount: 600 });
+    await lists("project-cost");
+    await added("new-after-project-cost", early + "T15:00:00Z");
+    await update("updated", entries["late-of-owner"].id, work("updated", late + "T08:00:00Z"));
+    await ofProject("project-hourly-since", { amount: 1500, since: between }, { amount: 600 });
+    await lists("project-hourly-since");
+    await ofProject("project-cost-since", { amount: 1500 }, { amount: 650, since: between });
+    await everything("project-cost-since");
+
+    await ofMember("member-hourly", "hourly", { amount: 2000 });
+    await lists("member-hourly");
+    await ofMember("member-cost", "cost", { amount: 700 });
+    await lists("member-cost");
+    await ofMember("member-hourly-since", "hourly", { amount: 3000, since: between });
+    await lists("member-hourly-since");
+    await ofMember("member-cost-since", "cost", { amount: 900, since: between });
+    await everything("member-cost-since");
+    await added("new-early", early + "T16:00:00Z");
+    await added("new-late", late + "T16:00:00Z");
+    // Exactly the start of one entry.
+    await ofMember("member-hourly-since-a-start", "hourly", { amount: 3500, since: early + "T14:00:00Z" });
+    await lists("member-hourly-since-a-start");
+    await ofMember("member-hourly-since-the-future", "hourly", { amount: 4000, since: future + "T09:00:00Z" });
+    await lists("member-hourly-since-the-future");
+    await added("new-before-the-future", late + "T17:00:00Z");
+    await ofProject("project-under-member", { amount: 1700, since: before }, { amount: 850, since: before });
+    await lists("project-under-member");
+
+    await ofTask("task-hourly", "hourly", { amount: 5000 });
+    await lists("task-hourly");
+    await ofTask("task-hourly-since", "hourly", { amount: 5500, since: between });
+    await lists("task-hourly-since");
+    await ofTask("task-cost-since", "cost", { amount: 990, since: between });
+    await lists("task-cost-since");
+
+    await call("owner", "member-none.change", "PATCH", path + "/memberships", { body: { memberships: [{ userId: users.owner }, { userId: users.member, hourlyRate: null, costRate: null }] } });
+    await lists("member-none");
+    await added("new-after-member-none", late + "T18:00:00Z");
+    await ofProject("project-none", null, null);
+    await lists("project-none");
+    await added("new-after-project-none", late + "T19:00:00Z");
+    await mark("not-invoiced.change", false);
+    await lists("not-invoiced");
+    await update("made-billable", entries["late-not-billable"].id, work("late-not-billable", late + "T12:00:00Z"));
+    await ofProject("project-again", { amount: 1800, since: before }, { amount: 880, since: before });
+    await everything("project-again");
+}
+
 export const topics = {
+    "rates-on-entries": { description: "What a new rate inside one project does to entries that exist already: the billing rate and the cost rate of the project and of one member of it, with and without a moment from which it holds, and taken away again. The entries lie in 2015, around the last midnight in UTC and in 2033; two are marked as invoiced until near the end, and one is not billable at first. Reads by ID, in the lists, and in a detailed and a summary report. Also an update without a new rate, the rate of new entries between the changes, and the rate of a task, which is refused while the workspace has the rates of tasks switched off.",
+        run: ratesOnEntries },
     "invoice-entry-writes": { description: "An entry on an invoice: a copy, the same values once more, the mark of an invoiced entry, another project, and a delete in a list, each with the invoice and the entry after it.", run: invoicedEntry },
     "imported-expenses": { description: "An invoice with two imported entries and two imported expenses, read after each of the four is deleted.", run: importedExpenses },
     "expense-receipts": { description: "Receipts of expenses: a file for each role, who downloads whose file, unknown files and expenses, another file in the place of the first one, and an update without a file.", run: receipts },
