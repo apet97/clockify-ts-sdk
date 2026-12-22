@@ -34,6 +34,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- `clockify_scheduling_assignments_create` and `clockify_schedule_work` say that `start` and `end` need a time and a zone. Clockify refuses a plain date.
 - `clockify_log_work`, `clockify_entries_log`, `clockify_entries_update`, `clockify_fix_entry` and the tools that start a timer refuse a `start` or `end` without a zone, such as `2026-12-15T09:00:00`, before anything is sent. Clockify answered 400, and the recovery then said that the write may already have been applied.
 - `clockify_time_off_requests_create_for_user` needs a `note` that is not blank and refuses the call without one before anything is sent. Clockify answered every such request with 400 "Note is mandatory". A request for yourself with `clockify_request_time_off` still needs none.
 - `clockify_scheduling_assignments_update` takes `includeNonWorkingDays`, and says when it cannot keep it. An update returns fields that it leaves out to their defaults, and no answer of Clockify shows this flag, so an edit of an assignment over a weekend could take the weekend out without a word. Without the argument, the preview and the result have the warning `value_not_carried`.

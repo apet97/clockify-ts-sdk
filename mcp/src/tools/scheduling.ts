@@ -233,7 +233,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
             inputSchema: {
                 userId: z.string().min(1),
                 projectId: z.string().min(1),
-                start: z.string().min(1),
+                start: z.string().min(1).describe("start and end need a time and zone, as in 2026-12-01T09:00:00Z."),
                 end: z.string().min(1),
                 hoursPerDay: zNumberLike(z.number()),
                 taskId: z.string().optional(),

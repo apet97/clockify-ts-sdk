@@ -273,6 +273,15 @@ describe("scheduling edit/delete re-point to the live recurring routes", () => {
         expect(captured.list).toMatchObject({ workspaceId: "ws-1", start: "2026-07-01T00:00:00Z", end: "2026-07-05T00:00:00Z" });
     });
 
+    // Clockify refuses a plain date and a time without a zone (live-edges-of-a-period.json rows 57 and 59).
+    it("says that start and end need a time and a zone", async () => {
+        const { tools } = await (await connect(schedulingContext({}))).listTools();
+        for (const name of ["clockify_scheduling_assignments_create", "clockify_schedule_work"]) {
+            const { start } = tools.find((tool) => tool.name === name)!.inputSchema.properties as Record<string, { description?: string }>;
+            expect(start!.description, name).toMatch(/end.*time and zone/);
+        }
+    });
+
     // No answer of Clockify has the flag (omissions-scheduling-owner.json rows 17 to 19), so the update cannot keep it.
     it.each([
         [undefined, ["value_not_carried"]],
