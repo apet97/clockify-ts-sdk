@@ -83,6 +83,9 @@ async function send(caller, path, method = "GET", body) {
 
 test("assignments, their series and the schedule totals follow the recorded session", async () => {
     const e = createClockifyEmulator(quiet);
+    // The owner of the recorded workspace has a working time of the own profile. This session does not read it.
+    const { workCapacity, workingDays } = recording("reads-role-owner-nulls")[17].response;
+    e.state.memberProfiles.push({ id: e.userId, workCapacity, workingDays });
     await replay(e, "admin-domain-scheduling", { ids: { "000000000000000000000018": e.userId }, skip: ["roster", "project.gone"] });
     assert.deepEqual(e.state.assignments, []);
     await replay(e, "admin-domain-series", { ids: { "000000000000000000000018": e.userId }, skip: ["roster", "project.gone"] });

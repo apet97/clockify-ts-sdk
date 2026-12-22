@@ -13,44 +13,6 @@
   },
   {
     "match": {
-      "action": "balanceAssignment.deleteBalanceAssignment",
-      "metrics": [
-        "transport"
-      ],
-      "observed": 200,
-      "transport": 404
-    },
-    "reason": "The recorder kept neither the reply to the creation nor the list of assignments, so no earlier row shows the ID that this request deletes. A twin without that assignment answers as Clockify answers an unknown ID.",
-    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-new-actions-balances-20261216034932601.json#rows/38"
-  },
-  {
-    "match": {
-      "action": "balanceAssignment.updateBalanceAssignment",
-      "metrics": [
-        "transport"
-      ],
-      "observed": 204,
-      "transport": 404
-    },
-    "reason": "The recorder kept neither the reply to the creation nor the list of assignments, so no earlier row shows the ID that this request changes. A twin without that assignment answers as Clockify answers an unknown ID.",
-    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-new-actions-balances-20261216034932601.json#rows/36"
-  },
-  {
-    "match": {
-      "action": "holidays.delete",
-      "metrics": [
-        "fields"
-      ],
-      "observed": 200,
-      "fields": [
-        "automaticTimeEntryCreation"
-      ]
-    },
-    "reason": "The recorder kept only the field enabled of automaticTimeEntryCreation. Three whole replies also hold defaultEntities (spec/evidence/recordings/reads-effect-e3-admin.json#/rows/133), and the twin gives the whole field.",
-    "evidence": "spec/evidence/cassettes/elevation/capabilities-calendar-group-holiday-20261213054706377.json#rows/38"
-  },
-  {
-    "match": {
       "action": "timeOffPolicies.create",
       "metrics": [
         "fields"

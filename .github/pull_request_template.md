@@ -1,62 +1,60 @@
 <!--
-Thanks for the PR. The rules for a change are in AGENTS.md; this template
-keeps review focused on changed surfaces, proof, docs, and residual risk.
-Do not paste secrets, customer data, raw live probe captures, or private tokens.
+The rules for a change are in AGENTS.md.
+Do not paste secrets, customer data, raw live probe captures or private tokens.
 -->
 
 ## Summary
 
-<!-- 1-3 sentences. What changed? Why? Link related issues. -->
+<!-- 1-3 sentences: what changed and why. Link related issues. -->
 
 ## Surface
 
-<!-- Tick everything you touched. -->
+<!-- Tick each surface that you changed. -->
 
 - [ ] SDK wrapper (`wrapper/*.ts`, `wrapper/tests/**`, `wrapper/examples/**`)
 - [ ] CLI (`cli/src/**`, `cli/tests/**`, `cli/README.md`)
 - [ ] MCP (`mcp/src/**`, `mcp/tests/**`, `mcp/README.md`)
-- [ ] OpenAPI spec / local generator (`spec/**`, `scripts/generate-sdk-from-openapi.mjs`, generated metadata)
+- [ ] OpenAPI spec or generator (`spec/**`, `scripts/generate-sdk-from-openapi.mjs`, generated metadata)
 - [ ] Docs or contracts (`docs/**`, `README.md`, `AGENTS.md`)
-- [ ] Package/install surface (`package.json`, lockfiles, pack smoke, runtime support)
-- [ ] Governance (`SECURITY.md`, `.github/ISSUE_TEMPLATE/**`, PR template)
-- [ ] CI/CD or release workflow (`.github/workflows/**`) — requires explicit maintainer approval
+- [ ] Package or install surface (`package.json`, lockfiles, pack smoke, runtime support)
+- [ ] Governance (`SECURITY.md`, `.github/ISSUE_TEMPLATE/**`, this template)
+- [ ] CI or release workflow (`.github/workflows/**`): needs explicit maintainer approval
 
 ## Evidence and gates
 
-<!-- Paste exact commands run, or explain why proof is deferred. Use root gates when possible. -->
+<!-- Paste the commands that you ran, or say why the proof is deferred. -->
 
-- [ ] Narrow contract gate(s): `make ...` (`make help` lists them)
-- [ ] Package gate(s): `make wrapper-gates`, `make cli-gates`, and/or `make mcp-gates`
-- [ ] Generated/readme/docs drift: `make readme-tables-drift`, `make docs-quality`, `make contract-gates`
-- [ ] Mock/replay proof: `make mock-contract`, `make replay-fixtures`
-- [ ] Formal models, when touching retry/redirect/abort/composition/confirmation/drain code: `make formal-verify`
-- [ ] Packed consumer proof: `make pack-smoke`
-- [ ] Full proof when required: `make perfect-full`
-- [ ] Live proof only with sacrificial sandbox: `make perfect-live`
+- [ ] Narrow contract gates: `make ...` (`make help` lists them)
+- [ ] Package gates: `make wrapper-gates`, `make cli-gates`, `make mcp-gates`
+- [ ] Drift: `make readme-tables-drift`, `make docs-quality`, `make contract-gates`
+- [ ] Mock and replay: `make mock-contract`, `make replay-fixtures`
+- [ ] Formal models, for retry, redirect, abort, composition, confirmation or drain code: `make formal-verify`
+- [ ] Packed consumer: `make pack-smoke`
+- [ ] Full proof, when required: `make perfect-full`
+- [ ] Live proof, with a sacrificial sandbox only: `make perfect-live`
 
-## Docs, changelog, and support
+## Docs, changelog and support
 
-- [ ] User-facing behavior documented in README, cookbook, or examples.
-- [ ] Touched package changelog updated when public package behavior changed.
-- [ ] `docs/api-behavior.md` updated for a new workaround or limitation of the live API.
+- [ ] The README, cookbook or examples document each user-facing behaviour.
+- [ ] Each changed package has a changelog line if its public behaviour changed.
+- [ ] `docs/api-behavior.md` has each new workaround or limit of the live API.
 
 ## Diagnostics
 
-- [ ] SDK diagnostics impact considered: `clockifyDiagnostics()`.
-- [ ] CLI diagnostics impact considered: `clk115 doctor --json`.
-- [ ] MCP diagnostics impact considered: `clockify://mcp/doctor`.
-- [ ] No support artifact includes env values, tokens, workspace IDs, raw logs, probe captures, browser cookies, shell history, or `.env` files.
+- [ ] I considered the effect on `clockifyDiagnostics()`, `clk115 doctor --json` and `clockify://mcp/doctor`.
+- [ ] No support artifact has env values, tokens, workspace IDs, raw logs, probe captures, cookies, shell history or `.env`
+      files.
 
-## Generated-path discipline
+## Generated paths
 
-- [ ] A change to `spec/corrected/**` says what the live API did in the commit message and carries the refreshed `local-spec-provenance.json`.
-- [ ] Did not hand-edit `output/ts-sdk/**`.
-- [ ] Did not hand-edit `wrapper/src/**`.
-- [ ] Did not commit raw probe files from `spec/evidence/probes/*.{json,hdr}`.
+- [ ] For a change to `spec/corrected/**`, the commit message says what the live API did, and `local-spec-provenance.json`
+      is refreshed.
+- [ ] No hand edit in `output/ts-sdk/**` or `wrapper/src/**`.
+- [ ] No raw probe file from `spec/evidence/probes/*.{json,hdr}` is committed.
 
 ## Residual risk
 
-<!-- What remains unproven, deferred, blocked upstream, or intentionally accepted? -->
+<!-- What is unproven, deferred, blocked upstream or accepted? -->
 
 - Risk:
-- Owner / next proof:
+- Owner and next proof:

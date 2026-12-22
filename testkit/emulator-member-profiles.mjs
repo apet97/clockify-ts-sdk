@@ -1,7 +1,7 @@
 import { administers, rosterAssignment } from "./emulator-controls.mjs";
 import { fieldRequest } from "./emulator-fields.mjs";
 import { denied, objectId, onlyQuery, refusal, success } from "./emulator-people-rules.mjs";
-import { explained, find, outside, unaccepted } from "./emulator-values.mjs";
+import { explained, find, outside, refused, unaccepted } from "./emulator-values.mjs";
 
 const get = "memberProfiles.get";
 const patch = "memberProfiles.update";
@@ -117,6 +117,26 @@ function control(action, params, request, { role, userId, workspaceId, seed }) {
 }
 
 const days = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
+export const workweek = days.slice(0, 5);
+
+/** Seconds of an ISO duration such as PT8H or PT7H30M. */
+function isoSeconds(value) {
+    const parts = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(value ?? "");
+    return parts ? Number(parts[1] ?? 0) * 3600 + Number(parts[2] ?? 0) * 60 + Number(parts[3] ?? 0) : undefined;
+}
+
+/**
+ * The seconds a day and the days that a person works: what the own profile says, and `unset` for a part that it leaves out. The value of
+ * `unset` belongs to the caller, because Clockify has two: the attendance report takes the capacity of the workspace, 8 hours
+ * (report-surface-people.json), and the scheduling totals of the same workspace take 7. An unreadable time gives a reason as text.
+ */
+export function workingTime(userId, { memberProfiles }, unset) {
+    const own = find(memberProfiles, userId), seconds = isoSeconds(own?.workCapacity ?? unset.workCapacity);
+    const named = own?.workingDays ?? unset.workingDays ?? workweek;
+    return seconds !== undefined && Array.isArray(named) ? { seconds, days: named } :
+        refused("A work schedule needs workCapacity such as PT8H and a list of workingDays.", "seed.memberProfiles");
+}
+
 const schedule = {
     weekStart: value => days.includes(value) || outside("The first day of the week is recorded only as the name of a day.", "body.weekStart", days),
     workCapacity: value => /^PT\d+H$/.test(value) || outside("The capacity of a day is recorded only in whole hours, such as PT8H.", "body.workCapacity"),
@@ -126,7 +146,7 @@ const schedule = {
 
 /** The whole profile (reads-r13-admin.json row 0, reads-role-owner-nulls.json row 17). */
 function profile(user, state) {
-    const { weekStart = null, workCapacity = null, workingDays = days.slice(0, 5), customFieldId, value } = find(state.memberProfiles, user.id) ?? {};
+    const { weekStart = null, workCapacity = null, workingDays = workweek, customFieldId, value } = find(state.memberProfiles, user.id) ?? {};
     return { name: user.name ?? "", email: user.email ?? "", weekStart, workCapacity, workingDays, workspaceNumber: 1, imageUrl: user.profilePicture ?? "",
         hasPassword: false, hasPendingApprovalRequest: state.approvals.some(row => row.owner?.userId === user.id && row.status?.state === "PENDING"),
         userCustomFieldValues: state.customFields.filter(field => field.entityType === "USER")

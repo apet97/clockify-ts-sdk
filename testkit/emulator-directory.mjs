@@ -4,8 +4,9 @@
 import { managesProjects } from "./emulator-administration.mjs";
 import { changes } from "./emulator-changes.mjs";
 import { administers, holdsRole } from "./emulator-controls.mjs";
+import { workingTime, workweek } from "./emulator-member-profiles.mjs";
+import { find, instant, outside, refused, text, unaccepted } from "./emulator-values.mjs";
 import { personSettings } from "./entry-shapes.mjs";
-import { find, instant, outside, text, unaccepted } from "./emulator-values.mjs";
 
 const day = 86_400_000;
 const only = (record, keys) => Object.keys(record).every(key => keys.includes(key));
@@ -59,9 +60,6 @@ function days(start, end) {
 
 const membershipStatus = (user, workspaceId) =>
     user.memberships?.find(row => row.membershipType === "WORKSPACE" && row.targetId === workspaceId)?.membershipStatus ?? user.status;
-// The recorded profile of a person that nobody changed: 8 hours in seconds, Monday to Friday.
-const defaultCapacity = 28_800;
-const defaultWorkingDays = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"];
 
 /** Each date of the assignments inside a period with its hours, in order. A day that an assignment leaves out counts no hours. */
 function assignedHours(assignments, { start, end }) {
@@ -77,12 +75,24 @@ function assignedHours(assignments, { start, end }) {
     return [...hours].map(([date, day]) => ({ date, ...day })).sort((a, b) => a.date < b.date ? -1 : 1);
 }
 
+/**
+ * The working time of a person in the totals, or a reason as text. In a workspace with 8 hours a day, a person without an own capacity has
+ * 7 here (reads-role-admin-nulls.json rows 0, 17 and 38; reads-r13-admin.json rows 0, 26 and 35), so the totals do not take the
+ * workspace's value. Every recorded workspace works 8 hours from Monday to Friday.
+ */
+function totalsTime(userId, { state, workspace }) {
+    const own = find(state.memberProfiles, userId), { workCapacity, workingDays } = workspace.workspaceSettings;
+    const usual = [undefined, null, "PT8H"].includes(workCapacity) && (workingDays == null ||
+        (workingDays.length === workweek.length && workweek.every(name => workingDays.includes(name))));
+    return usual || (own?.workCapacity && own.workingDays) ? workingTime(userId, state, { workCapacity: "PT7H" }) :
+        refused("The totals of a person without an own working time are recorded only in a workspace that works 8 hours from Monday to Friday.", "settings.workCapacity");
+}
+
 /** The hours of one person on each assigned day of a period, as the two capacity reads answer them. */
-function capacity(user, assignments, input, workspaceId) {
-    const hours = assignedHours(assignments.filter(row => row.userId === user.id), input);
-    const userStatus = membershipStatus(user, workspaceId);
-    return { userId: user.id, workspaceId, userName: user.name ?? "", userImage: "", userStatus,
-        capacityPerDay: hours.length ? defaultCapacity : null, workingDays: userStatus === "ACTIVE" ? defaultWorkingDays : null,
+function capacity(user, hours, ctx) {
+    const { workspaceId } = ctx, userStatus = membershipStatus(user, workspaceId), time = totalsTime(user.id, ctx);
+    return typeof time === "string" ? undefined : { userId: user.id, workspaceId, userName: user.name ?? "", userImage: "", userStatus,
+        capacityPerDay: hours.length ? time.seconds : null, workingDays: userStatus === "ACTIVE" ? time.days : null,
         totalHoursPerDay: hours.map(({ date, total }) => ({ date: date + "T00:00:00Z", totalHours: total })) };
 }
 
@@ -113,6 +123,7 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
     const { state, workspaceId, userId, role, nextId, view, page } = ctx;
     if (action.startsWith("templateDeprecated.")) state.templates ??= [];
     const overlaps = (row, start, end) => Date.parse(row.period.end) >= Date.parse(start) && Date.parse(row.period.start) <= Date.parse(end);
+    const hoursOf = (user, input) => assignedHours(state.assignments.filter(row => row.userId === user.id), input);
     switch (action) {
         case "entityChangesExperimental.listCreated": return changes("created", query, ctx);
         case "entityChangesExperimental.listUpdated": return changes("updated", query, ctx);
@@ -140,12 +151,12 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             const user = find(state.users, params.userId);
             if (!user) return absent("users");
             if (!instant(query.start) || !instant(query.end)) return period(query, "query");
-            const answer = capacity(user, state.assignments, query, workspaceId);
+            const hours = hoursOf(user, query);
             // Without an assigned day in the period the recorded reply is null, not an empty list of days.
-            if (!answer.totalHoursPerDay.length) return page([]) && null;
-            const rows = page(answer.totalHoursPerDay);
+            if (!hours.length) return page([]) && null;
+            const rows = page(hours);
             if (rows && !rows.length) return outside("No recording shows a page of the days of one person past the last day.", "query.page");
-            return rows && { ...answer, totalHoursPerDay: rows };
+            return rows && capacity(user, rows, ctx);
         }
         case "scheduling.getUsersCapacityFiltered": {
             const known = ["start", "end", "page", "pageSize", "userFilter", "statusFilter"];
@@ -171,8 +182,9 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             const own = id => !administers(role) && id === userId;
             const people = state.users.filter(user => (administers(role) || own(user.id) || managed.includes(user.id)) &&
                 (!filter || (filter.ids.includes(user.id) && (filter.status !== "ACTIVE" || membershipStatus(user, workspaceId) === "ACTIVE"))));
-            return page(people.map(user => capacity(user, state.assignments, body, workspaceId))
-                .filter(row => own(row.userId) || row.totalHoursPerDay.length), false, body);
+            const rows = people.map(user => [user, hoursOf(user, body)]).filter(([user, hours]) => own(user.id) || hours.length)
+                .map(([user, hours]) => capacity(user, hours, ctx));
+            return rows.every(Boolean) ? page(rows, false, body) : undefined;
         }
         case "scheduling.listPerProject":
         case "schedulingDeprecated.getProjectTotals": {

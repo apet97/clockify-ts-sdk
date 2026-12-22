@@ -70,8 +70,9 @@ const creationSettings = { "projects.create": "onlyAdminsCreateProject", "client
 /**
  * A role that the workspace leaves out creates no project, client, task or tag that is reserved for admins: 403, as recorded.
  */
-function memberCreationDecision({ action }, { role, scope }, settings) {
-    if (creationRefused(role, settings, scope, creationSettings[action])) return { status: 403, code: 501 };
+function memberCreationDecision({ action, params }, { state, role, scope, userId }, settings) {
+    const project = find(state.projects, params.projectId), { managed } = project ? managedFact({}, project, role, state, userId) : {};
+    if (creationRefused(role, settings, scope, creationSettings[action], managed)) return { status: 403, code: 501 };
 }
 
 /** A plain member reads the roster with every workspace settings that a recording has (probe-reads-by-id.json). */
@@ -115,6 +116,7 @@ function managedFact(facts, project, role, state, userId) {
         const binding = find(state.users, userId)?.roles?.find(item => item?.role === "PROJECT_MANAGER");
         facts.managed = Array.isArray(binding?.entities) && binding.entities.some(item => item?.id === project.id);
     } else facts.managed = false;
+    return facts;
 }
 
 /** Facts in the vocabulary of the model's outcome contexts, read from state only. */

@@ -87,22 +87,21 @@ function summarize(value) {
 // The eight limits of W1-deep §3.3, scoped to the populations they count.
 export function limits(f) {
     return [
-        "Recordings can loosen the official schema. They cannot tighten it. The "+f.regularities+
-            " regularities in list D are narrower forms that held in every retained reply; none is offered as a correction.",
-        "Of the "+f.rows+" citable rows, "+f.elevationRows+" form the original Trial elevation corpus, recorded with one API key on a Trial "+
-            "workspace in the global region, and "+f.developerRows+" come from developer-workspace sessions, recorded with one API key on an "+
-            "Enterprise workspace in the global region. The other "+(f.rows-f.elevationRows-f.developerRows)+" are historical status-only, "+
-            "interrupted and timing rows from the Trial setup. Supplemental add-on scope recordings are not cited here.",
-        "The recorder keeps a fixed list of field names written from the earlier SDK spec. A field Clockify returns that is not on the list cannot be found in these recordings.",
-        "Recorded requests were built by the SDK's own client. They show what Clockify accepted ("+f.accepted+" accepted requests), "+
-            "not what else it accepts or refuses. The recording check is strong for replies and weak for requests.",
-        "No REST recording of the original corpus keeps an error message, so no correction here rests on one. This does not apply to the supplemental add-on scope recordings, which do keep message templates.",
+        "Recordings can loosen the official schema but cannot tighten it. The "+f.regularities+
+            " regularities in list D are narrower forms that held in every retained reply, and none is a correction.",
+        "Of the "+f.rows+" citable rows, "+f.elevationRows+" are the original Trial elevation corpus (one API key, Trial workspace, global region), "+
+            "and "+f.developerRows+" come from developer-workspace sessions (one API key, Enterprise workspace, global region). The other "+
+            (f.rows-f.elevationRows-f.developerRows)+" are historical status-only, interrupted and timing rows from the Trial setup. "+
+            "Supplemental add-on scope recordings are not cited here.",
+        "The recorder keeps a fixed list of field names from the earlier SDK spec. These recordings cannot show a field that is not on the list.",
+        "The SDK's own client built the recorded requests. They show what Clockify accepted ("+f.accepted+" accepted requests), "+
+            "not what else it accepts or refuses. So the recording check is strong for replies and weak for requests.",
+        "No REST recording of the original corpus keeps an error message, so no correction here rests on one. The supplemental add-on scope recordings do keep message templates.",
         f.emptySuccess+" of "+f.success+" successful replies in the citable rows store no body. They show a status and nothing else.",
-        "How far the SDK's own corrected file differed from the official document was unknown before Sprint 1.1 measured it. "+
-            "Measured: "+f.oldDistance.routes+" of "+f.operations+" routes differ (parameter sets "+f.oldDistance.parameters+
-            ", response sets "+f.oldDistance.responses+", request bodies "+f.oldDistance.requestBody+", security "+
-            f.oldDistance.security+"; groups overlap). Nothing is offered because the old file had it.",
-        "The official document moves. The "+f.capture.captured+" capture changed the resolved responses of "+f.delta.routes+
+        "The SDK's earlier corrected file differed from the official document on "+f.oldDistance.routes+" of "+f.operations+
+            " routes (parameter sets "+f.oldDistance.parameters+", response sets "+f.oldDistance.responses+", request bodies "+
+            f.oldDistance.requestBody+", security "+f.oldDistance.security+"; groups overlap). Nothing is offered because that file had it.",
+        "The official document changes. The "+f.capture.captured+" capture changed the resolved responses of "+f.delta.routes+
             " operations and "+f.delta.schemas+" schemas against the "+f.previous+" capture. Every correction tests the exact "+
             f.capture.captured+" bytes (SHA-256 "+f.capture.raw.sha256+") and fails by itself when that text changes.",
     ];
@@ -155,7 +154,28 @@ export function handoverFiles({input,capture,proposal,exported,byEntry,facts,cor
 }
 
 const code=v=>"`"+String(v).replaceAll("`","'")+"`";
-const show=v=>v.absent?"absent":v.sha256?"(value of "+v.bytes+" bytes, SHA-256 "+v.sha256.slice(0,12)+"…)":code(JSON.stringify(v.value));
+// The markdown states these once; an entry names only what differs.
+const USUAL_REASON="Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.";
+const USUAL_CONTEXT="API key, TRIAL, global";
+const KEPT_REASON="No recording or Clockify document decides this difference, and an SDK caller depends on it.";
+const statusOnly=status=>"Recorded reply status "+status+". The recordings keep the status; they establish no body, cause or permission rule.";
+function show(v) {
+    if (v.absent) return "absent";
+    if (v.sha256) return "(value of "+v.bytes+" bytes, SHA-256 "+v.sha256.slice(0,12)+"…)";
+    const d=v.value?.description;
+    const status=typeof d==="string" && Object.keys(v.value).length===1 && /^Recorded reply status (\d{3})\./.exec(d)?.[1];
+    return status && d===statusOnly(status)?"declared (status only)":code(JSON.stringify(v.value));
+}
+const quote=v=>code(v.length>160?v.slice(0,157)+"…":v);
+function excerptLines(excerpts) {
+    const seen=new Map();
+    for (const x of excerpts) {
+        const field=x.field==="status "+x.status+" (body not quoted)"?"":", "+code(x.field);
+        const line=x.method+" "+x.path+" → "+x.status+field+", recorded "+x.recorded;
+        seen.set(line,(seen.get(line) ?? 0)+1);
+    }
+    return [...seen].map(([line,n])=>"- Excerpt: "+line+(n>1?" ("+n+" rows)":"")+".");
+}
 
 function markdown(m) {
     const out=[];
@@ -174,24 +194,35 @@ function markdown(m) {
     m.limits.forEach((l,i)=>out.push((i+1)+". "+l));
     out.push("","## How to apply","");
     out.push("`clockify.proposed.openapi.json` is the captured document with every correction applied, in Clockify's own names. "+
-        "`corrections.json` holds the same decisions and the complete patch in application order. Each entry's patch starts with "+
-        "`test` operations that state what the document says today, so it fails by itself if that text has changed.","");
+        "`corrections.json` holds the same decisions and the complete patch in application order. The patch of each entry starts with "+
+        "`test` operations that state what the document says today. So it fails by itself if that text has changed.","");
+    out.push("To check an entry:","");
+    out.push("1. Apply its patch to the capture with any RFC 6902 tool. Every `test` operation must hold.");
+    out.push("2. Validate the cited reply field against the result.","");
+    out.push("## How to read an entry","");
+    out.push("- An entry with no \"Why\" line has the usual reason: "+USUAL_REASON);
+    out.push("- An observed entry with no context line was recorded with an API key on a Trial workspace in the global region.");
+    out.push("- \"Declared (status only)\" adds a response whose whole content is the description "+code(statusOnly("<status>"))+"");
+    out.push("- An excerpt never quotes a reply body.","");
     out.push("## Corrections","");
     for (const e of m.corrections) {
         out.push("### "+e.title,"");
-        out.push("- ID: "+code(e.id)+". Label: "+e.label+". Witness rows: "+e.witnesses+".");
+        out.push("- ID: "+code(e.id)+", "+e.label+", witness rows: "+e.witnesses+".");
         out.push("- Operations: "+e.operations.map(o=>code(o.operationId)+" ("+o.method+" "+o.path+")").join(", ")+".");
-        out.push("- Why: "+e.rationale);
+        if (e.rationale!==USUAL_REASON) out.push("- Why: "+e.rationale);
         for (const ch of e.changes) out.push("- "+code(ch.pointer)+": "+show(ch.before)+" → "+show(ch.after)+".");
-        if (e.documents.length) for (const d of e.documents) out.push("- The document says at "+code(d.pointer)+": "+code(d.quote.length>160?d.quote.slice(0,157)+"…":d.quote)+".");
-        if (e.context.length) out.push("- Recorded context: "+e.context.join("; ")+".");
-        for (const x of e.excerpts) out.push("- Excerpt: "+x.method+" "+x.path+" → "+x.status+", "+code(x.field)+", recorded "+x.recorded+".");
-        if (e.carried.length) out.push("- Also reaches "+e.carried.length+" operation uses of the same definition without their own witness; the change only loosens them.");
-        out.push("- Check: "+e.reproduce,"");
+        for (const d of e.documents) out.push("- The document says at "+code(d.pointer)+": "+quote(d.quote)+".");
+        const context=e.context.join("; ");
+        if (context && context!==USUAL_CONTEXT) out.push("- Recorded context: "+context+".");
+        out.push(...excerptLines(e.excerpts));
+        if (e.carried.length) out.push("- Also loosens "+e.carried.length+" operation uses of the same definition that have no witness of their own.");
+        out.push("");
     }
     out.push("## A. Local deviations the SDK keeps, not offered","");
     if (!m.deviations.length) out.push("None.");
-    for (const d of m.deviations) out.push("- **"+d.title+"** ("+code(d.id)+"). "+d.reason+" Wanted probe: "+d.wanted);
+    else out.push("Unless an entry gives another reason: "+KEPT_REASON+" Each entry ends with the probe that can decide it.","");
+    for (const d of m.deviations) out.push("- **"+d.title.replace(/: the SDK keeps its local form$/,"")+"** ("+code(d.id)+"). "+
+        (d.reason===KEPT_REASON?"":d.reason+" ")+"Probe: "+d.wanted);
     out.push("","## B. Earlier corrections Clockify has since made","");
     if (!m.upstream.length) out.push("None. No difference measured against the 29 November capture was resolved by the "+m.capture.captured+" capture.");
     for (const u of m.upstream) out.push("- **"+u.title+"** ("+code(u.id)+"). "+u.reason);
@@ -199,12 +230,15 @@ function markdown(m) {
     if (!m.prose.length) out.push("None.");
     for (const p of m.prose) {
         out.push("- **"+p.title+"** ("+code(p.id)+"). "+p.reason);
-        for (const d of p.documents) out.push("  - At "+code(d.pointer)+": "+code(d.quote.length>160?d.quote.slice(0,157)+"…":d.quote));
+        for (const d of p.documents) out.push("  - At "+code(d.pointer)+": "+quote(d.quote));
     }
     out.push("","## D. Regularities seen, not offered","");
-    out.push("Each held in every retained reply of the stated scan. Recordings cannot show that Clockify never sends another form.","");
-    for (const r of m.regularities) out.push("- **"+r.title+"** ("+code(r.id)+"). "+code(r.pointer)+": "+show(r.before)+" → "+show(r.after)+
-        ". Scan: "+r.scan.consistentRows+" rows over "+r.scan.uses+" operation uses; "+r.scan.context+".");
+    const usualScan="API key, Trial plan, global region (the original recording context)";
+    out.push("Each held in every retained reply of its scan. Recordings cannot show that Clockify never sends another form. "+
+        "A scan with no context used an API key on the Trial plan in the global region.","");
+    for (const r of m.regularities) out.push("- **"+r.title.replace(/: held in every retained reply$/,"")+"** ("+code(r.id)+"). "+code(r.pointer)+": "+
+        show(r.before)+" → "+show(r.after)+". Scan: "+r.scan.consistentRows+" rows, "+r.scan.uses+" operation uses"+
+        (r.scan.context===usualScan?"":"; "+r.scan.context)+".");
     out.push("");
     return out.join("\n");
 }

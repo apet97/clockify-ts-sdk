@@ -220,7 +220,7 @@ A list holds the expenses of one user, the caller without `user-id`, with the ne
 
 Receipts can be PNG or PDF files. Clockify checks the declared type and the content, and refuses plain text with code 4015. A download answers the same bytes as `application/octet-stream`. The recordings are [money-expenses.json](../spec/evidence/recordings/money-expenses.json), [money-expense-lists.json](../spec/evidence/recordings/money-expense-lists.json) and [money-roles.json](../spec/evidence/recordings/money-roles.json).
 
-These requests return the local unknown result: a write while `lockTimeEntries` or `automaticLock` is set, a write to an expense that is locked, submitted or invoiced, a receipt of another type, and a write for a user without an active role.
+These requests return the local unknown result: a write while `lockTimeEntries` or `automaticLock` is set, a write to an expense that is locked or submitted, a delete of an expense or a time entry that an invoice holds, a receipt of another type, and a write for a user without an active role.
 
 ### Invoices
 

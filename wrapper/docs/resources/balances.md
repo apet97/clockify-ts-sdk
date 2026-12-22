@@ -1,46 +1,37 @@
 # balances
 
-3 methods on `client.balances`.
+`client.balances`: 3 methods. [Full types](https://apet97.github.io/clockify-ts-sdk/).
 
-> Compact reference auto-generated from the synced SDK. For full type expansions, see the [TypeDoc reference](../../../docs/api/).
+A request type with body fields also accepts them nested: the path and query fields, then `body: { ... }`.
 
-## Methods
+## `listForPolicy`
 
-### `listForPolicy`
+`ListForPolicyBalancesRequest`:
 
-**Request fields** (`ListForPolicyBalancesRequest`):
-
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `policyId` (`string`, required) — Represents a policy identifier across the system.
-- `page` (`number`, optional) — Page number.
-- `page-size` (`number`, optional) — Page size.
+- `workspaceId` (`string`, required)
+- `policyId` (`string`, required)
+- `page` (`number`, optional)
+- `page-size` (`number`, optional)
 - `sort` (`ClockifyApi.BalanceSortColumn`, optional) — If provided, the result is sorted by this column.
 - `sort-order` (`ClockifyApi.BalanceSortOrder`, optional) — Sort results in ascending or descending order.
 
-### `update`
+## `update`
 
-**Request fields** (`UpdateBalancesRequest`):
+`UpdateBalancesRequest`:
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `policyId` (`string`, required) — Represents a policy identifier across the system.
-- `note` (`string`, required) — Represents a new balance note value.
-- `userIds` (`string[]`, required) — Represents the list of users' identifiers whose balance is to be updated.
-- `value` (`number`, optional) — Represents the change in balance value.
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `policyId` (`string`, required) — Represents a policy identifier across the system.
-- `body` (`UpdateBalancesRequestBody`, required)
+- `workspaceId` (`string`, required)
+- `policyId` (`string`, required)
 - `note` (`string`, required) — Represents a new balance note value.
 - `userIds` (`string[]`, required) — Represents the list of users' identifiers whose balance is to be updated.
 - `value` (`number`, optional) — Represents the change in balance value.
 
-### `getForUser`
+## `getForUser`
 
-**Request fields** (`GetForUserBalancesRequest`):
+`GetForUserBalancesRequest`:
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `userId` (`string`, required) — Represents a user identifier across the system.
-- `page` (`number`, optional) — Page number.
-- `page-size` (`number`, optional) — Page size.
+- `workspaceId` (`string`, required)
+- `userId` (`string`, required)
+- `page` (`number`, optional)
+- `page-size` (`number`, optional)
 - `sort` (`ClockifyApi.BalanceSortColumn`, optional) — Sort result based on given criteria.
 - `sort-order` (`ClockifyApi.BalanceSortOrder`, optional) — Sort result by providing sort order.
-

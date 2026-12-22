@@ -14,9 +14,10 @@ import { isMainThread, parentPort, workerData } from "node:worker_threads";
 
 import { matchRoute } from "../../testkit/emulator-admission.mjs";
 import { loadRecording, recordingInventory } from "../emulator-agreement.mjs";
-import { projection } from "./projection.mjs";
+import { projection, unretained } from "./projection.mjs";
 import { replaySession } from "./measured.mjs";
-import { replay, withheldBody } from "./replay.mjs";
+import { replay } from "./replay.mjs";
+import { withheldBody } from "./sent-body.mjs";
 import { splitOf } from "./split.mjs";
 
 const root = new URL("../../", import.meta.url);
@@ -157,7 +158,8 @@ export async function replayCassette(record, run, actionFor) {
         if (row.status != null) {
             // The probe built these bodies itself from the reply (probe-writes.mjs), so they prove no field.
             const summary = mode.list || mode.order || mode.amounts || mode.withhold;
-            const skip = mode.uncited || withheldBody(row) ? "the recording does not keep the request"
+            const lost = withheldBody(row, { ...mode, unretained: unretained(run.recordedAt, mode.reports) });
+            const skip = mode.uncited || lost ? "the recording does not keep the request"
                 : mode.withhold && success(row.status) ? "the probe wrote the body of the recorded reply"
                 : row.operationId === "getWorkspaceInfo" && row.role === "owner" ? "the twin got its settings from this reply" : undefined;
             found.add({ action: actionFor(row), role: row.role, status: row.status, index, skip, exact: true,

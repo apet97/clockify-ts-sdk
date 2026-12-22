@@ -1,0 +1,277 @@
+{
+ "description": "An expense of a member before and after its deletion, read with the installation token of an add-on, with a user token and with the API key. Recorded by scripts/live/whole-reply-probe.mjs with one API key for each role and with the tokens of the project's test add-on (credential); the roster of the same run confirmed the roles. Replies are whole. IDs, people and foreign text are replaced, and a list leaves out the records that the run did not make (dropped, foreignFields). Every record was removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-22T05:54:04.971Z",
+ "producer": "scripts/live/whole-reply-probe.mjs addon-expenses",
+ "context": {
+  "plan": "ENTERPRISE",
+  "tokenType": "addon",
+  "workspaceSettings": {
+   "timeRoundingInReports": false,
+   "onlyAdminsSeeBillableRates": true,
+   "activeBillableHours": true,
+   "onlyAdminsCanChangeBillableStatus": false,
+   "onlyAdminsCreateProject": true,
+   "onlyAdminsSeeDashboard": false,
+   "defaultBillableProjects": true,
+   "lockTimeEntries": null,
+   "lockTimeZone": "Europe/Belgrade",
+   "round": {
+    "round": "Round to nearest",
+    "minutes": "15"
+   },
+   "projectFavorites": true,
+   "canSeeTimeSheet": true,
+   "canSeeTracker": true,
+   "projectPickerSpecialFilter": false,
+   "forceProjects": true,
+   "forceTasks": false,
+   "forceTags": false,
+   "forceDescription": false,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeePublicProjectsEntries": false,
+   "onlyAdminsSeeProjectStatus": false,
+   "trackTimeDownToSecond": true,
+   "projectGroupingLabel": "CLIENT",
+   "adminOnlyPages": [],
+   "automaticLock": null,
+   "onlyAdminsCreateTag": false,
+   "timeApprovalEnabled": true,
+   "approvalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "screenshotsEnabled": false,
+   "highResolutionScreenshots": false,
+   "locationsEnabled": true,
+   "onlyAdminsCreateTask": false,
+   "timeTrackingMode": "DEFAULT",
+   "taskBillableEnabled": false,
+   "taskRateEnabled": false,
+   "invoicingEnabled": true,
+   "expensesEnabled": true,
+   "schedulingEnabled": true,
+   "companyAddress": "",
+   "canManagerEditUsersTime": false,
+   "timeOff": {
+    "active": true,
+    "regularUserCanSeeOtherUsersTimeOff": false,
+    "showDefaultPoliciesMessageToUsers": []
+   },
+   "auditLogSettings": {
+    "timeEntryStartedRecording": null,
+    "projectStartedRecording": null,
+    "clientStartedRecording": null,
+    "tagStartedRecording": null,
+    "expensesStartedRecording": null,
+    "auditEnabled": false,
+    "timeEntryAuditing": false,
+    "projectAuditing": false,
+    "clientAuditing": false,
+    "tagAuditing": false,
+    "expensesAuditing": false
+   },
+   "schedulingSettings": {
+    "enabled": true,
+    "everyoneCanSeeAllAssignments": false,
+    "whoCanCreateAssignments": "ADMINS",
+    "canSeeBillableAndCostAmount": false
+   },
+   "kioskEnabled": false,
+   "kioskAuthType": null,
+   "kioskProjectsAndTasksEnabled": false,
+   "kioskAutologinEnabled": false,
+   "canManagerLaunchKiosk": false,
+   "kioskPhotoCaptureEnabled": false,
+   "multiFactorEnabled": false,
+   "numberFormat": "PERIOD_COMMA",
+   "currencyFormat": "VALUE_SPACE_CURRENCY",
+   "favoriteEntriesEnabled": false,
+   "breakSettings": {
+    "breaksEnabled": true,
+    "defaultBreakEntities": {
+     "projectId": null,
+     "taskId": null
+    }
+   },
+   "weekStart": "MONDAY",
+   "timeViewMode": "TIME_SENSITIVE_VIEW",
+   "whitelistedForAggregateView": false,
+   "workCapacity": "PT8H",
+   "overtimeCalculationPeriod": "DAILY",
+   "decimalFormat": false,
+   "durationFormat": "FULL",
+   "entityCreationPermissions": {
+    "whoCanCreateTasks": "EVERYONE",
+    "whoCanCreateProjectsAndClients": "ADMINS",
+    "whoCanCreateTags": "EVERYONE"
+   },
+   "projectLabel": "redacted",
+   "taskLabel": "redacted",
+   "customLabels": {
+    "projectGroupingLabel": "redacted",
+    "projectLabel": "redacted",
+    "taskLabel": "redacted"
+   },
+   "workingDays": [
+    "TUESDAY",
+    "THURSDAY",
+    "FRIDAY",
+    "WEDNESDAY",
+    "MONDAY"
+   ],
+   "isCostRateActive": true,
+   "expenseApprovalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "isProjectPublicByDefault": true
+  },
+  "callers": {
+   "owner": "000000000000000000000003",
+   "admin": "000000000000000000000009",
+   "team_manager": "000000000000000000000010",
+   "member": "000000000000000000000005"
+  },
+  "addonUser": "000000000000000000000011",
+  "timeZones": {
+   "owner": "Europe/Belgrade",
+   "admin": "Etc/UTC",
+   "team_manager": "Etc/UTC",
+   "member": "Etc/UTC"
+  },
+  "rates": {
+   "workspace": {
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   },
+   "owner": {
+    "hourlyRate": {
+     "amount": 1200,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   },
+   "admin": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": null
+   },
+   "team_manager": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": null
+   },
+   "member": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   }
+  }
+ },
+ "rows": [
+  {"case":"project","role":"owner","operationId":"createProject","method":"POST","path":"/workspaces/{workspaceId}/projects","status":201,"observed":{"sentMs":1,"receivedMs":200},"request":{"path":"/workspaces/000000000000000000000001/projects","body":{"name":"zz-live-mxyagje3-project","isPublic":true,"billable":true}},"response":{"id":"000000000000000000000002","name":"zz-live-mxyagje3-project","hourlyRate":{"amount":0,"currency":"USD"},"clientId":"","workspaceId":"000000000000000000000001","billable":true,"memberships":[{"userId":"000000000000000000000003","hourlyRate":null,"costRate":null,"targetId":"000000000000000000000002","membershipType":"PROJECT","membershipStatus":"ACTIVE"}],"color":"#039BE5","estimate":{"estimate":"PT0S","type":"AUTO"},"archived":false,"duration":"PT0S","clientName":"","note":"","costRate":null,"timeEstimate":{"estimate":"PT0S","type":"AUTO","resetOption":null,"active":false,"includeNonBillable":true},"budgetEstimate":null,"estimateReset":null,"template":false,"public":true},"credential":"API key"},
+  {"case":"category","role":"owner","operationId":"addExpenseCategory","method":"POST","path":"/workspaces/{workspaceId}/expenses/categories","status":201,"observed":{"sentMs":201,"receivedMs":378},"request":{"path":"/workspaces/000000000000000000000001/expenses/categories","body":{"name":"zz-live-mxyagje3-category"}},"response":{"id":"000000000000000000000004","name":"zz-live-mxyagje3-category","hasUnitPrice":false,"priceInCents":0,"unit":"","workspaceId":"000000000000000000000001","archived":false},"credential":"API key"},
+  {"case":"expense","role":"member","operationId":"createExpense","method":"POST","path":"/workspaces/{workspaceId}/expenses","status":201,"observed":{"sentMs":378,"receivedMs":585},"request":{"path":"/workspaces/000000000000000000000001/expenses","body":{"amount":12.5,"date":"2015-03-03T00:00:00Z","notes":"zz-live-mxyagje3-spent","userId":"000000000000000000000005","categoryId":"000000000000000000000004","projectId":"000000000000000000000002","billable":true}},"response":{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","userId":"000000000000000000000005","date":"2015-03-03T00:00:00Z","projectId":"000000000000000000000002","taskId":null,"categoryId":"000000000000000000000004","notes":"zz-live-mxyagje3-spent","quantity":1,"billable":true,"fileId":null,"total":1250,"locked":false},"credential":"API key"},
+  {"case":"by-key.before.get","role":"owner","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":200,"observed":{"sentMs":586,"receivedMs":761},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000006"},"response":{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","userId":"000000000000000000000005","date":"2015-03-03T00:00:00Z","projectId":"000000000000000000000002","taskId":null,"categoryId":"000000000000000000000004","notes":"zz-live-mxyagje3-spent","quantity":1,"billable":true,"fileId":null,"total":1250,"locked":false},"credential":"installation token"},
+  {"case":"by-key.before.list","role":"owner","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":761,"receivedMs":1012},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200"}},"response":{"expenses":{"expenses":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","userId":"000000000000000000000005","date":"2015-03-03T00:00:00Z","project":{"id":"000000000000000000000002","name":"zz-live-mxyagje3-project","color":"#039BE5","clientId":"","clientName":""},"task":null,"category":{"id":"000000000000000000000004","name":"zz-live-mxyagje3-category","hasUnitPrice":false,"priceInCents":0,"unit":"","workspaceId":"000000000000000000000001","archived":false},"notes":"zz-live-mxyagje3-spent","quantity":1250,"billable":true,"fileId":null,"fileName":null,"total":1250,"locked":false}],"count":63},"dailyTotals":[],"weeklyTotals":[]},"dropped":140,"credential":"installation token"},
+  {"case":"by-key.before.list-of-member","role":"owner","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1013,"receivedMs":1211},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200","user-id":"000000000000000000000005"}},"response":{"expenses":{"expenses":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","userId":"000000000000000000000005","date":"2015-03-03T00:00:00Z","project":{"id":"000000000000000000000002","name":"zz-live-mxyagje3-project","color":"#039BE5","clientId":"","clientName":""},"task":null,"category":{"id":"000000000000000000000004","name":"zz-live-mxyagje3-category","hasUnitPrice":false,"priceInCents":0,"unit":"","workspaceId":"000000000000000000000001","archived":false},"notes":"zz-live-mxyagje3-spent","quantity":1250,"billable":true,"fileId":null,"fileName":null,"total":1250,"locked":false}],"count":9},"dailyTotals":[],"weeklyTotals":[]},"dropped":25,"credential":"installation token"},
+  {"case":"by-key.before.get","role":"owner","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":200,"observed":{"sentMs":1212,"receivedMs":1394},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000006"},"response":{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","userId":"000000000000000000000005","date":"2015-03-03T00:00:00Z","projectId":"000000000000000000000002","taskId":null,"categoryId":"000000000000000000000004","notes":"zz-live-mxyagje3-spent","quantity":1,"billable":true,"fileId":null,"total":1250,"locked":false},"credential":"API key"},
+  {"case":"by-key.before.list","role":"owner","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1394,"receivedMs":1610},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200"}},"response":{"expenses":{"expenses":[],"count":15},"dailyTotals":[],"weeklyTotals":[]},"dropped":31,"credential":"API key"},
+  {"case":"by-key.before.list-of-member","role":"owner","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1610,"receivedMs":1802},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200","user-id":"000000000000000000000005"}},"response":{"expenses":{"expenses":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","userId":"000000000000000000000005","date":"2015-03-03T00:00:00Z","project":{"id":"000000000000000000000002","name":"zz-live-mxyagje3-project","color":"#039BE5","clientId":"","clientName":""},"task":null,"category":{"id":"000000000000000000000004","name":"zz-live-mxyagje3-category","hasUnitPrice":false,"priceInCents":0,"unit":"","workspaceId":"000000000000000000000001","archived":false},"notes":"zz-live-mxyagje3-spent","quantity":1250,"billable":true,"fileId":null,"fileName":null,"total":1250,"locked":false}],"count":9},"dailyTotals":[],"weeklyTotals":[]},"dropped":25,"credential":"API key"},
+  {"case":"by-key.before.get","role":"owner","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":200,"observed":{"sentMs":1803,"receivedMs":1975},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000006"},"response":{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","userId":"000000000000000000000005","date":"2015-03-03T00:00:00Z","projectId":"000000000000000000000002","taskId":null,"categoryId":"000000000000000000000004","notes":"zz-live-mxyagje3-spent","quantity":1,"billable":true,"fileId":null,"total":1250,"locked":false},"credential":"user token"},
+  {"case":"by-key.before.list","role":"owner","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1975,"receivedMs":2220},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200"}},"response":{"expenses":{"expenses":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","userId":"000000000000000000000005","date":"2015-03-03T00:00:00Z","project":{"id":"000000000000000000000002","name":"zz-live-mxyagje3-project","color":"#039BE5","clientId":"","clientName":""},"task":null,"category":{"id":"000000000000000000000004","name":"zz-live-mxyagje3-category","hasUnitPrice":false,"priceInCents":0,"unit":"","workspaceId":"000000000000000000000001","archived":false},"notes":"zz-live-mxyagje3-spent","quantity":1250,"billable":true,"fileId":null,"fileName":null,"total":1250,"locked":false}],"count":63},"dailyTotals":[],"weeklyTotals":[]},"dropped":140,"credential":"user token"},
+  {"case":"by-key.before.list-of-member","role":"owner","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":2220,"receivedMs":2421},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200","user-id":"000000000000000000000005"}},"response":{"expenses":{"expenses":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","userId":"000000000000000000000005","date":"2015-03-03T00:00:00Z","project":{"id":"000000000000000000000002","name":"zz-live-mxyagje3-project","color":"#039BE5","clientId":"","clientName":""},"task":null,"category":{"id":"000000000000000000000004","name":"zz-live-mxyagje3-category","hasUnitPrice":false,"priceInCents":0,"unit":"","workspaceId":"000000000000000000000001","archived":false},"notes":"zz-live-mxyagje3-spent","quantity":1250,"billable":true,"fileId":null,"fileName":null,"total":1250,"locked":false}],"count":9},"dailyTotals":[],"weeklyTotals":[]},"dropped":25,"credential":"user token"},
+  {"case":"by-key.before.get","role":"member","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":200,"observed":{"sentMs":2422,"receivedMs":2615},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000006"},"response":{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","userId":"000000000000000000000005","date":"2015-03-03T00:00:00Z","projectId":"000000000000000000000002","taskId":null,"categoryId":"000000000000000000000004","notes":"zz-live-mxyagje3-spent","quantity":1,"billable":true,"fileId":null,"total":1250,"locked":false},"credential":"API key"},
+  {"case":"by-key.before.list","role":"member","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":2615,"receivedMs":2824},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200"}},"response":{"expenses":{"expenses":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","userId":"000000000000000000000005","date":"2015-03-03T00:00:00Z","project":{"id":"000000000000000000000002","name":"zz-live-mxyagje3-project","color":"#039BE5","clientId":"","clientName":""},"task":null,"category":{"id":"000000000000000000000004","name":"zz-live-mxyagje3-category","hasUnitPrice":false,"priceInCents":0,"unit":"","workspaceId":"000000000000000000000001","archived":false},"notes":"zz-live-mxyagje3-spent","quantity":1250,"billable":true,"fileId":null,"fileName":null,"total":1250,"locked":false}],"count":9},"dailyTotals":[],"weeklyTotals":[]},"dropped":25,"credential":"API key"},
+  {"case":"by-key.before.list-of-member","role":"member","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":2824,"receivedMs":3048},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200","user-id":"000000000000000000000005"}},"response":{"expenses":{"expenses":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","userId":"000000000000000000000005","date":"2015-03-03T00:00:00Z","project":{"id":"000000000000000000000002","name":"zz-live-mxyagje3-project","color":"#039BE5","clientId":"","clientName":""},"task":null,"category":{"id":"000000000000000000000004","name":"zz-live-mxyagje3-category","hasUnitPrice":false,"priceInCents":0,"unit":"","workspaceId":"000000000000000000000001","archived":false},"notes":"zz-live-mxyagje3-spent","quantity":1250,"billable":true,"fileId":null,"fileName":null,"total":1250,"locked":false}],"count":9},"dailyTotals":[],"weeklyTotals":[]},"dropped":25,"credential":"API key"},
+  {"case":"by-key.before.get","role":"member","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":200,"observed":{"sentMs":3048,"receivedMs":3239},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000006"},"response":{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","userId":"000000000000000000000005","date":"2015-03-03T00:00:00Z","projectId":"000000000000000000000002","taskId":null,"categoryId":"000000000000000000000004","notes":"zz-live-mxyagje3-spent","quantity":1,"billable":true,"fileId":null,"total":1250,"locked":false},"credential":"user token"},
+  {"case":"by-key.before.list","role":"member","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":403,"observed":{"sentMs":3239,"receivedMs":3425},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200"}},"response":{"message":"Access Denied","code":501},"credential":"user token"},
+  {"case":"by-key.before.list-of-member","role":"member","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":3425,"receivedMs":3638},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200","user-id":"000000000000000000000005"}},"response":{"expenses":{"expenses":[{"id":"000000000000000000000006","workspaceId":"000000000000000000000001","userId":"000000000000000000000005","date":"2015-03-03T00:00:00Z","project":{"id":"000000000000000000000002","name":"zz-live-mxyagje3-project","color":"#039BE5","clientId":"","clientName":""},"task":null,"category":{"id":"000000000000000000000004","name":"zz-live-mxyagje3-category","hasUnitPrice":false,"priceInCents":0,"unit":"","workspaceId":"000000000000000000000001","archived":false},"notes":"zz-live-mxyagje3-spent","quantity":1250,"billable":true,"fileId":null,"fileName":null,"total":1250,"locked":false}],"count":9},"dailyTotals":[],"weeklyTotals":[]},"dropped":25,"credential":"user token"},
+  {"case":"by-key.delete","role":"owner","operationId":"deleteExpense","method":"DELETE","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":200,"observed":{"sentMs":3638,"receivedMs":3823},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000006"},"response":null,"credential":"API key"},
+  {"case":"by-key.after.get","role":"owner","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":400,"observed":{"sentMs":3823,"receivedMs":4038},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000006"},"response":{"message":"Expense doesn't belong to Workspace","code":501},"credential":"installation token"},
+  {"case":"by-key.after.list","role":"owner","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":4038,"receivedMs":4288},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200"}},"response":{"expenses":{"expenses":[],"count":62},"dailyTotals":[],"weeklyTotals":[]},"dropped":138,"credential":"installation token"},
+  {"case":"by-key.after.list-of-member","role":"owner","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":4289,"receivedMs":4480},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200","user-id":"000000000000000000000005"}},"response":{"expenses":{"expenses":[],"count":8},"dailyTotals":[],"weeklyTotals":[]},"dropped":23,"credential":"installation token"},
+  {"case":"by-key.after.get","role":"owner","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":400,"observed":{"sentMs":4481,"receivedMs":4651},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000006"},"response":{"message":"Expense doesn't belong to Workspace","code":501},"credential":"API key"},
+  {"case":"by-key.after.list","role":"owner","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":4652,"receivedMs":4847},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200"}},"response":{"expenses":{"expenses":[],"count":15},"dailyTotals":[],"weeklyTotals":[]},"dropped":31,"credential":"API key"},
+  {"case":"by-key.after.list-of-member","role":"owner","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":4848,"receivedMs":5054},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200","user-id":"000000000000000000000005"}},"response":{"expenses":{"expenses":[],"count":8},"dailyTotals":[],"weeklyTotals":[]},"dropped":23,"credential":"API key"},
+  {"case":"by-key.after.get","role":"owner","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":400,"observed":{"sentMs":5056,"receivedMs":5228},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000006"},"response":{"message":"Expense doesn't belong to Workspace","code":501},"credential":"user token"},
+  {"case":"by-key.after.list","role":"owner","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":5229,"receivedMs":5618},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200"}},"response":{"expenses":{"expenses":[],"count":62},"dailyTotals":[],"weeklyTotals":[]},"dropped":138,"credential":"user token"},
+  {"case":"by-key.after.list-of-member","role":"owner","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":5619,"receivedMs":5811},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200","user-id":"000000000000000000000005"}},"response":{"expenses":{"expenses":[],"count":8},"dailyTotals":[],"weeklyTotals":[]},"dropped":23,"credential":"user token"},
+  {"case":"by-key.after.get","role":"member","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":400,"observed":{"sentMs":5811,"receivedMs":5998},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000006"},"response":{"message":"Expense doesn't belong to Workspace","code":501},"credential":"API key"},
+  {"case":"by-key.after.list","role":"member","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":5998,"receivedMs":6204},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200"}},"response":{"expenses":{"expenses":[],"count":8},"dailyTotals":[],"weeklyTotals":[]},"dropped":23,"credential":"API key"},
+  {"case":"by-key.after.list-of-member","role":"member","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":6204,"receivedMs":6423},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200","user-id":"000000000000000000000005"}},"response":{"expenses":{"expenses":[],"count":8},"dailyTotals":[],"weeklyTotals":[]},"dropped":23,"credential":"API key"},
+  {"case":"by-key.after.get","role":"member","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":400,"observed":{"sentMs":6423,"receivedMs":6616},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000006"},"response":{"message":"Expense doesn't belong to Workspace","code":501},"credential":"user token"},
+  {"case":"by-key.after.list","role":"member","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":403,"observed":{"sentMs":6616,"receivedMs":6813},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200"}},"response":{"message":"Access Denied","code":501},"credential":"user token"},
+  {"case":"by-key.after.list-of-member","role":"member","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":6814,"receivedMs":7028},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200","user-id":"000000000000000000000005"}},"response":{"expenses":{"expenses":[],"count":8},"dailyTotals":[],"weeklyTotals":[]},"dropped":23,"credential":"user token"},
+  {"case":"by-key.delete-again","role":"owner","operationId":"deleteExpense","method":"DELETE","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":404,"observed":{"sentMs":7028,"receivedMs":7197},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000006"},"response":{"message":"EXPENSE with ID '000000000000000000000006' not found","code":501},"credential":"API key"},
+  {"case":"expense","role":"member","operationId":"createExpense","method":"POST","path":"/workspaces/{workspaceId}/expenses","status":201,"observed":{"sentMs":7198,"receivedMs":7399},"request":{"path":"/workspaces/000000000000000000000001/expenses","body":{"amount":12.5,"date":"2015-03-03T00:00:00Z","notes":"zz-live-mxyagje3-spent","userId":"000000000000000000000005","categoryId":"000000000000000000000004","projectId":"000000000000000000000002","billable":true}},"response":{"id":"000000000000000000000007","workspaceId":"000000000000000000000001","userId":"000000000000000000000005","date":"2015-03-03T00:00:00Z","projectId":"000000000000000000000002","taskId":null,"categoryId":"000000000000000000000004","notes":"zz-live-mxyagje3-spent","quantity":1,"billable":true,"fileId":null,"total":1250,"locked":false},"credential":"API key"},
+  {"case":"by-installation.before.get","role":"owner","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":200,"observed":{"sentMs":7399,"receivedMs":7575},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000007"},"response":{"id":"000000000000000000000007","workspaceId":"000000000000000000000001","userId":"000000000000000000000005","date":"2015-03-03T00:00:00Z","projectId":"000000000000000000000002","taskId":null,"categoryId":"000000000000000000000004","notes":"zz-live-mxyagje3-spent","quantity":1,"billable":true,"fileId":null,"total":1250,"locked":false},"credential":"installation token"},
+  {"case":"by-installation.before.list","role":"owner","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":7575,"receivedMs":7822},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200"}},"response":{"expenses":{"expenses":[{"id":"000000000000000000000007","workspaceId":"000000000000000000000001","userId":"000000000000000000000005","date":"2015-03-03T00:00:00Z","project":{"id":"000000000000000000000002","name":"zz-live-mxyagje3-project","color":"#039BE5","clientId":"","clientName":""},"task":null,"category":{"id":"000000000000000000000004","name":"zz-live-mxyagje3-category","hasUnitPrice":false,"priceInCents":0,"unit":"","workspaceId":"000000000000000000000001","archived":false},"notes":"zz-live-mxyagje3-spent","quantity":1250,"billable":true,"fileId":null,"fileName":null,"total":1250,"locked":false}],"count":63},"dailyTotals":[],"weeklyTotals":[]},"dropped":140,"credential":"installation token"},
+  {"case":"by-installation.before.list-of-member","role":"owner","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":7822,"receivedMs":8019},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200","user-id":"000000000000000000000005"}},"response":{"expenses":{"expenses":[{"id":"000000000000000000000007","workspaceId":"000000000000000000000001","userId":"000000000000000000000005","date":"2015-03-03T00:00:00Z","project":{"id":"000000000000000000000002","name":"zz-live-mxyagje3-project","color":"#039BE5","clientId":"","clientName":""},"task":null,"category":{"id":"000000000000000000000004","name":"zz-live-mxyagje3-category","hasUnitPrice":false,"priceInCents":0,"unit":"","workspaceId":"000000000000000000000001","archived":false},"notes":"zz-live-mxyagje3-spent","quantity":1250,"billable":true,"fileId":null,"fileName":null,"total":1250,"locked":false}],"count":9},"dailyTotals":[],"weeklyTotals":[]},"dropped":25,"credential":"installation token"},
+  {"case":"by-installation.before.get","role":"owner","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":200,"observed":{"sentMs":8020,"receivedMs":8192},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000007"},"response":{"id":"000000000000000000000007","workspaceId":"000000000000000000000001","userId":"000000000000000000000005","date":"2015-03-03T00:00:00Z","projectId":"000000000000000000000002","taskId":null,"categoryId":"000000000000000000000004","notes":"zz-live-mxyagje3-spent","quantity":1,"billable":true,"fileId":null,"total":1250,"locked":false},"credential":"API key"},
+  {"case":"by-installation.before.list","role":"owner","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":8192,"receivedMs":8389},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200"}},"response":{"expenses":{"expenses":[],"count":15},"dailyTotals":[],"weeklyTotals":[]},"dropped":31,"credential":"API key"},
+  {"case":"by-installation.before.list-of-member","role":"owner","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":8390,"receivedMs":8580},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200","user-id":"000000000000000000000005"}},"response":{"expenses":{"expenses":[{"id":"000000000000000000000007","workspaceId":"000000000000000000000001","userId":"000000000000000000000005","date":"2015-03-03T00:00:00Z","project":{"id":"000000000000000000000002","name":"zz-live-mxyagje3-project","color":"#039BE5","clientId":"","clientName":""},"task":null,"category":{"id":"000000000000000000000004","name":"zz-live-mxyagje3-category","hasUnitPrice":false,"priceInCents":0,"unit":"","workspaceId":"000000000000000000000001","archived":false},"notes":"zz-live-mxyagje3-spent","quantity":1250,"billable":true,"fileId":null,"fileName":null,"total":1250,"locked":false}],"count":9},"dailyTotals":[],"weeklyTotals":[]},"dropped":25,"credential":"API key"},
+  {"case":"by-installation.before.get","role":"owner","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":200,"observed":{"sentMs":8580,"receivedMs":8805},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000007"},"response":{"id":"000000000000000000000007","workspaceId":"000000000000000000000001","userId":"000000000000000000000005","date":"2015-03-03T00:00:00Z","projectId":"000000000000000000000002","taskId":null,"categoryId":"000000000000000000000004","notes":"zz-live-mxyagje3-spent","quantity":1,"billable":true,"fileId":null,"total":1250,"locked":false},"credential":"user token"},
+  {"case":"by-installation.before.list","role":"owner","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":8805,"receivedMs":9127},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200"}},"response":{"expenses":{"expenses":[{"id":"000000000000000000000007","workspaceId":"000000000000000000000001","userId":"000000000000000000000005","date":"2015-03-03T00:00:00Z","project":{"id":"000000000000000000000002","name":"zz-live-mxyagje3-project","color":"#039BE5","clientId":"","clientName":""},"task":null,"category":{"id":"000000000000000000000004","name":"zz-live-mxyagje3-category","hasUnitPrice":false,"priceInCents":0,"unit":"","workspaceId":"000000000000000000000001","archived":false},"notes":"zz-live-mxyagje3-spent","quantity":1250,"billable":true,"fileId":null,"fileName":null,"total":1250,"locked":false}],"count":63},"dailyTotals":[],"weeklyTotals":[]},"dropped":140,"credential":"user token"},
+  {"case":"by-installation.before.list-of-member","role":"owner","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":9128,"receivedMs":9424},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200","user-id":"000000000000000000000005"}},"response":{"expenses":{"expenses":[{"id":"000000000000000000000007","workspaceId":"000000000000000000000001","userId":"000000000000000000000005","date":"2015-03-03T00:00:00Z","project":{"id":"000000000000000000000002","name":"zz-live-mxyagje3-project","color":"#039BE5","clientId":"","clientName":""},"task":null,"category":{"id":"000000000000000000000004","name":"zz-live-mxyagje3-category","hasUnitPrice":false,"priceInCents":0,"unit":"","workspaceId":"000000000000000000000001","archived":false},"notes":"zz-live-mxyagje3-spent","quantity":1250,"billable":true,"fileId":null,"fileName":null,"total":1250,"locked":false}],"count":9},"dailyTotals":[],"weeklyTotals":[]},"dropped":25,"credential":"user token"},
+  {"case":"by-installation.before.get","role":"member","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":200,"observed":{"sentMs":9425,"receivedMs":9615},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000007"},"response":{"id":"000000000000000000000007","workspaceId":"000000000000000000000001","userId":"000000000000000000000005","date":"2015-03-03T00:00:00Z","projectId":"000000000000000000000002","taskId":null,"categoryId":"000000000000000000000004","notes":"zz-live-mxyagje3-spent","quantity":1,"billable":true,"fileId":null,"total":1250,"locked":false},"credential":"API key"},
+  {"case":"by-installation.before.list","role":"member","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":9616,"receivedMs":9836},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200"}},"response":{"expenses":{"expenses":[{"id":"000000000000000000000007","workspaceId":"000000000000000000000001","userId":"000000000000000000000005","date":"2015-03-03T00:00:00Z","project":{"id":"000000000000000000000002","name":"zz-live-mxyagje3-project","color":"#039BE5","clientId":"","clientName":""},"task":null,"category":{"id":"000000000000000000000004","name":"zz-live-mxyagje3-category","hasUnitPrice":false,"priceInCents":0,"unit":"","workspaceId":"000000000000000000000001","archived":false},"notes":"zz-live-mxyagje3-spent","quantity":1250,"billable":true,"fileId":null,"fileName":null,"total":1250,"locked":false}],"count":9},"dailyTotals":[],"weeklyTotals":[]},"dropped":25,"credential":"API key"},
+  {"case":"by-installation.before.list-of-member","role":"member","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":9837,"receivedMs":10169},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200","user-id":"000000000000000000000005"}},"response":{"expenses":{"expenses":[{"id":"000000000000000000000007","workspaceId":"000000000000000000000001","userId":"000000000000000000000005","date":"2015-03-03T00:00:00Z","project":{"id":"000000000000000000000002","name":"zz-live-mxyagje3-project","color":"#039BE5","clientId":"","clientName":""},"task":null,"category":{"id":"000000000000000000000004","name":"zz-live-mxyagje3-category","hasUnitPrice":false,"priceInCents":0,"unit":"","workspaceId":"000000000000000000000001","archived":false},"notes":"zz-live-mxyagje3-spent","quantity":1250,"billable":true,"fileId":null,"fileName":null,"total":1250,"locked":false}],"count":9},"dailyTotals":[],"weeklyTotals":[]},"dropped":25,"credential":"API key"},
+  {"case":"by-installation.before.get","role":"member","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":200,"observed":{"sentMs":10170,"receivedMs":10364},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000007"},"response":{"id":"000000000000000000000007","workspaceId":"000000000000000000000001","userId":"000000000000000000000005","date":"2015-03-03T00:00:00Z","projectId":"000000000000000000000002","taskId":null,"categoryId":"000000000000000000000004","notes":"zz-live-mxyagje3-spent","quantity":1,"billable":true,"fileId":null,"total":1250,"locked":false},"credential":"user token"},
+  {"case":"by-installation.before.list","role":"member","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":403,"observed":{"sentMs":10365,"receivedMs":10550},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200"}},"response":{"message":"Access Denied","code":501},"credential":"user token"},
+  {"case":"by-installation.before.list-of-member","role":"member","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":10551,"receivedMs":10761},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200","user-id":"000000000000000000000005"}},"response":{"expenses":{"expenses":[{"id":"000000000000000000000007","workspaceId":"000000000000000000000001","userId":"000000000000000000000005","date":"2015-03-03T00:00:00Z","project":{"id":"000000000000000000000002","name":"zz-live-mxyagje3-project","color":"#039BE5","clientId":"","clientName":""},"task":null,"category":{"id":"000000000000000000000004","name":"zz-live-mxyagje3-category","hasUnitPrice":false,"priceInCents":0,"unit":"","workspaceId":"000000000000000000000001","archived":false},"notes":"zz-live-mxyagje3-spent","quantity":1250,"billable":true,"fileId":null,"fileName":null,"total":1250,"locked":false}],"count":9},"dailyTotals":[],"weeklyTotals":[]},"dropped":25,"credential":"user token"},
+  {"case":"by-installation.delete","role":"owner","operationId":"deleteExpense","method":"DELETE","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":200,"observed":{"sentMs":10762,"receivedMs":10950},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000007"},"response":null,"credential":"installation token"},
+  {"case":"by-installation.after.get","role":"owner","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":400,"observed":{"sentMs":10950,"receivedMs":11174},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000007"},"response":{"message":"Expense doesn't belong to Workspace","code":501},"credential":"installation token"},
+  {"case":"by-installation.after.list","role":"owner","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":11174,"receivedMs":11427},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200"}},"response":{"expenses":{"expenses":[],"count":62},"dailyTotals":[],"weeklyTotals":[]},"dropped":138,"credential":"installation token"},
+  {"case":"by-installation.after.list-of-member","role":"owner","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":11428,"receivedMs":11625},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200","user-id":"000000000000000000000005"}},"response":{"expenses":{"expenses":[],"count":8},"dailyTotals":[],"weeklyTotals":[]},"dropped":23,"credential":"installation token"},
+  {"case":"by-installation.after.get","role":"owner","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":400,"observed":{"sentMs":11626,"receivedMs":11796},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000007"},"response":{"message":"Expense doesn't belong to Workspace","code":501},"credential":"API key"},
+  {"case":"by-installation.after.list","role":"owner","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":11797,"receivedMs":11995},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200"}},"response":{"expenses":{"expenses":[],"count":15},"dailyTotals":[],"weeklyTotals":[]},"dropped":31,"credential":"API key"},
+  {"case":"by-installation.after.list-of-member","role":"owner","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":11995,"receivedMs":12222},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200","user-id":"000000000000000000000005"}},"response":{"expenses":{"expenses":[],"count":8},"dailyTotals":[],"weeklyTotals":[]},"dropped":23,"credential":"API key"},
+  {"case":"by-installation.after.get","role":"owner","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":400,"observed":{"sentMs":12223,"receivedMs":12437},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000007"},"response":{"message":"Expense doesn't belong to Workspace","code":501},"credential":"user token"},
+  {"case":"by-installation.after.list","role":"owner","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":12437,"receivedMs":12742},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200"}},"response":{"expenses":{"expenses":[],"count":62},"dailyTotals":[],"weeklyTotals":[]},"dropped":138,"credential":"user token"},
+  {"case":"by-installation.after.list-of-member","role":"owner","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":12743,"receivedMs":12935},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200","user-id":"000000000000000000000005"}},"response":{"expenses":{"expenses":[],"count":8},"dailyTotals":[],"weeklyTotals":[]},"dropped":23,"credential":"user token"},
+  {"case":"by-installation.after.get","role":"member","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":400,"observed":{"sentMs":12935,"receivedMs":13127},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000007"},"response":{"message":"Expense doesn't belong to Workspace","code":501},"credential":"API key"},
+  {"case":"by-installation.after.list","role":"member","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":13128,"receivedMs":13339},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200"}},"response":{"expenses":{"expenses":[],"count":8},"dailyTotals":[],"weeklyTotals":[]},"dropped":23,"credential":"API key"},
+  {"case":"by-installation.after.list-of-member","role":"member","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":13340,"receivedMs":13551},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200","user-id":"000000000000000000000005"}},"response":{"expenses":{"expenses":[],"count":8},"dailyTotals":[],"weeklyTotals":[]},"dropped":23,"credential":"API key"},
+  {"case":"by-installation.after.get","role":"member","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":400,"observed":{"sentMs":13551,"receivedMs":13744},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000007"},"response":{"message":"Expense doesn't belong to Workspace","code":501},"credential":"user token"},
+  {"case":"by-installation.after.list","role":"member","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":403,"observed":{"sentMs":13745,"receivedMs":13948},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200"}},"response":{"message":"Access Denied","code":501},"credential":"user token"},
+  {"case":"by-installation.after.list-of-member","role":"member","operationId":"getWorkspaceExpenses","method":"GET","path":"/workspaces/{workspaceId}/expenses","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":13948,"receivedMs":14158},"request":{"path":"/workspaces/000000000000000000000001/expenses","query":{"page-size":"200","user-id":"000000000000000000000005"}},"response":{"expenses":{"expenses":[],"count":8},"dailyTotals":[],"weeklyTotals":[]},"dropped":23,"credential":"user token"},
+  {"case":"by-installation.delete-again","role":"owner","operationId":"deleteExpense","method":"DELETE","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":404,"observed":{"sentMs":14158,"receivedMs":14326},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000007"},"response":{"message":"EXPENSE with ID '000000000000000000000007' not found","code":501},"credential":"installation token"},
+  {"case":"never.get","role":"owner","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":400,"observed":{"sentMs":14327,"receivedMs":14668},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000008"},"response":{"message":"Expense doesn't belong to Workspace","code":501},"credential":"API key"},
+  {"case":"never.get","role":"owner","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":400,"observed":{"sentMs":14668,"receivedMs":14848},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000008"},"response":{"message":"Expense doesn't belong to Workspace","code":501},"credential":"installation token"},
+  {"case":"never.get","role":"owner","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":400,"observed":{"sentMs":14849,"receivedMs":15025},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000008"},"response":{"message":"Expense doesn't belong to Workspace","code":501},"credential":"user token"},
+  {"case":"never.get","role":"admin","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":400,"observed":{"sentMs":15025,"receivedMs":15199},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000008"},"response":{"message":"Expense doesn't belong to Workspace","code":501},"credential":"API key"},
+  {"case":"never.get","role":"admin","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":400,"observed":{"sentMs":15199,"receivedMs":15385},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000008"},"response":{"message":"Expense doesn't belong to Workspace","code":501},"credential":"user token"},
+  {"case":"never.get","role":"team_manager","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":400,"observed":{"sentMs":15386,"receivedMs":15609},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000008"},"response":{"message":"Expense doesn't belong to Workspace","code":501},"credential":"API key"},
+  {"case":"never.get","role":"team_manager","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":400,"observed":{"sentMs":15610,"receivedMs":15808},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000008"},"response":{"message":"Expense doesn't belong to Workspace","code":501},"credential":"user token"},
+  {"case":"never.get","role":"member","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":400,"observed":{"sentMs":15810,"receivedMs":16054},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000008"},"response":{"message":"Expense doesn't belong to Workspace","code":501},"credential":"API key"},
+  {"case":"never.get","role":"member","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":400,"observed":{"sentMs":16055,"receivedMs":16252},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000008"},"response":{"message":"Expense doesn't belong to Workspace","code":501},"credential":"user token"}
+ ]
+}

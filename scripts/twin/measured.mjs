@@ -4,7 +4,7 @@
 // the same body code and a message Clockify gave for the same request. twin:fidelity does not replay
 // these files; this is their own agreement measure. Rows that name a record the recording did not
 // create (pre-existing workspace data the twin cannot hold) are counted as unbound, outside the score, and so are rows
-// whose body the recorder dropped (withheldBody in replay.mjs).
+// whose body lacks a field that nobody can complete (sent-body.mjs).
 //
 // Binding. A path ID is bound three ways, all from what the recording knew before the row was sent:
 // - created: an earlier row's create answer, matched to the record the twin created for the same request;
@@ -12,10 +12,12 @@
 //   twin's workspace before this row runs (the latest earlier copy, with IDs the replay already bound translated);
 // - absent: the probe named this ID as missing when it built the request (row.entity.missingId, field = the path
 //   parameter), or an earlier row already did; the twin gets an ID it holds no record for;
-// - caller or member: a user ID. It is the caller when an entry that the caller created earlier names it. For an owner
-//   or an admin, any other user that no probe named as missing is an active member without a role, whom the twin gets
+// - caller or member: a user ID. It is a caller when the head of the recording says so (context.callers), or when an
+//   entry that the caller created earlier names it. For an owner or an admin, any other user that no probe named as missing is an active member without a role, whom the twin gets
 //   before this row runs. For a lower role the user stays unbound: the caller and another user get different answers.
 // An ID in a query or a body is bound to a record or a user in the same way.
+// A row with `existing` shows records that the workspace had before the recording. It is replayed and not scored.
+// A row with `settings: "baseline"` ran before the setting was changed that the recording is about (context.baseline).
 // Nothing reads the row's own answer or a later row to bind it. Every file is one session. Files whose name hashes
 // into the held-out split are reported apart. They are unseen by the binding rules and MISSING_ID_REFUSALS only:
 // EMPTY_BODY_REFUSALS and the behaviour-model claims were built from every recording, held-out included.
@@ -26,14 +28,15 @@ import { matchRoute } from "../../testkit/emulator-admission.mjs";
 import { activeMembership } from "../../testkit/entry-shapes.mjs";
 import { splitOf } from "./split.mjs";
 import { createClockifyEmulator } from "../../testkit/emulator.mjs";
-import { grants, withheldBody } from "./replay.mjs";
+import { grants } from "./replay.mjs";
+import { sentBody } from "./sent-body.mjs";
 
 const root = new URL("../../", import.meta.url);
 const read = path => JSON.parse(readFileSync(new URL(path, root), "utf8"));
 const workspaceId = "000000000000000000000001";
 const objectId = /^[0-9a-f]{24}$/;
 const unboundId = "<unbound ID>";
-export const measuredPattern = /^(?:write-errors|reads|repeats|lag|omissions|effects|input-limits|settings|clears-roles|probe|directory|money)-?.*\.json$|^write-errors\.json$/;
+export const measuredPattern = /^(?:write-errors|reads|repeats|lag|omissions|effects|input-limits|settings|clears-roles|probe|directory|money|live)-?.*\.json$|^write-errors\.json$/;
 
 export function measuredFiles() {
     const recordings = readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => measuredPattern.test(name))
@@ -99,7 +102,7 @@ function translate(value, known, key = "") {
 }
 
 function requestFor(row, known) {
-    const raw = (row.request?.path ?? row.path).replaceAll("{workspaceId}", workspaceId);
+    const raw = row.request.path;
     const unbound = raw.split("/").filter(part => objectId.test(part) && part !== workspaceId && !known.has(part));
     const path = raw.split("/").map(part => known.get(part) ?? part).join("/");
     const query = new URLSearchParams();
@@ -209,13 +212,36 @@ export async function replaySession(file, run, messages, accept) {
         if (!actors.has(role)) actors.set(role, twin.asRole(role, scope && { scope }));
         return actors.get(role);
     };
+    Object.assign(twin.workspace, structuredClone(context.rates?.workspace));
+    for (const [role, id] of Object.entries(context.callers ?? {})) {
+        const local = actor(role).userId, person = twin.state.users.find(user => user.id === local);
+        if (context.timeZones?.[role]) person.settings.timeZone = context.timeZones[role];
+        Object.assign(person.memberships.find(({ membershipType }) => membershipType === "WORKSPACE"), structuredClone(context.rates?.[role]));
+        known.set(id, local);
+        origin.set(id, "caller");
+        callers.set(role, id);
+    }
+    // A recording of a changed setting names the values before the change (context.baseline), and marks the rows of that time.
+    let before = false;
+    const settle = (baseline) => {
+        if (!context.baseline || baseline === before) return;
+        before = baseline;
+        for (const [path, value] of Object.entries(context.baseline)) {
+            const keys = path.split("."), last = keys.pop(), at = (settings) => keys.reduce((item, key) => item[key], settings);
+            at(twin.workspace.workspaceSettings)[last] = structuredClone(baseline ? value : at(settingsOf(context))[last]);
+        }
+        actors.clear(); // Each caller holds a copy of the settings.
+    };
     try {
         for (const [index, row] of run.rows.entries()) {
             if (!Number.isInteger(row.status) || !row.method) continue;
+            settle(row.settings === "baseline");
             const role = roleOf(row, context);
             const binding = bindIds(row, known, seen, absent, twin, fresh, origin,
                 { recorded: callers.get(role), local: actor(role).userId, administers: role === "owner" || role === "admin" });
-            const { target, init, unbound } = requestFor(row, known);
+            const named = { ...row, request: { ...row.request, path: (row.request?.path ?? row.path).replaceAll("{workspaceId}", workspaceId) } };
+            const { body: sent, withheld } = sentBody(named, {}, index);
+            const { target, init, unbound } = requestFor({ ...named, request: { ...named.request, body: sent } }, known);
             let status, body;
             try {
                 const response = await actor(role).fetch(target, init);
@@ -246,7 +272,7 @@ export async function replaySession(file, run, messages, accept) {
                 code: row.status < 400 || recordedCode === null || codeOf(body) === recordedCode,
                 message: row.status < 400 || recordedMessage === null ||
                     [...messages.get(keyOf(file, row, context)) ?? [recordedMessage]].some(message => comparable(message) === twinMessage) };
-            accept({ file, split, index, operationId: operationOf(row), role, case: row.case ?? null, unbound: unbound.length > 0 || withheldBody({ ...row, role }), binding,
+            accept({ file, split, index, operationId: operationOf(row), role, case: row.case ?? null, unbound: row.existing === true || unbound.length > 0 || withheld.length > 0, binding,
                 recorded: { status: row.status, code: recordedCode, message: recordedMessage },
                 twin: { status, code: codeOf(body), message: twinMessage }, same,
                 matched: same.status && same.code && same.message }, row, { status, body,

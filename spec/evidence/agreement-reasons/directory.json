@@ -11,7 +11,7 @@
       "transport": 200
     },
     "reason": "The request before this one archived the client and answered 200 with archived true, and the delete still answers as for an active client. The recording cannot say how long the delete reads the earlier state.",
-    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-member-projects-off-20261214025524981.json#rows/1320"
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-member-projects-off-20261214025524981.json#rows/1321"
   },
   {
     "match": {
@@ -25,30 +25,7 @@
       "transport": 200
     },
     "reason": "The owner created the client two requests earlier with status 201, and the update answers 400 as for a client that does not exist. The recording cannot say when a new client becomes visible to the next request.",
-    "evidence": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-entities-20261214154159073.json#rows/513"
-  },
-  {
-    "match": {
-      "action": "customFields.createForWorkspace",
-      "metrics": [
-        "transport",
-        "fields"
-      ],
-      "observed": 201,
-      "transport": 500,
-      "fields": [
-        "workspaceId",
-        "type",
-        "entityType",
-        "name",
-        "status",
-        "required",
-        "onlyAdminCanEdit",
-        "description"
-      ]
-    },
-    "reason": "The probe sent allowedValues (scripts/live/elevation-entry-field.mjs), but the recorder left that field out of the saved request. Without it Clockify refuses a dropdown with 500, and so does the twin.",
-    "evidence": "spec/evidence/recordings/directory-custom-fields.json#rows/24"
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-entities-20261214154159073.json#rows/515"
   },
   {
     "match": {
@@ -62,7 +39,7 @@
       ]
     },
     "reason": "A request just before created the field, or showed it on the project, and the list does not hold it yet. In one recording the next list, sent right after, holds it, so the recording cannot say when a write becomes visible to a list.",
-    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-default-billability-off-fields-20261214091130893.json#rows/38"
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-default-billability-off-fields-20261214091130893.json#rows/37"
   },
   {
     "match": {
@@ -75,32 +52,8 @@
         "length"
       ]
     },
-    "reason": "The request before this one deleted the field and answered 204, and the list still shows it. The recording cannot say how long the list reads the earlier state.",
-    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-checkbox-20261214005442032.json#rows/374"
-  },
-  {
-    "match": {
-      "action": "customFields.updateForWorkspace",
-      "metrics": [
-        "transport",
-        "fields"
-      ],
-      "observed": 200,
-      "transport": 400,
-      "fields": [
-        "workspaceId",
-        "type",
-        "entityType",
-        "name",
-        "status",
-        "required",
-        "onlyAdminCanEdit",
-        "description",
-        "id"
-      ]
-    },
-    "reason": "The probe sent allowedValues (scripts/live/elevation-entry-field.mjs), but the recorder left that field out of the saved request. Without it Clockify refuses a dropdown with 400, and so does the twin.",
-    "evidence": "spec/evidence/recordings/directory-custom-fields.json#rows/117"
+    "reason": "In 65 of these 67 rows the list is the first request that shows the field: the workspace had it before the recording began, so the replay does not hold it (for example capabilities-entry-field-measure-20261213070151779.json row 1). In the other two, this row and capabilities-validation-sweep-holdout-b-fields-20261214112900750.json row 195, the request before deleted the field and answered 204, and the list still shows it. The recordings cannot say how long the list reads the earlier state.",
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-checkbox-20261214005442032.json#rows/375"
   },
   {
     "match": {
@@ -114,7 +67,7 @@
       "transport": 200
     },
     "reason": "The owner created the tag in an earlier request of the same recording, with status 201, and the delete answers 404. The recording cannot say when a new tag becomes visible to the next request, and in every other recording the delete of a tag that exists answers 200.",
-    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-20261214072344371.json#rows/747"
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-20261214072344371.json#rows/748"
   },
   {
     "match": {
@@ -128,7 +81,7 @@
       "transport": 200
     },
     "reason": "Clockify answered 500 for a tag that the request before this one created, and the request after this one deleted the same tag with status 200. The server error is a fault of that one request.",
-    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-round-up-core-20261214082906271.json#rows/264"
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-round-up-core-20261214082906271.json#rows/263"
   },
   {
     "match": {
@@ -142,6 +95,6 @@
       "transport": 200
     },
     "reason": "The request before this one created the tag with status 201, and the update answers 400 as for a tag that does not exist. The recording cannot say when a new tag becomes visible to the next request.",
-    "evidence": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-entities-20261214114554526.json#rows/471"
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-entities-20261214114554526.json#rows/472"
   }
 ]

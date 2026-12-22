@@ -4,6 +4,7 @@
 import { listInstant } from "./emulator-admission.mjs";
 import { administers, assignedTask, holdsRole, rosterAssignment } from "./emulator-controls.mjs";
 import { isApproved } from "./emulator-entry-controls.mjs";
+import { moment } from "./emulator-money.mjs";
 import { find, plain } from "./emulator-values.mjs";
 
 const refusal = (message, status = 400, code = 501) => ({ status, body: { code, message } });
@@ -75,8 +76,11 @@ function badValue({ customFields }, { state }) {
 /** What a complete entry needs. Timer-only tracking refuses with its own answer (emulator.mjs, settingRefusal). */
 function incomplete(input, ctx) {
     if (!given(input.end)) return;
-    return ([undefined, "DEFAULT"].includes(ctx.settings.timeTrackingMode) ? missingField(input, ctx.settings) : undefined) ??
-        (Date.parse(input.start) > Date.parse(input.end) ? backward(input.start, input.end) : undefined);
+    const missing = [undefined, "DEFAULT"].includes(ctx.settings.timeTrackingMode) ? missingField(input, ctx.settings) : undefined;
+    if (missing) return missing;
+    if (Date.parse(input.start) > Date.parse(input.end)) return backward(input.start, input.end);
+    // input-limits-<role>.json, entry.over-999h. A day that no calendar has gives no length: its answer is not recorded.
+    if (moment(input.end) - moment(input.start) > 999 * 3_600_000) return refusal("Time entry cannot have duration more than 999 hours.");
 }
 
 /** The checks of one entry's content, in Clockify's order. */
@@ -201,7 +205,7 @@ export function entryRefusal({ action, params }, { body, query }, ctx) {
             return foreign ? denied : undefined;
         case "deleteMany": {
             const ids = [query?.["time-entry-ids"] ?? []].flat();
-            if (!ids.length) return refusal("Time entry id list cannot be empty.");
+            if (ids.every(id => id === "")) return refusal("Time entry id list cannot be empty.");
             return foreign ? denied : badUser(target, ctx) ?? badList(ids, ctx, target);
         }
         case "duplicate":

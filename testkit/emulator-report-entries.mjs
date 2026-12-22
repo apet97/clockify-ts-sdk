@@ -2,6 +2,7 @@
 // with known entries in spec/evidence/recordings/report-surface-*.json (row.case names the request) unless a comment
 // names another file. A request or a seed record outside them gets a reason instead of an answer.
 import { administers, holdsRole } from "./emulator-controls.mjs";
+import { invoicing } from "./emulator-money.mjs";
 import { plain, refused, text } from "./emulator-values.mjs";
 import { reportMeasures } from "./emulator-report-rules.mjs";
 import { reportRounder, wallClockInstant, zoneOffsetMs } from "./report-rows.mjs";
@@ -177,13 +178,13 @@ export function reportRows(body, request, ctx, rates = request.hidden ? [] : bot
         (body.archived == null || Boolean(row.project?.archived) === body.archived) &&
         (!phrase || (row.entry.description ?? "").toLowerCase().includes(phrase)) &&
         (body.withoutDescription !== true || !row.entry.description) &&
-        (body.invoicingState == null || body.invoicingState === "ALL" || Boolean(row.entry.invoiced) === (body.invoicingState === "INVOICED")) &&
+        (body.invoicingState == null || body.invoicingState === "ALL" || Boolean(row.invoicing) === (body.invoicingState === "INVOICED")) &&
         seesEntry(row.entry, row.project, ctx);
     const rows = [];
     const unrecorded = (reason, table = "entries") => refused(reason, "seed." + table);
     for (const entry of view.read("entries")) {
         if (entry.workspaceId !== workspaceId) continue;
-        const project = projects.get(entry.projectId), row = { entry, project, client: clients.get(project?.clientId),
+        const project = projects.get(entry.projectId), row = { entry, project, client: clients.get(project?.clientId), invoicing: invoicing(entry, state),
             task: tasks.get(entry.taskId), tags: (entry.tagIds ?? []).map((id) => tags.get(id)).filter(Boolean) };
         const start = Date.parse(entry.timeInterval?.start), end = entry.timeInterval?.end == null ? null : Date.parse(entry.timeInterval.end);
         // Only the start decides, and both bounds are inclusive: reports.json rows 26 to 28, and filter-one-day here, where an
