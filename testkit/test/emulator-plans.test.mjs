@@ -238,6 +238,24 @@ test("the workspace carries the plan's Feature flags and a plan switch changes t
     assert.ok(!standard.features.includes("AUDIT_LOG"));
 });
 
+test("a plan name with a suffix, as a real workspace shows it, decides like its plan", async () => {
+    // live-roles.json row 4. Clockify sends the flags in no constant order (reads-role-owner-nulls.json and reads-role-admin-nulls.json row 0,
+    // 24 seconds apart).
+    const [{ features, featureSubscriptionType: name }] = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/live-roles.json", import.meta.url), "utf8")).rows[4].response;
+    const plain = createClockifyEmulator({ plan: "ENTERPRISE" }), created = createClockifyEmulator({ plan: name }), changed = createClockifyEmulator({ plan: "FREE" });
+    changed.configure({ plan: name });
+    assert.deepEqual([plain, created, changed].map(e => e.workspace.featureSubscriptionType), ["ENTERPRISE", "ENTERPRISE_YEAR_2021", name]);
+    for (const e of [plain, created, changed]) {
+        assert.deepEqual([...e.workspace.features].sort(), [...features].sort());
+        assert.deepEqual([e.environment().plan, e.rateLimit], ["ENTERPRISE", plain.rateLimit]);
+    }
+    assert.equal(plain.rateLimit.limit, 50);
+    // A lower plan keeps its gates.
+    const standard = await call(createClockifyEmulator({ plan: "STANDARD_2021" }), "/expenses");
+    assert.deepEqual([standard.status, standard.headers.get("X-Clockify-Emulator-Plan")], [403, "PRO"]);
+    assert.throws(() => changed.configure({ plan: "GOLD_2021" }), /ENTERPRISE_YEAR_2021/);
+});
+
 test("setting an unavailable setting is refused before anything changes", () => {
     const e = createClockifyEmulator({ plan: "STANDARD", rateLimit: false });
     const before = structuredClone(e.workspace.workspaceSettings);

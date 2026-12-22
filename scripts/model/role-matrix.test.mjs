@@ -34,6 +34,7 @@ test("recorded path spellings normalise to the catalog's", () => {
     assert.deepEqual(stateOf("baseline features"),{});
     assert.equal(decide([{gate:"not-reached"}]),"unknown");
     assert.equal(decide([{gate:"denied"},{gate:"not-reached"}]),"deny");
+    assert.equal(decide([{gate:"denied",refused:"unproven"},{gate:"not-reached"}]),"varies");
 });
 
 test("a 403 with another cause than the role does not settle the role", () => {
@@ -264,4 +265,56 @@ test("the reads that an administrator sent around a write are no answers of the 
     assert.equal(cited("member").length,0);
     assert.ok(cited("admin").length>0);
     for(const role of staff)assert.deepEqual(rows.filter(r=>r.role===role).map(r=>r.decision),["deny"],role);
+});
+
+const cellOf=(rows,operation,role,when)=>rows.find(r=>r.operation===operation&&r.role===role&&JSON.stringify(Object.entries(r.when).sort())===JSON.stringify(Object.entries(when).sort()));
+
+test("a refusal is a rule only with a recording that shows its cause: the role, or the value of a setting", () => {
+    const docs=new Map(),at=source=>{
+        const [file,row]=source.split("#/rows/");
+        if(!docs.has(file))docs.set(file,JSON.parse(readFileSync(new URL("../../"+file,import.meta.url),"utf8")));
+        const doc=docs.get(file),r=doc.rows[row],reads=/an admin read, the write, an admin read/.test(doc.description??"")&&r.method==="GET";
+        return {status:r.status,role:reads?"admin":r.role??r.actor??doc.context?.role,file,day:(r.at??doc.recordedAt)?.slice(0,10)};
+    };
+    for(const r of table().rows) {
+        const cell=[r.operation,r.role,JSON.stringify(r.when)].join(" ");
+        assert.equal(r.proof!==undefined,r.decision==="deny",cell);
+        if(!r.proof)continue;
+        const {by,settings,refused,accepted}=r.proof,refusal=at(refused),passed=accepted&&at(accepted);
+        assert.ok([401,403].includes(refusal.status),cell);
+        assert.ok(!passed||passed.status<300,cell);
+        // The same request of the owner or an administrator passed, in the same recording or on the same day.
+        if(by==="role")assert.ok(["owner","admin"].includes(passed.role)&&(passed.file===refusal.file||passed.day!==undefined&&passed.day===refusal.day),cell);
+        // It passed with another value of the setting, or the refusal names the timer-only mode.
+        else assert.ok(Object.keys(settings).length>0&&(passed||r.answers.some(a=>a.code===4030)),cell);
+    }
+});
+
+test("a refusal with another cause, or with none on record, is no rule for the SDK and stays the answer of the twin", () => {
+    const {rows}=table();
+    for(const [operation,roles,when,cause] of [
+        // role-access-matrix.json rows 1168 and 1176: the expense of another person.
+        ["createExpense",["member","project_manager"],{roleProfile:"g"},"target"],
+        // role-access-matrix.json row 401: a project manager gets 200 (profile i) after a switch in the web app that no setting shows.
+        ["getApprovalRequests",["project_manager"],{roleProfile:"a"},"switch"],
+        // recordings/effects-w-e3.json rows 54 to 56: no recording has the removal of a member accepted for the owner or an administrator.
+        ["removeMember",staff,dev,"unproven"],
+        // recordings/effects-w-e1.json rows 7, 37 and 62: the owner can give a role, but the rows do not say to whom the refused person gave one.
+        ["createUserRole",staff,dev,"unproven"],
+    ])for(const role of roles) {
+        const cell=cellOf(rows,operation,role,when),name=operation+"/"+role;
+        assert.deepEqual([cell.decision,cell.answers.some(a=>a.gate==="passed"),[...new Set(cell.answers.filter(a=>a.gate==="denied").map(a=>a.refused))]],["varies",false,[cause]],name);
+        assert.equal(measuredRoleAnswer(operation,role,when).decision,"deny",name);
+    }
+});
+
+test("a refusal that a setting explains names that setting, also one that the recorded state does not show", () => {
+    // recordings/live-settings-task-rates.json: with task rates off everybody is refused, and the owner's request passes with them on.
+    const {rows}=table();
+    for(const operation of ["setTaskCostRate","setTaskHourlyRate"])for(const role of ["owner","project_manager"]) {
+        const cell=cellOf(rows,operation,role,dev);
+        assert.deepEqual([cell.decision,cell.proof.by,cell.proof.settings],["deny","setting",{taskRateEnabled:false}],operation+"/"+role);
+    }
+    const data=compact(table()),off=data.states.findIndex(s=>s.taskRateEnabled===false&&s.onlyAdminsCreateProject===true);
+    assert.ok(data.rows.some(([o,,state])=>data.operations[o]==="setTaskCostRate"&&state===off));
 });

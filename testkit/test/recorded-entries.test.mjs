@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
+import { replaySession } from "../../scripts/twin/measured.mjs";
 import { replay } from "../../scripts/twin/replay.mjs";
 import { createClockifyEmulator, emulatorSettings } from "../emulator.mjs";
 import { differences, recordedSession, same } from "./recorded-session.mjs";
@@ -18,11 +19,10 @@ test("an ID that is no 24 hexadecimal digits is refused by its length or its fir
     assert.deepEqual(await differences("live-small-refusals", (row) => malformed.test(row.case)), []);
 });
 
-test("a lock date refuses every write below administrator that touches an entry before it, and nothing after it", async () => {
+test("a lock date refuses every write below administrator that touches an entry before it, and every role sees such an entry as locked", async () => {
     // A bulk update answers in either order (live-timers.json rows 128 and 135).
     const locks = (body) => JSON.stringify([body].flat().filter((item) => item?.timeInterval).map(({ id, isLocked }) => [id, isLocked]).sort());
-    const reads = (row) => row.method === "GET" || row.case === "batch";
-    const right = (row, reply) => same(row, reply) && (row.status >= 300 || reads(row) || locks(reply.body) === locks(row.response));
+    const right = (row, reply) => same(row, reply) && (row.status >= 300 || locks(reply.body) === locks(row.response));
     // The expenses and the reports have their own tests.
     assert.deepEqual(await differences("live-settings-lock", (row) => !/^(managers|expense|category|report|request)/.test(row.case), right), []);
 });
@@ -70,8 +70,9 @@ test("a lock date locks each expense before it, and refuses every write below ad
 });
 
 test("a person's entries start at page 1 for page 0, page -1 and no page, and an unknown person is refused for each role", async () => {
-    const names = (rows) => rows.map((entry) => entry.description.split("-").at(-1));
-    const right = (row, reply) => same(row, reply) && (row.status !== 200 || assert.deepEqual(names(reply.body), names(row.response), row.case) === undefined);
+    // Each entry with its field values. The lists also show the field that is inactive in the workspace and visible on the project.
+    const entries = (reply) => [reply].flat().map(({ description, customFieldValues }) => [description, customFieldValues]);
+    const right = (row, reply) => same(row, reply) && (row.status >= 300 || assert.deepEqual(entries(reply.body), entries(row.response), row.case) === undefined);
     assert.deepEqual(await differences("live-project-details", (row) => /^entr(?:y|ies|ies-of-nobody)\./.test(row.case), right), []);
 });
 
@@ -86,7 +87,7 @@ test("administrators change and delete an entry that Clockify made for a day off
         for (const [made, first, last] of [[7, 23, 40], [46, 46, 70], [75, 78, 83], [88, 89, 92]]) {
             twin.state.entries.push({ ...structuredClone(rows[made].response[0]), ...local, hourlyRate, costRate });
             for (let index = first; index <= last; index++) {
-                // The hydrated list shows more of its person than the twin keeps. The reports have their own tests.
+                // The hydrated list has the total of the task, which counts more entries than this test makes. The reports have their own tests.
                 if (/hydrated|report/.test(rows[index].case)) continue;
                 const { status, body } = await send(rows[index]);
                 assert.deepEqual([status, body], [rows[index].status, rows[index].response], `row ${index} ${rows[index].role} ${rows[index].case}`);
@@ -149,12 +150,18 @@ test("when only admins see all time entries, a member's request for the list of 
     assert.deepEqual(await differences("live-settings-entries", entries), []);
 });
 
-test("an entry that starts before the lock date is shown as locked, to every role", async () => {
-    // The reads and lists of live-settings-lock.json before the first write under the lock.
-    const reads = (row) => /^(?:read|list|batch)\b/.test(row.case) && !/after-moves/.test(row.case);
-    const locks = (reply) => [reply].flat().map(({ id, isLocked }) => [id, isLocked]).toSorted();
-    const right = (row, reply) => same(row, reply) && JSON.stringify(locks(reply.body)) === JSON.stringify(locks(row.response));
-    assert.deepEqual(await differences("live-settings-lock", reads, right), []);
+test("of two entries with the same start a plain list shows the newer one first, and a hydrated list the older one", async () => {
+    const ids = (entries) => String(entries.map(({ id }) => id)), right = (row, reply) => same(row, reply) && ids(reply.body) === ids(row.response);
+    for (const session of ["live-settings-lock", "live-settings-rates", "live-settings-task-rates"]) {
+        assert.deepEqual(await differences(session, (row) => /^(?:list\.(?:locked|open)|entries\.other\.hydrated)\b/.test(row.case) && row.status === 200, right), [], session);
+    }
+});
+
+test("a hydrated entry shows its person whole, with both workspaces, the picture and every setting", async () => {
+    const right = (row, reply) => same(row, reply) && assert.deepEqual([reply.body].flat().map(({ user }) => user), [row.response].flat().map(({ user }) => user), row.case) === undefined;
+    for (const session of ["live-other-entries", "live-settings-entries", "live-settings-lock", "live-settings-rates", "live-time-off-entries", "live-invoiced"]) {
+        assert.deepEqual(await differences(session, (row) => row.status === 200 && row.request.query?.hydrated === "true" && /\/time-entries/.test(row.request.path), right), [], session);
+    }
 });
 
 test("where only administrators change the billable flag, a member's entry has the flag of its project, and a manager sets it", async () => {
@@ -168,5 +175,20 @@ test("where only administrators change the billable flag, a member's entry has t
 test("an entry on a private project needs a member of it, by itself or through a group, and the form of the request decides the refusal", async () => {
     for (const session of ["live-project-details", "live-outside-projects"]) {
         assert.deepEqual(await differences(session, (row) => /(?:^|\.)entry(?:\.|$)/.test(row.case)), [], session);
+    }
+});
+
+test("each role makes, changes, copies and deletes its own entries in a workspace where no manager edits the time of others", async () => {
+    // The recordings hold the settings: canManagerEditUsersTime is off, and only administrators create projects. A team manager still changes its own entry.
+    // Left out: which of two foreign entries a refusal names (rows 38 and 40), and a timer that the owner started twice within one moment (row 27).
+    const random = { "repeats-admin-entries": [38, 40], "repeats-project-manager-entries": [27] };
+    for (const name of ["repeats-entries", "repeats-admin-entries", "repeats-team-manager-entries", "repeats-project-manager-entries", "repeats-member-entries"]) {
+        const run = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + name + ".json", import.meta.url), "utf8")), wrong = [];
+        let judged = 0;
+        await replaySession(name + ".json", run, new Map(), (item) => {
+            judged++;
+            if (!item.matched && !random[name]?.includes(item.index)) wrong.push([item.index, item.case, item.recorded, item.twin]);
+        });
+        assert.deepEqual([judged, wrong], [run.rows.length, []], name);
     }
 });

@@ -905,7 +905,7 @@ test("a project manager creates no task in a project that it does not manage onc
         if (free) continue;
         const own = await create(25, "new");
         assert.equal(own.status, 501, label);
-        assert.match(own.data.message, /project manager who creates a task in a project that it manages/);
+        assert.match(own.data.message, /project manager who manages the project and writes a task in this public project while whoCanCreateTasks is not EVERYONE/);
     }
 });
 

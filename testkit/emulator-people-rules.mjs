@@ -67,14 +67,26 @@ export function unless(refusals, where, answer) {
  */
 export const workspaceMember = (userId, { workspace, state }) => [workspace.memberships?.find(row => row.userId === userId),
     find(state.users, userId)?.memberships?.find(row => row.membershipType === "WORKSPACE" && row.targetId === workspace.id)].filter(Boolean);
-/** The state of a person's membership, such as INACTIVE. A person for whom no row states one is an active member. */
+/**
+ * The state of a person's membership: ACTIVE, INACTIVE, PENDING for an invited person, or DECLINED. A person for whom no row states one is an active
+ * member. Every rule asks here, because the account of a deactivated person stays ACTIVE (live-inactive-members.json row 0).
+ */
 export const membershipState = (userId, context) => workspaceMember(userId, context).map(row => row.membershipStatus).find(Boolean) ?? "ACTIVE";
-/** The list of members in a reply with the workspace: a copy of one row for each person who has one in either place. */
+/**
+ * The list of members in a reply with the workspace: a copy of one row for each person who has one in either place. While cost rates are off
+ * it shows none, also to the owner. On again, the amounts are back (capabilities-spot-check-sweep-checks-20261216011301508.json rows 0, 53
+ * and 85).
+ */
 export const workspaceMembers = context => [...new Set([...(context.workspace.memberships ?? []).map(row => row.userId), ...context.state.users.map(user => user.id)])]
-    .flatMap(userId => workspaceMember(userId, context).slice(0, 1).map(row => ({ userId, ...row })));
+    .flatMap(userId => workspaceMember(userId, context).slice(0, 1).map(row => ({ userId, ...row,
+        ...(context.workspace.workspaceSettings?.isCostRateActive === false && { costRate: null }) })));
 
-/** Whether the workspace deactivated the person. The account stays ACTIVE, and only the membership changes (live-inactive-members.json row 0). */
-export const deactivated = (userId, context) => workspaceMember(userId, context).some(row => row.membershipStatus === "INACTIVE");
+/** Those of the people who are active in the workspace, without the deactivated ones. Undefined, with the reason, when one was invited or declined. */
+export function activePeople(userIds, context, where) {
+    const states = userIds.map(id => membershipState(id, context)), other = states.find(status => !["ACTIVE", "INACTIVE"].includes(status));
+    if (other) return outside("No recording has a person who was invited or who declined here. The membership of this one is " + other + ".", where);
+    return userIds.filter((_, index) => states[index] === "ACTIVE");
+}
 
 /** Gives the membership a new state in each place that has it, and on the person if neither has it. */
 export function setMembershipStatus(user, membershipStatus, context) {
@@ -162,10 +174,10 @@ export function limitOrRole(action, body, allowed) {
 
 /**
  * The IDs that a user or user-group filter of a write assigns. Undefined, with a reason, for a filter without a
- * recording. A filter with status ACTIVE keeps only the rows for which `active` is true, and `drop` leaves out the IDs
- * that the workspace does not have.
+ * recording. A filter with status ACTIVE keeps only the IDs that `active` gives back, and `drop` leaves out the IDs that
+ * the workspace does not have.
  */
-export function assigned(filter, rows, where, { active = () => true, drop = false } = {}) {
+export function assigned(filter, rows, where, { active = ids => ids, drop = false } = {}) {
     if (filter === undefined || filter === null) return [];
     if (!plain(filter) || !Array.isArray(filter.ids)) return outside("A " + where + " filter is recorded only as an object with a list of ids.", "body." + where);
     if (filter.ids.length && filter.contains !== "CONTAINS") {
@@ -177,5 +189,39 @@ export function assigned(filter, rows, where, { active = () => true, drop = fals
     if (filter.ids.length && !["ACTIVE", "ALL"].includes(filter.status)) {
         return outside("A " + where + " filter is recorded only with status ACTIVE or ALL.", "body." + where + ".status");
     }
-    return found.filter(row => filter.status !== "ACTIVE" || active(row)).map(row => row.id);
+    const ids = found.map(row => row.id);
+    return filter.status === "ACTIVE" ? active(ids) : ids;
 }
+
+/**
+ * The rows by name, or undefined with the reason: no recording of these lists has names of which a capital letter decides the order. `first`
+ * compares two rows before their names do.
+ */
+export function byName(rows, nameOf, parameter, first = () => 0) {
+    const by = value => rows.toSorted((a, b) => first(a, b) || (value(a) < value(b) ? -1 : value(a) > value(b) ? 1 : 0)), sorted = by(nameOf);
+    return by(row => nameOf(row).toLowerCase()).every((row, index) => row === sorted[index]) ? sorted :
+        outside("No recording shows where a name with a capital letter stands in this list.", parameter);
+}
+
+/**
+ * The people of a policy or a holiday as Clockify gives them back. It keeps them in a Java HashSet: the text of an ID decides its place, and IDs
+ * with the same place stand as they came in (live-rare-days.json rows 10 to 14, with the places in context.idBuckets). A set has 16 places for up
+ * to twelve people. Java doubles them when more than three quarters are taken; no recording shows so many people.
+ */
+export function inSetOrder(ids) {
+    const people = [...new Set(ids)];
+    let places = 16;
+    while (people.length > places * 3 / 4) places *= 2;
+    const place = id => {
+        let hash = 0;
+        for (const letter of id) hash = Math.imul(31, hash) + letter.charCodeAt(0) | 0;
+        return (hash ^ (hash >>> 16)) & (places - 1);
+    };
+    return people.toSorted((a, b) => place(a) - place(b));
+}
+
+/**
+ * The same for people whom Clockify reads from its list of people first: those of a holiday (live-rare-days.json rows 13 and 14) and those of a
+ * policy for everyone (live-policy-readers.json row 0). They come in by their address.
+ */
+export const listedInSetOrder = users => inSetOrder(users.toSorted((a, b) => a.email < b.email ? -1 : a.email > b.email ? 1 : 0).map(({ id }) => id));

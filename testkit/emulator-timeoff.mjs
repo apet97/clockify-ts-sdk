@@ -7,8 +7,8 @@ import { entriesOfApproval, entriesOfRejection } from "./emulator-automatic-entr
 import { administers, holdsRole, namedOwner } from "./emulator-controls.mjs";
 import { dated, datesBetween, holidaysOf } from "./emulator-holidays.mjs";
 import { workingTime, workweek } from "./emulator-member-profiles.mjs";
-import { actsFor, assigned, day, deactivated, denied, inCalendar, limitOrRole, manages, noSuchDay, objectId, onlyQuery, pageRefusals,
-    refusal, success, unless, withoutText } from "./emulator-people-rules.mjs";
+import { activePeople, actsFor, assigned, byName, day, denied, inCalendar, inSetOrder, limitOrRole, listedInSetOrder, manages, membershipState, noSuchDay, objectId, onlyQuery,
+    pageRefusals, refusal, success, unless, withoutText } from "./emulator-people-rules.mjs";
 import { localDate, localTime } from "./emulator-report-entries.mjs";
 import { find, instant, nameTaken, outside, plain, text, unaccepted } from "./emulator-values.mjs";
 import { wallClockInstant } from "./report-rows.mjs";
@@ -46,7 +46,7 @@ function policyRecord(body, current, everyone, { userIds, userGroupIds }, { work
 
 /** The policy as an administrator reads it. One for everyone lists each user and group of the workspace (omissions-timeoff-owner.json row 18). */
 const shownPolicy = ({ hasExpiration: _, ...policy }, { users, groups }) => policy.everyoneIncludingNew !== true ? policy :
-    { ...policy, userIds: users.map(user => user.id), userGroupIds: groups.map(group => group.id) };
+    { ...policy, userIds: listedInSetOrder(users), userGroupIds: groups.map(group => group.id) };
 
 /** A new policy or an update of one (live-policies.json rows 33 to 60 and 90). */
 function writePolicy(create, { params, body }, ctx) {
@@ -75,7 +75,7 @@ function writePolicy(create, { params, body }, ctx) {
         nobody && (create ? withoutText(400, 400) : refusal(400, 400, "At least one user or user group must be assigned")),
         smallLetters && refusal(400, 400, "Policy time unit invalid or not provided. Should be of type [DAYS, HOURS]."),
     ], "body", success(create ? 201 : 200, create ? "live-policies.json#/rows/0" : "live-policies.json#/rows/35", () => {
-        const record = policyRecord(body, current, everyone, { userIds, userGroupIds }, ctx);
+        const record = policyRecord(body, current, everyone, { userIds: inSetOrder(userIds), userGroupIds }, ctx);
         if (current) Object.assign(current, record);
         else state.policies.push(record);
         return shownPolicy(record, state);
@@ -107,13 +107,6 @@ export function readablePolicies(ctx, status = "ACTIVE") {
     const shown = policy => shownPolicy(policy, ctx.state);
     return administers(ctx.role) ? rows.map(shown) : rows.filter(policy => readsPolicy(policy, ctx)).map(policy => ({ ...shown(policy),
         ...Object.fromEntries(administratorsOnly.map(key => [key, null])), archived: false, everyoneIncludingNew: false }));
-}
-
-/** The rows by name, or undefined with the reason: no recording of these lists has names of which a capital letter decides the order. */
-function byName(rows, nameOf, parameter) {
-    const by = value => rows.toSorted((a, b) => value(a) < value(b) ? -1 : value(a) > value(b) ? 1 : 0), sorted = by(nameOf);
-    return by(row => nameOf(row).toLowerCase()).every((row, index) => row === sorted[index]) ? sorted :
-        outside("No recording shows where a name with a capital letter stands in this list.", parameter);
 }
 
 /**
@@ -244,13 +237,14 @@ function inHours({ start, end }, user, state) {
     if (!times.every(time => /T\d\d:\d\d:\d\d(?:\.\d{3})?(?:Z|[+-]\d\d:\d\d)$/.test(time) && instant(time) && inCalendar(time))) {
         return outside("A request in hours is recorded only with a start and an end such as 2027-06-10T08:00:00Z.", wholePeriod);
     }
-    const [first, last] = [from, to].map(time => localTime(time, zoneOf(user))), clock = time => Date.parse("1970-01-01T" + time.slice(11) + "Z") / HOUR;
-    const hours = clock(last) - clock(first), [firstDay, lastDay] = [first, last].map(time => time.slice(0, 10));
+    const [first, last] = [from, to].map(time => localTime(time, zoneOf(user))), clock = time => Date.parse("1970-01-01T" + time.slice(11) + "Z");
+    const hours = (clock(last) - clock(first)) / HOUR, [firstDay, lastDay] = [first, last].map(time => time.slice(0, 10));
     const uneven = (to - from) % (HOUR / 2) !== 0, off = weekend(firstDay) || weekend(lastDay);
     if (off && (uneven || to < from)) return outside("No recording shows whether Clockify names the weekend first or the two times.", wholePeriod);
     // Rows 50 and 79, and live-attendance-more.json rows 18 and 51: both come before the order of the two times.
     if (uneven) return { refused: refusal(400, 400, "Only half hour and full hour periods are allowed") };
-    if (![first, last].every(time => Number.isInteger(clock(time) * 2))) return outside("A request in hours is recorded only from and to a whole or half hour.", wholePeriod);
+    // From 09:57 to 10:57 (live-automatic-now.json row 16).
+    if (from % 60_000 !== 0) return outside("A request in hours is recorded only from and to a whole minute.", wholePeriod);
     if (off) return { refused: notWorking };
     if (hours <= 0) return { refused: refusal(400, 400, "Start datetime can not be after end datetime") };
     if (firstDay > lastDay) return outside("No recording ends a request in hours on a day before its start.", wholePeriod);
@@ -306,6 +300,8 @@ function submit({ params, body }, ctx) {
     }
     if (body.note !== undefined && body.note !== null && typeof body.note !== "string") return outside("The note of a request is recorded only as text.", "body.note");
     if (!dated(state)) return;
+    const active = activePeople([target], ctx, "path.userId");
+    if (!active) return;
     const request = (policy.timeUnit === "HOURS" ? inHours : inDays)(asked, user, state), noHalves = timeOffPeriod.isHalfDay === true && !policy.allowHalfDay;
     const wrong = wrongHalf(timeOffPeriod);
     if (!request || wrong === undefined) return;
@@ -321,7 +317,7 @@ function submit({ params, body }, ctx) {
         policy.archived && refusal(400, 400, "Policy is archived."),
         !members(policy, state).includes(target) && denied,
         // reads-effect-e2-admin.json rows 113 to 116: the days and the date are checked before the person.
-        deactivated(target, ctx) && ![noDays, noDate].includes(request.refused) && refusal(400, 400, "Can't request time off for inactive user."),
+        !active.length && ![noDays, noDate].includes(request.refused) && refusal(400, 400, "Can't request time off for inactive user."),
         wrong,
         noHalves && refusal(400, 400, "Half day time off is only available for policies with Days as time unit"),
         balance < -limit && refusal(400, 400, "Insufficient time off balance"),
@@ -447,7 +443,7 @@ const amount = (value, name) => value === undefined ? 0 : typeof value === "numb
 /** The users of a balance write, or undefined with the reason. Clockify leaves out an ID that the workspace does not have (live-balances.json rows 22 and 119). */
 function balanceUsers(ids, policy, ctx) {
     const { state } = ctx, known = members(policy, state), found = ids.filter(id => find(state.users, id));
-    if (ids.every(objectId) && found.every(id => known.includes(id) && !deactivated(id, ctx))) return found;
+    if (ids.every(objectId) && found.every(id => known.includes(id) && membershipState(id, ctx) === "ACTIVE")) return found;
     return outside("A balance is recorded only for active users of the policy.", "body.userIds");
 }
 
@@ -496,9 +492,10 @@ function balancesOf(action, { policyId, userId: person }, ctx) {
         pairs = state.policies.filter(item => members(item, state).includes(person)).map(item => [item, person]);
     } else {
         if (!policy && role === "project_manager") return outside("An unknown policy in this request is not recorded for this role.", "path.policyId");
-        const people = policy ? members(policy, state).filter(id => !deactivated(id, ctx)) : [];
-        if (!administers(role) && !people.includes(userId)) return { refused: denied };
-        pairs = (administers(role) ? people : [userId]).map(id => [policy, id]);
+        const people = policy ? activePeople(members(policy, state).filter(id => administers(role) || id === userId), ctx, "seed.users") : [];
+        if (!people) return;
+        if (!administers(role) && !people.length) return { refused: denied };
+        pairs = people.map(id => [policy, id]);
     }
     if (pairs.some(([item]) => item.archived)) return outside("No recording reads the balances of an archived policy.", "seed.policies");
     if (pairs.some(([item, id]) => state.balanceAssignments.some(row => row.policyId === item.id && row.userId === id && Date.parse(row.dateRange?.end) < now))) {
@@ -701,8 +698,8 @@ function list({ body }, ctx) {
     if (allowed === undefined) return;
     return unless([
         days && noInstance("Dates must be in ISO date format [1996-03-15T23:59:59.999Z] and 'end' must be after 'start'"),
-        // The recorder kept the code of this refusal, and not its text. An end alone is accepted.
-        !days && start !== undefined && end === undefined && withoutText(400, 3002),
+        // Clockify's whole text is the word "text": Java names its parameter when it reads a date that is missing. An end alone is accepted.
+        !days && start !== undefined && end === undefined && refusal(400, 3002, "text"),
         !days && Date.parse(start) > Date.parse(end) && noInstance(`Start datetime ${start} is greater than end datetime ${end}.`),
         statuses.some(status => !listStatuses.includes(status)) &&
             refusal(400, 501, `You entered invalid value for field : 'statuses'. Value must be from the following set: [${listStatuses.join(", ")}]`),

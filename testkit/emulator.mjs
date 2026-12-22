@@ -11,7 +11,7 @@ import { moneyDecision } from "./emulator-finance.mjs";
 import { limitForEveryRole, storedInput } from "./emulator-input-limits.mjs";
 import { activeMembership, assertNever, projectColor } from "./entry-shapes.mjs";
 import { emulatorPlans, environmentPatch, expiredTokenBody, roleBindings } from "./emulator-environment.mjs";
-import { bodyRefusal, planFeatures, planRefusal, refuseUnavailableSettings } from "./emulator-plans.mjs";
+import { bodyRefusal, planFeatures, planOf, planRefusal, refuseUnavailableSettings } from "./emulator-plans.mjs";
 import { faultControls, prepareRate, staleRates } from "./emulator-faults.mjs";
 import { listedWorkspace, personView } from "./emulator-directory.mjs";
 import { boundRefusal } from "./emulator-entry-list.mjs";
@@ -19,7 +19,7 @@ import { modelDecision, settledDecision, stateFacts } from "./emulator-outcomes.
 import { answersPeople, peopleAnswer, timeOffIsOff } from "./emulator-people.mjs";
 import { queueProbe } from "./emulator-probe-queue.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
-import { assigneeRefusal, estimateRefusal, ownProjectAnswer, recordConflict } from "./emulator-projects.mjs";
+import { assigneeRefusal, estimateRefusal, isManager, ownProjectAnswer, recordConflict } from "./emulator-projects.mjs";
 import { deletedAssignment } from "./emulator-timeoff.mjs";
 import { administers, creationRefused, namedOwner, rosterAssignment, tasksReserved } from "./emulator-controls.mjs";
 import { explained, find, malformedId, nameTaken, notInSet, unseen, weekStartOf } from "./emulator-values.mjs";
@@ -260,8 +260,8 @@ function memberRateRefusal(projectId, userId, { projects, users, groups }, eleva
     return malformed(userId, "path.userId", null) ?? (find(groups, userId) ?
         unseen("No recording sets the rate of a user group that is no member of the project.", "path.userId") : refused("User doesn't belong to Project"));
 }
-function projectRefusal(verb, input, seed, { projectId: id, userId }, elevated, reserved) {
-    const { projects, users, groups } = seed;
+function projectRefusal(verb, input, seed, { projectId: id, userId }, role, reserved) {
+    const { projects, users, groups } = seed, elevated = role === "owner" || role === "admin";
     if (/^updateUser(Hourly|Cost)Rate$/.test(verb)) return memberRateRefusal(id, userId, seed, elevated);
     if (verb !== "createFromTemplate") {
         if (!projectWrites.includes(verb)) return undefined;
@@ -272,9 +272,12 @@ function projectRefusal(verb, input, seed, { projectId: id, userId }, elevated, 
         }
         // Where only administrators create projects, only they mark a template (clears-roles-member.json row 15, live-project-writes.json rows 147, 148).
         if (verb === "updateTemplate" && reserved) return denied();
-        if (elevated && verb === "updateMemberships" && input && input.memberships === undefined && input.userGroups === undefined) {
-            return refused("Memberships are required"); // live-project-writes.json row 85
+        // Refused before the role, for every role (write-errors-*.json row 44, live-project-writes.json row 85).
+        if (verb === "updateMemberships" && input && input.memberships === undefined && input.userGroups === undefined) {
+            return Object.assign(refused("Memberships are required"), { [measuredFirst]: true });
         }
+        // These two roles change the members of no project (write-errors-*.json rows 39 to 46, live-project-writes.json rows 67, 68, 88 and 89).
+        if (/^(setMembers|updateMemberships)$/.test(verb) && ["team_manager", "member"].includes(role)) return denied();
         // input-limits.json, project.time-fraction.
         if (elevated && verb === "updateEstimate" && /\.\d+[HM]/.test(input?.timeEstimate?.estimate)) return json(400, { code: 3002,
             message: "JSON parse error: Cannot construct instance of `TimeEstimateRequest`, problem: Text cannot be parsed to a Duration" }, {}, "observed");
@@ -300,6 +303,20 @@ function projectRefusal(verb, input, seed, { projectId: id, userId }, elevated, 
     const conflict = recordConflict("projects.createFromTemplate", {}, input, seed);
     return conflict && refused(conflict);
 }
+// Clockify's words for a task rate without an amount.
+const noAmount = { updateCostRate: "Amount is required", updateBillableRate: "must not be null" };
+/**
+ * The refusal of a task's rate. Clockify checks the amount for every role, then the role, then the task, and last whether the workspace has
+ * task rates (write-errors-*.json rows 70 to 75 and write-errors-repeat-*.json, all with task rates switched off, clears-*.json rows 102 and 105).
+ * No recording shows a project manager's write in a workspace with task rates.
+ */
+function taskRateRefusal(verb, input, { projects, tasks }, { projectId, taskId }, role, settings) {
+    const first = response => Object.assign(response, { [measuredFirst]: true });
+    if (input && input.amount == null) return first(refused(noAmount[verb]));
+    if (!find(projects, projectId) || tasks.some(task => task.id === taskId && task.projectId === projectId)) return undefined;
+    if (role === "owner" || role === "admin") return first(refused("Task doesn't belong to Project"));
+    return role === "project_manager" && settings.taskRateEnabled !== false ? undefined : denied();
+}
 function writeRefusal(route, body, seed, role, { settings, userId, scope }) {
     const elevated = role === "owner" || role === "admin";
     const first = response => Object.assign(response, { [measuredFirst]: true });
@@ -318,7 +335,8 @@ function writeRefusal(route, body, seed, role, { settings, userId, scope }) {
         return refusal && verb === "update" && find(seed.clients, input.clientId)?.archived === true ?
             Object.assign(refusal, { [storedRate]: input.hourlyRate }) : refusal;
     }
-    if (table === "projects") return projectRefusal(verb, input, seed, params, elevated, !elevated && creationRefused(role, settings, scope, "onlyAdminsCreateProject"));
+    if (table === "projects") return projectRefusal(verb, input, seed, params, role, !elevated && creationRefused(role, settings, scope, "onlyAdminsCreateProject"));
+    if (table === "tasks" && noAmount[verb]) return taskRateRefusal(verb, input, seed, params, role, settings);
     if (table === "tasks" && verb === "create" && input && named(input.status) && !taskStates.includes(input.status) && elevated) {
         return refused(notInSet("status", taskStates, "can't"));
     }
@@ -330,10 +348,12 @@ function writeRefusal(route, body, seed, role, { settings, userId, scope }) {
         const tasks = seed.tasks.filter(task => task.projectId === params.projectId), task = find(tasks, params.taskId);
         if (project && verb === "update" && !task) return json(404, null, {}, "observed");
         if (!project) return verb === "update" ? undefined : elevated ? refused("Project doesn't belong to Workspace") : foreignProject(params.projectId);
-        const assigned = elevated && verb !== "delete" && input && assigneeRefusal(input, project, seed, verb === "create");
-        if (assigned) return assigned.why ? assigned : refused(assigned.message);
+        const assigned = verb !== "delete" && input && assigneeRefusal(input, project, seed, verb === "create");
+        if (assigned && elevated) return assigned.why ? assigned : refused(assigned.message);
+        if (assigned && verb === "update") return unseen("Only an owner and an admin have a recording of an assignee that Clockify refuses.", "role");
         if (verb === "delete") {
-            if (!elevated) return task ? undefined : denied();
+            // Row 22 of repeats-project-manager-r13.json: who manages the project learns that the task is gone.
+            if (!elevated) return task ? undefined : isManager(role, seed, userId, params.projectId) ? refused("Task doesn't belong to Project") : denied();
             return !task ? refused("Task doesn't belong to Project") : task.status === "ACTIVE" ? refused("Cannot delete an active task") : undefined;
         }
         // A taken name is refused after the role: only a caller who may write tasks in this project sees it.
@@ -608,8 +628,8 @@ function defaultCurrency(workspace, state, code) {
 
 /** Offline transport and optional loopback server backed by one isolated workspace. */
 export function createClockifyEmulator(options = {}, addon) {
-    const { role = "owner", plan = "TRIAL", region = "global", tokenType = "apiKey",
-        now = "2026-12-16T12:00:00Z", seed = {}, scenarios = [], lockSchedule, customFieldType, timeZone, currency } = options;
+    const { role = "owner", plan: planName = "TRIAL", region = "global", tokenType = "apiKey",
+        now = "2026-12-16T12:00:00Z", seed = {}, scenarios = [], lockSchedule, customFieldType, timeZone, currency } = options, plan = planOf(planName);
     if (!Array.isArray(scenarios) || scenarios.some((item) => !["locked", "approved", "archived", "required-custom-fields"].includes(item))) {
         throw new TypeError("Choose an emulator scenario or use seedWorkspace for historical fixtures.");
     }
@@ -633,7 +653,7 @@ export function createClockifyEmulator(options = {}, addon) {
     const { settings, recordedSettings } = emulatorProfile(options, lock);
     if (!settings || typeof settings !== "object" || Array.isArray(settings)) throw new TypeError("Expected workspace settings.");
     workspace.workspaceSettings = settings;
-    workspace.featureSubscriptionType = plan;
+    workspace.featureSubscriptionType = planName;
     const features = planFeatures(plan);
     if (features) workspace.features = features;
     // A seeded project without `public` takes the visibility Clockify gave a project created without `isPublic`
@@ -691,7 +711,7 @@ export function createClockifyEmulator(options = {}, addon) {
         onWebhook: options.onWebhook, webhookRetryMs: options.webhookRetryMs });
     // An add-on emulator delivers the webhooks of the changes it makes outside the REST API.
     addon?.connect?.(hooks.committed, holder);
-    const local = { state, view, workspace, workspaceId, userId, role, hooks, nextId, notVisible, recordedSettings, environment, journal, now: clock.now,
+    const local = { state, view, workspace, workspaceId, userId, role, hooks, nextId, notVisible, recordedSettings, environment, journal, now: clock.now, schedule: clock.schedule,
         addonInstalled: Boolean(addon), ownUser: addon?.ownUser };
     const scope = { kiosk: false, ...options.scope };
     const identity = { role, userId, workspaceId, plan, tokenType, region, settings, recordedSettings, scope };
@@ -1019,7 +1039,9 @@ export function createClockifyEmulator(options = {}, addon) {
             ((fullUpdates.has(route.action) && wholeSeconds(request.body) && [undefined, "DEFAULT"].includes(settings.timeTrackingMode)) ||
                 (["TRIAL", "ENTERPRISE"].includes(identity.plan) && entryAdmission(route, request, entryRules)));
         const refusedQuery = listQueryRefusal(route.action, request.query);
-        const ignored = strictQueries.has(route.action) && prediction.parameter?.startsWith("query.") && !refusedQuery;
+        // The rules of the shared reports say what no recording answers. The model knows their roles only, so it answers no other open question.
+        const ignored = (strictQueries.has(route.action) && prediction.parameter?.startsWith("query.") && !refusedQuery) ||
+            (route.action?.startsWith("sharedReports.") && prediction.parameter !== "role");
         if ((environment.decisions === "model" || modelUpdate) && prediction.http === null && !ignored &&
             !(prediction.status === "restricted" && prediction.requiredPlan)) {
             const facts = { ...stateFacts(route, request, local), ...prediction.entity };
@@ -1207,12 +1229,12 @@ export function createClockifyEmulator(options = {}, addon) {
         const next = environmentPatch(patch);
         if (next.settings) refuseUnavailableSettings(next.plan ?? workspace.featureSubscriptionType, next.settings);
         if (next.plan !== undefined) {
+            const decides = planOf(next.plan), features = planFeatures(decides);
             workspace.featureSubscriptionType = next.plan;
-            const features = planFeatures(next.plan);
             if (features) workspace.features = features;
             else delete workspace.features;
-            for (const actor of users.values()) actor.identity.plan = next.plan;
-            if (modeledBudget) for (const actor of users.values()) actor.budget.reset(modeledQuota(next.plan, credential));
+            for (const actor of users.values()) actor.identity.plan = decides;
+            if (modeledBudget) for (const actor of users.values()) actor.budget.reset(modeledQuota(decides, credential));
         }
         if (next.settings) Object.assign(settings, next.settings);
         if (next.currencies) {

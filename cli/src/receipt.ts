@@ -1,3 +1,5 @@
+import type { RequiredEntryField } from "@apet97/clockify115-sdk/timer";
+
 import type { CliConfig } from "./config.js";
 import { printObject, type OutputOptions, type OutputRecord } from "./output.js";
 
@@ -77,6 +79,23 @@ export function followUpCommand(command: string, output: Pick<OutputOptions, "fo
     if (selectors === undefined || selectors.length === 0 || !command.startsWith("clk115 ")) return command;
     const prefix = `clk115 ${selectors.map(shellWord).join(" ")} `;
     return command.startsWith(prefix) ? command : prefix + command.slice("clk115 ".length);
+}
+
+const STOP_FLAGS: Record<RequiredEntryField, string> = {
+    project: "--project <project>",
+    task: "--task <task>",
+    tag: "--tag <tag>",
+    description: "--description <description>",
+};
+
+export function isStopField(field: string): field is RequiredEntryField {
+    return Object.hasOwn(STOP_FLAGS, field);
+}
+
+/** The `clk115 stop` command that sets these fields on the caller's running timer and stops it. */
+export function stopCommand(fields: readonly RequiredEntryField[], entryId?: string): string {
+    const words = [...(entryId === undefined ? [] : ["--id", entryId]), ...fields.flatMap((field) => STOP_FLAGS[field].split(" "))];
+    return ["clk115 stop", ...words.map(shellWord)].join(" ");
 }
 
 export function printReceipt(receipt: CliReceipt, output: OutputOptions): void {

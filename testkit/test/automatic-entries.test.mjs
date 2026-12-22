@@ -1,5 +1,6 @@
-// The time entries that Clockify writes by itself for a day off. The recorded ones are in recorded-reports.test.mjs, whose sessions live-automatic-days and
-// live-time-off-entries compare every list and every report. Here are the rejection of one of two requests, and what no recording shows.
+// The time entries that Clockify writes by itself for a day off. The recorded ones are in recorded-reports.test.mjs, whose sessions live-automatic-days,
+// live-automatic-now and live-time-off-entries compare every list and every report. Here are the rejection of one of two requests, the minutes around the
+// time of a later entry, and what no recording shows.
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -9,9 +10,9 @@ const hex = (number) => number.toString(16).padStart(24, "0"), monday = { startD
 const entries = { enabled: true, defaultEntities: { projectId: hex(1), taskId: null } };
 
 /** A twin on Monday 7 December 2026 at 12:00 with one policy that approves at once and one that asks. `send` sends a request as the owner. */
-function workspace({ now = "2026-12-07T12:00:00Z", settings, automatic = entries, ...seed } = {}) {
+function workspace({ now = "2026-12-07T12:00:00Z", timeUnit = "DAYS", settings, automatic = entries, ...seed } = {}) {
     const local = createClockifyEmulator({ now, rateLimit: false }), { state, userId, workspaceId } = local;
-    const policy = (id, requiresApproval) => ({ id, workspaceId, name: "Leave", timeUnit: "DAYS", userIds: [userId], userGroupIds: [], everyoneIncludingNew: true, archived: false, allowHalfDay: true,
+    const policy = (id, requiresApproval) => ({ id, workspaceId, name: "Leave", timeUnit, userIds: [userId], userGroupIds: [], everyoneIncludingNew: true, archived: false, allowHalfDay: true,
         allowNegativeBalance: true, approve: { requiresApproval, specificMembers: false, teamManagers: false, userIds: [] }, automaticTimeEntryCreation: automatic });
     Object.assign(state, { entries: [], holidays: [], timeOffRequests: [], projects: [{ id: hex(1), name: "Leave", public: true, billable: false }], policies: [policy(hex(2), false), policy(hex(3), true)], ...seed });
     Object.assign(state.users.find(({ id }) => id === userId).settings, { timeZone: "UTC", ...settings });
@@ -40,6 +41,15 @@ test("an approval writes the entry of its day, and a rejection takes away only t
     assert.deepEqual([status, body.parameter, state.timeOffRequests.at(-1).status.statusType], [501, "seed.entries", "APPROVED"]);
 });
 
+test("an automatic entry holds a value for each custom field of the workspace, like any other entry", async () => {
+    // live-automatic-days.json row 53 has two such entries, and the recorder left out the values of seven older fields in each (foreignFields).
+    const field = (id, more) => ({ id: hex(id), name: "Field " + id, type: "TXT", entityType: "TIMEENTRY", status: "VISIBLE", workspaceDefaultValue: null, ...more });
+    const { state, request } = workspace({ customFields: [field(80), field(81, { status: "INVISIBLE", workspaceDefaultValue: "Default" }), field(82, { status: "INACTIVE" }), field(83, { entityType: "USER" })] });
+    await request(hex(2), "2026-12-01");
+    const [{ id, customFieldValues }] = state.entries;
+    assert.deepEqual(customFieldValues.map(({ customFieldId, timeEntryId, value }) => [customFieldId, timeEntryId, value]), [[hex(80), id, null], [hex(81), id, "Default"]]);
+});
+
 test("a day off whose entry has not begun has none yet, and nobody knows whether it has one later", async () => {
     const day = "2026-12-08", report = { dateRangeStart: "2026-12-07T00:00:00.000Z", dateRangeEnd: "2026-12-13T23:59:59.999Z", amountShown: "HIDE_AMOUNT", detailedFilter: { page: 1, pageSize: 50 } };
     for (const [make, end] of [
@@ -56,6 +66,50 @@ test("a day off whose entry has not begun has none yet, and nobody knows whether
         assert.deepEqual(await answers(), [[200, undefined], [200, undefined]]);
         await local.close();
     }
+});
+
+/** A twin at 09:54:36 with one approved request for hours off of today. `read` moves the clock and gives the starts of the entries, or the 501. */
+async function hoursOff(start, end, settings) {
+    const at = (time) => "2026-12-07T" + time + "Z", asked = { id: hex(5), policyId: hex(3), timeUnit: "HOURS", status: { statusType: "PENDING" }, timeOffPeriod: { period: { start: at(start), end: at(end) } } };
+    const run = workspace({ now: at("09:54:36"), timeUnit: "HOURS", settings, timeOffRequests: [asked] }), { local, state, userId, send, decide } = run;
+    state.timeOffRequests[0].userId = userId;
+    assert.equal((await decide(asked.id, "APPROVED")).status, 200);
+    return { ...run, id: asked.id, async read(time) {
+        await local.advance(Date.parse(at(time)) - local.now());
+        const { status, body } = await send("GET", "/user/" + userId + "/time-entries");
+        return status === 200 ? body.map(({ timeInterval }) => timeInterval.start.slice(11, 19)) : [status, body.parameter];
+    } };
+}
+
+// Rows 14 to 22 of live-automatic-now.json. The reads at 09:59:54, 10:00:01 and 10:00:02 leave open whether Clockify looks each hour or every five minutes.
+test("hours off of today get their entry at the full hour from their start on, and the minutes before it are open", async () => {
+    const open = [501, "seed.timeOffRequests"];
+    for (const [start, end, reads, settings] of [
+        ["09:30:00", "10:30:00", { "09:54:36": ["09:30:00"], "10:00:01": ["09:30:00"] }],
+        ["09:57:00", "10:57:00", { "09:54:36": [], "09:59:54": [], "10:00:00": ["09:57:00"], "11:00:00": ["09:57:00"] }],
+        ["10:00:00", "11:00:00", { "09:59:59": [], "10:00:00": ["10:00:00"] }],
+        ["10:22:00", "11:22:00", { "10:24:59": [], "10:25:00": open, "10:59:59": open, "11:00:00": ["10:22:00"] }],
+        // The full hour of this person is the half hour of UTC.
+        ["10:30:00", "11:30:00", { "10:29:59": [], "10:30:00": open, "11:00:00": open }, { timeZone: "Asia/Kolkata" }],
+    ]) {
+        const { local, read } = await hoursOff(start, end, settings);
+        for (const [time, expected] of Object.entries(reads)) assert.deepEqual(await read(time), expected, start + " at " + time);
+        await local.close();
+    }
+});
+
+test("hours off that are rejected have no entry, and hours off that changed before the full hour get none that no recording shows", async () => {
+    const rejected = await hoursOff("09:57:00", "10:57:00");
+    assert.equal((await rejected.decide(rejected.id, "REJECTED")).status, 200);
+    assert.deepEqual([await rejected.read("10:00:00"), await rejected.read("11:00:00")], [[], []]);
+    const written = await hoursOff("09:57:00", "10:57:00");
+    assert.deepEqual(await written.read("10:00:00"), ["09:57:00"]);
+    assert.equal((await written.decide(written.id, "REJECTED")).status, 200);
+    assert.deepEqual(await written.read("11:00:00"), []);
+    const changed = await hoursOff("09:57:00", "10:57:00");
+    changed.state.policies[1].name = "Other leave";
+    assert.deepEqual([await changed.read("10:00:00"), changed.starts()], [[501, "seed.timeOffRequests"], []]);
+    for (const { local } of [rejected, written, changed]) await local.close();
 });
 
 test("a decision about a seeded request without its days needs them only for a policy with automatic entries", async () => {

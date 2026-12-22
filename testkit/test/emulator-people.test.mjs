@@ -180,6 +180,32 @@ test("a member whom the workspace deactivates keeps the account, and takes no mo
     assert.deepEqual(await balances(), [users.admin]);
 });
 
+test("a person who was invited or who declined is neither active nor deactivated, and a rule that asks for it has no answer", async () => {
+    for (const status of ["PENDING", "DECLINED"]) {
+        const { local, users: { member, project_manager: manager }, callers, check } = workspace(), policy = await policyFor(check, [member, manager], { allowNegativeBalance: true });
+        const send = async (role, method, path, body) => {
+            const response = await callers[role].fetch("/workspaces/" + local.workspaceId + path, { method, ...(body && { body: JSON.stringify(body) }) });
+            const text = await response.text(), reply = text ? JSON.parse(text) : {};
+            return [response.status, ...(response.status === 501 ? [reply.parameter] : [])];
+        };
+        const balances = "/time-off/balance/policy/" + policy, closed = { name: "Closed", datePeriod: { startDate: "2027-03-11", endDate: "2027-03-11" }, users: ids(member) };
+        const cases = [
+            [["owner", "POST", `/time-off/policies/${policy}/users/${member}/requests`, inDays("2027-06-16")], "path.userId"],
+            [["owner", "PATCH", balances, { userIds: [member], value: 5 }], "body.userIds"],
+            [["owner", "GET", balances], "seed.users"],
+            [["owner", "POST", "/holidays", closed], "body.users.ids"],
+            [["owner", "PUT", "/users/" + member + "/hourly-rate", { amount: 100 }], "path.userId"],
+        ];
+        const person = local.state.users.find(user => user.id === member), [own] = person.memberships;
+        own.membershipStatus = status;
+        for (const [request, parameter] of cases) assert.deepEqual(await send(...request), [501, parameter], status + " " + request.slice(1, 3).join(" "));
+        // The own balance of somebody else in the policy does not depend on that person.
+        assert.deepEqual(await send("project_manager", "GET", balances), [200], status);
+        own.membershipStatus = "ACTIVE";
+        for (const [request] of cases) assert.ok((await send(...request))[0] < 300, "ACTIVE " + request.slice(1, 3).join(" "));
+    }
+});
+
 test("a balance and its assignment change with Clockify's replies", async () => {
     const { local, users, check } = workspace();
     const policy = await policyFor(check, [users.member]), user = users.member;
@@ -509,7 +535,7 @@ test("a team manager reads the balance of a user whom the roster says that the m
     await check("reads-role-team-manager-nulls#37", "team_manager", "GET", "/time-off/balance/user/" + users.team_manager, undefined, null);
 });
 
-test("a date that the calendar does not have is refused in a request in days and in an own submission, and has no recorded answer elsewhere", async () => {
+test("a date that the calendar does not have is refused in a request in days and in a submission, and has no recorded answer elsewhere", async () => {
     const { local, users, send, check, unrecorded, policy, requests } = await people({ allowNegativeBalance: true }), none = "2027-02-30";
     await check("live-time-off#24", "member", "POST", requests, inDays(none));
     await unrecorded("body.timeOffPeriod.period.end", "member", "POST", requests, inDays("2027-02-26", none));
@@ -518,7 +544,7 @@ test("a date that the calendar does not have is refused in a request in days and
     entry(local, users.owner, "2027-03-02T09:00:00Z");
     const week = { period: "WEEKLY", periodStart: none + "T00:00:00Z" };
     await check("live-submission-forms#16", "owner", "POST", "/approval-requests", week);
-    await unrecorded("body.periodStart", "owner", "POST", "/approval-requests/users/" + users.owner, week);
+    await check("live-person-submission-forms#16", "owner", "POST", "/approval-requests/users/" + users.member, week);
     const hours = await policyFor(async (...sent) => (await send(sent[1], ...sent.slice(2))).reply, [users.member], { name: "Hours", timeUnit: "HOURS", allowNegativeBalance: true });
     await unrecorded("body.timeOffPeriod.period", "member", "POST", requests.replace(policy, hours),
         { note: "Trip", timeOffPeriod: { period: { start: none + "T09:00:00Z", end: none + "T13:00:00Z" } } });
@@ -618,8 +644,9 @@ test("a write with an ID that names no policy or holiday gets the recorded refus
 });
 
 test("a refusal whose text no recording keeps says so", async () => {
-    const { send } = await people(), { role, request: { body }, status, response: { code } } = recorded("live-time-off#90");
-    assert.deepEqual(await send(role, "POST", "/time-off/requests", body), { status, reply: { code, message: "unknown: Clockify's refusal text is not recorded." } });
+    // A policy for nobody. The recorder of that day kept only the code.
+    const { send } = await people(), { role, request: { body }, status, response: { code } } = recorded("spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#989");
+    assert.deepEqual(await send(role, "POST", "/time-off/policies", body), { status, reply: { code, message: "unknown: Clockify's refusal text is not recorded." } });
 });
 
 test("with the time-off module off, every recorded operation is refused for every role, before any other check", async () => {

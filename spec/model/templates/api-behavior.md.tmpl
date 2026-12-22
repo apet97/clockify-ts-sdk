@@ -226,7 +226,7 @@ Five operations are `unverified`. Their answers left the scope requirement open.
   `call(action, input)` throws `PlanUnavailableError` (`code: "plan_feature_unavailable"`, `requiredPlan`,
   `features`, and `answer`, what Clockify would reply). A call a workspace setting refuses throws
   `SettingsConflictError` (`code: "settings_conflict"`): a switched-off feature (403 code 501 `Access Denied`), an end
-  time under Force timer, or a timer start without a project, task, tag or description the workspace requires.
+  time on a new entry of the caller under Force timer, or a finished entry without a field the workspace requires.
   The plan matrix is [`spec/model/plans.json`](../spec/model/plans.json) ([summary](../spec/model/plans.md)).
 
 ## Write outcomes
@@ -495,9 +495,13 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - `timeViewMode=AGGREGATED_TIME_VIEW` and the type BREAK need their workspace settings, otherwise 400 with code 501.
 - A required description applies to API updates: updating an entry that has none answers 400 with code 501 and
   "Description is required field". Entries saved before the requirement keep their empty description.
-- A timer started without a project, task, tag or description that the workspace requires runs, but Clockify refuses to
-  stop it until the field is set. `planGuard(...).check("timeEntries.create", { body })` throws `SettingsConflictError`
-  (reason `required-project`, `required-task`, `required-tags` or `required-description`) before such a start is sent.
+- A timer started without a project, task, tag, description or custom field that the workspace requires runs, but
+  Clockify refuses to stop it (400 code 501) until the field is set. An update of the running timer sets it, and then the
+  stop succeeds ([recorded for a project and a custom field](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216110759524.json),
+  rows 63 to 66 and 33 to 36). So the SDK sends the start and warns: `planGuard(...).check("timeEntries.create", { body })`
+  returns the missing fields, and `writeGuard` gives the same warning to `onWarning`. A finished entry without such a
+  field throws `SettingsConflictError` before it is sent (reason `required-project`, `required-task`, `required-tags`,
+  `required-description` or `required-custom-field`).
 
 ## Dates and time zones
 
@@ -544,7 +548,10 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - The detailed, summary, expense and attendance reports have no longest range: 130 years answered 200 in the same recording.
 - An attendance report needs `attendanceFilter`; an empty object is enough. It needs whole weeks when the overtime period
   is weekly (400 with code 501 otherwise). It then counts overtime above the capacity of the week, not of the day
-  ([overtime by the week](../spec/evidence/recordings/live-settings-overtime.json)).
+  ([overtime by the week](../spec/evidence/recordings/live-settings-overtime.json)). A week starts with the range, on any weekday.
+  Without groups such a report has one row for each week, which adds up all people. The group `WEEK` answers 400 while overtime is
+  counted by the day ([by the week](../spec/evidence/recordings/live-settings-overtime-groups.json),
+  [by the day](../spec/evidence/recordings/live-attendance-groups.json)).
 - A detailed report names its rows `timeEntries` or `timeentries`. `detailedEntries` reads both.
 - A summary report takes one to three groups.
 - Detailed reports and exports can run for minutes, so the SDK sets no timeout unless you do.
@@ -553,7 +560,8 @@ PUT accepts, and applies only your change. A record without a field that the liv
   `2026-02-02T00:00:00.000Z` to `2026-02-05T23:59:59.999Z`. Any other range answers 400.
 - Attendance takes approved time off and holidays from the `capacity` of the day and shows them as `timeOff`: a whole day off
   and a holiday take all of it, half a day takes half, hours take their length, and work on such a day is overtime. The time off
-  of a day adds up, so `capacity` can be negative. A whole day off stands on the date of the person who is off. Hours off stand
+  of a day adds up, so `capacity` can be negative; two holidays on one day count once
+  ([rare days](../spec/evidence/recordings/live-rare-days.json)). A whole day off stands on the date of the person who is off. Hours off stand
   on the day that their start has in the time zone of the person who asks, not in the `timeZone` of the report. A pending
   request changes nothing. The entry that Clockify writes for a day off (`TIME_OFF`, `HOLIDAY`) is no work in attendance, but
   the detailed, summary and weekly reports count it like any entry
@@ -564,8 +572,10 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - The expense report shows a member and a team manager the expenses of everybody, also while only administrators see all time entries
   ([entries of others](../spec/evidence/recordings/live-settings-entries.json)).
 - `GET /shared-reports/{id}` returns the rendered report with its author's rights. A public report opens for everybody in the
-  workspace. A private one opens for its author and the people in `visibleToUsers`, and for nobody else: the owner of the
-  workspace gets 403 too. `dateRangeStart` and `dateRangeEnd` in the query show another range, unless the report has
+  workspace. A private one opens for its author, for the people in `visibleToUsers` and for those who are in one of its
+  `visibleToUserGroups` at that moment, and for nobody else: the owner of the workspace gets 403 too. When the only group of a
+  report is deleted, `visibleToUsers` names all administrators, and they open it
+  ([a report for a group](../spec/evidence/recordings/live-group-shared-report.json)). `dateRangeStart` and `dateRangeEnd` in the query show another range, unless the report has
   `fixedDate` (400, "Can't edit range when dates are locked."); `page`, `pageSize`, `sortColumn` and `sortOrder` work for a
   detailed report ([shared reports](../spec/evidence/recordings/live-shared-reports.json)).
 
@@ -669,7 +679,8 @@ PUT accepts, and applies only your change. A record without a field that the liv
   an approved request (`live-automatic-days.json` rows 13 to 54). It has the name of the policy as its description and starts
   at 09:00 in the person's time zone, for as long as the person works on a day. Half a day and a request in hours give an
   entry of these hours. It is there at once, also beside another entry at the same time. A day whose entry would start later
-  than now has none yet. A rejection of the approved request deletes the entries (`live-time-off-entries.json` rows 95 to 99).
+  than now has none yet. Hours that begin later today got it at the full hour: hours from 09:57 had none at 09:59:54 and one at
+  10:00:01, hours from 10:00 had one at 10:00:02 (`live-automatic-now.json` rows 16 to 22). A rejection of the approved request deletes the entries (`live-time-off-entries.json` rows 95 to 99).
 - A balance assignment adds. Create adds to what is there, update applies a difference, delete needs a note, and create
   answers 201 with an empty body. `balances.update` adds too: with a balance of 3, `value: 7` read back 10
   (`effects-m-gap2b.json` row 12), and the same request sent twice changed the balance twice (`repeats-timeoff.json`
@@ -684,8 +695,8 @@ PUT accepts, and applies only your change. A record without a field that the liv
   Update and delete of a grant are for owners and admins: a member, a project manager and a team manager were each
   answered 403 "Access Denied" (code 501) on both.
 - A policy's people are read as flat `userIds` and `userGroupIds` and written as `{contains, ids, status: "ACTIVE"}`.
-  `approve` is required. The people come back in an order of Clockify's own and not as you sent them
-  (`live-balances.json` rows 0 to 3), so compare them as a set.
+  `approve` is required. The people of a policy and of a holiday come back in the order of a Java HashSet of their IDs
+  and not as you sent them (`live-rare-days.json` rows 10 to 14), so compare them as a set.
 
 ## Holidays
 
@@ -707,6 +718,9 @@ PUT accepts, and applies only your change. A record without a field that the liv
 
 - `approvals.submitWithType` carries the request type in the path position that the API names `approvalRequestId`.
   `typedApprovalRequest` builds that request.
+- `approvals.submit` and `approvals.submitForUser` without a `type` submit the time and the expenses. The body takes only
+  `TIMESHEET` and `EXPENSE` as a type: `TIMESHEET_AND_EXPENSE` gets 400 `must match "TIMESHEET|EXPENSE"`
+  (`live-type-in-body.json` rows 12 to 25). In the path, only `approvals.submitForUserWithType` takes it.
 - The list takes PENDING, APPROVED and WITHDRAWN_APPROVAL, so rejected requests and withdrawn submissions cannot be listed.
   Without `status` it has the pending requests. The request itself is one level down in each item, in `approvalRequest`,
   beside its `entries` and `expenses`.
@@ -738,17 +752,20 @@ PUT accepts, and applies only your change. A record without a field that the liv
   until the week is sent again: with a resubmission, or with a second `approvals.submit`, which answers 201 with the same
   request (`live-moved-records.json` rows 38 to 48). A second `approvals.submitWithType` for the same type answers 400 with
   code 501 and "Period already submitted.", also when the week has a new entry (`live-running-in-request.json` row 15).
+  After a request for both types, the person's own `approvals.submitWithType` with `TIMESHEET` also takes new expenses in, and
+  `submitForUserWithType` takes only the records of its type (`live-pending-records.json` rows 81 to 93).
 - A request holds no running timer. A week with nothing but a timer can be submitted, and the request is then empty (rows 12
   and 13 there). The stopped entry joins with a resubmission (rows 18 to 21).
 - A resubmission needs `type`, `TIMESHEET` or `EXPENSE`, in the body. Without it every role is answered 400 with code 501
   and "type is null but nullable is false". The submission itself needs no `type`.
-- A resubmission works only while the request is PENDING. After a rejection, a withdrawn submission or a withdrawn approval it
-  answers 400 with code 501 and `Cannot resubmit entries for user <userId>, workspace <workspaceId>, period <start> - <end>`
-  (`live-approval-requests.json` rows 127 to 130). An APPROVED period got the same answer in an unrecorded live run on
-  2026-12-18. After a rejection, submit again: that makes a new request with a new ID.
-- When the last record of a pending request is deleted, Clockify withdraws the request by itself. It is gone from the list, and
-  a withdrawal answers 400 with code 4006 (`live-moved-records.json` rows 13 to 34, `live-pending-changes.json` rows 42 to
-  44).
+- A resubmission works only while the request is PENDING, and it finds no request for the other type alone. After a rejection,
+  a withdrawn submission or a withdrawn approval it answers 400 with code 501 and
+  `Cannot resubmit entries for user <userId>, workspace <workspaceId>, period <start> - <end>` (`live-approval-requests.json`
+  rows 127 to 130, `live-pending-records.json` rows 98 and 104). An APPROVED period got the same answer in an unrecorded live
+  run on 2026-12-18. After a rejection, submit again: that makes a new request with a new ID.
+- When the last record of a pending request is deleted or moves to another week, Clockify withdraws the request by itself. It
+  is gone from the list, and a withdrawal answers 400 with code 4006 (`live-moved-records.json` rows 13 to 34,
+  `live-pending-records.json` rows 42 to 51).
 - An entry in an APPROVED period cannot be edited or deleted, by the owner either: measured on 2026-12-10, the member's
   PUT and DELETE and the owner's PUT were answered 403 with code 4005 and "Can't edit approved time entry.".
   `classifyClockifyError` says `entry_approved`. Withdraw the approval first (state `WITHDRAWN_APPROVAL`, by

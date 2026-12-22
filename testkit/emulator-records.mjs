@@ -6,7 +6,7 @@ import {
     measuredDefaultVisibility, measuredProjectVisibility, membershipStates,
 } from "./emulator-admission.mjs";
 import { administrationReads, administrationWrite } from "./emulator-administration.mjs";
-import { approvalFields, recordedChange, valueSources } from "./emulator-approval-records.mjs";
+import { approvalFields, fieldValues, recordedChange } from "./emulator-approval-records.mjs";
 import { overdue } from "./emulator-automatic-entries.mjs";
 import { administers, holdsRole, managesWork } from "./emulator-controls.mjs";
 import { changedEntries } from "./emulator-entry-controls.mjs";
@@ -17,7 +17,10 @@ import { hydratedEntry } from "./emulator-entry-list.mjs";
 import { sharedReport } from "./emulator-shared-reports.mjs";
 import { entriesInListWindow } from "./report-rows.mjs";
 import { projectControl, projectReply } from "./emulator-project-controls.mjs";
-import { copiedProject, durationForm, estimatesAfter, hydratedProject, hydrationUnseen, isDuration, keepsAssignees, projectEstimate, projectNameTaken, projectRows, taskNameTaken, taskPlan, taskReply, taskRows, visibleProjects } from "./emulator-projects.mjs";
+import {
+    copiedProject, durationForm, estimatesAfter, hydratedProject, hydrationUnseen, isDuration, isManager, keepsAssignees, partsOf, projectEstimate, projectNameTaken, projectRows, shownParts, taskNameTaken,
+    taskPlan, taskReply, taskRows, unshownPart, visibleProjects,
+} from "./emulator-projects.mjs";
 import { memberProfile } from "./emulator-member-profiles.mjs";
 import { datedTaskRate, entryRates, workspaceMembers } from "./emulator-people-rules.mjs";
 import { alphabetical, assignment } from "./emulator-assignments.mjs";
@@ -28,7 +31,7 @@ import { expense } from "./emulator-expenses.mjs";
 import { fieldResult } from "./emulator-fields.mjs";
 import { balanceRows, inPolicyOrder, readablePolicies, timeOffRequests } from "./emulator-timeoff.mjs";
 import { approvalList } from "./emulator-approval-list.mjs";
-import { directory, personView, rolesView } from "./emulator-directory.mjs";
+import { directory, markFields, personView, rolesView } from "./emulator-directory.mjs";
 import { entityRequest } from "./emulator-entities.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
 import { automatic, costRatesOff, outside, refused, unaccepted } from "./emulator-values.mjs";
@@ -159,7 +162,7 @@ function listedUsers(query, at, paged, ctx, modeled, headers) {
     const selected = [];
     const filterMembership = query.status && query.status !== "ALL";
     for (const row of rows) {
-        const { memberships, roles } = row, user = personView(row, workspaceId);
+        const { memberships, roles } = row, user = personView(row, workspaceId, state);
         let bindings = [];
         if (filterMembership || kinds.includes("WORKSPACE")) {
             bindings = Array.isArray(memberships)
@@ -200,8 +203,9 @@ function listedUsers(query, at, paged, ctx, modeled, headers) {
         return outside("The twin orders users by " + field + ". A seeded user has no readable " + field + ", and the users do not fit on one page.", "seed.users");
     }
     const shown = page(selected);
-    // The roles of a team manager are recorded (live-roles.json), and those of a project manager follow their form.
-    if (shown?.some(user => user.roles?.some(({ role }) => role === "PROJECT_MANAGER"))) headers["X-Clockify-Emulator-Evidence"] = "inferred";
+    // The roles of a team manager are recorded (live-roles.json), and those of a project manager follow their form. The default of a field is recorded too,
+    // and an own value has the form of the reply to its write (reads-effect-e1-admin.json row 63).
+    if (shown?.some(({ id, roles }) => roles?.some(({ role }) => role === "PROJECT_MANAGER") || find(state.memberProfiles, id)?.customFieldId)) headers["X-Clockify-Emulator-Evidence"] = "inferred";
     return shown;
 }
 
@@ -313,16 +317,17 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
     if (projects && current && verb === "update" && body.name === undefined && typeof current.name === "string") {
         body = { ...body, name: current.name };
     }
-    const fields = tasks ? ["name", "status", "billable"] : ["name", "isPublic", "archived"];
+    const write = table + "." + verb, fields = [...(tasks ? ["name", "status", "billable"] : ["name", "isPublic", "archived"]), ...shownParts(write, role, modeled)];
     if (projects && administers(role)) fields.push("billable", "clientId", "hourlyRate", "costRate");
-    if (tasks && modeled && administers(role)) {
-        fields.push("assigneeId", "assigneeIds", "userGroupIds", "estimate", "budgetEstimate");
+    else if (projects && current && isManager(role, state, userId, id)) fields.push("billable");
+    const unshown = Object.keys(body).find(key => partsOf(write).includes(key) && !fields.includes(key));
+    if (unshown) return unshownPart(write, unshown);
+    if (tasks) {
         for (const key of ["assigneeIds", "userGroupIds"]) if (body[key] !== undefined && !Array.isArray(body[key])) return wants(key, "a list of IDs");
         if (body.estimate !== undefined && !isDuration(body.estimate)) return wants("estimate", durationForm);
         if (body.budgetEstimate !== undefined && !Number.isSafeInteger(body.budgetEstimate)) return wants("budgetEstimate", "a whole amount");
     }
-    if (projects && !current && modeled && administers(role)) {
-        fields.push("estimate", "memberships", "tasks");
+    if (projects && !current && administers(role)) {
         const rows = (key, keys) => body[key] === undefined || (Array.isArray(body[key]) && body[key].every(row => row && only(row, keys)));
         if (body.estimate !== undefined && (body.estimate?.type !== "MANUAL" || !isDuration(body.estimate.estimate))) return wants("estimate", "of type MANUAL with " + durationForm);
         if (!rows("memberships", ["userId", "membershipStatus", "membershipType"]) || body.memberships?.some(row => !find(state.users, row.userId))) {
@@ -543,26 +548,6 @@ function endedByStart(verb, targetId, { state, workspace, now }, locked) {
 }
 
 /**
- * The field values of an entry as Clockify stores them on a write (entry-rules-2026-12-22.json, field.*): one for each
- * time-entry field of the workspace that is not inactive, with the value sent, the value held before, or the default of
- * the project or the workspace. A value for any other field is dropped. A field made later shows only after the next write.
- * An update keeps a value that it does not send, for the owner and a member alike (live-entry-replacements.json rows 14, 15, 35, 36, 73, 74,
- * 94 and 95), and so does the owner's bulk edit (entry-rules-2026-12-22.json row 368: the checkbox stays false and the number 5, neither one the
- * default). For the roles between them, and for the bulk edit of another role, this is inferred. The webhook of the same update shows the
- * default in its place (addon.mjs, `raised`).
- */
-function fieldValues(timeEntryId, projectId, sent = [], held = [], { customFields = [] }) {
-    const given = (rows, match) => [rows?.find(row => match(row) && row.value !== undefined)].find(row => (row?.value ?? null) !== null);
-    return customFields.filter(field => field.entityType === "TIMEENTRY" && field.status !== "INACTIVE")
-        .map(({ id, name, type, workspaceDefaultValue = null, projectDefaultValues }) => {
-            const own = row => row.customFieldId === id, sentOne = given(sent, own), heldOne = given(held, own), project = given(projectDefaultValues, row => row.projectId === projectId);
-            const value = { customFieldId: id, timeEntryId, value: (sentOne ?? heldOne ?? project)?.value ?? workspaceDefaultValue, name, type };
-            valueSources.set(value, sentOne ? "TIMEENTRY" : heldOne ? valueSources.get(heldOne) : project ? "PROJECT" : "WORKSPACE");
-            return value;
-        });
-}
-
-/**
  * The stored entries that a write changes, each with the person and the start that it gets, or with nothing for a deletion. A bulk edit comes back to
  * entries() for each of its entries.
  */
@@ -589,13 +574,30 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     // 41 to 49). An entry that still runs is not locked.
     const read = row => row && { ...row, ...(row.description === null && { description: "" }),
         ...(row.timeInterval?.end != null && locked(row.timeInterval.start) && { isLocked: true }) };
-    const shown = row => entryReply(read(masked && row ? { ...row, hourlyRate: null, costRate: null } : row));
+    // The reads show a field that is inactive in the workspace and visible on the entry's project, and the reply to the creation leaves it out
+    // (live-project-details.json rows 75 to 86).
+    const inactive = (state.customFields ?? []).filter(field => field.entityType === "TIMEENTRY" && field.status === "INACTIVE")
+        .flatMap(field => (field.projectDefaultValues ?? []).filter(item => item.status === "VISIBLE").map(({ projectId, value }) => ({ ...field, projectId, value })));
+    const shown = rows => {
+        const on = row => inactive.filter(field => field.projectId === row.projectId && !row.customFieldValues?.some(item => item.customFieldId === field.id));
+        if (rows?.some(row => on(row).some(field => (field.value ?? field.workspaceDefaultValue ?? null) !== null))) {
+            return outside("No recording shows an entry whose project has a default for a field that is inactive in the workspace.", "seed.customFields");
+        }
+        return rows?.map(row => entryReply(read({ ...row, ...(masked && { hourlyRate: null, costRate: null }), ...(on(row).length && { customFieldValues: [
+            ...row.customFieldValues ?? [], ...on(row).map(({ id: customFieldId, name, type }) => ({ customFieldId, timeEntryId: row.id, value: null, name, type }))] }) })));
+    };
     if (!recordedChange(changesOf(verb, params, { body, query }, state), state)) return;
     // Clockify calls an entry for a day off or a holiday locked, except in the plain list (live-time-off-entries.json rows 47, 48 and 53).
     const closed = reply => automatic(reply) ? { ...reply, isLocked: true } : reply;
+    const hydrate = reply => {
+        const full = hydratedEntry(reply, ctx);
+        markFields(headers, full?.user);
+        return full;
+    };
     if (verb === "get") {
-        const reply = closed(shown(find(visible, id)));
-        return reply && query.hydrated === "true" ? hydratedEntry(reply, ctx) : reply ?? notVisible;
+        const row = find(visible, id), reply = row && shown([row])?.map(closed)[0];
+        if (!row) return notVisible;
+        return reply && query.hydrated === "true" ? hydrate(reply) : reply;
     }
     if (verb === "listInProgress") {
         if (visible.some(row => !listInstant(row.timeInterval?.start) ||
@@ -604,13 +606,13 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         if (query["page-size"] === undefined && timers.length > timerSchemaDefault) {
             return outside("The twin lists more than " + timerSchemaDefault + " running timers only with a page-size in the request.", "query.page-size");
         }
-        return page(timers)?.map(shown);
+        return shown(page(timers));
     }
     if (verb === "listForUser") {
         const late = overdue(state, ctx.now());
         if (late) return outside(...late);
-        const hydrate = replies => {
-            const full = query.hydrated === "true" ? replies?.map(reply => hydratedEntry(closed(reply), ctx)) : replies;
+        const hydrated = replies => {
+            const full = query.hydrated === "true" ? replies?.map(reply => hydrate(closed(reply))) : replies;
             return full?.every(Boolean) ? full : undefined;
         };
         // get-week-before replaces the page number and every other filter except in-progress=true (probe-entry-list-bounds.json).
@@ -629,7 +631,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
             }
             if (rows.some(row => row.timeInterval.end !== null && !listInstant(row.timeInterval.end))) return badInstants();
             headers["Last-Page"] = "true";
-            return hydrate(rows.filter(row => row.timeInterval.end === null).map(shown));
+            return hydrated(shown(rows.filter(row => row.timeInterval.end === null)));
         }
         for (const key of ["project", "task"]) {
             if (filters[key] === undefined && filters[key + "-required"] !== "true") continue;
@@ -648,11 +650,14 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         const listed = entriesInListWindow(rows, filters, callerZone);
         if (listed.refused) return outside(...listed.refused);
         rows = listed.rows;
-        // Of two entries with the same start the later created one comes first, also after an update (probe-entry-list.json).
-        rows.reverse().sort((a, b) => Date.parse(b.timeInterval.start) - Date.parse(a.timeInterval.start));
-        return hydrate(page(rows, false, week ? { ...query, page: 1 } : query)?.map(shown));
+        // Of two entries with the same start the later created one comes first, also after an update (probe-entry-list.json). In a hydrated list
+        // it comes last (live-settings-lock.json rows 45 to 48, 76 to 79, 111 to 114 and 146 to 149). Entries that were created within one
+        // second can come in the other order (live-settings-rates.json rows 98 and 131, live-settings-task-rates.json row 98).
+        if (query.hydrated !== "true") rows.reverse();
+        rows.sort((a, b) => Date.parse(b.timeInterval.start) - Date.parse(a.timeInterval.start));
+        return hydrated(shown(page(rows, false, week ? { ...query, page: 1 } : query)));
     }
-    if (verb === "getMultipleTimeEntries") return visible.filter((e) => body.timeEntryIds.includes(e.id)).map(row => closed(shown(row)));
+    if (verb === "getMultipleTimeEntries") return shown(visible.filter((e) => body.timeEntryIds.includes(e.id)))?.map(closed);
     if (verb === "markInvoiced") {
         const marked = body.timeEntryIds.map(key => find(state.entries, key));
         if (!marked.every(Boolean)) return absent("entries");
@@ -812,18 +817,19 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     const input = { table, verb, params, query, body, page, headers, entity: prediction.entity, source: prediction.httpSource ?? prediction.source };
     const modeled = ctx.environment?.decisions === "model";
     const kind = reportKind(action);
-    if (kind) return report({ kind, query, body, page }, ctx);
+    if (kind) return report({ kind, query, body, page, headers }, ctx);
     if (table === "sharedReports") return sharedReport(input, ctx);
     // With model decisions, families the recorded controls leave open are answered from state.
     const fromState = () => modeled || administrationReads.has(action) ?
-        directory(action, { ...request, params }, { ...ctx, page }) : undefined;
+        directory(action, { ...request, params }, { ...ctx, page, headers }) : undefined;
     if (table === "templateDeprecated") {
         const control = action === "templateDeprecated.getTemplates" ? projectControl(action, params, request, ctx) : undefined;
         const stated = control ?? (modeled ? fromState() : stateOnly());
         return stated === undefined ? unbuilt() : stated;
     }
     if (table === "projects" && ["updateTemplate", "setMembers", "updateMemberships"].includes(verb)) {
-        return modeled && administers(ctx.role) ? rateWrite(action, params, body, ctx) : projectControl(action, params, request, ctx);
+        const stateful = (modeled && administers(ctx.role)) || isManager(ctx.role, ctx.state, ctx.userId, params.projectId);
+        return stateful ? rateWrite(action, params, body, ctx) : projectControl(action, params, request, ctx);
     }
     if (action === "timeOff.list") {
         // The count is the count of all pages.
@@ -865,11 +871,15 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     if (table === "webhooks") return hooks.handle(verb, params, body, query, page, ctx.userId);
     switch (action) {
         case "workspaces.get": {
-            const memberships = workspaceMembers({ workspace, state });
-            if (administers(ctx.role)) return { ...workspace, memberships };
-            // Recorded non-admin reads show no member cost rates, and no member billable rates when only admins see them.
-            const billable = workspace.workspaceSettings?.onlyAdminsSeeBillableRates === true;
-            return { ...workspace, memberships: memberships.map(row => ({ ...row, costRate: null, ...(billable && { hourlyRate: null }) })) };
+            const memberships = workspaceMembers({ workspace, state }), hidden = workspace.workspaceSettings?.onlyAdminsSeeBillableRates;
+            // One setting decides for both rates of a person, also for the cost rate. Off, every role reads what the owner reads
+            // (capabilities-sweep-member-rates-on-20261214044552030.json rows 0, 37, 51 and 65). On, a role below admin reads null
+            // (live-settings-task-rates.json rows 81 and 114).
+            if (administers(ctx.role) || hidden === false) return { ...workspace, memberships };
+            if (hidden !== true && memberships.some(({ hourlyRate, costRate }) => hourlyRate || costRate)) {
+                return outside("The twin shows the rates of people to a role below admin only when onlyAdminsSeeBillableRates is true or false.", "settings.onlyAdminsSeeBillableRates");
+            }
+            return { ...workspace, memberships: memberships.map(row => ({ ...row, hourlyRate: null, costRate: null })) };
         }
         case "users.list": return listedUsers(query, "query", page, ctx, modeled, headers);
         case "users.filterWorkspaceUsers": {

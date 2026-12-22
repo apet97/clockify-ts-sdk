@@ -488,8 +488,9 @@ test("an add-on whose new installation token expired before the answer to INSTAL
 });
 
 const newTag = { event: "NEW_TAG", path: "/tags" };
-/** A new tag, as a person makes it in Clockify's app. */
-const tag = (host, name) => host.fetch(root(host) + "/tags", { ...write("POST", { name }), headers: { "Content-Type": "application/json", "X-Api-Key": "local" } });
+/** What a person makes in Clockify's app. */
+const post = (host, path, name) => host.fetch(root(host) + path, { ...write("POST", { name }), headers: { "Content-Type": "application/json", "X-Api-Key": "local" } });
+const tag = (host, name) => post(host, "/tags", name);
 /** What unrecorded() says about deliveries. */
 const notes = host => host.unrecorded().map(({ event, change, reason }) => [event, change, reason]);
 
@@ -533,6 +534,15 @@ test("unrecorded() names each event of a change while the add-on is not both ins
     assert.deepEqual(await made("Six"), noted("while the add-on handles INSTALLED", false));
     await second.done(204);
     assert.deepEqual(await made("Seven"), [1, []]);
+});
+
+test("unrecorded() names a change whose events no recording shows also while the add-on is inactive, and after it was removed", async () => {
+    for (const [event, payload] of [["STATUS_CHANGED", { status: "INACTIVE" }], ["DELETED"]]) {
+        const { local } = twin({ manifest: { key: "example.tokens", scopes: ["TAG_WRITE"], webhooks: [newTag] }, handler: () => new Response(null, { status: 204 }) });
+        await local.sendLifecycle(event, payload);
+        assert.equal((await post(local, "/expenses/categories", "Travel")).status, 201);
+        assert.deepEqual(notes(local), [[null, "expenseCategories.create", "No recording shows which events this change raises. The twin sent none."]], event);
+    }
 });
 
 test("the exchange gives two credentials and a malformed ID their recorded answers", async () => {

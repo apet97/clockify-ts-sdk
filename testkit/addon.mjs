@@ -4,8 +4,9 @@ import { WEBHOOK_PAYLOAD_EVIDENCE } from "@apet97/clockify115-sdk/webhook-codecs
 import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "@apet97/clockify115-sdk/webhook-events";
 import scopeMap from "../spec/surface/addon-scopes.json" with { type: "json" };
 import { createClockifyEmulator } from "./emulator.mjs";
-import { keepSubmissions } from "./emulator-approval-records.mjs";
-import { approvalPerson, weekly } from "./emulator-approvals.mjs";
+import { requestView } from "./emulator-approval-list.mjs";
+import { heldRecords, inSubmittedWeek, keepSubmissions } from "./emulator-approval-records.mjs";
+import { approvalPerson, approvals, weekly } from "./emulator-approvals.mjs";
 import { emulatorRoles, rosterAssignment } from "./emulator-controls.mjs";
 import { levelAmount, membershipState, rateLevels, setMembershipStatus, workspaceMember } from "./emulator-people-rules.mjs";
 import { explained } from "./emulator-values.mjs";
@@ -304,16 +305,14 @@ const findUser = (local, id) => local.state.users.find(user => user.id === id) ?
 const zoneOf = user => user?.settings?.timeZone ?? "UTC";
 
 /** An approval request as recorded for NEW_APPROVAL_REQUEST and APPROVAL_REQUEST_STATUS_UPDATED. */
-function approvalPayload(local, row) {
-    const creator = findUser(local, row.owner.userId);
-    const { start, end } = row.dateRange;
-    const entries = local.state.entries.filter(entry => entry.userId === row.owner.userId &&
-        entry.timeInterval?.start >= start && entry.timeInterval?.start <= end);
+function approvalPayload(local, { id }) {
+    const stored = byId(local.state.approvals, id), row = requestView(stored, local), { entries } = heldRecords(stored, local.state);
+    const creator = findUser(local, row.creator.userId);
     return {
-        id: row.id, workspaceId: local.workspaceId, dateRange: row.dateRange, owner: row.owner,
+        id, workspaceId: local.workspaceId, dateRange: row.dateRange, owner: row.owner,
         // A read shows no zone.
-        status: { currentApprovalLevel: 1, ...row.status, updatedAtTimeZone: row.status.state === "PENDING" ? null : zoneOf(findUser(local, row.status.updatedBy)) },
-        statuses: [], type: "TIMESHEET_AND_EXPENSE",
+        status: { ...row.status, updatedAtTimeZone: row.status.state === "PENDING" ? null : zoneOf(findUser(local, row.status.updatedBy)) },
+        statuses: [], type: row.type,
         creator: { userId: creator.id, userTimeZone: zoneOf(creator), userName: creator.name ?? "", userEmail: creator.email ?? "" },
         timeEntries: entries.map(entry => ({ id: entry.id, projectId: entry.projectId ?? null })), expenses: [],
         timeViewMode: "TIME_SENSITIVE_VIEW", approvalHistories: [],
@@ -620,15 +619,45 @@ const borrowed = {
     "timeEntries.startTimer": ["TIMER_STOPPED"],
 };
 
+/** The requests that a change can alter. An approval request changes in place, so these show its new state afterwards. */
+const pendingRequests = state => state.approvals.filter(({ status }) => status?.state === "PENDING");
+
+/** What no recorded delivery shows of an approval request: `pending` are the requests from before the change. */
+function approvalGaps(local, action, change, pending) {
+    if (!action.startsWith("approvals.")) {
+        return pending.some(({ status }) => status.state === "WITHDRAWN_SUBMISSION") ? [["APPROVAL_REQUEST_STATUS_UPDATED",
+            "No recording shows whether Clockify sends this event when it withdraws a request itself, with its last record. The twin sent none."]] : [];
+    }
+    return change.flatMap(([event, { id }]) => {
+        const request = byId(local.state.approvals, id), gaps = [];
+        if (heldRecords(request, local.state).expenses.length || requestView(request, local).type !== "TIMESHEET_AND_EXPENSE") {
+            gaps.push([event, "No recording holds a delivery of an approval request with expenses, or of one for the time or the expenses alone. The twin left the expenses out."]);
+        }
+        if (action === "approvals.submit" && pending.includes(request)) {
+            gaps.push([event, "No recording shows which event a second submission of a week raises. The twin sent this one."]);
+        }
+        return gaps;
+    });
+}
+
+/** What the approval request of the week holds after a change that no recording makes in such a week. */
+const restored = "No recording restores a record in the week of an approval request. In the twin the request holds it again if it held it before.";
+const heldAfter = {
+    "timeEntries.restore": restored, "expenses.restore": restored,
+    "timeEntries.split": "No recording splits an entry in the week of an approval request. In the twin the second part is a later entry, which the request does not hold.",
+};
+
 /**
  * Says what no recorded delivery has: the events of a change that no recording shows, the rate of an entry whose task has one,
- * an invoice with a discount, a tax or an imported line, and an administrator who is not active among the recipients of a time-off request.
+ * the approval status of an entry, what approvalGaps and heldAfter name, an invoice with a discount, a tax or an imported line, and an
+ * administrator who is not active among the recipients of a time-off request.
  */
-function noteGaps(local, hooks, action, change) {
-    const note = (event, reason) => local.invented.set(event + " " + action + " gap", { event, change: action, reason });
+function noteGaps(local, hooks, action, change, pending) {
+    const note = (event, reason) => local.invented.set([event, action, reason].join(" "), { event, change: action, reason });
     if (hooks.length && !events[action] && !silent.has(action)) {
         note(null, "No recording shows which events this change raises. The twin sent none.");
     }
+    for (const [event, reason] of approvalGaps(local, action, change, pending)) if (hooks.some(hook => hook.event === event)) note(event, reason);
     for (const [event, { id }] of action.startsWith("invoices.") ? change : []) {
         const { discount, tax, tax2, items } = byId(local.state.invoices, id);
         const imported = items?.some(item => item.timeEntryIds?.length || item.expenseIds?.length);
@@ -636,6 +665,7 @@ function noteGaps(local, hooks, action, change) {
             note(event, "No recording holds a delivery of an invoice with a discount, a tax or an imported line. The twin gave them as a read does.");
         }
     }
+    if (heldAfter[action] && change.some(([, row]) => inSubmittedWeek(row, local.state))) note(null, heldAfter[action]);
     if (action.startsWith("timeOff.") && administrators(local).some(user => !isActive(user, local))) {
         for (const [event] of change) {
             if (event !== "TIME_OFF_REQUEST_WITHDRAWN" && hooks.some(hook => hook.event === event)) {
@@ -649,6 +679,9 @@ function noteGaps(local, hooks, action, change) {
         const counts = key => amountOf(task?.[key]) && amountOf(row[key]) === null && (key === "costRate" || row.billable);
         if (name !== "TIME_ENTRY_DELETED" && (counts("hourlyRate") || counts("costRate")) && hooks.some(hook => hook.event === name)) {
             note(name, "No recording shows the rate of an entry whose task has a rate. The twin left the rate of the task out.");
+        }
+        if (inSubmittedWeek(row, local.state) && hooks.some(hook => hook.event === name)) {
+            note(name, "No recording holds a delivery of an entry in the week of an approval request. The twin gave no approval status.");
         }
     }
 }
@@ -664,7 +697,7 @@ function notifications(local, hooks, route, response, body, before) {
         for (const { id } of response) local.unshown.set(id, { note: note ?? null });
     }
     const change = events[action] ? raised(local, route, response, body, before) : [];
-    noteGaps(local, hooks, action, change);
+    noteGaps(local, hooks, action, change, before.pending);
     const deliveries = change.flatMap(([event, row]) => hooks.filter(hook => hook.event === event).map(hook => {
         const madeUp = WEBHOOK_PAYLOAD_EVIDENCE[event] !== "recorded";
         if (madeUp || borrowed[action]?.includes(event)) {
@@ -715,7 +748,9 @@ export function emulateAddon(options) {
             const context = { ...local, changedAt, unshown, invented }, when = unusual(installation);
             if (!when) return notifications(context, hooks, route, ...change);
             // The twin sends an event while it has the status ACTIVE. No recording shows that Clockify does, or that it sends none in the other states.
-            const active = status === "ACTIVE", due = notifications(active ? context : { ...context, invented: new Map() }, installation.hooks, route, ...change);
+            const active = status === "ACTIVE", noted = new Map(), due = notifications({ ...context, invented: noted }, installation.hooks, route, ...change);
+            // What a body has matters only when it was sent. A note without an event is about the change itself.
+            for (const [name, item] of noted) if (active || item.event === null) invented.set(name, item);
             for (const { hook } of due) note(hook.event, route.action, `No recording shows an event ${when}. The twin sent ${active ? "it" : "none"}.`);
             return active ? due : [];
         },
@@ -736,7 +771,8 @@ export function emulateAddon(options) {
                 action === "expenses.delete" ? byId(expenses, params.expenseId) : undefined;
             // Clockify keeps a deleted entry or expense where the user can restore it.
             if (removed) trash.set(removed.id, structuredClone(removed));
-            return { removed, entries: [...entries], projects: [...projects], tasks: [...tasks], timeOffRequests: [...timeOffRequests] };
+            return { removed, entries: [...entries], projects: [...projects], tasks: [...tasks], timeOffRequests: [...timeOffRequests],
+                pending: pendingRequests(local.state) };
         },
         discovery: path => path === jwksPath ? Response.json(tokens.jwks) : undefined,
         get subscriptions() { return status === "ACTIVE" ? installation.hooks : []; },
@@ -995,9 +1031,16 @@ export function emulateAddon(options) {
         const caller = member(userId);
         const newId = () => randomBytes(idBytes).toString("hex");
         keepSubmissions(state);
+        const pending = pendingRequests(state);
         const one = (value, allowed, what) => {
             if (!allowed.includes(value)) throw new TypeError(`Supply ${what}: ${allowed.join(" or ")}.`);
             return value;
+        };
+        // What the request of the API with this name does for the person. act() checks no role.
+        const asRequest = (action, params, body, person) => {
+            const [answer, unknown] = explained(() => approvals(action, { params, query: {}, body }, { ...local, userId: person, role: "owner", nextId: newId, now: local.now() }));
+            if (typeof answer?.body !== "function") throw new TypeError(answer?.body?.message ?? unknown.reason);
+            return answer.body();
         };
         let row;
         switch (change) {
@@ -1005,12 +1048,8 @@ export function emulateAddon(options) {
                 const owner = member(input.userId ?? userId), [person, unknown] = explained(() => weekly(local.workspace) && approvalPerson(owner.id, state));
                 if (!person) throw new TypeError(unknown.reason);
                 // The person's own week that holds this moment (reads-role-admin-nulls.json row 7: Sunday 22:00 UTC, two hours east of UTC).
-                const { start, end } = approvalPeriod(zonedWallClock(new Date(input.start ?? local.now()).toISOString(), person.timeZone).slice(0, 10), person);
-                const seconds = time => new Date(time).toISOString().replace(".000Z", "Z");
-                row = { id: newId(), workspaceId, dateRange: { start: seconds(start), end: seconds(Date.parse(end) - 1000) },
-                    owner: { userId: owner.id, userName: owner.name ?? "", timeZone: person.timeZone, startOfWeek: person.weekStart },
-                    status: { state: "PENDING", updatedBy: userId, updatedByUserName: caller.name ?? "", updatedAt: at, note: "", currentApprovalLevel: 1 } };
-                state.approvals.push(row);
+                const { periodStart } = approvalPeriod(zonedWallClock(new Date(input.start ?? local.now()).toISOString(), person.timeZone).slice(0, 10), person);
+                row = asRequest(change, {}, { periodStart }, owner.id);
                 break;
             }
             case "approvals.updateStatus":
@@ -1018,8 +1057,8 @@ export function emulateAddon(options) {
                 if (input.state === "WITHDRAWN_SUBMISSION" && (row.owner?.userId !== userId || row.status?.state !== "PENDING")) {
                     throw new TypeError("Only the owner withdraws a submission, while it is pending.");
                 }
-                row.status = { state: one(input.state, ["APPROVED", "REJECTED", "WITHDRAWN_APPROVAL", "WITHDRAWN_SUBMISSION"], "a state"), updatedBy: userId,
-                    updatedByUserName: caller.name ?? "", updatedAt: at, note: input.note ?? null, currentApprovalLevel: 1 };
+                one(input.state, ["APPROVED", "REJECTED", "WITHDRAWN_APPROVAL", "WITHDRAWN_SUBMISSION"], "a state");
+                row = asRequest(change, { approvalRequestId: row.id }, { state: input.state, note: input.note }, userId);
                 break;
             case "timeOff.changeTimeOffRequestStatus":
             case "timeOff.update":
@@ -1103,7 +1142,7 @@ export function emulateAddon(options) {
         keepSubmissions(state);
         const record = structuredClone(row);
         if (change === "workspaces.changeUserEmail") delete row.oldEmail;
-        await commit({ action: change, params: input }, record, input);
+        await commit({ action: change, params: input }, record, input, { pending });
         return { change, record };
     }
 

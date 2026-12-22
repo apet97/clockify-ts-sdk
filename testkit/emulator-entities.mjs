@@ -197,9 +197,13 @@ export function entityAnswer({ action, params }, { query, body }, ctx, recorded)
     if (verb.endsWith("Member") || verb.endsWith("Members")) return memberRefusal(verb, params, body, ctx, record) ?? success;
     if (writes) {
         const limit = inputLimitRefusal(action, body);
+        // The missing name of a group comes before the role (write-refusals-repeat-people.json). A name of a wrong length is recorded for the owner
+        // only (directory-user-groups.json rows 5 to 7).
+        if (limit && table === "groups" && typeof body.name === "string" && !administers(role)) {
+            return unseen("No recording shows whether Clockify reads the length of a user group's name before it refuses the role.", "body.name");
+        }
         if (limit) return refused(limit.message, limit.code, limit.status);
         if (!body.name?.trim()) return refused(`${label} name is required`);
-        if (table === "groups" && body.name.trim().length > 100) return refused("User group name cannot be longer than 100");
     }
     const allowed = verb === "create" ? mayCreate(kind, ctx) ?? (recorded === null ? undefined : recorded < 400) : administers(role);
     if (allowed === undefined) return undefined;
@@ -278,10 +282,16 @@ export function entityRequest({ verb, params, body, query, page }, resource, ctx
         for (const row of state[name].filter(holds)) write(name, row.id, { ...row, ...change(row) });
     };
     if (verb === "delete") {
-        const holder = table === "groups" && ["policies", "holidays", "sharedReports", "tasks"].find(name => state[name].some(row =>
+        // A private report that names only this group: Clockify then shows it to every administrator (live-group-shared-report.json rows 31 to 37). The
+        // three people whom it names there are the three administrators of that workspace (live-roles.json row 8).
+        const onlyFor = row => row.isPublic !== true && !row.visibleToUsers?.length && row.visibleToUserGroups?.length === 1 && row.visibleToUserGroups[0] === id;
+        const holder = table === "groups" && ["policies", "holidays", "sharedReports", "tasks"].find(name => state[name].some(row => !(name === "sharedReports" && onlyFor(row)) &&
             [row.userGroupIds, row.userGroups?.ids, row.visibleToUserGroups].some(ids => Array.isArray(ids) && ids.includes(id))));
         // Clockify deletes such a group (capabilities-sweep-kiosk-on-domains-20261214092448714.json row 465, a holiday).
         if (holder) return outside("No recording shows what a record in " + holder + " holds after the group that it names was deleted.", "seed." + holder);
+        const orphans = table === "groups" && state.sharedReports.some(onlyFor);
+        const administrators = orphans && state.users.filter(user => user.roles?.some(row => row?.role === "WORKSPACE_ADMIN")).map(user => user.id);
+        if (orphans && !administrators.length) return outside("A shared report of this group goes to the administrators, and the seeded roster has none.", "seed.users");
         return () => {
             view.write(table, id, null);
             // Clockify takes the deleted record out of the records that name it, and that is no update of them (live-change-order.json
@@ -294,6 +304,7 @@ export function entityRequest({ verb, params, body, query, page }, resource, ctx
             } else {
                 relink("projects", row => row.memberships?.some(member => member.userId === id),
                     row => ({ memberships: row.memberships.filter(member => member.userId !== id) }));
+                relink("sharedReports", onlyFor, () => ({ visibleToUsers: administrators, visibleToUserGroups: null }));
                 // The deletion of a group counts as an update of every holiday (live-entity-changes.json row 76).
                 for (const row of state.holidays) view.write("holidays", row.id, row);
             }

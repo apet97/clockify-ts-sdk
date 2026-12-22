@@ -1301,7 +1301,7 @@ const ANCHORS = [
             "        try {\n" +
             "            await explainForbidden(server, name, result);",
         "const call = () => delegatingSurface.run(surface, () => readOnlyCall.run(isReadOnly(server), run));",
-        'risk === "read" ? call() : writeOutcome.run({ needsVerification: false }, call)',
+        'risk === "read" ? call() : writeOutcome.run({ needsVerification: false, timer: new Map() }, call)',
     ]),
     a("mcp/src/rate-limit-budget.ts", "a spent budget refuses a write before it is sent and never touches a write's answer, so the SDK classification ErrorResult takes as input stays truthful (Fail, ErrorResult limited)", [
         "if (budget?.refused) {\n" +

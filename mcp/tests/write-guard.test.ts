@@ -23,7 +23,7 @@ afterEach(async () => {
 });
 
 /** A workspace on `plan` whose signed-in user holds `roles`; every write is recorded and answered. */
-async function session(plan: string, roles: Array<{ role: string }>, settings: Record<string, unknown> = {}) {
+async function session(plan: string, roles: Array<{ role: string }>, settings: Record<string, unknown> = {}, customFields: unknown[] = []) {
     const writes: string[] = [];
     const fetch = async (input: string | URL | Request, init?: RequestInit) => {
         const request = new Request(input, init);
@@ -37,6 +37,7 @@ async function session(plan: string, roles: Array<{ role: string }>, settings: R
             return Response.json({ id: workspaceId, featureSubscriptionType: plan, workspaceSettings: settings });
         }
         if (pathname.endsWith(`/workspaces/${workspaceId}/users`)) return Response.json([{ id: userId, status: "ACTIVE", roles }]);
+        if (pathname.endsWith("/custom-fields")) return Response.json(customFields);
         if (pathname.includes("/time-entries/")) return Response.json({ id: entryId, timeInterval: { start: "2026-12-01T09:00:00Z", end: "2026-12-01T10:00:00Z" } });
         if (pathname.includes("/projects/")) return Response.json({ id: projectId, name: "P", public: true, billable: false, color: "#000000", archived: false });
         return Response.json([]);
@@ -115,7 +116,6 @@ describe("MCP write guard on a client of another service", () => {
 describe("MCP write guard on the entry and project tools", () => {
     it.each([
         ["clockify_entries_log", { description: "Work", start: "2026-12-01T09:00:00Z", end: "2026-12-01T10:00:00Z" }, false],
-        ["clockify_timer_start", { description: "Work" }, false],
         ["clockify_entries_update", { timeEntryId: entryId, start: "2026-12-01T09:00:00Z" }, true],
         ["clockify_entries_delete", { timeEntryId: entryId }, true],
     ] as const)("%s refuses a member's entry before the lock date before anything is sent", async (tool, args, previewed) => {
@@ -141,4 +141,50 @@ describe("MCP write guard on the entry and project tools", () => {
         expect(refused.envelope).toMatchObject({ error: { code: "role_access_restricted" } });
         expect(writes).toEqual([]);
     });
+});
+
+describe.each(["clockify_start_work", "clockify_switch_work", "clockify_timer_start"])("%s in a workspace where Clockify will refuse to stop the timer", (tool) => {
+    const ENTRIES = `POST /api/v1/workspaces/${workspaceId}/time-entries`;
+    const admin = [{ role: "WORKSPACE_ADMIN" }];
+
+    it("starts a timer without a required field and says which one, what Clockify will refuse and which tool sets it", async () => {
+        const { call, writes } = await session("PRO", admin, { forceProjects: true, forceTags: true });
+        const started = await call(tool, { description: "Work" });
+        expect(started.isError).toBe(false);
+        expect(writes).toContain(ENTRIES);
+        expect(started.envelope.warnings).toEqual([{ code: "required_field_missing", message: expect.stringMatching(
+            /requires projectId \(forceProjects\) and tagIds \(forceTags\).*refuses to stop the timer.*Set project, tag on the entry with clockify_fix_entry\./) as unknown }]);
+    });
+
+    it("names a required custom field and the tool that can set one", async () => {
+        const field = { id: "f".repeat(24), name: "Ticket", required: true, status: "VISIBLE", entityType: "TIMEENTRY" };
+        const { call, writes } = await session("PRO", admin, {}, [field]);
+        const started = await call(tool, { description: "Work" });
+        expect(writes).toContain(ENTRIES);
+        expect(started.envelope.warnings).toEqual([{ code: "required_field_missing", message: expect.stringMatching(
+            /custom field "Ticket" \(customFieldId f{24}\).*clockify_api_time_entries_update/) as unknown }]);
+        expect(JSON.stringify(started.envelope)).not.toMatch(/clockify_fix_entry/);
+    });
+
+    it("starts a member's timer from before the lock date with a warning", async () => {
+        const { call, writes } = await session("PRO", [], locked);
+        const started = await call(tool, { description: "Work" });
+        expect(writes).toContain(ENTRIES);
+        expect(started.envelope.warnings).toEqual([{ code: "timer_before_lock_date", message: expect.stringMatching(/403 code 1003/) as unknown }]);
+    });
+
+    it("warns about nothing when the timer can be stopped", async () => {
+        const { call, writes } = await session("PRO", admin, { forceDescription: true });
+        const started = await call(tool, { description: "Work" });
+        expect(writes).toContain(ENTRIES);
+        expect(started.envelope.warnings).toBeUndefined();
+    });
+});
+
+it("clockify_start_work offers clockify_fix_entry for the fields that it can set", async () => {
+    const { call } = await session("PRO", [{ role: "WORKSPACE_ADMIN" }], { forceProjects: true });
+    const started = await call("clockify_start_work", { description: "Work" });
+    expect(started.envelope.next).toEqual(expect.arrayContaining([
+        { tool: "clockify_fix_entry", args: { entry_id: "inv-1" }, reason: "Set project so that the timer can be stopped." },
+    ]));
 });

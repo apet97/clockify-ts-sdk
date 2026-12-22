@@ -11,7 +11,7 @@ import { find, outside, text, weekStartOf } from "./emulator-values.mjs";
 
 const seconds = time => new Date(time).toISOString().replace(/\.\d+Z$/, "Z");
 const within = (time, start, end) => Date.parse(time) >= start && Date.parse(time) < end;
-const live = "live-approval-requests.json#/rows/", details = "live-approval-details.json#/rows/", pending = "live-pending-changes.json#/rows/", forms = "live-submission-forms.json#/rows/", tokens = "addon-tokens-approvals.json#/rows/", matrix = "spec/evidence/role-access-matrix.json#/rows/";
+const live = "live-approval-requests.json#/rows/", details = "live-approval-details.json#/rows/", pending = "live-pending-changes.json#/rows/", records = "live-pending-records.json#/rows/", bodyTypes = "live-type-in-body.json#/rows/", forms = "live-submission-forms.json#/rows/", personForms = "live-person-submission-forms.json#/rows/", tokens = "addon-tokens-approvals.json#/rows/", matrix = "spec/evidence/role-access-matrix.json#/rows/";
 
 const firstDays = weekdays.slice(0, -1);
 
@@ -29,7 +29,7 @@ export function approvalPerson(userId, state) {
     return { timeZone, weekStart };
 }
 
-/** The approval week that Clockify takes for a `periodStart`, or undefined with the reason. Only its UTC date counts. */
+/** The approval week that Clockify takes for a `periodStart`, or undefined with the reason. Only its UTC date counts (live-submission-edges.json rows 14 to 18). */
 function range(periodStart, target, { state }) {
     const person = approvalPerson(target, state);
     if (!person) return;
@@ -62,12 +62,12 @@ const sameWeek = (row, { start }) => Date.parse(row.dateRange.start) === start;
 const everything = "TIMESHEET_AND_EXPENSE", typeOf = row => row.type ?? everything;
 /** Whether two types of requests hold the same records. Time and expenses are separate requests of one week (rows 87 and 88). */
 const overlap = (a, b) => a === b || a === everything || b === everything;
-const periods = ["WEEKLY", "SEMI_MONTHLY", "MONTHLY"];
+const periods = ["WEEKLY", "SEMI_MONTHLY", "MONTHLY"], withoutSeconds = /^\d{4}-\d\d-\d\dT\d\d:\d\d(?:Z|[+-]\d\d:\d\d)?$/;
 // The recording sends each refused body once with each of these operations, in this order.
 const submitting = ["approvals.submit", "approvals.submitWithType", "approvals.submitForUser", "approvals.submitForUserWithType"];
 // The first recorded request of each operation and type.
 const submitted = {
-    "approvals.submit": { TIMESHEET: "reads-effect-e1-admin.json#/rows/76", [everything]: live + 10 },
+    "approvals.submit": { TIMESHEET: "reads-effect-e1-admin.json#/rows/76", EXPENSE: records + 109, [everything]: live + 10 },
     "approvals.submitWithType": { TIMESHEET: "effects-r13-effect.json#/rows/16", EXPENSE: live + 88 },
     "approvals.submitForUser": { TIMESHEET: "reads-effect-e2-admin.json#/rows/76", [everything]: live + 92 },
     "approvals.submitForUserWithType": { TIMESHEET: "reads-effect-e1-admin.json#/rows/120", EXPENSE: live + 99, [everything]: live + 100 },
@@ -76,50 +76,71 @@ const submitted = {
 const repeated = { "approvals.submit": live + 15, "approvals.submitForUser": "repeats-approvals.json#/rows/12", "approvals.submitForUserWithType": "repeats-approvals.json#/rows/20" };
 
 /**
- * The period that Clockify reads: WEEKLY for none, an empty one or null, and also for "weekly" (live-submission-forms.json rows 22 and 26 to 28,
- * live-pending-changes.json rows 96 and 99 to 101). Undefined for another known period in small letters and for anything but text.
+ * The period that Clockify reads: WEEKLY for none, an empty one or null, and a known word in any letter case (rows 22 and 26 to 28 of
+ * live-submission-forms.json and live-person-submission-forms.json, live-pending-records.json rows 124 and 125, live-pending-changes.json rows 96 and 99
+ * to 101). Undefined for anything but text.
  */
 function periodForm(period) {
-    if ((period ?? "") === "" || period === "weekly") return "WEEKLY";
-    if (text(period) && (periods.includes(period) || !periods.includes(period.toUpperCase()))) return period;
-    return outside("A period is recorded in capital letters, as weekly, as an unknown word, empty, null or left out.", "body.period", periods);
+    if ((period ?? "") === "") return "WEEKLY";
+    if (!text(period)) return outside("A period is recorded only as text, null or left out.", "body.period", periods);
+    return periods.find(word => word === period.toUpperCase()) ?? period;
 }
 
 /**
  * What Clockify reads in the start of a period: nothing, an instant, or a text in a wrong form. An instant needs seconds and a zone, and its day has to be
- * in the calendar (live-submission-forms.json rows 10 to 21, live-pending-changes.json rows 84 to 94). Undefined for a form that no recording has.
+ * in the calendar (rows 10 to 21 of live-submission-forms.json and live-person-submission-forms.json, live-pending-records.json row 123,
+ * live-pending-changes.json rows 84 to 94). Undefined for a form that no recording has.
  */
 function startForm(value) {
     if ((value ?? "") === "") return "missing";
     const [instant, zone] = text(value) && /^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{3})?(Z|[+-]\d\d:\d\d)?$/.exec(value) || [];
-    if (instant ? !zone || !inCalendar(value) : text(value) && !/^\d{4}-\d\d-\d\d./.test(value)) return "malformed";
+    if (instant ? !zone || !inCalendar(value) : text(value) && (!/^\d{4}-\d\d-\d\d./.test(value) || withoutSeconds.test(value))) return "malformed";
     return instant ? "instant" : outside("The start of a period is recorded as an instant with seconds and a zone, such as 2026-12-07T00:00:00Z.", "body.periodStart");
 }
 
-/** Whether a submission for the person in the path was recorded with values of this form, or undefined with the reason. The caller's own one has more forms. */
-function sentForPerson({ period, periodStart }) {
-    if (period !== undefined && (!text(period) || period === "weekly")) {
-        return outside("A submission for the person in the path is recorded only with a period in capital letters, an unknown word or no period.", "body.period", periods);
-    }
-    const dated = typeof periodStart === "string" && /^\d{4}-\d\d-\d\dT/.test(periodStart);
-    if (periodStart !== undefined && (!text(periodStart) || dated && !(/T\d\d:\d\d:\d\dZ$/.test(periodStart) && inCalendar(periodStart)))) {
-        return outside("A submission for the person in the path is recorded only with a start in UTC with whole seconds, such as 2026-12-07T00:00:00Z.", "body.periodStart");
-    }
-    return true;
+/** Whether Clockify knows the word as a type, in any letter case. Of these words, the body takes only TIMESHEET and EXPENSE as they are. */
+const isType = word => word === "" || requestTypes.includes(word.toUpperCase());
+const bodyType = 'must match "TIMESHEET|EXPENSE"', tellsType = row => outOfSet("type", requestTypes, { empty: true, none: true }, row);
+
+/**
+ * Clockify's refusals of the values in a submission, and the first one is the answer: an unknown type in the body, an unknown period, an unknown type in the
+ * path, another period than that of the workspace, and the form of the start (live-pending-records.json rows 126 to 130, 134 and 138). Clockify checks the
+ * type in the body and an unknown period in no fixed order, and gives one of two messages for an unknown type (live-two-wrong-values.json). `first` marks
+ * those that come before the role (live-pending-records.json rows 131, 132, 135, 136, 139 and 140), and `alone` those that no recording has before others.
+ */
+function wrongValues(action, type, period, start, { periodStart }) {
+    const row = first => live + (first + submitting.indexOf(action)), forOther = action.startsWith("approvals.submitForUser");
+    const typed = action.endsWith("WithType"), both = action === "approvals.submitWithType" && type === everything;
+    // Both recordings have the same bodies in the same rows: one for the caller's own submission, and one for a person in the path.
+    const form = first => (forOther ? personForms : forms) + (first + (typed ? 20 * [everything, "TIMESHEET", "EXPENSE"].indexOf(type) : 0));
+    return [
+        // Every role gets the refusal of a missing start (write-errors-approvals.json rows 15 to 19 and 25 to 29) and of an unknown type in the path.
+        start === "missing" && { first: true, alone: true, parameter: "body.periodStart", refused: refusal(400, 501, "The periodStart parameter is required.", periodStart === undefined ? row(48) : form(periodStart === "" ? 19 : 20)) },
+        both && { alone: true, parameter: "path.type", refused: outOfSet("type", ["TIMESHEET", "EXPENSE"], {}, live + 89) },
+        !typed && !["TIMESHEET", "EXPENSE", null].includes(type) && (isType(type) ?
+            { alone: true, parameter: "body.type", refused: refusal(400, 501, bodyType, bodyTypes + ((forOther ? 21 : 14) + ["TIMESHEET_AND_EXPENSE", type, ""].indexOf(type))) } :
+            { parameter: "body.type", refused: tellsType(bodyTypes + (forOther ? 53 : 18)) }),
+        !periods.includes(period) && { first: true, parameter: "body.period", refused: outOfSet("period", periods, { empty: true, none: true }, row(56)) },
+        typed && !requestTypes.includes(type) && { first: true, parameter: "path.type", refused: refusal(403, 501, "Access Denied", live + (forOther ? 104 : 91)) },
+        periods.includes(period) && period !== "WEEKLY" && { parameter: "body.period", refused: refusal(400, 501, "Approval period has changed, please update your app version.", row(60)) },
+        start === "malformed" && { parameter: "body.periodStart", refused: refusal(400, 501, "You entered periodStart in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |",
+            withoutSeconds.test(periodStart) ? records + 123 : /T/.test(periodStart) ? form(15) : row(64)) },
+    ].filter(Boolean);
 }
 
-/** Clockify's refusals of the values in a submission, by the parameter that is wrong. */
-function wrongValues(action, type, period, start, { periodStart }) {
-    const row = first => live + (first + submitting.indexOf(action)), form = first => forms + (first + 20 * [everything, "TIMESHEET", "EXPENSE"].indexOf(type));
-    return Object.entries({
-        "body.period": !periods.includes(period) ? outOfSet("period", periods, { empty: true, none: true }, row(56)) :
-            period !== "WEEKLY" && refusal(400, 501, "Approval period has changed, please update your app version.", row(60)),
-        "body.periodStart": start === "missing" ? refusal(400, 501, "The periodStart parameter is required.", periodStart === undefined ? row(48) : form(periodStart === "" ? 19 : 20)) :
-            start === "malformed" && refusal(400, 501, "You entered periodStart in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |", /T/.test(periodStart) ? form(15) : row(64)),
-        "path.type": action === "approvals.submitWithType" && type === everything ? outOfSet("type", ["TIMESHEET", "EXPENSE"], {}, live + 89) :
-            // An unknown type in the path refuses every role, also an administrator.
-            !Object.hasOwn(submitted[action], type) && refusal(403, 501, "Access Denied", live + (action === "approvals.submitWithType" ? 91 : 104)),
-    }).filter(([, wrong]) => wrong);
+/**
+ * The refusal of a submission or a resubmission before its week counts: for a value that comes before the role, for the role, for another value and for a
+ * person whom the workspace does not have (`stranger` is the row). Null when there is none, and undefined for what no recording shows.
+ */
+function refusedBefore([{ first, alone, parameter, refused } = {}, second], forUser, target, stranger, ctx) {
+    if (second && alone) return outside("No recording sends these wrong values together.", parameter);
+    if (first) return refused;
+    if (!weekly(ctx.workspace)) return;
+    const allowed = !forUser || actsFor(ctx, target), known = allowed && find(ctx.state.users, target);
+    if (allowed === undefined) return;
+    if (!allowed && parameter !== "body.type") return denied;
+    if (refused && !known) return outside(`No recording shows whether Clockify checks this value or the ${allowed ? "person" : "role"} first.`, parameter);
+    return refused ?? (known ? null : refusal(400, 501, "User doesn't belong to Workspace", live + stranger));
 }
 
 const closed = ["REJECTED", "WITHDRAWN_SUBMISSION", "WITHDRAWN_APPROVAL"];
@@ -134,60 +155,54 @@ function namedByCaller(row, ctx) {
 }
 
 /**
- * The submission of a week that has pending requests for the same records. The operation decides, and not who made the request: without a type the
- * request takes the new records, and the person's own submission also changes its type to the one for everything.
+ * The submission of a week that has pending requests for the same records. Without a type the request takes all new records, and only the person's own
+ * submission also changes its type. With a type the person's own submission takes all of them too, and one for another person those of the type.
  */
 function submittedAgain(action, type, open, period, ctx) {
-    const { state } = ctx, [first, second] = open, time = open.find(item => typeOf(item) === "TIMESHEET"), row = time ?? first, own = typeOf(row), withType = action === "approvals.submitWithType";
-    const added = newRecords(row, state, type), again = (source, change = {}) => success(201, source, () => {
-        addRecords(row, state, added);
+    const { state } = ctx, [first, second] = open, time = open.find(item => typeOf(item) === "TIMESHEET"), row = time ?? first, own = typeOf(row);
+    const forOther = action.startsWith("approvals.submitForUser") && row.owner.userId !== ctx.userId, added = newRecords(row, state, type), all = newRecords(row, state, everything);
+    const again = (source, taken = added, change = {}) => success(201, source, () => {
+        addRecords(row, state, taken, seconds(ctx.now));
         return namedByCaller(Object.assign(row, change), ctx);
     });
-    if (open.every(item => sameWeek(item, period) && item.status?.state === "PENDING")) {
+    if (open.some(({ status }) => status?.state !== "PENDING")) return outside("No recording submits a week that has an approved request.", "seed.approvals");
+    if (!open.every(item => sameWeek(item, period))) return outside("No recording submits a week that a request for another week overlaps.", "seed.approvals");
+    if (!second) {
         // Also after a new entry (live-running-in-request.json rows 14 to 16), and for a request that somebody else made (live-pending-changes.json row 79).
-        if (!second && withType && own === type) return refusal(400, 501, "Period already submitted.", live + 90);
-        const forOther = action === "approvals.submitForUser" && row.owner.userId !== ctx.userId;
-        if (type === everything && !second && (action === "approvals.submit" || forOther) && own !== "EXPENSE") {
-            if (own === "TIMESHEET") return forOther ? again(pending + 67) : again(pending + 25, { type });
+        if (action === "approvals.submitWithType" && own === type) return refusal(400, 501, "Period already submitted.", live + 90);
+        if (action === "approvals.submit" && type === everything && own !== everything) return again(own === "TIMESHEET" ? pending + 25 : records + 72, all, { type });
+        if (action === "approvals.submitForUser" && forOther && own === "TIMESHEET") return again(pending + 67);
+        if (["approvals.submit", "approvals.submitForUser"].includes(action) && (forOther || action === "approvals.submit") && type === everything && own === everything) {
             return again(added.length ? "live-moved-records.json#/rows/43" : repeated[action]);
         }
-        if (added.length) return outside("Only a submission for everything is recorded for a week that got a new time entry or expense since.", "seed.approvals");
-        if (!second && own === type) return again(repeated[action]);
-        // The time or the expenses of a week that was submitted for both: its request stays as it is.
-        if (!second && withType && own === everything) return again(details + (type === "TIMESHEET" ? 60 : 61));
-        // Everything, after one request for the time and one for the expenses: the first one changes its type, and the second one stays.
-        if (action === "approvals.submit" && type === everything && open.length === 2 && time && open.some(item => typeOf(item) === "EXPENSE")) return again(details + 36, { type });
+        if (own === everything && action === "approvals.submitWithType") {
+            // Only TIMESHEET is recorded with a new entry, and it takes a new expense as well.
+            if (type === "TIMESHEET") return again(all.length ? records + 81 : details + 60, all);
+            return all.length > added.length ? outside("No recording submits the expenses of a week with a new time entry after a request for both.", "seed.approvals") : again(added.length ? records + 83 : details + 61);
+        }
+        if (own === everything && action === "approvals.submitForUserWithType" && forOther && type !== everything) return again(records + (type === "TIMESHEET" ? 90 : 92));
     }
-    return outside("A second submission is recorded for the same type, for one type after a request for everything, and for everything after a request for the time.", "seed.approvals");
+    if (added.length) return outside("This submission is not recorded for a week that got a new time entry or expense since its request.", "seed.approvals");
+    if (!second && own === type) return again(repeated[action]);
+    // Everything, after one request for the time and one for the expenses: the first one changes its type, and the second one stays.
+    if (action === "approvals.submit" && type === everything && open.length === 2 && time && open.some(item => typeOf(item) === "EXPENSE")) return again(details + 36, added, { type });
+    return outside("A second submission is recorded for the same type, for one type after a request for everything, and for everything after one type.", "seed.approvals");
 }
 
 function submit(action, { params, body }, ctx) {
-    const { state, userId, workspace } = ctx, typed = action.endsWith("WithType"), forUser = params.userId !== undefined, target = params.userId ?? userId;
+    const { state, userId } = ctx, typed = action.endsWith("WithType"), forUser = params.userId !== undefined, target = params.userId ?? userId;
     // The path of approvals.submitWithType names its type approvalRequestId.
-    const type = typed ? params.type ?? params.approvalRequestId : body.type ?? everything;
-    const start = startForm(body.periodStart), named = periodForm(body.period);
-    if (!start || !named || forUser && !sentForPerson(body)) return;
-    if (!typed && !Object.hasOwn(submitted[action], type)) return outside("This operation is recorded only with these types in the body.", "body.type", Object.keys(submitted[action]));
-    const wrong = wrongValues(action, type, named, start, body);
-    if (wrong.length > 1) return outside("No recording sends more than one wrong value.", wrong[0][0]);
-    const [[parameter, refused] = []] = wrong;
-    // Every role gets the refusal of a missing start (write-errors-approvals.json rows 15 to 19 and 25 to 29) and of an unknown type.
-    if (refused && (start === "missing" || refused.status === 403)) return refused;
-    if (!weekly(workspace)) return;
-    const allowed = !forUser || actsFor(ctx, target);
-    if (allowed === undefined) return;
-    if (refused && !allowed) return outside("No recording shows whether Clockify checks this value or the role first.", parameter);
-    if (refused || !allowed) return refused ?? denied;
-    if (!find(state.users, target)) return refusal(400, 501, "User doesn't belong to Workspace", live + (typed ? 103 : 96));
+    const named = typed ? params.type ?? params.approvalRequestId : body.type, type = named ?? everything, start = startForm(body.periodStart), word = periodForm(body.period);
+    if (!start || !word) return;
+    if (typeof type !== "string") return outside("The type of a submission is recorded only as text, null or left out.", "body.type", ["TIMESHEET", "EXPENSE"]);
+    const stop = refusedBefore(wrongValues(action, named ?? null, word, start, body), forUser, target, typed ? 103 : 96, ctx);
+    if (stop !== null) return stop;
     const period = range(body.periodStart, target, ctx);
     if (!period) return;
-    // A resubmission takes the day in UTC (live-pending-changes.json rows 86 and 87). The recorded submissions with an offset do not name their week.
-    if (range(body.periodStart.slice(0, 19) + "Z", target, ctx).start !== period.start) {
-        return outside("No recording shows which week a submission means when the start is on a day of another week in its own zone than in UTC.", "body.periodStart");
-    }
     const { entries, expenses } = work(state, target, period.start, period.end), held = { TIMESHEET: entries, EXPENSE: expenses, [everything]: entries || expenses };
     // A week with one kind of record is empty for the other type (live-pending-changes.json rows 45 to 62).
     if (!held[type]) return refusal(400, 501, "No time or expenses in this period.", entries || expenses ? pending + (type === "EXPENSE" ? 58 : 47) : live + (44 + submitting.indexOf(action)));
+    if (named === null || !submitted[action][type]) return outside("In a week with records, no recording submits with this type in the body.", "body.type", Object.keys(submitted[action]).filter(name => name !== everything));
     // A request that was withdrawn or rejected does not count: the week gets a new one (live-submissions.json row 59, live-approval-again.json row 5,
     // live-approval-details.json rows 74, 79 and 84).
     const open = requests(state, target, period).filter(({ status, ...item }) => !closed.includes(status?.state) && overlap(typeOf(item), type));
@@ -199,52 +214,44 @@ function submit(action, { params, body }, ctx) {
 }
 
 /**
- * Clockify's refusals of the values in a resubmission, in its order. `first` marks those that come before the role: every role gets them
- * (write-errors-approvals.json rows 10 to 14 and 20 to 24, role-access-matrix.json rows 131, 314, 486 and 663, live-pending-changes.json rows 110 to 112).
+ * Clockify's refusals of the values in a resubmission, marked and used as those of a submission (live-two-wrong-values.json). Those that come before the role
+ * are recorded for every role (write-errors-approvals.json rows 10 to 14 and 20 to 24, role-access-matrix.json rows 131, 314, 486 and 663,
+ * live-pending-changes.json rows 110 to 112), and it comes before the others (rows 113 to 115, live-pending-records.json rows 137 and 141).
  */
 function wrongAgain({ type, periodStart }, start, word, forUser) {
     // The recording sends each refused body first for the caller and then for another person.
-    const row = first => live + (first + (forUser ? 1 : 0)), required = 'must match "TIMESHEET|EXPENSE"';
+    const row = first => live + (first + (forUser ? 1 : 0)), none = (type ?? null) === null;
     return [
+        // An empty body lacks the start and the type (row 140).
+        start === "missing" && { first: true, alone: true, parameter: "body.periodStart", refused: refusal(400, 501, "The periodStart parameter is required.", periodStart === undefined ? row(type === undefined ? 140 : 142) : pending + 93) },
+        none && start !== "missing" && { first: true, alone: true, parameter: "body.type", refused: refusal(400, 501, "type is null but nullable is false", type === null ? pending + 105 : row(136)) },
+        !none && !["TIMESHEET", "EXPENSE"].includes(type) && (isType(type) ?
+            { alone: true, parameter: "body.type", refused: refusal(400, 501, bodyType, type === everything ? pending + 103 : records + (type === "" ? 143 : 142)) } :
+            { parameter: "body.type", refused: forUser ? refusal(400, 501, bodyType, live + 139) : tellsType(live + 138) }),
         !periods.includes(word) && { first: true, parameter: "body.period", refused: outOfSet("period", periods, { empty: true, none: true }, pending + (forUser ? 110 : 95)) },
-        start === "missing" && { first: true, parameter: "body.periodStart", refused: refusal(400, 501, "The periodStart parameter is required.", periodStart === undefined ? row(type === undefined ? 140 : 142) : pending + 93) },
-        (type ?? null) === null && { first: true, parameter: "body.type", refused: refusal(400, 501, "type is null but nullable is false", type === null ? pending + 105 : row(136)) },
-        type === everything && { parameter: "body.type", refused: refusal(400, 501, required, pending + 103) },
-        (type ?? null) !== null && !requestTypes.includes(type) && { parameter: "body.type", refused: forUser ? refusal(400, 501, required, live + 139) : outOfSet("type", requestTypes, { empty: true, none: true }, live + 138) },
+        word !== "WEEKLY" && periods.includes(word) && { alone: true, parameter: "body.period", refused: refusal(400, 501, "Approval period has changed, please update your app version.", pending + 97) },
         start === "malformed" && { parameter: "body.periodStart", refused: refusal(400, 501, "You entered periodStart in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |", pending + (forUser ? 115 : 91)) },
-        word !== "WEEKLY" && periods.includes(word) && { parameter: "body.period", refused: refusal(400, 501, "Approval period has changed, please update your app version.", pending + 97) },
     ].filter(Boolean);
 }
 
 /** A resubmission. */
 function resubmit(action, { params, body }, ctx) {
-    const { state, workspace, workspaceId, userId, now } = ctx, { type, period, periodStart } = body, forUser = params.userId !== undefined, target = params.userId ?? userId, start = startForm(periodStart), word = periodForm(period);
+    const { state, workspaceId, userId, now } = ctx, { type, period, periodStart } = body, forUser = params.userId !== undefined, target = params.userId ?? userId, start = startForm(periodStart), word = periodForm(period);
     if (!start || !word) return;
-    if ((type ?? null) !== null && !requestTypes.includes(type) && (!text(type) || requestTypes.includes(type.toUpperCase()))) {
-        return outside("A resubmission is recorded with a type in capital letters, an unknown word, null, or without a type.", "body.type", ["TIMESHEET", "EXPENSE"]);
-    }
-    const wrong = wrongAgain(body, start, word, forUser), [{ first, parameter, refused } = {}, second] = wrong;
-    // An empty body lacks the start and the type (row 140). An unknown period comes before a malformed start (live-pending-changes.json row 106).
-    const pair = start === "missing" && (type ?? null) === null || parameter === "body.period" && start === "malformed" && type === "TIMESHEET";
-    if (second && !(pair && wrong.length === 2)) return outside("No recording sends these wrong values together.", parameter);
-    if (first) return refused;
-    if (!weekly(workspace)) return;
-    const allowed = !forUser || actsFor(ctx, target);
-    if (allowed === undefined) return;
-    // The role comes before the form of the start (live-pending-changes.json rows 113 to 115).
-    if (!allowed) return refused && start === "instant" ? outside("No recording shows whether Clockify checks this value or the role first.", parameter) : denied;
-    if (refused) return refused;
-    if (!find(state.users, target)) return refusal(400, 501, "User doesn't belong to Workspace", live + 155);
+    if (typeof (type ?? "") !== "string") return outside("The type of a resubmission is recorded only as text, null or left out.", "body.type", ["TIMESHEET", "EXPENSE"]);
+    const stop = refusedBefore(wrongAgain(body, start, word, forUser), forUser, target, 155, ctx);
+    if (stop !== null) return stop;
     const window = range(periodStart, target, ctx);
     if (!window) return;
     const open = requests(state, target, window).filter(item => ["PENDING", "APPROVED"].includes(item.status?.state));
-    // Both types also find a request for everything (rows 146 and 147, live-resubmitted-expenses.json row 27).
-    const found = open.find(item => typeOf(item) === type) ?? open.find(item => typeOf(item) === everything);
-    if (found ? found.status.state !== "PENDING" || !sameWeek(found, window) : open.length) {
-        return outside("A resubmission is recorded only for a week with a pending request of the type, or without a pending or an approved request.", "seed.approvals");
+    if (!open.every(item => item.status.state === "PENDING" && sameWeek(item, window))) {
+        return outside("A resubmission is recorded only for a week with a pending request, or without a pending or an approved one.", "seed.approvals");
     }
+    // Both types also find a request for everything (rows 146 and 147, live-resubmitted-expenses.json row 27), and none finds one for the other type alone.
+    const found = open.find(item => typeOf(item) === type) ?? open.find(item => typeOf(item) === everything);
     if (!found) {
-        return refusal(400, 501, `Cannot resubmit entries for user ${target}, workspace ${workspaceId}, period ${seconds(window.start)} - ${seconds(window.end - 1000)}`, live + (forUser ? 154 : 134));
+        return refusal(400, 501, `Cannot resubmit entries for user ${target}, workspace ${workspaceId}, period ${seconds(window.start)} - ${seconds(window.end - 1000)}`,
+            forUser ? live + 154 : open.length ? records + (type === "EXPENSE" ? 98 : 104) : live + 134);
     }
     // The request stays as it is, also its type and its last change.
     const source = type === "EXPENSE" ? typeOf(found) === type ? live + 135 : "live-resubmitted-expenses.json#/rows/27" : "effects-r13-effect.json#/rows/106";
@@ -288,7 +295,10 @@ function updateStatus({ params, body }, ctx) {
     const refused = refusedChanges[from]?.[to];
     if (refused) return refusal(400, 4006, `Can't update status from ${from} to ${to}.`, refused);
     const recorded = changes[from]?.[to], source = recorded?.[withdraws || administers(ctx.role) ? 0 : 1];
-    if (!recorded) return outside(`No recording changes a request from ${from} to ${to}.`, "body.state", Object.keys(changes[from] ?? {}));
+    if (!recorded) {
+        const why = [from, to].includes("APPROVED") ? " It cannot be measured: Clockify keeps an approved request for good, also after a withdrawal, and can send an email about it." : "";
+        return outside(`No recording changes a request from ${from} to ${to}.${why}`, "body.state", Object.keys(changes[from] ?? {}));
+    }
     if (!source) return outside("No recording shows a team manager who makes this change for a person that he manages.", "role");
     if (note !== undefined && (typeof note !== "string" || to === "WITHDRAWN_APPROVAL")) {
         return outside("A note is recorded only as text, and not with a withdrawn approval.", "body.note");
