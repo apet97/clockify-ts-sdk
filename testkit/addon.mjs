@@ -4,6 +4,7 @@ import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "@apet97/clockify115-sdk/webhook-ev
 import scopeMap from "../spec/surface/addon-scopes.json" with { type: "json" };
 import { createClockifyEmulator } from "./emulator.mjs";
 import { emulatorRoles, rosterAssignment } from "./emulator-controls.mjs";
+import { projectFields } from "./emulator-project-controls.mjs";
 import { releaseDelivery } from "./emulator-webhooks.mjs";
 import { assertNever, isoDuration, projectDuration, zonedWallClock } from "./entry-shapes.mjs";
 import { wallClockInstant } from "./report-rows.mjs";
@@ -341,18 +342,16 @@ function clientPayload(local, row) {
         workspaceId: local.workspaceId, archived: row.archived ?? false, note: row.note ?? null, currencyId, sourceType: "PRODUCTION" };
 }
 
-/** The part of a project that its own deliveries and those of its rate share. */
-function projectPayload(local, row) {
-    const timeEstimate = { estimate: "PT0S", type: "AUTO", resetOption: null, active: false, includeNonBillable: true, ...row.timeEstimate };
+/** The part of a project that its own deliveries and those of its rate share: what an administrator reads. */
+function projectPayload(local, stored) {
+    const row = projectFields(stored, local), { clientId, color, estimate, clientName, note, timeEstimate, budgetEstimate, estimateReset } = row;
     return {
-        id: row.id, name: row.name, hourlyRate: money(row.hourlyRate), costRate: money(row.costRate), clientId: row.clientId ?? "",
+        id: row.id, name: row.name, hourlyRate: money(row.hourlyRate), costRate: money(row.costRate), clientId,
         workspaceId: local.workspaceId, billable: row.billable ?? false,
-        memberships: (row.memberships ?? []).map(member => ({ userId: member.userId, hourlyRate: money(member.hourlyRate),
-            costRate: money(member.costRate), targetId: row.id, membershipType: "PROJECT", membershipStatus: member.membershipStatus ?? "ACTIVE",
+        memberships: row.memberships.map(({ userId, hourlyRate, costRate, targetId, membershipType, membershipStatus }) => ({ userId,
+            hourlyRate: money(hourlyRate), costRate: money(costRate), targetId, membershipType, membershipStatus,
             sourceType: "PRODUCTION", membershipTypeOrDefault: "PROJECT" })),
-        color: row.color ?? "#03A9F4", estimate: { estimate: timeEstimate.estimate, type: timeEstimate.type },
-        archived: row.archived ?? false, duration: "PT0S", clientName: byId(local.state.clients, row.clientId)?.name ?? "",
-        note: row.note ?? "", timeEstimate, budgetEstimate: row.budgetEstimate ?? null, estimateReset: row.estimateReset ?? null,
+        color, estimate, archived: row.archived ?? false, duration: "PT0S", clientName, note, timeEstimate, budgetEstimate, estimateReset,
         currency: null, sourceType: "PRODUCTION", template: row.template ?? false, public: row.public ?? false,
     };
 }
@@ -552,8 +551,10 @@ const published = (row, { start, end } = {}) =>
     Date.parse(row.period?.start) <= Date.parse(end) && Date.parse(row.period?.end) >= Date.parse(start);
 
 /** The events of one change in the order Clockify sends them, each with the record it is about. */
-function raised(local, { action, params }, response, body, before) {
-    const event = events[action];
+function raised(local, { action, params }, reply, body, before) {
+    const event = events[action], [table] = action.split(".");
+    // A reply hides amounts from a role below admin. A delivery has them (webhook-log/entries.json steps 13, 18 and 24).
+    const response = ["projects", "tasks"].includes(table) ? byId(local.state[table], reply.id) ?? byId(before[table], reply.id) : reply;
     const one = [response].flat();
     switch (action) {
         case "timeEntries.create":
