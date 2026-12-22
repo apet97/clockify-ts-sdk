@@ -156,8 +156,8 @@ const rows = {
     },
     "shared-reports delete": { given: aSharedReport, table: "sharedReports", gone: true, all: ({ id }) => ({ id }) },
     "shared-reports update": {
-        // Clockify writes the empty lists and the kind of the date range into the record at the first update.
-        given: aSharedReport, table: "sharedReports", as: { public: "isPublic", filter: keptFilter }, follows: ["visibleToUsers", "visibleToUserGroups", "filter.dateRangeType"],
+        // The first update writes empty lists into the record, and "ABSOLUTE" as the kind of the date range (live-link-parts.json row 17).
+        given: aSharedReport, table: "sharedReports", as: { public: "isPublic", filter: keptFilter }, follows: ["visibleToUsers", "visibleToUserGroups"], otherwise: { "filter.dateRangeType": "ABSOLUTE" },
         all: ({ id }) => ({ id, name: "Second report", type: "SUMMARY", filter: summary, public: false, fixedDate: true, visibleToUsers: [me], visibleToUserGroups: [group.id] }),
         more: { "public, with open dates": ({ id }) => ({ id, name: "Second report", public: true, fixedDate: false }) },
         but: { required: { refused: /needs a change/ } },
