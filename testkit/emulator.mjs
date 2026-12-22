@@ -518,7 +518,7 @@ export function createClockifyEmulator(options = {}, addon) {
     const assignment = id => rosterAssignment(state.users, id, workspaceId);
     const original = assignment(userId);
     if (original?.role !== role) throw new TypeError("The primary caller conflicts with the local roster.");
-    const primary = { identity, local, budget, entryReceipts, roles: structuredClone(original.roles),
+    const primary = { key: userId, identity, local, budget, entryReceipts, roles: structuredClone(original.roles),
         receiptSettings: entryReceipts.size ? structuredClone(settings) : undefined };
     const users = new Map([[userId, primary]]);
 
@@ -527,7 +527,8 @@ export function createClockifyEmulator(options = {}, addon) {
             isDeepStrictEqual(current.roles, actor.roles);
     }
 
-    function asUser(id, options) {
+    /** The actor of a local user. An add-on token's actor has its own key, so that it does not replace one made with asUser. */
+    function bind(id, options, key = id) {
         const current = assignment(id);
         if (!current?.named || (current.role === "owner" && identity.role === "owner" && id !== identity.userId)) {
             throw new TypeError("Expected an active local user with one known workspace role.");
@@ -538,26 +539,45 @@ export function createClockifyEmulator(options = {}, addon) {
         }
         const { settings, recordedSettings } = emulatorProfile(options);
         const scope = { kiosk: false, ...options.scope };
-        const previous = users.get(id);
+        const previous = users.get(key);
         if (id === identity.userId) {
             if (!valid(primary, current) || recordedSettings !== identity.recordedSettings || !isDeepStrictEqual(settings, identity.settings) ||
                 !isDeepStrictEqual(scope, identity.scope)) throw new TypeError("Conflicting primary caller.");
-            return { role, userId: id, fetch: (input, init) => localFetch(input, init) };
+            return primary;
         }
         if (previous && valid(previous, current) && previous.identity.recordedSettings === recordedSettings &&
             isDeepStrictEqual(previous.identity.settings, settings) &&
             isDeepStrictEqual(previous.identity.scope, scope)) {
-            return { role, userId: id, fetch: (input, init) => localFetch(input, init, previous) };
+            // configure() replaces the currencies and features of the workspace that this copy was made from.
+            previous.local.workspace = { ...workspace, workspaceSettings: previous.identity.settings };
+            return previous;
         }
         const context = { ...identity, settings, recordedSettings, scope: structuredClone(scope), userId: id, role };
         const actor = {
-            identity: context, roles: structuredClone(current.roles), entryReceipts: new Map(),
+            key, identity: context, roles: structuredClone(current.roles), entryReceipts: new Map(),
             budget: previous?.budget ?? limiter(clock, plan, tokenType, budget.policy),
             local: { ...local, userId: id, role, recordedSettings, scope: context.scope,
                 workspace: { ...workspace, workspaceSettings: settings } },
         };
-        users.set(id, actor);
-        return { role, userId: id, fetch: (input, init) => localFetch(input, init, actor) };
+        users.set(key, actor);
+        return actor;
+    }
+
+    function asUser(id, options) {
+        const actor = bind(id, options);
+        return { role: actor.identity.role, userId: id, fetch: (input, init) => localFetch(input, init, actor) };
+    }
+
+    /**
+     * The actor of a request with an add-on token: the person that a user token names, the workspace owner for the
+     * installation token. Undefined when that person no longer holds the role that the token was signed with.
+     */
+    function tokenActor({ user, role }) {
+        const id = user ?? holder(role);
+        if (id === userId && role === identity.role) return primary;
+        const current = assignment(id);
+        if (!current?.named || current.role !== role) return undefined;
+        return bind(id, { settings, scope, ...(recordedSettings && { recordedSettings }) }, "token " + id);
     }
 
     /** Adds one reply to the request log. A refusal keeps its operation, parameter, reason and closest answer there. */
@@ -579,13 +599,20 @@ export function createClockifyEmulator(options = {}, addon) {
             ". An invalid seed record or a defect of the twin causes this. It is not an answer of Clockify." }), { method, path, action, ...identity });
     }
 
-    async function dispatch(method, url, bytes, incoming, actor = primary, signal) {
+    async function dispatch(method, url, bytes, incoming, bound = primary, signal) {
         const path = addon ? addon.operationPath(url) : url.pathname;
         const discovery = method === "GET" && addon?.discovery(path);
         if (discovery) return discovery;
         const request = { method, path, query: queryObject(url.searchParams) };
         const route = matchRoute(request);
-        const { identity, local, budget, entryReceipts } = actor;
+        const token = incoming.get("X-Addon-Token");
+        const bearer = token === null ? undefined : addon?.bearer(token);
+        const named = bearer ? tokenActor(bearer) : bound;
+        const actor = named ?? bound;
+        const { identity, entryReceipts } = actor;
+        // All tokens of one add-on share one request budget.
+        const budget = token === null ? actor.budget : primary.budget;
+        const local = token === null ? actor.local : { ...actor.local, addonToken: true };
         const { role, userId, settings } = identity;
         const finish = (reply, evidence) => logged(reply, { method, path, role, userId, action: route?.action }, evidence);
         const refuse = (reason, parameter, closest) => unknown(route?.action ?? null, { reason, parameter, closest });
@@ -595,13 +622,23 @@ export function createClockifyEmulator(options = {}, addon) {
         // belongs to another answer. Past the request budget the answer is the quota refusal, as everywhere.
         const cited = reply => ({ source: measuredRefusal(route.action, reply.status, bodyCodes.get(reply)) });
         const rule = reply => budget.allow() ? finish(reply, cited(reply)) : finish(quota());
-        const token = incoming.get("X-Addon-Token");
         const caller = token === null ? "user" : "addon";
-        if (route && (environment.tokenExpired || faults.expired(route.action, caller))) {
+        const exchange = addon?.exchange(request, incoming);
+        if ((route || exchange) && (environment.tokenExpired || (route && faults.expired(route.action, caller)))) {
             return finish(json(401, expiredTokenBody(credential), { [faultMarker]: "expired-token" }, "synthetic"));
         }
-        const refusal = addon?.refusal(token, route?.action);
-        if (refusal) return finish(json(refusal.status, refusal.body, {}, "synthetic"));
+        if (!named) {
+            return finish(refuse("The person that this token names no longer holds the role that it was signed with. " +
+                "No recording shows what such a token may still do.", "role"));
+        }
+        if (exchange) {
+            const { status, body, text, reason } = exchange;
+            const reply = reason ? refuse(reason, "path.userId") : text === undefined ? json(status, body, {}, "observed") :
+                new Response(text, { status, headers: { "Content-Type": "text/plain;charset=UTF-8", [marker]: "observed" } });
+            return logged(reply, { method, path, role, userId, action: "addon.exchangeToken" });
+        }
+        const refusal = addon?.refusal(token, route?.action, request);
+        if (refusal) return finish(refusal.reason ? refuse(refusal.reason, refusal.parameter) : json(refusal.status, refusal.body, {}, "synthetic"));
         const self = route?.action === "users.getCurrentUser" && method === "GET" &&
             !bytes.length && Object.keys(request.query).every(key => key === "include-memberships" &&
                 ["true", "false"].includes(request.query[key]));
@@ -633,7 +670,7 @@ export function createClockifyEmulator(options = {}, addon) {
                 (/^multipart\//i.test(contentType) ? " as a multipart form." : " as JSON."), "body"));
         }
         signal?.throwIfAborted();
-        if (users.get(userId) !== actor || !valid(actor, assignment(userId))) {
+        if (users.get(actor.key) !== actor || !valid(actor, assignment(userId))) {
             return finish(refuse("The roster no longer gives this caller the role that it was bound with. Bind the caller again with asUser or asRole.", "role"));
         }
         const quota = (retryAfter, kind) => json(429, quotaBody(identity.plan, credential), {
@@ -865,20 +902,27 @@ export function createClockifyEmulator(options = {}, addon) {
         return dispatch(request.method, new URL(request.url), bytes.length > maxBodyBytes ? null : bytes, request.headers, actor, request.signal);
     }
 
+    /** The ID of a roster member that holds one role, adding one when the roster has none. */
+    function holder(wanted) {
+        if (wanted === identity.role) return userId;
+        const found = state.users.find(user => user.id !== userId && assignment(user.id)?.role === wanted && assignment(user.id).named);
+        if (found) return found.id;
+        const roles = roleBindings(wanted);
+        if (wanted === "owner" && state.users.some(user => user.roles?.some(binding => ["OWNER", "WORKSPACE_OWN"].includes(binding?.role)))) {
+            throw new TypeError("The roster already has an owner. Create the emulator with role owner.");
+        }
+        const id = nextId();
+        state.users.push({ id, name: "Local " + wanted.replaceAll("_", " "), email: id + "@example.invalid", status: "ACTIVE",
+            roles, settings: { timeZone: "UTC" }, memberships: [activeMembership(workspaceId, id, "WORKSPACE")] });
+        return id;
+    }
+
     /** Bind a local roster member that holds one role, adding one when the roster has none. */
     function asRole(wanted, options = {}) {
         if (wanted === identity.role) return { role: wanted, userId, fetch: (input, init) => localFetch(input, init) };
-        const bindings = roleBindings(wanted);
-        let found = state.users.find(user => user.id !== userId && assignment(user.id)?.role === wanted && assignment(user.id).named);
-        if (!found) {
-            if (wanted === "owner") throw new TypeError("The roster already has an owner. Create the emulator with role owner.");
-            const id = nextId();
-            found = { id, name: "Local " + wanted.replaceAll("_", " "), email: id + "@example.invalid", status: "ACTIVE",
-                roles: bindings, settings: { timeZone: "UTC" }, memberships: [activeMembership(workspaceId, id, "WORKSPACE")] };
-            state.users.push(found);
-        }
+        const id = holder(wanted);
         const { settings: current = settings, scope: localScope, recordedSettings: recorded = recordedSettings } = options;
-        return asUser(found.id, { settings: current, ...(localScope && { scope: localScope }), ...(recorded && { recordedSettings: recorded }) });
+        return asUser(id, { settings: current, ...(localScope && { scope: localScope }), ...(recorded && { recordedSettings: recorded }) });
     }
 
     /** Switch the live environment. The patch is validated in full before anything changes. */

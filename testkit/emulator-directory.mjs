@@ -198,7 +198,9 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             };
         }
         case "expenses.list": {
-            const wanted = query["user-id"];
+            // Measured (addon-user-tokens-expenses.json): without a user, an API key lists the caller's expenses and an
+            // add-on token lists everybody's.
+            const wanted = query["user-id"] ?? (ctx.addonToken ? undefined : userId);
             const rows = state.expenses.filter(row => (!wanted || row.userId === wanted) &&
                 (administers(role) || holdsRole(role, "team_manager") || row.userId === userId));
             const page = sized(rows, query.page, query["page-size"], "query");

@@ -43,9 +43,12 @@ export interface ComponentOptions {
     readonly language?: string;
     /** Signed only when given: Clockify's component token carried no timezone claim (measured 2026-12-20). */
     readonly timezone?: string;
-    /** Defaults to the emulator's role. The claim is upper case, so the combined role sends TEAM_MANAGER+PROJECT_MANAGER. */
+    /**
+     * Picks a viewer who holds this role, adding one when the roster has none. Defaults to the emulator's user. The
+     * token's `workspaceRole` claim is OWNER, ADMIN or REGULAR_USER: Clockify tells no other role apart.
+     */
     readonly role?: EmulatorRole;
-    /** The viewer's user ID, a member of the workspace roster. Defaults to the emulator's user. */
+    /** The viewer's user ID, an active member of the workspace roster. With `role`, this person must hold that role. */
     readonly user?: string;
 }
 
@@ -66,7 +69,8 @@ export interface WebhookOptions {
 export interface AddonEmulator extends Omit<ClockifyEmulator, "listen"> {
     /** Changes when INSTALLED follows DELETED, as a reinstall does on Clockify; the add-on user stays. */
     readonly addonId: string;
-    /** The add-on's own user: the installation token's `user` claim and the INSTALLED payload's `addonUserId`. */
+    /** The add-on's own user: the installation token's `user` claim and the INSTALLED payload's `addonUserId`. A request
+     * with that token still acts as the workspace owner, as Clockify does. */
     readonly addonUserId: string;
     readonly publicKeyPem: string;
     /** Use with the emulator fetch, or with HTTP after listen(). */
