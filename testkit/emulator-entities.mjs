@@ -1,7 +1,7 @@
 // Clients, tags and user groups: Clockify's measured answer to each request, and the state change behind it.
 // Measured with every role key in the developer workspace (spec/evidence/recordings/directory-clients.json, directory-tags.json,
-// directory-user-groups.json, write-errors-*.json). No recording shows a workspace setting that changes these answers, except
-// the setting that says who creates clients or tags.
+// directory-user-groups.json, write-errors-*.json). Two workspace settings change these answers: who creates clients or tags,
+// and whether only admins open the team page (capabilities-sweep-member-team-off-*.json).
 import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
 import { administers, holdsRole } from "./emulator-controls.mjs";
 import { find, outside, plain } from "./emulator-values.mjs";
@@ -22,6 +22,8 @@ const kinds = {
 export const refused = (message, code = 501, status = 400) => ({ status, code, message });
 export const denied = refused("Access Denied", 501, 403);
 const hidden = refused("You don't have permission to perform this action.", 403, 403);
+// The measured refusals of the generated table come from the developer workspace, which did not have this setting.
+const teamPageRow = "spec/evidence/cassettes/elevation/capabilities-sweep-member-team-off-20261214043658590.json#rows/1166";
 const maxPageSize = 5000, maxInteger = 2 ** 31 - 1;
 
 /** Whether the caller may create this kind of record. Undefined where the recordings with these settings differ. */
@@ -105,11 +107,12 @@ export function entityAnswer({ action, params }, { query, body }, ctx, recorded)
     const [resource, verb] = action.split(".");
     const kind = kinds[resource];
     if (!kind) return undefined;
-    const { seed, role, userId, workspace } = ctx;
+    const { seed, role, userId, workspace, settings } = ctx;
     const { table, label } = kind;
     const success = { status: verb === "create" ? 201 : 200, source: `spec/evidence/recordings/${kind.recording}#/rows/${kind.successes[verb]}` };
     const absent = refused(`${label} doesn't belong to Workspace`);
     const record = find(seed[table], params[kind.id]);
+    if (table === "groups" && verb === "list" && role === "member" && settings.adminOnlyPages?.includes("TEAM")) return { ...denied, source: teamPageRow };
     if (verb === "list") return listRefusal(kind, query, seed) ?? success;
     if (verb === "get") {
         if (!record) return absent;
@@ -220,12 +223,13 @@ export function entityRequest({ verb, params, body, query, page }, resource, ctx
         record.archived = current ? body.archived === true : false;
     }
     if (clients) {
-        const own = workspace.currencies?.find(row => row.isDefault)?.id, currency = current && body.currencyId;
-        if (current?.currencyId && current.currencyId !== own && !currency) {
+        const held = find(workspace.currencies ?? [], current?.currencyId);
+        if (held && !held.isDefault && !body.currencyId) {
             return outside("No recording shows the currency of a client after an update without currencyId, when it is not the default one.", "body.currencyId");
         }
+        const currency = (current && (body.currencyId ?? current.currencyId)) || workspace.currencies?.find(row => row.isDefault)?.id;
         Object.assign(record, { email: body.email ?? null, address: body.address ?? null, note: body.note ?? null,
-            ccEmails: current ? body.ccEmails ?? null : null }, (currency || own) && { currencyId: currency || own });
+            ccEmails: current ? body.ccEmails ?? null : null }, currency && { currencyId: currency });
     }
     return () => {
         record.id ??= nextId();

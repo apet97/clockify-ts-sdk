@@ -98,3 +98,18 @@ test("custom fields answer as recorded", () => replay("directory-custom-fields.j
 test("each role's field lists, and the defaults of an update, answer as recorded", () => replay("directory-custom-field-use.json", {}));
 test("required fields and the statuses that a project gives answer as recorded", () => replay("directory-custom-field-required.json", {}));
 test("the sixth visible time-entry field is refused as recorded", () => replay("directory-custom-field-limit.json", { visibleFields: 2 }));
+test("a member lists no user groups when only admins open the team page", async () => {
+    // capabilities-sweep-member-team-off-20261214043658590.json rows 1122, 1144 and 1166.
+    const twin = createClockifyEmulator({ settings: { ...emulatorSettings(), adminOnlyPages: ["TEAM"] } });
+    const status = async role => (await twin.asRole(role).fetch("/workspaces/" + twin.workspaceId + "/user-groups")).status;
+    assert.deepEqual(await Promise.all(["team_manager", "project_manager", "member"].map(status)), [200, 200, 403]);
+});
+test("an update keeps the currency of a client when the workspace does not list that currency", async () => {
+    // capabilities-validation-sweep-holdout-d-entities-20261214154159073.json row 206.
+    const client = { id: "0000000000000000000000c1", name: "zz-before", archived: true, currencyId: "0000000000000000000000c2" };
+    const twin = createClockifyEmulator({ settings: emulatorSettings(), seed: { clients: [client] } });
+    const reply = await twin.fetch("/workspaces/" + twin.workspaceId + "/clients/" + client.id, { method: "PUT",
+        headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: "zz-after", archived: true }) });
+    const { name, archived, currencyId } = await reply.json();
+    assert.deepEqual([reply.status, name, archived, currencyId], [200, "zz-after", true, client.currencyId]);
+});

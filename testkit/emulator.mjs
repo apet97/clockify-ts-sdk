@@ -578,7 +578,7 @@ export function createClockifyEmulator(options = {}, addon) {
         // that shows Clockify answering this operation with the same status and body code. The prediction's own source
         // belongs to another answer. Past the request budget the answer is the quota refusal, as everywhere.
         const cited = reply => ({ source: measuredRefusal(route.action, reply.status, bodyCodes.get(reply)) });
-        const rule = reply => budget.allow() ? finish(reply, cited(reply)) : finish(quota());
+        const rule = (reply, source) => budget.allow() ? finish(reply, source ? { source } : cited(reply)) : finish(quota());
         const token = incoming.get("X-Addon-Token");
         const caller = token === null ? "user" : "addon";
         if (route && (environment.tokenExpired || faults.expired(route.action, caller))) {
@@ -651,7 +651,7 @@ export function createClockifyEmulator(options = {}, addon) {
         }
         const entity = prediction.requiredPlan ? undefined : (fieldAnswer(route, request, { seed, settings, ...local }) ??
             entityAnswer(route, request, { seed, settings, ...local }, prediction.http));
-        if (entity?.message) return rule(json(entity.status, { code: entity.code, message: entity.message }, {}, "observed"));
+        if (entity?.message) return rule(json(entity.status, { code: entity.code, message: entity.message }, {}, "observed"), entity.source);
         if (entity && prediction.http !== entity.status) {
             prediction = { action: route.action, status: "supported", http: entity.status, code: null, source: entity.source };
         }
