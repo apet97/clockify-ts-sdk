@@ -287,8 +287,10 @@ test("the recorded neighbours of those requests keep their answers", async () =>
 test("an empty text and null in a field of a client or a group get the recorded answer", async () => {
     const judged = row => /^(?:client|group)\./.test(row.case);
     for (const name of ["live-empty-texts", "live-null-fields"]) assert.deepEqual(await differences(name, judged, sameReply), [], name);
+    // Null in these two fields is recorded only for the update of an active client.
     const seed = { clients: [{ ...client, archived: true }] };
-    for (const { status, parameter } of await ask({ seed }, "PUT", "/clients/" + client.id, { name: "zz-one", archived: null })) {
-        assert.deepEqual([status, parameter], [501, "body.archived"], "an update with archived null is recorded only for an active client");
+    for (const [state, method, path, body, field] of [[{ seed }, "PUT", "/clients/" + client.id, { name: "zz-one", archived: null }, "archived"],
+        [{}, "POST", "/clients", { name: "zz-two", archived: null }, "archived"], [{}, "POST", "/clients", { name: "zz-two", ccEmails: null }, "ccEmails"]]) {
+        for (const { status, parameter } of await ask(state, method, path, body)) assert.deepEqual([status, parameter], [501, "body." + field], method + " " + field);
     }
 });

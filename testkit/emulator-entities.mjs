@@ -213,9 +213,9 @@ export function entityAnswer({ action, params }, { query, body }, ctx, recorded)
     if (verb === "delete") return table === "clients" && record.archived !== true ? refused("Cannot delete an active client") : success;
     // An empty text is no address, and null is none given (live-empty-texts.json rows 74 to 79).
     if (table === "clients" && body.email === "") return refused("Provided email address is not valid", 1045);
-    if (table === "clients" && verb === "update" && body.archived === null && record.archived) {
-        return unseen("An update with archived null is recorded only for an active client.", "body.archived");
-    }
+    // Only the update of an active client is recorded with null in these two (live-null-fields.json rows 97 and 98).
+    const cleared = table === "clients" && ["archived", "ccEmails"].find(key => body[key] === null && (verb === "create" || (key === "archived" && record.archived)));
+    if (cleared) return unseen(`${verb === "create" ? "No recording creates a client" : "No recording updates an archived client"} with ${cleared} null.`, "body." + cleared);
     if (table === "clients" && body.currencyId != null) {
         // An update must name a currency of the workspace. A create ignores an unknown one (directory-client-links.json row 6).
         const currency = find(workspace.currencies, body.currencyId);
