@@ -1,7 +1,7 @@
 // Topics of whole-reply-probe.mjs about values that the API documents and that no other topic sends, such as the forms of a date and time,
 // and about small cases that the builders of the twin asked for.
 import { HOURS, PAGE, emptyRange, iso, noNotices, noTimers, oneOf, reportOf, span } from "./whole-reply-helpers.mjs";
-import { asker, daysFrom, policyMaker } from "./whole-reply-leave.mjs";
+import { asker, daysFrom, policyBody, policyMaker } from "./whole-reply-leave.mjs";
 
 const dayAfter = (day, days = 1) => iso(Date.parse(day) + days * 24 * HOURS * 1000).slice(0, 10);
 
@@ -175,7 +175,161 @@ async function tagWithNull({ call, make, name }) {
     await update("archived.null", null);
 }
 
+/**
+ * The edges of a period in the schedule: does the day of its start and of its end count as a whole, or does the moment count, and whose day is it? Four
+ * assignments of the member lie at the edges, all published. In August the zone of the owner is two hours ahead of UTC, the zone of the member.
+ */
+async function edgesOfAPeriod({ call, make, claim, name, users, roster }) {
+    noNotices(roster);
+    const base = "/scheduling/assignments", recurring = base + "/recurring", at = (index, clock) => dayAfter("2095-08-01", index) + "T" + clock;
+    const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true });
+    const plan = { userId: users.member, projectId: project.id, hoursPerDay: 2, note: name("plan") };
+    const assign = async (label, start, end, more) => {
+        const { status, data } = await call("owner", label, "POST", recurring, { body: { ...plan, start, end, ...more } });
+        if (status === 201) for (const { id } of data) claim("assignment", id);
+        return status === 201 ? data[0].id : undefined;
+    };
+    const remove = (label, id) => call("owner", label + ".delete", "DELETE", recurring + "/" + id, { query: { seriesUpdateOption: "THIS_ONE" } });
+    await assign("day-before", at(0, "00:00:00Z"), at(0, "23:00:00Z"));
+    await assign("first-day-early", at(1, "00:00:00Z"), at(1, "07:00:00Z"));
+    await assign("last-day-late", at(2, "09:00:00Z"), at(2, "18:00:00Z"));
+    await assign("day-after", at(3, "00:00:00Z"), at(3, "07:00:00Z"));
+    await call("owner", "publish", "PUT", base + "/publish", { body: { start: at(0, "00:00:00Z"), end: at(4, "00:00:00Z"), notifyUsers: false } });
+    for (const [label, start, end] of [["within-days", at(1, "08:00:00Z"), at(2, "08:00:00Z")], ["to-the-evening", at(1, "08:00:00Z"), at(2, "23:00:00Z")],
+        ["within-days.milliseconds", at(1, "08:00:00.000Z"), at(2, "08:00:00.000Z")], ["within-days.offset", at(1, "10:00:00+02:00"), at(2, "10:00:00+02:00")]]) {
+        const people = { start, end, page: 1, pageSize: 50, statusFilter: "ALL", userFilter: oneOf(users.member) };
+        for (const role of ["owner", "member"]) {
+            await call(role, label + ".person", "GET", base + "/users/" + users.member + "/totals", { query: { start, end }, all: true });
+            await call(role, label + ".people", "POST", base + "/user-filter/totals", { body: people, all: true });
+        }
+        await call("owner", label + ".projects.get", "GET", base + "/projects/totals", { query: { ...PAGE, start, end } });
+        await call("owner", label + ".projects.post", "POST", base + "/projects/totals", { body: { start, end, page: 1, pageSize: 50, statusFilter: "ALL" } });
+        await call("owner", label + ".project", "GET", base + "/projects/totals/" + project.id, { query: { start, end }, all: true });
+        await call("owner", label + ".all", "GET", base + "/all", { query: { ...PAGE, start, end } });
+    }
+    // The reply of the delete says whether a publication that ends earlier on the same day reached the draft.
+    for (const [label, end] of [["before-it", at(8, "08:00:00Z")], ["before-it.milliseconds", at(8, "08:00:00.000Z")], ["within-it", at(8, "10:00:00Z")]]) {
+        const id = await assign("draft." + label, at(8, "09:00:00Z"), at(8, "18:00:00Z"));
+        await call("owner", "publish-to." + label, "PUT", base + "/publish", { body: { start: at(7, "00:00:00Z"), end, notifyUsers: false } });
+        await remove("draft." + label, id);
+    }
+    for (const [label, start] of Object.entries({ day: at(15, "").slice(0, 10), "no-zone": at(15, "08:00:00"), "no-seconds": at(15, "08:00Z"), "one-digit": at(15, "08:00:00.5Z"), microseconds: at(15, "08:00:00.123456Z"),
+        "offset-without-colon": at(15, "10:00:00+0200"), "no-such-day": "2095-02-30T08:00:00Z", "hour-24": at(15, "24:00:00Z") })) {
+        await assign("form.start." + label, start, at(17, "18:00:00Z"));
+        await call("owner", "form.person.start." + label, "GET", base + "/users/" + users.member + "/totals", { query: { start, end: at(18, "00:00:00Z") }, all: true });
+    }
+    for (const [label, startTime] of Object.entries({ "one-digit": "9:00", "hour-24": "24:00", empty: "", text: "zz" })) await assign("form.start-time." + label, at(15, "00:00:00Z"), at(16, "00:00:00Z"), { startTime });
+
+    // Ten days with an early assignment of one hour and a late one of two, so that the hours of a day tell which of them a total counts.
+    const day = (index, clock) => dayAfter("2095-09-05", index) + "T" + clock;
+    for (let index = 0; index < 10; index++) {
+        await assign("grid.early-" + index, day(index, "00:00:00Z"), day(index, "01:00:00Z"), { hoursPerDay: 1 });
+        await assign("grid.late-" + index, day(index, "22:30:00Z"), day(index, "23:30:00Z"), { hoursPerDay: 2 });
+    }
+    await call("owner", "grid.publish", "PUT", base + "/publish", { body: { start: day(0, "00:00:00Z"), end: day(10, "00:00:00Z"), notifyUsers: false } });
+    for (const [label, start, end] of [["whole-day", day(4, "00:00:00Z"), day(5, "00:00:00Z")], ["to-the-last-second", day(4, "00:00:00Z"), day(4, "23:59:59Z")], ["morning-to-morning", day(4, "08:00:00Z"), day(5, "08:00:00Z")],
+        ["morning-to-evening", day(4, "08:00:00Z"), day(5, "23:00:00Z")], ["over-midnight", day(4, "23:00:00Z"), day(5, "01:00:00Z")], ["one-hour", day(4, "12:00:00Z"), day(4, "13:00:00Z")], ["day-of-the-owner", day(3, "22:00:00Z"), day(4, "22:00:00Z")],
+        ["last-second-of-the-owner", day(3, "22:00:00Z"), day(4, "21:59:59Z")]]) {
+        const query = { start, end }, people = { ...query, page: 1, pageSize: 50, statusFilter: "ALL", userFilter: oneOf(users.member) };
+        for (const role of ["owner", "admin", "member"]) await call(role, "grid." + label + ".person", "GET", base + "/users/" + users.member + "/totals", { query, all: true });
+        await call("owner", "grid." + label + ".people", "POST", base + "/user-filter/totals", { body: people, all: true });
+        await call("owner", "grid." + label + ".projects", "GET", base + "/projects/totals", { query: { ...PAGE, ...query } });
+        await call("owner", "grid." + label + ".project", "GET", base + "/projects/totals/" + project.id, { query, all: true });
+        await call("owner", "grid." + label + ".all", "GET", base + "/all", { query: { ...PAGE, ...query } });
+    }
+    // The totals of a person cover whole weeks of the caller. Which end of a period takes in the next week, and which start the one before? The week of the
+    // member starts on day 7 at midnight in UTC, and the week of the owner on day 2 at midnight in the owner's zone, two hours earlier.
+    const totals = (role, label, start, end) => call(role, "week." + label + ".person", "GET", base + "/users/" + users.member + "/totals", { query: { start, end }, all: true });
+    for (const [label, end] of [["next-midnight", day(7, "00:00:00Z")], ["next-hour-before", day(7, "09:00:00Z")], ["next-same-hour", day(7, "10:00:00Z")], ["next-hour-after", day(7, "11:00:00Z")], ["next-last-second", day(7, "23:59:59Z")], ["second-midnight", day(8, "00:00:00Z")], ["second-morning", day(8, "09:00:00Z")]])
+        await totals("member", label, day(6, "10:00:00Z"), end);
+    for (const [label, end] of [["next-midnight", day(1, "22:00:00Z")], ["next-hour-before", day(2, "09:00:00Z")], ["next-same-hour", day(2, "10:00:00Z")], ["next-hour-after", day(2, "11:00:00Z")], ["next-last-second", day(2, "21:59:59Z")], ["second-midnight", day(2, "22:00:00Z")], ["second-morning", day(3, "09:00:00Z")]])
+        await totals("owner", label, day(1, "10:00:00Z"), end);
+    for (const [label, start] of [["start-last-second", day(1, "21:59:59Z")], ["start-midnight", day(1, "22:00:00Z")]]) await totals("owner", label, start, day(4, "10:00:00Z"));
+    for (const [label, start] of [["start-last-second", day(6, "23:59:59Z")], ["start-midnight", day(7, "00:00:00Z")]]) await totals("member", label, start, day(9, "10:00:00Z"));
+    // Only the first day of a week, such as a Monday.
+    await totals("member", "first-day", day(7, "00:00:00Z"), day(7, "23:59:59Z"));
+    await totals("member", "first-day-at-work", day(7, "08:00:00Z"), day(7, "18:00:00Z"));
+    await totals("owner", "first-day", day(1, "22:00:00Z"), day(2, "21:59:59Z"));
+}
+
+/**
+ * Empty and blank names, because an add-on sends them for an empty form field. Each request goes out five times: Clockify can name either of two broken
+ * rules. If Clockify takes one against expectation, the run deletes the new record, and a changed one gets its name back.
+ */
+async function emptyNames(run) {
+    const { call, make, claim, name, users, roster } = run;
+    noNotices(roster);
+    const client = await make("client", "owner", "client", { name: name("client") });
+    const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true }), at = "/projects/" + project.id;
+    const task = await make("task", "owner", "task", { name: name("task") }, { tail: at + "/tasks" });
+    const template = await make("project", "owner", "template", { name: name("template"), isPublic: true }), field = { type: "TXT", entityType: "TIMEENTRY", status: "INVISIBLE" };
+    await call("owner", "template.mark", "PATCH", "/projects/" + template.id + "/template", { body: { isTemplate: true } });
+    const holiday = { datePeriod: { startDate: "2015-10-20", endDate: "2015-10-20" }, everyoneIncludingNew: false, users: oneOf(users.member), color: "#8BC34A", occursAnnually: false };
+    const policy = policyBody(run, "policy", { approve: { requiresApproval: false, specificMembers: false, teamManagers: false, userIds: [] } });
+    const own = { field: await make("field", "owner", "field", { ...field, name: name("field") }), holiday: await make("holiday", "owner", "holiday", { ...holiday, name: name("holiday") }), policy: await make("policy", "owner", "policy", policy) };
+    const kinds = [
+        ["project", "/projects", { isPublic: true, billable: true }, project], ["task", at + "/tasks", {}, task], ["field", "/custom-fields", field, own.field],
+        ["holiday", "/holidays", holiday, own.holiday], ["policy", "/time-off/policies", policy, own.policy], ["from-template", "/projects/from-template", { templateProjectId: template.id, isPublic: true, color: "#8BC34A" }],
+    ];
+    for (let round = 0; round < 5; round++) for (const [kind, tail, rest, existing] of kinds) for (const [label, text] of [["empty", ""], ["blank", "  "]]) {
+        const made = await call("owner", kind + ".create." + label, "POST", tail, { body: { ...rest, name: text } });
+        if (made.data?.id) claim(kind === "from-template" ? "project" : kind, made.data.id);
+        if (!existing) continue;
+        const changed = await call("owner", kind + ".update." + label, "PUT", tail + "/" + existing.id, { body: { ...rest, name: text } });
+        if (changed.status < 300) await call("owner", kind + ".update.back", "PUT", tail + "/" + existing.id, { body: { ...rest, name: existing.name } });
+    }
+    await call("owner", "template.unmark", "PATCH", "/projects/" + template.id + "/template", { body: { isTemplate: false } });
+    // The currency of an invoice: an empty text five times, and then other currencies than the one of the workspace.
+    const invoice = async (label, currency) => {
+        const { data } = await call("owner", "invoice.currency." + label, "POST", "/invoices", { body: { clientId: client.id, currency, number: name("invoice-" + label), issuedDate: "2015-10-01T00:00:00Z", dueDate: "2015-10-31T00:00:00Z" } });
+        if (data?.id) claim("invoice", data.id);
+        return data?.id;
+    };
+    for (let round = 0; round < 5; round++) await invoice("empty", "");
+    for (const [label, currency] of Object.entries({ blank: "  ", "lower-case": "usd", unknown: "XXX", "two-letters": "US", euro: "EUR", dinar: "RSD" })) {
+        const id = await invoice(label, currency);
+        if (id) await call("owner", "invoice.get." + label, "GET", "/invoices/" + id);
+    }
+}
+
+/** The order of the list of assignments: two people, two projects, an assignment that began before the period, one that is written later, and the documented sorts. */
+async function assignmentsOrder({ call, make, claim, name, users, roster }) {
+    noNotices(roster);
+    const base = "/scheduling/assignments", recurring = base + "/recurring", at = (index, clock) => dayAfter("2095-10-03", index) + "T" + clock + "Z";
+    const later = await make("project", "owner", "project.b", { name: name("b"), isPublic: true, billable: true }), earlier = await make("project", "owner", "project.a", { name: name("a"), isPublic: true, billable: true });
+    const assign = async (label, who, project, start, end) => {
+        const { data } = await call("owner", label, "POST", recurring, { body: { userId: users[who], projectId: project.id, start, end, hoursPerDay: 2, note: name(label) } });
+        for (const { id } of data) claim("assignment", id);
+        return data[0].id;
+    };
+    const list = (label, query) => call("owner", label, "GET", base + "/all", { query: { ...PAGE, start: at(1, "00:00:00"), end: at(4, "00:00:00"), ...query } });
+    const first = await assign("day-1", "member", later, at(1, "00:00:00"), at(1, "07:00:00"));
+    await assign("day-2", "member", earlier, at(2, "09:00:00"), at(2, "18:00:00"));
+    await assign("day-3", "member", later, at(3, "00:00:00"), at(3, "07:00:00"));
+    await assign("owner.day-1", "owner", earlier, at(1, "09:00:00"), at(1, "10:00:00"));
+    await assign("owner.day-0", "owner", later, at(0, "09:00:00"), at(1, "10:00:00"));
+    await list("list.without-the-long-one");
+    await assign("day-0-to-2", "member", earlier, at(0, "00:00:00"), at(2, "12:00:00"));
+    await list("list.with-the-long-one");
+    await assign("day-1-later", "member", earlier, at(1, "10:00:00"), at(1, "12:00:00"));
+    await list("list.with-a-second-of-day-1");
+    await call("owner", "day-1.update", "PATCH", recurring + "/" + first, { body: { start: at(1, "00:00:00"), end: at(1, "07:00:00"), hoursPerDay: 3, seriesUpdateOption: "THIS_ONE" } });
+    await list("list.after-the-update");
+    await list("list.from-day-2", { start: at(2, "00:00:00") });
+    await list("list.from-day-0", { start: at(0, "00:00:00") });
+    for (const column of ["PROJECT", "USER", "ID"]) for (const order of ["ASCENDING", "DESCENDING"]) await list("list.sort." + column + "." + order, { "sort-column": column, "sort-order": order });
+    await list("list.sort.only-column", { "sort-column": "PROJECT" });
+    await list("list.sort.only-order", { "sort-order": "DESCENDING" });
+    for (const page of ["1", "2", "3", "9"]) await list("list.page-" + page + "-of-3", { page, "page-size": "3" });
+}
+
 export const topics = {
+    "assignments-order": { description: "The order of the list of assignments of two people in two projects: with one that began before the period, one that is made later, and one that is updated, then the documented sorts and pages of three.",
+        run: assignmentsOrder },
+    "empty-names": { description: "An empty and a blank name for a new and for an existing project, task, custom field, holiday and time-off policy, and for a project from a template, each five times. Then an invoice with an empty currency, five times, and with other currencies than the one of the workspace.",
+        run: emptyNames },
+    "edges-of-a-period": { description: "The edges of a period in the schedule, as owner and as member: four published assignments of the member at the edges, the totals of a person, of people and of projects, the list of assignments, and a publication that ends on the day of a draft. Also the period with milliseconds and with an offset, more forms of a date and time and of a start time, most of them refused, and periods over ten days that hold an early and a late assignment each. The totals of a person cover whole weeks of the caller, so the last reads lie at the change of a week.",
+        run: edgesOfAPeriod },
     "user-field-values": { description: "What a detailed report, an expense report and the link of a shared report say of a person's field: before the field exists, with a default of the workspace, with another default, without one, and while the field is not visible. Also the filter of a report by such a field. No value of one person is set, because it stands in the profile of that person.",
         run: personFieldsInReports },
     "tag-null": { description: "The update of a tag with archived: null, for a tag that is in use and for an archived one, each with a read after it.",
