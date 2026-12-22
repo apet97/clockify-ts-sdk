@@ -273,6 +273,26 @@ describe("scheduling edit/delete re-point to the live recurring routes", () => {
         expect(captured.list).toMatchObject({ workspaceId: "ws-1", start: "2026-07-01T00:00:00Z", end: "2026-07-05T00:00:00Z" });
     });
 
+    // No answer of Clockify has the flag (omissions-scheduling-owner.json rows 17 to 19), so the update cannot keep it.
+    it.each([
+        [undefined, ["value_not_carried"]],
+        [true, []],
+        [false, []],
+    ])("clockify_scheduling_assignments_update sends includeNonWorkingDays %s and names its reset in %j", async (includeNonWorkingDays, codes) => {
+        const captured: Record<string, unknown> = {};
+        const client = await connect(schedulingContext(captured));
+        const args = { assignmentId: "assign-1", start: "2026-07-01T00:00:00Z", end: "2026-07-05T00:00:00Z", ...(includeNonWorkingDays !== undefined && { includeNonWorkingDays }) };
+        const of = (warnings: unknown) => ((warnings ?? []) as { code: string }[]).map(({ code }) => code);
+
+        const preview = envelope(await client.callTool({ name: "clockify_scheduling_assignments_update", arguments: { ...args, dry_run: true } })).data as { preview: { warnings?: unknown } };
+        expect(of(preview.preview.warnings)).toEqual(codes);
+        const done = envelope(await callGuarded(client, { name: "clockify_scheduling_assignments_update", arguments: args }));
+
+        expect(done.ok).toBe(true);
+        expect(of(done.warnings)).toEqual(codes);
+        expect((captured.updateRecurring as { body: Record<string, unknown> }).body.includeNonWorkingDays).toBe(includeNonWorkingDays);
+    });
+
     it("clockify_scheduling_assignments_update sends an empty note so the note can be cleared", async () => {
         const captured: Record<string, unknown> = {};
         const client = await connect(schedulingContext(captured));
