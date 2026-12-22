@@ -397,13 +397,24 @@ test("a text is right when Clockify gave it for the same request in the same sta
     assert.deepEqual(judge("b", { code: false }).differences.map(({ kind }) => kind), ["code"]);
 });
 
-test("an effect and a held-out recording need no reason, but they count", () => {
+test("a held-out recording needs no reason, but it counts", () => {
     const rows = [value(5, ".name", { follows: 3 }), wrong(6, { heldOut: true })];
-    assert.deepEqual(groupsOf(rows), []);
-    assert.deepEqual(problems(state(count(8, [5, 6])), result(count(8, [5, 6]), ...rows)), []);
+    assert.deepEqual(groupsOf(rows).map(({ match }) => match), [valueMatch]);
+    assert.deepEqual(problems(state(count(8, [5, 6]), entry(valueMatch, 5)), result(count(8, [5, 6]), ...rows)), []);
     const [text] = problems(state(count(9, [5])), result(count(8, [5, 6]), ...rows));
     assert.match(text, /row 6 .*\n.*\n {4}Clockify: not shown, because the recording is held out/);
     assert.match(problems(state(count(9, [6])), result(count(8, [5, 6]), ...rows))[0], /value at \.name, after the write in row 3\n/);
+});
+
+test("a wrong row needs a reason also after an untaken write", () => {
+    // live-more-time-forms.json: the twin had no answer to row 12, which names a project. It took rows 275 to 278, changes of that project that Clockify refuses.
+    const after = { follows: 12 }, noAnswer = value(279, "body.start", { ...after, class: "unanswered", differences: [{ kind: "unanswered", field: "body.start" }] });
+    const rows = [wrong(275, after), wrong(276, after), noAnswer, value(280, ".name", after)], counts = count(8, [275, 276, 279, 280]);
+    assert.deepEqual(groupsOf(rows).map(({ match, rows: own }) => [match.kind, own.map(({ index }) => index)]), [["status", [275, 276]], ["unanswered", [279]], ["value", [280]]]);
+    const found = problems(state(counts), result(counts, ...rows));
+    assert.equal(found.length, 3);
+    assert.match(found[0], /^2 rows differ without a reason .*\n {2}live-a\.json row 275 .*, status, after the write in row 12\n/);
+    assert.deepEqual(problems(state(counts, entry(statusMatch, 275, 2), entry({ action: "tasks.update", kind: "unanswered", field: "body.start" }, 279), entry(valueMatch, 280)), result(counts, ...rows)), []);
 });
 
 test("--write takes each better count and never a worse one, and it adds no reason", () => {

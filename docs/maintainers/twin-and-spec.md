@@ -34,7 +34,7 @@ Generated tables and the behaviour model read every recording, so neither line i
 
 `node scripts/twin/live-agreement.mjs --check` replays the recordings in `spec/evidence/recordings/` through the twin and compares the status, the refusal and every value of each reply with Clockify's. `make testkit-check` runs it. `spec/evidence/live-agreement.json` has the counts of each recording, the indexes of its wrong rows, and the reasons for the differences that may stay.
 
-- **Live recordings (`live-*.json`):** the recorder kept whole replies. Each group of differences needs a reason of its own.
+- **Live recordings (`live-*.json`):** the recorder kept whole replies. Each group of differences needs a reason of its own. That holds also for a row after a write that the twin did not take as Clockify did: the output names that write, but it can be innocent.
 - **Older recordings:** many probes kept only some fields of a reply, or a hash or a count of it. The check compares what the probe kept (`keptBy` in the script). A reason in `reasons` covers whole recordings. `unexplained` is the number of recordings with differences that nobody has explained yet. It can only fall.
 
 The check fails when a row that was right is wrong, when a group of differences in a live recording has no reason, when more older recordings than `unexplained` have differences without a reason, when a reason has no row any more, and when a recording is not in the file. A 501 in place of a wrong answer does not fail, because the twin then says that it does not know. A 501 in place of a right answer fails. The message shows the row, the request and both answers. Then:

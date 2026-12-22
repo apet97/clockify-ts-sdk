@@ -298,12 +298,13 @@ export async function replayRecordings(names = recordings()) {
 // ---- The state file ----
 
 /**
- * The groups that need a reason, the largest first: those of the live recordings. An effect needs none, because the write
- * before it needs one. A held-out recording (split.mjs) gives counts only: no rule of the twin may come from it.
+ * The groups that need a reason, the largest first: those of the live recordings. A row after a write that the twin did not take needs one too:
+ * two requests that name the same record can each have a cause of their own (live-more-time-forms.json rows 12 and 275). A held-out recording
+ * (split.mjs) gives counts only: no rule of the twin may come from it.
  */
 export function groupsOf(rows) {
     const groups = new Map();
-    for (const row of rows.filter(({ recording, differences, heldOut, follows }) => isLive(recording) && differences && !heldOut && follows === undefined)) {
+    for (const row of rows.filter(({ recording, differences, heldOut }) => isLive(recording) && differences && !heldOut)) {
         for (const difference of row.differences) {
             const match = groupOf(row.action, difference), key = JSON.stringify(match);
             if (!groups.has(key)) groups.set(key, { match, rows: [], examples: [] });
@@ -447,7 +448,7 @@ export function summary(state, { counts, rows }) {
     const better = Object.entries(counts).filter(([name, now]) => state.recordings[name] && worseCounts(state.recordings[name], now).length).length;
     const unknown = Object.entries(counts).reduce((sum, [name, now]) => sum + Math.max(0, now.unanswered - (state.recordings[name] ?? now).unanswered), 0);
     return totals("live", { counts, rows }, isLive) + "\n" +
-        "Of the wrong rows, " + wrong.filter(({ follows }) => follows !== undefined).length + " follow a write that the twin did not take as Clockify did, and " + wrong.filter(({ heldOut }) => heldOut).length + " are in held-out recordings.\n" +
+        "Of the wrong rows, " + wrong.filter(({ follows }) => follows !== undefined).length + " come after a write that the twin did not take as Clockify did, and " + wrong.filter(({ heldOut }) => heldOut).length + " are in held-out recordings.\n" +
         totals("older", { counts, rows }, name => !isLive(name)) + "\n" +
         unexplainedIn(state, counts).length + " older recordings have differences that nobody has explained yet. " + older.filter(name => splitOf(name) === "held-out").length + " more are held out, so nobody reads them." +
         (unknown ? "\n" + unknown + " more rows than " + stateFile + " says get a 501." : "") +
