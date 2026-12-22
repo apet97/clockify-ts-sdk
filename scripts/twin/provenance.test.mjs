@@ -79,7 +79,25 @@ test("a {} body that Clockify answers otherwise than it answers {} is a withheld
     assert.equal(withheldBody({ ...row, role: "team_manager+project_manager" }), false);
 });
 
-test("the withheld-body exclusion covers exactly the time-off submits it was measured on", async () => {
+test("a body without the field that the recorder drops is a withheld request, unless Clockify refuses that body", async () => {
+    const { withheldBody } = await import("./replay.mjs");
+    const nobody = { contains: "CONTAINS", ids: [], status: "ACTIVE" };
+    // The probe sends datePeriod (scripts/live/capability-spot-fixtures.mjs); the recording of the member's 403 has a body without it.
+    const holiday = { method: "POST", role: "member", status: 403, response: { code: 501 },
+        request: { path: "/workspaces/000000000000000000000001/holidays", query: {}, body: { name: "Office closed", users: nobody, userGroups: nobody } } };
+    assert.equal(withheldBody(holiday), true);
+    // Clockify refuses a holiday without dates with 400 for every role (omissions-holiday-<role>.json row 10).
+    assert.equal(withheldBody({ ...holiday, status: 400 }), false);
+    const dated = { ...holiday.request.body, datePeriod: { startDate: "2099-06-01", endDate: "2099-06-01" } };
+    assert.equal(withheldBody({ ...holiday, request: { ...holiday.request, body: dated } }), false);
+    const assignment = { method: "POST", role: "owner", status: 201, response: null, request: { query: {},
+        path: "/workspaces/000000000000000000000001/time-off/balance/assignment",
+        body: { policyId: "000000000000000000000035", userIds: ["000000000000000000000036"] } } };
+    assert.equal(withheldBody(assignment), true);
+    assert.equal(withheldBody({ ...assignment, request: { ...assignment.request, body: { ...assignment.request.body, balance: 1 } } }), false);
+});
+
+test("the withheld-body exclusion covers exactly the time-off and holiday writes it was measured on", async () => {
     const { withheldBody } = await import("./replay.mjs");
     const { baselineSources } = await import("./sources.mjs");
     const sources = baselineSources(), counts = {};
@@ -92,5 +110,7 @@ test("the withheld-body exclusion covers exactly the time-off submits it was mea
         }
     }
     assert.deepEqual(counts, { "derive timeOff.submit": 67, "derive timeOff.submitForUser": 233, "heldOut timeOff.submit": 23,
-        "heldOut timeOff.submitForUser": 71, "interrupted timeOff.submitForUser": 2, "other timeOff.submit": 1 });
+        "heldOut timeOff.submitForUser": 71, "interrupted timeOff.submitForUser": 2, "other timeOff.submit": 1,
+        "derive holidays.create": 2, "derive holidays.update": 2, "heldOut holidays.create": 2, "heldOut holidays.update": 2,
+        "other holidays.create": 3, "derive balanceAssignment.createBalanceAssignment": 7, "other balanceAssignment.createBalanceAssignment": 8 });
 });

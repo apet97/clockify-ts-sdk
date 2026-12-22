@@ -8,16 +8,24 @@ import { observe } from "./seed.mjs";
 import { matchRoute } from "../../testkit/emulator-admission.mjs";
 import { EMPTY_BODY_REFUSALS } from "../../testkit/emulator-write-refusals.mjs";
 
+// A field that the recorder dropped from the body it kept. Clockify refuses a body without it with 400 for every role, before any other
+// check (spec/evidence/recordings/omissions-holiday-*.json, spec/evidence/samples/write-refusals-repeat-timeoff-10.json).
+const droppedField = { "holidays.create": "datePeriod", "holidays.update": "datePeriod", "balanceAssignment.createBalanceAssignment": "balance" };
+
 /**
  * A recorded write whose body is `{}` and that Clockify answered otherwise than it answers a truly empty body
  * (spec/evidence/samples/write-refusals-repeat-*.json, testkit/emulator-write-refusals.mjs): it accepted the write, or it
  * refused with another status or body code than the empty body's refusal, which is measured for the row's role. The
- * recorder kept no fields of the body it sent, so replaying `{}` would not repeat the recorded request.
+ * recorder kept no fields of the body it sent, so replaying `{}` would not repeat the recorded request. The same holds for a body
+ * without a field that the recorder drops, when Clockify answered otherwise than it answers a body without that field.
  */
 export function withheldBody(row) {
     const body = row.request?.body;
-    if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).length) return false;
+    if (!body || typeof body !== "object" || Array.isArray(body)) return false;
     const action = matchRoute({ method: row.method, path: row.request.path })?.action;
+    if (Object.keys(body).length) {
+        return Object.hasOwn(droppedField, action) && !Object.hasOwn(body, droppedField[action]) && row.status !== 400;
+    }
     const empty = action && EMPTY_BODY_REFUSALS[action];
     if (!empty) return false;
     if (row.status >= 200 && row.status < 300) return true;
