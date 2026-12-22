@@ -150,7 +150,7 @@ const fieldsOf = lists => Object.entries(lists).flatMap(([schema, names]) => nam
 const notNoValue = fieldsOf({
     BulkEditTimeEntryRequest: "billable", ClientUpdate: "archived", RateRequest: "since", TimeEntryUpdate: "billable customFields tagIds type",
     TaskUpdateRequest: "assigneeIds billable budgetEstimate estimate status userGroupIds", UpdateBalanceAssignmentV1Request: "balanceChange dateRange note",
-    SharedReportUpdate: "filter isPublic", UpdateBalanceRequest: "note value", UpdateCustomFieldRequest: "allowedValues onlyAdminCanEdit required status type",
+    SharedReportUpdate: "isPublic", UpdateBalanceRequest: "note value", UpdateCustomFieldRequest: "allowedValues onlyAdminCanEdit required status type",
     UpdateHolidayRequest: "color everyoneIncludingNew occursAnnually userGroups",
     UpdateInvoiceRequest: "clientId discountPercent tax2Percent taxPercent taxType visibleZeroFields", UpdateProjectCustomFieldRequest: "status",
     UpdateProjectMembershipsRequest: "userGroups", UpdateProjectRequest: "archived billable color isPublic name note",

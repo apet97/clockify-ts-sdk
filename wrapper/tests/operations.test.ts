@@ -455,7 +455,8 @@ describe("operationInputProblems", () => {
         type Row = { case: string; operationId: string; method: string; status: number; request: { body?: object }; response: Record<string, unknown> | null };
         // Two requests share the type of these bodies, and the other one refuses null or reads it as a value. The estimates: projectEstimateBody.
         const refused = ["time-off.own.note", "webhook.update.name", "project.estimate.budgetEstimate", "project.estimate.estimateReset"];
-        const kept = ["link.update.type"]; // An update never changes the type of a shared report, so null says the same as leaving it out.
+        // An update never changes the type and the filter of a shared report, so null says the same as leaving them out.
+        const kept = ["link.update.type", "link.update.filter"];
         const wrong: string[] = [];
         for (const file of ["live-null-fields", "live-empty-texts"]) {
             const { rows } = JSON.parse(readFileSync(new URL(`../../spec/evidence/recordings/${file}.json`, import.meta.url), "utf8")) as { rows: Row[] };

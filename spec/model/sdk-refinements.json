@@ -77357,7 +77357,8 @@
     "description": "A shared report keeps its `type` and `filter` for life: an update that\nsends other values gets 200 and changes neither. Every other field that\nis left out is reset.\n",
     "properties": {
      "filter": {
-      "$ref": "#/components/schemas/SharedReportFilter"
+      "$ref": "#/components/schemas/SharedReportFilter",
+      "nullable": true
      },
      "fixedDate": {
       "description": "Whether the dates are locked for the people who open the report. Left out, it becomes false.",
