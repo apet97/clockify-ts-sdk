@@ -332,6 +332,50 @@ for (const name of ["live-entity-changes", "live-change-order", "live-change-typ
     });
 }
 
+test("the lists of changes show a single draft assignment as recorded, and give a reason for another one", async () => {
+    const { rows, recordedAt, context: { callers, rates } } = evidence("spec/evidence/recordings/live-assignment-changes.json");
+    const make = async () => {
+        const e = createClockifyEmulator({ ...quiet, now: recordedAt }), ids = {};
+        for (const [role, id] of Object.entries(callers)) ids[id] = role === "owner" ? e.userId : e.asRole(role).userId;
+        const person = e.state.users.find(user => user.id === ids[callers.member]), own = person.memberships.find(row => row.membershipType === "WORKSPACE");
+        person.name = rows.find(row => row.case === "made").response[0].userName;
+        return { e, ids, own: Object.assign(own, rates.member) };
+    };
+    const { e, ids, own } = await make(), [, , updated, deleted] = ["changes.created", "changes.created", "changes.updated", "changes.deleted"].map(name => rows.find(row => row.case === name));
+    const at = time => () => e.advance(Date.parse(time) - e.now()), { auditMetadata: { createdAt, updatedAt } } = updated.response[0];
+    const shown = rows.slice(10, 36).filter(row => row.case !== "project");
+    // The project stands in the twin with the recorded ID and rates, because the reply of its creation is not the subject here.
+    const project = await send(e, root(e) + "/projects", "POST", rows[10].request.body);
+    ids[rows[10].response.id] = project.data.id;
+    const alike = value => JSON.parse(JSON.stringify(value).replace(/"projectColor":"#\w{6}"/g, '"projectColor":"#"'));
+    await replay(e, "live-assignment-changes", { ids, rows: shown, before: { assignment: at(createdAt), "update-3.by-owner": at(updatedAt), delete: at(deleted.response[0].deletedAt) },
+        compare: (actual, recorded, known, where) => { assert.equal(actual.length, recorded.length, where); same(alike(actual), alike(recorded), known, where); } });
+
+    // A series, a published assignment, two assignments, a second type and a person without an own cost rate are not recorded.
+    const plan = { ...rows[11].request.body, userId: ids[callers.member], projectId: project.data.id }, list = async (kind, ...types) => {
+        const { status, data } = await send(e, `${root(e)}/entities/${kind}?` + new URLSearchParams([...types.map(type => ["type", type]), ["start", new Date(since).toISOString()], ["end", new Date(e.now()).toISOString()]]));
+        return status === 501 ? data.parameter : data.length;
+    };
+    let since;
+    const next = async body => { await e.advance(5000); since = e.now(); await e.advance(1000); return (await send(e, schedule(e) + "recurring", "POST", { ...plan, ...body })).data; };
+    const remove = async ([{ id }], option = "THIS_ONE") => assert.equal((await send(e, schedule(e) + "recurring/" + id + "?seriesUpdateOption=" + option, "DELETE")).status, 200);
+    const series = await next({ recurringAssignment: { repeat: true, weeks: 2 } });
+    assert.equal(await list("created", "SCHEDULED_ASSIGNMENT"), "seed.assignments");
+    await remove(series, "ALL");
+    const draft = await next();
+    assert.equal(await list("created", "SCHEDULED_ASSIGNMENT"), 1);
+    assert.equal(await list("created", "SCHEDULED_ASSIGNMENT", "TAGS"), "query.type");
+    own.costRate = null;
+    assert.equal(await list("created", "SCHEDULED_ASSIGNMENT"), "seed.users");
+    own.costRate = rates.member.costRate;
+    const another = await send(e, schedule(e) + "recurring", "POST", plan);
+    assert.equal(await list("created", "SCHEDULED_ASSIGNMENT"), "seed.assignments");
+    await remove(another.data);
+    assert.equal((await send(e, schedule(e) + "publish", "PUT", { start: plan.start, end: plan.end })).status, 200);
+    assert.equal(await list("created", "SCHEDULED_ASSIGNMENT"), "seed.assignments");
+    await remove(draft);
+});
+
 test("a changed seeded record is older than any period, and a change list that no recording shows is refused", async () => {
     const e = createClockifyEmulator(quiet), { id } = e.fixtures.projects.public, period = { start: "2026-12-16T00:00:00Z", end: "2026-12-17T00:00:00Z" };
     const list = (kind, query) => send(e, `${root(e)}/entities/${kind}?${new URLSearchParams(query)}`);

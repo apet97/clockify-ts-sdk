@@ -197,7 +197,25 @@ function assignmentList({ start, end, name = "", "sort-column": column = "USER",
  * Prepare an assignment read or write from state. emulator-administration.mjs decides the status of each request: a request that
  * reaches this function names records of the seed, and its caller may see and change them.
  */
-export function assignment({ verb, params, query, body, page, headers }, { state, workspaceId, nextId, userId, role, workspace }) {
+export function assignment(input, ctx) {
+    const { state, journal, now } = ctx, write = prepared(input, ctx);
+    if (typeof write !== "function" || !journal) return write;
+    return () => {
+        const before = new Map(state.assignments.map(row => [row.id, structuredClone(row)])), answer = write();
+        const note = (row, last, kind) => journal.push({ table: "assignments", id: row.id, at: now(), kind, last,
+            // The lists of changes are recorded for these three writes of one draft (live-assignment-changes.json rows 13, 32 and 35).
+            single: /^(create|update|delete)Recurring$/.test(input.verb) && [row, last ?? row].every(item => item.recurring === null && item.published === false) });
+        for (const row of state.assignments) {
+            const last = before.get(row.id);
+            before.delete(row.id);
+            if (!last) note(row, undefined, "created");
+            else if (!equal(last, row) || (input.verb === "updateRecurring" && row.id === input.params.assignmentId)) note(row, last, "updated");
+        }
+        for (const last of before.values()) note(last, last, "deleted");
+        return answer;
+    };
+}
+function prepared({ verb, params, query, body, page, headers }, { state, workspaceId, nextId, userId, role, workspace }) {
     const rows = state.assignments;
     if (fields[verb] && !only(body, fields[verb])) return unaccepted("body", body, fields[verb]);
     if (verb === "list") {
