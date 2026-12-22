@@ -73,7 +73,6 @@ const demo = (prefix, date) => ({
     "tags/+": { name: `${prefix}-tag` }, "entries/+": { description: `${prefix}-entry`, "timeInterval.start": onDay(date) },
 });
 
-const SAYS_CREATED = { fault: "F5: the answer calls the request that it adds to a new one", shows: /says that it created approval_request/ };
 
 const rows = {
     clockify_apply_plan: {
@@ -85,7 +84,6 @@ const rows = {
     clockify_approvals_resubmit: {
         given: ({ tool }) => tool("clockify_approvals_submit", {}),
         all: { period: "WEEKLY", periodStart: week, type: "TIMESHEET" },
-        but: { required: { open: SAYS_CREATED }, all: { open: SAYS_CREATED } },
     },
     clockify_approvals_submit: {
         table: "approvals",
@@ -550,7 +548,6 @@ const rows = {
         all: {
             ...scheduled, userId: me, projectId: project.id, hoursPerDay: 4.5, taskId: task.id, note: "SN", billable: true, includeNonWorkingDays: true, published: true,
         },
-        but: { all: { open: { fault: "F2: the answer calls the assignment a draft after it was published", shows: / published is false, and the twin holds true$/ } } },
     },
     clockify_scheduling_assignments_delete: {
         given: anAssignment, table: "assignments", as: { assignmentId: "id", seriesUpdateOption: false }, gone: true,

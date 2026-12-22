@@ -34,6 +34,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- `clockify_approvals_resubmit` reports the approval request in `changed.updated`. It reported it in `changed.created`, but a resubmit adds to the request that exists.
 - `clockify_scheduling_assignments_create` with `published: true` returns each assignment with `published: true` after the publish. It returned the answer to the create, which still says `false`.
 - `clockify_entries_update` says that an omitted `billable` is kept. It said that Clockify clears it.
 - `clockify_time_off_policies_update`, `clockify_holidays_update`, `clockify_api_time_off_policies_update` and `clockify_api_holidays_update` limit a policy or a holiday that is for everyone to the users or groups that the call names. Before, they answered ok and it still applied to everyone. **Check the policies and holidays that you limited this way.** The inputs `userIds` and `userGroupIds` now say that each replaces its own list only. `clockify_holidays_update` refuses a change that leaves nobody in the preview.

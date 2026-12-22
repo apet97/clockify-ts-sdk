@@ -192,7 +192,7 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
                     {
                         workspaceId: request.workspaceId,
                     },
-                    writeReceipt("created", "approval_request", { id: entityId(resubmitted) }),
+                    writeReceipt("updated", "approval_request", { id: entityId(resubmitted) }),
                 );
             },
         },
