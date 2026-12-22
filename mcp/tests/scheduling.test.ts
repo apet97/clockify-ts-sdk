@@ -273,7 +273,7 @@ describe("scheduling edit/delete re-point to the live recurring routes", () => {
         expect(captured.list).toMatchObject({ workspaceId: "ws-1", start: "2026-07-01T00:00:00Z", end: "2026-07-05T00:00:00Z" });
     });
 
-    // Clockify refuses a plain date and a time without a zone (live-edges-of-a-period.json rows 57 and 59, live-plan-forms.json rows 45 to 60).
+    // Clockify refuses a plain date and a time without a zone (live-edges-of-a-period.json rows 57 and 59, live-plan-forms.json rows 44 to 59).
     it("says that start and end need a time and a zone", async () => {
         const { tools } = await (await connect(schedulingContext({}))).listTools();
         for (const name of ["clockify_scheduling_assignments_create", "clockify_schedule_work", "clockify_scheduling_publish", "clockify_scheduling_capacity"]) {

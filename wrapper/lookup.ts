@@ -70,7 +70,7 @@ export function findHoliday(
 /**
  * A custom field of time entries or of users. Clockify's list without `entity-type` has only the fields of time entries, so
  * a field that is not there is looked up among those of users. A hidden field of users is in neither list
- * (directory-custom-field-use.json rows 7, 8 and 20), and is not found.
+ * (directory-custom-field-use.json rows 6, 7 and 19), and is not found.
  */
 export async function findCustomField(
     client: Client<"customFields">,

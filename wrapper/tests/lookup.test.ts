@@ -123,7 +123,7 @@ describe.each(LISTS)("%s", (_name, find, key, envelope) => {
 });
 
 it("finds a custom field of users, which the list without entity-type leaves out", async () => {
-    // directory-custom-field-use.json rows 8 and 20.
+    // directory-custom-field-use.json rows 7 and 19.
     const { client, sent } = clientFor(({ query }) => [query["entity-type"] === "USER" ? { id: "size", entityType: "USER" } : { id: "note", entityType: "TIMEENTRY" }]);
     const find = (customFieldId: string) => findCustomField(client, { workspaceId: "w", customFieldId });
     await expect(find("size")).resolves.toEqual({ id: "size", entityType: "USER" });

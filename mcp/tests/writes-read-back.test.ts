@@ -268,7 +268,7 @@ describe("a flag that Clockify does not keep", () => {
 });
 
 describe("a custom field of users", () => {
-    // Clockify's list without entity-type leaves it out (directory-custom-field-use.json rows 8 and 20).
+    // Clockify's list without entity-type leaves it out (directory-custom-field-use.json rows 7 and 19).
     it("is found and changed by clockify_custom_fields_update", async () => {
         const { client, workspaceId, call } = await session();
         const { id } = await client.customFields.createForWorkspace({ workspaceId, body: { name: "Shoe size", type: "TXT", entityType: "USER", status: "VISIBLE" } });
