@@ -96,3 +96,26 @@ export function comparable(value, recorded, key = "") {
     if (value === null || typeof value !== "object") return value;
     return Object.fromEntries(Object.entries(value).filter(([name]) => name !== "customFields").map(([name, item]) => [name, comparable(item, recorded?.[name], name)]));
 }
+
+// Clockify names the user or the workspace in this message at random (write-errors-repeat-owner.json rows 519 to 528).
+const either = (message) => message?.replace(/^(Time entry (?:with ID \S+ )?doesn't belong to) (User|Workspace)$/, "$1 either")
+    // The refusal of a project rate for an unknown person names the project or the workspace (rows 259 to 263).
+    .replace(/^User doesn't belong to (Project|Workspace)$/, "User doesn't belong to either");
+export const same = (row, { status, body }) => status === row.status &&
+    (status < 400 || (body?.code === row.response?.code && either(body?.message) === either(row.response?.message)));
+
+/** Sends a session again and lists the judged rows that `right` does not accept, by default those with another status or refusal. */
+export async function differences(name, judged = () => true, right = same) {
+    const { rows, twin, send } = recordedSession(name), differ = [];
+    try {
+        for (const [index, row] of rows.entries()) {
+            const reply = await send(row);
+            if (judged(row) && !right(row, reply)) {
+                differ.push([index, row.role, row.case, row.status, "twin", reply.status, JSON.stringify(reply.body)?.slice(0, 120)].join(" "));
+            }
+        }
+    } finally {
+        await twin.close();
+    }
+    return differ;
+}

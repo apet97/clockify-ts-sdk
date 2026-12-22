@@ -353,6 +353,32 @@ const entries = {
     },
 };
 
+/** The reports of time without amounts: while only admins see rates, a lower role may ask for them in no other way. */
+const entryReports = {
+    change: entries.change,
+    wants: entries.wants,
+    description: "Detailed, summary and weekly reports without amounts, and the time of a project and of a task, for each role while only admins see everybody's time.",
+    async prepare(run) {
+        const { make, quiet, name, users } = run, { project: projectOf, work } = kit(run);
+        await emptyRange(quiet, "2016-06-20", 7, Object.values(users));
+        const project = await projectOf("reports"), task = await make("task", "owner", "task", { name: name("task") }, { tail: "/projects/" + project.id + "/tasks" });
+        for (const [index, role] of ALL_ROLES.entries()) await make("entry", role, "entry", work("2016-06-21T08:00:00Z", project, role, { ...span("2016-06-21T08:00:00Z", (index + 1) * HOURS), taskId: task.id }));
+        return { project, task };
+    },
+    async cases(run, { project, task }) {
+        const { call, users } = run, { report } = kit(run);
+        for (const role of LOWER_FIRST) {
+            const other = role === "member" ? "owner" : "member";
+            for (const [label, filter] of Object.entries({ "no-filter": undefined, own: oneOf(users[role]), "of-other": oneOf(users[other]), "of-both": oneOf(users[role], users[other]) })) {
+                for (const kind of ["detailed", "summary", "weekly"]) await report(role, label, kind, { ...reportOf("2016-06-20", 7, filter), amountShown: "HIDE_AMOUNT" });
+            }
+            await call(role, "report.summary.by-project", "POST", "/reports/summary", { body: { ...reportOf("2016-06-20", 7), amountShown: "HIDE_AMOUNT", summaryFilter: { groups: ["PROJECT"] } }, all: true });
+            await call(role, "project", "GET", "/projects/" + project.id);
+            await call(role, "task", "GET", "/projects/" + project.id + "/tasks/" + task.id);
+        }
+    },
+};
+
 const billable = {
     change: "only admins may change the billable status of an entry",
     wants: { onlyAdminsCanChangeBillableStatus: true },
@@ -561,4 +587,4 @@ const hours = {
 };
 
 /** In the order of their value for the open questions. */
-export const states = { rates, lock, "time-off": timeOff, entries, monthly, billable, costs, "semi-monthly": semiMonthly, "all-assignments": allAssignments, overtime, "task-rates": taskRates, hours };
+export const states = { rates, lock, "time-off": timeOff, entries, monthly, billable, costs, "semi-monthly": semiMonthly, "all-assignments": allAssignments, overtime, "task-rates": taskRates, hours, "entry-reports": entryReports };
