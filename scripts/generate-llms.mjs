@@ -128,9 +128,10 @@ export function render({read=path=>readFileSync(join(ROOT,path),"utf8"),list=pat
             ", request "+value("paging.default")+" rows (cap "+value("paging.cap")+") and stop after "+value("paging.walk")+" pages.",
         "  Every list that was measured counts its pages from "+value("paging.start")+". The delivery log of a webhook and the entity changes take",
         "  page 0 as page 1, so a walk from 0 reads the first rows twice.",
-        "- Keep every amount with its currency. Amount units, cross-currency totals and minor-unit precision are "+
-            claim("data.currency-scalar").label+" in the model;",
-        "  convert with `toMinor`/`toMajor` and the wire helpers in `money`, and never add amounts in different currencies.",
+        "- Keep every amount with its currency. Rates, invoice and report amounts are in minor units: 5000 is 50.00.",
+        "  The `amount` of an expense that you write is in major units; in a category with a unit price, it is the number of units.",
+        "  Totals across currencies and the precision of minor units are "+claim("data.currency-scalar").label+" in the model.",
+        "  Convert with `toMinor`/`toMajor` and the wire helpers in `money`, and never add amounts in different currencies.",
         "- Request only the scopes an add-on uses: `scopesForOperations` (from `addon-scopes`). Of "+operations+" operations, "+
             (statuses.recorded??0)+" have a recorded add-on scope,",
         "  "+(statuses.unverified??0)+" are unverified and "+(statuses.unreachable??0)+" are unreachable with an add-on token.",
