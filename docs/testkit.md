@@ -323,7 +323,7 @@ Each reply has the header `X-Clockify-Emulator`, and `local.requests` records it
 
 | Marker | Meaning |
 |---|---|
-| `observed` | A recorded HTTP outcome. With `X-Clockify-Emulator-Evidence: inferred`, part of the body is not recorded. Examples are a list of people with a project manager (its `formatterRoleName` and `entities`), one with a manager whose seeded role has no `entities`, which the list then leaves out, and a member profile whose schedule the seed leaves out. |
+| `observed` | A recorded HTTP outcome. With `X-Clockify-Emulator-Evidence: inferred`, part of the body is not recorded. Examples are a list of people with a project manager (its `formatterRoleName` and `entities`), one with a manager whose seeded role has no `entities`, which the list then leaves out, and a member profile whose schedule the seed leaves out. A write of a project's members has the mark when no recording shows what happens to the tasks of a person or group that leaves; a later read of the task has no mark. |
 | `synthetic` | No recording has this answer to this request, for example a clock control or the local caller identity. With `X-Clockify-Emulator-Evidence: inferred`, the twin concludes it from recordings of similar requests. An example is the 403 of a member, a team manager or a project manager who changes their own role, status or rate: the recordings have it only for another person. |
 | `unknown` | HTTP 501 with code `emulator_unknown`, not the same as a recorded 400 with Clockify code 501. [The package README](../testkit/README.md#emulate-a-workspace) lists the fields of the refusal. |
 
