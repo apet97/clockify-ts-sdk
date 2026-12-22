@@ -254,9 +254,10 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
         if ([...(cascade ? [] : [state.assignments]), state.expenses].some(rows => rows.some(row => row[field] === id))) {
             return inUse(cascade ? "expense" : "assignment or expense", field);
         }
-        // The entries of a deleted project or task stay and lose it (probe-project-writes.json rows 31 to 35).
+        // The entries of a deleted project or task stay and lose it (probe-project-writes.json rows 31 to 35). That is no update of
+        // the entry (live-change-order.json rows 81 and 91).
         const release = field => {
-            for (const entry of state.entries.filter(row => row[field] === id)) view.write("entries", entry.id, { ...entry, [field]: null, taskId: null });
+            for (const entry of state.entries.filter(row => row[field] === id)) view.writeUnlisted("entries", entry.id, { ...entry, [field]: null, taskId: null });
         };
         if (cascade) return () => {
             release("projectId");
@@ -412,11 +413,12 @@ function rateWrite(action, params, body, ctx) {
         const updated = { ...project, ...changes }, reply = projectReply(total(updated), ctx);
         return reply && (() => {
             view.write("projects", project.id, updated);
-            // A member who leaves the project loses its tasks (probe-project-writes.json row 20, after updateMemberships).
+            // A member who leaves the project loses its tasks (probe-project-writes.json row 20, after updateMemberships), and that is no
+            // update of the task (live-change-order.json row 69).
             const left = changes.memberships ? memberships.map(row => row.userId).filter(id => !changes.memberships.some(row => row.userId === id)) : [];
             const stay = ids => ids?.filter(id => !left.includes(id));
             for (const task of left.length ? state.tasks.filter(row => row.projectId === project.id) : []) {
-                view.write("tasks", task.id, { ...task, assigneeIds: stay(task.assigneeIds) ?? [], userGroupIds: stay(task.userGroupIds) ?? [] });
+                view.writeUnlisted("tasks", task.id, { ...task, assigneeIds: stay(task.assigneeIds) ?? [], userGroupIds: stay(task.userGroupIds) ?? [] });
             }
             return reply;
         });

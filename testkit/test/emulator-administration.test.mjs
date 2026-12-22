@@ -39,7 +39,8 @@ async function replay(e, name, { ids: known = {}, skip = [], before = {}, compar
         await before[row.case]?.();
         const { path, query, body } = mapped(row.request);
         const caller = row.role === "owner" ? e : e.asRole(row.role);
-        const reply = await caller.fetch(path + (query ? "?" + new URLSearchParams(query) : ""),
+        const parameters = Object.entries(query ?? {}).flatMap(([key, value]) => [value].flat().map(item => [key, item]));
+        const reply = await caller.fetch(path + (query ? "?" + new URLSearchParams(parameters) : ""),
             { method: row.method, ...(body !== undefined && { body: JSON.stringify(body) }) });
         const data = await parsed(reply);
         assert.equal(reply.status, row.status, at + " " + data?.message);
@@ -105,19 +106,22 @@ test("the list of created records shows them as they are now, and the lists of u
         before: { update: () => e.advance(Date.parse(updated.updatedAt) - Date.parse(created.createdAt)) } });
 });
 
-test("the lists of created, updated and deleted records follow the recorded session", async () => {
-    const { recordedAt, rows } = evidence("spec/evidence/recordings/live-entity-changes.json");
-    const e = createClockifyEmulator({ ...quiet, now: recordedAt, timeZone: "Europe/Belgrade" });
-    // The clock of the twin follows the recorder's, which was some 60 ms behind Clockify's.
-    const before = Object.fromEntries(rows.map(row => [row.case, () =>
-        e.advance(Math.max(0, Date.parse(recordedAt) + row.observed.receivedMs + 60 - e.now()))]));
-    // A new project has a random colour, and Clockify deleted the task of a project 21 ms after the project.
-    const alike = value => JSON.parse(JSON.stringify(value).replace(/"color":"#\w{6}"/g, '"color":"#"').replace(/(:\d\d)\.\d{3}Z/g, "$1Z"));
-    await replay(e, "live-entity-changes", { ids: { "000000000000000000000003": e.userId }, before, compare: (actual, recorded, ids, at) => {
-        assert.equal(actual.length, recorded.length, at);
-        same(alike(actual), alike(recorded), ids, at);
-    } });
-});
+for (const name of ["live-entity-changes", "live-change-order"]) {
+    test("the lists of created, updated and deleted records follow the session " + name, async () => {
+        const { recordedAt, rows, context: { callers } } = evidence(`spec/evidence/recordings/${name}.json`);
+        const e = createClockifyEmulator({ ...quiet, decisions: "model", now: recordedAt, timeZone: "Europe/Belgrade" });
+        const ids = Object.fromEntries(Object.entries(callers).map(([role, id]) => [id, role === "owner" ? e.userId : e.asRole(role).userId]));
+        // A reply arrived some 15 ms after Clockify stamped the record: the seconds of all stamps of both sessions fit that.
+        const before = Object.fromEntries(rows.map(row => [row.case, () =>
+            e.advance(Math.max(0, Date.parse(recordedAt) + row.observed.receivedMs - 15 - e.now()))]));
+        // A new project has a random colour, and Clockify deleted the task of a project 21 ms after the project.
+        const alike = value => JSON.parse(JSON.stringify(value).replace(/"color":"#\w{6}"/g, '"color":"#"').replace(/(:\d\d)\.\d{3}Z/g, "$1Z"));
+        await replay(e, name, { ids, before, compare: (actual, recorded, ids, at) => {
+            assert.equal(actual.length, recorded.length, at);
+            same(alike(actual), alike(recorded), ids, at);
+        } });
+    });
+}
 
 test("a changed seeded record is older than any period, and a change list that no recording shows is refused", async () => {
     const e = createClockifyEmulator(quiet), { id } = e.fixtures.projects.public, period = { start: "2026-12-16T00:00:00Z", end: "2026-12-17T00:00:00Z" };
@@ -133,19 +137,23 @@ test("a changed seeded record is older than any period, and a change list that n
     const [listed] = (await list("updated", { type: "PROJECTS", ...period })).data, read = (await send(e, `${root(e)}/projects/${id}`)).data;
     for (const key of ["color", "estimate", "timeEstimate", "budgetEstimate", "note", "clientName"]) assert.deepEqual(listed[key], read[key], key);
 
-    e.state.tasks[0].estimate = "PT2H";
-    await add("/time-entries", { start: "2026-12-16T11:00:00Z" });
+    // A running entry that is older than the period and was changed in it.
+    const running = structuredClone(e.state.entries[0]);
+    Object.assign(running, { id: "5".padStart(24, "0"), timeInterval: { ...running.timeInterval, end: null, duration: null } });
+    e.state.entries.push(running);
+    const { start } = running.timeInterval;
+    assert.equal((await send(e, `${root(e)}/time-entries/${running.id}`, "PUT", { start, projectId: running.projectId, description: "still running" })).status, 200);
     const refused = [["updated", { type: "INVOICES", ...period }, "query.type"], ["updated", { type: "PROJECTS", end: period.end }, "query.start"],
-        ["deleted", { type: "PROJECTS", start: period.start }, "query.end"], ["created", { type: "TASKS" }, "seed.tasks"],
-        ["created", { type: "TIME_ENTRY", ...period }, "seed.entries"]];
+        ["deleted", { type: "PROJECTS", start: period.start }, "query.end"],
+        ["updated", { type: "TIME_ENTRY", ...period }, "seed.entries"]];
     for (const [kind, query, parameter] of refused) {
         const { status, data } = await list(kind, query);
         assert.deepEqual([status, data.parameter], [501, parameter], kind + " " + query.type);
     }
-    // Two types are recorded only in the list of deleted records, which is one log (capabilities-changes-combined-deleted).
-    const types = new URLSearchParams([["type", "TAGS"], ["type", "TASKS"], ...Object.entries(period)]);
+    // The place of a group beside a tag is not recorded.
+    const types = new URLSearchParams([["type", "TAGS"], ["type", "USER_GROUPS"], ...Object.entries(period)]);
     await add("/tags", { name: "Tag" });
-    await add(`/projects/${id}/tasks`, { name: "Task" });
+    await add("/user-groups", { name: "Group" });
     assert.equal((await send(e, `${root(e)}/entities/created?${types}`)).data.parameter, "query.type");
 });
 

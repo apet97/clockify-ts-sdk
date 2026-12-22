@@ -274,8 +274,8 @@ export function entityRequest({ verb, params, body, query, page }, resource, ctx
     }
     const current = find(state[table], id);
     if (current && !managed(current)) return undefined;
-    const relink = (name, holds, change) => {
-        for (const row of state[name].filter(holds)) view.write(name, row.id, { ...row, ...change(row) });
+    const relink = (name, holds, change, write = view.writeUnlisted) => {
+        for (const row of state[name].filter(holds)) write(name, row.id, { ...row, ...change(row) });
     };
     if (verb === "delete") {
         const holder = table === "groups" && ["policies", "holidays", "sharedReports", "tasks"].find(name => state[name].some(row =>
@@ -284,7 +284,8 @@ export function entityRequest({ verb, params, body, query, page }, resource, ctx
         if (holder) return outside("No recording shows what a record in " + holder + " holds after the group that it names was deleted.", "seed." + holder);
         return () => {
             view.write(table, id, null);
-            // Clockify takes the deleted record out of the records that name it.
+            // Clockify takes the deleted record out of the records that name it, and that is no update of them (live-change-order.json
+            // rows 76, 83 and 86).
             if (clients) {
                 relink("projects", row => row.clientId === id, () => ({ clientId: "" }));
                 relink("invoices", row => row.clientId === id, () => ({ clientId: null, clientName: null, clientAddress: null }));
@@ -336,8 +337,8 @@ export function entityRequest({ verb, params, body, query, page }, resource, ctx
         record.id ??= nextId();
         view.write(table, record.id, record);
         if (cascade) {
-            relink("projects", row => projects.includes(row.id), () => ({ archived: true }));
-            if (done) relink("tasks", row => projects.includes(row.projectId), () => ({ status: "DONE" }));
+            relink("projects", row => projects.includes(row.id), () => ({ archived: true }), view.write);
+            if (done) relink("tasks", row => projects.includes(row.projectId), () => ({ status: "DONE" }), view.write);
         }
         if (table === "tags" && !current) hooks.newTag(record);
         // A create answers with the currency code, as a read does. An update answers without it.

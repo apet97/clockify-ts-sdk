@@ -882,6 +882,110 @@ async function approvalTypes(run) {
     for (const status of ["APPROVED", "WITHDRAWN_APPROVAL"]) for (const label of ["no-types", "all", "EXPENSE"]) await call("owner", status.toLowerCase() + "." + label, "GET", "/approval-requests", { query: { ...PAGE, status, ...(choices[label] && { types: choices[label] }) }, all: true, keep: counted, more: { existing: true } });
 }
 
+/** Submitted weeks whose entries and expenses change, submissions by another person, and the forms of the first day of a period. */
+async function pendingChanges(run) {
+    const { call, make, claim, quiet, name, users, roster } = run, { post, update, list } = submissions(run), [first, second, third, fourth, fifth] = ["2017-04-03", "2017-04-10", "2017-04-17", "2017-04-24", "2017-05-01"], body = (from) => ({ periodStart: from + "T00:00:00Z", period: "WEEKLY" });
+    noNotices(roster);
+    await emptyRange(quiet, first, 35, [users.member]);
+    const day = (from, days) => iso(Date.parse(from) + days * DAY * 1000), minute = HOURS / 60, pending = async (label, ...types) => { for (const type of types.length ? types : [undefined]) await list("owner", label + (type ? "." + type : ""), { ...PAGE, status: "PENDING", types: type ?? "TIMESHEET,EXPENSE,TIMESHEET_AND_EXPENSE" }); };
+    const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true, hourlyRate: { amount: 4550, since: "2016-01-01T00:00:00Z" } }), field = await make("field", "owner", "field", { name: name("field"), type: "TXT", entityType: "TIMEENTRY", status: "VISIBLE" });
+    const category = await make("category", "owner", "category", { name: name("category") }), value = name("value");
+    await call("owner", "field.project-default", "PATCH", "/projects/" + project.id + "/custom-fields/" + field.id, { body: { status: "VISIBLE", defaultValue: value } });
+    const work = (label, from, days, seconds, more) => { const entry = { ...span(day(from, days).replace("T00:", "T08:"), seconds), projectId: project.id, description: name(label), billable: true, ...more }; return make("entry", "member", "entry." + label, entry).then(({ id }) => ({ id, body: entry })); };
+    const spent = (label, from, amount) => { const expense = { amount, date: day(from, 1), notes: name(label), userId: users.member, categoryId: category.id, projectId: project.id, billable: true }; return make("expense", "member", "expense." + label, expense).then(({ id }) => ({ id, body: expense })); };
+    const longer = (label, { id, body: entry }, seconds) => call("member", label, "PUT", "/time-entries/" + id, { body: { ...entry, ...span(entry.start, seconds), description: entry.description + "-" + seconds } });
+    const ends = (role, label, id, state) => id && update(role, label, id, { state, ...(state === "REJECTED" && { note: name("no") }) });
+
+    // A week of entries that change while it waits, after it was withdrawn, and after it was rejected.
+    const quarter = await work("quarter", first, 1, 15 * minute), halves = await work("halves", first, 2, 16 * minute + 12, { customFields: [{ customFieldId: field.id, value }] });
+    await work("other-value", first, 3, HOURS, { customFields: [{ customFieldId: field.id, value: name("other") }] });
+    await spent("first", first, 20);
+    let id = await post("member", "submit", "/TIMESHEET", body(first));
+    await pending("submitted");
+    await longer("pending.longer", quarter, 75 * minute);
+    await pending("pending.longer");
+    await call("member", "pending.delete", "DELETE", "/time-entries/" + halves.id);
+    await pending("pending.delete");
+    await call("owner", "pending.report", "POST", "/reports/detailed", { body: { ...reportOf(first, 7, oneOf(users.member)), detailedFilter: { page: 1, pageSize: 50 } }, all: true });
+    id = await post("member", "submit.no-type", "", body(first)) ?? id;
+    await pending("submit.no-type");
+    await ends("member", "withdraw", id, "WITHDRAWN_SUBMISSION");
+    await longer("withdrawn.longer", quarter, 80 * minute);
+    id = await post("member", "submit-again", "/TIMESHEET", body(first));
+    await pending("submit-again");
+    await ends("owner", "reject", id, "REJECTED");
+    await longer("rejected.longer", quarter, 85 * minute);
+    await call("member", "rejected.entry", "GET", "/time-entries/" + quarter.id);
+
+    // Expenses that change while they wait.
+    await work("second", second, 1, HOURS);
+    const cost = await spent("second", second, 30);
+    id = await post("member", "expense.submit", "/EXPENSE", body(second));
+    await pending("expense.submitted");
+    await call("member", "expense.amount", "PUT", "/expenses/" + cost.id, { body: { ...cost.body, amount: 45, changeFields: "AMOUNT" } });
+    await pending("expense.amount");
+    await spent("late", second, 50);
+    await pending("expense.late");
+    await call("member", "expense.delete", "DELETE", "/expenses/" + cost.id);
+    await pending("expense.delete");
+    await ends("member", "expense.withdraw", id, "WITHDRAWN_SUBMISSION");
+
+    // A week with nothing but an expense, and one with nothing but an entry.
+    await spent("alone", third, 60);
+    await work("alone", fourth, 1, HOURS);
+    for (const [week, from] of [["expense-only", third], ["entry-only", fourth]]) for (const [type, tail] of [["TIMESHEET", "/TIMESHEET"], ["EXPENSE", "/EXPENSE"], ["no-type", ""]]) {
+        id = await post("member", week + "." + type, tail, body(from));
+        await pending(week + "." + type);
+        await ends("member", week + "." + type + ".withdraw", id, "WITHDRAWN_SUBMISSION");
+    }
+
+    // The week of the member, submitted by the member and once more by the owner, then the other way round.
+    const ofMember = "/users/" + users.member;
+    await work("fifth", fifth, 1, HOURS);
+    await spent("fifth", fifth, 70);
+    for (const [label, steps] of Object.entries({ "member-first": [["member", "/TIMESHEET"], ["owner", ofMember], ["owner", ofMember + "/TIMESHEET"], ["owner", ofMember + "/EXPENSE"]], "owner-first": [["owner", ofMember + "/TIMESHEET"], ["owner", ofMember + "/TIMESHEET"], ["member", "/TIMESHEET"], ["member", ""]] })) {
+        const made = new Set();
+        for (const [i, [role, tail]] of steps.entries()) {
+            made.add(await post(role, label + "." + (i + 1) + ".by-" + role, tail, body(fifth), "member"));
+            await pending(label + "." + (i + 1));
+        }
+        for (const request of made) await ends("member", label + ".withdraw", request, "WITHDRAWN_SUBMISSION");
+    }
+
+    // A resubmission of a week without work makes no request, and its refusal names the week.
+    const resubmit = "/resubmit-entries-for-approval", form = (role, label, tail, periodStart, period = "WEEKLY", type = "TIMESHEET") => post(role, "form." + label, tail, { periodStart, period, type }, "member");
+    for (const start of ["2017-03-06T00:00:00Z", "2017-03-06T00:00:00.000Z", "2017-03-06T00:00:00+01:00", "2017-03-05T23:30:00-03:00", "2017-03-06T00:00:00", "2017-02-30T00:00:00Z", "2017-03-06", "zz", "", null, undefined]) await form("member", "start." + (start === "" ? "empty" : String(start)), resubmit, start);
+    for (const period of ["ZZ", "weekly", "MONTHLY", "SEMI_MONTHLY", "", null]) await form("member", "period." + (period === "" ? "empty" : period), resubmit, "2017-03-06T00:00:00Z", period);
+    await call("member", "form.period.missing", "POST", "/approval-requests" + resubmit, { body: { periodStart: "2017-03-06T00:00:00Z", type: "TIMESHEET" } });
+    for (const type of ["ZZ", "TIMESHEET_AND_EXPENSE", "EXPENSE", null]) await form("member", "type." + type, resubmit, "2017-03-06T00:00:00Z", "WEEKLY", type);
+    await form("member", "both-wrong", resubmit, "zz", "ZZ");
+    for (const [label, start, period] of [["right", "2017-03-06T00:00:00Z", "WEEKLY"], ["period-ZZ", "2017-03-06T00:00:00Z", "ZZ"], ["start-zz", "zz", "WEEKLY"]]) for (const role of ["member", "team_manager", "admin"]) await form(role, "of-owner." + label, "/users/" + users.owner + resubmit, start, period);
+}
+
+/** The order of the list of approval requests, and of the entries and expenses in one. The weeks, the submissions and the last changes each have an order of their own. */
+async function approvalOrder(run) {
+    const { call, make, quiet, name, users, roster } = run, { post, list } = submissions(run), [first, second, third] = ["2017-05-15", "2017-05-22", "2017-05-29"], body = (from) => ({ periodStart: from + "T00:00:00Z", period: "WEEKLY" });
+    noNotices(roster);
+    await emptyRange(quiet, first, 21, [users.member, users.admin]);
+    const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true }), category = await make("category", "owner", "category", { name: name("category") }), at = (from, days, hour) => iso(Date.parse(from) + (days * 24 + hour) * HOURS * 1000);
+    const work = (role, from, days, hour, label) => make("entry", role, "entry." + label, { ...span(at(from, days, hour), HOURS), projectId: project.id, description: name(label), billable: true });
+    const spent = (from, days, label) => make("expense", "member", "expense." + label, { amount: 10, date: at(from, days, 0), notes: name(label), userId: users.member, categoryId: category.id, projectId: project.id, billable: true });
+    // In the first week the record of the earliest day is made last.
+    for (const [days, hour, label] of [[2, 8, "wednesday-early"], [2, 12, "wednesday-late"], [2, 10, "wednesday-between"], [0, 9, "monday"]]) await work("member", first, days, hour, label);
+    for (const [days, label] of [[2, "wednesday-first"], [2, "wednesday-second"], [4, "friday"], [0, "monday"]]) await spent(first, days, label);
+    await work("member", second, 1, 8, "second");
+    await work("member", third, 1, 8, "third");
+    await work("admin", second, 1, 8, "of-admin");
+    // Submitted: second, first, the admin's second, third. Changed last: second.
+    for (const [role, week, label] of [["member", second, "second"], ["member", first, "first"], ["admin", second, "of-admin"], ["member", third, "third"]]) await post(role, "submit." + label, "", body(week));
+    await pause(1_200);
+    await post("member", "resubmit.second", "/resubmit-entries-for-approval", { ...body(second), type: "TIMESHEET" });
+    const read = (label, more) => list("owner", label, { status: "PENDING", "page-size": "200", ...more });
+    await read("no-sort", {});
+    for (const order of ["ASCENDING", "DESCENDING"]) await read("order-only." + order, { "sort-order": order });
+    for (const column of ["ID", "USER_ID", "START", "UPDATED_AT"]) for (const order of [undefined, "ASCENDING", "DESCENDING"]) await read(column + "." + (order ?? "no-order"), { "sort-column": column, ...(order && { "sort-order": order }) });
+}
+
 export const topics = {
     policies: { description: "Time-off policies: lists, reads, changes, the archive and the deletion by each role, with what is refused.", run: policies },
     "holiday-parts": { description: "Holidays whose part for automatic time entries is left out, empty, or without its project, always switched off.", run: holidayParts },
@@ -896,6 +1000,8 @@ export const topics = {
     "time-off-more": { description: "Time off, second part: requests that touch a weekend, forms of times, hours that end before they start on the clock, half days of people without own hours, an approved request whose day has passed, is today or is still to come, and the part of a holiday about automatic entries.", run: timeOffMore },
     "attendance-days": { description: "The report of attendance over two weeks of the member with each kind of day off, with and without work on it, and over the day of the run with the automatic entry of a holiday.", run: attendanceDays },
     "approval-types": { description: "The list of approval requests with each choice of types, while the member has one pending request of each type. Rows with existing count the requests that the workspace decided before, by type.", run: approvalTypes },
+    "pending-changes": { description: "Submitted weeks of the member whose entries and expenses change while the request waits, after it was withdrawn and after it was rejected; weeks with only an expense or only an entry; the same week submitted by the member and by the owner; and the forms of the first day and of the period in a resubmission that makes no request.", run: pendingChanges },
+    "approval-order": { description: "The order of the list of approval requests for each column, with and without a direction, and the order of the entries and expenses in one request. The weeks, the submissions and the last changes each have an order of their own.", run: approvalOrder },
     "approval-columns": { description: "The dates and times of an approval request in the detailed report: submitted, rejected and withdrawn, for the member in UTC and the owner in Europe/Belgrade, in three forms, read by the owner and an admin; and an entry in a week whose approval was withdrawn earlier. Rows with existing show a week that was approved before; their dates and times are replaced by zeros, hoursAfterTheDecision says how many hours the text is after the request's status.updatedAt, and ownersClockIsAhead how many hours Europe/Belgrade was ahead of UTC then.", run: approvalColumns },
     "approval-week-edges": { description: "Which week an approval request takes around midnight between Saturday and Sunday, for a person in UTC whose week starts on Monday and for the owner in Europe/Belgrade whose week starts on Wednesday: the period in the refusal of a resubmission, and submissions of the owner. Each request was withdrawn.", run: approvalWeekEdges },
     "approval-weeks": { description: "Which days a weekly approval request covers, for a person in UTC whose week starts on Monday and for the owner, who has another time zone and another week start: a submission for each day of a week, for instants around midnight, by another person, and for the week in which summer time ends. Each request was withdrawn.", run: approvalWeeks },
