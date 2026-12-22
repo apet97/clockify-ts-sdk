@@ -330,8 +330,9 @@ function writeRefusal(route, body, seed, role, { settings, userId, scope }) {
         const tasks = seed.tasks.filter(task => task.projectId === params.projectId), task = find(tasks, params.taskId);
         if (project && verb === "update" && !task) return json(404, null, {}, "observed");
         if (!project) return verb === "update" ? undefined : elevated ? refused("Project doesn't belong to Workspace") : foreignProject(params.projectId);
-        const assigned = elevated && verb !== "delete" && input && assigneeRefusal(input, project, seed, verb === "create");
-        if (assigned) return assigned.why ? assigned : refused(assigned.message);
+        const assigned = verb !== "delete" && input && assigneeRefusal(input, project, seed, verb === "create");
+        if (assigned && elevated) return assigned.why ? assigned : refused(assigned.message);
+        if (assigned && verb === "update") return unseen("Only an owner and an admin have a recording of an assignee that Clockify refuses.", "role");
         if (verb === "delete") {
             if (!elevated) return task ? undefined : denied();
             return !task ? refused("Task doesn't belong to Project") : task.status === "ACTIVE" ? refused("Cannot delete an active task") : undefined;

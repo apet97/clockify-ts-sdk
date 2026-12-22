@@ -48,21 +48,29 @@ test("assigned tasks cannot borrow an unassigned request or nested project contr
     assert.equal((await submit(e, "/projects", nested)).status, 501);
     const linked = { ...minute, description: "Linked", projectId, taskId };
     assert.equal(decision("/time-entries", linked).http, 201);
-    const counts = () => [e.state.tasks.length, e.state.projects.length, e.state.entries.length];
-    const before = counts();
-    // An unknown group is refused as recorded: probe-project-writes.json row 5. No recording has a group ID that is no ID.
-    for (const [assignment, status] of [[{ assigneeId: e.userId }, 501], [{ assigneeIds: [e.userId] }, 501],
-        [{ userGroupIds: ["f".repeat(24)] }, 400], [{ userGroupIds: ["group"] }, 501]]) {
+    // The answer to an unassigned request proves nothing about an assigned task: each of these cites a row of its own.
+    const plain = [decision(tasks, create), decision(tasks + "/" + taskId, create, "PUT"), decision(tasks + "/" + taskId, undefined, "GET"), decision("/time-entries", linked)].map(({ source }) => source);
+    const cited = (reply) => { assert.ok(reply.source && !plain.includes(reply.source), JSON.stringify(reply)); return reply.http; };
+    for (const assignment of [{ assigneeId: e.userId }, { assigneeIds: [e.userId] }]) {
         const body = { ...create, ...assignment };
-        assert.equal(decision(tasks, body).http, null);
+        assert.equal(cited(decision(tasks, body)), 201);
+        assert.equal(cited(decision(tasks + "/" + task.id, body, "PUT")), 200);
+        Object.assign(task, { assigneeIds: [e.userId] });
+        assert.equal(cited(decision(tasks + "/" + task.id, create, "PUT")), 200);
+        assert.equal(cited(decision(tasks + "/" + task.id, undefined, "GET")), 200);
+        assert.equal(cited(decision("/time-entries", linked)), 201);
+        Object.assign(task, { assigneeIds: [] });
+    }
+    // No recording has an entry on a task of a group, or a group ID that is no ID. An unknown group is refused: probe-project-writes.json row 5.
+    const counts = () => [e.state.tasks.length, e.state.projects.length, e.state.entries.length], before = counts();
+    for (const [userGroupIds, status] of [[["f".repeat(24)], 400], [["group"], 501]]) {
+        const body = { ...create, userGroupIds };
+        assert.equal(decision(tasks, body).http, status === 400 ? 400 : null);
         assert.equal((await submit(e, tasks, body)).status, status);
-        assert.equal(decision(tasks + "/" + task.id, body, "PUT").http, null);
-        Object.assign(task, assignment);
-        assert.equal(decision(tasks + "/" + task.id, create, "PUT").http, null);
-        assert.equal((await get(e, tasks + "/" + task.id)).status, 501);
+        Object.assign(task, { userGroupIds });
         assert.equal(decision("/time-entries", linked).http, null);
         assert.equal((await submit(e, "/time-entries", linked)).status, 501);
-        Object.assign(task, { assigneeId: null, assigneeIds: [], userGroupIds: [] });
+        Object.assign(task, { userGroupIds: [] });
     }
     assert.deepEqual(counts(), before);
 });
