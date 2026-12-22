@@ -1009,6 +1009,36 @@ async function runningInRequest(run) {
     await pending("withdraw");
 }
 
+/** When Clockify makes the automatic entry of time off that begins later today. It has to start a few minutes before a full hour. */
+async function automaticNow(run) {
+    const { call, make, claim, quiet, until, name, users, roster } = run, policy = policyMaker(run), hour = HOURS * 1000, next = Math.ceil(Date.now() / hour) * hour, at = (hours) => iso(next + hours * hour), today = at(0).slice(0, 10);
+    noNotices(roster);
+    if (next - Date.now() > 6 * 60_000 || at(-2).slice(0, 10) !== today) throw new Error("this topic starts a few minutes before a full hour of the day");
+    await emptyRange(quiet, today, 1, [users.member, users.team_manager, users.admin]);
+    const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true });
+    const direct = { approve: { requiresApproval: false, specificMembers: false, teamManagers: false, userIds: [] }, automaticTimeEntryCreation: { enabled: true, defaultEntities: { projectId: project.id, taskId: null } } };
+    const days = await policy("days", direct), hours = await policy("hours", { timeUnit: "HOURS", ...direct }), ours = (list) => list.filter(({ projectId }) => projectId === project.id);
+    const of = (role) => ["/user/" + users[role] + "/time-entries", { query: { ...PAGE, start: today + "T00:00:00Z", end: today + "T23:59:59Z" } }], sent = {};
+    const ask = async (role, label, { id }, timeOffPeriod) => { sent[label] = (await call(role, label, "POST", "/time-off/policies/" + id + "/requests", { body: { note: name(label), timeOffPeriod } })).receivedMs; };
+    /** Reads the entries of today until there are `count` of them. */
+    const appear = async (role, label, count, forMs, everyMs) => {
+        const [tail, options] = of(role);
+        await until("owner", label + ".entries", "GET", tail, options, (list) => ours(list).length >= count, { sinceMs: sent[label], forMs, everyMs });
+        for (const entry of ours((await quiet("owner", "GET", tail, options)).data)) claim("entry", entry.id);
+    };
+    const between = (from, to) => ({ period: { start: at(from), end: at(to) } });
+    await ask("member", "passed", hours, between(-2, -1));
+    await appear("member", "passed", 1, 5_000, 500);
+    await ask("member", "begun", hours, between(-0.5, 0.5));
+    await appear("member", "begun", 2, 5_000, 500);
+    await ask("team_manager", "next-hour", hours, between(0, 1));
+    await ask("admin", "whole-day", days, daysFrom(today));
+    // At once, and then until five minutes after the full hour.
+    for (const [role, label] of [["team_manager", "next-hour"], ["admin", "whole-day"]]) await call("owner", label + ".at-once", "GET", ...of(role));
+    for (const [role, label] of [["team_manager", "next-hour"], ["admin", "whole-day"]]) await appear(role, label, 1, next + 5 * 60_000 - Date.now(), 10_000);
+    for (const [role, label] of [["team_manager", "next-hour"], ["admin", "whole-day"]]) await call("owner", label + ".at-the-end", "GET", ...of(role));
+}
+
 /** Pending requests of the member whose last record goes, that are submitted again with more records, and whose records move to another week. */
 async function movedRecords(run) {
     const { call, make, quiet, name, users, roster } = run, { post, update, list } = submissions(run), again = "/resubmit-entries-for-approval", weeks = ["2017-07-03", "2017-07-10", "2017-07-17", "2017-07-24", "2017-07-31", "2017-08-07"];
@@ -1262,6 +1292,7 @@ export const topics = {
     "attendance-more": { description: "The attendance report for days off of a person in another time zone, for two kinds of time off on one day, with a filter by project, in groups with hasTimeOff, and for work beside the automatic entry of a holiday; and the weekly report with an entry at the moment at which it ends.", run: attendanceMore },
     "automatic-days": { description: "The time entries that Clockify makes for time off over several days, for half a day, for hours, for today, on a day with work, around a holiday, and for a person in another time zone, and the two reports with them.", run: automaticDays },
     "running-in-request": { description: "A running timer of the member in the week that is submitted: the submission with only the timer, with an ended entry beside it, and the pending requests while it runs, after its stop and after a new submission; then a timer that starts while the request waits.", run: runningInRequest },
+    "automatic-now": { description: "When Clockify makes the automatic entry of time off for today: for hours that have passed, that have begun and that begin at the next full hour, and for a whole day that begins at that hour. The run started a few minutes before 09:00 UTC, when the working day of the admin begins.", run: automaticNow },
     "moved-records": { description: "Pending requests of the member: the last record is deleted, more records come after the submission and it is submitted again, and entries move from one week to another.", run: movedRecords },
     "resubmitted-expenses": { description: "The approval columns of two expenses and two entries in the reports, when the second ones came after the submission and the week is submitted again for the time only, then for the expenses.", run: resubmittedExpenses },
     "balance-changes": { description: "What a new value does to a balance: above and below zero, for a person without and with an assignment, in a policy that allows a negative balance, in one that does not, and in one with a limit.", run: balanceChanges },
