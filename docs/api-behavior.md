@@ -589,15 +589,30 @@ PUT accepts, and applies only your change. A record without a field that the liv
 
 ## Time off
 
-- The period depends on the policy's unit. A policy in DAYS takes `{start, days}`, a policy in HOURS `{start, end}`.
-- The request search takes PENDING, APPROVED, REJECTED and ALL. WITHDRAWN answers 400.
-- In an unrecorded live run on 2026-12-18, withdrawing a pending request through the API deleted it. The member's
-  DELETE of their own request and the owner's DELETE of the member's or their own request answered 200. Each request
-  was then missing from every request search tried and appeared in `GET /entities/deleted?type=TIME_OFF_REQUEST`
-  as a record with its own `id`, a `deletedAt` and a `document` that holds the request's `_id` and `userId`. The
-  DELETE of an APPROVED request answered 400 with "Approved time off requests cannot be withdrawn", for the member
-  and for the owner.
-- A request is set to APPROVED or REJECTED through its policy; the field is `status`.
+- The period depends on the policy's unit (`live-time-off.json` rows 7 to 34). A policy in DAYS takes `{start, days}`:
+  `start` is a date without a time (`2027-06-18`), and a time there answers 400. `days` counts each day from the first
+  to the last, also a weekend between them. The reply has the period from midnight to 23:59:59 in the person's time
+  zone, and its `balanceDiff` counts the days that are neither at a weekend nor a holiday of the person (4 days from a
+  Friday are 2). A first or last day at the weekend answers 400, and so do holidays alone.
+- A policy in HOURS takes `{start, end}` as times (`2027-06-10T08:00:00Z`). Over several days Clockify counts the hours
+  between the two times of the day, on each working day: from Tuesday 09:00 to Thursday 13:30 are 13.5 hours. The times
+  count in the person's time zone, and an end that is not later in the day than the start answers 400, also on the next
+  day (`live-time-off-details.json` rows 41 to 50). Only half and full hours are taken.
+- Half a day is `isHalfDay: true` with `halfDayPeriod` FIRST_HALF or SECOND_HALF. The day starts at 09:00 in the person's
+  time zone and is as long as the person's `workCapacity` (`live-time-off-details.json` rows 32 to 40).
+- The request search takes PENDING, APPROVED, REJECTED and ALL. WITHDRAWN answers 400. A member, or a team manager who
+  does not manage the person, gets 401 when it names another person in `users` (`live-time-off-details.json` rows 97 to
+  106); without `users` it gets its own requests.
+- The list of policies leaves archived ones out unless `status` asks for them. For a caller who does not administer, an
+  archived policy says `archived: false` there (`live-time-off-details.json` rows 8 to 19).
+- A withdrawal (DELETE) of a PENDING request answers 200 with the request and deletes it: no list has it any more
+  (`live-time-off.json` rows 116 to 142). In an unrecorded live run on 2026-12-18 it then appeared in
+  `GET /entities/deleted?type=TIME_OFF_REQUEST` as a record with its own `id`, a `deletedAt` and a `document` that
+  holds the request's `_id` and `userId`. For an APPROVED or a REJECTED request the member and the owner get 400
+  ("Approved time off requests cannot be withdrawn"). Once the days of an approved request have passed, the member gets
+  403 instead (`live-time-off-more.json` rows 64 to 75). An ID that names no request answers 403, also for the owner.
+- A request is set to APPROVED or REJECTED through its policy; the field is `status`. An approved request can still be
+  rejected, a rejected one cannot be approved (rows 95 to 114). The reply keeps the note of a rejection only.
 - A balance assignment adds. Create adds to what is there, update applies a difference, delete needs a note, and create
   answers 201 with an empty body. `balances.update` adds too: with a balance of 3, `value: 7` read back 10
   (`effects-m-gap2b.json` row 12), and the same request sent twice changed the balance twice (`repeats-timeoff.json`
@@ -612,6 +627,13 @@ PUT accepts, and applies only your change. A record without a field that the liv
 
 - The people are read flat and written as `{contains, ids, status: "ALL"}`.
 - An update takes a name of at most 50 characters. A create took 53.
+- `GET /holidays/in-period` reads `start` and `end` as calendar days in the time zone of the caller, not in that of the
+  person in `assigned-to` (`live-holiday-days.json`). An owner in Belgrade gets the holiday of 6 October for a period
+  until 2027-10-05T23:59:59Z, which is 6 October there; a member in UTC does not. Every role may name every person.
+- A yearly holiday has one row there for each year of the period, with the date of that year; 29 February becomes
+  28 February in another year (`live-holidays.json` rows 64, 70 and 71). The list of holidays keeps the stored date, and
+  the reply to a create shows the date in the current year.
+- The list of holidays comes whole, whatever the page, the latest date first. A yearly holiday counts with its next date.
 
 ## Approvals
 

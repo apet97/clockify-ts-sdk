@@ -778,13 +778,8 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
         case "users.list": return listedUsers(state.users, query, rows => page(rows, false, { ...query, page: Math.max(1, Number(query.page ?? 1)) }),
             ctx.workspaceId, modeled);
         case "timeOffPolicies.list": {
-            let rows = matching(readablePolicies(ctx), "name", query.name, "policies");
-            if (!rows) return;
-            if (query.status && query.status !== "ALL") {
-                if (rows.some(row => typeof row.archived !== "boolean")) return unfiltered("archived", "policies", flag);
-                rows = rows.filter(row => row.archived === (query.status === "ARCHIVED"));
-            }
-            return page(rows);
+            const rows = matching(readablePolicies(ctx, query.status), "name", query.name, "policies");
+            return rows && page(rows);
         }
     }
     return unbuilt();
