@@ -1051,6 +1051,7 @@ const ANCHORS = [
         "if (options.deadline !== undefined && Date.now() + wait >= options.deadline) return { result, sends, refusal };",
         "if (!(await pause(wait, options.signal))) return { result, sends, refusal };",
         "await options.beforeResend?.();",
+        "if (options.signal?.aborted || (options.deadline !== undefined && Date.now() >= options.deadline)) return { result, sends, refusal };",
         "const refusal = options.refusal ?? clockifyRefusal;",
         "(answer) => answer.ok ? undefined : refusal(answer.error),",
         "if (!result.ok) throw result.error;",

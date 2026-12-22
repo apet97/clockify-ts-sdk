@@ -245,11 +245,11 @@ export interface RefusedWriteOptions {
      * What it throws ends the write with that error; nothing was applied, because Clockify refused the earlier send.
      */
     readonly beforeResend?: () => void | Promise<void>;
-    /** Ends a pause before a resend. The outcome is then the refusal. */
+    /** Ends the pause before a resend, and stops the resend while `beforeResend` runs. The outcome is then the refusal. */
     readonly signal?: AbortSignal;
     /** The jitter source, 0 to below 1. Defaults to `Math.random`; pass a fixed one in tests. */
     readonly random?: () => number;
-    /** Epoch milliseconds: a resend whose pause would end at or after it is not sent, and the refusal stands. */
+    /** Epoch milliseconds: no resend starts at or after it, and none waits for a pause that ends then. The refusal stands. */
     readonly deadline?: number;
 }
 
@@ -293,6 +293,8 @@ async function sendWhileRefused<R>(
         if (options.deadline !== undefined && Date.now() + wait >= options.deadline) return { result, sends, refusal };
         if (!(await pause(wait, options.signal))) return { result, sends, refusal };
         await options.beforeResend?.();
+        // The check can take long. A call that was cancelled or ran out of time during it sends nothing more.
+        if (options.signal?.aborted || (options.deadline !== undefined && Date.now() >= options.deadline)) return { result, sends, refusal };
     }
 }
 
