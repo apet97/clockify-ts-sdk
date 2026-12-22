@@ -148,6 +148,22 @@ test("a conflicting owner snapshot invalidates the prior workspace until a fresh
     assert.equal((await collect([source, item], { model, settings: withOrder }))[1].results.http, true);
 });
 
+test("a workspace read that masks its plan still sets up the rows after it, for the owner and for another role", async () => {
+    // A developer session masks the billing plan ("ENTERPRISE_YEAR_2021") and names the plan on each row.
+    const masked = { ...snapshot, response: { id: workspaceId, featureSubscriptionType: "redacted", workspaceSettings: largeProfile } };
+    const role = "member", own = { ...largeProfile, setting1: false }, seen = [];
+    const list = call("projects.list", { role });
+    const rows = await collect([masked, list,
+        call("workspaces.get", { role, response: { ...masked.response, workspaceSettings: own } }), list], { model: {
+        predictClockifyRequest(request, { settings }) {
+            if (request.path.endsWith("/projects")) seen.push(settings.setting1);
+            return reply("supported", 200);
+        },
+    } });
+    assert.equal(rows[1].results.http, true);
+    assert.deepEqual(seen, [largeProfile.setting1, false]);
+});
+
 test("a response, annotation or later settings snapshot cannot change the input to its own prediction", async () => {
     const create = call("projects.create", { entity: {}, status: 201, response: { name: "hidden observation" } });
     const seen = [];

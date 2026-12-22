@@ -25,6 +25,11 @@ export function partition({ pool }) {
     return pool === "derive" ? "training" : pool;
 }
 
+// A developer session masks the billing plan in the answer ("ENTERPRISE_YEAR_2021" is not in the recorder's
+// vocabulary). The recorder then names the plan it read from that answer on the row.
+const answeredPlan = ({ response, plan }) =>
+    response?.featureSubscriptionType === "redacted" ? plan : response?.featureSubscriptionType;
+
 export function recordedProfile(run, row) {
     const { response, settings: label, plan, request } = row;
     const settings = run.settings[label];
@@ -32,7 +37,7 @@ export function recordedProfile(run, row) {
     const projected = entrySettings(settings);
     if (!record(projected) || !record(raw) ||
         (response.id !== undefined && response.id !== request.path.split("/")[2]) ||
-        (response.featureSubscriptionType !== undefined && response.featureSubscriptionType !== plan) ||
+        (response.featureSubscriptionType !== undefined && answeredPlan(row) !== plan) ||
         Object.keys(raw).some(key => Object.hasOwn(projected, key) && !isDeepStrictEqual(raw[key], projected[key]))) return {};
     if (run.schemaVersion === 1 && compact(settings) &&
         label === "profile-" + createHash("sha256").update(JSON.stringify(settings)).digest("hex").slice(0, 12)) {
@@ -167,7 +172,7 @@ function remember(state, action, row, run, index) {
                 return;
             }
             const raw = response?.workspaceSettings;
-            const confirmed = record(raw) && response.id === workspaceId && response.featureSubscriptionType === row.plan &&
+            const confirmed = record(raw) && response.id === workspaceId && answeredPlan(row) === row.plan &&
                 isDeepStrictEqual(entrySettings(profile.settings), entrySettings(raw)) &&
                 (!compact(raw) || profile.recordedSettings === "0.11");
             if (!confirmed) state.entryReceipts.clear();
@@ -180,7 +185,7 @@ function remember(state, action, row, run, index) {
         } else if (same) {
             const own = response?.workspaceSettings;
             state.callerSettings.delete(role);
-            if (status === 200 && response?.id === workspaceId && response.featureSubscriptionType === row.plan &&
+            if (status === 200 && response?.id === workspaceId && answeredPlan(row) === row.plan &&
                 record(own) && Object.keys(current.settings).every((key) => Object.hasOwn(own, key)) &&
                 !JSON.stringify(own).includes('"redacted"')) state.callerSettings.set(role, own);
         }
