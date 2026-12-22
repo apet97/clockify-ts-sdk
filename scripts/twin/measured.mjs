@@ -249,6 +249,9 @@ export async function replaySession(file, run, messages, accept) {
             const named = { ...row, request: { ...row.request, path: (row.request?.path ?? row.path).replaceAll("{workspaceId}", workspaceId) } };
             const { body: sent, withheld } = sentBody(named, {}, index);
             const { target, init, unbound } = requestFor({ ...named, request: { ...named.request, body: sent } }, known);
+            // The clock follows the recording, because a period can lie between two of its writes. A row without a time does not move it.
+            const time = Date.parse(run.recordedAt) + row.observed?.sentMs;
+            if (time > twin.now()) await twin.advance(time - twin.now());
             let status, body;
             try {
                 const response = await actor(role).fetch(target, init);
