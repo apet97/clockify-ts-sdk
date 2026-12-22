@@ -1143,6 +1143,13 @@
       "notScored": 0,
       "wrong": []
     },
+    "live-person-rate-off.json": {
+      "equal": 134,
+      "unanswered": 0,
+      "different": 0,
+      "notScored": 2,
+      "wrong": []
+    },
     "live-person-submission-forms.json": {
       "equal": 68,
       "unanswered": 0,

@@ -11820,6 +11820,13 @@
       "feature": "outcomes",
       "pool": "measured",
       "calls": 15
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-person-rate-off.json",
+      "sha256": "2c65091f27eee5c4482020cf36b505a2af82fc8995b156d199e3b724ce7acdfe",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 136
     }
   ]
 }
