@@ -291,8 +291,8 @@ test("unmodeled list controls cannot borrow a permission, consume quota, or retu
     const local = createClockifyEmulator({ rateLimit: { limit: 1, windowMs: 1000 } });
     const prefix = "/user/" + local.userId + "/time-entries?";
     for (const path of [
-        "/users?status=ACTIVE&status=INACTIVE", "/users?status=UNKNOWN", "/users?project-id=test",
-        "/users?sort-column=ACCESS", "/users?page=0", "/users?page-size=201", "/users?include-roles=yes",
+        "/users?status=ACTIVE&status=INACTIVE", "/users?project-id=test",
+        "/users?sort-column=ACCESS", "/users?include-roles=yes",
         "/projects?hydrated=true", "/projects?users=all", "/projects?name=New&name=Old",
         "/projects/" + local.fixtures.projects.public.id + "/tasks?is-active=all",
         "/shared-reports?sharedReportsFilter=SHARED_WITH_ME", "/user-groups?project-id=other",

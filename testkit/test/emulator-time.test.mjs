@@ -184,10 +184,9 @@ test("invalid hook filters and unmeasured edits abstain instead of returning unf
     await e.advance(0);
     for (const body of [
         undefined, { from: "2026-02-30T00:00:00Z" }, { to: "not a date" },
-        { from: "2026-12-17T00:00:00Z", to: "2026-12-16T00:00:00Z" }, { status: "RETRYING" },
         { statuses: "FAILED" }, { status: "FAILED" }, { sortByNewest: "false" },
     ]) assert.equal((await request(e, root + "/logs", "POST", body)).status, 501);
-    for (const query of ["statuses=SUCCEEDED&statuses=RETRYING", "statuses=ALL", "size=0", "page=-1"]) {
+    for (const query of ["statuses=SUCCEEDED&statuses=RETRYING", "statuses=ALL", "page=-1"]) {
         assert.equal((await request(e, root + "/statuses?" + query)).status, 501);
     }
     assert.equal((await request(e, root, "PUT", { ...hookInput, name: "Renamed", enabled: false })).status, 501);

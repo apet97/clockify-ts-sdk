@@ -1,0 +1,12 @@
+[
+  {
+    "match": { "action": "scheduling.list", "metrics": ["fields"], "observed": 200, "fields": ["length"] },
+    "reason": "The list was read directly after the create of an assignment and did not show it yet. The twin shows a new assignment at once, as every list in the measured create series did.",
+    "evidence": "spec/evidence/recordings/lag-more.json#rows/823"
+  },
+  {
+    "match": { "action": "webhooks.list", "metrics": ["http", "transport"], "observed": 404, "predicted": 200, "transport": 200 },
+    "reason": "One list read directly after the delete of a webhook answered 404. The same read, sent again as the next request, answered 200 with an empty list, so the 404 is a moment of the delete and not an answer to this request.",
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-kiosk-on-hooks-20261214094156693.json#rows/91"
+  }
+]

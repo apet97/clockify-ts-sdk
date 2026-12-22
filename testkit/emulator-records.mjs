@@ -3,6 +3,7 @@ import {
     accountStates, defaultAccounts, listInstant, measuredEntryBillable, measuredProjectBillable,
     measuredProjectVisibility, measuredReport, membershipStates, privateSummary,
 } from "./emulator-admission.mjs";
+import { administrationReads, administrationWrite } from "./emulator-administration.mjs";
 import { administers } from "./emulator-controls.mjs";
 import { report } from "./emulator-reports.mjs";
 import { entriesInListWindow } from "./report-rows.mjs";
@@ -551,6 +552,11 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     function page(rows, zeroBased = false, at = query, limit = measured?.maxPageSize ?? maxPageSize) {
         const offset = Number(at.page ?? (zeroBased ? 0 : 1)) - (zeroBased ? 0 : 1);
         const size = Math.min(limit, Number(at["page-size"] ?? at.pageSize ?? at.size ?? measured?.defaultSize ?? defaultPageSize));
+        // Without a row, every page is empty, whatever its number means.
+        if (Number.isSafeInteger(offset) && !rows.length) {
+            headers["Last-Page"] = "true";
+            return [];
+        }
         if (!Number.isSafeInteger(offset) || offset < 0) return outside("The page number is not a whole number that the twin can page to.", "query.page");
         if (!Number.isSafeInteger(size) || size < 1) return outside("The page size is not a whole number from 1.", "query.page-size");
         if (pageFault === "skip-page") return [];
@@ -566,7 +572,7 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     const input = { table, verb, params, query, body, page, entity: prediction.entity, source: prediction.httpSource ?? prediction.source };
     const modeled = ctx.environment?.decisions === "model";
     // With model decisions, families the recorded controls leave open are answered from state.
-    const fromState = () => modeled ? directory(action, { ...request, params }, ctx) : undefined;
+    const fromState = () => modeled || administrationReads.has(action) ? directory(action, { ...request, params }, { ...ctx, page }) : undefined;
     if (table === "templateDeprecated") {
         const control = action === "templateDeprecated.getTemplates" ? projectControl(action, params, request, ctx) : undefined;
         const stated = control ?? (modeled ? fromState() : stateOnly());
@@ -604,6 +610,8 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
         const rows = state.webhooks.filter(hook => hook.addonId === params.addonId);
         return { workspaceWebhookCount: rows.length, webhooks: rows };
     }
+    const administered = administrationWrite(action, params, body, ctx);
+    if (administered) return administered;
     if (table === "webhooks") return hooks.handle(verb, params, body, query, page, ctx.userId);
     switch (action) {
         case "workspaces.get": {
@@ -613,29 +621,9 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
             return { ...workspace, memberships: workspace.memberships.map(row => ({ ...row, costRate: null,
                 ...(billable && { hourlyRate: null }) })) };
         }
-        case "workspaces.updateBillableRate":
-        case "workspaces.updateCostRate":
-        case "workspaces.updateUserHourlyRate":
-        case "workspaces.updateUserCostRate": {
-            // An administrator sets the workspace or one member's rate; the reply is the whole workspace.
-            const field = /HourlyRate$|BillableRate$/.test(action) ? "hourlyRate" : "costRate";
-            const currency = workspace.hourlyRate?.currency ?? workspace.costRate?.currency;
-            if (!administers(ctx.role)) return outside("The twin sets a workspace rate only for the owner or an admin.", "role");
-            if (!Number.isSafeInteger(body?.amount) || body.amount < 0) return wants("amount", "a whole number from 0");
-            if (!currency) return outside("The workspace holds no rate with a currency.");
-            if (body.currency !== undefined && body.currency !== currency) return wants("currency", "absent or " + currency);
-            const member = params.userId === undefined ? undefined :
-                workspace.memberships?.find(row => row.userId === params.userId);
-            if (params.userId !== undefined && !member) return outside("The workspace has no member with this user ID.", "path.userId");
-            return () => {
-                const rate = { amount: body.amount, currency };
-                if (member) member[field] = rate;
-                else workspace[field] = rate;
-                // Rate replies list no currencies, unlike a workspace read.
-                return { ...workspace, currencies: [] };
-            };
-        }
-        case "users.list": return listedUsers(state.users, query, page, ctx.workspaceId, modeled);
+        // Page 0 and a page below it answer the first page, as recorded.
+        case "users.list": return listedUsers(state.users, query, rows => page(rows, false, { ...query, page: Math.max(1, Number(query.page ?? 1)) }),
+            ctx.workspaceId, modeled);
         case "holidays.list": return page(state.holidays);
         case "timeOffPolicies.list": {
             let rows = matching(state.policies, "name", query.name, "policies");

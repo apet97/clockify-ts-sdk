@@ -174,7 +174,7 @@ test("unknown operations, incomplete settings and unmeasured writes never reach 
     for (const response of [
         await submit(e, "/projects", { name: "Example" }),
         await e.fetch("/workspaces/elsewhere/tags", { method: "POST", body: JSON.stringify({ name: "Example" }) }),
-        await e.fetch("/workspaces/" + e.workspaceId + "/users", { method: "POST", body: "{}" }),
+        await e.fetch("/workspaces/" + e.workspaceId + "/users", { method: "POST", body: JSON.stringify({ email: "new@example.invalid" }) }),
         await e.fetch("/not-a-route", { headers: { "x-mock-status": "200" } }),
     ]) {
         assert.equal(response.status, 501);

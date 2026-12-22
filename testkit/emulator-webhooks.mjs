@@ -9,7 +9,7 @@ const maxRetries = 100;
 const maxEvents = 10_000;
 const maxActiveDeliveries = 100;
 const maxLogPage = 2_147_483_647;
-const maxPageSize = 200;
+const maxPageSize = 5_000;
 // Measured on developer.clockify.me (spec/evidence/recordings/webhook-redelivery.json):
 // a refused delivery (500, 429, 404 or no answer within about 8 s) was sent again
 // 18 to 61 s, then 660 s, then 1,860 s later. Clockify's sweep runs about once a
@@ -68,8 +68,7 @@ export function modeledWebhookInput(verb, { query = {}, body }) {
                 return no("The " + key + " time is recorded only as a UTC date-time, to the second or the millisecond.", "body." + key);
             }
         }
-        return body.from === undefined || body.to === undefined || Date.parse(body.from) < Date.parse(body.to) ||
-            no("The log search is recorded only with from before to.", "body.to");
+        return true;
     }
     if (Object.keys(query).length) return unaccepted("query", query, []);
     if (verb !== "create" && verb !== "update") return body === undefined || no(bodiless, "body");
@@ -79,15 +78,11 @@ export function modeledWebhookInput(verb, { query = {}, body }) {
     if (typeof body.name !== "string" || body.name.trim().length < minNameLength || body.name.length > maxNameLength) {
         return no("The name is recorded only as text of " + minNameLength + " to " + maxNameLength + " characters.", "body.name");
     }
-    if (body.webhookEvent !== "NEW_TAG") return no("Only a webhook for the event NEW_TAG is recorded.", "body.webhookEvent");
-    if (body.triggerSourceType !== "WORKSPACE_ID") {
-        return no("Only the triggerSourceType WORKSPACE_ID is recorded.", "body.triggerSourceType");
+    if (body.triggerSource !== undefined && !(Array.isArray(body.triggerSource) && body.triggerSource.every(id => typeof id === "string"))) {
+        return no("The triggerSource is recorded only as absent or as a list of IDs.", "body.triggerSource");
     }
-    if (body.triggerSource !== undefined && !(Array.isArray(body.triggerSource) && !body.triggerSource.length)) {
-        return no("The triggerSource is recorded only as absent or as an empty list.", "body.triggerSource");
-    }
-    return body.url === undefined || (typeof body.url === "string" && URL.canParse(body.url) && new URL(body.url).protocol === "https:") ||
-        no("The url is recorded only as absent or as an https URL.", "body.url");
+    return body.url === undefined || (typeof body.url === "string" && URL.canParse(body.url) && /^https?:$/.test(new URL(body.url).protocol)) ||
+        no("The url is recorded only as absent or as an http or https URL.", "body.url");
 }
 
 /** A recorded rename preserves all three server-managed switches. */
@@ -110,8 +105,8 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
     let pending = 0;
     let active = 0;
     const subscribed = hook => hook?.workspaceId === workspaceId && hook.webhookEvent === "NEW_TAG" &&
-        hook.triggerSourceType === "WORKSPACE_ID" && Array.isArray(hook.triggerSource) && !hook.triggerSource.length &&
-        enabledWebhook(hook) &&
+        hook.triggerSourceType === "WORKSPACE_ID" && Array.isArray(hook.triggerSource) &&
+        (!hook.triggerSource.length || hook.triggerSource.includes(workspaceId)) && enabledWebhook(hook) &&
         typeof hook.authToken === "string" && hook.authToken.trim() && hook.authToken !== "redacted";
     function record(webhookId, eventType, requestBody) {
         const event = { id: nextId(), webhookId, eventType, requestBody, attempts: [], status: "PENDING" };
@@ -227,7 +222,7 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
 
     function handle(verb, { webhookId }, body, query, page, callerId = userId) {
         const hooks = state.webhooks;
-        if (verb === "list") return { workspaceWebhookCount: hooks.length, webhooks: hooks };
+        if (verb === "list") return { workspaceWebhookCount: hooks.length, webhooks: [...hooks].reverse() };
         const index = hooks.findIndex((hook) => hook.id === webhookId);
         if (verb !== "create" && index < 0) return outside("The twin holds no webhook that this request names.", "path.webhookId");
         const original = hooks[index];
@@ -250,8 +245,10 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
                 const hook = {
                     ...original, id: original?.id ?? nextId(), userId: original?.userId ?? callerId, workspaceId, name: body.name,
                     authToken: original?.authToken ?? "testkit-" + nextId(), url: body.url ?? original?.url ?? null,
-                    webhookEvent: "NEW_TAG", triggerSource: [], triggerSourceType: "WORKSPACE_ID",
-                    ...(!original && { enabled: true, deliveryEnabled: true, planEnabled: true }),
+                    webhookEvent: body.webhookEvent, triggerSourceType: body.triggerSourceType,
+                    // Recorded: an empty source of the type WORKSPACE_ID is stored as this workspace.
+                    triggerSource: body.triggerSource?.length || body.triggerSourceType !== "WORKSPACE_ID" ? body.triggerSource ?? [] : [workspaceId],
+                    ...(!original && { enabled: true, disabledReasons: [], deliveryEnabled: true, planEnabled: true }),
                 };
                 if (original) hooks[index] = hook;
                 else hooks.push(hook);

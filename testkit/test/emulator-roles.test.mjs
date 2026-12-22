@@ -87,8 +87,9 @@ test("the local transport applies admin exceptions and leaves other targets unkn
     assert.equal((await send("/users/peer/roles", "DELETE", { role: "WORKSPACE_ADMIN" })).status, 400);
     assert.equal((await send("/users/peer", "PUT", { status: "INACTIVE" })).status, 403);
     assert.equal((await send("/users/boss", "PUT", { status: "INACTIVE" })).status, 403);
+    assert.equal((await send("/users/peer", "PUT", { status: "ACTIVE" })).status, 400);
     for (const [path, method, body] of [["/users/boss/roles", "DELETE", { role: "WORKSPACE_ADMIN" }],
-        ["/users/peer", "PUT", { status: "ACTIVE" }], ["/users/" + e.fixtures.otherUserId, "PUT", { status: "INACTIVE" }]]) {
+        ["/users/" + e.fixtures.otherUserId, "PUT", { status: "INACTIVE" }]]) {
         assert.equal((await send(path, method, body)).headers.get("X-Clockify-Emulator"), "unknown");
     }
     assert.deepEqual(e.state.users, before);

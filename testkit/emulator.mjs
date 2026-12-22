@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import { matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile, measuredDefaultVisibility } from "./emulator-admission.mjs";
+import { administrationDecision } from "./emulator-administration.mjs";
 import { changedEntries, rememberEntryReceipt } from "./emulator-entry-controls.mjs";
 import { expenseForm } from "./emulator-expenses.mjs";
 import { inputRefusal, storedInput } from "./emulator-input-limits.mjs";
@@ -501,10 +502,9 @@ export function createClockifyEmulator(options = {}, addon) {
     journal.since = clock.now();
     const replicaWrite = view.write;
     view.write = (table, id, next, ...rest) => {
-        const previous = state[table]?.find(row => row.id === id);
+        const known = state[table]?.some(row => row.id === id);
         replicaWrite(table, id, next, ...rest);
-        journal.push({ table, id, at: clock.now(), kind: next === null ? "deleted" : previous ? "updated" : "created",
-            document: structuredClone(next ?? previous ?? null) });
+        journal.push({ table, id, at: clock.now(), kind: next === null ? "deleted" : known ? "updated" : "created" });
     };
     const hooks = webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
         onWebhook: options.onWebhook, webhookRetryMs: options.webhookRetryMs });
@@ -665,8 +665,17 @@ export function createClockifyEmulator(options = {}, addon) {
             return finish(refuse("No recording shows a time-entry value for a custom field the workspace does not have.",
                 "body.customFields"), prediction);
         }
-        // Only an owner's refusal was measured; a recorded refusal of the request still comes first.
         const owner = role === "owner" || addon?.installation(token);
+        // User, workspace, webhook, scheduling and change-list requests follow their recorded rules. A plan gate still
+        // comes first.
+        const administration = !prediction.requiredPlan ? administrationDecision(route, request,
+            { seed, role: owner ? "owner" : role, userId, workspaceId, settings, entity: prediction.entity }) : undefined;
+        if (administration?.status) return rule(json(administration.status, { code: administration.code, message: administration.message }, {}, "observed"));
+        if (administration) {
+            prediction = { ...prediction, status: "supported", http: administration.http, code: null,
+                source: prediction.http === administration.http ? prediction.source : administration.source };
+        }
+        // Only an owner's refusal was measured; a recorded refusal of the request still comes first.
         const refusedMissing = !prediction.requiredPlan && missingIdRefusal(route, seed, owner ? "owner" : role);
         if (refusedMissing) return rule(refusedMissing);
         const measuredWrite = writeRefusal(route, request.body, seed, owner ? "owner" : role);
