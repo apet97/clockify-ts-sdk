@@ -103,7 +103,7 @@ const unanswered = [
         [{ expenses: [expense(state)] }, "expenses/detailed", changes, reason])),
     ...kinds.flatMap((kind) => ["garbage", "2026-13-01T00:00:00Z", "2026-02-30T00:00:00Z", "2026-12-01T25:00:00Z", 5].flatMap((bound) => ["dateRangeStart", "dateRangeEnd"].map((key) =>
         [{}, kind, { [key]: bound }, new RegExp(key + " is not an instant")]))),
-    ...kinds.map((kind) => [{}, kind, [], /needs a body/]),
+    ...kinds.map((kind) => [{}, kind, [], /with a list as its body/]),
     ...["False", 0, 2, []].flatMap((billable) => [[{ entries: [entry()] }, "detailed", { billable }, /billable as true or false/], [{ expenses: [expense()] }, "expenses/detailed", { billable }, /billable as true or false/]]),
     ...["archived", "withoutDescription", "rounding"].map((key) => [{ entries: [entry()] }, "detailed", { [key]: "true" }, new RegExp(key + " as true or false")]),
     [{ entries: [entry()] }, "detailed", { description: 5 }, /description as text/],
