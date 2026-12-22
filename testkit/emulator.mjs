@@ -17,6 +17,7 @@ import { listedWorkspace, personView } from "./emulator-directory.mjs";
 import { boundRefusal } from "./emulator-entry-list.mjs";
 import { modelDecision, settledDecision, stateFacts } from "./emulator-outcomes.mjs";
 import { answersPeople, peopleAnswer, timeOffIsOff } from "./emulator-people.mjs";
+import { newRate, PROJECT_RATE, seededRates } from "./emulator-people-rules.mjs";
 import { queueProbe } from "./emulator-probe-queue.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
 import { assigneeRefusal, estimateRefusal, isManager, ownProjectAnswer, recordConflict } from "./emulator-projects.mjs";
@@ -663,6 +664,7 @@ export function createClockifyEmulator(options = {}, addon) {
     for (const row of mock.state.projects) row.color = projectColor(row);
     const state = dataTables(mock, extra, scenarios);
     if (currency !== undefined) defaultCurrency(workspace, state, currency);
+    seededRates({ state, workspace });
     const blank = new Set(entries?.filter(entry => entry.id && entry.description === null).map(entry => entry.id));
     for (const entry of state.entries) if (blank.has(entry.id)) entry.description = null;
     const entryReceipts = new Map();
@@ -1027,9 +1029,11 @@ export function createClockifyEmulator(options = {}, addon) {
         if (refusedReplace?.why) return measured(refusedReplace);
         if (refusedReplace) {
             return rule(refusedReplace, undefined, () => {
-                const amount = refusedReplace[storedRate]?.amount, project = state.projects.find(row => row.id === route.params.projectId);
+                const { amount, since } = refusedReplace[storedRate] ?? {}, project = state.projects.find(row => row.id === route.params.projectId);
                 if (Number.isFinite(amount) && amount >= 0 && project?.hourlyRate) {
                     view.write("projects", project.id, { ...project, hourlyRate: { ...project.hourlyRate, amount: Math.trunc(amount) } });
+                    // The entries get it too (developer-walk-001-20261221210901542.json rows 743 and 778).
+                    newRate(PROJECT_RATE, "hourlyRate", since, local, entry => entry.projectId === project.id);
                 }
             });
         }

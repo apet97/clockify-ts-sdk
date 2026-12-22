@@ -46,7 +46,9 @@ Every list reads its `start` and `end` as the wall-clock time of each bound's UT
 - With no workspace, member, project or task rate, the owner read `{ amount: 0, currency: "USD" }` for both, and other roles read null while `onlyAdminsSeeBillableRates` was on.
 - With only a project rate, reports-measures and reports-rates read the project's hourly rate on billable entries and 0 on others, and the project's cost rate, or 0, on all of them.
 - A created entry stores these rates in the workspace default currency.
-- A workspace, member or task rate, a client in another currency, or a project cost rate while cost rates are off leaves the rates out, so a priced report names them.
+- A workspace rate that no other rate replaces, a client in another currency, or a project cost rate while cost rates are off leaves the rates out, so a priced report names them.
+- A new rate also reaches entries that exist. `newRate()` in `emulator-people-rules.mjs` has the rule with its rows in live-rates-on-entries.json, live-rates-after-updates.json and live-rates-while-pending.json. The twin notes where each rate of an entry came from, because a new rate of the project leaves the member's own rate alone, also one that the member no longer has. A seeded rate counts as that of the first level with the same amount.
+- No recording gives a new rate to an approved entry, because a withdrawn approval stays in the workspace, or to a person in the workspace or the whole workspace, because it could change every entry there. Such an entry loses the rate, so a priced report names it.
 
 ### Reports
 

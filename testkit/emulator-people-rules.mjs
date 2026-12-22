@@ -1,5 +1,6 @@
 // What the time-off, holiday and approval answers share: refusals, successes with their recording, roles and lists.
 import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
+import { inApprovedWeek } from "./emulator-approval-records.mjs";
 import { administers } from "./emulator-controls.mjs";
 import { find, outside, plain } from "./emulator-values.mjs";
 
@@ -102,41 +103,78 @@ const rateSet = rate => rate != null && rate.amount !== 0;
 
 /** For each state the date (`since`) of the task rates that requests wrote, null without one. The rate of a seeded task holds for every entry. */
 const rateDates = new WeakMap();
-
-/** Notes the date of a task's new rate, and gives the entries of the task that start later the rate too (live-settings-rates.json rows 59 and 63). */
-export function datedTaskRate(state, task, field, since) {
-    if (!rateDates.has(state)) rateDates.set(state, new Map());
-    rateDates.get(state).set(task.id, { ...rateDates.get(state).get(task.id), [field]: since ?? null });
-    state.entries = state.entries.map(entry => entry.taskId === task.id && Date.parse(since) <= Date.parse(entry.timeInterval.start) &&
-        (field === "costRate" || entry.billable) ? { ...entry, [field]: task[field] } : entry);
-}
+/** The place in levelsOf() that each rate of an entry came from. A new rate of a weaker level does not touch it. */
+const rateSources = new WeakMap();
 
 /** Where a person's rate for a project can stand, in the order that counts: the member's on the project (entry-rules-2026-12-22.json#rows/380), the project's, the member's in the workspace. */
 export const rateLevels = (userId, project, ctx) => [project?.memberships?.find(row => row.userId === userId), project, ...workspaceMember(userId, ctx)];
 
-/** The amount of the first level that has a rate. A zero rate counts as unset. */
+/** The amount of the first level that has a rate. A zero rate counts as unset (live-rates-after-updates.json row 80). */
 export const levelAmount = (levels, field) => levels.map(row => row?.[field]).find(rateSet)?.amount ?? 0;
 
+/** The places in levelsOf(): with task rates the rate of the task comes before every other level. The last one is for the rate of the whole workspace. */
+export const TASK_RATE = 0, MEMBER_RATE = 1, PROJECT_RATE = 2, PERSON_RATE = 3, WORKSPACE_RATE = Infinity;
+const levelsOf = ({ userId, projectId, taskId }, { state, workspace }) => [
+    workspace.workspaceSettings.taskRateEnabled === true ? find(state.tasks, taskId) : undefined, ...rateLevels(userId, find(state.projects, projectId), { workspace, state })];
+
+/** Notes where the rates of the seeded entries come from: the first level with the same amount. */
+export function seededRates(ctx) {
+    for (const entry of ctx.state.entries) for (const field of ["hourlyRate", "costRate"]) {
+        const level = rateSet(entry[field]) ? levelsOf(entry, ctx).findIndex(row => row?.[field]?.amount === entry[field].amount) : -1;
+        if (level < 0) continue;
+        entry[field] = { ...entry[field] };
+        rateSources.set(entry[field], level);
+    }
+}
+
 /**
- * The rates an administrator reads on an entry (developer-walk-001-20261221210901542.json#rows/38, 40 and 138). The hourly rate of an entry
- * that is not billable is zero. With task rates the rate of the task comes before every other level, from its date on
- * (live-settings-rates.json rows 38 to 65). No recording shows the rate of an entry that starts before that date, or of one whose task got
- * its rate without a date.
+ * One of the rates that an administrator reads on an entry (developer-walk-001-20261221210901542.json#rows/38, 40 and 138), as it counts now, whatever
+ * the start of the entry (live-rates-on-entries.json rows 55 and 111). The hourly rate of an entry that is not billable is zero. Undefined where no recording
+ * shows it: a task's rate counts from its date on (live-settings-rates.json rows 38 to 65), and nobody read an entry that starts before that date,
+ * or one whose task got its rate without a date.
  */
-export function entryRates({ userId, projectId, taskId, billable, timeInterval }, { state, workspace }) {
-    const currency = workspace.currencies?.find(row => row.isDefault);
-    const project = find(state.projects, projectId);
-    const client = state.clients.find(row => row.id === project?.clientId);
-    const task = find(state.tasks, taskId);
-    const taskRates = workspace.workspaceSettings.taskRateEnabled === true, dates = rateDates.get(state)?.get(taskId);
-    const holds = field => taskRates && (dates?.[field] === undefined || Date.parse(dates[field]) <= Date.parse(timeInterval?.start));
-    const levels = [...(taskRates ? [task] : []), ...rateLevels(userId, project, { workspace, state })];
-    const unmeasured = field => (rateSet(task?.[field]) && !holds(field)) || (rateSet(workspace[field]) && !levels.some(row => rateSet(row?.[field])));
-    if (!currency || (client?.currencyId && client.currencyId !== currency.id) || unmeasured("hourlyRate") || unmeasured("costRate") ||
-        (levels.some(row => rateSet(row?.costRate)) && workspace.workspaceSettings.isCostRateActive !== true)) return {};
-    const rate = (field, shown = true) => ({
-        amount: shown ? levelAmount(levels, field) : 0, currency: currency.code });
-    return { hourlyRate: rate("hourlyRate", billable), costRate: rate("costRate") };
+function rateOf(field, entry, ctx) {
+    const { state, workspace } = ctx, currency = workspace.currencies?.find(row => row.isDefault), project = find(state.projects, entry.projectId);
+    const client = state.clients.find(row => row.id === project?.clientId), task = find(state.tasks, entry.taskId), levels = levelsOf(entry, ctx);
+    const since = rateDates.get(state)?.get(entry.taskId)?.[field], holds = since === undefined || Date.parse(since) <= Date.parse(entry.timeInterval?.start);
+    const level = levels.findIndex(row => rateSet(row?.[field]));
+    if (!currency || (client?.currencyId && client.currencyId !== currency.id) || (rateSet(task?.[field]) && !(levels[TASK_RATE] && holds)) ||
+        (level < 0 && rateSet(workspace[field])) || (level >= 0 && field === "costRate" && workspace.workspaceSettings.isCostRateActive !== true)) return undefined;
+    const rate = { amount: field === "costRate" || entry.billable ? levelAmount(levels, field) : 0, currency: currency.code };
+    if (level >= 0) rateSources.set(rate, level);
+    return rate;
+}
+
+/** Both rates of an entry that is written, or none. */
+export function entryRates(entry, ctx) {
+    const hourlyRate = rateOf("hourlyRate", entry, ctx), costRate = rateOf("costRate", entry, ctx);
+    return hourlyRate && costRate ? { hourlyRate, costRate } : {};
+}
+
+/**
+ * Gives a new rate of a level to the entries that `concerns` names, if they start at or after `since`, to the second (live-rates-on-entries.json rows 59 and
+ * 115). Without `since` the day of the request counts, from midnight in UTC (row 49). Running and invoiced entries follow, and those that wait in a request
+ * (live-rates-after-updates.json row 28, live-rates-on-entries.json row 67, live-rates-while-pending.json row 24). Each takes the rate that counts now,
+ * which can be a stronger one (live-rates-on-entries.json row 123). A rate that came from a stronger level stays, even when that level has another
+ * rate since, or none (live-rates-after-updates.json rows 69 and 78). A rate that is taken away changes no entry (live-rates-on-entries.json rows 135 and 140).
+ * No recording gives another amount to an approved entry, or a new rate to a person in the workspace or to the whole workspace. Such an entry loses the rate,
+ * so that a report asks for it.
+ */
+export function newRate(level, field, since, ctx, concerns) {
+    const { state } = ctx, from = Date.parse(since ?? new Date(ctx.now()).toISOString().slice(0, 10));
+    state.entries = state.entries.map(entry => {
+        if (!concerns(entry) || Date.parse(entry.timeInterval.start) < from || rateSources.get(entry[field]) < level) return entry;
+        const rate = rateOf(field, entry, ctx), recorded = level < PERSON_RATE && !inApprovedWeek(entry, state);
+        return { ...entry, [field]: recorded || rate?.amount === entry[field]?.amount ? rate : undefined };
+    });
+}
+
+/** A new rate of a task, which later entries take only from its date on. */
+export function newTaskRate(task, field, since, ctx) {
+    if (!rateDates.has(ctx.state)) rateDates.set(ctx.state, new Map());
+    const dates = rateDates.get(ctx.state);
+    dates.set(task.id, { ...dates.get(task.id), [field]: since ?? null });
+    newRate(TASK_RATE, field, since, ctx, entry => entry.taskId === task.id);
 }
 
 /** Whether the calling team manager manages the user. Undefined when the roster does not say whom the caller manages. */
