@@ -388,14 +388,14 @@ describe("clockify_time_off_requests_create_for_user", () => {
         const client = await connect(context(calls));
         await callGuarded(client, {
             name: "clockify_time_off_requests_create_for_user",
-            arguments: { policyId: "PTO", userId: "Alice", start: "2099-06-01", days: 2 },
+            arguments: { policyId: "PTO", userId: "Alice", start: "2099-06-01", days: 2, note: "Family visit" },
         });
         expect(calls.timeOffForUser?.[0]).toEqual({
             workspaceId: "ws-1",
             policyId: POLICY,
             userId: USER,
             body: {
-                note: "",
+                note: "Family visit",
                 timeOffPeriod: {
                     isHalfDay: false,
                     period: { start: "2099-06-01", days: 2 },
@@ -409,9 +409,10 @@ describe("clockify_time_off_requests_create_for_user", () => {
         const client = await connect(context(calls));
         const res = await client.callTool({
             name: "clockify_time_off_requests_create_for_user",
-            arguments: { policyId: "PTO", userId: "Alice", start: "2099-06-01", dry_run: true },
+            arguments: { policyId: "PTO", userId: "Alice", start: "2099-06-01", note: "Family visit", dry_run: true },
         });
         expect(res.isError).toBe(true);
+        expect(JSON.stringify(res.structuredContent ?? res.content)).not.toContain("note");
         expect(calls.timeOffForUser).toBeUndefined();
     });
 
@@ -420,7 +421,7 @@ describe("clockify_time_off_requests_create_for_user", () => {
         const client = await connect(context(calls));
         const res = await callGuarded(client, {
             name: "clockify_time_off_requests_create_for_user",
-            arguments: { policyId: "PTO", userId: "Alice", start: "2099-06-01", end: "2099-06-05", days: 2 },
+            arguments: { policyId: "PTO", userId: "Alice", start: "2099-06-01", end: "2099-06-05", days: 2, note: "Family visit" },
         });
         expect(res.isError).toBe(true);
         expect(calls.timeOffForUser).toBeUndefined();
@@ -437,7 +438,7 @@ describe("clockify_time_off_requests_create_for_user", () => {
         const client = await connect(context(calls));
         const res = await callGuarded(client, {
             name: "clockify_time_off_requests_create_for_user",
-            arguments: { policyId: "PTO", userId: "Alice", ...period },
+            arguments: { policyId: "PTO", userId: "Alice", note: "Family visit", ...period },
         });
 
         expect(res.isError).toBe(true);

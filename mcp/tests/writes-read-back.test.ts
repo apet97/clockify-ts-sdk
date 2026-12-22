@@ -267,6 +267,17 @@ describe("a flag that Clockify does not keep", () => {
     });
 });
 
+describe("time off for another person", () => {
+    // Clockify answers 400 "Note is mandatory" to an empty, a blank and a missing note (live-empty-texts.json rows 252 to 258).
+    it.each([["missing", {}], ["empty", { note: "" }], ["blank", { note: "  " }]])("is not sent with a note that is %s", async (_form, note) => {
+        const { twin, call, sent } = await session();
+        const { isError, text } = await call("clockify_time_off_requests_create_for_user", { policyId: "Mock Vacation", userId: twin.userId, start: "2027-02-01", days: 1, dry_run: true, ...note });
+        expect(isError, text).toBe(true);
+        expect(text).toContain("note");
+        expect(sent).toEqual([]);
+    });
+});
+
 describe("the start of a rate", () => {
     // Clockify takes only a timestamp with a zone (live-more-time-forms.json rows 278 and 285) and compares it with the start of each entry
     // (live-rates-on-entries.json rows 87 and 114). A plain date is therefore the first instant of that day for the caller.
