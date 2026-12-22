@@ -72,7 +72,7 @@ function session(file, { addon = false } = {}) {
             assert.deepEqual(reply.body ?? null, row.response, at);
         }
     }
-    return { local, state: local.state, rows, users, same, send };
+    return { local, state: local.state, rows, users, senders, same, send };
 }
 const made = (rows, operationId) => rows.filter(row => row.operationId === operationId && row.status < 300).map(({ response }) => response);
 const between = (first, last) => Array.from({ length: last - first + 1 }, (_, index) => first + index);
@@ -402,4 +402,31 @@ test("a balance assignment shows what the requests of its user leave of it", asy
     assert.deepEqual(body, [{ ...recorded, userId, policyId }]);
     state.balanceAssignments[0].dateRange = { start: "2027-01-01T00:00:00Z", end: "2027-12-31T23:59:59.999Z" };
     await unanswered(run, [["seed.timeOffRequests", "owner", "GET", path]]);
+});
+
+test("with time off switched off, each role gets Clockify's refusals, and the lists of holidays stay", async () => {
+    const run = session("live-settings-time-off"), { local, state, rows, users, senders, same, send } = run;
+    const switched = active => {
+        local.configure({ settings: { ...local.settings, timeOff: { ...local.settings.timeOff, active } } });
+        for (const role of ["admin", "team_manager", "member"]) senders[role] = local.asUser(users[role], { settings: local.settings });
+    };
+    state.policies.length = state.holidays.length = state.timeOffRequests.length = 0;
+    // Clockify gives the people of a new policy an order of its own.
+    for (const { request, response } of rows.slice(10, 13)) request.body.users.ids = response.userIds;
+    switched(true);
+    // Row 26: the balance is 0 after a grant of 2 to a person who asked for 5 days.
+    await same(...between(10, 26));
+    switched(false);
+    // Clockify names any one of the missing fields of an empty create.
+    const empty = [119, 121, 122, 128, 130, 131];
+    for (const decisions of ["recorded", "model"]) {
+        local.configure({ decisions });
+        await same(...between(27, 133).filter(row => !empty.includes(row)));
+        for (const row of empty) {
+            const { status, body } = await send(rows[row]);
+            assert.deepEqual([status, body.code], [rows[row].status, rows[row].response.code], row + " " + JSON.stringify(body));
+        }
+        await unanswered(run, [["body", "owner", "PUT", "/time-off/policies/" + state.policies[0].id, { ...rows[96].request.body, approve: null }],
+            ["body", "owner", "POST", "/holidays", { ...rows[112].request.body, automaticTimeEntryCreation: true }]]);
+    }
 });
