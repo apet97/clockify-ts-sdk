@@ -61,6 +61,23 @@
     ]
    },
    {
+    "operation": "editRecurring",
+    "when": {
+     "onlyAdminsCreateProject": true,
+     "onlyAdminsCreateTag": false,
+     "onlyAdminsCreateTask": false,
+     "onlyAdminsSeeBillableRates": true,
+     "timeTrackingMode": "DEFAULT",
+     "lockTimeEntries": null
+    },
+    "owner": "varies",
+    "admin": "allow",
+    "sources": [
+     "spec/evidence/recordings/admin-domain-scheduling.json#/rows/25",
+     "spec/evidence/recordings/effects-m-gap2.json#/rows/78"
+    ]
+   },
+   {
     "operation": "createApprovalForOtherWithType",
     "when": {
      "onlyAdminsCreateProject": true,
@@ -78,6 +95,23 @@
     ]
    },
    {
+    "operation": "editRecurringPeriod",
+    "when": {
+     "onlyAdminsCreateProject": true,
+     "onlyAdminsCreateTag": false,
+     "onlyAdminsCreateTask": false,
+     "onlyAdminsSeeBillableRates": true,
+     "timeTrackingMode": "DEFAULT",
+     "lockTimeEntries": null
+    },
+    "owner": "varies",
+    "admin": "allow",
+    "sources": [
+     "spec/evidence/recordings/admin-domain-scheduling.json#/rows/32",
+     "spec/evidence/recordings/effects-m-gap3.json#/rows/1"
+    ]
+   },
+   {
     "operation": "createUserRole",
     "when": {
      "onlyAdminsCreateProject": true,
@@ -92,6 +126,23 @@
     "sources": [
      "spec/evidence/recordings/omit-defaults-roles.json#/rows/14",
      "spec/evidence/recordings/effects-w-e1.json#/rows/86"
+    ]
+   },
+   {
+    "operation": "createProjectFromTemplate",
+    "when": {
+     "onlyAdminsCreateProject": true,
+     "onlyAdminsCreateTag": false,
+     "onlyAdminsCreateTask": false,
+     "onlyAdminsSeeBillableRates": true,
+     "timeTrackingMode": "DEFAULT",
+     "lockTimeEntries": null
+    },
+    "owner": "varies",
+    "admin": "allow",
+    "sources": [
+     "spec/evidence/recordings/probe-project-records.json#/rows/24",
+     "spec/evidence/recordings/effects-w-e1.json#/rows/64"
     ]
    }
   ]
@@ -2387,10 +2438,8 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
-     "case": "imported.getAddonWebhooksOnWorkspace.harness add-on",
-     "source": "spec/evidence/recordings/reads-uncalled-admin.json#/rows/8",
-     "evidence": "owner-stated",
-     "measuredAs": "admin"
+     "case": "webhooks.addon-unknown",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/89"
     }
    ]
   },
@@ -2481,6 +2530,15 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "webhooks.addon-unknown",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/98"
+    },
     {
      "status": 403,
      "code": 501,
@@ -9215,6 +9273,41 @@
      "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "week-project.need.client",
+     "source": "spec/evidence/recordings/probe-entry-list-bounds.json#/rows/23"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "hydrated-owner-lists-member.need.client",
+     "source": "spec/evidence/recordings/probe-entry-list-hydrated.json#/rows/0"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list-default.need.client",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/0"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project-expense.need.client",
+     "source": "spec/evidence/recordings/probe-project-records.json#/rows/0"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "invoice-get-owner.need.client",
+     "source": "spec/evidence/recordings/probe-reads-by-id.json#/rows/6"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "client.create.unset",
      "source": "spec/evidence/recordings/reads-nulls.json#/rows/0"
     },
@@ -14689,6 +14782,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "field.fields",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/353"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "customFields.create#3/search@0",
      "source": "spec/evidence/recordings/lag-more.json#/rows/130"
     },
@@ -15104,6 +15204,13 @@
      "plan": "ENTERPRISE",
      "case": "customFields.delete#9/search@0",
      "source": "spec/evidence/recordings/lag-more.json#/rows/209"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "workspace-fields",
+     "source": "spec/evidence/recordings/probe-project-records.json#/rows/32"
     },
     {
      "status": 200,
@@ -16152,6 +16259,13 @@
      "plan": "ENTERPRISE",
      "case": "customFields.create#2",
      "source": "spec/evidence/recordings/lag-more.json#/rows/129"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project-expense.need.field",
+     "source": "spec/evidence/recordings/probe-project-records.json#/rows/5"
     },
     {
      "status": 201,
@@ -18216,6 +18330,102 @@
    "answers": [
     {
      "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "after-create",
+     "source": "spec/evidence/recordings/admin-domain-changes.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "after-update",
+     "source": "spec/evidence/recordings/admin-domain-changes.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "after-update-90s",
+     "source": "spec/evidence/recordings/admin-domain-changes.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "after-delete",
+     "source": "spec/evidence/recordings/admin-domain-changes.json#/rows/12"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "after-delete-90s",
+     "source": "spec/evidence/recordings/admin-domain-changes.json#/rows/15"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "changes.no-start",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/30"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "changes.no-end",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/31"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "changes.page",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/32"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "changes.shape",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/34"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "changes.shape",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/35"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "changes.shape",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/36"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "changes.shape",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/37"
+    },
+    {
+     "status": 200,
      "fields": {
       "hourlyRate": "visible",
       "costRate": "hidden"
@@ -18615,6 +18825,24 @@
      "message": "Access Denied",
      "gate": "denied",
      "plan": "ENTERPRISE",
+     "case": "changes.type",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/19"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "changes.member-limit",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/33"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
      "case": "nulls.getCreatedEntityInfo",
      "source": "spec/evidence/recordings/reads-role-member-nulls.json#/rows/30"
     },
@@ -18706,6 +18934,76 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "after-create",
+     "source": "spec/evidence/recordings/admin-domain-changes.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "after-update",
+     "source": "spec/evidence/recordings/admin-domain-changes.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "after-update-90s",
+     "source": "spec/evidence/recordings/admin-domain-changes.json#/rows/10"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "after-delete",
+     "source": "spec/evidence/recordings/admin-domain-changes.json#/rows/14"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "after-delete-90s",
+     "source": "spec/evidence/recordings/admin-domain-changes.json#/rows/17"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "changes.shape",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/39"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "changes.shape",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/41"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "changes.shape",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/43"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "changes.shape",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/45"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "changes.shape",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/47"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -19301,6 +19599,15 @@
      "message": "Access Denied",
      "gate": "denied",
      "plan": "ENTERPRISE",
+     "case": "changes.type",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/29"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
      "case": "nulls.getDeletedEntityInfo",
      "source": "spec/evidence/recordings/reads-role-member-nulls.json#/rows/32"
     },
@@ -19437,6 +19744,76 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "after-create",
+     "source": "spec/evidence/recordings/admin-domain-changes.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "after-update",
+     "source": "spec/evidence/recordings/admin-domain-changes.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "after-update-90s",
+     "source": "spec/evidence/recordings/admin-domain-changes.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "after-delete",
+     "source": "spec/evidence/recordings/admin-domain-changes.json#/rows/13"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "after-delete-90s",
+     "source": "spec/evidence/recordings/admin-domain-changes.json#/rows/16"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "changes.shape",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/38"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "changes.shape",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/40"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "changes.shape",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/42"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "changes.shape",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/44"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "changes.shape",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/46"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -20082,6 +20459,15 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "changes.type",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/24"
+    },
     {
      "status": 403,
      "code": 501,
@@ -21878,6 +22264,13 @@
      "plan": "ENTERPRISE",
      "case": "fixture.expense",
      "source": "spec/evidence/recordings/omissions-expense-owner.json#/rows/5"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project-expense",
+     "source": "spec/evidence/recordings/probe-project-records.json#/rows/7"
     },
     {
      "status": 201,
@@ -25014,6 +25407,13 @@
      "plan": "ENTERPRISE",
      "case": "fixture.category2",
      "source": "spec/evidence/recordings/omissions-expense-team_manager.json#/rows/4"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project-expense.need.category",
+     "source": "spec/evidence/recordings/probe-project-records.json#/rows/6"
     },
     {
      "status": 201,
@@ -32078,6 +32478,24 @@
      "plan": "ENTERPRISE",
      "case": "after.automaticTimeEntryCreation.defaultEntities",
      "source": "spec/evidence/recordings/omissions-holiday-owner.json#/rows/40"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "case": "holidays-list",
+     "source": "spec/evidence/recordings/reads-holidays-paging.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "case": "holidays-list",
+     "source": "spec/evidence/recordings/reads-holidays-paging.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "case": "holidays-list",
+     "source": "spec/evidence/recordings/reads-holidays-paging.json#/rows/2"
     },
     {
      "status": 200,
@@ -39365,6 +39783,13 @@
      "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "invoice-get-owner.need.invoice",
+     "source": "spec/evidence/recordings/probe-reads-by-id.json#/rows/7"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "invoice.create",
      "source": "spec/evidence/recordings/reads-writes.json#/rows/35"
     },
@@ -43655,6 +44080,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "invoice-get-owner",
+     "source": "spec/evidence/recordings/probe-reads-by-id.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "nulls.getInvoiceById",
      "source": "spec/evidence/recordings/reads-role-owner-nulls.json#/rows/28"
     },
@@ -44448,6 +44880,13 @@
      "plan": "ENTERPRISE",
      "case": "after.invoiceStatus",
      "source": "spec/evidence/recordings/omissions-invoice-admin.json#/rows/66"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "invoice-get-admin",
+     "source": "spec/evidence/recordings/probe-reads-by-id.json#/rows/9"
     },
     {
      "status": 200,
@@ -45267,6 +45706,15 @@
     {
      "status": 403,
      "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "invoice-get-team-manager",
+     "source": "spec/evidence/recordings/probe-reads-by-id.json#/rows/10"
+    },
+    {
+     "status": 403,
+     "code": 501,
      "message": "redacted",
      "gate": "denied",
      "plan": "ENTERPRISE",
@@ -45659,6 +46107,15 @@
      "plan": "ENTERPRISE",
      "case": "after.invoiceStatus",
      "source": "spec/evidence/recordings/omissions-invoice-member.json#/rows/66"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "invoice-get-member",
+     "source": "spec/evidence/recordings/probe-reads-by-id.json#/rows/11"
     },
     {
      "status": 403,
@@ -54099,6 +54556,434 @@
      },
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "list-default",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/15"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "sort-name-ascending",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/16"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "sort-name-descending",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/17"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "sort-client-name-ascending",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/18"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "sort-client-name-descending",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/19"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "sort-budget-ascending",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/20"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "sort-budget-descending",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/21"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "sort-progress-ascending",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/22"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "sort-progress-descending",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/23"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "sort-duration-ascending",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/24"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "sort-duration-descending",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/25"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "access-public",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/27"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "access-private",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/28"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "is-template-true",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/29"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "is-template-false",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/30"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "hydrated-true",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/31"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "page-0",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/33"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "page-minus-1",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/34"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "page-size-5000",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/36"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "page-size-201",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/37"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "name-other-case",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/38"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "name-exact-other-case",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/39"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "users",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/40"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "users-status",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/41"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "users-status-inactive",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/42"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "users-not-contained",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/43"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "users-two",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/44"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "groups",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/45"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "groups-not-contained",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/46"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list-hydrated",
+     "source": "spec/evidence/recordings/probe-project-records.json#/rows/10"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "sort-budget-ascending",
+     "source": "spec/evidence/recordings/probe-project-records.json#/rows/14"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "sort-budget-descending",
+     "source": "spec/evidence/recordings/probe-project-records.json#/rows/15"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "sort-progress-ascending",
+     "source": "spec/evidence/recordings/probe-project-records.json#/rows/16"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "sort-progress-descending",
+     "source": "spec/evidence/recordings/probe-project-records.json#/rows/17"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "users-owner",
+     "source": "spec/evidence/recordings/probe-project-records.json#/rows/18"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "users-member-public",
+     "source": "spec/evidence/recordings/probe-project-records.json#/rows/19"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "users-member-not-contained",
+     "source": "spec/evidence/recordings/probe-project-records.json#/rows/20"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "copy-list",
+     "source": "spec/evidence/recordings/probe-project-records.json#/rows/25"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "copy-default-list",
+     "source": "spec/evidence/recordings/probe-project-records.json#/rows/28"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "names-mixed-case",
+     "source": "spec/evidence/recordings/probe-project-records.json#/rows/31"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "project.list",
      "source": "spec/evidence/recordings/reads-nulls.json#/rows/10"
     },
@@ -55375,6 +56260,17 @@
      },
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "team-manager-list",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/49"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "nulls.getWorkspaceProjects",
      "source": "spec/evidence/recordings/reads-role-team-manager-nulls.json#/rows/2"
     },
@@ -55752,6 +56648,28 @@
      "gate": "passed",
      "plan": "ENTERPRISE",
      "source": "spec/evidence/role-rows/settings-one.json#/rows/64"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member-access-private",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/47"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member-hydrated",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/48"
     },
     {
      "status": 200,
@@ -56298,6 +57216,28 @@
      "gate": "passed",
      "plan": "ENTERPRISE",
      "source": "spec/evidence/role-rows/settings-one.json#/rows/34"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/1"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project",
+     "source": "spec/evidence/recordings/admin-domain-series.json#/rows/1"
     },
     {
      "status": 201,
@@ -56852,6 +57792,182 @@
      "plan": "ENTERPRISE",
      "case": "project.create",
      "source": "spec/evidence/recordings/omit-defaults.json#/rows/8"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "bound-milliseconds.need.project",
+     "source": "spec/evidence/recordings/probe-entry-list-bounds.json#/rows/0"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-project.need.other",
+     "source": "spec/evidence/recordings/probe-entry-list-bounds.json#/rows/24"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "hydrated-owner-lists-member.need.project",
+     "source": "spec/evidence/recordings/probe-entry-list-hydrated.json#/rows/1"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member-lists-other.need.project",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/0"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list-default.need.beta",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/1"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list-default.need.alpha",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/2"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list-default.need.gamma",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/3"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project-expense.need.p",
+     "source": "spec/evidence/recordings/probe-project-records.json#/rows/1"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project-expense.need.q",
+     "source": "spec/evidence/recordings/probe-project-records.json#/rows/2"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project-expense.need.r",
+     "source": "spec/evidence/recordings/probe-project-records.json#/rows/3"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "task-assignee-id.need.w",
+     "source": "spec/evidence/recordings/probe-project-writes.json#/rows/0"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "task-assignee-id.need.open",
+     "source": "spec/evidence/recordings/probe-project-writes.json#/rows/2"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project-estimate",
+     "source": "spec/evidence/recordings/probe-project-writes.json#/rows/21"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project-members",
+     "source": "spec/evidence/recordings/probe-project-writes.json#/rows/22"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project-tasks.need.inner",
+     "source": "spec/evidence/recordings/probe-project-writes.json#/rows/23"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "task-in-use-delete.need.d",
+     "source": "spec/evidence/recordings/probe-project-writes.json#/rows/25"
     },
     {
      "status": 201,
@@ -59537,8 +60653,50 @@
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
-   "decision": "allow",
+   "decision": "varies",
    "answers": [
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "copy-full",
+     "source": "spec/evidence/recordings/probe-project-records.json#/rows/24"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "copy-without-visibility",
+     "source": "spec/evidence/recordings/probe-project-records.json#/rows/26"
+    },
+    {
+     "status": 403,
+     "code": 403,
+     "message": "You don't have permission to perform this action.",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "copy-from-no-template",
+     "source": "spec/evidence/recordings/probe-project-records.json#/rows/27"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "copy-other-case",
+     "source": "spec/evidence/recordings/probe-project-records.json#/rows/30"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -60131,6 +61289,28 @@
     },
     {
      "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.delete",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/53"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.delete",
+     "source": "spec/evidence/recordings/admin-domain-series.json#/rows/24"
+    },
+    {
+     "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
      "case": "cleanup.project",
@@ -60618,6 +61798,17 @@
      "plan": "ENTERPRISE",
      "case": "cleanup.project",
      "source": "spec/evidence/recordings/omissions-webhook-team_manager.json#/rows/28"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project-in-use-delete",
+     "source": "spec/evidence/recordings/probe-project-writes.json#/rows/34"
     },
     {
      "status": 200,
@@ -62108,6 +63299,28 @@
     },
     {
      "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.read",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/51"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.read",
+     "source": "spec/evidence/recordings/admin-domain-series.json#/rows/22"
+    },
+    {
+     "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
      "case": "memberships.before.memberships[1]",
@@ -63210,6 +64423,127 @@
      "plan": "ENTERPRISE",
      "case": "project.restored.omit.costRate",
      "source": "spec/evidence/recordings/omit-defaults.json#/rows/118"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "hydrated-project-get",
+     "source": "spec/evidence/recordings/probe-entry-list-hydrated.json#/rows/12"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "get-hydrated",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/50"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "get-hydrated-false",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/51"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "get-custom-field-type",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/52"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "get-expense-limit",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/53"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project-read-after",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/68"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "get-hydrated",
+     "source": "spec/evidence/recordings/probe-project-records.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "get-hydrated-no-field",
+     "source": "spec/evidence/recordings/probe-project-records.json#/rows/11"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "get-hydrated-user-fields",
+     "source": "spec/evidence/recordings/probe-project-records.json#/rows/33"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "get-hydrated-entry-fields",
+     "source": "spec/evidence/recordings/probe-project-records.json#/rows/34"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "get-hydrated-expense-limit",
+     "source": "spec/evidence/recordings/probe-project-records.json#/rows/35"
     },
     {
      "status": 200,
@@ -65427,6 +66761,17 @@
      },
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "hydrated-project-get-member",
+     "source": "spec/evidence/recordings/probe-entry-list-hydrated.json#/rows/13"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "nulls.getProjectById",
      "source": "spec/evidence/recordings/reads-role-member-nulls.json#/rows/20"
     },
@@ -65598,6 +66943,28 @@
      "gate": "passed",
      "plan": "ENTERPRISE",
      "source": "spec/evidence/role-rows/settings-one.json#/rows/42"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.archive",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/52"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.archive",
+     "source": "spec/evidence/recordings/admin-domain-series.json#/rows/23"
     },
     {
      "status": 200,
@@ -66392,6 +67759,94 @@
      "plan": "ENTERPRISE",
      "case": "project.restore.omit.costRate",
      "source": "spec/evidence/recordings/omit-defaults.json#/rows/117"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project-hourly-rate-null",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/64"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project-cost-rate-null",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/65"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project-client-null",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/66"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project-name-kept",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/67"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project-rename-taken-other-case",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/69"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "rename-to-name-of-other-client",
+     "source": "spec/evidence/recordings/probe-project-records.json#/rows/21"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "rename-back",
+     "source": "spec/evidence/recordings/probe-project-records.json#/rows/22"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project-in-use-delete.before",
+     "source": "spec/evidence/recordings/probe-project-writes.json#/rows/33"
     },
     {
      "status": 200,
@@ -68412,6 +69867,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "project-fields",
+     "source": "spec/evidence/recordings/probe-project-records.json#/rows/36"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "nulls.listProjectCustomFields",
      "source": "spec/evidence/recordings/reads-role-owner-nulls.json#/rows/22"
     },
@@ -69600,6 +71062,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "project-field",
+     "source": "spec/evidence/recordings/probe-project-records.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "field.project",
      "source": "spec/evidence/recordings/reads-writes.json#/rows/30"
     },
@@ -70518,6 +71987,50 @@
      "plan": "ENTERPRISE",
      "case": "project.estimate",
      "source": "spec/evidence/recordings/omit-defaults.json#/rows/13"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list-default.before",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/11"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list-default.before",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/12"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "budget-p",
+     "source": "spec/evidence/recordings/probe-project-records.json#/rows/12"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "budget-q",
+     "source": "spec/evidence/recordings/probe-project-records.json#/rows/13"
     },
     {
      "status": 200,
@@ -71850,6 +73363,17 @@
      },
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "memberships-with-group",
+     "source": "spec/evidence/recordings/probe-project-writes.json#/rows/19"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "project.memberships",
      "source": "spec/evidence/recordings/reads-writes.json#/rows/14"
     },
@@ -72754,6 +74278,50 @@
      "plan": "ENTERPRISE",
      "case": "projects.assignUsers#1",
      "source": "spec/evidence/recordings/lag-more.json#/rows/69"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list-default.before",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/13"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "group-add",
+     "source": "spec/evidence/recordings/probe-project-writes.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "group-remove",
+     "source": "spec/evidence/recordings/probe-project-writes.json#/rows/10"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member-add",
+     "source": "spec/evidence/recordings/probe-project-writes.json#/rows/11"
     },
     {
      "status": 200,
@@ -74523,6 +76091,108 @@
      "plan": "ENTERPRISE",
      "case": "tasks.delete#3/search@0",
      "source": "spec/evidence/recordings/lag-core.json#/rows/479"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "tasks-default",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/54"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "tasks-sort-name-ascending",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/55"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "tasks-sort-name-descending",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/56"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "tasks-active",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/57"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "tasks-not-active",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/58"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "tasks-name-other-case",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/59"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "tasks-exact-other-case",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/60"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "tasks-page-0",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/62"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "tasks-page-minus-1",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/63"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project-tasks",
+     "source": "spec/evidence/recordings/probe-project-writes.json#/rows/24"
     },
     {
      "status": 200,
@@ -77090,6 +78760,17 @@
     },
     {
      "status": 201,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "task",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/2"
+    },
+    {
+     "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
      "case": "task",
@@ -77557,6 +79238,160 @@
      "plan": "ENTERPRISE",
      "case": "task.create",
      "source": "spec/evidence/recordings/omit-defaults.json#/rows/12"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-other-filters.need.task",
+     "source": "spec/evidence/recordings/probe-entry-list-bounds.json#/rows/34"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "hydrated-owner-lists-member.need.task",
+     "source": "spec/evidence/recordings/probe-entry-list-hydrated.json#/rows/2"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "tags-twice.need.task",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/15"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list-default.need.tb",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/5"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list-default.need.ta",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/6"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list-default.need.tc",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/7"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project-expense.need.t",
+     "source": "spec/evidence/recordings/probe-project-records.json#/rows/4"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "task-assignee-open",
+     "source": "spec/evidence/recordings/probe-project-writes.json#/rows/6"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "task-minutes",
+     "source": "spec/evidence/recordings/probe-project-writes.json#/rows/7"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "task-budget",
+     "source": "spec/evidence/recordings/probe-project-writes.json#/rows/8"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "task-rich.need.wt",
+     "source": "spec/evidence/recordings/probe-project-writes.json#/rows/12"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "task-assignee-id-member",
+     "source": "spec/evidence/recordings/probe-project-writes.json#/rows/18"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "task-in-use-delete.need.dt",
+     "source": "spec/evidence/recordings/probe-project-writes.json#/rows/26"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "task-in-use-delete.need.dt2",
+     "source": "spec/evidence/recordings/probe-project-writes.json#/rows/27"
     },
     {
      "status": 201,
@@ -81906,6 +83741,17 @@
      },
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "task-in-use-delete",
+     "source": "spec/evidence/recordings/probe-project-writes.json#/rows/31"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "task.delete",
      "source": "spec/evidence/recordings/reads-writes.json#/rows/56"
     },
@@ -83287,6 +85133,28 @@
      "plan": "ENTERPRISE",
      "case": "task.readback.omit.status",
      "source": "spec/evidence/recordings/omit-defaults.json#/rows/77"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "task-rich",
+     "source": "spec/evidence/recordings/probe-project-writes.json#/rows/13"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "task-after-member-left",
+     "source": "spec/evidence/recordings/probe-project-writes.json#/rows/20"
     },
     {
      "status": 200,
@@ -84954,6 +86822,72 @@
      },
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "list-default.before",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/14"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "task-rename-taken-other-case",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/71"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "task-name-only",
+     "source": "spec/evidence/recordings/probe-project-writes.json#/rows/14"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "task-update-all",
+     "source": "spec/evidence/recordings/probe-project-writes.json#/rows/16"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "task-update-assignee-id",
+     "source": "spec/evidence/recordings/probe-project-writes.json#/rows/17"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "task-in-use-delete.before",
+     "source": "spec/evidence/recordings/probe-project-writes.json#/rows/30"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "task.update.unset",
      "source": "spec/evidence/recordings/reads-nulls.json#/rows/17"
     },
@@ -86344,6 +88278,28 @@
      "plan": "ENTERPRISE",
      "case": "projects.template#7",
      "source": "spec/evidence/recordings/lag-more.json#/rows/29"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list-default.before",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/10"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "template-mark",
+     "source": "spec/evidence/recordings/probe-project-records.json#/rows/23"
     },
     {
      "status": 200,
@@ -89006,6 +90962,97 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "schedule.list",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/48"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "schedule.list.page-0",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/69"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "schedule.list.reversed",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/72"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/18"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/27"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/29"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/41"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/44"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "left",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/45"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "gone",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/50"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "following.list",
+     "source": "spec/evidence/recordings/admin-domain-series.json#/rows/13"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "left",
+     "source": "spec/evidence/recordings/admin-domain-series.json#/rows/20"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "gone",
+     "source": "spec/evidence/recordings/admin-domain-series.json#/rows/21"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "assignments.create#0/list@0",
      "source": "spec/evidence/recordings/lag-more.json#/rows/809"
     },
@@ -91110,6 +93157,15 @@
      "source": "spec/evidence/role-rows/settings-one.json#/rows/144"
     },
     {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "schedule.list",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/51"
+    },
+    {
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
@@ -91738,6 +93794,15 @@
      "source": "spec/evidence/role-rows/settings-one.json#/rows/79"
     },
     {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "schedule.list",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/54"
+    },
+    {
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
@@ -92354,6 +94419,15 @@
      "source": "spec/evidence/role-rows/settings-one.json#/rows/76"
     },
     {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "schedule.list",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/57"
+    },
+    {
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
@@ -92787,6 +94861,20 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "schedule.totals.page-0",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/70"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project-totals",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/22"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -93303,6 +95391,20 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "schedule.per-project.size-0",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/79"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "per-project",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/21"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -93926,6 +96028,20 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "on-project",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/19"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "on-project",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/20"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "nulls.getScheduledAssignmentsOnProject",
      "source": "spec/evidence/recordings/reads-role-owner-nulls.json#/rows/42"
     }
@@ -93993,6 +96109,15 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "on-project.unknown",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/53"
+    },
     {
      "status": 403,
      "code": 501,
@@ -94105,6 +96230,15 @@
      "message": "Access Denied",
      "gate": "denied",
      "plan": "ENTERPRISE",
+     "case": "on-project.unknown",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/56"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
      "case": "nulls.getScheduledAssignmentsOnProject",
      "source": "spec/evidence/recordings/reads-role-team-manager-nulls.json#/rows/39"
     },
@@ -94207,6 +96341,15 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "on-project.unknown",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/59"
+    },
     {
      "status": 403,
      "code": 501,
@@ -94732,6 +96875,62 @@
      "gate": "not-reached",
      "plan": "ENTERPRISE",
      "source": "spec/evidence/role-rows/settings-one.json#/rows/72"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.least",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/3"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.full",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/4"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.weekend",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/5"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.series",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/6"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "remove.create",
+     "source": "spec/evidence/recordings/admin-domain-series.json#/rows/2"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "one.create",
+     "source": "spec/evidence/recordings/admin-domain-series.json#/rows/6"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "following.create",
+     "source": "spec/evidence/recordings/admin-domain-series.json#/rows/11"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "cut.create",
+     "source": "spec/evidence/recordings/admin-domain-series.json#/rows/17"
     },
     {
      "status": 201,
@@ -95656,6 +97855,125 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "delete.following",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/42"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "delete.least",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/43"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "cleanup",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/46"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "cleanup",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/47"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "cleanup",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/48"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "cleanup",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/49"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "remove",
+     "source": "spec/evidence/recordings/admin-domain-series.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "remove",
+     "source": "spec/evidence/recordings/admin-domain-series.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "remove",
+     "source": "spec/evidence/recordings/admin-domain-series.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "one.remove",
+     "source": "spec/evidence/recordings/admin-domain-series.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "one.remove",
+     "source": "spec/evidence/recordings/admin-domain-series.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "one.remove",
+     "source": "spec/evidence/recordings/admin-domain-series.json#/rows/10"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "following.remove",
+     "source": "spec/evidence/recordings/admin-domain-series.json#/rows/14"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "following.remove",
+     "source": "spec/evidence/recordings/admin-domain-series.json#/rows/15"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "following.remove",
+     "source": "spec/evidence/recordings/admin-domain-series.json#/rows/16"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "cut.following",
+     "source": "spec/evidence/recordings/admin-domain-series.json#/rows/18"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "cut.remove",
+     "source": "spec/evidence/recordings/admin-domain-series.json#/rows/19"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "assignments.delete#0",
      "source": "spec/evidence/recordings/lag-more.json#/rows/958"
     },
@@ -96255,8 +98573,52 @@
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
-   "decision": "allow",
+   "decision": "varies",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.least",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/25"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.one",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/26"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.following",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/28"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "update.unknown",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/30"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "one.update",
+     "source": "spec/evidence/recordings/admin-domain-series.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "following.update",
+     "source": "spec/evidence/recordings/admin-domain-series.json#/rows/12"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -97382,8 +99744,66 @@
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
-   "decision": "allow",
+   "decision": "varies",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "series.unknown",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/32"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "series.longer",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/33"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "series.shorter",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/34"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "series.no-repeat",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/35"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "series.no-weeks",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/36"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "series.empty",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/37"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "series.frequency",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/38"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "series.repeat-false",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/39"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -98901,6 +101321,20 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "schedule.capacity.page-0",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/71"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "capacity",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/23"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "nulls.getUserCapacityTotal",
      "source": "spec/evidence/recordings/reads-role-owner-nulls.json#/rows/39"
     },
@@ -99123,6 +101557,15 @@
    "decision": "varies",
    "answers": [
     {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "capacity.unknown",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/52"
+    },
+    {
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
@@ -99269,6 +101712,15 @@
    "decision": "varies",
    "answers": [
     {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "capacity.unknown",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/55"
+    },
+    {
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
@@ -99414,6 +101866,24 @@
    },
    "decision": "varies",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "capacity.unknown",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/58"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "capacity",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/24"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -102195,6 +104665,13 @@
      "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "create",
+     "source": "spec/evidence/recordings/admin-domain-changes.json#/rows/0"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "tag.name-100",
      "source": "spec/evidence/recordings/input-limits.json#/rows/0"
     },
@@ -102337,6 +104814,34 @@
      "plan": "ENTERPRISE",
      "case": "entry.tag",
      "source": "spec/evidence/recordings/omit-defaults.json#/rows/15"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-other-filters.need.tag",
+     "source": "spec/evidence/recordings/probe-entry-list-bounds.json#/rows/35"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "hydrated-owner-lists-member.need.tag",
+     "source": "spec/evidence/recordings/probe-entry-list-hydrated.json#/rows/3"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "tags-twice.need.t1",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/13"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "tags-twice.need.t2",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/14"
     },
     {
      "status": 201,
@@ -103756,6 +106261,13 @@
      "gate": "passed",
      "plan": "ENTERPRISE",
      "source": "spec/evidence/role-rows/settings-one.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "delete",
+     "source": "spec/evidence/recordings/admin-domain-changes.json#/rows/11"
     },
     {
      "status": 200,
@@ -106428,6 +108940,13 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update",
+     "source": "spec/evidence/recordings/admin-domain-changes.json#/rows/4"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -109648,6 +112167,195 @@
      "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "timer.private",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/0"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "manual.private",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/1"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "timer.private-task",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/2"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "manual.private-task",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/3"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "timer.done-task",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/4"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "manual.done-task",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/5"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "timer.archived-project",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/6"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "manual.archived-project",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/7"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "timer.archived-tag",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/10"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "manual.two-tags",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/14"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "manual.break",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/15"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "manual.zero-length",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/17"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "timer.first",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/22"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "timer.second",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/23"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "bare.timer",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/31"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "bare.manual",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/35"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "own.create",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/36"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "late.create",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/65"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "field.entry-before",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/352"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "field.create.none-sent",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/356"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "field.create.sent",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/358"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "field.create.unknown-field",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/367"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "field.project-default.create",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/370"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "field.project-inactive.create",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/372"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "field.timer",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/373"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "field.inactive.create",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/376"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "rate.create",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/378"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "entry.description-3000",
      "source": "spec/evidence/recordings/input-limits.json#/rows/69"
     },
@@ -109811,6 +112519,251 @@
      "plan": "ENTERPRISE",
      "case": "entry.create",
      "source": "spec/evidence/recordings/omit-defaults.json#/rows/23"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "bound-milliseconds.need.morning",
+     "source": "spec/evidence/recordings/probe-entry-list-bounds.json#/rows/1"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-edges-owner.need.a1",
+     "source": "spec/evidence/recordings/probe-entry-list-bounds.json#/rows/11"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-edges-owner.need.a2",
+     "source": "spec/evidence/recordings/probe-entry-list-bounds.json#/rows/12"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-edges-owner.need.a3",
+     "source": "spec/evidence/recordings/probe-entry-list-bounds.json#/rows/13"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-edges-owner.need.a4",
+     "source": "spec/evidence/recordings/probe-entry-list-bounds.json#/rows/14"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-edges-owner.need.b1",
+     "source": "spec/evidence/recordings/probe-entry-list-bounds.json#/rows/15"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-edges-owner.need.b2",
+     "source": "spec/evidence/recordings/probe-entry-list-bounds.json#/rows/16"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-edges-owner.need.b3",
+     "source": "spec/evidence/recordings/probe-entry-list-bounds.json#/rows/17"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-edges-owner.need.b4",
+     "source": "spec/evidence/recordings/probe-entry-list-bounds.json#/rows/18"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-clock-change.need.c1",
+     "source": "spec/evidence/recordings/probe-entry-list-bounds.json#/rows/27"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-clock-change.need.c2",
+     "source": "spec/evidence/recordings/probe-entry-list-bounds.json#/rows/28"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-clock-change.need.c3",
+     "source": "spec/evidence/recordings/probe-entry-list-bounds.json#/rows/29"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-clock-change.need.c4",
+     "source": "spec/evidence/recordings/probe-entry-list-bounds.json#/rows/30"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-clock-change.need.c5",
+     "source": "spec/evidence/recordings/probe-entry-list-bounds.json#/rows/31"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-empty-now.need.recent",
+     "source": "spec/evidence/recordings/probe-entry-list-bounds.json#/rows/39"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "hydrated-owner-lists-member.need.own",
+     "source": "spec/evidence/recordings/probe-entry-list-hydrated.json#/rows/6"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member-lists-other.need.e1",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/1"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "tags-twice.need.one",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/16"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "tags-twice.need.two",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/17"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "tags-twice.need.both",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/18"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "same-start.need.s1",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/24"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "same-start.need.s2",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/25"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "same-start.need.s3",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/26"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "same-start.need.s4",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/27"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-before-wednesday.need.w1",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/33"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-before-wednesday.need.w2",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/34"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-before-wednesday.need.w3",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/35"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-before-wednesday.need.w4",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/36"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-before-wednesday.need.w5",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/37"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-before-wednesday.need.w6",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/38"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-before-wednesday.need.w7",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/39"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list-default.need.one",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/8"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list-default.need.two",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/9"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "task-in-use-delete.need.e1",
+     "source": "spec/evidence/recordings/probe-project-writes.json#/rows/28"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "task-in-use-delete.need.e2",
+     "source": "spec/evidence/recordings/probe-project-writes.json#/rows/29"
     },
     {
      "status": 201,
@@ -110769,6 +113722,132 @@
      "plan": "ENTERPRISE",
      "case": "timer.start",
      "source": "spec/evidence/role-rows/settings-baseline2.json#/rows/114"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "timer.private",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/88"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "manual.private",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/89"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "timer.private-task",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/90"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "manual.private-task",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/91"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "timer.done-task",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/92"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "manual.done-task",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/93"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "timer.archived-project",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/94"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "manual.archived-project",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/95"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "timer.archived-tag",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/98"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "manual.two-tags",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/102"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "manual.break",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/103"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "manual.zero-length",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/105"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "timer.first",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/110"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "timer.second",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/111"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "bare.timer",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/119"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "bare.manual",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/123"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "own.create",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/124"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "late.create",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/153"
     },
     {
      "status": 201,
@@ -112256,6 +115335,104 @@
      "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "timer.private",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/176"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "timer.private-task",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/178"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "timer.done-task",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/180"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "timer.archived-project",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/182"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "timer.archived-tag",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/186"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "manual.two-tags",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/190"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "manual.break",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/191"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "manual.zero-length",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/193"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "timer.first",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/198"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "timer.second",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/199"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "bare.timer",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/207"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "bare.manual",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/211"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "own.create",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/212"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "late.create",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/241"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "entry.base",
      "source": "spec/evidence/recordings/input-limits-team-manager.json#/rows/26"
     },
@@ -113192,6 +116369,104 @@
      "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "timer.private",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/264"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "timer.private-task",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/266"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "timer.done-task",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/268"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "timer.archived-project",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/270"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "timer.archived-tag",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/274"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "manual.two-tags",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/278"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "manual.break",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/279"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "manual.zero-length",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/281"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "timer.first",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/286"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "timer.second",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/287"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "bare.timer",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/295"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "bare.manual",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/299"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "own.create",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/300"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "late.create",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/329"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "entry.base",
      "source": "spec/evidence/recordings/input-limits-member.json#/rows/26"
     },
@@ -113264,6 +116539,20 @@
      "plan": "ENTERPRISE",
      "case": "entries.create#7",
      "source": "spec/evidence/recordings/lag-entries-member.json#/rows/12"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "hydrated-owner-lists-member.need.bare",
+     "source": "spec/evidence/recordings/probe-entry-list-hydrated.json#/rows/4"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "hydrated-owner-lists-member.need.full",
+     "source": "spec/evidence/recordings/probe-entry-list-hydrated.json#/rows/5"
     },
     {
      "status": 201,
@@ -113867,6 +117156,17 @@
      },
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "many.own+foreign",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/63"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "nulls.getMultipleTimeEntries",
      "source": "spec/evidence/recordings/reads-role-owner-nulls.json#/rows/49"
     },
@@ -113938,6 +117238,17 @@
      "plan": "ENTERPRISE",
      "case": "getMultipleTimeEntries.144",
      "source": "spec/evidence/recordings/effects-w-e3.json#/rows/144"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "many.own+foreign",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/151"
     },
     {
      "status": 200,
@@ -114094,6 +117405,17 @@
     },
     {
      "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "many.own+foreign",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/239"
+    },
+    {
+     "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
      "case": "imported.getMultipleTimeEntries.admin entry + own entry",
@@ -114174,6 +117496,17 @@
     },
     {
      "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "many.own+foreign",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/327"
+    },
+    {
+     "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
      "case": "imported.getMultipleTimeEntries.admin entry + own entry",
@@ -114238,6 +117571,20 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "invoiced.own",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/71"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "invoiced.off",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/74"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -114363,6 +117710,20 @@
      "plan": "ENTERPRISE",
      "case": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced.157",
      "source": "spec/evidence/recordings/effects-w-e3.json#/rows/157"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "invoiced.own",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/159"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "invoiced.off",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/162"
     },
     {
      "status": 200,
@@ -114561,6 +117922,33 @@
     {
      "status": 403,
      "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "invoiced.own",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/247"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "invoiced.off",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/250"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "invoiced.missing",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/251"
+    },
+    {
+     "status": 403,
+     "code": 501,
      "message": "redacted",
      "gate": "denied",
      "plan": "ENTERPRISE",
@@ -114663,6 +118051,33 @@
     {
      "status": 403,
      "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "invoiced.own",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/335"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "invoiced.off",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/338"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "invoiced.missing",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/339"
+    },
+    {
+     "status": 403,
+     "code": 501,
      "message": "redacted",
      "gate": "denied",
      "plan": "ENTERPRISE",
@@ -114721,6 +118136,17 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "in-progress",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/82"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -114861,6 +118287,17 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "in-progress",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/170"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -115069,6 +118506,17 @@
      },
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "in-progress",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/258"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "nulls.getWorkspacesWorkspaceIdTimeEntriesStatusInProgress",
      "source": "spec/evidence/recordings/reads-role-team-manager-nulls.json#/rows/15"
     },
@@ -115185,6 +118633,17 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "in-progress",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/346"
+    },
     {
      "status": 200,
      "fields": {
@@ -115468,6 +118927,13 @@
      "gate": "passed",
      "plan": "ENTERPRISE",
      "source": "spec/evidence/role-rows/settings-one.json#/rows/41"
+    },
+    {
+     "status": 204,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "delete.foreign",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/83"
     },
     {
      "status": 204,
@@ -116110,6 +119576,13 @@
      "plan": "ENTERPRISE",
      "case": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.166",
      "source": "spec/evidence/recordings/effects-w-e3.json#/rows/166"
+    },
+    {
+     "status": 204,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "delete.foreign",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/171"
     },
     {
      "status": 204,
@@ -116923,6 +120396,15 @@
      "source": "spec/evidence/recordings/effects-w-e3.json#/rows/167"
     },
     {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "delete.foreign",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/259"
+    },
+    {
      "status": 204,
      "gate": "passed",
      "plan": "ENTERPRISE",
@@ -117412,6 +120894,15 @@
      "source": "spec/evidence/recordings/effects-w-e3.json#/rows/169"
     },
     {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "delete.foreign",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/347"
+    },
+    {
      "status": 204,
      "gate": "passed",
      "plan": "ENTERPRISE",
@@ -117726,6 +121217,138 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "timer.first.read",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/24"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "stopped.read",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/30"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.no-end.read",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/47"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "get.foreign",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/62"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "invoiced.own.read",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/72"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "field.entry-before.read",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/354"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "field.create.none-sent.read",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/357"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "field.create.sent.read",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/359"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "field.inactive.read",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/375"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "field.deleted.read",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/377"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "rate.project",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/379"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "rate.member",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/380"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -118210,6 +121833,28 @@
      },
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "entry-of-deleted-task",
+     "source": "spec/evidence/recordings/probe-project-writes.json#/rows/32"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry-of-deleted-project",
+     "source": "spec/evidence/recordings/probe-project-writes.json#/rows/35"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "entry.get.unset",
      "source": "spec/evidence/recordings/reads-nulls.json#/rows/23"
     },
@@ -118363,6 +122008,61 @@
      "plan": "ENTERPRISE",
      "case": "stopRunningTimeEntry.after.end.admin",
      "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/14"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "timer.first.read",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/112"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "stopped.read",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/118"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.no-end.read",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/135"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "get.foreign",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/150"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "invoiced.own.read",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/160"
     },
     {
      "status": 200,
@@ -119476,6 +123176,61 @@
     },
     {
      "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "timer.first.read",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/200"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "stopped.read",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/206"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.no-end.read",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/223"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "get.foreign",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/238"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "invoiced.own.read",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/248"
+    },
+    {
+     "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
      "case": "entries.create#2/by-id@0",
@@ -120069,6 +123824,61 @@
      "plan": "ENTERPRISE",
      "case": "stopRunningTimeEntry.after.end.member",
      "source": "spec/evidence/recordings/clears-r13-effect.json#/rows/23"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "timer.first.read",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/288"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "stopped.read",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/294"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.no-end.read",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/311"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "get.foreign",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/326"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "invoiced.own.read",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/336"
     },
     {
      "status": 200,
@@ -120785,6 +124595,146 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "running.update-without-end",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/25"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.plain",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/37"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.private",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/38"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.done-task",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/39"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.archived-project",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/40"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.archived-tag",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/41"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.two-tags",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/43"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.break",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/44"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.no-end",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/46"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.end-again",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/48"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "late.update",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/68"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "invoiced.update",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/73"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "field.entry-before.update",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/355"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "field.update.none-sent",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/360"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "field.update.empty",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/361"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "field.update.other-sent",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/362"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "field.update.text-again",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/363"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "field.update.hidden-sent",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/364"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "field.update.unknown-field",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/366"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "field.project-default.update",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/371"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "entry.update-restore",
      "source": "spec/evidence/recordings/input-limits.json#/rows/91"
     },
@@ -120948,6 +124898,13 @@
      "plan": "ENTERPRISE",
      "case": "entry.restore.final",
      "source": "spec/evidence/recordings/omit-defaults.json#/rows/96"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "same-start-after-update.before",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/31"
     },
     {
      "status": 200,
@@ -121285,6 +125242,90 @@
      "plan": "ENTERPRISE",
      "case": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.339",
      "source": "spec/evidence/recordings/effects-w-e1.json#/rows/339"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "running.update-without-end",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/113"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.plain",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/125"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.private",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/126"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.done-task",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/127"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.archived-project",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/128"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.archived-tag",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/129"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.two-tags",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/131"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.break",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/132"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.no-end",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/134"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.end-again",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/136"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "late.update",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/156"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "invoiced.update",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/161"
     },
     {
      "status": 200,
@@ -122374,6 +126415,71 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "running.update-without-end",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/201"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.plain",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/213"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.archived-tag",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/217"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.two-tags",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/219"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.break",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/220"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.no-end",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/222"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.end-again",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/224"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "update.other-user",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/227"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "invoiced.update",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/249"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "entries.update#3",
      "source": "spec/evidence/recordings/lag-entries-team_manager.json#/rows/120"
     },
@@ -123137,6 +127243,71 @@
      "plan": "ENTERPRISE",
      "case": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.330",
      "source": "spec/evidence/recordings/effects-w-e1.json#/rows/330"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "running.update-without-end",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/289"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.plain",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/301"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.archived-tag",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/305"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.two-tags",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/307"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.break",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/308"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.no-end",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/310"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.end-again",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/312"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "update.other-user",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/315"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "invoiced.update",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/337"
     },
     {
      "status": 200,
@@ -131028,6 +135199,41 @@
      "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "policy-get-owner.need.policy",
+     "source": "spec/evidence/recordings/probe-reads-by-id.json#/rows/12"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "policy-of-member-member.need.policy",
+     "source": "spec/evidence/recordings/probe-reads-by-id.json#/rows/17"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "policy-approver-member-member.need.policy",
+     "source": "spec/evidence/recordings/probe-reads-by-id.json#/rows/20"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "policy-team-managers-approve-team-manager.need.policy",
+     "source": "spec/evidence/recordings/probe-reads-by-id.json#/rows/23"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "policy-group-of-member-member.need.policy",
+     "source": "spec/evidence/recordings/probe-reads-by-id.json#/rows/27"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "repeat.policy.create.first",
      "source": "spec/evidence/recordings/repeats-timeoff.json#/rows/0"
     }
@@ -133864,6 +138070,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "policy-get-owner",
+     "source": "spec/evidence/recordings/probe-reads-by-id.json#/rows/13"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "nulls.getTimeOffPolicy",
      "source": "spec/evidence/recordings/reads-role-owner-nulls.json#/rows/26"
     },
@@ -134397,6 +138610,13 @@
      "plan": "ENTERPRISE",
      "case": "after.status",
      "source": "spec/evidence/recordings/omissions-timeoff-admin.json#/rows/79"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "policy-get-admin",
+     "source": "spec/evidence/recordings/probe-reads-by-id.json#/rows/14"
     },
     {
      "status": 200,
@@ -135119,6 +139339,49 @@
      "source": "spec/evidence/recordings/omissions-timeoff-team_manager.json#/rows/79"
     },
     {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "policy-get-team-manager",
+     "source": "spec/evidence/recordings/probe-reads-by-id.json#/rows/15"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "policy-of-member-team-manager",
+     "source": "spec/evidence/recordings/probe-reads-by-id.json#/rows/19"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "policy-approver-member-team-manager",
+     "source": "spec/evidence/recordings/probe-reads-by-id.json#/rows/22"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "policy-team-managers-approve-team-manager",
+     "source": "spec/evidence/recordings/probe-reads-by-id.json#/rows/24"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "policy-group-of-member-team-manager",
+     "source": "spec/evidence/recordings/probe-reads-by-id.json#/rows/30"
+    },
+    {
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
@@ -135527,6 +139790,45 @@
      "plan": "ENTERPRISE",
      "case": "after.status",
      "source": "spec/evidence/recordings/omissions-timeoff-member.json#/rows/79"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "policy-get-member",
+     "source": "spec/evidence/recordings/probe-reads-by-id.json#/rows/16"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "policy-of-member-member",
+     "source": "spec/evidence/recordings/probe-reads-by-id.json#/rows/18"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "policy-approver-member-member",
+     "source": "spec/evidence/recordings/probe-reads-by-id.json#/rows/21"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "policy-team-managers-approve-member",
+     "source": "spec/evidence/recordings/probe-reads-by-id.json#/rows/25"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "policy-group-of-member-member",
+     "source": "spec/evidence/recordings/probe-reads-by-id.json#/rows/29"
     },
     {
      "status": 200,
@@ -144236,6 +148538,27 @@
      "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "list-default.need.group",
+     "source": "spec/evidence/recordings/probe-project-lists.json#/rows/4"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "task-assignee-id.need.group",
+     "source": "spec/evidence/recordings/probe-project-writes.json#/rows/1"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "policy-group-of-member-member.need.group",
+     "source": "spec/evidence/recordings/probe-reads-by-id.json#/rows/26"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "group.create",
      "source": "spec/evidence/recordings/reads-nulls.json#/rows/27"
     },
@@ -146593,6 +150916,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "policy-group-of-member-member.before",
+     "source": "spec/evidence/recordings/probe-reads-by-id.json#/rows/28"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "group.addUser",
      "source": "spec/evidence/recordings/reads-writes.json#/rows/20"
     },
@@ -147761,6 +152091,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "delete-many.own",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/85"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "entries.deleteMany#7",
      "source": "spec/evidence/recordings/lag-entries.json#/rows/240"
     },
@@ -147902,6 +152239,13 @@
      "plan": "ENTERPRISE",
      "case": "deleteMany.296",
      "source": "spec/evidence/recordings/effects-w-e1.json#/rows/296"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "delete-many.own",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/173"
     },
     {
      "status": 200,
@@ -148382,6 +152726,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "delete-many.own",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/261"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "entries.deleteMany#5",
      "source": "spec/evidence/recordings/lag-entries-team_manager.json#/rows/240"
     },
@@ -148722,6 +153073,13 @@
      "plan": "ENTERPRISE",
      "case": "deleteMany.284",
      "source": "spec/evidence/recordings/effects-w-e1.json#/rows/284"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "delete-many.own",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/349"
     },
     {
      "status": 200,
@@ -150027,6 +154385,291 @@
     },
     {
      "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "bound-milliseconds",
+     "source": "spec/evidence/recordings/probe-entry-list-bounds.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "bound-empty",
+     "source": "spec/evidence/recordings/probe-entry-list-bounds.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "bound-milliseconds-offset",
+     "source": "spec/evidence/recordings/probe-entry-list-bounds.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-edges-owner",
+     "source": "spec/evidence/recordings/probe-entry-list-bounds.json#/rows/19"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-page",
+     "source": "spec/evidence/recordings/probe-entry-list-bounds.json#/rows/22"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-project",
+     "source": "spec/evidence/recordings/probe-entry-list-bounds.json#/rows/25"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-hydrated",
+     "source": "spec/evidence/recordings/probe-entry-list-bounds.json#/rows/26"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-clock-change",
+     "source": "spec/evidence/recordings/probe-entry-list-bounds.json#/rows/32"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-other-filters",
+     "source": "spec/evidence/recordings/probe-entry-list-bounds.json#/rows/36"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-in-progress",
+     "source": "spec/evidence/recordings/probe-entry-list-bounds.json#/rows/37"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-empty",
+     "source": "spec/evidence/recordings/probe-entry-list-bounds.json#/rows/38"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-empty-now",
+     "source": "spec/evidence/recordings/probe-entry-list-bounds.json#/rows/40"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "hydrated-owner-lists-member",
+     "source": "spec/evidence/recordings/probe-entry-list-hydrated.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "page-size-201",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "page-size-5000",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "tags-twice",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/19"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "tags-twice-other-order",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/20"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "tags-once",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/21"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "hydrated",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/22"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "same-start",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/28"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "same-start-page-1",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/29"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "same-start-page-2",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/30"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "same-start-after-update",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/32"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-before-wednesday",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/40"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-before-sunday",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/41"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-before-monday",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/42"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-before-with-window",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/43"
+    },
+    {
+     "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
      "case": "entry.list",
@@ -151256,6 +155899,28 @@
      "plan": "ENTERPRISE",
      "case": "entries.deleteMany#5/list@0",
      "source": "spec/evidence/recordings/lag-entries-admin.json#/rows/279"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "hydrated-admin-lists-member",
+     "source": "spec/evidence/recordings/probe-entry-list-hydrated.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "admin-lists-other",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/4"
     },
     {
      "status": 200,
@@ -153614,6 +158279,28 @@
      },
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "hydrated-team-manager-lists-member",
+     "source": "spec/evidence/recordings/probe-entry-list-hydrated.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "team-manager-lists-other",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "nulls.getWorkspacesWorkspaceIdUserUserIdTimeEntries",
      "source": "spec/evidence/recordings/reads-role-team-manager-nulls.json#/rows/16"
     },
@@ -154836,6 +159523,72 @@
      },
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "week-edges-member",
+     "source": "spec/evidence/recordings/probe-entry-list-bounds.json#/rows/20"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "week-edges-offset",
+     "source": "spec/evidence/recordings/probe-entry-list-bounds.json#/rows/21"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "hydrated-member-lists-itself",
+     "source": "spec/evidence/recordings/probe-entry-list-hydrated.json#/rows/10"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "hydrated-member-lists-owner",
+     "source": "spec/evidence/recordings/probe-entry-list-hydrated.json#/rows/11"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member-lists-other",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "hydrated-member",
+     "source": "spec/evidence/recordings/probe-entry-list.json#/rows/23"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "nulls.getWorkspacesWorkspaceIdUserUserIdTimeEntries",
      "source": "spec/evidence/recordings/reads-role-member-nulls.json#/rows/16"
     },
@@ -155211,6 +159964,27 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "stop",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/28"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "stop.other",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/81"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "field.stop",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/374"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "repeat.timer.stop.first",
      "source": "spec/evidence/recordings/repeats-entries.json#/rows/28"
     }
@@ -155418,6 +160192,20 @@
      "plan": "ENTERPRISE",
      "case": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.338",
      "source": "spec/evidence/recordings/effects-w-e1.json#/rows/338"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "stop",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/116"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "stop.other",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/169"
     },
     {
      "status": 200,
@@ -156071,6 +160859,22 @@
      "source": "spec/evidence/recordings/effects-w-e1.json#/rows/334"
     },
     {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "stop",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/204"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "stop.other",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/257"
+    },
+    {
      "status": 403,
      "code": 501,
      "message": "redacted",
@@ -156452,6 +161256,22 @@
      "plan": "ENTERPRISE",
      "case": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.332",
      "source": "spec/evidence/recordings/effects-w-e1.json#/rows/332"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "stop",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/292"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "stop.other",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/345"
     },
     {
      "status": 403,
@@ -157312,6 +162132,41 @@
      "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "for-user.other.private",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/76"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "for-user.other.archived",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/77"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "for-user.other.done-task",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/78"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "for-user.other",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/79"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "for-user.timer.other",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/80"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "entry-for-user.base",
      "source": "spec/evidence/recordings/input-limits-more.json#/rows/21"
     },
@@ -157537,6 +162392,41 @@
      "plan": "ENTERPRISE",
      "case": "postWorkspacesWorkspaceIdUserUserIdTimeEntries.341",
      "source": "spec/evidence/recordings/effects-w-e1.json#/rows/341"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "for-user.other.private",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/164"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "for-user.other.archived",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/165"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "for-user.other.done-task",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/166"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "for-user.other",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/167"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "for-user.timer.other",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/168"
     },
     {
      "status": 201,
@@ -158001,6 +162891,51 @@
      "source": "spec/evidence/recordings/effects-w-e1.json#/rows/87"
     },
     {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "for-user.other.private",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/252"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "for-user.other.archived",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/253"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "for-user.other.done-task",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/254"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "for-user.other",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/255"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "for-user.timer.other",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/256"
+    },
+    {
      "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
@@ -158297,6 +163232,51 @@
      "source": "spec/evidence/recordings/effects-w-e1.json#/rows/140"
     },
     {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "for-user.other.private",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/340"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "for-user.other.archived",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/341"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "for-user.other.done-task",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/342"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "for-user.other",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/343"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "for-user.timer.other",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/344"
+    },
+    {
      "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
@@ -158574,6 +163554,55 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "bulk.own",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/53"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "bulk.done-task",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/57"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "bulk.private",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/59"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "bulk.other-user",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/61"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "late.bulk",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/67"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "bulk.two",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/69"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "field.bulk",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/368"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "bulk.replace-0",
      "source": "spec/evidence/recordings/input-limits.json#/rows/99"
     },
@@ -158743,6 +163772,48 @@
      "plan": "ENTERPRISE",
      "case": "putWorkspacesWorkspaceIdUserUserIdTimeEntries.338",
      "source": "spec/evidence/recordings/effects-w-e2.json#/rows/338"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "bulk.own",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/141"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "bulk.done-task",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/145"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "bulk.private",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/147"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "bulk.other-user",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/149"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "late.bulk",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/155"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "bulk.two",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/157"
     },
     {
      "status": 200,
@@ -159256,6 +164327,45 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "bulk.own",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/229"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "bulk.done-task",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/233"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "bulk.foreign",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/236"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "bulk.other-user",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/237"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "bulk.two",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/245"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "entries.bulkUpdate#0",
      "source": "spec/evidence/recordings/lag-entries-team_manager.json#/rows/160"
     },
@@ -159566,6 +164676,45 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "bulk.own",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/317"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "bulk.done-task",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/321"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "bulk.foreign",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/324"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "bulk.other-user",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/325"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "bulk.two",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/333"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "entries.bulkUpdate#7",
      "source": "spec/evidence/recordings/lag-entries-member.json#/rows/160"
     },
@@ -159862,6 +165011,27 @@
      "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "duplicate",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/64"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "late.duplicate",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/66"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "field.duplicate",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/369"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "entry.duplicate",
      "source": "spec/evidence/recordings/input-limits-more.json#/rows/26"
     },
@@ -160010,6 +165180,20 @@
      "plan": "ENTERPRISE",
      "case": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate.227",
      "source": "spec/evidence/recordings/effects-w-e2.json#/rows/227"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "duplicate",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/152"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "late.duplicate",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/154"
     },
     {
      "status": 201,
@@ -160350,6 +165534,22 @@
      "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "duplicate",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/240"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "duplicate.foreign",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/246"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "entries.duplicate#0",
      "source": "spec/evidence/recordings/lag-entries-team_manager.json#/rows/80"
     },
@@ -160595,6 +165795,22 @@
      "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "duplicate",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/328"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "duplicate.foreign",
+     "source": "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/334"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "entries.duplicate#7",
      "source": "spec/evidence/recordings/lag-entries-member.json#/rows/80"
     },
@@ -160826,6 +166042,41 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "users.roles",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "users.page",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "users.page",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "roster",
+     "source": "spec/evidence/recordings/admin-domain-scheduling.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "roster",
+     "source": "spec/evidence/recordings/admin-domain-series.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "userRate.hourly-rate.before",
      "source": "spec/evidence/recordings/clears-owner.json#/rows/120"
     },
@@ -160863,6 +166114,41 @@
      "plan": "ENTERPRISE",
      "case": "userStatus.after",
      "source": "spec/evidence/recordings/clears-owner.json#/rows/128"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "users-active",
+     "source": "spec/evidence/recordings/probe-reads-by-id.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "users-pending",
+     "source": "spec/evidence/recordings/probe-reads-by-id.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "users-declined",
+     "source": "spec/evidence/recordings/probe-reads-by-id.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "users-inactive",
+     "source": "spec/evidence/recordings/probe-reads-by-id.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "users-all",
+     "source": "spec/evidence/recordings/probe-reads-by-id.json#/rows/4"
     },
     {
      "status": 200,
@@ -161509,6 +166795,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "users-active-member",
+     "source": "spec/evidence/recordings/probe-reads-by-id.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "nulls.findWorkspaceUsers",
      "source": "spec/evidence/recordings/reads-role-member-nulls.json#/rows/5"
     },
@@ -161685,6 +166978,13 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "filter.page",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/9"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -162699,6 +167999,15 @@
    "answers": [
     {
      "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "people.status-unknown-user",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/93"
+    },
+    {
+     "status": 403,
      "gate": "denied",
      "plan": "ENTERPRISE",
      "case": "updateUserStatus.68",
@@ -162942,6 +168251,15 @@
    },
    "decision": "deny",
    "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "people.cost-unknown-user",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/96"
+    },
     {
      "status": 403,
      "gate": "denied",
@@ -163760,6 +169078,15 @@
      "message": "Access Denied",
      "gate": "denied",
      "plan": "ENTERPRISE",
+     "case": "people.rate-unknown-user",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/95"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
      "case": "updateUserHourlyRate.156",
      "source": "spec/evidence/recordings/effects-w-e2.json#/rows/156"
     },
@@ -163887,6 +169214,13 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.unknown",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/11"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -164653,6 +169987,15 @@
     {
      "status": 403,
      "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "managers.unknown",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/12"
+    },
+    {
+     "status": 403,
+     "code": 501,
      "message": "redacted",
      "gate": "denied",
      "plan": "ENTERPRISE",
@@ -165059,6 +170402,15 @@
    "answers": [
     {
      "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "people.remove-role-unknown-user",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/92"
+    },
+    {
+     "status": 403,
      "gate": "denied",
      "plan": "ENTERPRISE",
      "case": "removeUserManagerRole.60",
@@ -165358,6 +170710,15 @@
      "message": "Access Denied",
      "gate": "denied",
      "plan": "ENTERPRISE",
+     "case": "people.role-unknown-user",
+     "source": "spec/evidence/recordings/admin-domain-reads.json#/rows/90"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
      "case": "giveUserManagerRole.7",
      "source": "spec/evidence/recordings/effects-w-e1.json#/rows/7"
     },
@@ -165405,6 +170766,13 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list",
+     "source": "spec/evidence/recordings/admin-domain-webhooks.json#/rows/12"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -166403,6 +171771,27 @@
      "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "create",
+     "source": "spec/evidence/recordings/admin-domain-webhooks.json#/rows/0"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.empty-source",
+     "source": "spec/evidence/recordings/admin-domain-webhooks.json#/rows/1"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.http-url",
+     "source": "spec/evidence/recordings/admin-domain-webhooks.json#/rows/7"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "webhooks.create#0",
      "source": "spec/evidence/recordings/lag-people.json#/rows/240"
     },
@@ -167035,6 +172424,27 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "cleanup",
+     "source": "spec/evidence/recordings/admin-domain-webhooks.json#/rows/33"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "cleanup",
+     "source": "spec/evidence/recordings/admin-domain-webhooks.json#/rows/34"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "cleanup",
+     "source": "spec/evidence/recordings/admin-domain-webhooks.json#/rows/35"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -168901,6 +174311,27 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "update.same",
+     "source": "spec/evidence/recordings/admin-domain-webhooks.json#/rows/13"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.other-event",
+     "source": "spec/evidence/recordings/admin-domain-webhooks.json#/rows/14"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.taken-name",
+     "source": "spec/evidence/recordings/admin-domain-webhooks.json#/rows/15"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "webhooks.update#0",
      "source": "spec/evidence/recordings/lag-people.json#/rows/270"
     },
@@ -169423,6 +174854,15 @@
      "message": "Access Denied",
      "gate": "denied",
      "plan": "ENTERPRISE",
+     "case": "update.unknown",
+     "source": "spec/evidence/recordings/admin-domain-webhooks.json#/rows/17"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
      "case": "updateWebhook.147",
      "source": "spec/evidence/recordings/effects-w-e1.json#/rows/147"
     },
@@ -169514,6 +174954,34 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "logs.page-negative",
+     "source": "spec/evidence/recordings/admin-domain-webhooks.json#/rows/23"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "logs.page-1",
+     "source": "spec/evidence/recordings/admin-domain-webhooks.json#/rows/25"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "logs.none",
+     "source": "spec/evidence/recordings/admin-domain-webhooks.json#/rows/27"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "logs.reversed",
+     "source": "spec/evidence/recordings/admin-domain-webhooks.json#/rows/32"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -170069,6 +175537,27 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "statuses.page-negative",
+     "source": "spec/evidence/recordings/admin-domain-webhooks.json#/rows/24"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "statuses.page-1",
+     "source": "spec/evidence/recordings/admin-domain-webhooks.json#/rows/26"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "statuses.none",
+     "source": "spec/evidence/recordings/admin-domain-webhooks.json#/rows/28"
+    },
     {
      "status": 200,
      "gate": "passed",
@@ -170746,6 +176235,13 @@
    },
    "decision": "allow",
    "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "token",
+     "source": "spec/evidence/recordings/admin-domain-webhooks.json#/rows/18"
+    },
     {
      "status": 200,
      "gate": "passed",
