@@ -4,7 +4,7 @@
 import { administers, holdsRole } from "./emulator-controls.mjs";
 import { EMPTY_BODY_REFUSALS } from "./emulator-write-refusals.mjs";
 import { workspaceMember } from "./emulator-people-rules.mjs";
-import { find, instant, outside, plain, text, unseen } from "./emulator-values.mjs";
+import { find, instant, nameTaken, outside, plain, text, unseen } from "./emulator-values.mjs";
 
 const recordings = "spec/evidence/recordings/";
 const refusal = (status, message, code = 501) => ({ status, code, message });
@@ -254,8 +254,7 @@ const rules = {
     "webhooks.listForAddon": { http: 200, source: "reads-uncalled-admin.json#/rows/8" },
     "webhooks.get": { http: 200, source: "reads-r13-admin.json#/rows/19", state: webhook },
     "webhooks.create": { http: 201, source: "reads-writes-admin.json#/rows/24", fields: webhookFields, state: input =>
-        input.body.name != null && input.seed.webhooks.some(row => row.name === input.body.name) ?
-            invalid(`Webhook with name '${input.body.name}' already exists`) : triggerSource(input) },
+        nameTaken(input.seed.webhooks, input.body.name) ? invalid(`Webhook with name '${input.body.name}' already exists`) : triggerSource(input) },
     "webhooks.update": { http: 200, source: "reads-writes-admin.json#/rows/26", fields: webhookFields, state: input => first(webhook(input), triggerSource(input)) },
     "webhooks.delete": { http: 200, source: "lag-people-admin.json#/rows/330", state: webhook },
     "webhooks.updateToken": { http: 200, source: "reads-writes-admin.json#/rows/27", state: webhook },

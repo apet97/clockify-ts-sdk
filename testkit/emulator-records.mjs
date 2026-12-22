@@ -16,7 +16,7 @@ import { hydratedEntry } from "./emulator-entry-list.mjs";
 import { sharedReport } from "./emulator-shared-reports.mjs";
 import { entriesInListWindow } from "./report-rows.mjs";
 import { projectControl, projectReply } from "./emulator-project-controls.mjs";
-import { copiedProject, durationForm, estimatesAfter, hydratedProject, hydrationUnseen, isDuration, projectEstimate, projectRows, taskPlan, taskReply, taskRows, visibleProjects } from "./emulator-projects.mjs";
+import { copiedProject, durationForm, estimatesAfter, hydratedProject, hydrationUnseen, isDuration, projectEstimate, projectNameTaken, projectRows, taskNameTaken, taskPlan, taskReply, taskRows, visibleProjects } from "./emulator-projects.mjs";
 import { memberProfile } from "./emulator-member-profiles.mjs";
 import { workspaceMember } from "./emulator-people-rules.mjs";
 import { assignment } from "./emulator-assignments.mjs";
@@ -188,7 +188,7 @@ function projectFromTemplate(body, ctx, present) {
         return outside("The twin copies only a seeded template project of this workspace. The template needs billable as true or false " +
             "and a memberships list, and no user groups, active time estimate or task rates.", "body.templateProjectId");
     }
-    if (state.projects.some(row => row.name === body.name && (row.clientId || "") === (body.clientId || ""))) return nameHeld();
+    if (projectNameTaken(state, body.name, body.clientId)) return nameHeld();
     return copiedProject(template, body, ctx, present);
 }
 
@@ -325,9 +325,9 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
         "No recording writes a task with billable in the body while taskBillableEnabled is true.", "body.billable");
     // A create whose name an existing record holds in another case, or a project of another client holds, is accepted
     // (input-limits.json). So is a rename of a project or task (probe-project-lists.json row 69, probe-project-records.json row 21).
-    const clientOf = row => row?.clientId || "", moved = projects && body.clientId !== undefined && clientOf(body) !== clientOf(current);
-    if ((body.name !== current?.name || moved) && state[table].some((row) => row.id !== current?.id && (!tasks || row.projectId === params.projectId) &&
-        (!projects || clientOf(row) === clientOf(body.clientId === undefined ? current : body)) && row.name === body.name)) return nameHeld();
+    const clientId = body.clientId === undefined ? current?.clientId : body.clientId, moved = projects && (clientId || "") !== (current?.clientId || "");
+    if ((body.name !== current?.name || moved) && (tasks ? taskNameTaken(state, body.name, params.projectId, current) :
+        projectNameTaken(state, body.name, clientId, current))) return nameHeld();
     let visibility = body.isPublic;
     if (projects && visibility === undefined) {
         const byDefault = ctx.workspace.workspaceSettings.isProjectPublicByDefault;

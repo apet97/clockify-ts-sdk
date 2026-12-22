@@ -132,5 +132,4 @@ export function assigned(filter, rows, where, active) {
     return found.filter(row => !active || filter.status !== "ACTIVE" || row.status !== "INACTIVE").map(row => row.id);
 }
 
-/** Whether another record holds the name. */
-export const nameTaken = (rows, name, current) => rows.some(row => row !== current && row.name === name);
+export { nameTaken } from "./emulator-values.mjs";

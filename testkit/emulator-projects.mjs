@@ -2,7 +2,7 @@ import { administers, rosterAssignment } from "./emulator-controls.mjs";
 import { seesProject } from "./emulator-entities.mjs";
 import { noTimeEstimate } from "./emulator-project-controls.mjs";
 import { formatDuration, projectColor, projectDuration } from "./entry-shapes.mjs";
-import { find, malformedId, outside } from "./emulator-values.mjs";
+import { find, malformedId, nameTaken, outside, text as filled } from "./emulator-values.mjs";
 
 const text = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 const seconds = duration => {
@@ -57,6 +57,32 @@ export function taskReply(row, ctx, inList = false) {
 export function taskRows(projectId, ctx, query = {}) {
     const rows = ctx.view.read("tasks").filter(task => task.projectId === projectId).map(task => taskReply(task, ctx, true));
     return rows.every(Boolean) ? ordered(rows, query["sort-column"] ?? "ID", query["sort-order"] ?? "DESCENDING") : undefined;
+}
+
+/** A project's name is taken by another project of the same client, or of none, and a task's name by another task of its project. */
+export const projectNameTaken = ({ projects }, name, clientId, current) =>
+    nameTaken(projects?.filter(row => (row.clientId || "") === (clientId || "")), name, current);
+export const taskNameTaken = ({ tasks }, name, projectId, current) => nameTaken(tasks?.filter(row => row.projectId === projectId), name, current);
+
+/**
+ * Clockify's refusal of a write because of another record, or undefined: a client that is unknown or archived, and a taken name
+ * (write-errors-*.json, input-limits.json rows 43 to 61, input-limits-admin.json row 9, probe-project-records.json rows 27 to 30). An
+ * update and a copy to a name that another project of a client has are not recorded: emulator-records.mjs answers neither.
+ */
+export function recordConflict(action, params, body, seed) {
+    const { name } = body;
+    if (["tasks.create", "tasks.update"].includes(action)) {
+        return filled(name) && taskNameTaken(seed, name, params.projectId, find(seed.tasks, params.taskId)) ? `Task with name '${name}' already exists` : undefined;
+    }
+    if (!["projects.create", "projects.update", "projects.createFromTemplate"].includes(action)) return undefined;
+    const create = action === "projects.create", current = action === "projects.update" ? find(seed.projects, params.projectId) : undefined;
+    const client = filled(body.clientId) ? find(seed.clients, body.clientId) ?? null : undefined;
+    if (action !== "projects.createFromTemplate" && client !== undefined) {
+        if (!client) return "Client doesn't belong to Workspace";
+        if (client.archived === true) return create ? "You can not create entities for archived client." : "Can't set archived client.";
+    }
+    if (!filled(name) || (!create && (client !== undefined || current?.clientId))) return undefined;
+    return projectNameTaken(seed, name, body.clientId, current) ? `${name} project for client ${client?.name ?? ""} already exists.` : undefined;
 }
 
 const many = value => value === undefined ? undefined : [].concat(value);
