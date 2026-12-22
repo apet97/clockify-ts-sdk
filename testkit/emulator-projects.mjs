@@ -34,10 +34,10 @@ function ordered(rows, column, order, compare = columns[column], ties = () => 0)
 export const wholeTask = (row, { state }) => ({ assigneeIds: [], assigneeId: null, userGroupIds: [], estimate: "PT0S", status: "ACTIVE",
     billable: find(state.projects, row.projectId)?.billable, hourlyRate: null, costRate: null, ...row, budgetEstimate: row.budgetEstimate ?? 0 });
 
-/** The same with the total of its completed entries. Without such an entry a list shows null and a single reply shows PT0S. */
+/** The same with the total of its completed entries. A task that never had one shows null in a list and PT0S in a single reply (emulator-time.mjs, `emptied`). */
 export function taskFields(row, ctx, inList = false) {
     const total = projectDuration(row.projectId, ctx.view.totals("tasks"), row.id);
-    return { ...wholeTask(row, ctx), duration: inList && total === "PT0S" ? null : total };
+    return { ...wholeTask(row, ctx), duration: inList && total === "PT0S" && !ctx.view.emptied(row.id) ? null : total };
 }
 
 /**

@@ -242,6 +242,9 @@ function namedRecord({ table, verb, params, body, query, page, headers, source, 
         const visible = projects ? projectReply(row, ctx) : tasks ? taskReply(row, ctx) : row;
         return visible && hidden ? { ...visible, duration: null } : visible;
     };
+    const markTotals = (rows) => {
+        if (rows?.some(row => view.emptied(row.id) === "inferred")) headers["X-Clockify-Emulator-Evidence"] = "inferred";
+    };
     if (verb === "list") {
         let rows = tasks ? taskRows(params.projectId, ctx, query) : view.read(table);
         if (!rows) return;
@@ -262,7 +265,9 @@ function namedRecord({ table, verb, params, body, query, page, headers, source, 
         if (projects && shown && query.hydrated === "true") {
             shown = shown.map(row => hydratedProject(row, ctx));
             if (hydrationUnseen(shown, ctx)) return;
+            markTotals(shown.flatMap(row => row.tasks));
         }
+        if (tasks) markTotals(shown);
         return shown;
     }
     if (missingStatus) return statusUnset();
@@ -273,6 +278,7 @@ function namedRecord({ table, verb, params, body, query, page, headers, source, 
         const hydrated = projects && row && query?.hydrated === "true";
         const full = hydrated ? hydratedProject(shown, ctx, query["custom-field-entity-type"] ?? "TIMEENTRY") : shown;
         if (hydrated && hydrationUnseen([full], ctx)) return;
+        if (hydrated) markTotals(full.tasks);
         // The limits 0 and 5 were sent for a project with one expense and with none: both changed nothing.
         if (hydrated && full.expenses.length > Math.max(1, Number(query["expense-limit"] ?? Infinity))) return outside(
             "expense-limit is recorded only for a project with no more expenses than the limit. Record it for a project with more.", "query.expense-limit");
@@ -431,6 +437,12 @@ function namedRecord({ table, verb, params, body, query, page, headers, source, 
         record.id ??= nextId();
         if (projects) Object.assign(record, { color: projectColor(record), duration: projectDuration(record.id, state.entries) });
         view.write(table, record.id, record);
+        // An archived project keeps its totals (developer-walk-001-20261221210901542.json rows 1172 to 1182).
+        if (projects && current && !record.archived) {
+            const rated = body.hourlyRate !== undefined && record.hourlyRate?.amount !== current.hourlyRate?.amount;
+            const shown = body.isPublic !== undefined && body.isPublic !== current.public;
+            if (shown || body.hourlyRate !== undefined || record.billable !== current.billable) view.countAnew(record.id, shown || rated);
+        }
         if (projects) for (const key of ["hourlyRate", "costRate"]) {
             if (body[key]) newRate(PROJECT_RATE, key, body[key].since, ctx, entry => entry.projectId === record.id);
         }

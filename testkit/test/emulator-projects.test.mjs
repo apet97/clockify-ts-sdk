@@ -269,6 +269,44 @@ test("a task shows the total of its completed entries, and a list shows null for
     assert.equal((await send(local, "GET", at)).data.duration, "PT24M");
 });
 
+test("a list shows PT0S for a task whose entries are gone, and null again after an update that gives the project another rate or visibility", async () => {
+    const at = "/projects/" + id(20), times = { start: "2026-12-08T11:00:00Z", end: "2026-12-08T11:07:00Z", description: "work", projectId: id(20), billable: false };
+    const totals = async (local, path = at + "/tasks") => {
+        const reply = await local.fetch("/workspaces/" + local.workspaceId + path), [first, ...rest] = await reply.json();
+        const tasks = first.tasks ?? [first, ...rest], label = reply.headers.get("X-Clockify-Emulator-Evidence");
+        return [...[53, 28].map(number => tasks.find(row => row.id === id(number)).duration), ...(label ? [label] : [])];
+    };
+    const emptied = async remove => {
+        const local = twin({ seed: { projects: [project(20, "one", { hourlyRate: usd(1890) })], tasks: [task(53, 20, "emptied"), task(28, 20, "timed")], entries: [entry(1, 20, 28, 15)] } });
+        assert.deepEqual(await totals(local), [null, "PT15M"]);
+        const { data } = await send(local, "POST", "/time-entries", { ...times, taskId: id(53) });
+        assert.deepEqual(await totals(local), ["PT7M", "PT15M"]);
+        await remove(local, "/time-entries/" + data.id);
+        return local;
+    };
+    const deleted = (local, path) => send(local, "DELETE", path), moved = (local, path) => send(local, "PUT", path, times);
+    // Rows 122 to 173, 602 to 744 and 1842 to 1993.
+    for (const remove of [deleted, moved]) {
+        const local = await emptied(remove);
+        assert.deepEqual(await totals(local), ["PT0S", "PT15M"]);
+        assert.deepEqual(await totals(local, "/projects?hydrated=true"), ["PT0S", "PT15M"]);
+    }
+    const same = { hourlyRate: { amount: 1890 }, isPublic: true, billable: true };
+    // Rows 389 to 402, 747 to 812, and 2216 to 2268. No recording sends the rate and the visibility again that the project has, or only another billable.
+    for (const [body, ...expected] of [[{ hourlyRate: { amount: 375 }, isPublic: false }, null], [{ billable: true, isPublic: false }, null],
+        [{ billable: true, costRate: { amount: 1475 } }, "PT0S"], [same, "PT0S", "inferred"], [{ billable: false }, "PT0S", "inferred"]]) {
+        const local = await emptied(deleted), [total, ...label] = expected, wanted = [total, "PT15M", ...label];
+        assert.equal((await send(local, "PUT", at, { name: "one", ...body })).status, 200);
+        assert.deepEqual(await totals(local), wanted, JSON.stringify(body));
+        assert.deepEqual(await totals(local, "/projects?hydrated=true"), wanted, JSON.stringify(body));
+        // A new entry shows its time, and leaves PT0S again (rows 1766 to 1993).
+        const { data } = await send(local, "POST", "/time-entries", { ...times, taskId: id(53) });
+        assert.deepEqual(await totals(local), ["PT7M", "PT15M"]);
+        await deleted(local, "/time-entries/" + data.id);
+        assert.deepEqual(await totals(local), ["PT0S", "PT15M"]);
+    }
+});
+
 const lists = () => twin({ seed: {
     clients: [{ id: id(1), name: "open", archived: false }, { id: id(2), name: "closed", archived: true }],
     projects: [project(12, "walk-7", { clientId: id(1) }), project(11, "walk-76", { billable: false }), project(13, "walk-1", { clientId: id(2) }),
