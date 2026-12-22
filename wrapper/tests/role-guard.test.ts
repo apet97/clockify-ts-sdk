@@ -55,6 +55,20 @@ describe("checkRole", () => {
         }
     });
 
+    it("refuses a task rate only while the workspace has task rates off", () => {
+        for (const role of ["owner", "admin", "project_manager"]) {
+            expect(checkRole("tasks.updateCostRate", role, { ...dev, taskRateEnabled: false }), role).toMatchObject({ ok: false, denial: { status: 403 } });
+            expect(checkRole("tasks.updateCostRate", role, { ...dev, taskRateEnabled: true }).ok, role).toBe(true);
+        }
+    });
+
+    it("lets a request through when no recording shows why it was refused, and gives the refusal", () => {
+        // recordings/effects-w-e3.json rows 54 to 56: nobody got the removal of a member accepted.
+        for (const role of ["project_manager", "team_manager", "member"]) {
+            expect(checkRole("removeMember", role, dev), role).toMatchObject({ ok: true, decision: "varies", denial: { status: 403 } });
+        }
+    });
+
     it("does not take a project that the caller cannot see for a refusal of the role", () => {
         expect(checkRole("users.giveRole", "owner", dev).decision).toBe("allow");
     });

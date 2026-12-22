@@ -223,9 +223,6 @@ describe("a workflow called directly in lean mode", () => {
         const failed: string[] = [];
         const needsInput: Record<string, RegExp> = {
             "clockify_status -> clockify_create_work_package": /project or project_id is required/,
-            // The workspace requires a project, so the write guard refuses a timer without one.
-            "clockify_status -> clockify_start_work": /forceProjects \(required-project\)/,
-            "clockify_start_work -> clockify_switch_work": /forceProjects \(required-project\)/,
             "clockify_review_day -> clockify_log_work": /start is required/,
             "clockify_create_work_package -> clockify_log_work": /start is required/,
             "clockify_switch_work -> clockify_fix_entry": /requires a project/,

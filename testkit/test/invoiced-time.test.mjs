@@ -24,11 +24,11 @@ test("reports show marked time, and the time and expenses of an invoice, until t
 });
 
 /**
- * What a reply shows of an invoice: its lines, its amounts, its status and whether it holds imported records. Clockify does not keep one
- * order of the entries inside a line (money-imports.json rows 35 and 44).
+ * What a reply shows of an invoice: its lines, its amounts, its status and whether it holds imported records. In these recordings the later
+ * entry of a line comes first. Clockify keeps no such order (money-imports.json rows 72 and 75), but gives it most often.
  */
 const invoiceOf = ({ items, amount, subtotal, paid, balance, status, containsImportedTimes, containsImportedExpenses } = {}) => items &&
-    { items: items.map(line => ({ ...line, timeEntryIds: line.timeEntryIds.toSorted() })), amount, subtotal, paid, balance, status, containsImportedTimes, containsImportedExpenses };
+    { items, amount, subtotal, paid, balance, status, containsImportedTimes, containsImportedExpenses };
 const invoiceReply = (body, { request }) => request.path.includes("/invoices/") ? invoiceOf(body ?? undefined) : undefined;
 
 test("an invoice keeps its lines and its amount when its imported entry and expense change and are deleted", () => sameAnswers("live-invoiced-records", invoiceReply));

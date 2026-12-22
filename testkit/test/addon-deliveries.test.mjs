@@ -552,6 +552,23 @@ test("unrecorded() names an event that the twin sends by the rule of another rou
     await local.close();
 });
 
+test("a deactivated administrator is no recipient of a time-off request, and unrecorded() says that no recording shows it", async () => {
+    const { local, call, users: { owner, admin, member }, take } = workspace(["TIME_OFF_REQUESTED"], { forceProjects: false }, { at: "2026-12-16T12:00:00Z" });
+    const { data: policy } = await call("owner", "POST", "/time-off/policies", { name: "zz-policy", timeUnit: "DAYS", approve: { requiresApproval: true }, everyoneIncludingNew: true });
+    assert.ok((await call("owner", "PATCH", "/time-off/balance/policy/" + policy.id, { userIds: [member], value: 5, note: "Trip" })).ok);
+    async function recipients(day) {
+        const reply = await call("member", "POST", "/time-off/policies/" + policy.id + "/requests", { note: "Trip", timeOffPeriod: { period: { start: day, end: day, days: 1 } } });
+        assert.ok(reply.ok, JSON.stringify(reply.data));
+        return take().map(({ body }) => body.recipients);
+    }
+    const named = () => local.unrecorded().filter(({ event }) => event !== null).map(({ event, change, reason }) => [event, change, reason]);
+    assert.deepEqual([await recipients("2027-03-01"), named()], [[[owner, admin]], []]);
+    local.workspace.memberships.find(({ userId }) => userId === admin).membershipStatus = "INACTIVE";
+    assert.deepEqual([await recipients("2027-03-02"), named()], [[[owner]], [["TIME_OFF_REQUESTED", "timeOff.submit",
+        "No recording shows whether an administrator who is not active in the workspace is a recipient. The twin left them out."]]]);
+    await local.close();
+});
+
 test("a caller that was bound before a member got a rate is delivered with that rate", async () => {
     const twin = workspace(["NEW_TIME_ENTRY"], { forceProjects: false }, { at: "2026-12-16T12:00:00Z" });
     const { local, call, users: { member }, take } = twin;
@@ -656,7 +673,6 @@ test("act() submits and decides an approval request as the requests of the API d
     const second = await log(hour(15, 10));
     assert.equal((await act("approvals.submit", { userId: member, start })).id, made.id);
     assert.equal(local.state.approvals.length, 1);
-    await assert.rejects(local.act("timeEntries.split", { timeEntryId: first }), /No recording shows this change in the week of a pending or an approved request/);
     await act("approvals.updateStatus", { approvalRequestId: made.id, state: "APPROVED" });
     await assert.rejects(local.act("approvals.updateStatus", { approvalRequestId: made.id, state: "WITHDRAWN_SUBMISSION" }), /Only the owner withdraws/);
     await act("approvals.updateStatus", { approvalRequestId: made.id, state: "WITHDRAWN_APPROVAL" });
@@ -664,6 +680,41 @@ test("act() submits and decides an approval request as the requests of the API d
     const { status, data } = await call("owner", "GET", "/approval-requests?status=WITHDRAWN_APPROVAL");
     assert.deepEqual([status, data.map(item => item.entries.map(entry => entry.id))], [200, [[first, second]]]);
     assert.deepEqual(take().map(({ event }) => event), [approvalEvents[0], approvalEvents[0], approvalEvents[1], approvalEvents[1]]);
+    await local.close();
+});
+
+test("act() splits and restores in the week of an approval request, and unrecorded() says that no recording shows it", async () => {
+    const twin = workspace([], { forceProjects: false }, { at: "2026-12-16T12:00:00Z", now: "2026-12-16T12:00:00Z" });
+    const { local, call, users: { member } } = twin, week = { period: "WEEKLY", periodStart: "2026-12-14T00:00:00Z" }, expense = "e10000000000000000000004";
+    for (const table of ["entries", "expenses", "approvals"]) local.state[table].splice(0);
+    const project = (await call("owner", "POST", "/projects", { name: "zz-project", isPublic: true })).data.id;
+    const log = async body => (await call("member", "POST", "/time-entries", { projectId: project, ...body })).data.id;
+    local.state.expenses.push({ id: expense, workspaceId: local.workspaceId, userId: member, date: "2026-12-15T00:00:00Z", projectId: project, taskId: null,
+        categoryId: local.state.expenseCategories[0].id, notes: "", quantity: 1, billable: false, fileId: null, total: 1250, locked: false });
+    const send = async (role, method, path, body) => { const { status } = await call(role, method, path, body); assert.ok(status < 300, method + " " + path + " gave " + status); };
+    const restore = async (role, id) => {
+        await send(role, "DELETE", (id === expense ? "/expenses/" : "/time-entries/") + id);
+        await (id === expense ? local.act("expenses.restore", { expenseId: id }) : local.act("timeEntries.restore", { timeEntryId: id }));
+    };
+    const held = async status => (await call("owner", "GET", "/approval-requests?status=" + status)).data.map(item => [...item.entries.map(row => [row.id, row.timeInterval.duration]), ...item.expenses.map(({ id }) => id)]);
+    const notes = () => local.unrecorded().filter(({ reason }) => /^No recording (?:splits|restores)/.test(reason)).map(({ event, change }) => [event, change]);
+    const other = await log(hour(9, 10)), first = await log(hour(14, 10)), second = await log(hour(15, 10));
+    await local.act("timeEntries.split", { timeEntryId: other });
+    await restore("member", other);
+    await send("member", "POST", "/approval-requests", week);
+    assert.deepEqual(notes(), []);
+    const { record: [, part] } = await local.act("timeEntries.split", { timeEntryId: first });
+    // A restored record is where it was. The second part of a split entry joins with the next submission, as each later entry does.
+    for (const id of [second, expense]) await restore("member", id);
+    assert.deepEqual(await held("PENDING"), [[[second, "PT1H"], [first, "PT30M"], expense]]);
+    await send("member", "POST", "/approval-requests", week);
+    const all = [[[second, "PT1H"], [first, "PT30M"], [part.id, "PT30M"], expense]];
+    assert.deepEqual(await held("PENDING"), all);
+    // Also in an approved week, and as often as an owner deletes the entry.
+    await local.act("approvals.updateStatus", { approvalRequestId: local.state.approvals[0].id, state: "APPROVED" });
+    for (const id of [first, second, first]) await restore("owner", id);
+    assert.deepEqual(await held("APPROVED"), all);
+    assert.deepEqual(notes(), ["timeEntries.split", "timeEntries.restore", "expenses.restore"].map(change => [null, change]));
     await local.close();
 });
 

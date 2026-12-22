@@ -30,7 +30,7 @@ The check fails when a row that was right is wrong, when a group of differences 
 - **A row got worse.** Repair the twin. `--write` keeps the old count, so the check stays red.
 - **A group has no reason.** Repair the twin, or paste the entry that the message prints into `groups` and write the reason. A reason says why no rule can exist, and names the rows that show it: Clockify gives the same request two answers, no request shows the state that decides, or the recorder made the difference. "The twin does not do this" is no reason. One entry can cover several fields: make `field` a list.
 - **An answer got better.** `--write` takes the better counts and drops the reasons without a row.
-- **A recording is new or was recorded again.** `--accept <recording>` takes its counts as they are, worse ones too, so use it only for this.
+- **A recording is new or was recorded again.** `--accept <recording>` takes its counts as they are, worse ones too, so use it only for this. An entry that is there already covers the new rows of its group too: check that its reason is true for them.
 
 Some values say nothing about the twin, such as a masked name or a colour that Clockify chose. `skipped` in the script names each such rule. A row after a write that the twin did not take as Clockify did is an effect of it: it counts, but the reason belongs to the write. A held-out recording (`scripts/twin/split.mjs`) gives counts only.
 

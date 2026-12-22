@@ -199,6 +199,9 @@ function parsePath(path) {
     }
 }
 
+/** The operation with this name, given as the SDK's method (timeEntries.create) or as Clockify's operationId (createTimeEntry). */
+export const operationNamed = name => model().routes.find(({ action }) => action === name || roleOperationId(action) === name)?.action;
+
 export function matchRoute(request) {
     const parts = parsePath(request?.path);
     if (!parts) return;
@@ -699,12 +702,17 @@ const listBound = value => value === "" || utcInstant(value) || (typeof value ==
     utcInstant(value.slice(0, -6) + "Z") && Number.isFinite(Date.parse(value)));
 export const membershipStates = ["PENDING", "ACTIVE", "DECLINED", "INACTIVE"];
 export const defaultAccounts = ["ACTIVE", "PENDING_EMAIL_VERIFICATION", "NOT_REGISTERED"];
-/** The account statuses that the list and the filter of people take. A person in the seed can also have that of a deleted account. */
 /** What the lists of people join and sort by, as recorded (live-people-filters.json rows 10 to 29 and 59 to 76). */
 export const joinedKinds = ["ALL", "NONE", "WORKSPACE", "PROJECT", "USERGROUP"];
 export const peopleColumns = ["ID", "EMAIL", "NAME", "ACCESS", "HOURLYRATE", "COSTRATE"];
+/** The account statuses that the list and the filter of people take. A person in the seed can also have that of a deleted account. */
 export const listedAccounts = [...defaultAccounts, "LIMITED"];
-export const accountStates = [...listedAccounts, "DELETED", "LIMITED_DELETED"];
+const accountStates = [...listedAccounts, "DELETED", "LIMITED_DELETED"];
+/** Why the status of a person in the seed is none, or undefined. A deactivated member is the usual mistake, so the text shows that form. */
+export const accountRefusal = ({ id, status }, workspaceId) => accountStates.includes(status) ? undefined :
+    `The user ${id} has the status ${JSON.stringify(status)}. The status of a user is the one of the account: ${accountStates.join(", ")}. ` +
+    `A workspace deactivates the membership and not the account: give the user the status "ACTIVE" and ` +
+    `memberships: [{ membershipType: "WORKSPACE", targetId: "${workspaceId}", membershipStatus: "INACTIVE" }].`;
 /** One ID, or a list of them when the request sends the parameter more than once. */
 const singleIds = value => [].concat(value).every(singleId);
 const listQueries = {
@@ -960,7 +968,7 @@ function reportDecision(action, body, { role, plan, settings }) {
         if (!source) return unknown("Clockify refuses this request in another report, and no recording shows it for this one: " + reason, action, "body");
         return { action, status: "restricted", evidence: "observed", source, http, code, reason, text: reason };
     }
-    const { decision } = measuredRoleAnswer(roleOperationId(action), role, settings), source = answeredReport(kind, role, body);
+    const { decision } = measuredRoleAnswer(roleOperationId(action), role, settings), source = answeredReport(kind, role, body, settings);
     if (["deny", "unknown"].includes(decision) || !source) return unknown("No recording shows this report for this role in these settings.", action, "role");
     return { action, status: "supported", evidence: "observed", source, http: 200, code: null };
 }

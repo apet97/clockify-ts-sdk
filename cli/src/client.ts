@@ -1,4 +1,4 @@
-import type { createClockifyClient } from "@apet97/clockify115-sdk";
+import type { createClockifyClient, TimerWarning } from "@apet97/clockify115-sdk";
 import type { ClockifyRoutingOptions } from "@apet97/clockify115-sdk/create-client";
 import type { Command } from "commander";
 
@@ -7,6 +7,7 @@ import type { CliConfig } from "./config.js";
 import { missingApiKey } from "./config.js";
 import type { CredentialStore } from "./credentials.js";
 import { UsageError } from "./failure.js";
+import { followUpSelectors, followUpText, isStopField, stopCommand } from "./receipt.js";
 import { observeWriteTransport } from "./write-outcome.js";
 
 export type ClockifyClient = ReturnType<typeof createClockifyClient>;
@@ -78,6 +79,15 @@ export async function requireRoute(config: CliConfig): Promise<void> {
     await createRoutedClient(config, offline);
 }
 
+/** The command that sets what a timer lacks. `clk115 stop` has no option for a custom field. */
+function timerRepair(missing: TimerWarning["missing"]): string {
+    if (missing.length === 0) return "";
+    const it = missing.length > 1 ? "them" : "it";
+    return missing.every(isStopField)
+        ? ` For your own timer, \`${stopCommand(missing)}\` sets ${it} and stops the timer in one step.`
+        : ` Set ${it} with \`clk115 operations call timeEntries.update\`.`;
+}
+
 async function createRoutedClient(
     config: CliConfig,
     apiKey: string | (() => string),
@@ -89,7 +99,12 @@ async function createRoutedClient(
         apiKey,
         allowNonClockifyHttpsHost: false,
         // Every write of every command passes the SDK's plan, settings and role guard before it is sent.
-        writePolicy: writeGuard((): ClockifyClient => client, { onWarning: (warning) => process.stderr.write(`warning: ${warning}\n`) }),
+        writePolicy: writeGuard((): ClockifyClient => client, {
+            onWarning: (warning, timer) => {
+                const text = followUpText(warning + timerRepair(timer?.missing ?? []), { followUp: followUpSelectors(config) });
+                process.stderr.write(`warning: ${text}\n`);
+            },
+        }),
         ...(transport && { fetch: transport }),
     };
     const client = routing === undefined

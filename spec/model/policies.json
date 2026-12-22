@@ -2832,7 +2832,7 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/define/context.ts",
-          "hash": "f91b73165932b1ba0a58fc3c476af31a2ed7484e7f5dd0aeffc9c85f0ca38702"
+          "hash": "9035cc5fd86c2d35d45f20e730c82d488fa61681c1736b01d0d09aa64bc132f2"
         },
         {
           "repo": "A",
@@ -3336,16 +3336,6 @@
         },
         {
           "repo": "A",
-          "file": "examples/budget-alerts/src/handlers/jobs.recompute.ts",
-          "hash": "5971fa8450fb106e3e65f083c2315a18468ec855f5ab7b16af2698ad161e0011"
-        },
-        {
-          "repo": "A",
-          "file": "examples/retainer-pace/src/handlers/jobs.reconcile.ts",
-          "hash": "5971fa8450fb106e3e65f083c2315a18468ec855f5ab7b16af2698ad161e0011"
-        },
-        {
-          "repo": "A",
           "file": "examples/required-fields-audit/src/handlers/jobs.backfill.ts",
           "hash": "5971fa8450fb106e3e65f083c2315a18468ec855f5ab7b16af2698ad161e0011"
         },
@@ -3364,8 +3354,6 @@
       "unit": "rows",
       "usedBy": [
         "CSV import",
-        "budget alerts",
-        "retainer pace",
         "field audits",
         "weekly report"
       ],
@@ -3381,16 +3369,6 @@
           "repo": "A",
           "file": "examples/csv-time-import/src/lib/clockify.ts",
           "hash": "20580f56a2dfdb7484f03c125a969738ad090ab419c5e941170fabdf20acb88a"
-        },
-        {
-          "repo": "A",
-          "file": "examples/budget-alerts/src/handlers/jobs.recompute.ts",
-          "hash": "2e3bf55b0d3dca7cc64a461c4380b22d01bc3a2c7836daea2ceade64b8a8b174"
-        },
-        {
-          "repo": "A",
-          "file": "examples/retainer-pace/src/handlers/jobs.reconcile.ts",
-          "hash": "2e3bf55b0d3dca7cc64a461c4380b22d01bc3a2c7836daea2ceade64b8a8b174"
         },
         {
           "repo": "A",
@@ -3412,8 +3390,6 @@
       "unit": "pages",
       "usedBy": [
         "CSV import",
-        "budget alerts",
-        "retainer pace",
         "field audits",
         "weekly report"
       ],
@@ -3528,19 +3504,13 @@
       "source": [
         {
           "repo": "A",
-          "file": "examples/budget-alerts/src/handlers/jobs.recompute.ts",
-          "hash": "cf69bff358715f18230e2028e9bfe093c6dc811a6833d56d191b6e9166c89b8f"
-        },
-        {
-          "repo": "A",
-          "file": "examples/retainer-pace/src/handlers/jobs.reconcile.ts",
-          "hash": "cf69bff358715f18230e2028e9bfe093c6dc811a6833d56d191b6e9166c89b8f"
+          "file": "examples/retainer-pace/src/handlers/projections.time_entries.reconciled.ts",
+          "hash": "9b1045e6a2a12ee5868cd7117af60c91ca9934751387678fddf071f3e253ebe6"
         }
       ],
       "value": 900000,
       "unit": "milliseconds",
       "usedBy": [
-        "budget alerts",
         "retainer pace"
       ],
       "respondsTo": [

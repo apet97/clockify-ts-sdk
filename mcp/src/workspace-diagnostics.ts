@@ -133,6 +133,10 @@ const FIELD_ARGS: Record<RequiredField, string> = {
     description: "description",
 };
 
+export function isRequiredField(field: string): field is RequiredField {
+    return Object.hasOwn(FIELD_ARGS, field);
+}
+
 export function fieldList(fields: readonly RequiredField[]): string {
     const named = fields.map((field) => `a ${field}`);
     return named.length > 1 ? `${named.slice(0, -1).join(", ")} and ${named.at(-1)}` : (named[0] ?? "");
@@ -145,6 +149,12 @@ export function requiredFieldsMessage(fields: readonly RequiredField[]): string 
 export function requiredFieldsHint(fields: readonly RequiredField[]): string {
     const setting = ROLE_SETTINGS.requiredFields;
     return `Pass ${fields.map((field) => FIELD_ARGS[field]).join(", ")}. The rule is "${setting.name}" (${setting.where}); only a workspace owner or admin can change it.`;
+}
+
+/** For an entry that exists: the tool that sets its missing fields. */
+export function setOnEntryHint(fields: readonly RequiredField[]): string {
+    const setting = ROLE_SETTINGS.requiredFields;
+    return `Set ${fields.join(", ")} on the entry with clockify_fix_entry. The rule is "${setting.name}" (${setting.where}); only a workspace owner or admin can change it.`;
 }
 
 export function missingRequiredFieldsError(fields: readonly RequiredField[], recovery?: Partial<RecoveryHint>): GuidedError {

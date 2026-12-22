@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { DEVELOPER_WORKSPACE } from "./developer-recording.mjs";
 import { clockOf } from "./whole-reply-leave.mjs";
-import { addressOf, checkChange, clean, formOf, ownFields, ownRecords, PREFIX, recordingText, routeOf } from "./whole-reply-probe.mjs";
+import { addressOf, bucketOf, checkChange, clean, formOf, ownFields, ownRecords, PREFIX, recordingText, routeOf } from "./whole-reply-probe.mjs";
 
 const ws = "/workspaces/" + DEVELOPER_WORKSPACE, id = "0123456789abcdef01234567", other = "76543210fedcba9876543210";
 const isOwn = (item) => JSON.stringify(item).includes(PREFIX) || JSON.stringify(item).includes(id);
@@ -46,6 +46,8 @@ test("words of Clockify itself stay readable", () => {
     const reply = { sortingField: "1-name", approvalSubmissionDate: "22/12/2026", approvalSubmissionTime: "05:32:26", items: [{ itemType: "Service" }, { itemType: "Our own type" }] };
     assert.deepEqual(clean(reply, new Set()), { ...reply, items: [{ itemType: "Service" }, { itemType: "redacted" }] });
     assert.equal(clean({ sortingField: "1-Real Person" }, new Set()).sortingField, "redacted");
+    // An opened shared report spells the zone in small letters. The context of each recording names the zones of the four people.
+    assert.deepEqual(clean({ filters: { timezone: "Etc/UTC" } }, new Set()), { filters: { timezone: "Etc/UTC" } });
 });
 
 test("a recording holds one row on a line and refuses a secret", () => {
@@ -56,8 +58,10 @@ test("a recording holds one row on a line and refuses a secret", () => {
 });
 
 test("an expense goes out as a form, and its receipt as a file with its name and type", async () => {
-    const form = formOf({ amount: 10, billable: false, file: { name: "zz.png", type: "image/png", base64: "iVBORw==" } });
+    const form = formOf({ amount: 10, billable: false, taskId: undefined, file: { name: "zz.png", type: "image/png", base64: "iVBORw==" } });
     assert.deepEqual([form.get("amount"), form.get("billable")], ["10", "false"]);
+    // The recording leaves an undefined field out, so the request must not send the word.
+    assert.deepEqual([...form.keys()], ["amount", "billable", "file"]);
     const file = form.get("file");
     assert.deepEqual([file.name, file.type, [...new Uint8Array(await file.arrayBuffer())]], ["zz.png", "image/png", [0x89, 0x50, 0x4e, 0x47]]);
 });
@@ -67,4 +71,10 @@ test("the columns of an approval keep their form and the hours after the decisio
     assert.deepEqual([hours("13/10/2026", "00:30:15"), hours("10/12/2026", "10:30:15 PM"), hours("10/13/2026", "12:30:15 AM"), hours(null, null)], [2, 0, 2, null]);
     const { approvalDate, approvalTime } = clockOf({ approvalDate: "13/10/2026", approvalTime: "12:30:15 AM" }, at);
     assert.deepEqual([approvalDate, approvalTime], ["00/00/0000", "00:00:00 AM"]);
+});
+
+test("a bucket is the one of a Java HashSet with 16 places", () => {
+    // In Java "hello".hashCode() is 99162322, and a HashSet mixes in the upper half: (h ^ h >>> 16) & 15.
+    assert.equal(bucketOf("hello"), (99162322 ^ 99162322 >>> 16) & 15);
+    assert.equal(bucketOf("a"), 97 & 15);
 });

@@ -22,7 +22,7 @@ The checked-in `.cfg` files under `formal/sdk`, `formal/cli`, `formal/testkit` a
 
 | Model | Search space |
 | --- | --- |
-| `AddonLifecycle` | Two reusable delivery slots, two installation identities, three statuses and four events. A delivery can succeed, fail or time out. Two calls for one installation can overlap. Expiry can occur between dispatch and reply. A timeout is one transition. The source accepts integer values of `dispatchTimeoutMs` from 1 to 30,000 ms and defaults to 30,000 ms. |
+| `AddonLifecycle` | Two reusable delivery slots, three installation identities, three statuses and four events. A delivery can succeed, fail or time out. Two calls for one installation can overlap. The installation token can expire at any time, also between dispatch and reply. A page can be opened at any time, so every installation up to the current one can have a user token that has not expired. A timeout is one transition. The source accepts integer values of `dispatchTimeoutMs` from 1 to 30,000 ms and defaults to 30,000 ms. |
 | `FaultControls` | One pending `not-visible` or `stale-rates` control, two target IDs, one or two occurrences, an owner or another caller, and a previous record present or absent. The model starts after injection and assumes the selected resource. The source permits 100 queued controls and 10,000 occurrences per control. |
 
 ## MCP bounds

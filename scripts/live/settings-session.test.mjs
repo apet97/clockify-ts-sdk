@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { changesOf, compare, valuesOf } from "./settings-session.mjs";
-import { states } from "./whole-reply-settings.mjs";
+import { states, weekNames } from "./whole-reply-settings.mjs";
 
 const baseline = { lockTimeEntries: null, automaticLock: null, taskRateEnabled: false, taskBillableEnabled: false, onlyAdminsSeeBillableRates: true, timeOff: { active: true, showDefaultPoliciesMessageToUsers: [] },
     approvalSettings: { approvalPeriod: "WEEKLY", approvalRoles: ["TEAM_MANAGER", "ADMIN"] } };
@@ -32,4 +32,13 @@ test("every state says what a person changes, and records what it is about", () 
         assert.equal(typeof state.prepare, "function", name);
         assert.equal(typeof state.cases, "function", name);
     }
+});
+
+test("the names of weeks stay readable in an attendance report, and no name of a person", () => {
+    const week = { _id: "week 1", name: "first week" }, day = { _id: "2017-05-01T00:00:00.000Z", date: "2017-05-01T00:00:00.000Z", name: "2017-05-01T00:00:00.000Z" };
+    const person = (...children) => ({ _id: "000000000000000000000005", name: "Real person", userName: "Real person", children });
+    assert.deepEqual(weekNames({ groupOne: [week] }), ["week 1", "first week"]);
+    assert.deepEqual(weekNames({ groupOne: [person({ ...week, children: [day] })] }), ["week 1", "first week"]);
+    // Without weeks, a person has days or nothing below, or the report is a list of days. A refusal has no groups.
+    for (const reply of [{ groupOne: [person(day)] }, { groupOne: [{ _id: "000000000000000000000005", name: "Real person", userName: "Real person" }] }, { entities: [day] }, { groupOne: null }, { code: 501, message: "zz" }, null]) assert.deepEqual(weekNames(reply), []);
 });

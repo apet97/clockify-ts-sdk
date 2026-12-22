@@ -1,0 +1,281 @@
+{
+ "description": "The forms of periodStart and period in a submission by the owner for the member, for a week without records: with each type and without one. Recorded by scripts/live/whole-reply-probe.mjs with one API key for each role; the roster of the same run confirmed the roles. Replies are whole. IDs, people and foreign text are replaced, and a list leaves out the records that the run did not make (dropped, foreignFields). Every record was removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-22T11:13:45.605Z",
+ "producer": "scripts/live/whole-reply-probe.mjs person-submission-forms",
+ "context": {
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "workspaceSettings": {
+   "timeRoundingInReports": false,
+   "onlyAdminsSeeBillableRates": true,
+   "activeBillableHours": true,
+   "onlyAdminsCanChangeBillableStatus": false,
+   "onlyAdminsCreateProject": true,
+   "onlyAdminsSeeDashboard": false,
+   "defaultBillableProjects": true,
+   "lockTimeEntries": null,
+   "lockTimeZone": "Europe/Belgrade",
+   "round": {
+    "round": "Round to nearest",
+    "minutes": "15"
+   },
+   "projectFavorites": true,
+   "canSeeTimeSheet": true,
+   "canSeeTracker": true,
+   "projectPickerSpecialFilter": false,
+   "forceProjects": true,
+   "forceTasks": false,
+   "forceTags": false,
+   "forceDescription": false,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeePublicProjectsEntries": false,
+   "onlyAdminsSeeProjectStatus": false,
+   "trackTimeDownToSecond": true,
+   "projectGroupingLabel": "CLIENT",
+   "adminOnlyPages": [],
+   "automaticLock": null,
+   "onlyAdminsCreateTag": false,
+   "timeApprovalEnabled": true,
+   "approvalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "screenshotsEnabled": false,
+   "highResolutionScreenshots": false,
+   "locationsEnabled": true,
+   "onlyAdminsCreateTask": false,
+   "timeTrackingMode": "DEFAULT",
+   "taskBillableEnabled": false,
+   "taskRateEnabled": false,
+   "invoicingEnabled": true,
+   "expensesEnabled": true,
+   "schedulingEnabled": true,
+   "companyAddress": "",
+   "canManagerEditUsersTime": false,
+   "timeOff": {
+    "active": true,
+    "regularUserCanSeeOtherUsersTimeOff": false,
+    "showDefaultPoliciesMessageToUsers": []
+   },
+   "auditLogSettings": {
+    "timeEntryStartedRecording": null,
+    "projectStartedRecording": null,
+    "clientStartedRecording": null,
+    "tagStartedRecording": null,
+    "expensesStartedRecording": null,
+    "auditEnabled": false,
+    "timeEntryAuditing": false,
+    "projectAuditing": false,
+    "clientAuditing": false,
+    "tagAuditing": false,
+    "expensesAuditing": false
+   },
+   "schedulingSettings": {
+    "enabled": true,
+    "everyoneCanSeeAllAssignments": false,
+    "whoCanCreateAssignments": "ADMINS",
+    "canSeeBillableAndCostAmount": false
+   },
+   "kioskEnabled": false,
+   "kioskAuthType": null,
+   "kioskProjectsAndTasksEnabled": false,
+   "kioskAutologinEnabled": false,
+   "canManagerLaunchKiosk": false,
+   "kioskPhotoCaptureEnabled": false,
+   "multiFactorEnabled": false,
+   "numberFormat": "PERIOD_COMMA",
+   "currencyFormat": "VALUE_SPACE_CURRENCY",
+   "favoriteEntriesEnabled": false,
+   "breakSettings": {
+    "breaksEnabled": true,
+    "defaultBreakEntities": {
+     "projectId": null,
+     "taskId": null
+    }
+   },
+   "weekStart": "MONDAY",
+   "timeViewMode": "TIME_SENSITIVE_VIEW",
+   "whitelistedForAggregateView": false,
+   "workCapacity": "PT8H",
+   "overtimeCalculationPeriod": "DAILY",
+   "decimalFormat": false,
+   "durationFormat": "FULL",
+   "entityCreationPermissions": {
+    "whoCanCreateTasks": "EVERYONE",
+    "whoCanCreateProjectsAndClients": "ADMINS",
+    "whoCanCreateTags": "EVERYONE"
+   },
+   "projectLabel": "redacted",
+   "taskLabel": "redacted",
+   "customLabels": {
+    "projectGroupingLabel": "redacted",
+    "projectLabel": "redacted",
+    "taskLabel": "redacted"
+   },
+   "workingDays": [
+    "FRIDAY",
+    "WEDNESDAY",
+    "MONDAY",
+    "THURSDAY",
+    "TUESDAY"
+   ],
+   "isCostRateActive": true,
+   "expenseApprovalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "isProjectPublicByDefault": true
+  },
+  "callers": {
+   "owner": "000000000000000000000002",
+   "admin": "000000000000000000000003",
+   "team_manager": "000000000000000000000004",
+   "member": "000000000000000000000005"
+  },
+  "timeZones": {
+   "owner": "Europe/Belgrade",
+   "admin": "Etc/UTC",
+   "team_manager": "Etc/UTC",
+   "member": "Etc/UTC"
+  },
+  "idBuckets": {
+   "000000000000000000000006": 2,
+   "000000000000000000000003": 4,
+   "000000000000000000000007": 4,
+   "000000000000000000000008": 15,
+   "000000000000000000000005": 0,
+   "000000000000000000000004": 0,
+   "000000000000000000000009": 0,
+   "000000000000000000000010": 6,
+   "000000000000000000000002": 8,
+   "000000000000000000000011": 2
+  },
+  "rates": {
+   "workspace": {
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   },
+   "owner": {
+    "hourlyRate": {
+     "amount": 1200,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   },
+   "admin": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": null
+   },
+   "team_manager": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": null
+   },
+   "member": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   }
+  }
+ },
+ "rows": [
+  {"case":"managers.of-owner","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1,"receivedMs":194},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000002/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-admin","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":195,"receivedMs":370},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000003/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-team_manager","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":370,"receivedMs":573},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000004/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-member","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":573,"receivedMs":748},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000005/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-person-1","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":749,"receivedMs":917},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000006/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-person-2","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":918,"receivedMs":1094},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000007/managers","query":{"page-size":"200"}},"response":[{"id":"000000000000000000000004","email":"person-05@example.invalid","name":"Person 05","memberships":[],"profilePicture":"https://example.invalid/image.png","activeWorkspace":"000000000000000000000001","defaultWorkspace":"000000000000000000000001","settings":{"weekStart":"MONDAY","timeZone":"Etc/UTC","timeFormat":"HOUR24","dateFormat":"DD/MM/YYYY","sendNewsletter":false,"weeklyUpdates":false,"longRunning":false,"scheduledReports":false,"approval":false,"pto":false,"alerts":false,"reminders":false,"timeTrackingManual":false,"summaryReportSettings":{"group":"Project","subgroup":"Time Entry"},"isCompactViewOn":false,"dashboardSelection":"ME","dashboardViewType":"PROJECT","dashboardPinToTop":false,"projectListCollapse":50,"collapseAllProjectLists":false,"groupSimilarEntriesDisabled":false,"myStartOfDay":"09:00","projectPickerTaskFilter":false,"lang":"EN","multiFactorEnabled":false,"theme":"DEFAULT","scheduling":false,"onboarding":false,"invoiceReminders":false,"showOnlyWorkingDays":false},"status":"ACTIVE","customFields":[]}],"foreignFields":8},
+  {"case":"managers.of-person-3","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1095,"receivedMs":1274},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000008/managers","query":{"page-size":"200"}},"response":[{"id":"000000000000000000000004","email":"person-05@example.invalid","name":"Person 05","memberships":[],"profilePicture":"https://example.invalid/image.png","activeWorkspace":"000000000000000000000001","defaultWorkspace":"000000000000000000000001","settings":{"weekStart":"MONDAY","timeZone":"Etc/UTC","timeFormat":"HOUR24","dateFormat":"DD/MM/YYYY","sendNewsletter":false,"weeklyUpdates":false,"longRunning":false,"scheduledReports":false,"approval":false,"pto":false,"alerts":false,"reminders":false,"timeTrackingManual":false,"summaryReportSettings":{"group":"Project","subgroup":"Time Entry"},"isCompactViewOn":false,"dashboardSelection":"ME","dashboardViewType":"PROJECT","dashboardPinToTop":false,"projectListCollapse":50,"collapseAllProjectLists":false,"groupSimilarEntriesDisabled":false,"myStartOfDay":"09:00","projectPickerTaskFilter":false,"lang":"EN","multiFactorEnabled":false,"theme":"DEFAULT","scheduling":false,"onboarding":false,"invoiceReminders":false,"showOnlyWorkingDays":false},"status":"ACTIVE","customFields":[]}],"foreignFields":8},
+  {"case":"managers.of-person-4","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1274,"receivedMs":1446},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000009/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-person-5","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1446,"receivedMs":1679},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000010/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-person-6","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1679,"receivedMs":1853},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000011/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"no-type.start.2017-03-06T00:00:00Z","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":2642,"receivedMs":2874},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"2017-03-06T00:00:00Z","period":"WEEKLY"}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"no-type.start.2017-03-06T00:00:00.000Z","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":2875,"receivedMs":3096},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"2017-03-06T00:00:00.000Z","period":"WEEKLY"}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"no-type.start.2017-03-06T00:00:00+01:00","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":3097,"receivedMs":3271},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"2017-03-06T00:00:00+01:00","period":"WEEKLY"}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"no-type.start.2017-03-05T23:30:00-03:00","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":3272,"receivedMs":3446},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"2017-03-05T23:30:00-03:00","period":"WEEKLY"}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"no-type.start.2017-03-08T12:00:00.000Z","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":3447,"receivedMs":3626},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"2017-03-08T12:00:00.000Z","period":"WEEKLY"}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"no-type.start.2017-03-06T00:00:00","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":3627,"receivedMs":3803},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"2017-03-06T00:00:00","period":"WEEKLY"}},"response":{"message":"You entered periodStart in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |","code":501}},
+  {"case":"no-type.start.2017-02-30T00:00:00Z","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":3803,"receivedMs":3980},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"2017-02-30T00:00:00Z","period":"WEEKLY"}},"response":{"message":"You entered periodStart in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |","code":501}},
+  {"case":"no-type.start.2017-03-06","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":3981,"receivedMs":4159},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"2017-03-06","period":"WEEKLY"}},"response":{"message":"You entered periodStart in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |","code":501}},
+  {"case":"no-type.start.zz","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":4160,"receivedMs":4364},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"zz","period":"WEEKLY"}},"response":{"message":"You entered periodStart in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |","code":501}},
+  {"case":"no-type.start.empty","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":4367,"receivedMs":4602},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"","period":"WEEKLY"}},"response":{"message":"The periodStart parameter is required.","code":501}},
+  {"case":"no-type.start.null","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":4603,"receivedMs":4847},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":null,"period":"WEEKLY"}},"response":{"message":"The periodStart parameter is required.","code":501}},
+  {"case":"no-type.start.undefined","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":4847,"receivedMs":5028},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"period":"WEEKLY"}},"response":{"message":"The periodStart parameter is required.","code":501}},
+  {"case":"no-type.period.weekly","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":5028,"receivedMs":5215},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"2017-03-06T00:00:00Z","period":"weekly"}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"no-type.period.ZZ","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":5217,"receivedMs":5394},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"2017-03-06T00:00:00Z","period":"ZZ"}},"response":{"message":"You entered invalid value for field: [period]. This field can be empty and can be null. Make sure that every value representing: [period] must be from the following set: WEEKLY, SEMI_MONTHLY, MONTHLY.","code":501}},
+  {"case":"no-type.period.MONTHLY","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":5395,"receivedMs":5749},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"2017-03-06T00:00:00Z","period":"MONTHLY"}},"response":{"message":"Approval period has changed, please update your app version.","code":501}},
+  {"case":"no-type.period.SEMI_MONTHLY","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":5750,"receivedMs":5928},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"2017-03-06T00:00:00Z","period":"SEMI_MONTHLY"}},"response":{"message":"Approval period has changed, please update your app version.","code":501}},
+  {"case":"no-type.period.empty","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":5931,"receivedMs":6109},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"2017-03-06T00:00:00Z","period":""}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"no-type.period.null","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":6109,"receivedMs":6297},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"2017-03-06T00:00:00Z","period":null}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"no-type.period.undefined","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":6297,"receivedMs":6481},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{"periodStart":"2017-03-06T00:00:00Z"}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"no-type.no-fields","role":"owner","operationId":"submitApprovalRequestForUser","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}","status":400,"observed":{"sentMs":6482,"receivedMs":6656},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005","body":{}},"response":{"message":"The periodStart parameter is required.","code":501}},
+  {"case":"TIMESHEET.start.2017-03-06T00:00:00Z","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":6656,"receivedMs":6844},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/TIMESHEET","body":{"periodStart":"2017-03-06T00:00:00Z","period":"WEEKLY"}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"TIMESHEET.start.2017-03-06T00:00:00.000Z","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":6844,"receivedMs":7034},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/TIMESHEET","body":{"periodStart":"2017-03-06T00:00:00.000Z","period":"WEEKLY"}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"TIMESHEET.start.2017-03-06T00:00:00+01:00","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":7035,"receivedMs":7321},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/TIMESHEET","body":{"periodStart":"2017-03-06T00:00:00+01:00","period":"WEEKLY"}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"TIMESHEET.start.2017-03-05T23:30:00-03:00","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":7322,"receivedMs":7597},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/TIMESHEET","body":{"periodStart":"2017-03-05T23:30:00-03:00","period":"WEEKLY"}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"TIMESHEET.start.2017-03-08T12:00:00.000Z","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":7599,"receivedMs":7833},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/TIMESHEET","body":{"periodStart":"2017-03-08T12:00:00.000Z","period":"WEEKLY"}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"TIMESHEET.start.2017-03-06T00:00:00","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":7834,"receivedMs":8080},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/TIMESHEET","body":{"periodStart":"2017-03-06T00:00:00","period":"WEEKLY"}},"response":{"message":"You entered periodStart in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |","code":501}},
+  {"case":"TIMESHEET.start.2017-02-30T00:00:00Z","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":8080,"receivedMs":8377},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/TIMESHEET","body":{"periodStart":"2017-02-30T00:00:00Z","period":"WEEKLY"}},"response":{"message":"You entered periodStart in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |","code":501}},
+  {"case":"TIMESHEET.start.2017-03-06","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":8378,"receivedMs":8644},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/TIMESHEET","body":{"periodStart":"2017-03-06","period":"WEEKLY"}},"response":{"message":"You entered periodStart in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |","code":501}},
+  {"case":"TIMESHEET.start.zz","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":8644,"receivedMs":8821},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/TIMESHEET","body":{"periodStart":"zz","period":"WEEKLY"}},"response":{"message":"You entered periodStart in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |","code":501}},
+  {"case":"TIMESHEET.start.empty","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":8821,"receivedMs":8992},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/TIMESHEET","body":{"periodStart":"","period":"WEEKLY"}},"response":{"message":"The periodStart parameter is required.","code":501}},
+  {"case":"TIMESHEET.start.null","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":8993,"receivedMs":9165},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/TIMESHEET","body":{"periodStart":null,"period":"WEEKLY"}},"response":{"message":"The periodStart parameter is required.","code":501}},
+  {"case":"TIMESHEET.start.undefined","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":9165,"receivedMs":9351},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/TIMESHEET","body":{"period":"WEEKLY"}},"response":{"message":"The periodStart parameter is required.","code":501}},
+  {"case":"TIMESHEET.period.weekly","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":9351,"receivedMs":9528},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/TIMESHEET","body":{"periodStart":"2017-03-06T00:00:00Z","period":"weekly"}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"TIMESHEET.period.ZZ","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":9528,"receivedMs":9704},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/TIMESHEET","body":{"periodStart":"2017-03-06T00:00:00Z","period":"ZZ"}},"response":{"message":"You entered invalid value for field: [period]. This field can be empty and can be null. Make sure that every value representing: [period] must be from the following set: WEEKLY, SEMI_MONTHLY, MONTHLY.","code":501}},
+  {"case":"TIMESHEET.period.MONTHLY","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":9704,"receivedMs":9878},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/TIMESHEET","body":{"periodStart":"2017-03-06T00:00:00Z","period":"MONTHLY"}},"response":{"message":"Approval period has changed, please update your app version.","code":501}},
+  {"case":"TIMESHEET.period.SEMI_MONTHLY","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":9878,"receivedMs":10717},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/TIMESHEET","body":{"periodStart":"2017-03-06T00:00:00Z","period":"SEMI_MONTHLY"}},"response":{"message":"Approval period has changed, please update your app version.","code":501}},
+  {"case":"TIMESHEET.period.empty","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":10718,"receivedMs":11033},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/TIMESHEET","body":{"periodStart":"2017-03-06T00:00:00Z","period":""}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"TIMESHEET.period.null","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":11034,"receivedMs":11214},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/TIMESHEET","body":{"periodStart":"2017-03-06T00:00:00Z","period":null}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"TIMESHEET.period.undefined","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":11215,"receivedMs":11404},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/TIMESHEET","body":{"periodStart":"2017-03-06T00:00:00Z"}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"TIMESHEET.no-fields","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":11404,"receivedMs":11578},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/TIMESHEET","body":{}},"response":{"message":"The periodStart parameter is required.","code":501}},
+  {"case":"EXPENSE.start.2017-03-06T00:00:00Z","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":11578,"receivedMs":11755},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/EXPENSE","body":{"periodStart":"2017-03-06T00:00:00Z","period":"WEEKLY"}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"EXPENSE.start.2017-03-06T00:00:00.000Z","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":11755,"receivedMs":11951},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/EXPENSE","body":{"periodStart":"2017-03-06T00:00:00.000Z","period":"WEEKLY"}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"EXPENSE.start.2017-03-06T00:00:00+01:00","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":11952,"receivedMs":12132},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/EXPENSE","body":{"periodStart":"2017-03-06T00:00:00+01:00","period":"WEEKLY"}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"EXPENSE.start.2017-03-05T23:30:00-03:00","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":12133,"receivedMs":12311},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/EXPENSE","body":{"periodStart":"2017-03-05T23:30:00-03:00","period":"WEEKLY"}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"EXPENSE.start.2017-03-08T12:00:00.000Z","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":12311,"receivedMs":12496},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/EXPENSE","body":{"periodStart":"2017-03-08T12:00:00.000Z","period":"WEEKLY"}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"EXPENSE.start.2017-03-06T00:00:00","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":12496,"receivedMs":12672},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/EXPENSE","body":{"periodStart":"2017-03-06T00:00:00","period":"WEEKLY"}},"response":{"message":"You entered periodStart in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |","code":501}},
+  {"case":"EXPENSE.start.2017-02-30T00:00:00Z","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":12673,"receivedMs":12850},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/EXPENSE","body":{"periodStart":"2017-02-30T00:00:00Z","period":"WEEKLY"}},"response":{"message":"You entered periodStart in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |","code":501}},
+  {"case":"EXPENSE.start.2017-03-06","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":12851,"receivedMs":13056},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/EXPENSE","body":{"periodStart":"2017-03-06","period":"WEEKLY"}},"response":{"message":"You entered periodStart in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |","code":501}},
+  {"case":"EXPENSE.start.zz","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":13056,"receivedMs":13233},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/EXPENSE","body":{"periodStart":"zz","period":"WEEKLY"}},"response":{"message":"You entered periodStart in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |","code":501}},
+  {"case":"EXPENSE.start.empty","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":13233,"receivedMs":13406},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/EXPENSE","body":{"periodStart":"","period":"WEEKLY"}},"response":{"message":"The periodStart parameter is required.","code":501}},
+  {"case":"EXPENSE.start.null","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":13407,"receivedMs":13579},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/EXPENSE","body":{"periodStart":null,"period":"WEEKLY"}},"response":{"message":"The periodStart parameter is required.","code":501}},
+  {"case":"EXPENSE.start.undefined","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":13579,"receivedMs":13749},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/EXPENSE","body":{"period":"WEEKLY"}},"response":{"message":"The periodStart parameter is required.","code":501}},
+  {"case":"EXPENSE.period.weekly","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":13750,"receivedMs":13928},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/EXPENSE","body":{"periodStart":"2017-03-06T00:00:00Z","period":"weekly"}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"EXPENSE.period.ZZ","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":13928,"receivedMs":14101},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/EXPENSE","body":{"periodStart":"2017-03-06T00:00:00Z","period":"ZZ"}},"response":{"message":"You entered invalid value for field: [period]. This field can be empty and can be null. Make sure that every value representing: [period] must be from the following set: WEEKLY, SEMI_MONTHLY, MONTHLY.","code":501}},
+  {"case":"EXPENSE.period.MONTHLY","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":14102,"receivedMs":14282},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/EXPENSE","body":{"periodStart":"2017-03-06T00:00:00Z","period":"MONTHLY"}},"response":{"message":"Approval period has changed, please update your app version.","code":501}},
+  {"case":"EXPENSE.period.SEMI_MONTHLY","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":14282,"receivedMs":14509},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/EXPENSE","body":{"periodStart":"2017-03-06T00:00:00Z","period":"SEMI_MONTHLY"}},"response":{"message":"Approval period has changed, please update your app version.","code":501}},
+  {"case":"EXPENSE.period.empty","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":14510,"receivedMs":14684},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/EXPENSE","body":{"periodStart":"2017-03-06T00:00:00Z","period":""}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"EXPENSE.period.null","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":14685,"receivedMs":14876},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/EXPENSE","body":{"periodStart":"2017-03-06T00:00:00Z","period":null}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"EXPENSE.period.undefined","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":14877,"receivedMs":15056},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/EXPENSE","body":{"periodStart":"2017-03-06T00:00:00Z"}},"response":{"message":"No time or expenses in this period.","code":501}},
+  {"case":"EXPENSE.no-fields","role":"owner","operationId":"createApprovalForOtherWithType","method":"POST","path":"/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}","status":400,"observed":{"sentMs":15057,"receivedMs":15225},"request":{"path":"/workspaces/000000000000000000000001/approval-requests/users/000000000000000000000005/EXPENSE","body":{}},"response":{"message":"The periodStart parameter is required.","code":501}}
+ ]
+}

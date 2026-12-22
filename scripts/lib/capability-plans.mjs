@@ -124,6 +124,12 @@ function compileSettings(table, rank) {
         assert(feature === null || rank.has(feature), "unknown feature for flag " + flag);
         flags[flag] = feature === null ? null : { feature, plan: tierOf(feature) };
     }
+    const recordedFlags = {};
+    for (const [plan, source] of Object.entries(featureFlags.recorded)) {
+        assert(tiers.includes(plan), "unknown plan in the recorded feature flags " + plan);
+        recordedFlags[plan] = JSON.parse(readFileSync(new URL("../../" + source, import.meta.url))).features;
+        for (const flag of recordedFlags[plan]) assert(Object.hasOwn(flags, flag), "unknown feature flag " + flag + " in " + source);
+    }
     assert.deepEqual(Object.keys(settings.keys).sort(), [...settingNames].sort(), "settings differ from WorkspaceSettingsDtoV1");
     const settingRules = {};
     for (const [key, { feature, on, note }] of Object.entries(settings.keys)) {
@@ -147,7 +153,7 @@ function compileSettings(table, rank) {
     }
     for (const fact of ownerStated) assert(tiers.includes(fact.plan) && typeof fact.fact === "string", "invalid owner-stated fact");
     return {
-        flags, settingRules, planPattern: planNames.pattern,
+        flags, recordedFlags, settingRules, planPattern: planNames.pattern,
         unavailable: { features: answers, onPlan: compilePlanAnswers(table) }, ownerStated,
     };
 }
@@ -155,11 +161,10 @@ function compileSettings(table, rank) {
 /** The recorded answers of a workspace on a lower plan: each row is one gated request, with the feature that it needs. */
 function compilePlanAnswers(table) {
     const source = table.unavailable.onPlan;
-    const { context, features, rows } = JSON.parse(readFileSync(new URL("../../" + source, import.meta.url)));
+    const { context, rows } = JSON.parse(readFileSync(new URL("../../" + source, import.meta.url)));
     assert(table.tiers.includes(context.plan), "unknown plan in " + source);
-    for (const flag of features) assert(Object.hasOwn(table.featureFlags.flags, flag), "unknown feature flag " + flag);
     return {
-        plan: context.plan, features,
+        plan: context.plan,
         // An operation that answered for an unknown record looks the record up before the plan gate. A request that names no
         // record shows no such order: the refused search of the audit log had an empty `authors`, so it may be about the body.
         lookups: rows.flatMap(({ case: action, path, status, response, outcome }, index) =>

@@ -794,6 +794,17 @@ test("invalid or unbounded controls and non-loopback destinations fail before di
         { kind: "not-visible", resource: "tags", status: 403 }, { kind: "not-visible", resource: "unknown" },
         { kind: "repeat-page", page: 1 }, { kind: "skip-page", page: 0 },
     ]) assert.throws(() => local.inject({ ...bad, remaining: 1 }));
+    // A fault that names no operation of Clockify hits nothing, and one with a misspelt key hits every request.
+    for (const [bad, text] of [
+        [{ kind: "server-error", operation: "createTimeEntry" }, /Unknown operation "createTimeEntry"\. Use "timeEntries\.create"\./],
+        [{ kind: "server-error", operation: "entries.create" }, /Unknown operation "entries\.create"\..*X-Clockify-Emulator-Operation/],
+        [{ kind: "server-error", operations: "timeEntries.create" }, /no "operations".*operation/], [{ kind: "clockify-429", retryafter: 5 }, /no "retryafter".*retryAfter/],
+        [{ kind: "stale-rates", operation: "projects.get" }, /no "operation"/], [{ kind: "server-eror" }, /Unknown fault kind "server-eror".*server-error/],
+    ]) {
+        assert.throws(() => local.inject({ ...bad, remaining: 1 }), text);
+        assert.throws(() => createClockifyEmulator({ faults: [{ ...bad, remaining: 1 }] }), text);
+    }
+    assert.equal(local.clearFaults(), 0);
     assert.throws(() => createClockifyEmulator({ faults: new Array(101) }), RangeError);
     for (const addonUrl of ["https://example.invalid", "http://127.0.0.1.invalid", "http://user@localhost"]) {
         assert.throws(() => emulateAddon({ manifest, addonUrl }), /loopback/);
@@ -884,6 +895,21 @@ test("dispatch aborts the handler and loopback fetch with TimeoutError before re
         assert.equal(signal.aborted, true);
         assert.equal(signal.reason?.name, "TimeoutError");
     }
+});
+
+test("a timeout names the request, the wait and the Retry-After of Clockify's last answer", async () => {
+    const local = emulateAddon({ manifest, dispatchTimeoutMs: 20, async handler({ method }) {
+        if (method === "POST") await call(local, "/tags");
+        return Promise.withResolvers().promise;
+    } });
+    const failed = sent => sent.then(() => assert.fail("The add-on answered."), error => error);
+    const page = await failed(local.sendComponent());
+    assert.deepEqual([page.name, page.message], ["TimeoutError", "GET /addon/viewer did not answer in 0.02 s."]);
+    local.inject({ kind: "clockify-429", retryAfter: 30, remaining: 1 });
+    const action = await failed(local.sendFromComponent("/actions/save", { method: "POST", body: {} }));
+    assert.equal(action.message, "POST /addon/actions/save did not answer in 0.02 s. The last answer of Clockify was 429 with Retry-After 30.");
+    assert.match(action.stack, /^TimeoutError: POST .+ with Retry-After 30\.\n(?: .+\n)*? .+addon\.test\.mjs/);
+    assert.deepEqual(local.requests.map(({ status, retryAfter }) => [status, retryAfter]), [[429, 30]]);
 });
 
 test("an unresponsive handler times out and late and immediate automatic response bodies are released", async () => {
@@ -1171,9 +1197,7 @@ test("app-only changes and time-off writes deliver decodable payloads in the rec
         return response.status === 204 ? null : response.json();
     };
     try {
-        const inWeek = await rest("/time-entries", write({ ...minute, start: "2026-12-16T09:00:00Z", end: "2026-12-16T10:00:00Z" }));
-        // The week before has no approval request, so its entry can be split and restored.
-        const entry = await rest("/time-entries", write({ ...minute, start: "2026-12-09T09:00:00Z", end: "2026-12-09T10:00:00Z" }));
+        const entry = await rest("/time-entries", write({ ...minute, start: "2026-12-16T09:00:00Z", end: "2026-12-16T10:00:00Z" }));
         const { record: approval } = await local.act("approvals.submit");
         await local.act("approvals.updateStatus", { approvalRequestId: approval.id, state: "APPROVED" });
         const policy = await rest("/time-off/policies", write({ name: "Leave", timeUnit: "DAYS", allowNegativeBalance: true, approve: { requiresApproval: true }, everyoneIncludingNew: true }));
@@ -1191,11 +1215,12 @@ test("app-only changes and time-off writes deliver decodable payloads in the rec
         const { record: [invited] } = await local.act("workspaces.addUser", { emails: ["new@example.com"] });
         await local.act("workspaces.joinUser", { userId: invited.id });
         await local.act("workspaces.updateUserStatus", { userId: invited.id, status: "INACTIVE" });
+        const people = await rest("/users?status=INACTIVE&memberships=WORKSPACE");
+        assert.deepEqual(people.map(row => [row.id, row.status, row.memberships[0].membershipStatus]), [[invited.id, "ACTIVE", "INACTIVE"]]);
         await local.act("workspaces.updateUserStatus", { userId: invited.id, status: "ACTIVE" });
         await local.act("workspaces.changeUserEmail", { userId: invited.id, email: "renamed@example.com" });
         await local.act("workspaces.removeMember", { userId: invited.id });
         await local.act("workspaces.addLimitedUsers", { names: ["Kiosk"] });
-        await assert.rejects(local.act("timeEntries.split", { timeEntryId: inWeek.id }), /in the week of a pending or an approved request/);
         const { record: halves } = await local.act("timeEntries.split", { timeEntryId: entry.id });
         assert.deepEqual(halves.map(row => row.timeInterval.duration), ["PT30M", "PT30M"]);
         await rest("/time-entries/" + entry.id, { method: "DELETE" });

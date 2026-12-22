@@ -193,8 +193,10 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
     }
     async function deliver(event, target) {
         const send = receiver(event, target);
-        if (event.status === "CANCELLED" || !send) {
+        if (event.status === "CANCELLED") return;
+        if (!send) {
             event.status = "CANCELLED";
+            if (target.kind === "addon") addon.cancelled(target);
             return;
         }
         if (active >= maxActiveDeliveries) {

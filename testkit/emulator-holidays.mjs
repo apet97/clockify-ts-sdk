@@ -3,9 +3,9 @@
 // input-limits-more.json, live-holiday-parts.json and reads-effect-e*-admin.json. Clockify checks the body first, then the role, then the record.
 import { entriesOfHoliday } from "./emulator-automatic-entries.mjs";
 import { administers } from "./emulator-controls.mjs";
-import { assigned, day, denied, inCalendar, limitOrRole, nameTaken, objectId, onlyQuery, refusal, success, unless } from "./emulator-people-rules.mjs";
+import { activePeople, assigned, byName, day, denied, inCalendar, limitOrRole, listedInSetOrder, objectId, onlyQuery, refusal, success, unless } from "./emulator-people-rules.mjs";
 import { localDate } from "./emulator-report-entries.mjs";
-import { find, instant, outside, plain, text } from "./emulator-values.mjs";
+import { find, instant, nameTaken, outside, plain, text } from "./emulator-values.mjs";
 
 /** The holidays of a person: those for everyone, for the person, and for a group that holds the person (live-holidays.json rows 32 to 42). */
 export function holidaysOf(userId, state) {
@@ -61,9 +61,9 @@ function list({ query }, ctx) {
         const { startDate } = row.datePeriod, year = yearOf(today);
         return [row, row.occursAnnually ? [year, year + 1].map(next => datesIn(next, row.datePeriod).startDate).find(date => date >= today) : startDate];
     }));
-    const order = (a, b) => dates.get(a) === dates.get(b) ? (a.name < b.name ? -1 : 1) : dates.get(a) < dates.get(b) ? 1 : -1;
-    return unless(person === undefined ? [] : personRefusals(person, ctx), "query",
-        success(200, seenBy(role, 0), person === undefined ? [...state.holidays].sort(order) : holidaysOf(person, state)));
+    const latest = (a, b) => dates.get(a) === dates.get(b) ? 0 : dates.get(a) < dates.get(b) ? 1 : -1;
+    const shown = person === undefined ? byName(state.holidays, row => row.name ?? "", "seed.holidays", latest) : holidaysOf(person, state);
+    return shown && unless(person === undefined ? [] : personRefusals(person, ctx), "query", success(200, seenBy(role, 0), shown));
 }
 
 /**
@@ -137,13 +137,15 @@ function write(verb, { params, body }, ctx) {
     if (refused === "unknown" || (refused && !allowed)) return refused === "unknown" ? undefined : refused;
     const current = create ? undefined : find(state.holidays, params.holidayId);
     // Rows 23, 24 and 88: an ID that the workspace does not have counts as nobody.
-    const userIds = assigned(body.users, state.users, "users", { active: true, drop: true }), userGroupIds = assigned(body.userGroups, state.groups, "userGroups", { drop: true });
+    const userIds = assigned(body.users, state.users, "users", { active: ids => activePeople(ids, ctx, "body.users.ids"), drop: true });
+    const userGroupIds = assigned(body.userGroups, state.groups, "userGroups", { drop: true });
     if (!userIds || !userGroupIds) return;
     const everyone = body.everyoneIncludingNew === true, annually = body.occursAnnually === true, enabled = entry?.enabled === true;
     // Row 91: an update may end before it starts. That holiday is not a yearly one.
     if (annually && !create && endDate < startDate) return outside("No recording gives a yearly holiday an end before its start.", "body.datePeriod");
     const record = {
-        id: current?.id, workspaceId, name: body.name, userIds, userGroupIds, datePeriod: { startDate, endDate },
+        id: current?.id, workspaceId, name: body.name, userIds: listedInSetOrder(state.users.filter(({ id }) => userIds.includes(id))), userGroupIds,
+        datePeriod: { startDate, endDate },
         occursAnnually: annually, everyoneIncludingNew: everyone, automaticTimeEntryCreation: enabled,
         projectId: enabled ? entry.defaultEntities?.projectId ?? null : null, taskId: enabled ? entry.defaultEntities?.taskId ?? null : null,
     };

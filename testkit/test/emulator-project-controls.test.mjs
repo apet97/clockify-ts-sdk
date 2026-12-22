@@ -56,7 +56,7 @@ test("POST adds an empty group, PATCH replaces the owner, and both survive a fre
     await send(local, 200, "DELETE", groupPath);
 });
 
-test("unsupported membership writes abstain before authorization or any change of state", async () => {
+test("unsupported membership writes of the owner abstain, a member is refused each of them, and no project changes", async () => {
     const local = fixture();
     const member = asMember(local);
     const post = { userIds: [], remove: false, userGroups: selection(group.id) };
@@ -67,7 +67,9 @@ test("unsupported membership writes abstain before authorization or any change o
         { userGroups: { ...post.userGroups, contains: "DOES_NOT_CONTAIN" } },
         { userGroups: { ...post.userGroups, ids: [group.id, group.id] } }, { userGroups: selection("missing") },
     ]) {
-        await send(local, 501, "POST", path + "/memberships", { ...post, ...patch }, member);
+        await send(local, 501, "POST", path + "/memberships", { ...post, ...patch });
+        // Clockify refuses a member before it reads who is named (write-errors-member.json rows 39 to 41, and 55 rows of the sweeps with a group).
+        await send(local, 403, "POST", path + "/memberships", { ...post, ...patch }, member);
     }
     const { message } = await send(local, 501, "PATCH", path + "/memberships", { ...body, memberships: [{ userId }] });
     assert.match(message, /decisions: "model"/);
