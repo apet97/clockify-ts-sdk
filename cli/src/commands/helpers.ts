@@ -238,11 +238,15 @@ export function printWrote(
         verb: "created" | "updated";
         ref: { id: string; name?: string };
         next: NonNullable<CliReceipt["next"]>;
+        warnings?: string[];
     },
 ): void {
-    const { action, entity, verb, ids, data, ref, next } = receipt;
+    const { action, entity, verb, ids, data, ref, next, warnings = [] } = receipt;
+    if (output.mode !== "json" && output.mode !== "ndjson") {
+        for (const warning of warnings) printWarning(warning, output);
+    }
     printReceipt(
-        { ok: true, action, entity, ids, data, changed: { [verb]: [{ type: entity, ...ref }] }, next },
+        { ok: true, action, entity, ids, data, changed: { [verb]: [{ type: entity, ...ref }] }, warnings, next },
         output,
     );
 }

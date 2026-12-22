@@ -1,6 +1,10 @@
 import { policy } from "@apet97/clockify115-sdk/behavior";
+import { startOfDayIn } from "@apet97/clockify115-sdk/dates";
 import { toMinor } from "@apet97/clockify115-sdk/money";
 import { z } from "zod";
+
+import type { Context } from "./client.js";
+import { GuidedError } from "./workspace-diagnostics.js";
 
 export function zStringList<S extends z.ZodType = z.ZodArray<z.ZodString>>(
     schema?: S,
@@ -33,19 +37,38 @@ export const zTimeViewMode = z
         "Server default TIME_SENSITIVE_VIEW when omitted; AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace (else 400 code 501).",
     );
 
+/** Clockify refuses a plain date where it takes a timestamp, so a day is sent as one of its times. */
+export const dayBound = (value: string, time = "T00:00:00Z") => (/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}${time}` : value);
+
 /** Input of the set-rate tools: a rate in major units, stored by Clockify as integer minor units. */
 export const rateInput = {
     rateKind: z.enum(["HOURLY", "COST"]).describe("HOURLY = billable rate; COST = internal cost rate."),
     amount: zNumberLike(z.number()).describe("Rate in major units, e.g. 75 for $75/hr."),
-    since: z.string().optional().describe("Effective-from date (ISO)."),
+    since: z.string().optional().describe("Effective-from date or timestamp."),
 };
 
-export function ratePreview<Ids extends object>(
+/**
+ * Clockify takes only a timestamp with a zone for the start of a rate (live-more-time-forms.json rows 278 and 293) and compares it with the
+ * start of each entry (live-rates-on-entries.json rows 87 and 114). A plain date is the first instant of that day for the caller.
+ */
+export async function rateStart(ctx: Context, since: string): Promise<string> {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(since)) return since;
+    const calendar = await ctx.calendar?.();
+    if (!calendar || (calendar.fallback && calendar.timeZone === "UTC")) {
+        throw new GuidedError("invalid_request", `since: the account's time zone could not be read, so the start of ${since} is not known.`, {
+            hint: `Pass a timestamp with a zone, such as ${since}T00:00:00Z.`, retryable: true,
+        });
+    }
+    return startOfDayIn(since, calendar.timeZone).replace(".000Z", "Z");
+}
+
+export async function ratePreview<Ids extends object>(
+    ctx: Context,
     args: { rateKind: "HOURLY" | "COST"; amount: number; since?: string | undefined },
     ids: Ids,
 ) {
     const amountMinor = toMinor(args.amount, "major");
-    const since = args.since ? { since: args.since } : {};
+    const since = args.since ? { since: await rateStart(ctx, args.since) } : {};
     return { rateKind: args.rateKind, amountMajor: args.amount, amountMinor, request: { ...ids, amount: amountMinor, ...since } };
 }
 

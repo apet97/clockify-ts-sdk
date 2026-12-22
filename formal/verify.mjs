@@ -1234,7 +1234,7 @@ const ANCHORS = [
         "if (result.undo) undos.push({ refs: result.created, undo: result.undo });\n            else unrollbackable.push(...result.created);",
     ]),
     a("mcp/src/tools/workflows/resolve.ts", "create_work_package step order + per-step write tracker (McpWorkPackageSteps)", [
-        'label: "client",\n            classifyFailure: clientWrite.classify,\n            required: false,', "clientWrite.sending();",
+        'label: "client",\n            classifyFailure: clientWrite.classify,\n            required: !projectId,', "clientWrite.sending();",
         'label: "project",\n        classifyFailure: projectWrite.classify,\n        required: true,', "projectWrite.sending();",
         'label: "task",\n            classifyFailure: taskWrite.classify,\n            required: true,', "taskWrite.sending();",
         "label: `tag:${name}`,\n            classifyFailure: tagWrite.classify,\n            required: false,", "tagWrite.sending();",

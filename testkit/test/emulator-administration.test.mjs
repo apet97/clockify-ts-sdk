@@ -268,8 +268,8 @@ test("a list of people does not say that a manager manages nobody when the seed 
 
 test("webhooks of any event follow the recorded session", async () => {
     const e = createClockifyEmulator(quiet);
-    // One webhook without a name existed in the recorded workspace. An empty list does not show what a page below 0 means.
-    await replay(e, "admin-domain-webhooks", { skip: ["create.name-null", "logs.page-negative", "statuses.page-negative"] });
+    // An empty list does not show what a page below 0 means.
+    await replay(e, "admin-domain-webhooks", { skip: ["logs.page-negative", "statuses.page-negative"] });
 });
 
 test("the reads and writes of webhooks, their log and their statuses follow the session live-webhooks", async () => {
@@ -667,6 +667,24 @@ test("a webhook with a trigger source that the workspace does not hold is never 
         }
     }
     assert.deepEqual(e.state.webhooks, []);
+});
+
+test("empty, blank and null fields of a tag, a webhook and the search of its log are answered as recorded", async () => {
+    const texts = recording("live-empty-texts"), nulls = recording("live-null-fields"), of = (rows, kind) => rows.filter(row => row.case.startsWith(kind));
+    for (const [name, rows] of [["live-empty-texts", of(texts, "tag.")], ["live-empty-texts", of(texts, "webhook.")], ["live-null-fields", of(nulls, "webhook")]]) {
+        assert.ok(rows.length >= 7, name);
+        await replay(createClockifyEmulator(quiet), name, { rows });
+    }
+});
+
+test("an update without a name takes the name of a webhook away", async () => {
+    const e = createClockifyEmulator(quiet), { id } = e.fixtures.projects.public;
+    const rows = recording("omissions-webhook-owner"), row = name => rows.find(row => row.case === name);
+    const body = name => JSON.parse(JSON.stringify(row(name).request.body).replace(recordedId, id));
+    const { data: hook } = await send(e, root(e) + "/webhooks", "POST", body("fixture.webhook")), at = `${root(e)}/webhooks/${hook.id}`;
+    assert.equal((await send(e, at, "PUT", body("omit.name"))).status, row("omit.name").status);
+    assert.equal((await send(e, at)).data.name, row("after.name").response.name);
+    assert.equal((await send(e, at, "PUT", body("restore.name"))).data.name, row("restore.name").request.body.name);
 });
 
 test("a webhook without its URL, event, source type or source is refused as recorded", async () => {
