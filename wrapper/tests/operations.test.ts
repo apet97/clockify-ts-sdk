@@ -120,6 +120,14 @@ describe("the operation catalog", () => {
         expect(named.sort()).toEqual(helpers.sort());
     });
 
+    it("says what an entry and a task lose when the body leaves a field out", () => {
+        // live-update-part-of-a-second.json rows 20 and 21, live-task-empty-lists.json rows 18 and 36.
+        expect(findOperation("timeEntries.update")?.description).toMatch(/`end` of a finished entry: without it, Clockify starts its timer again/);
+        expect(findOperation("tasks.update")?.description).toMatch(/`assigneeIds` of the task: without them, Clockify removes the assignees/);
+        const { end } = (findOperation("timeEntries.update")!.input.properties!.body as { properties: Record<string, { description?: string }> }).properties;
+        expect(end?.description).toMatch(/null starts the timer of a finished entry again/);
+    });
+
     it("names one for each update that takes away a stored value when its body leaves something out", () => {
         // In these the schema requires the only field, so nothing can be left out.
         const oneField = ["expenseCategories.archive", "projects.updateTemplate", "users.updateUserCustomFieldValue"];
@@ -417,6 +425,27 @@ describe("operationInputProblems", () => {
                 expect(operationInputProblems(operation, { workspaceId: "w", path, body } as OperationInput), `${name} ${index}`).toEqual([]);
             }
         }
+    });
+
+    it("takes a recorded null of a create and a filter, and of a change that then shows no value", () => {
+        type Row = { case: string; operationId: string; method: string; status: number; request: { body?: object }; response: Record<string, unknown> | null };
+        // Two requests share the type of these bodies, and the other one refuses null or reads it as a value. The estimates: projectEstimateBody.
+        const refused = ["sharedReport.create.name", "link.create.isPublic", "time-off.own.note", "webhook.update.name", "project.estimate.budgetEstimate", "project.estimate.estimateReset"];
+        const wrong: string[] = [];
+        for (const file of ["live-null-fields", "live-empty-texts"]) {
+            const { rows } = JSON.parse(readFileSync(new URL(`../../spec/evidence/recordings/${file}.json`, import.meta.url), "utf8")) as { rows: Row[] };
+            for (const [index, { case: name, operationId, method, status, request: { body }, response }] of rows.entries()) {
+                const field = /^(.+)\.null$/.exec(name)?.[1];
+                if (field === undefined || status >= 300 || body === undefined) continue;
+                const operation = all.find((item) => item.operationId === operationId)!, path = Object.fromEntries((operation.input.properties?.path?.required ?? []).map((key) => [key, "x"]));
+                const key = field.split(".").at(-1)!, reply = [response].flat()[0], value = key === "end" ? (reply?.timeInterval as Record<string, unknown>).end : reply?.[key];
+                const empty = value === null || (key === "clientId" && value === "");
+                const expected = !refused.includes(field) && (method === "POST" || empty);
+                const problems = operationInputProblems(operation, { workspaceId: "w", path, body } as OperationInput);
+                if ((problems.length === 0) !== expected) wrong.push(`${file} ${index} ${name}: ${problems.join() || "taken"}`);
+            }
+        }
+        expect(wrong).toEqual([]);
     });
 
     it("wants every part that is required, and no null in place of one", () => {

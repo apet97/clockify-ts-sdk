@@ -63,8 +63,9 @@ on with `--page`. If the role cannot see amounts, a report runs again without th
 3. Run the same command without `--dry-run`, then read the record back.
 
 Most Clockify `PUT` routes and four `PATCH` routes clear what the body leaves out, and `operations show` prints
-`replacedBy` for them. Use the dedicated command (`clk115 projects update`, `clk115 tags update`): it keeps every field
-that you do not give. Without one, read the record first and send its values again.
+`replacedBy` for them. A finished time entry that is sent without `end` becomes a running timer. Use the dedicated command
+(`clk115 projects update`, `clk115 tags update`): it keeps every field that you do not give. Without one, read the record
+first and send its values again.
 
 ## Check and review changes
 

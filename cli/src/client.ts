@@ -85,7 +85,7 @@ function timerRepair(missing: TimerWarning["missing"]): string {
     const it = missing.length > 1 ? "them" : "it";
     return missing.every(isStopField)
         ? ` For your own timer, \`${stopCommand(missing)}\` sets ${it} and stops the timer in one step.`
-        : ` Set ${it} with \`clk115 operations call timeEntries.update\`.`;
+        : ` Set ${it} with \`clk115 operations call timeEntries.update\`. Send the other fields of the timer too: Clockify clears those that the body leaves out.`;
 }
 
 async function createRoutedClient(

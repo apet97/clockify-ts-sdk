@@ -77,6 +77,9 @@ function meaning(schema) {
     if (description) result.description = collapse(description);
     return result;
 }
+/** A POST has nothing to clear, so its listing leaves out the null that the document allows. The check takes it. */
+const withoutNull = (value) => Array.isArray(value) ? value.map(withoutNull) : value && typeof value === "object" ?
+    Object.fromEntries(Object.entries(value).filter(([key, item]) => key !== "null" || item !== true).map(([key, item]) => [key, withoutNull(item)])) : value;
 function sample(schema, all, field = "") {
     if (schema.anyOf) return sample(schema.anyOf[0], all, field);
     if (schema.enum) return schema.enum[0];
@@ -388,8 +391,10 @@ for (const row of corrected) {
                 "filename",
             ]);
         }
-        if (body && op.operationId !== "uploadImage")
-            assert.deepEqual(meaning(schema.properties.body), meaning(body.content[media].schema));
+        if (body && op.operationId !== "uploadImage") {
+            const expected = meaning(body.content[media].schema);
+            assert.deepEqual(meaning(schema.properties.body), method === "POST" ? withoutNull(expected) : expected);
+        }
         for (const all of [false, true]) {
             const args = businessArgs(tool, all);
             const host = new URL((op.servers ?? spec.servers)[0].url);
@@ -745,6 +750,15 @@ test("the bare group selector adds exact operations to lean", async () => {
         await caller.close();
         await selected.close();
     }
+});
+
+test("a POST takes null where the document allows it, and its listing does not offer it", async () => {
+    const op = lookup("filterInvoices"), body = { page: 1, pageSize: 50, companies: null, statuses: null };
+    assert.doesNotMatch(JSON.stringify(op.inputSchema), /"null"/);
+    assert.match(JSON.stringify(lookup("updateInvoice").inputSchema.properties.body.properties.note), /"null"/);
+    assert.equal((await call(op.name, { body }, true)).structuredContent.ok, true);
+    assert.deepEqual(seen.at(-1).body, body);
+    assert.equal((await call(op.name, { body: { ...body, strictSearch: "yes" } }, true)).structuredContent.ok, false);
 });
 
 test("a lost write response is a classified connection error with verification recovery", async () => {

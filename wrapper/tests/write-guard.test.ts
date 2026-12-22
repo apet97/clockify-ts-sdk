@@ -490,7 +490,7 @@ describe("decideWrite", () => {
     it("sends a timer without a required field and says what Clockify will refuse, and refuses the finished entry", () => {
         const decide = (body: Record<string, unknown>, settings: Record<string, unknown> = {}, role = "admin") =>
             decideWrite("timeEntries.create", { body }, facts("PRO", role, { ...dev, forceProjects: true, ...settings }));
-        const start = "2026-12-21T09:00:00Z", needs = { reason: "required-fields", missing: ["project"], text: expect.stringMatching(/projectId \(forceProjects\).*timeEntries\.update sets it/) as unknown };
+        const start = "2026-12-21T09:00:00Z", needs = { reason: "required-fields", missing: ["project"], text: expect.stringMatching(/projectId \(forceProjects\).*timeEntryUpdate sets it/) as unknown };
         expect(decide({ start })).toEqual({ kind: "allow", warnings: [], timer: [needs] });
         // The timer starts before the lock date too, which binds a member.
         expect(decide({ start: "2026-12-19T09:00:00Z" }, locked, "member")).toEqual({ kind: "allow", warnings: [], timer: [needs, { reason: "lock-date", missing: [], text: expect.any(String) as unknown }] });

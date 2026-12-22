@@ -42,7 +42,7 @@ const reasons = {
     "required-field": "The entry lacked a required project.",
     "required-task": "The entry lacked a required task.",
     "required-tag": "The entry lacked a required tag.",
-    "bulk-required-tag": "Clockify required a tag. This bulk PUT has no tagIds field. Use timeEntries.update with tagIds for each entry.",
+    "bulk-required-tag": "Clockify required a tag, and this bulk PUT had none. Send tagIds for each entry, or use timeEntries.update with tagIds.",
     "required-description": "The entry lacked a required description.",
     "required-custom-field": "The entry lacked a required custom text field.",
     "required-number-field": "The entry lacked a required custom number field.",

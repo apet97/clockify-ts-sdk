@@ -94,11 +94,27 @@ describe("exact tools for operations an update builder replaces", () => {
         expect(sent).toEqual([]);
     });
 
-    it("keeps each bulk-updated time entry's description", async () => {
-        const { write, sent } = await session({ "/time-entries/e1": { id: "e1", description: "kept" } });
-        const entry = { id: "e1", start: "2026-06-01T09:00:00Z", end: "2026-06-01T10:00:00Z", billable: true };
-        await write("clockify_api_time_entries_start_timer", { path: { userId }, body: [entry] });
-        expect(sent).toEqual([{ method: "PUT", path: `/user/${userId}/time-entries`, body: [{ ...entry, description: "kept" }] }]);
+    it("keeps a finished entry finished when the body has no end, and starts its timer again for a null", async () => {
+        const [start, end] = ["2026-06-01T09:00:00Z", "2026-06-01T10:00:00Z"];
+        const entry = { id: "e1", description: "Old", billable: true, projectId: "p1", taskId: null, tagIds: ["g1"], type: "REGULAR", customFieldValues: [], timeInterval: { start, end } };
+        const { write, sent } = await session({ "/time-entries/e1": entry });
+        const preview = await write("clockify_api_time_entries_update", { path: { timeEntryId: "e1" }, body: { start, description: "New" } });
+        expect(preview.carried).toContain("end");
+        await write("clockify_api_time_entries_update", { path: { timeEntryId: "e1" }, body: { start, end: null } });
+        expect(sent.map(({ body }) => body)).toMatchObject([{ start, end, description: "New", projectId: "p1", tagIds: ["g1"] }, { start, end: null, description: "Old" }]);
+    });
+
+    it("keeps what a bulk update of time entries leaves out, and names it in the preview", async () => {
+        const stored = { description: "kept", projectId: "p1", taskId: "t1", tagIds: ["g1", "g2"] };
+        const { write, sent } = await session({ "/time-entries/e1": { ...stored, id: "e1" }, "/time-entries/e2": { ...stored, id: "e2" } });
+        const times = { start: "2026-06-01T09:00:00Z", end: "2026-06-01T10:00:00Z", billable: true };
+        const preview = await write("clockify_api_time_entries_start_timer", {
+            path: { userId }, body: [{ ...times, id: "e1" }, { ...times, id: "e2", description: "new", tagIds: [] }],
+        });
+        expect(sent).toEqual([{ method: "PUT", path: `/user/${userId}/time-entries`, body: [
+            { ...times, ...stored, id: "e1" }, { ...times, ...stored, id: "e2", description: "new", tagIds: [] },
+        ] }]);
+        expect(preview.carried).toEqual(["[0].description", "[0].projectId", "[0].taskId", "[0].tagIds", "[1].projectId", "[1].taskId"]);
     });
 
     it("sends the caller's body unchanged for an operation no builder replaces", async () => {

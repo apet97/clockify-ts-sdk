@@ -306,9 +306,9 @@ export const clientUpdate = entityUpdate<InWorkspace & { clientId: string }, Cli
     {
         name,
         address: orNull(text),
-        email: text,
-        note: text,
-        ccEmails: texts,
+        email: orNull(text),
+        note: orNull(text),
+        ccEmails: orNull(texts),
         archived: requiredFlag,
         // The reply to null names a currency (reads-effect-e1-admin.json row 8). No recording shows whether the client had it before.
         currencyId: neverNull(textIfAny),
@@ -328,7 +328,7 @@ export const taskUpdate = entityUpdate<
     "task",
     {
         name,
-        assigneeId: optional(text),
+        assigneeId: orNull(optional(text)),
         assigneeIds: texts,
         userGroupIds: texts,
         billable: requiredFlag,
@@ -401,6 +401,10 @@ function writableCustomFields(values: unknown): unknown {
 
 const isEntryType = oneOf("REGULAR", "BREAK");
 
+// Most webhook deliveries hold the task and the tags only as records.
+const entryTask: Field = { ...text, from: entryTaskId };
+const entryTags: Field = { ...texts, from: entryTagIds };
+
 export type TimeEntryUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateTimeEntriesRequest>;
 export const timeEntryUpdate = entityUpdate<
     InWorkspace & { timeEntryId: string },
@@ -410,13 +414,13 @@ export const timeEntryUpdate = entityUpdate<
     "time entry",
     {
         start: { from: "timeInterval.start", is: isName, required: true },
-        end: { from: "timeInterval.end", is: isName },
-        description: text,
+        // null starts the timer of a stopped entry again (live-null-fields.json row 37).
+        end: orNull({ from: "timeInterval.end", is: isName }),
+        description: orNull(text),
         billable: requiredFlag,
-        projectId: text,
-        // Most webhook deliveries hold the task and the tags only as records.
-        taskId: { ...text, from: entryTaskId },
-        tagIds: { ...texts, from: entryTagIds },
+        projectId: orNull(text),
+        taskId: orNull(entryTask),
+        tagIds: entryTags,
         customFields: {
             from: "customFieldValues",
             is: (value) => Array.isArray(value) && value.every(isRecord),
@@ -434,23 +438,33 @@ export const timeEntryUpdate = entityUpdate<
 export type TimeEntryBulkItem = ClockifyApi.BulkEditTimeEntryRequest;
 export type TimeEntryBulkRef = Omit<ClockifyApi.StartTimerTimeEntriesRequest, "body">;
 
+// Recorded: the bulk PUT clears the tags and the task of an entry that is sent without them, and keeps its custom fields
+// (spec/evidence/recordings/live-bulk-update-left-out.json, rows 16 to 26). It clears the description too, and keeps
+// `billable` (omissions-gap2-<role>.json, rows 6 to 8 and 14 to 16) and `type`. Where each entry needs a project, it
+// refuses an entry without one (rows 10 to 12). No recording shows the other case, so the project is sent as well.
+const bulkCarried: Fields = { description: text, projectId: text, taskId: entryTask, tagIds: entryTags };
+
 /**
- * The bulk time-entry PUT (`timeEntries.startTimer`, PUT /workspaces/{workspaceId}/user/{userId}/time-entries)
- * that keeps each entry's description. Measured with the admin, team manager, project manager and member keys
- * (spec/evidence/recordings/omissions-gap2-<role>.json): an entry sent without description has it reset to "".
- * `body` gives each entry that leaves description out the description of its record in `current` (entries as
- * Clockify reads them, matched by id); a missing record or description throws UnsafeUpdateError, and a null one
- * is left out, as there is nothing to lose. `apply` reads each such entry first (`timeEntries.get`), then sends.
+ * The bulk time-entry PUT (`timeEntries.startTimer`, PUT /workspaces/{workspaceId}/user/{userId}/time-entries) that
+ * keeps the description, project, task and tags of an entry that is sent without them. `body` takes them from the
+ * entry's record in `current` (entries as Clockify reads them, matched by id). A missing record or field throws
+ * UnsafeUpdateError. A null one stays out, because there is nothing to lose. `apply` first reads each entry that leaves
+ * one of them out (`timeEntries.get`), then sends. An entry that moves to another project leaves its task behind.
+ *
+ * Clockify refuses an archived tag in this PUT (404), also one that the entry has already. Take the tag out of the
+ * archive first, or give the `tagIds` of that entry without it: the entry then loses it. No recording shows if the other
+ * entries of a refused request are changed, so read them again. For a member or a team manager Clockify also refuses a
+ * private project (400), and it drops a task that is done, although the request names it, without an error: the reply
+ * has `taskId: null` (entry-rules-2026-12-22.json, rows 233 and 321).
  */
 export const timeEntriesBulkUpdate = {
     body(current: readonly unknown[], entries: readonly TimeEntryBulkItem[]): TimeEntryBulkItem[] {
         return entries.map((entry) => {
-            if (entry.description !== undefined) return { ...entry };
-            const record = current.find((item) => isRecord(item) && item.id === entry.id);
-            const description = isRecord(record) ? record.description : undefined;
-            if (description === null) return { ...entry };
-            if (!isText(description)) throw new UnsafeUpdateError("time entry", "description");
-            return { ...entry, description: description as string };
+            const record: Json = current.find((item): item is Json => isRecord(item) && item.id === entry.id) ?? {};
+            const given = new Set(definedEntries(entry).map(([key]) => key));
+            const moves = entry.projectId !== undefined && record.projectId !== undefined && entry.projectId !== record.projectId;
+            if (moves) given.add("taskId");
+            return { ...entry, ...carry("time entry", bulkCarried, record, "", given) };
         });
     },
     async apply(
@@ -461,7 +475,7 @@ export const timeEntriesBulkUpdate = {
     ): Promise<ClockifyApi.TimeEntriesTimeEntry[]> {
         const current = await Promise.all(
             entries
-                .filter((entry) => entry.description === undefined)
+                .filter((entry) => Object.keys(bulkCarried).some((key) => entry[key as keyof TimeEntryBulkItem] === undefined))
                 .map((entry) => client.timeEntries.get({ workspaceId: ref.workspaceId, timeEntryId: entry.id }, options)),
         );
         return client.timeEntries.startTimer({ ...ref, body: timeEntriesBulkUpdate.body(current, entries) }, options);
@@ -482,8 +496,8 @@ export const customFieldUpdate = entityUpdate<
             required: true,
         },
         allowedValues: optional(texts),
-        description: optional(text),
-        placeholder: optional(text),
+        description: orNull(optional(text)),
+        placeholder: orNull(optional(text)),
         onlyAdminCanEdit: optional(flag),
         required: optional(flag),
         status: { is: oneOf("INACTIVE", "VISIBLE", "INVISIBLE"), optional: true },
@@ -604,16 +618,16 @@ export const timeOffPolicyUpdate = entityUpdate<
         },
         users: { from: "userIds", is: isTexts, to: activeScope, takes: isScope, required: true },
         userGroups: { from: "userGroupIds", is: isTexts, to: activeScope, takes: isScope, required: true },
-        automaticAccrual: {
+        automaticAccrual: orNull({
             fields: nested<ClockifyApi.AutomaticAccrualRequest>({
                 amount: { is: isNumber, required: true },
                 period,
                 timeUnit,
             }),
-        },
-        automaticTimeEntryCreation: automaticEntries,
-        color: text,
-        icon: {
+        }),
+        automaticTimeEntryCreation: orNull(automaticEntries),
+        color: orNull(text),
+        icon: orNull({
             is: oneOf(
                 "UMBRELLA",
                 "SNOWFLAKE",
@@ -626,8 +640,8 @@ export const timeOffPolicyUpdate = entityUpdate<
                 "MONETIZATION",
                 "CALENDAR",
             ),
-        },
-        negativeBalance: {
+        }),
+        negativeBalance: orNull({
             fields: nested<ClockifyApi.NegativeBalanceRequest>({
                 amount: number,
                 amountValidForTimeUnit: optional(flag),
@@ -635,7 +649,7 @@ export const timeOffPolicyUpdate = entityUpdate<
                 shouldReset: flag,
                 timeUnit,
             }),
-        },
+        }),
         toilSyncMethod: kept({ is: oneOf("ADD_NEW_USERS", "IGNORE_NEW_USERS", "REMOVE_USERS") }),
     },
     {
@@ -771,16 +785,16 @@ export const invoiceUpdate = entityUpdate<
 >(
     "invoice",
     {
-        billFrom: optional(text),
-        clientAddress: optional(text),
+        billFrom: orNull(optional(text)),
+        clientAddress: orNull(optional(text)),
         clientId: text,
-        companyId: optional(text),
+        companyId: orNull(optional(text)),
         currency: name,
         dueDate: date,
         issuedDate: date,
-        note: optional(text),
+        note: orNull(optional(text)),
         number: name,
-        subject: optional(text),
+        subject: orNull(optional(text)),
         taxType: { is: oneOf("COMPOUND", "SIMPLE", "NONE"), optional: true },
         visibleZeroFields: {
             is: isZeroFields,
@@ -873,9 +887,9 @@ export const recurringAssignmentUpdate = entityUpdate<
         // Clockify stores an assignment without hours when a request sends null (live-plan-lists.json row 144).
         hoursPerDay: { is: (hours) => hours === null || isNumber(hours), required: true, nullable: true, takesNull: true },
         billable: requiredFlag,
-        note: optional(text),
-        taskId: optionalId,
-        startTime: optional(text),
+        note: orNull(optional(text)),
+        taskId: orNull(optionalId),
+        startTime: orNull(optional(text)),
         includeNonWorkingDays: kept(flag),
         seriesUpdateOption: kept(text),
     },

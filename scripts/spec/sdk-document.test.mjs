@@ -144,6 +144,29 @@ test("an update keeps the time unit of a policy, whatever it sends", () => {
 // that a request shares gets a second schema for the answer, as SharedReportStoredFilter.
 const neverNull = new Map([]);
 
+const fieldsOf = lists => Object.entries(lists).flatMap(([schema, names]) => names.split(" ").map(name => schema + "." + name));
+// Clockify accepts null there in a change, and the answer then shows another value or nothing of the field: `billable: null` makes a project
+// non-billable and `status: null` a custom field INACTIVE. The SDK keeps refusing it. Where the answer shows null, the document declares it.
+const notNoValue = fieldsOf({
+    BulkEditTimeEntryRequest: "billable", ClientUpdate: "archived", RateRequest: "since", TimeEntryUpdate: "billable customFields tagIds type",
+    TaskUpdateRequest: "assigneeIds billable budgetEstimate estimate status userGroupIds", UpdateBalanceAssignmentV1Request: "balanceChange dateRange note",
+    SharedReportUpdate: "filter isPublic", UpdateBalanceRequest: "note value", UpdateCustomFieldRequest: "allowedValues onlyAdminCanEdit required status type",
+    UpdateHolidayRequest: "color everyoneIncludingNew occursAnnually userGroups",
+    UpdateInvoiceRequest: "clientId discountPercent tax2Percent taxPercent taxType visibleZeroFields", UpdateProjectCustomFieldRequest: "status",
+    UpdateProjectMembershipsRequest: "userGroups", UpdateProjectRequest: "archived billable color isPublic name note",
+    UpdateRecurringAssignmentRequest: "billable includeNonWorkingDays seriesUpdateOption",
+    UpdateTimeOffPolicyRequest: "allowHalfDay allowNegativeBalance archived everyoneIncludingNew hasExpiration toilSyncMethod userGroups",
+    patchWorkspacesWorkspaceIdTimeEntriesInvoiced: "invoiced",
+});
+// Another request with the same schema refuses null (live-empty-texts.json rows 166 and 256). A shared report takes null as its name and
+// for isPublic only when it is created (live-empty-texts.json rows 179 and 180, live-null-fields.json rows 275 and 278).
+// In an estimate, null turns a stored one off (row 68), and projectEstimateBody carries it.
+const otherwiseRefused = fieldsOf({
+    WebhookRequest: "name", SharedReportCreate: "isPublic name", CreateTimeOffRequest: "note",
+    UpdateProjectEstimateRequest: "budgetEstimate estimateReset timeEstimate",
+});
+const refusedNulls = new Set([...notNoValue, ...otherwiseRefused]);
+
 /**
  * Each field that is null in a recorded answer, or with `sent` in a request that Clockify accepted, and that `document` declares as never
  * null, with the first operation that shows it.
@@ -190,7 +213,21 @@ test("a field that an accepted request sends as null is declared so", () => {
     // For example a holiday without automatic entries, created and changed (live-holiday-parts.json rows 2 and 7).
     const { found, compared } = hiddenNulls(doc, { sent: true });
     assert.ok(compared > 10_000, "the check reads the recorded requests: " + compared);
-    assert.deepEqual([...found], []);
+    assert.deepEqual([...found].filter(([field]) => !refusedNulls.has(field)), []);
+    assert.deepEqual([...refusedNulls].filter(field => !found.has(field)), [], "a reason without a field");
+});
+
+test("the SDK refuses a recorded null only where the answer does not show it", () => {
+    const names = new Set(notNoValue), bodies = new Map(Object.values(doc.paths).flatMap(Object.values).filter(op => op?.requestBody)
+        .map(op => [op.operationId, op.requestBody.content?.["application/json"]?.schema]));
+    const shown = [];
+    for (const { operationId, method, status, request, response } of rows(tuning)) {
+        const [body, answer] = [request?.body, response].map(value => [value].flat()[0]), declared = bodies.get(operationId);
+        if (status >= 300 || method === "POST" || !declared || !body) continue;
+        const name = (declared.items ?? declared).$ref?.split("/").pop() ?? operationId;
+        for (const key of Object.keys(body)) if (body[key] === null && answer?.[key] === null && names.has(name + "." + key)) shown.push(operationId + "." + key);
+    }
+    assert.deepEqual([...new Set(shown)], []);
 });
 
 test("a type that loses its null is found", () => {
@@ -199,5 +236,6 @@ test("a type that loses its null is found", () => {
         delete schemas[name].properties[field].nullable;
     }
     assert.deepEqual([...hiddenNulls(old).found.keys()].sort(), ["SharedReportStoredFilter.weeklyFilter", "TimeEntryDto.taskName"]);
-    assert.deepEqual([...hiddenNulls(old, { sent: true }).found.keys()].sort(), ["ClientUpdate.address", "CreateHolidayRequest.automaticTimeEntryCreation"]);
+    assert.deepEqual([...hiddenNulls(old, { sent: true }).found.keys()].filter(field => !refusedNulls.has(field)).sort(),
+        ["ClientUpdate.address", "CreateHolidayRequest.automaticTimeEntryCreation"]);
 });

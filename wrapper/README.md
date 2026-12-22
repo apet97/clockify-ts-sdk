@@ -502,6 +502,7 @@ before the write is applied, so `runWrite` sends the write again:
   [`currentRecord`](#operation-catalog)). Read that record in `beforeResend`, or send the write once with
   `rateLimitRetries: 0`.
 - A write refused on every send is `refused` with reason `rate-limited`. Nothing was applied, so you can send it later.
+  For a start, a stop or a line delete, read the record again first.
 
 A 429 with another body, a timeout or a 5xx is never resent: the write can have been applied. The result is
 `possibly-committed`. Read the record back.
@@ -725,9 +726,15 @@ claims of each update in `behavior()`, from `/behavior`, show what Clockify rese
 
 Three more calls replace a set:
 
-- The bulk time-entry `PUT` (`timeEntries.startTimer`) resets the description of each entry sent without one.
-  `timeEntriesBulkUpdate.apply(client, { workspaceId, userId }, entries)` reads those entries and sends the stored text.
-  `.body(records, entries)` does the same from records that you hold.
+- The bulk time-entry `PUT` (`timeEntries.startTimer`) clears the description, the task and the tags of each entry sent
+  without them, and gives no error. `timeEntriesBulkUpdate.apply(client, { workspaceId, userId }, entries)` reads an
+  entry first when you leave out its description, project, task or tags, and sends the stored value.
+  `.body(records, entries)` does the same from records that you hold. To clear one, send it empty: `tagIds: []`. An entry
+  that you move to another project leaves its task behind.
+  - Clockify refuses an archived tag here (404), also one that the entry has already. Take the tag out of the archive
+    first, or give `tagIds` without it: the entry then loses it. No recording shows if the other entries of that request
+    are changed, so read them again.
+  - For a member or a team manager it drops a task that is done, without an error: the reply then has `taskId: null`.
 - `projects.updateMemberships` replaces the member set. A member left out loses the project, and a member without a rate
   loses the project rate. `projectMembershipsBody(project, body)` keeps current members and their rates. `{ replace: true }`
   sends your list as the whole set.
@@ -1023,6 +1030,7 @@ const client = createClockifyClient({
 - Hooks get the live `ctx.headers` with `X-Api-Key` or `X-Addon-Token`, and the unredacted `ctx.url`. Redact both before
   you log them.
 - Read a clone of the response, as in `await response.clone().json()`, or the caller cannot read the body.
+  Read or cancel each clone that you make: while one is unread, `await response.body.cancel()` does not end.
 - A retry event needs a `retryPolicy`. Without one, each retry of the generated client looks like one more request.
 - The client also accepts a `logging` option. The SDK sends it no request events.
 - `otelHooks({ startSpan })` from `/otel-hooks` gives span attributes of the OpenTelemetry HTTP conventions (v1.27,
