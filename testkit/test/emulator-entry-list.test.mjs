@@ -3,14 +3,17 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { createClockifyEmulator } from "../emulator.mjs";
+import { roleMatrix } from "../fixtures.mjs";
+import { createMockClockifyServer, MOCK_ROLE_FIXTURES } from "../mock-clockify-server.mjs";
+import { entriesInListWindow } from "../report-rows.mjs";
 
 const recording = name => JSON.parse(readFileSync(new URL(`../../spec/evidence/recordings/${name}.json`, import.meta.url), "utf8"));
 const answer = (rows, name) => rows.find(row => row.case === name);
 const start = day => ({ start: day + ":00Z", end: day + ":30Z", duration: "PT30S", timeZone: "Etc/UTC" });
 
 /** A twin whose owner is in Belgrade and has the given entries, and one who asks for a user's list. */
-function twin(entries, role = "owner") {
-    const local = createClockifyEmulator({ rateLimit: false, seed: {
+function twin(entries, role = "owner", options = {}) {
+    const local = createClockifyEmulator({ rateLimit: false, ...options, seed: {
         clients: [{ id: "client", name: "Client", archived: false }],
         projects: [{ id: "p", name: "Project", color: "#039BE5", clientId: "client", public: true, archived: false, billable: true, template: false, note: "Note",
             memberships: [], hourlyRate: { amount: 0, currency: "USD" } }, { id: "other", name: "Other", public: true, archived: false, billable: true, template: false }],
@@ -22,13 +25,14 @@ function twin(entries, role = "owner") {
     local.state.entries.splice(0, Infinity, ...local.state.entries.filter(row => entries.some(({ id }) => id === row.id)));
     const zone = (id, timeZone) => { const user = local.state.users.find(row => row.id === id); user.settings = { ...user.settings, timeZone }; };
     zone(local.userId, "Europe/Belgrade");
-    const caller = role === "owner" ? local : local.asRole(role);
+    let caller = role === "owner" ? local : local.asRole(role);
     if (caller !== local) zone(caller.userId, "Etc/UTC");
     const list = async (query, user = local.userId) => {
         const response = await caller.fetch("/workspaces/" + local.workspaceId + "/user/" + user + "/time-entries?" + new URLSearchParams(query));
         return { status: response.status, lastPage: response.headers.get("Last-Page"), body: await response.json() };
     };
-    return { local, caller, list, ids: async query => (await list(query)).body.map(row => row.id) };
+    const rebind = () => { caller = local.asUser(caller.userId, { settings: local.settings }); };
+    return { local, caller, list, rebind, ids: async query => (await list(query)).body.map(row => row.id) };
 }
 
 test("a page size up to 5000 is answered on the lists that accept it, and refused above their own maximum", async () => {
@@ -110,7 +114,54 @@ test("hydrated=true replaces the IDs by records, in the detail that Clockify giv
     }
     const own = twin(entries.map(entry => ({ ...entry })), "member");
     for (const entry of own.local.state.entries) entry.userId = own.caller.userId;
+    delete own.local.state.users.find(row => row.id === own.caller.userId).customFields;
     const { body: [mine] } = await own.list({ hydrated: "true" }, own.caller.userId);
     assert.equal(mine.user.id, own.caller.userId);
     assert.deepEqual([mine.task.status, mine.task.budgetEstimate, mine.project.note, mine.project.duration], ["ACTIVE", null, "Note", "PT0S"]);
+    const live = answer(rows, "hydrated-member-lists-itself").response[0];
+    assert.deepEqual([mine.kiosk, mine.user.memberships], [live.kiosk, live.user.memberships]);
+    assert.deepEqual([mine.kiosk, mine.user.memberships, mine.user.customFields], [null, [], []]);
+});
+
+test("a hydrated entry that no recording covers is refused, and the refusal says why", async () => {
+    const entries = [{ id: "one", at: "2024-03-04T08:00", taskId: "task", tagIds: ["x"] }];
+    const refusal = async (role, change = () => {}, ofCaller = false, options = {}) => {
+        const { local, caller, list, rebind } = twin(entries, role, options);
+        if (ofCaller) local.state.entries[0].userId = caller.userId;
+        change(local, caller);
+        if (role !== "owner") rebind();
+        const { status, body } = await list({ hydrated: "true" }, local.state.entries[0].userId);
+        assert.equal((await list({}, local.state.entries[0].userId)).status, 200, "the plain list is answered");
+        return [status, body.parameter];
+    };
+    assert.deepEqual(await refusal("project_manager"), [501, "role"]);
+    assert.deepEqual(await refusal("project_manager", undefined, true), [501, "role"]);
+    assert.deepEqual(await refusal("team_manager", undefined, true), [501, "role"]);
+    assert.deepEqual(await refusal("team_manager", (local, caller) => {
+        const role = local.state.users.find(row => row.id === caller.userId).roles.find(item => item.role === "TEAM_MANAGER");
+        role.entities = [{ id: local.userId }];
+    }, false, { decisions: "model" }), [501, "seed.users"]);
+    assert.deepEqual(await refusal("owner", local => { local.state.tags.splice(0); }), [501, "seed.tags"]);
+    assert.deepEqual(await refusal("member", local => { local.state.projects.find(row => row.id === "p").costRate = { amount: 100, currency: "USD" }; }, true), [501, "seed.projects"]);
+});
+
+test("a week whose instant has no reading names get-week-before", () => {
+    const [reason, parameter] = entriesInListWindow([], { "get-week-before": "no instant" }, "Etc/UTC").refused;
+    assert.deepEqual([reason, parameter], ["The twin reads a time bound only when it is an instant.", "query.get-week-before"]);
+});
+
+test("the mock server lists entries with the same start in the recorded order too", async (t) => {
+    const { rows } = recording("probe-entry-list");
+    const names = ["s1", "s2", "s3", "s4"], sameStart = new Map(names.map(name => [answer(rows, "same-start.need." + name).response.id, name]));
+    const live = answer(rows, "same-start").response.map(row => sameStart.get(row.id)).filter(Boolean);
+    const mock = createMockClockifyServer({ roleProfile: { role: "owner", matrix: roleMatrix } });
+    t.after(() => mock.close());
+    const base = await mock.listen() + "/workspaces/" + mock.workspaceId;
+    for (const description of names) {
+        const response = await fetch(base + "/time-entries", { method: "POST", headers: { "content-type": "application/json" },
+            body: JSON.stringify({ description, projectId: MOCK_ROLE_FIXTURES.projects.public.id, start: "2024-03-04T08:00:00Z", end: "2024-03-04T08:30:00Z" }) });
+        assert.equal(response.status, 201);
+    }
+    const response = await fetch(base + "/user/" + mock.userId + "/time-entries?page-size=50");
+    assert.deepEqual((await response.json()).map(row => row.description).filter(text => names.includes(text)), live);
 });

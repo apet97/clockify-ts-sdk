@@ -142,7 +142,8 @@ The [list tests](../testkit/test/emulator-list.test.mjs) exercise the emulator t
   within 14 hours of a bound, the emulator answers 501. `get-week-before` lists the
   168 hours before its instant and replaces the other filters and the page number.
   `hydrated=true` returns the project, task, tags and user as records; a caller who
-  is no administrator sees less of them in another user's entry. Of two entries with the
+  is no administrator sees less of them in another user's entry. A project manager gets
+  the 501, because no recording shows such an entry to that role. Of two entries with the
   same start, the one created later comes first.
 - Other supported filters include task activity, project visibility, template status,
   billable projects, archived records, a single excluded tag ID and time-off policy status.
@@ -150,8 +151,9 @@ The [list tests](../testkit/test/emulator-list.test.mjs) exercise the emulator t
 A query requiring absent data, an ambiguous case comparison, repeated scalar
 parameters or an unmodeled sort returns an unknown response.
 An unknown local response uses HTTP 501 and does not consume the simulated request budget.
-A `page-size` above 200 gets one too, although Clockify [answered larger pages](./api-behavior.md#lists)
-from the time-entry, project, client and tag lists.
+A `page-size` works up to the largest one that Clockify accepted for the list: 5000 for time entries, projects, tasks,
+clients, tags, users and groups, and 200 for time-off policies. Above that, these lists get
+Clockify's 400. A list without a recorded maximum answers up to 200 ([list rules](./api-behavior.md#lists)).
 For example, a successful basic project GET does not establish the hydrated response.
 The emulator declines unsupported detail query options. It also leaves linked records
 intact when it cannot model the effects of deleting a parent, such as a task with saved time.

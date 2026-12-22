@@ -83,8 +83,9 @@ const readBy = role => role === "team_manager" ? "omissions-timeoff-team_manager
  * approves its requests (probe-reads-by-id.json). No recording reads a policy for everyone; the twin counts each user as held by it.
  */
 function readsPolicy(policy, { state, role, userId }) {
-    return members(policy, state).includes(userId) || policy.approve?.userIds?.includes(userId) === true ||
-        (role === "team_manager" && policy.approve?.teamManagers === true);
+    if (members({ ...policy, everyoneIncludingNew: false }, state).includes(userId) || policy.approve?.userIds?.includes(userId) === true ||
+        (role === "team_manager" && policy.approve?.teamManagers === true)) return true;
+    return policy.everyoneIncludingNew ? outside("No recording shows this caller's read of a policy that holds everyone.", "seed.policies") : false;
 }
 
 function policies(verb, { params, body }, ctx) {
@@ -95,7 +96,8 @@ function policies(verb, { params, body }, ctx) {
         if (!policy) {
             return administers(role) && objectId(params.policyId) ? noPolicy(params.policyId) : unknownPolicy();
         }
-        if (!administers(role) && !readsPolicy(policy, ctx)) return denied;
+        const reads = administers(role) || readsPolicy(policy, ctx);
+        if (!reads) return reads === false ? denied : undefined;
         const absent = policyFields.find(key => policy[key] === undefined);
         if (absent) return outside("The seeded policy has no field " + absent + ", which Clockify always returns.", "seed.policies");
         if (administers(role)) return success(200, "omissions-timeoff-owner.json#/rows/18", policy);

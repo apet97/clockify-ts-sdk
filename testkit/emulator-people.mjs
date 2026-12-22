@@ -13,9 +13,10 @@ const lists = new Set(["holidays.list", "holidays.listInPeriod", "timeOff.list",
 
 // With the time-off module off, Clockify refuses these for every role, also for the owner
 // (spec/evidence/cassettes/elevation/capabilities-sweep-targets-time-off-20261214050522978.json, settings profile-dac6b47bb429).
-const offReads = new Set(["balances.getForUser", "balances.listForPolicy", "balanceAssignment.getBalanceAssignmentsForUserAndPolicy"]);
+const offWithoutBody = new Set(["timeOffPolicies.get", "timeOffPolicies.delete", "balances.getForUser", "balances.listForPolicy",
+    "balanceAssignment.getBalanceAssignmentsForUserAndPolicy"]);
 const moduleOff = (action, request, ctx) => {
-    if (offReads.has(action)) return denied;
+    if (offWithoutBody.has(action)) return denied;
     // A write still has its body checked first, and nobody holds the role that it then needs.
     if (action.startsWith("timeOffPolicies.")) return timeOff(action, request, { ...ctx, role: "member" });
     if (action === "holidays.create") return holidays(action, request, { ...ctx, role: "member" });

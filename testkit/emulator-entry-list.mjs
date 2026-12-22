@@ -24,7 +24,7 @@ const only = (row, shown) => Object.fromEntries(Object.entries(row).map(([key, v
 /**
  * One entry with hydrated=true: its tags, task, project and user as records, and no approval fields. An administrator
  * sees each record in full. Another caller sees its own entries almost so, and in another user's entry only the names of
- * the project and the task. The project's duration is always PT0S. `reply` is the entry as the plain list shows it.
+ * the project and the task. No recording shows such an entry to a project manager. The project's duration is always PT0S. `reply` is the entry as the plain list shows it.
  */
 export function hydratedEntry(reply, ctx) {
     const { state, role, userId } = ctx;
@@ -38,6 +38,9 @@ export function hydratedEntry(reply, ctx) {
         if (!found) return outside("A hydrated entry names a record that the seed does not hold in " + table + ".", "seed." + table);
     }
     const admin = administers(role), open = admin || entry.userId === userId;
+    if (holdsRole(role, "project_manager") || (holdsRole(role, "team_manager") && entry.userId === userId)) {
+        return outside("No recording shows a hydrated entry to a project manager, or a team manager's own hydrated entry.", "role");
+    }
     if (!open && holdsRole(role, "team_manager") &&
         find(state.users, userId)?.roles?.some(item => item.role === "TEAM_MANAGER" && item.entities?.some(({ id }) => id === entry.userId))) {
         return outside("No recording shows a hydrated entry of a user whom the calling team manager manages.", "seed.users");

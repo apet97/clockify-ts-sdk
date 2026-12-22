@@ -59,6 +59,7 @@ const REMOVALS = [
         first: (id) => ["PATCH", "/expenses/categories/" + id + "/status", { archived: true }] },
     { kind: "projects", make: ["/projects", "/projects/from-template"], item: (id) => "/projects/" + id,
         first: (id) => ["PUT", "/projects/" + id, { archived: true }] },
+    { kind: "templates", make: ["/templates"], item: (id) => "/templates/" + id },
     { kind: "tags", make: ["/tags"], item: (id) => "/tags/" + id },
     { kind: "clients", make: ["/clients"], item: (id) => "/clients/" + id,
         first: (id, { name }) => ["PUT", "/clients/" + id, { name, archived: true }] },
@@ -67,9 +68,18 @@ const REMOVALS = [
     { kind: "groups", make: ["/user-groups"], item: (id) => "/user-groups/" + id, list: () => "/user-groups?page-size=200" },
 ];
 
-/** Writes that the live rules forbid: they invite or change a person, change the workspace, or touch an approval. */
+/** The POST routes that only read. They may name any record, and their answers hold records that the run did not make. */
+const READS = [/^\/audit-log$/, /^\/reports\//, /^\/invoices\/info$/, /^\/users\/info$/, /^\/time-entries\/batch$/, /^\/time-off\/requests$/,
+    /^\/webhooks\/\{webhookId\}\/logs$/, /^\/scheduling\/assignments\/(projects|user-filter)\/totals$/];
+/** The POST routes that make a part of a record. It goes with that record. */
+const PARTS = ["/projects/{projectId}/tasks", "/invoices/{invoiceId}/items", "/invoices/{invoiceId}/items/import", "/invoices/{invoiceId}/payments"];
+/** The POST routes that change a record and make none. */
+const CHANGES = ["/projects/{projectId}/memberships", "/user-groups/{groupId}/users"];
+const writes = ({ method, path }) => method !== "GET" && !(method === "POST" && READS.some((rule) => rule.test(path)));
+
+/** Writes that the live rules forbid: they invite or change a person, change the workspace, touch an approval, or publish every draft assignment. */
 const FORBIDDEN = [/^\/users(\/(?!info$).*)?$/, /^\/limited-users$/, /^\/member-profile\//, /^\/(cost|hourly)-rate$/, /^\/invoices\/settings$/,
-    /^\/approval-requests/];
+    /^\/approval-requests/, /^\/scheduling\/assignments\/publish$/];
 
 const catalog = JSON.parse(readFileSync(new URL("../../spec/surface/operation-parity.json", import.meta.url), "utf8"));
 /** Each operation of the catalog that lies in a workspace, by its action ID. */
@@ -104,6 +114,9 @@ function checkedStep(step, keys, where) {
     if (op.method !== method || op.path !== "/workspaces/{workspaceId}" + path) fail(where, step.operation + " is " + op.method + " " + op.path + ".");
     if (method !== "GET" && FORBIDDEN.some((rule) => rule.test(path)) && path !== "/users/info") {
         fail(where, "the live rules forbid this write: it changes a person, an approval or the workspace.");
+    }
+    if (method === "POST" && writes({ method, path }) && ![...PARTS, ...CHANGES].includes(path) && !removalOf(path)) {
+        fail(where, "the script cannot remove a record that POST " + path + " makes.");
     }
     const role = step.role ?? "owner";
     if (!ROLES.includes(role)) fail(where, "unknown role " + role + ".");
@@ -202,18 +215,23 @@ export function rolesOf(questions) {
 
 const idsIn = (value) => JSON.stringify(value ?? null).match(new RegExp(objectId, "g")) ?? [];
 
-/** The request of a step. A change or delete may name only a record of this run, a role's own user or an ID that names nothing. */
+/** The request of a step. A write may name only a record of this run, a role's own user or an ID that names nothing. */
 function requestOf(step, known) {
     const params = filledFields(step.params ?? {}, known), query = filledFields(step.query ?? {}, known);
     const body = filledFields(step.form ?? step.body, known);
     const path = step.path.replace(/\{(\w+)\}/g, (_, name) => encodeURIComponent(params[name]));
     const search = new URLSearchParams();
     for (const [key, item] of Object.entries(query)) for (const value of [item].flat()) search.append(key, String(value));
-    if (["PUT", "PATCH", "DELETE"].includes(step.method)) {
+    if (writes(step)) {
         const free = new Set([...known.made.map((record) => record.id), ...known.own, ...Object.values(known.users)]);
         if (idsIn([params, query, body]).some((id) => !free.has(id) && !id.startsWith("ffff0000"))) {
             throw new Error("this write names a record that the run did not make");
         }
+    }
+    // This route names no entry: it stops the timer that the user has.
+    if (step.method === "PATCH" && step.path === "/user/{userId}/time-entries" &&
+        !known.made.some(({ kind, data }) => kind === "entries" && data.userId === params.userId && data.timeInterval?.end === null)) {
+        throw new Error("this write stops a timer that the run did not make");
     }
     if (step.method === "POST" && typeof body?.name === "string" && body.name.trim() && !body.name.trim().startsWith("zz-")) {
         throw new Error("name the record with {\"name\": \"…\"}, so that it starts with zz-");
@@ -238,16 +256,19 @@ const removalOf = (path) => REMOVALS.find((removal) => removal.make.includes(pat
  */
 export async function runQuestions({ questions, send, users, prefix, onRow = () => {} }) {
     const known = { prefix, users, bound: new Map(), made: [], own: new Set() };
-    const rows = [], failed = [], lost = new Set();
+    // The creates whose record has no known ID. `sure`: Clockify answered that it made the record.
+    const rows = [], failed = [], lost = [];
     async function run(step, part, question) {
         if (!known.users[step.role]) throw new Error("no user holds the role " + step.role);
         const { params, query, body, path, tail } = requestOf(step, known);
+        const removal = step.method === "POST" ? removalOf(step.path) : undefined;
+        const lose = (sure) => lost.push({ removal, sure, named: JSON.stringify(body ?? null).includes(prefix) });
         let answer;
         try {
             answer = await send(step.role, step.method, tail, step.form ? formOf(body) : body);
         } catch (error) {
             // The reply of a write is lost: the record may exist. The clean-up looks for it by its name.
-            if (step.method === "POST" && removalOf(step.path)) lost.add(removalOf(step.path));
+            if (removal) lose(false);
             throw error;
         }
         const { status, data } = answer;
@@ -255,10 +276,9 @@ export async function runQuestions({ questions, send, users, prefix, onRow = () 
         onRow(rows.at(-1));
         const created = [data].flat().filter((item) => typeof item?.id === "string");
         if (step.method === "POST" && ok(status)) {
-            for (const item of created) {
-                known.own.add(item.id);
-                if (removalOf(step.path)) known.made.push({ ...removalOf(step.path), id: item.id, role: step.role, params, data: item });
-            }
+            if (PARTS.includes(step.path)) for (const item of created) known.own.add(item.id);
+            if (removal) for (const item of created) known.made.push({ ...removal, id: item.id, role: step.role, params, data: item });
+            if (removal && !created.length) lose(true);
         }
         if (step.bind) {
             if (!ok(status) || data === null) throw new Error("the step that binds " + step.bind + " answered " + status);
@@ -283,7 +303,7 @@ export async function runQuestions({ questions, send, users, prefix, onRow = () 
     } finally {
         known.left = await cleanUp({ send, made: known.made, lost, prefix, users });
     }
-    return { rows, failed, left: known.left, removed: known.made.length - known.left.length };
+    return { rows, failed, left: known.left, removed: known.made.filter(({ id }) => !known.left.some((item) => item.id === id)).length };
 }
 
 const itemsOf = (data) => Array.isArray(data) ? data : plain(data) ? Object.values(data).find(Array.isArray) ?? [] : [];
@@ -291,17 +311,28 @@ const itemsOf = (data) => Array.isArray(data) ? data : plain(data) ? Object.valu
 /** Removes each record and reads back that it is gone. Returns the records that are left. */
 async function cleanUp({ send, made, lost, prefix, users }) {
     const quiet = (...args) => send(...args).catch(() => ({ status: 0, data: null }));
-    for (const removal of lost) {
-        const starts = (item) => [item?.name, item?.description, item?.number].some((text) => typeof text === "string" && text.startsWith(prefix));
+    const left = [];
+    for (const [removal, items] of Map.groupBy(lost, (item) => item.removal)) {
+        const starts = (item) => [item?.name, item?.description, item?.number, item?.notes].some((text) => typeof text === "string" && text.startsWith(prefix));
+        const list = removal.list ? removal.list() : removal.make[0] + "?page-size=200";
         const tails = removal.kind === "entries" ? Object.values(users).map((user) => "/user/" + user + "/time-entries?page-size=200&description=" + prefix) :
-            [removal.list?.() ?? removal.make[0] + "?page-size=200"];
+            list === undefined ? [] : [list];
+        let found = 0, read = tails.length > 0;
         for (const tail of tails) {
-            for (const item of itemsOf((await quiet("owner", "GET", tail)).data).filter(starts)) {
-                if (!made.some((record) => record.id === item.id)) made.push({ ...removal, id: item.id, role: "owner", params: {}, data: item });
+            const { status, data } = await quiet("owner", "GET", tail);
+            if (!ok(status)) read = false;
+            for (const item of itemsOf(data).filter(starts)) {
+                if (made.some((record) => record.id === item.id)) continue;
+                made.push({ ...removal, id: item.id, role: "owner", params: {}, data: item });
+                found++;
             }
         }
+        // A record that the search cannot show counts as left: without a list, without a name of this run, or not found although it was made.
+        const unnamed = items.filter((item) => !item.named).length, sure = items.filter((item) => item.named && item.sure).length;
+        const open = read ? unnamed + Math.max(0, sure - found) : Math.max(0, items.length - found);
+        for (let count = 0; count < open; count++) left.push({ kind: removal.kind, id: "unknown" });
     }
-    const left = [], gone = async (record) => {
+    const gone = async (record) => {
         if (!record.list) {
             const { status } = await quiet("owner", "GET", record.item(record.id, record.params));
             return status === 400 || status === 404;

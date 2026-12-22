@@ -11,6 +11,8 @@ const invalid = message => refusal(400, message);
 const denied = refusal(403, "Access Denied");
 /** The rule stops here: no recording shows this case, so the caller keeps its own answer or refusal. */
 const unrecorded = null;
+/** A refusal whose recording is an elevation cassette. The table of measured refusals does not read these. */
+const citing = (answer, row) => ({ ...answer, source: "spec/evidence/cassettes/elevation/" + row });
 /** For a refusal that is recorded with its status and body code, and without its text. */
 const textUnknown = "unknown: Clockify's refusal text is not recorded.";
 const measuredRoles = new Set(["owner", "admin", "team_manager", "project_manager", "member"]);
@@ -43,6 +45,9 @@ function managesProjects({ role, seed, userId }) {
 
 const admins = ({ role }) => administers(role) ? undefined : denied;
 const everyone = () => undefined;
+/** A plain member with the Team page hidden (workspace setting adminOnlyPages). */
+const teamPage = row => ({ role, settings }) => role === "member" && settings.adminOnlyPages?.includes("TEAM") ?
+    citing(denied, "capabilities-sweep-member-team-off-20261214043658590.json#rows/" + row) : undefined;
 /** A read of the caller's own person, or any person for an administrator and a manager of a project. */
 const ownPerson = input => input.params.userId === input.userId || administers(input.role) ? undefined : projectManagers(input);
 /** Administrators, and a project manager while the roster gives it a project. */
@@ -166,11 +171,11 @@ const schedule = (source, rule) => ({ http: 200, source, ...rule, role: schedule
 const assignment = ({ params, seed }) => find(seed.assignments, params.assignmentId) ? undefined : denied;
 
 const rules = {
-    "users.list": { http: 200, source: "reads-role-member-nulls.json#/rows/5", role: everyone, fields: ({ query, entity }) => first(
+    "users.list": { http: 200, source: "reads-role-member-nulls.json#/rows/5", role: teamPage(66), fields: ({ query, entity }) => first(
         text(query["page-size"]) && !/^-?\d+$/.test(query["page-size"]) ? refusal(400, "Method parameter 'page-size': Failed to convert value of " +
             `type 'java.lang.String' to required type 'java.lang.Integer'; For input string: "${query["page-size"]}"`, 3000) : undefined,
         pageSize(query["page-size"]), memberState(query.status), entity ? undefined : unrecorded) },
-    "users.filterWorkspaceUsers": { http: 200, source: "reads-role-admin-nulls.json#/rows/44", role: everyone,
+    "users.filterWorkspaceUsers": { http: 200, source: "reads-role-admin-nulls.json#/rows/44", role: teamPage(67),
         fields: ({ body = {} }) => first(pageSize(body?.pageSize, { number: true }), memberState(body?.status)) },
     "users.findUserTeamManagers": { http: 200, source: "reads-role-admin-nulls.json#/rows/35", state: ({ query }) => pageSize(query["page-size"]) },
     "users.giveRole": { http: 201, source: "repeats-fixes3.json#/rows/2", fields: roleFields, state: input => roleRequest(input, "give") },

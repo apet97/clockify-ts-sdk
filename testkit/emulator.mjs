@@ -92,6 +92,7 @@ const moduleOff = {
     "expenses.list": s => s.expensesEnabled === false,
     "invoices.list": s => s.invoicingEnabled === false,
     "timeOffPolicies.list": s => s.timeOff?.active === false,
+    "timeOff.list": s => s.timeOff?.active === false,
     "scheduling.list": s => s.schedulingEnabled === false,
     "approvals.list": s => s.timeApprovalEnabled === false,
     // capabilities-sweep-task-rates-off-20261214010011932.json rows 756 and 757, ...cost-rates-off-20261214011217437.json row 757.
@@ -788,7 +789,7 @@ export function createClockifyEmulator(options = {}, addon) {
         // comes first.
         const administration = !prediction.requiredPlan ? administrationDecision(route, request,
             { seed, role: owner ? "owner" : role, userId, workspaceId, settings, entity: prediction.entity }) : undefined;
-        if (administration?.status) return rule(json(administration.status, { code: administration.code, message: administration.message }, {}, "observed"));
+        if (administration?.status) return rule(json(administration.status, { code: administration.code, message: administration.message }, {}, "observed"), administration.source);
         if (administration) {
             prediction = { ...prediction, status: "supported", http: administration.http, code: null,
                 source: prediction.http === administration.http ? prediction.source : administration.source };
