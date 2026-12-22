@@ -207,18 +207,19 @@ test("asRole binds a roster member that holds the requested role", async () => {
 });
 
 test("model decisions answer a context the recordings do not cover, from state and the model's observed outcomes", async () => {
-    const stranger = "/member-profile/" + "c".repeat(24);
-    const strict = createClockifyEmulator({ rateLimit: false, role: "member" });
-    const modeled = createClockifyEmulator({ rateLimit: false, role: "member", decisions: "model" });
-    assert.equal((await call(strict, stranger)).status, 501);
-    const answered = await call(modeled, stranger);
+    // No recording has a caller with two roles who deletes a webhook that is not there. Each role alone is refused.
+    const role = "team_manager+project_manager", stranger = "/webhooks/" + "c".repeat(24);
+    const strict = createClockifyEmulator({ rateLimit: false, role });
+    const modeled = createClockifyEmulator({ rateLimit: false, role, decisions: "model" });
+    assert.equal((await call(strict, stranger, "DELETE")).status, 501);
+    const answered = await call(modeled, stranger, "DELETE");
     assert.equal(answered.status, 403);
     assert.equal(answered.headers.get("X-Clockify-Emulator"), "synthetic");
     assert.equal((await answered.json()).code, 501);
     assert.throws(() => modeled.configure({ decisions: "guess" }), TypeError);
     assert.equal(modeled.environment().decisions, "model");
     modeled.configure({ decisions: "recorded" });
-    assert.equal((await call(modeled, stranger)).status, 501);
+    assert.equal((await call(modeled, stranger, "DELETE")).status, 501);
 });
 
 test("a two-currency report prices each currency separately and adds the scalar total without conversion", async () => {
@@ -250,14 +251,14 @@ test("a two-currency report prices each currency separately and adds the scalar 
 test("change lists answer an untracked type only for a window that ends before the journal begins", async () => {
     const e = createClockifyEmulator({ rateLimit: false, decisions: "model" });
     const since = new Date(e.now?.() ?? Date.now());
-    const window = (start, end) => "?type=CUSTOM_FIELDS&start=" + start.toISOString().replace(/\.\d+Z$/, "Z") +
+    const window = (start, end) => "?type=INVOICES&start=" + start.toISOString().replace(/\.\d+Z$/, "Z") +
         "&end=" + end.toISOString().replace(/\.\d+Z$/, "Z") + "&limit=1";
     const before = await call(e, "/entities/created" + window(new Date(since - 86_400_000), new Date(since - 3_600_000)));
     assert.equal(before.status, 200);
     assert.deepEqual(await before.json(), []);
     const after = await call(e, "/entities/created" + window(new Date(since - 3_600_000), new Date(+since + 86_400_000)));
     assert.equal(after.status, 501);
-    const unknown = await call(e, "/entities/created" + window(new Date(since - 86_400_000), new Date(since - 3_600_000)).replace("CUSTOM_FIELDS", "WIDGETS"));
+    const unknown = await call(e, "/entities/created" + window(new Date(since - 86_400_000), new Date(since - 3_600_000)).replace("INVOICES", "WIDGETS"));
     assert.notEqual(unknown.status, 200);
 });
 

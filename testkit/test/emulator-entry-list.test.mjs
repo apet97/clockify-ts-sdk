@@ -31,8 +31,12 @@ function twin(entries, role = "owner", options = {}) {
         const response = await caller.fetch("/workspaces/" + local.workspaceId + "/user/" + user + "/time-entries?" + new URLSearchParams(query));
         return { status: response.status, lastPage: response.headers.get("Last-Page"), body: await response.json() };
     };
+    const read = async (id, query) => {
+        const response = await caller.fetch("/workspaces/" + local.workspaceId + "/time-entries/" + id + "?" + new URLSearchParams(query));
+        return { status: response.status, body: await response.json() };
+    };
     const rebind = () => { caller = local.asUser(caller.userId, { settings: local.settings }); };
-    return { local, caller, list, rebind, ids: async query => (await list(query)).body.map(row => row.id) };
+    return { local, caller, list, read, rebind, ids: async query => (await list(query)).body.map(row => row.id) };
 }
 
 test("a page size up to 5000 is answered on the lists that accept it, and refused above their own maximum", async () => {
@@ -58,6 +62,23 @@ test("a time bound in another form gets the recorded refusal, and an empty bound
     assert.equal((await list({ start: "", end: "2024-03-05T00:00:00Z" })).body.length, 1);
     // The calendar has no such day. No recording shows Clockify's answer.
     assert.equal((await list({ start: "2024-02-30T00:00:00Z" })).status, 501);
+});
+
+test("page 0 is a full page, and a page that is no number, a page size of 0 and an unknown person are refused as recorded", async () => {
+    // live-other-entries.json rows 48 to 57. The reply to page 0 held 50 entries, and it was not the last page.
+    const entries = [{ id: "one", at: "2024-03-04T08:00" }, { id: "two", at: "2024-03-04T09:00" }];
+    for (const { case: name, role, request, status, response, headers } of recording("live-other-entries").rows.slice(48, 58)) {
+        const { caller, list } = twin(entries, role), unknown = name === "other.list.never", label = name + " " + role;
+        const reply = await list({ ...request.query, ...(status === 200 && { "page-size": 1 }) }, unknown ? "f".repeat(24) : name.endsWith(".own") ? caller.userId : undefined);
+        assert.equal(reply.status, status, label);
+        if (status !== 200) assert.deepEqual(reply.body, response, label);
+        else if (name.endsWith(".other")) assert.deepEqual([reply.body.map(row => row.id), reply.lastPage], [["two"], headers["last-page"]], label);
+    }
+    // developer-walk-001-20261221210901542.json rows 1019 and 817 have the same status for the owner and an admin.
+    for (const role of ["owner", "admin"]) assert.deepEqual((await twin(entries, role).list({ "page-size": 0 })).body.message, "Page size must be a positive value");
+    // No recording has page -1, or the list of an unknown person for another role than the member.
+    assert.deepEqual([await twin(entries).list({ page: -1 }), await twin(entries).list({}, "f".repeat(24)), await twin(entries, "team_manager").list({}, "f".repeat(24))]
+        .map(({ status, body }) => [status, body.parameter]), [[501, "query.page"], [501, "path.userId"], [501, "path.userId"]]);
 });
 
 test("tags sent more than once list the entries that have every tag", async () => {
@@ -123,6 +144,27 @@ test("hydrated=true replaces the IDs by records, in the detail that Clockify giv
     assert.deepEqual([mine.kiosk, mine.user.memberships, mine.user.customFields], [null, [], []]);
 });
 
+test("hydrated=true on one entry gives the row of the hydrated list, with every field of its project and its task", async () => {
+    // Each read of one entry and the list after it, by the caller and whose entry it is.
+    const { rows } = recording("live-other-entries"), entries = [{ id: "one", at: "2016-06-07T08:00", taskId: "task", tagIds: ["x"], billable: true }];
+    for (const [one, all, role, owner] of [[9, 10, "owner", "own"], [13, 14, "admin", "own"], [17, 18, "team_manager", "own"], [21, 22, "member", "own"],
+        [24, 26, "team_manager", "owner"], [28, 30, "team_manager", "member"], [32, 34, "member", "owner"], [36, 38, "member", "team_manager"]]) {
+        const live = rows[one].response, { local, caller, list, read } = twin(entries, role), at = "live-other-entries.json row " + one;
+        assert.deepEqual(rows[all].response.find(row => row.id === live.id), live, at);
+        const { userId } = owner === "own" ? caller : owner === "owner" ? local : local.asRole(owner);
+        local.state.entries[0].userId = userId;
+        const { status, body: [listed] } = await list({ hydrated: "true" }, userId), single = await read("one", { hydrated: "true" });
+        assert.deepEqual([status, single.status], [200, 200], at + " " + JSON.stringify(single.body));
+        assert.deepEqual(single.body, listed, at);
+        for (const part of ["project", "task"]) {
+            const fields = record => Object.entries(record).map(([key, value]) => key + (value === null ? " null" : "")).sort();
+            assert.deepEqual(fields(listed[part]), fields(live[part]), at + " " + part);
+        }
+        // The task shows the time of all its entries, and the project none. The entry of the test takes 30 seconds.
+        assert.deepEqual([listed.task.duration, listed.project.duration, live.project.duration], owner === "own" ? ["PT30S", "PT0S", "PT0S"] : [null, null, null], at);
+    }
+});
+
 test("a hydrated entry that no recording covers is refused, and the refusal says why", async () => {
     const entries = [{ id: "one", at: "2024-03-04T08:00", taskId: "task", tagIds: ["x"] }];
     const refusal = async (role, change = () => {}, ofCaller = false, options = {}) => {
@@ -136,13 +178,17 @@ test("a hydrated entry that no recording covers is refused, and the refusal says
     };
     assert.deepEqual(await refusal("project_manager"), [501, "role"]);
     assert.deepEqual(await refusal("project_manager", undefined, true), [501, "role"]);
-    assert.deepEqual(await refusal("team_manager", undefined, true), [501, "role"]);
     assert.deepEqual(await refusal("team_manager", (local, caller) => {
         const role = local.state.users.find(row => row.id === caller.userId).roles.find(item => item.role === "TEAM_MANAGER");
         role.entities = [{ id: local.userId }];
     }, false, { decisions: "model" }), [501, "seed.users"]);
     assert.deepEqual(await refusal("owner", local => { local.state.tags.splice(0); }), [501, "seed.tags"]);
-    assert.deepEqual(await refusal("member", local => { local.state.projects.find(row => row.id === "p").costRate = { amount: 100, currency: "USD" }; }, true), [501, "seed.projects"]);
+    const { read } = twin(entries), asked = async query => { const { status, body } = await read("one", query); return [status, body.parameter]; };
+    assert.deepEqual([await asked({ hydrated: "yes" }), await asked({ hydrated: "false" }), await asked({ page: "1" })],
+        [[501, "query.hydrated"], [200, undefined], [501, "query.page"]]);
+    assert.deepEqual(await refusal("member", (local, { userId }) => {
+        local.state.projects.find(row => row.id === "p").memberships = [{ userId, costRate: { amount: 100, currency: "USD" } }];
+    }, true), [501, "seed.projects"]);
 });
 
 test("a week whose instant has no reading names get-week-before", () => {

@@ -6,9 +6,13 @@ import { createClockifyEmulator } from "../emulator.mjs";
 const workspaceId = "a".repeat(24), userId = "b".repeat(24);
 const project = {
     id: "c".repeat(24), workspaceId, name: "Site visit", public: true, archived: false, template: false,
-    billable: false, duration: "PT0S", hourlyRate: { amount: 0, currency: "USD" }, costRate: null,
+    billable: false, duration: "PT0S", hourlyRate: { amount: 0, currency: "USD" }, costRate: null, color: "#039BE5",
     memberships: [{ userId, membershipStatus: "ACTIVE", costRate: null, hourlyRate: null }],
 };
+// The same project in a reply, which has the fields that the seed leaves out.
+const shown = { ...project, clientId: "", clientName: "", note: "", estimate: { estimate: "PT0S", type: "AUTO" }, budgetEstimate: null, estimateReset: null,
+    timeEstimate: { estimate: "PT0S", type: "AUTO", resetOption: null, active: false, includeNonBillable: true },
+    memberships: [{ ...project.memberships[0], targetId: project.id, membershipType: "PROJECT" }] };
 const path = "/projects/" + project.id;
 const group = { id: "d".repeat(24), workspaceId, name: "New division", userIds: [], teamManagers: [] };
 const selection = id => ({ contains: "CONTAINS", status: "ACTIVE", ids: [id] });
@@ -40,7 +44,7 @@ test("POST adds an empty group, PATCH replaces the owner, and both survive a fre
         await send(local, 403, method, resource + "/memberships", input, member);
         assert.deepEqual(await send(local, 200, "GET", resource), before);
         // A new project's owner membership carries null rates, so the linked group does too.
-        const link = { userId: created.id, membershipStatus: "ACTIVE", costRate: null, hourlyRate: null };
+        const link = { userId: created.id, membershipStatus: "ACTIVE", costRate: null, hourlyRate: null, targetId: fresh.id, membershipType: "PROJECT" };
         const saved = await send(local, 200, method, resource + "/memberships", input);
         assert.deepEqual(saved.memberships, method === "POST" ? [...before.memberships, link] : [link]);
         assert.deepEqual(await send(local, 200, "GET", resource), saved);
@@ -85,9 +89,9 @@ test("a member's GET, list and template change redact the rate without changing 
     assert.equal(list.find(item => item.id === local.fixtures.projects.public.id).hourlyRate, null);
     const updated = await send(local, 200, "PATCH", path + "/template", { isTemplate: true }, caller);
     assert.deepEqual(updated, { ...read, template: true });
-    assert.deepEqual(await send(local, 200, "GET", path), { ...project, template: true });
+    assert.deepEqual(await send(local, 200, "GET", path), { ...shown, template: true });
     await send(local, 501, "PATCH", path + "/template", { isTemplate: true });
-    assert.deepEqual(await send(local, 200, "PATCH", path + "/template", { isTemplate: false }), project);
+    assert.deepEqual(await send(local, 200, "PATCH", path + "/template", { isTemplate: false }), shown);
 });
 
 test("a caller's own setting controls the rate and project duration independently where measured", async () => {
@@ -105,7 +109,7 @@ test("a caller's own setting controls the rate and project duration independentl
             assert.deepEqual(reply, { ...read, template: true });
             await send(local, 200, "PATCH", path + "/template", { isTemplate: false });
         }
-        assert.deepEqual(await send(local, 200, "GET", path), project);
+        assert.deepEqual(await send(local, 200, "GET", path), shown);
     }
 });
 
@@ -140,7 +144,7 @@ test("unverified targets and unmeasured edits have no project transition", async
     }
     local.state.tasks.push({ id: "task", projectId: project.id, name: "Attached" });
     await send(local, 501, "PATCH", path + "/template", { isTemplate: true });
-    assert.deepEqual(await send(local, 200, "GET", path), project);
+    assert.deepEqual(await send(local, 200, "GET", path), shown);
 });
 
 test("a seeded personal template is known to the behaviour model, which reads, renames and deletes it", async () => {

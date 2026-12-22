@@ -1,12 +1,38 @@
 // Holidays: what Clockify answers to a create, an update and a delete.
 // Measured in spec/evidence/recordings/omissions-holiday-<role>.json, effects-w-e1.json, effects-w-e2.json, repeats-holidays.json,
-// input-limits-more.json and reads-effect-e*-admin.json. Clockify checks the body first, then the role, then the record.
+// input-limits-more.json, live-holiday-parts.json and reads-effect-e*-admin.json. Clockify checks the body first, then the role, then the record.
 import { administers } from "./emulator-controls.mjs";
-import { assigned, day, denied, limitOrRole, nameTaken, objectId, onlyQuery, refusal, success, withoutText } from "./emulator-people-rules.mjs";
+import { assigned, day, denied, inCalendar, limitOrRole, nameTaken, objectId, onlyQuery, refusal, success, withoutText } from "./emulator-people-rules.mjs";
 import { find, outside, plain, text } from "./emulator-values.mjs";
 
-// The colour of a holiday shows only in the reply of its deletion.
+/** The holidays of a person: those for everyone, for the person, and for a group that holds the person (live-holidays.json rows 32 to 42). */
+export function holidaysOf(userId, state) {
+    const groups = new Set(state.groups.filter(group => group.userIds?.includes(userId)).map(group => group.id));
+    return state.holidays.filter(row => row.everyoneIncludingNew || row.userIds?.includes(userId) || row.userGroupIds?.some(id => groups.has(id)));
+}
+
+/** The dates of a yearly holiday that starts in this year. February 29 moves to February 28 (live-holidays.json rows 64, 70 and 71). */
+export function datesIn(year, { startDate, endDate }) {
+    const at = (date, to) => inCalendar(to + date.slice(4)) ? to + date.slice(4) : to + "-02-28";
+    return { startDate: at(startDate, String(year)), endDate: at(endDate, String(year + Number(endDate.slice(0, 4)) - Number(startDate.slice(0, 4)))) };
+}
+
+/** Whether the date is a day of the holiday. */
+export function fallsOn({ datePeriod, occursAnnually }, date) {
+    const holds = ({ startDate, endDate }) => startDate <= date && date <= endDate, year = Number(date.slice(0, 4));
+    // A yearly holiday over the turn of the year starts in the year before.
+    return occursAnnually ? [year, year - 1].some(from => holds(datesIn(from, datePeriod))) : holds(datePeriod);
+}
+
+// The colour of a holiday shows only in the reply of its deletion and in the lists of changes.
 const colors = new WeakMap();
+
+/** A holiday as Clockify's database holds it (live-entity-changes.json row 15). */
+export function holidayDocument(row) {
+    const { projectId = null, taskId = null, automaticTimeEntryCreation, ...rest } = row;
+    return { ...rest, color: colors.get(row) ?? null, automaticTimeEntryCreation: { enabled: automaticTimeEntryCreation === true,
+        defaultEntities: { projectId, taskId } } };
+}
 
 /** The refusal of a missing name or date, or undefined. Clockify gives one of its messages when more than one is missing. */
 function missing(body, create) {
@@ -17,19 +43,22 @@ function missing(body, create) {
 }
 
 function write(verb, { params, body }, ctx) {
-    const { state, role, workspaceId, nextId, now } = ctx;
+    const { state, view, role, workspaceId, nextId, now } = ctx;
     const create = verb === "create";
     const incomplete = missing(body, create);
     if (incomplete) return incomplete;
     const { startDate, endDate } = body.datePeriod;
     if (!day(startDate) || !day(endDate)) return outside("A holiday is recorded only with dates of the form YYYY-MM-DD.", "body.datePeriod");
+    const entry = body.automaticTimeEntryCreation ?? undefined, part = "body.automaticTimeEntryCreation";
+    if (entry !== undefined && !plain(entry)) return outside("This part of a holiday is recorded only as an object, or as null.", part);
+    // live-holiday-parts.json rows 1, 3, 6 and 8: the part needs defaultEntities, also when it switches the entries off.
+    const incompletePart = entry !== undefined && !plain(entry.defaultEntities);
+    if (incompletePart && create && !administers(role)) {
+        return outside("No recording shows whether Clockify checks the role or defaultEntities first.", part + ".defaultEntities");
+    }
     const refused = limitOrRole("holidays." + verb, body, administers(role));
     if (refused) return refused === "unknown" ? undefined : refused;
-    const entry = body.automaticTimeEntryCreation;
-    if (entry?.enabled === true && !plain(entry.defaultEntities)) {
-        return create ? outside("A new holiday that creates time entries is recorded only with defaultEntities.", "body.automaticTimeEntryCreation") :
-            refusal(500, 500, "Internal server error.");
-    }
+    if (incompletePart) return create ? refusal(400, 501, "Must provide defaultEntities") : refusal(500, 500, "Internal server error.");
     const current = create ? undefined : find(state.holidays, params.holidayId);
     if (!create && !current) {
         // spec/evidence/cassettes/elevation/developer-holidays-a-20261219171716553.json row 10.
@@ -66,22 +95,19 @@ function write(verb, { params, body }, ctx) {
     return success(200, create ? "reads-effect-e2-admin.json#/rows/66" : "reads-effect-e1-admin.json#/rows/139", () => {
         const row = create ? record : Object.assign(current, record);
         colors.set(row, body.color ?? null);
-        if (create) state.holidays.push(row);
+        view.write("holidays", row.id, row);
         return annually ? { ...row, datePeriod: shown } : row;
     });
 }
 
-function remove({ params }, { state, role }) {
+function remove({ params }, { state, view, role }) {
     if (!administers(role)) return denied;
     if (!objectId(params.holidayId)) return withoutText(400, 501);
     const row = find(state.holidays, params.holidayId);
     if (!row) return refusal(404, 501, `HOLIDAY with ID '${params.holidayId}' not found`);
     return success(200, "reads-effect-e3-admin.json#/rows/133", () => {
-        state.holidays.splice(state.holidays.indexOf(row), 1);
-        const { projectId = null, taskId = null, automaticTimeEntryCreation, ...rest } = row;
-        return { ...rest, color: colors.get(row) ?? null, automaticTimeEntryCreation: { enabled: automaticTimeEntryCreation === true,
-            defaultEntities: { projectId, taskId } }, users: null, userGroups: null, autoImportHolidaySettingDto: null,
-        countryName: null, imported: false };
+        view.write("holidays", row.id, null);
+        return { ...holidayDocument(row), users: null, userGroups: null, autoImportHolidaySettingDto: null, countryName: null, imported: false };
     });
 }
 

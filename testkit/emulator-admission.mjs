@@ -1,11 +1,14 @@
 import { isDeepStrictEqual } from "node:util";
 import { entrySecond, fixtureFieldValue, utcInstant } from "./entry-shapes.mjs";
 import {
-    administers, assignedTask, conflictingCaller, creationRefused, emulatorRoles, holdsRole, managesWork, outsideTaskControls, rosterAssignment, timerStartAt,
+    administers, assignedTask, conflictingCaller, creationRefused, emulatorRoles, holdsRole, managesWork, outsideTaskControls, rosterAssignment, tasksReserved, timerStartAt,
 } from "./emulator-controls.mjs";
 import { compactSettingsKeys, completeManualControl, completeManualPost, entrySettings, isApproved, manualPostShape, ownerDeleteShape } from "./emulator-entry-controls.mjs";
 import { calendarAction, calendarFacts } from "./emulator-calendar.mjs";
+import { storedInput } from "./emulator-input-limits.mjs";
 import { projectControlFacts } from "./emulator-project-controls.mjs";
+import { recordConflict } from "./emulator-projects.mjs";
+import { seesProject } from "./emulator-entities.mjs";
 import { profileFacts } from "./emulator-member-profiles.mjs";
 import { fieldRequest } from "./emulator-fields.mjs";
 import { roleMatrix } from "./fixtures.mjs";
@@ -20,7 +23,7 @@ import { answeredReport, reportKind, reportRefusal } from "./emulator-report-rul
 import { sharedReportRefusal } from "./emulator-shared-reports.mjs";
 import { loadEmulatorModel } from "./emulator-model.mjs";
 import { enabledWebhook, modeledWebhookInput } from "./emulator-webhooks.mjs";
-import { explained, outside, plain, templateProjects, unaccepted } from "./emulator-values.mjs";
+import { explained, nameTaken, outside, plain, templateProjects, unaccepted } from "./emulator-values.mjs";
 
 let compiled;
 function model() {
@@ -240,7 +243,7 @@ function projectFacts(project, { userId, role, seed }, management = true) {
             !project.memberships.every(item => nonempty(item?.userId) && item.membershipStatus === "ACTIVE")) {
             return outside("A private project is recorded only with a memberships list of ACTIVE users and no user groups.", "seed.projects");
         }
-        facts.projectMember = project.memberships.some(item => item.userId === userId);
+        facts.projectMember = seesProject(project, seed, userId);
     }
     return facts;
 }
@@ -654,7 +657,7 @@ function groupFacts(verb, params, query, body, seed) {
     if (!["create", "update", "delete"].includes(verb)) return outside("Of the user group writes, only create, update and delete are recorded.");
     if (verb !== "delete") {
         if (!only(body, ["name"])) return unaccepted("body", body, ["name"]);
-        if (!nonempty(body.name) || seed.groups?.some((group) => group.name === body.name)) {
+        if (!nonempty(body.name) || nameTaken(seed.groups, body.name)) {
             return outside("A user group write is recorded only with a nonempty name that no group of the seed has.", "body.name");
         }
     }
@@ -697,7 +700,7 @@ const listQueries = {
     "users.list": { ...named, page: value => /^-?\d+$/.test(value) && Number.isSafeInteger(Number(value)),
         "page-size": value => positive(value) && Number(value) <= PAGING.operations["users.list"].maxPageSize, email: nonempty, "include-roles": flag,
         status: value => value === "ALL" || membershipStates.includes(value),
-        memberships: value => value === "NONE" || value === "WORKSPACE",
+        memberships: oneOf("NONE", "WORKSPACE", "PROJECT"),
         "account-statuses": value => accountStates.includes(value) },
     "tasks.list": { ...searchable, page: fromMinusOne, "page-size": positive, "is-active": flag, "sort-column": oneOf("ID", "NAME"), "sort-order": direction },
     "projects.list": { ...searchable, page: fromMinusOne, "page-size": positive, archived: value => value === "" || flag(value), "is-template": flag, billable: flag,
@@ -708,7 +711,7 @@ const listQueries = {
     "tags.list": { ...searchable, archived: flag, "excluded-ids": singleId },
     "userGroups.list": { ...named, includeTeamManagers: flag },
     "timeEntries.listInProgress": page,
-    "timeEntries.listForUser": { ...page, description: nonempty, start: listBound, end: listBound,
+    "timeEntries.listForUser": { ...page, page: value => value === "0" || positive(value), description: nonempty, start: listBound, end: listBound,
         "get-week-before": listBound, project: singleId, task: singleId, tags: singleIds, "project-required": flag, "task-required": flag,
         "in-progress": flag, hydrated: flag,
         timeViewMode: value => value === "TIME_SENSITIVE_VIEW" },
@@ -878,6 +881,10 @@ function requestFacts({ action, params }, request, ctx) {
             if (verb === "create") {
                 const grant = creationGrant(action, settings, scope);
                 if (!nonempty(body.name) || !grant) return outside("A task is recorded only with a nonempty name.", "body.name");
+                if (ctx.role === "project_manager" && facts.managed && tasksReserved(settings)) {
+                    return outside("No recording shows a project manager who creates a task in a project that it manages while whoCanCreateTasks is not EVERYONE.",
+                        "settings.entityCreationPermissions");
+                }
                 return { ...facts, ...grant };
             }
             if (verb === "list") return facts;
@@ -1059,6 +1066,12 @@ export function predictClockifyRequest(request, options) {
         entity.managerBillableEdit = scope.managerBillableEdit;
     }
     const decision = predictClockifyResponse(action, { role, plan, settings, recordedSettings, userId, region, tokenType, entity });
+    // The recorded success is that of a free name and an open client.
+    const conflict = decision.status === "supported" && plain(request.body) && recordConflict(action, params, storedInput(action, request.body), seed);
+    if (conflict) {
+        if (action.startsWith("projects.") && !administers(role)) return unknown("Only administrators have a recording of this refusal: " + conflict, action, "role");
+        return { action, entity, status: "restricted", evidence: "observed", source: measuredRefusal(action, 400, 501), http: 400, code: 501, reason: conflict };
+    }
     if (action === "timeEntries.create" && decision.http !== null && completeManualControl(entity)) {
         const shape = manualPostShape(request, { seed, settings, workspaceId, userId });
         const { manualPosts } = model();

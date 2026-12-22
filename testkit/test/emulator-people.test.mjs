@@ -121,12 +121,13 @@ test("a team manager withdraws the request of a managed user, and an answer need
     const reply = await check("spec/evidence/cassettes/elevation/capabilities-sweep-targeted-task-billable-core8-hooks-20261216055344706.json#168", "team_manager", "DELETE", request, undefined, null);
     assert.equal(reply.userId, users.member);
     assert.equal(local.state.timeOffRequests.some(row => request.endsWith(row.id)), false);
-    for (const [change, reason] of [[lead => { lead.roles[0].entities = []; }, /does not manage/], [lead => { delete lead.roles[0].entities; }, /does not list the users/]]) {
+    for (const [change, status, reason] of [[lead => { lead.roles[0].entities = []; }, 403, /^Access Denied$/],
+        [lead => { delete lead.roles[0].entities; }, 501, /does not list the users/]]) {
         const other = workspace(), path = await asked(other.check, other.users), lead = other.local.state.users.find(user => user.id === other.users.team_manager);
         change(lead);
         const manager = other.local.asUser(lead.id, { settings: other.local.settings });
         const response = await manager.fetch("/workspaces/" + other.local.workspaceId + path, { method: "DELETE" });
-        assert.equal(response.status, 501);
+        assert.equal(response.status, status);
         assert.match((await response.json()).message, reason);
     }
 });
@@ -259,6 +260,40 @@ test("the working week of a changed profile counts in the next attendance report
     assert.deepEqual(await capacity(), [0, 21_600]);
 });
 
+test("the scheduling totals have the working time of the profile, and 7 hours a day where the profile has none", async () => {
+    const { local, users } = workspace(), base = "/workspaces/" + local.workspaceId, period = { start: "2026-11-23T00:00:00Z", end: "2026-11-27T23:59:59Z" };
+    local.state.assignments.push({ id: "7".repeat(24), workspaceId: local.workspaceId, userId: users.member, projectId: local.state.projects[0].id, period, hoursPerDay: 2, published: true });
+    const send = (method, path, body) => local.fetch(base + path, { method, ...(body && { body: JSON.stringify(body) }) });
+    const both = async () => {
+        const one = await send("GET", "/scheduling/assignments/users/" + users.member + "/totals?" + new URLSearchParams(period));
+        const all = await send("POST", "/scheduling/assignments/user-filter/totals", period);
+        if (one.status !== 200) return [one.status, all.status, (await one.json()).parameter];
+        const row = await one.json();
+        assert.deepEqual(await all.json(), [row]);
+        return [row.capacityPerDay, row.workingDays];
+    };
+    // The workspace of the first two pairs has 8 hours a day (rows 0 and 35), and the profiles have no capacity.
+    for (const [read, totals] of [["reads-role-admin-nulls#17", "reads-role-admin-nulls#38"], ["reads-r13-admin#0", "reads-r13-admin#26"], ["reads-role-owner-nulls#17", "reads-role-owner-nulls#39"]]) {
+        const { workCapacity, workingDays } = recorded(read).response, { response } = recorded(totals);
+        local.state.memberProfiles = [{ id: users.member, workCapacity, workingDays }];
+        assert.deepEqual(await both(), [response.capacityPerDay, response.workingDays], totals);
+    }
+    const changed = { workCapacity: "PT6H", workingDays: ["MONDAY", "TUESDAY"] };
+    assert.equal((await send("PATCH", "/member-profile/" + users.member, changed)).status, 200);
+    assert.deepEqual(await both(), [21_600, changed.workingDays]);
+    // Every recorded workspace works 8 hours from Monday to Friday. An own working time does not need it.
+    local.configure({ settings: { workCapacity: "PT6H" } });
+    assert.deepEqual(await both(), [21_600, changed.workingDays]);
+    local.state.memberProfiles = [];
+    assert.deepEqual(await both(), [501, 501, "settings.workCapacity"]);
+    local.configure({ settings: { workCapacity: "PT8H" } });
+    assert.deepEqual(await both(), [25_200, ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"]]);
+    // reads-effect-e2-admin.json row 31: a person who left keeps the hours a day, and has no working days.
+    local.state.users.find(user => user.id === users.member).memberships[0].membershipStatus = "INACTIVE";
+    const { capacityPerDay, workingDays } = recorded("reads-effect-e2-admin#31").response[0];
+    assert.deepEqual(await both(), [capacityPerDay, workingDays]);
+});
+
 test("the list of approval requests has the entries and the sums of each request, the latest week first", async () => {
     const zone = "Europe/Berlin", list = recorded("reads-role-admin-nulls#7").response;
     const { local, users, callers } = workspace(all => [all.member]);
@@ -284,9 +319,12 @@ test("the list of approval requests has the entries and the sums of each request
     }
     assert.deepEqual(await get("admin"), want);
     assert.deepEqual(await get("owner"), want);
-    // reads-role-team-manager-nulls.json row 7: two of the four requests.
-    assert.deepEqual(await get("team_manager"), want.filter((_, i) => i % 2));
     assert.deepEqual((await get("admin", "?status=APPROVED")).map(item => item.approvalRequest.id), ["a".repeat(24)]);
+    // reads-role-team-manager-nulls.json row 7: two of the four requests. It shows no entry, and in its workspace only administrators see rates.
+    const refused = await callers.team_manager.fetch("/workspaces/" + local.workspaceId + "/approval-requests");
+    assert.deepEqual([refused.status, (await refused.json()).parameter], [501, "settings.onlyAdminsSeeBillableRates"]);
+    callers.team_manager = local.asUser(users.team_manager, { settings: { ...local.settings, onlyAdminsSeeBillableRates: false } });
+    assert.deepEqual(await get("team_manager"), want.filter((_, i) => i % 2));
 });
 
 test("the list of holidays has no pages, and an approved request is not withdrawn", async () => {
@@ -341,47 +379,49 @@ test("a week that is submitted with its type is accepted once", async () => {
 });
 
 test("a second submission is answered only as a repeat of the first one", async () => {
-    const { local, users, check, unrecorded } = await people(), path = "/approval-requests/users/" + users.owner;
+    const { local, users, send, check, unrecorded } = await people(), path = "/approval-requests/users/" + users.owner;
     entry(local, users.owner, "2017-06-13T09:00:00Z");
     const { body } = recorded("repeats-approvals#10").request;
     const first = await check("repeats-approvals#10", "owner", "POST", path, body);
     assert.equal((await check("repeats-approvals#12", "owner", "POST", path, body)).id, first.id);
     await unrecorded("seed.approvals", "owner", "POST", path, { ...body, type: "TIMESHEET" });
-    await unrecorded("seed.approvals", "owner", "POST", path + "/TIMESHEET_AND_EXPENSE", body);
-    await unrecorded("seed.approvals", "owner", "POST", "/approval-requests", body);
+    // A request does not say which operation made it.
+    for (const again of [path + "/TIMESHEET_AND_EXPENSE", "/approval-requests"]) {
+        const { status, reply } = await send("owner", "POST", again, body);
+        assert.deepEqual([status, reply.id], [201, first.id], again);
+    }
 });
 
-test("a resubmission of a decided week has no recording", async () => {
+test("a resubmission of a decided week is refused, and has no recording after an approval", async () => {
     const { local, users, send, unrecorded } = await people(), path = "/approval-requests/resubmit-entries-for-approval";
     const { body } = recorded("effects-r13-effect#19").request;
     entry(local, users.admin, body.periodStart.replace("T00", "T09"));
     const { reply } = await send("admin", "POST", "/approval-requests", body), row = local.state.approvals.find(({ id }) => id === reply.id);
-    for (const state of ["REJECTED", "APPROVED", "WITHDRAWN_APPROVAL"]) {
+    for (const state of ["REJECTED", "WITHDRAWN_APPROVAL"]) {
         row.status = { ...row.status, state };
-        await unrecorded("seed.approvals", "admin", "POST", path, body);
+        assert.match((await send("admin", "POST", path, body)).reply.message, /^Cannot resubmit entries for user /);
     }
+    row.status = { ...row.status, state: "APPROVED" };
+    await unrecorded("seed.approvals", "admin", "POST", path, body);
 });
 
 test("a request past the balance is accepted only from a policy that allows a negative balance", async () => {
     for (const timeUnit of ["DAYS", "HOURS"]) {
-        const { users, check, unrecorded, policy, requests } = await people({ timeUnit });
+        const { users, check, policy, requests } = await people({ timeUnit });
         const { body } = recorded("reads-r13-member#2").request;
         const request = timeUnit === "DAYS" ? inDays("2027-06-16") : { timeOffPeriod: body.timeOffPeriod, note: "Trip" };
-        await unrecorded("seed.policies", "member", "POST", requests, request);
+        await check("live-time-off#32", "member", "POST", requests, request);
         const path = "/time-off/policies/" + policy;
         await check("reads-effect-e2-admin#69", "admin", "PUT", path, { name: "Leave", approve, allowNegativeBalance: true, users: ids(users.member) }, null);
         await check("reads-r13-member#2", "member", "POST", requests, request, null);
     }
 });
 
-test("a second request for the same time is accepted only from the same policy in hours", async () => {
+test("the same request in hours is accepted twice", async () => {
     const { check, requests } = await people({ timeUnit: "HOURS", allowNegativeBalance: true });
     const { timeOffPeriod } = recorded("repeats-member-r13#32").request.body, request = { timeOffPeriod, note: "Trip" };
     const { id: first } = await check("repeats-member-r13#32", "member", "POST", requests, request, null);
     assert.notEqual((await check("repeats-member-r13#34", "member", "POST", requests, request, null)).id, first);
-    const days = await people({ allowNegativeBalance: true });
-    await days.check("reads-r13-member#2", "member", "POST", days.requests, inDays("2027-06-16"), null);
-    await days.unrecorded("seed.timeOffRequests", "member", "POST", days.requests, inDays("2027-06-16"));
 });
 
 test("time off is answered only for a user who works from Monday to Friday", async () => {
@@ -430,9 +470,9 @@ test("a team manager reads the balance of a user whom the roster says that the m
     await check("reads-role-team-manager-nulls#37", "team_manager", "GET", "/time-off/balance/user/" + users.team_manager, undefined, null);
 });
 
-test("a date that the calendar does not have has no recorded answer", async () => {
-    const { local, users, send, unrecorded, policy, requests } = await people({ allowNegativeBalance: true }), none = "2027-02-30";
-    await unrecorded("body.timeOffPeriod.period.start", "member", "POST", requests, inDays(none));
+test("a date that the calendar does not have is refused in a request in days, and has no recorded answer elsewhere", async () => {
+    const { local, users, send, check, unrecorded, policy, requests } = await people({ allowNegativeBalance: true }), none = "2027-02-30";
+    await check("live-time-off#24", "member", "POST", requests, inDays(none));
     await unrecorded("body.timeOffPeriod.period.end", "member", "POST", requests, inDays("2027-02-26", none));
     const holiday = { name: "Closed", everyoneIncludingNew: true, datePeriod: { startDate: "2027-02-26", endDate: none } };
     await unrecorded("body.datePeriod", "admin", "POST", "/holidays", holiday);
@@ -442,26 +482,78 @@ test("a date that the calendar does not have has no recorded answer", async () =
     entry(local, users.owner, "2027-03-02T09:00:00Z");
     await unrecorded("body.periodStart", "owner", "POST", "/approval-requests", { period: "WEEKLY", periodStart: none + "T00:00:00Z" });
     const hours = await policyFor(async (...sent) => (await send(sent[1], ...sent.slice(2))).reply, [users.member], { name: "Hours", timeUnit: "HOURS", allowNegativeBalance: true });
-    await unrecorded("body.timeOffPeriod.period.start", "member", "POST", requests.replace(policy, hours),
+    await unrecorded("body.timeOffPeriod.period", "member", "POST", requests.replace(policy, hours),
         { note: "Trip", timeOffPeriod: { period: { start: none + "T09:00:00Z", end: none + "T13:00:00Z" } } });
 });
 
-test("automatic time entries without default entities fail an update, and a creation has no recording", async () => {
-    const { users, check, unrecorded } = await people(), { body } = recorded("omissions-holiday-admin#39").request;
+test("automatic time entries without default entities fail an update", async () => {
+    const { users, check } = await people(), { body } = recorded("omissions-holiday-admin#39").request;
     const holiday = { ...body, name: "Closed", occursAnnually: false, users: ids(users.member), userGroups: undefined };
-    await unrecorded("body.automaticTimeEntryCreation", "admin", "POST", "/holidays", holiday);
     const { id: made } = await check("reads-effect-e2-admin#66", "admin", "POST", "/holidays", { ...holiday, automaticTimeEntryCreation: undefined }, null);
     await check("omissions-holiday-admin#39", "admin", "PUT", "/holidays/" + made, holiday);
+});
+
+test("a list of people shows the rates of a membership to an owner and an admin only", async () => {
+    // live-people-rates.json: a member (rows 2 to 5) and a team manager (rows 6 to 9) get null for both rates in every membership, also in
+    // the own one. An admin (rows 10 to 13) and the owner (rows 14 to 17) get the amounts. Only administrators saw billable rates there.
+    const local = createClockifyEmulator({ plan: "ENTERPRISE", rateLimit: false }), { state, workspaceId, fixtures } = local;
+    const roles = ["owner", "admin", "team_manager", "project_manager", "member"], callers = new Map(roles.map(role => [role, local.asRole(role)]));
+    const rate = amount => ({ amount, currency: "USD" });
+    const ask = async (role, memberships) => Promise.all([
+        ["/users?" + new URLSearchParams({ memberships })], ["/users/info", { method: "POST", body: JSON.stringify({ memberships }) }],
+    ].map(async ([path, init]) => {
+        const response = await callers.get(role).fetch("/workspaces/" + workspaceId + path, init);
+        return { status: response.status, data: await response.json() };
+    }));
+    const project = state.projects.find(({ id }) => id === fixtures.projects.public.id), people = roles.map(role => callers.get(role).userId);
+    state.projects = [project];
+    project.memberships = people.map((userId, i) => ({ userId, hourlyRate: rate(4000 + i), costRate: i ? rate(1000 + i) : null, targetId: project.id,
+        membershipType: "PROJECT", membershipStatus: "ACTIVE" }));
+    for (const [i, userId] of people.entries()) {
+        Object.assign(state.users.find(({ id }) => id === userId).memberships.find(row => row.membershipType === "WORKSPACE"), { hourlyRate: rate(50 + i), costRate: rate(0) });
+    }
+    for (const role of roles) for (const [type, targetId, hourly, cost] of [
+        ["WORKSPACE", workspaceId, i => rate(50 + i), () => rate(0)], ["PROJECT", project.id, i => rate(4000 + i), i => i ? rate(1000 + i) : null],
+    ]) for (const { status, data } of await ask(role, type)) {
+        assert.equal(status, 200, role + " " + type);
+        const sees = ["owner", "admin"].includes(role);
+        for (const [i, userId] of people.entries()) {
+            assert.deepEqual(data.find(({ id }) => id === userId).memberships, [{ userId, hourlyRate: sees ? hourly(i) : null, costRate: sees ? cost(i) : null,
+                targetId, membershipType: type, membershipStatus: "ACTIVE" }], [role, type, userId].join(" "));
+        }
+        assert.deepEqual(data.filter(({ id }) => !people.includes(id)).flatMap(user => user.memberships).filter(row => row.membershipType !== type), []);
+    }
+    for (const role of roles) for (const { data } of await ask(role, "NONE")) assert.ok(data.every(user => user.memberships.length === 0), role);
+    // Not recorded: what other roles see while everyone sees billable rates, the other types, who is in a private project of others, and
+    // the order of several projects.
+    const parameters = replies => replies.map(({ status, data }) => [status, data.parameter]), refused = [[501, "query.memberships"], [501, "body.memberships"]];
+    for (const type of ["ALL", "USERGROUP", "BOGUS"]) assert.deepEqual(parameters(await ask("owner", type)), refused, type);
+    const { memberships } = project;
+    Object.assign(project, { public: false, memberships: memberships.filter(({ userId }) => userId !== callers.get("member").userId) });
+    assert.deepEqual(parameters(await ask("member", "PROJECT")), refused);
+    Object.assign(project, { public: true, memberships });
+    state.projects.push({ ...structuredClone(project), id: "5eed00000000000000000001" });
+    assert.deepEqual(parameters(await ask("owner", "PROJECT")), refused);
+    state.projects.pop();
+    local.workspace.workspaceSettings.onlyAdminsSeeBillableRates = false;
+    for (const role of roles) callers.set(role, local.asRole(role)); // Each caller holds a copy of the settings.
+    for (const type of ["WORKSPACE", "PROJECT"]) {
+        for (const role of ["owner", "admin"]) assert.deepEqual((await ask(role, type)).map(({ status }) => status), [200, 200], role);
+        for (const role of ["team_manager", "project_manager", "member"]) assert.deepEqual(parameters(await ask(role, type)), refused, role);
+    }
 });
 
 test("the list of time-off requests answers only the recorded filters", async () => {
     const { users, send, check, unrecorded, requests } = await people({ allowNegativeBalance: true }), path = "/time-off/requests";
     assert.equal((await send("member", "POST", requests, inDays("2027-06-16"))).status, 200);
-    for (const [parameter, body] of [["body.userGroups", { userGroups: [users.member] }], ["body.statuses", { statuses: ["WITHDRAWN"] }],
-        ["body.statuses", { statuses: ["FOO"] }], ["body.users", { users: "all" }], ["body.start", { start: "garbage", end: "2027-06-30T00:00:00Z" }],
-        ["body.end", { start: "2027-06-01T00:00:00Z" }], ["body.end", { start: "2027-02-01T00:00:00Z", end: "2027-02-30T00:00:00Z" }]]) {
+    for (const [parameter, body] of [["body.userGroups", { userGroups: [users.member] }], ["body.statuses", { statuses: "PENDING" }],
+        ["body.users", { users: "all" }], ["body.start", { start: "garbage", end: "2027-06-30T00:00:00Z" }], ["body.page", { page: "1" }],
+        ["body.start", { start: "2027-06-01", end: "2027-06-30T00:00:00Z" }], ["body.pageSize", { pageSize: 1.5 }],
+        ["body.end", { start: "2027-02-01T00:00:00Z", end: "2027-02-30T00:00:00Z" }], ["body", { statuses: ["FOO"], pageSize: 0 }],
+        ["body", undefined]]) {
         await unrecorded(parameter, "admin", "POST", path, body);
     }
+    for (const role of ["project_manager", "member"]) await unrecorded("body.users", role, "POST", path, { users: [users.admin] });
     const [{ start, end }, elsewhere] = [{ start: "2027-06-01T00:00:00Z", end: "2027-06-30T00:00:00Z" }, { start: "2027-07-01T00:00:00Z", end: "2027-07-30T00:00:00Z" }];
     for (const [count, body] of [[1, { start, end, users: [users.member], statuses: ["PENDING"] }], [1, { start, end, statuses: ["ALL"] }],
         [0, { start, end, statuses: ["APPROVED"] }], [0, { start, end, users: [users.admin] }], [0, elsewhere]]) {
@@ -469,35 +561,21 @@ test("the list of time-off requests answers only the recorded filters", async ()
     }
 });
 
-test("the owner's write with an ID that names no policy or holiday gets the recorded refusal", async () => {
-    const { local, users, send, unrecorded, requests } = await people(), none = "f".repeat(24);
-    const holiday = { name: "Closed", everyoneIncludingNew: true, datePeriod: { startDate: "2027-03-11", endDate: "2027-03-11" } };
-    const folder = "spec/evidence/cassettes/elevation/developer-";
-    for (const [source, parameter, ...request] of [
-        [folder + "timeoff-a-20261219171413209.json#14", "path.policyId", "PATCH", "/time-off/balance/policy/" + none, { userIds: [users.member], value: 1 }],
-        [folder + "timeoff-a-20261219171413209.json#18", "path.policyId", "POST", "/time-off/policies/" + none + "/requests", inDays("2027-06-16")],
-        [folder + "holidays-a-20261219171716553.json#10", "path.holidayId", "PUT", "/holidays/" + none, holiday],
-    ]) {
-        const row = recorded(source), { status, reply } = await send("owner", ...request);
-        assert.deepEqual([status, reply?.code], [row.status, row.response?.code], source);
-        await unrecorded(parameter, "admin", ...request);
+test("a write with an ID that names no policy or holiday gets the recorded refusal", async () => {
+    const { users, send, check, unrecorded } = await people(), none = "f".repeat(24);
+    for (const [role, row] of [["owner", 24], ["admin", 25], ["team_manager", 26], ["member", 27]]) {
+        await check("live-balances#" + row, role, "PATCH", "/time-off/balance/policy/" + none, { userIds: [users.member], value: 1 });
     }
-    // The twin does not know whether Clockify has a request that the seed leaves out.
-    await unrecorded("path.requestId", "owner", "DELETE", requests + "/" + none);
-    await unrecorded("path.requestId", "owner", "PATCH", requests + "/" + none, { status: "APPROVED" });
-    assert.match(local.requests.at(-1).refusal.reason, /answered the owner with 403/);
+    const change = ["PUT", "/holidays/" + none, { name: "Closed", everyoneIncludingNew: true, datePeriod: { startDate: "2027-03-11", endDate: "2027-03-11" } }];
+    const { status, response } = recorded("spec/evidence/cassettes/elevation/developer-holidays-a-20261219171716553.json#10");
+    assert.deepEqual(await send("owner", ...change), { status, reply: response });
+    await unrecorded("path.holidayId", "admin", ...change);
 });
 
 test("a refusal whose text no recording keeps says so", async () => {
-    const { local, users, send, requests } = await people({ allowNegativeBalance: true, approve: { ...approve, requiresApproval: false } });
-    const { reply: { id: approved } } = await send("member", "POST", requests, inDays("2027-06-16"));
-    assert.equal(local.state.timeOffRequests.find(row => row.id === approved).userId, users.member);
-    for (const [source, path] of [["spec/evidence/cassettes/elevation/capabilities-sweep-time-off-20261215205531714.json#39", requests + "/" + approved],
-        ["reads-effect-e3-admin#6", requests + "/malformed"], ["reads-effect-e3-admin#71", "/holidays/malformed"]]) {
-        const { status, response } = recorded(source);
-        assert.deepEqual(await send("owner", "DELETE", path),
-            { status, reply: { code: response.code, message: "unknown: Clockify's refusal text is not recorded." } }, source);
-    }
+    const { users, send } = await people(), { status: malformed, response: { code } } = recorded("reads-effect-e3-admin#71");
+    assert.deepEqual(await send("owner", "DELETE", "/holidays/malformed"),
+        { status: malformed, reply: { code, message: "unknown: Clockify's refusal text is not recorded." } });
     const { status, response } = recorded("reads-worker-r1-admin#118"), small = await send("admin", "GET", "/time-off/balance/user/" + users.member + "?page-size=0");
     assert.deepEqual(small, { status, reply: { code: response.code, message: "unknown: Clockify's refusal text is not recorded." } });
 });
@@ -552,6 +630,7 @@ test("each recorded refusal of time off, holidays and approvals has its status, 
     const { id: adminAsked } = await made("POST", "/time-off/policies/" + own.id + "/requests", inDays("2027-06-16"));
     const inactive = "1".repeat(24);
     local.state.users.push({ ...local.state.users.find(({ id }) => id === member), id: inactive, email: "gone@example.com", name: "Gone", status: "INACTIVE" });
+    local.state.policies.find(({ id }) => id === policy).userIds.push(inactive);
     entry(local, admin, "2021-01-12T09:00:00Z");
     const week = { period: "WEEKLY", periodStart: "2021-01-11T00:00:00Z" }, empty = { ...week, periodStart: "2021-01-18T00:00:00Z", type: "TIMESHEET" };
     const { id: submitted } = await made("POST", "/approval-requests", week);
@@ -666,40 +745,22 @@ test("each recorded refusal of time off, holidays and approvals has its status, 
 });
 
 test("the twin gives a 501 with its reason for each request that no recording decides", async () => {
-    const { local, users, send, unrecorded, policy, requests } = await people({ allowNegativeBalance: true, negativeBalance: { amount: 2, period: "MONTH" } });
+    const { local, users, send, unrecorded, policy } = await people();
     const { member, admin } = users, none = "f".repeat(24), off = "/time-off/policies", grant = "/time-off/balance/assignment", approval = "/approval-requests";
     const made = async (...request) => (await send("admin", ...request)).reply;
     const complete = { name: "Leave 2", timeUnit: "DAYS", approve, users: ids(member) }, holiday = { name: "Closed", datePeriod: { startDate: "2027-03-11", endDate: "2027-03-11" }, users: ids(member) };
     const { id: old } = await made("POST", off, { ...complete, name: "Old" });
     await made("PATCH", off + "/" + old, { status: "ARCHIVED" });
-    const { id: hours } = await made("POST", off, { ...complete, name: "Hours", timeUnit: "HOURS" });
-    const { id: asked } = await made("POST", requests.replace("/requests", "/users/" + member + "/requests"), inDays("2027-06-14"));
-    const decided = local.state.timeOffRequests.find(({ id }) => id === asked);
-    decided.status = { ...decided.status, statusType: "REJECTED" };
     entry(local, admin, "2021-01-12T09:00:00Z");
     entry(local, member, "2021-01-12T09:00:00Z");
     const week = { period: "WEEKLY", periodStart: "2021-01-11T00:00:00Z" }, { id: submitted } = await made("POST", approval, week);
-    const again = approval + "/resubmit-entries-for-approval", forMember = requests.replace("/requests", "/users/" + member + "/requests");
-    const period = more => ({ note: "Trip", timeOffPeriod: { period: { start: "2027-06-16", end: "2027-06-16", days: 1, ...more } } });
-    const time = (start, end) => ({ note: "Trip", timeOffPeriod: { period: { start, end } } });
+    const again = approval + "/resubmit-entries-for-approval";
     for (const [parameter, role, ...request] of [
         ["body.timeUnit", "admin", "POST", off, { ...complete, timeUnit: "WEEKS" }], ["body.archived", "admin", "POST", off, { ...complete, archived: true }],
         ["path.policyId", "admin", "PUT", off + "/" + none, complete], ["seed.policies", "admin", "PUT", off + "/" + old, complete],
         ["body.users.ids", "admin", "POST", off, { ...complete, users: ids(none) }], ["body.users", "admin", "POST", off, { ...complete, users: "all" }],
         ["body.users.contains", "admin", "POST", off, { ...complete, users: { ...ids(member), contains: "NOT" } }],
         ["body.users.status", "admin", "POST", off, { ...complete, users: { ...ids(member), status: "ANY" } }],
-        ["body.timeOffPeriod", "member", "POST", requests, { note: "Trip" }], ["body.timeOffPeriod", "member", "POST", requests, { timeOffPeriod: {} }],
-        ["body.timeOffPeriod.isHalfDay", "member", "POST", requests, { note: "Trip", timeOffPeriod: { ...period().timeOffPeriod, isHalfDay: true } }],
-        ["body.timeOffPeriod.period", "member", "POST", requests, period({ end: "2027-06-17", days: 2 })],
-        ["body.timeOffPeriod.period.end", "member", "POST", requests, period({ end: undefined })], ["body.note", "member", "POST", requests, { ...period(), note: undefined }],
-        ["body.timeOffPeriod.period", "member", "POST", off + "/" + hours + "/requests", period()],
-        ["body.timeOffPeriod.period", "member", "POST", off + "/" + hours + "/requests", time("2027-06-16T13:00:00Z", "2027-06-16T09:00:00Z")],
-        ["body.timeOffPeriod.period", "member", "POST", off + "/" + hours + "/requests", time("2027-06-19T09:00:00Z", "2027-06-19T13:00:00Z")],
-        ["path.userId", "team_manager", "POST", requests.replace("/requests", "/users/" + users.team_manager + "/requests"), period()],
-        ["path.userId", "member", "POST", forMember, period()], ["path.policyId", "admin", "POST", forMember.replace(policy, none), period()],
-        ["path.userId", "admin", "POST", forMember.replace(member, none), period()], ["seed.policies", "member", "POST", off + "/" + old + "/requests", period()],
-        ["seed.policies", "admin", "POST", requests, period()],
-        ["seed.timeOffRequests", "admin", "DELETE", requests + "/" + asked], ["seed.timeOffRequests", "admin", "PATCH", requests + "/" + asked, { status: "APPROVED" }],
         ["body.userIds", "admin", "PATCH", "/time-off/balance/policy/" + policy, { userIds: [admin], value: 1 }],
         ["body.value", "admin", "PATCH", "/time-off/balance/policy/" + policy, { userIds: [member], value: "1" }],
         ["path.userId", "admin", "GET", "/time-off/balance/user/" + none], ["path.policyId", "admin", "GET", "/time-off/balance/policy/" + none],
@@ -708,18 +769,13 @@ test("the twin gives a 501 with its reason for each request that no recording de
         ["body.userIds", "admin", "POST", grant, { policyId: policy, userIds: [admin], balance: 1 }],
         ["body.datePeriod", "admin", "POST", "/holidays", { ...holiday, datePeriod: { startDate: "11.03.2027", endDate: "11.03.2027" } }],
         ["body.occursAnnually", "admin", "POST", "/holidays", { ...holiday, occursAnnually: true }], ["body.users.ids", "admin", "POST", "/holidays", { ...holiday, users: ids(none) }],
-        ["body.period", "admin", "POST", approval, { ...week, period: "MONTHLY" }], ["body.periodStart", "admin", "POST", approval, { ...week, periodStart: "2021-01-11T08:00:00Z" }],
+        ["body.period", "admin", "POST", again, { ...week, type: "TIMESHEET", period: "MONTHLY" }], ["body.periodStart", "admin", "POST", approval, { ...week, periodStart: "2021-01-11T08:00:00Z" }],
         ["body.periodStart", "admin", "POST", approval, { ...week, periodStart: "2021-01-12T00:00:00Z" }],
-        ["path.userId", "admin", "POST", approval + "/users/" + none, week], ["body.type", "admin", "POST", again, { ...week, type: "EXPENSE" }],
-        ["body.periodStart", "admin", "POST", again, { type: "TIMESHEET" }], ["body.periodStart", "admin", "POST", again, { ...week, type: "TIMESHEET", periodStart: "2021-01-12T00:00:00Z" }],
-        ["body.state", "admin", "PATCH", approval + "/" + submitted, { note: "Yes" }], ["body.state", "admin", "PATCH", approval + "/" + submitted, { state: "REJECTED" }],
-        ["seed.approvals", "owner", "PATCH", approval + "/" + submitted, { state: "WITHDRAWN_SUBMISSION" }],
-        ["query.status", "admin", "GET", approval + "?status=REJECTED"], ["seed.entries", "admin", "GET", approval],
+        ["seed.approvals", "admin", "POST", again, { ...week, type: "EXPENSE" }],
+        ["body.periodStart", "admin", "POST", again, { ...week, type: "TIMESHEET", periodStart: "2021-01-12T00:00:00Z" }],
+        ["body.state", "admin", "PATCH", approval + "/" + submitted, { state: null }],
+        ["seed.entries", "admin", "GET", approval],
     ]) await unrecorded(parameter, role, ...request);
-    // The first request takes one of the two days below zero that the policy allows.
-    decided.status.statusType = "PENDING";
-    assert.equal((await send("member", "POST", requests, inDays("2027-06-16"))).status, 200);
-    await unrecorded("seed.policies", "member", "POST", requests, inDays("2027-06-17"));
 });
 
 test("a team manager reads a policy that team managers approve, without its people and its approval rule", async () => {

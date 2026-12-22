@@ -115,7 +115,7 @@ function callers(run, actionFor) {
 function memory() {
     return {
         actor: new Map(), zones: new Map(), callerSettings: new Map(), entryInputs: new Map(), switches: new Map(), deleted: new Set(),
-        workspace: undefined, unverifiedTasks: new Set(), entryReceipts: new Map(), invoiceLines: new Map(),
+        workspace: undefined, shown: new Set(), unverifiedTasks: new Set(), entryReceipts: new Map(), invoiceLines: new Map(),
         seed: Object.fromEntries([...collections.values()].map((name) => [name, new Map()])),
     };
 }
@@ -246,6 +246,24 @@ function rememberRequests({ seed: { timeOffRequests, policies }, deleted }, verb
     }
 }
 
+/** The entries that a list of approval requests shows. The owner of a request owns its entries. A fuller record of an entry stays. */
+function rememberApproved({ seed: { entries }, deleted }, { response }) {
+    for (const { approvalRequest, entries: linked } of Array.isArray(response) ? response : []) {
+        const { workspaceId, owner } = approvalRequest ?? {};
+        for (const item of linked ?? []) {
+            if (!id(item?.id) || !item.timeInterval || !id(owner?.userId) || entries.has(item.id) || deleted.has("timeEntries/" + item.id)) continue;
+            entries.set(item.id, { ...item, workspaceId, userId: owner.userId });
+        }
+    }
+}
+
+/** Collects the ID of each record in a reply, also of a record that the replay does not remember. */
+function collectShown(shown, value) {
+    if (value === null || typeof value !== "object") return;
+    if (id(value.id)) shown.add(value.id);
+    for (const item of Object.values(value)) collectShown(shown, item);
+}
+
 function remember(state, action, row, run, index) {
     const { response, role, status, entity, request } = row;
     if (holdsRole(role, "team_manager") && typeof entity?.teamManagerCreation === "boolean" &&
@@ -257,6 +275,7 @@ function remember(state, action, row, run, index) {
         state.switches.set(row.settings + "/projects", status === 201);
     }
     if (!ok(status)) return;
+    collectShown(state.shown, response);
     if (action.startsWith("timeEntries.") && state.workspace?.confirmed &&
         row.settings === state.workspace.label && row.plan === state.workspace.plan &&
         request.path.split("/")[2] === state.workspace.workspaceId) {
@@ -274,8 +293,10 @@ function remember(state, action, row, run, index) {
                 state.switches.clear();
                 state.entryReceipts.clear();
             }
-            const singleUsd = response?.id === workspaceId && response.currencies?.length === 1 &&
-                response.currencies[0].code === "USD" && response.currencies[0].isDefault === true;
+            const listed = response?.id === workspaceId ? response.currencies ?? [] : [];
+            const singleUsd = listed.length === 1 && listed[0].code === "USD" && listed[0].isDefault === true;
+            // Some recorders left out which currency is the default one. The twin gets a list only when each row is whole.
+            const currencies = listed.length && listed.every(row => id(row.id) && typeof row.isDefault === "boolean") ? listed : undefined;
             const profile = recordedProfile(run, row);
             if (!profile.settings) {
                 Object.assign(state, memory());
@@ -286,8 +307,7 @@ function remember(state, action, row, run, index) {
                 isDeepStrictEqual(entrySettings(profile.settings), entrySettings(raw)) &&
                 (!compact(raw) || profile.recordedSettings === "0.11");
             if (!confirmed) state.entryReceipts.clear();
-            state.workspace = { ...profile, plan: row.plan, label: row.settings, workspaceId, singleUsd, confirmed,
-                currencyId: singleUsd ? response.currencies[0].id : undefined, createdClients: new Set(),
+            state.workspace = { ...profile, plan: row.plan, label: row.settings, workspaceId, singleUsd, currencies, confirmed, createdClients: new Set(),
                 createdProjects: same && confirmed ? current.createdProjects : new Set(),
                 unlinked: same && confirmed ? current.unlinked : new Map(),
                 listedTemplates: same && confirmed ? current.listedTemplates : new Set(),
@@ -341,6 +361,7 @@ function remember(state, action, row, run, index) {
             return;
         }
     }
+    if (action === "approvals.list") return rememberApproved(state, row);
     if (family === "templateDeprecated") return rememberTemplates(state, verb, row);
     if (family === "projects" && row.method !== "GET" &&
         !["create", "updateTemplate", "setMembers", "updateMemberships"].includes(verb)) {
@@ -710,13 +731,14 @@ const pathTables = { timeEntryId: "entries", projectId: "projects", taskId: "tas
 
 /**
  * Whether Clockify gave a record that no earlier row shows. Its 2xx proves that the record exists, and the emulator cannot know it. A
- * refused read stays compared, and so does one of a record that the recording deleted.
+ * refused read stays compared. So does one of a record that the recording deleted, and one of a record that an earlier reply shows but
+ * the replay does not remember.
  */
-function unshown({ seed, deleted }, { method, status }, params) {
+function unshown({ seed, shown, deleted }, { method, status }, params) {
     return ok(status) && Object.entries(params).some(([name, key]) => {
         if (!Object.hasOwn(pathTables, name)) return false;
         const table = pathTables[name];
-        return !table || (method === "GET" && !seed[table].has(key) && ![...deleted].some(item => item.endsWith("/" + key)));
+        return !table || (method === "GET" && !seed[table].has(key) && !shown.has(key) && ![...deleted].some(item => item.endsWith("/" + key)));
     });
 }
 
@@ -733,14 +755,14 @@ async function transport({ model, claims }, action, request, context, workspace,
         return { reason: "actor-not-established" };
     }
     if (unknownTarget) return { reason: "unrecorded-state" };
-    if (drafts.has(action) && (!workspace.confirmed || !workspace.singleUsd || !id(workspace.currencyId))) {
+    if (drafts.has(action) && (!workspace.confirmed || !workspace.singleUsd || !workspace.currencies)) {
         return { reason: "unrecorded-state" };
     }
     if (action === "invoices.filter" && request.body?.clients &&
         !workspace.createdClients.has(request.body.clients.ids?.[0])) return { reason: "unrecorded-state" };
     const emulator = model.createClockifyEmulator({ ...context, rateLimit: false });
-    if (drafts.has(action)) {
-        emulator.workspace.currencies[0].id = workspace.currencyId;
+    if (workspace.currencies && (drafts.has(action) || request.body?.currencyId)) {
+        emulator.workspace.currencies.splice(0, Infinity, ...workspace.currencies);
     }
     const params = new URLSearchParams();
     for (const [key, values] of Object.entries(request.query)) {

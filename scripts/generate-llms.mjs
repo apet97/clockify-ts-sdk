@@ -126,8 +126,8 @@ export function render({read=path=>readFileSync(join(ROOT,path),"utf8"),list=pat
             addonLimit.seconds+" s per workspace.",
         "- Paginate with `iterAll` or `iterPages` (from `iter`), never one page. Walks start at page "+value("paging.start")+
             ", request "+value("paging.default")+" rows (cap "+value("paging.cap")+") and stop after "+value("paging.walk")+" pages.",
-        "  The first page index is "+claim("rest.page-origin").label+" per operation: webhook delivery history starts at page "+
-            value("paging.deliveryStart")+".",
+        "  Every list that was measured counts its pages from "+value("paging.start")+". The delivery log of a webhook and the entity changes take",
+        "  page 0 as page 1, so a walk from 0 reads the first rows twice.",
         "- Keep every amount with its currency. Amount units, cross-currency totals and minor-unit precision are "+
             claim("data.currency-scalar").label+" in the model;",
         "  convert with `toMinor`/`toMajor` and the wire helpers in `money`, and never add amounts in different currencies.",

@@ -5,22 +5,23 @@ import { changedEntries, isApproved, rememberEntryReceipt } from "./emulator-ent
 import { entryAdmission, entryRefusal, storedEntry } from "./emulator-entry-rules.mjs";
 import { expenseForm } from "./emulator-expenses.mjs";
 import { fieldAnswer } from "./emulator-fields.mjs";
-import { entityAnswer } from "./emulator-entities.mjs";
+import { entityAnswer, seesProject } from "./emulator-entities.mjs";
 import { moneyDecision } from "./emulator-finance.mjs";
-import { inputRefusal, limitForEveryRole, storedInput } from "./emulator-input-limits.mjs";
-import { activeMembership, assertNever } from "./entry-shapes.mjs";
+import { limitForEveryRole, storedInput } from "./emulator-input-limits.mjs";
+import { activeMembership, assertNever, projectColor } from "./entry-shapes.mjs";
 import { emulatorPlans, environmentPatch, expiredTokenBody, roleBindings } from "./emulator-environment.mjs";
 import { bodyRefusal, planFeatures, planRefusal, refuseUnavailableSettings } from "./emulator-plans.mjs";
 import { faultControls, prepareRate, staleRates } from "./emulator-faults.mjs";
+import { listedWorkspace, personView } from "./emulator-directory.mjs";
 import { boundRefusal } from "./emulator-entry-list.mjs";
 import { modelDecision, settledDecision, stateFacts } from "./emulator-outcomes.mjs";
 import { answersPeople, peopleAnswer, timeOffIsOff } from "./emulator-people.mjs";
 import { queueProbe } from "./emulator-probe-queue.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
-import { assigneeRefusal } from "./emulator-projects.mjs";
+import { assigneeRefusal, ownProjectAnswer, recordConflict } from "./emulator-projects.mjs";
 import { deletedAssignment } from "./emulator-timeoff.mjs";
-import { administers, namedOwner, rosterAssignment } from "./emulator-controls.mjs";
-import { explained } from "./emulator-values.mjs";
+import { administers, namedOwner, rosterAssignment, tasksReserved } from "./emulator-controls.mjs";
+import { explained, find, malformedId, nameTaken } from "./emulator-values.mjs";
 import { createClock, limiter, measuredVisibilityMs, modeledQuota, quotaBody, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
@@ -91,12 +92,13 @@ function replaceRefusal(route, body, seed) {
 const moduleOff = {
     "expenses.list": s => s.expensesEnabled === false,
     "invoices.list": s => s.invoicingEnabled === false,
-    "timeOffPolicies.list": s => s.timeOff?.active === false,
     "scheduling.list": s => s.schedulingEnabled === false,
     "approvals.list": s => s.timeApprovalEnabled === false,
     // capabilities-sweep-task-rates-off-20261214010011932.json rows 756 and 757, ...cost-rates-off-20261214011217437.json row 757.
     "tasks.updateBillableRate": s => s.taskRateEnabled === false,
     "tasks.updateCostRate": s => s.taskRateEnabled === false || s.isCostRateActive === false,
+    // Row 762 of the same file. Row 761 stores the hourly rate.
+    "projects.updateUserCostRate": s => s.isCostRateActive === false,
 };
 const lockedRoles = new Set(["member", "team_manager", "project_manager"]);
 const futureSince = "You entered invalid value for field : [since]. Values that represent [since] can be null and can't be empty and " +
@@ -159,18 +161,22 @@ const measuredFirst = Symbol("checked before the role");
 const storedRate = Symbol("stored although refused");
 const refused = message => json(400, { code: 501, message }, {}, "observed");
 const denied = () => json(403, { code: 501, message: deniedText[501] }, {}, "observed");
+/** The refusal of a malformed ID, `{ why }` when no recording shows one, or undefined for a well-formed ID. */
+const malformed = (id, parameter, text) => {
+    const bad = malformedId(id, parameter, text);
+    return bad?.message ? refused(bad.message) : bad;
+};
 // A role that may not write in every project is refused one that it names wrongly: 403 for an ID that names none, 400 for one that is no ID.
-const wellFormed = id => /^[0-9a-f]{24}$/.test(id);
-const foreignProject = id => wellFormed(id) ? denied() : /^z{24}$/.test(id) ? refused("invalid hexadecimal character: [z]") : undefined;
+const foreignProject = id => malformed(id, "path.projectId") ?? denied();
 const notInSet = (field, values, empty) => `You entered invalid value for field: [${field}]. This field ${empty} be empty and can be null. ` +
     `Make sure that every value representing: [${field}] must be from the following set: ${values.join(", ")}.`;
 const taskStates = ["ACTIVE", "DONE", "ALL"], projectColumns = ["ID", "NAME", "CLIENT_NAME", "DURATION", "BUDGET", "PROGRESS"];
 const named = value => typeof value === "string" && value !== "";
-const sameName = (rows, name, self, keep = () => true) => rows.some(row => row.id !== self && row.name === name && keep(row));
 // Templates are refused alike for every role (spec/evidence/recordings/write-errors-*.json rows 76 to 81, repeats-*-misc.json,
 // omissions-gap2-*.json, effects-w-e1.json row 173, probe-project-lists.json rows 73 to 75). A missing template also answered "Template doesn't belong to Workspace".
 function templateRefusal(verb, body, templates, id, userId) {
-    const taken = name => templates?.some(row => row.userId === userId && row.name === name) ? refused(`Template with name '${name}' already exists`) : undefined;
+    const own = templates?.filter(row => row.userId === userId);
+    const taken = name => nameTaken(own, name) ? refused(`Template with name '${name}' already exists`) : undefined;
     if (verb === "createMany" && Array.isArray(body)) {
         if (!body.length) return refused("Request body is incorrect");
         const missing = [body.some(item => !named(item?.name)) && "Name is required",
@@ -190,20 +196,25 @@ function templateRefusal(verb, body, templates, id, userId) {
 // The other project writes, measured with each role's API key (write-errors-*.json rows 23 to 27 and 37 to 49). A copy checks its body
 // before the role.
 const projectWrites = ["updateEstimate", "setMembers", "updateMemberships", "updateTemplate"];
-function projectRefusal(verb, input, { projects, users, groups }, id, elevated) {
+function projectRefusal(verb, input, seed, id, elevated) {
+    const { projects, users, groups } = seed;
     if (verb !== "createFromTemplate") {
         if (!projectWrites.includes(verb)) return undefined;
-        if (!projects.some(row => row.id === id)) return elevated ? refused("Project doesn't belong to Workspace") :
-            Object.assign(verb === "updateTemplate" ? denied() : foreignProject(id) ?? denied(), { [measuredFirst]: true });
+        if (!projects.some(row => row.id === id)) {
+            if (elevated) return refused("Project doesn't belong to Workspace");
+            const foreign = foreignProject(id);
+            return Object.assign(verb === "updateTemplate" && !foreign.why ? denied() : foreign, { [measuredFirst]: true });
+        }
         // input-limits.json, project.time-fraction.
         if (elevated && verb === "updateEstimate" && /\.\d+[HM]/.test(input?.timeEstimate?.estimate)) return json(400, { code: 3002,
             message: "JSON parse error: Cannot construct instance of `TimeEstimateRequest`, problem: Text cannot be parsed to a Duration" }, {}, "observed");
         // write-errors-admin.json rows 40, 41 and 45.
-        const members = verb === "setMembers" ? input?.userIds : verb === "updateMemberships" ? input?.memberships?.map?.(row => row?.userId) : undefined;
+        const set = verb === "setMembers";
+        const members = set ? input?.userIds : verb === "updateMemberships" ? input?.memberships?.map?.(row => row?.userId) : undefined;
         const unknown = elevated && Array.isArray(members) && members.find(member => ![...users, ...groups ?? []].some(row => row.id === member));
         if (!unknown) return undefined;
-        if (verb === "updateMemberships") return refused("User or group not a member of workspace");
-        return wellFormed(unknown) ? refused("User doesn't belong to Workspace") : foreignProject(unknown);
+        return malformed(unknown, set ? "body.userIds" : "body.memberships", set ? undefined : null) ??
+            refused(set ? "User doesn't belong to Workspace" : "User or group not a member of workspace");
     }
     const required = input && (!named(input.templateProjectId) ? "Template project id is required." : !named(input.name) && "Project name is required");
     if (required) return Object.assign(refused(required), { [measuredFirst]: true });
@@ -211,9 +222,8 @@ function projectRefusal(verb, input, { projects, users, groups }, id, elevated) 
     if (!input || (template && !elevated)) return undefined;
     if (!template) return elevated ? refused("Project doesn't belong to Workspace") : denied();
     if (template.template !== true) return json(403, { code: 403, message: "You don't have permission to perform this action." }, {}, "observed");
-    // Only a copy without a client was measured (probe-project-records.json, rows 27, 29 and 30).
-    return !named(input.clientId) && sameName(projects, input.name, undefined, row => !named(row.clientId)) ?
-        refused(`${input.name} project for client  already exists.`) : undefined;
+    const conflict = recordConflict("projects.createFromTemplate", {}, input, seed);
+    return conflict && refused(conflict);
 }
 function writeRefusal(route, body, seed, role, { settings, userId }) {
     const elevated = role === "owner" || role === "admin";
@@ -221,7 +231,7 @@ function writeRefusal(route, body, seed, role, { settings, userId }) {
     const [table, verb] = route.action.split(".");
     const { params } = route;
     const input = body && typeof body === "object" && !Array.isArray(body) ? body : undefined;
-    const find = (rows, id) => rows.find(row => row.id === id);
+    const conflict = () => { const message = recordConflict(route.action, params, input, seed); return message && refused(message); };
     if (table === "projects" && ["create", "update", "delete"].includes(verb)) {
         const record = params.projectId === undefined ? undefined : find(seed.projects, params.projectId);
         if (verb === "create" && input && !named(input.name)) return first(refused("Project name is required"));
@@ -229,18 +239,9 @@ function writeRefusal(route, body, seed, role, { settings, userId }) {
         if (verb !== "create" && !record) return refused("Project doesn't belong to Workspace");
         if (verb === "delete") return record.archived === true ? undefined : refused("Cannot delete an active project");
         if (!input) return undefined;
-        if (named(input.clientId)) {
-            const client = find(seed.clients, input.clientId);
-            if (!client) return refused("Client doesn't belong to Workspace");
-            if (client.archived === true) return verb === "create" ? refused("You can not create entities for archived client.") :
-                Object.assign(refused("Can't set archived client."), { [storedRate]: input.hourlyRate });
-        }
-        // Only a project without a client was measured.
-        if (named(input.name) && !named(input.clientId) && !named(record?.clientId) &&
-            sameName(seed.projects, input.name, params.projectId, row => !named(row.clientId))) {
-            return refused(`${input.name} project for client  already exists.`);
-        }
-        return undefined;
+        const refusal = conflict();
+        return refusal && verb === "update" && find(seed.clients, input.clientId)?.archived === true ?
+            Object.assign(refusal, { [storedRate]: input.hourlyRate }) : refusal;
     }
     if (table === "projects") return projectRefusal(verb, input, seed, params.projectId, elevated);
     if (table === "tasks" && verb === "create" && input && named(input.status) && !taskStates.includes(input.status) && elevated) {
@@ -255,16 +256,14 @@ function writeRefusal(route, body, seed, role, { settings, userId }) {
         if (project && verb === "update" && !task) return json(404, null, {}, "observed");
         if (!project) return verb === "update" ? undefined : elevated ? refused("Project doesn't belong to Workspace") : foreignProject(params.projectId);
         const assigned = elevated && verb !== "delete" && input && assigneeRefusal(input, project, seed, verb === "create");
-        if (assigned) return refused(assigned);
+        if (assigned) return assigned.why ? assigned : refused(assigned.message);
         if (verb === "delete") {
             if (!elevated) return task ? undefined : denied();
             return !task ? refused("Task doesn't belong to Project") : task.status === "ACTIVE" ? refused("Cannot delete an active task") : undefined;
         }
         // A taken name is refused after the role: only a caller who may write tasks in this project sees it.
-        const writes = elevated || (settings.onlyAdminsCreateTask === false &&
-            (project.public === true || project.memberships?.some(row => row.userId === userId)));
-        if (writes && input && named(input.name) && sameName(tasks, input.name, params.taskId)) return refused(`Task with name '${input.name}' already exists`);
-        return undefined;
+        const writes = elevated || (settings.onlyAdminsCreateTask === false && !tasksReserved(settings) && seesProject(project, seed, userId));
+        return writes && input ? conflict() : undefined;
     }
     if (table === "templateDeprecated") return templateRefusal(verb, body, seed.templates, params.templateId, userId);
     return undefined;
@@ -279,7 +278,8 @@ function missingReadRefusal({ action, params }, seed, role) {
             absentAnswer(["taskId"]);
     }
     if (project || !["projects.get", "tasks.list"].includes(action)) return undefined;
-    return role === "owner" || role === "admin" ? absentAnswer(["projectId"]) : action === "projects.get" && wellFormed(params.projectId) ? denied() : undefined;
+    return role === "owner" || role === "admin" ? absentAnswer(["projectId"]) :
+        action === "projects.get" && !malformedId(params.projectId, "path.projectId") ? denied() : undefined;
 }
 
 function emptyBodyRefusal(route, body, seed, role) {
@@ -321,7 +321,7 @@ class CommittedTimeout extends DOMException {
 const fullUpdates = new Set(["projects.update", "timeEntries.update"]);
 // Every query parameter of these reads is measured or refused with a 501.
 const strictQueries = new Set(["projects.get", "projects.list", "tasks.list"]);
-// A role that may not read the list is refused first (developer walk, rows 1585 and 2085; probe-project-lists.json rows 26, 32, 35 and 61).
+// probe-project-lists.json rows 26, 32, 35 and 61.
 function listQueryRefusal(action, query) {
     if (!["projects.list", "tasks.list"].includes(action)) return undefined;
     const column = action === "projects.list" ? query?.["sort-column"] : undefined;
@@ -334,9 +334,22 @@ const wholeSeconds = body => ["start", "end"].every(key => body?.[key] === undef
 
 /** Operations whose recordings keep the status and not the reply. The reason says which recording is missing. */
 const unmeasuredReplies = {
-    "workspaces.list": "The list of workspaces is recorded only in the role matrix, with its status 200 and without a reply.",
     "files.uploadImage": "Four uploads are recorded with the status 200, without the file that was sent and without the reply.",
 };
+/** The reads that name no workspace in the path, each with the recording of its reply to an API key. */
+const ownReads = {
+    "users.getCurrentUser": "spec/evidence/recordings/live-roles.json#/rows/0",
+    "workspaces.list": "spec/evidence/recordings/live-roles.json#/rows/4",
+};
+/** The reason and the parameter for each other form of such a read. */
+function ownReadRefusal(action, { method, query }, hasBody, token) {
+    const list = action === "workspaces.list";
+    const other = Object.keys(query).find(key => list || key !== "include-memberships" || !["true", "false"].includes(query[key]));
+    return method === "GET" && !hasBody && !other && !(list && token !== null) ? undefined : [list ?
+        "The list of workspaces is recorded only with an API key, without a body and without a filter." :
+        "The current user is answered only for a GET without a body, with no query parameter or with include-memberships as true or false.",
+    other && "query." + other];
+}
 /** The body code of each JSON reply, which names the recording row that a measured rule's refusal cites. */
 const bodyCodes = new WeakMap();
 function json(status, data, headers, kind) {
@@ -548,6 +561,7 @@ export function createClockifyEmulator(options = {}, addon) {
     // under this workspace's isProjectPublicByDefault. Without such a measurement it stays unknown.
     const visibility = measuredDefaultVisibility(settings.isProjectPublicByDefault);
     if (visibility !== undefined) for (const row of mock.state.projects) row.public ??= visibility;
+    for (const row of mock.state.projects) row.color = projectColor(row);
     const state = dataTables(mock, extra, scenarios);
     if (currency !== undefined) defaultCurrency(workspace, state, currency);
     const blank = new Set(entries?.filter(entry => entry.id && entry.description === null).map(entry => entry.id));
@@ -586,16 +600,18 @@ export function createClockifyEmulator(options = {}, addon) {
     journal.since = clock.now();
     const replicaWrite = view.write;
     view.write = (table, id, next, ...rest) => {
-        const known = state[table]?.some(row => row.id === id);
+        const last = state[table]?.find(row => row.id === id);
         replicaWrite(table, id, next, ...rest);
-        journal.push({ table, id, at: clock.now(), kind: next === null ? "deleted" : known ? "updated" : "created" });
+        journal.push({ table, id, at: clock.now(), ...(next === null ? { kind: "deleted", last } : { kind: last ? "updated" : "created" }) });
     };
+    // Clockify does not count a mark as invoiced as an update of the entry (live-invoiced-changes.json rows 3 to 6 and 8 to 11).
+    view.writeUnlisted = replicaWrite;
     const hooks = webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
         onWebhook: options.onWebhook, webhookRetryMs: options.webhookRetryMs });
     // An add-on emulator delivers the webhooks of the changes it makes outside the REST API.
     addon?.connect?.(hooks.committed, holder);
     const local = { state, view, workspace, workspaceId, userId, role, hooks, nextId, notVisible, recordedSettings, environment, journal, now: clock.now,
-        addonInstalled: Boolean(addon) };
+        addonInstalled: Boolean(addon), ownUser: addon?.ownUser };
     const scope = { kiosk: false, ...options.scope };
     const identity = { role, userId, workspaceId, plan, tokenType, region, settings, recordedSettings, scope };
     local.scope = scope;
@@ -740,17 +756,14 @@ export function createClockifyEmulator(options = {}, addon) {
         }
         const refusal = addon?.refusal(token, route?.action, request);
         if (refusal) return finish(refusal.reason ? refuse(refusal.reason, refusal.parameter) : json(refusal.status, refusal.body, {}, "synthetic"));
-        const self = route?.action === "users.getCurrentUser" && method === "GET" &&
-            !bytes.length && Object.keys(request.query).every(key => key === "include-memberships" &&
-                ["true", "false"].includes(request.query[key]));
         if (!route) return finish(refuse("No operation of the Clockify API matches " + method + " " + path + "."));
+        const self = Object.hasOwn(ownReads, route.action);
+        const otherRead = self && ownReadRefusal(route.action, request, bytes.length > 0, token);
+        if (otherRead) return finish(refuse(...otherRead));
         const link = route.action === "sharedReports.view";
         if (!self && !link && route.params.workspaceId === undefined) {
-            return finish(route.action === "users.getCurrentUser" ?
-                refuse("The current user is answered only for a GET without a body, with no query parameter or with include-memberships as true or false.",
-                    "query." + (Object.keys(request.query).find(key => key !== "include-memberships") ?? "include-memberships")) :
-                refuse(unmeasuredReplies[route.action] ??
-                    "The twin answers only the operations that name its workspace in the path, and the link of a shared report."));
+            return finish(refuse(unmeasuredReplies[route.action] ??
+                "The twin answers only the operations that name its workspace in the path, the link of a shared report, the caller and the list of workspaces."));
         }
         if (!self && !link && route.params.workspaceId !== workspaceId) {
             return finish(refuse("The path names another workspace. This twin holds workspace " + workspaceId + ".", "path.workspaceId"));
@@ -758,7 +771,7 @@ export function createClockifyEmulator(options = {}, addon) {
         const quota = (retryAfter, kind) => json(429, quotaBody(identity.plan, credential), {
             ...(retryAfter !== undefined && { "Retry-After": String(retryAfter) }), ...(kind && { [faultMarker]: kind }),
         }, "synthetic");
-        /** The answer of a plan gate that the request meets. Clockify validates the body before the gate: `invalid` is that refusal. */
+        /** The answer of a plan gate that the request meets. `invalid` is the inferred refusal of the body, which goes before the gate. */
         const planReply = (invalid, prediction) => {
             const gate = planRefusal(route.action, identity.plan, { ...request, path: route.params, state, userId, role,
                 tokenType: token === null ? tokenType : "addonToken" });
@@ -809,19 +822,21 @@ export function createClockifyEmulator(options = {}, addon) {
             entryReceipts.clear();
             actor.receiptSettings = undefined;
         }
-        const entryRules = { ...local, state: seed, settings, now: clock.now(), ownUser: addon?.ownUser,
+        const entryRules = { ...local, state: seed, settings, now: clock.now(),
             role: role === "owner" || addon?.installation(token) ? "owner" : role };
         request.body = storedEntry(route, request.body, entryRules);
         const entryReceipt = entryReceipts.get(route.params.timeEntryId);
         const rate = (addon || faults.rateWrites) && prepareRate(route, request, local);
-        let prediction = self || rate ? { status: "supported", http: 200 } :
+        // The reply to an add-on token and the memberships of the caller are not recorded.
+        const ownSource = token === null && !request.query["include-memberships"] ? ownReads[route.action] : undefined;
+        let prediction = self || rate ? { status: "supported", http: 200, ...(ownSource && { source: ownSource }) } :
             predictClockifyRequest(request, { ...identity, seed, entryReceipt, now: new Date(clock.now()).toISOString(),
                 decisions: environment.decisions });
         const owner = role === "owner" || addon?.installation(token);
         // User, workspace, webhook, scheduling and change-list requests follow their recorded rules. A plan gate still
         // comes first.
         const administration = !prediction.requiredPlan ? administrationDecision(route, request,
-            { seed, role: owner ? "owner" : role, userId, workspaceId, settings, entity: prediction.entity }) : undefined;
+            { seed, role: owner ? "owner" : role, userId, workspaceId, workspace, settings, entity: prediction.entity }) : undefined;
         const refusedAdministration = administration && measured(administration);
         if (refusedAdministration) return refusedAdministration;
         // A rule that admits the request does not undo a recorded refusal of it.
@@ -830,12 +845,18 @@ export function createClockifyEmulator(options = {}, addon) {
                 source: prediction.http === administration.http ? prediction.source : administration.source };
         }
         const entity = prediction.requiredPlan ? undefined : (fieldAnswer(route, request, { seed, settings, ...local }) ??
-            entityAnswer(route, request, { seed, settings, ...local }, prediction.http));
+            entityAnswer(route, request, { seed, settings, ...local }, prediction.http) ?? ownProjectAnswer(route, { seed, ...local }));
         const refusedEntity = entity && measured(entity);
         if (refusedEntity) return refusedEntity;
         if (entity && prediction.http !== entity.status) {
             prediction = { action: route.action, status: "supported", http: entity.status, code: null, source: entity.source };
         }
+        // Clockify reads the values of a body before the role and before any record. Whether it also does so before the plan
+        // gate is not recorded, so on a plan without the feature the same refusal is inferred.
+        const limit = method !== "GET" && limitForEveryRole(route.action, request.body);
+        if (limit) return planReply({ status: limit.status, body: { code: limit.code, message: limit.message }, label: "inferred" }, prediction) ?? measured(limit);
+        // Whoever writes it, Clockify stores a name without the space around it, and compares it so with the names that exist.
+        request.body = storedInput(route.action, request.body);
         // The operations with money are decided from the state of the twin. A recorded refusal with another status still comes first.
         const money = prediction.requiredPlan ? undefined :
             moneyDecision(route, request, { ...local, role: owner ? "owner" : role, settings, recorded: prediction.http });
@@ -860,11 +881,10 @@ export function createClockifyEmulator(options = {}, addon) {
             missingIdRefusal(route, seed, owner ? "owner" : role);
         if (refusedMissing) return rule(refusedMissing);
         const refusedEntry = prediction.requiredPlan ? undefined : entryRefusal(route, request, entryRules);
+        if (refusedEntry?.why) return measured(refusedEntry);
         if (refusedEntry) return rule(json(refusedEntry.status, refusedEntry.body, {}, "observed"), refusedEntry.source);
         const missingRead = missingReadRefusal(route, seed, owner ? "owner" : role);
         if (missingRead) return rule(missingRead);
-        const limit = method !== "GET" && limitForEveryRole(route.action, request.body);
-        if (limit) return measured(limit);
         // Under model decisions a seed without templates is a workspace without templates.
         const known = environment.decisions === "model" ? { ...seed, templates: seed.templates ?? [] } : seed;
         const measuredWrite = writeRefusal(route, request.body, known, owner ? "owner" : role, { settings, userId });
@@ -873,6 +893,7 @@ export function createClockifyEmulator(options = {}, addon) {
         const refusedReplace = (prediction.http === null || prediction.http < 400) ?
             (owner ? replaceRefusal(route, request.body, seed) : undefined) ?? measuredWrite :
             measuredWrite?.status === prediction.http || measuredWrite?.[measuredFirst] ? measuredWrite : undefined;
+        if (refusedReplace?.why) return measured(refusedReplace);
         if (refusedReplace) {
             const amount = refusedReplace[storedRate]?.amount, project = state.projects.find(row => row.id === route.params.projectId);
             if (Number.isFinite(amount) && amount >= 0 && project?.hourlyRate) {
@@ -888,15 +909,10 @@ export function createClockifyEmulator(options = {}, addon) {
         if (refusedEmpty) return rule(refusedEmpty);
         // Time off, holidays and approval requests: every check and every state change is measured, or the twin has no answer.
         const [answer, noAnswer] = !answersPeople(route.action) || prediction.requiredPlan ? [] : askPeople();
-        if (answer?.status >= 400) return rule(json(answer.status, answer.body, {}, "observed"));
+        if (answer?.status >= 400) return rule(json(answer.status, answer.body, {}, "observed"), answer.source);
         if (answer) prediction = { status: "supported", http: answer.status, source: answer.source, entity: prediction.entity };
         const gated = (prediction.http === null || prediction.http < 400) && planReply(bodyRefusal(route.action, method, request.body), prediction);
         if (gated) return gated;
-        // Measured input limits and duplicate names (owner API key); a recorded refusal of the request still comes first.
-        const limited = (prediction.http === null || prediction.http < 400) && (role === "owner" || addon?.installation(token)) &&
-            method !== "GET" && inputRefusal(route.action, request.body, state, route.params);
-        if (limited) return rule(json(limited.status, limited.body, {}, "observed"));
-        if (role === "owner" || addon?.installation(token)) request.body = storedInput(route.action, request.body);
         const refusedBySetting = !self && settingRefusal(route, request.body, settings,
             { role, userId, workspaceName: workspace.name, seed, now: clock.now() });
         if (refusedBySetting) return measured(refusedBySetting);
@@ -938,8 +954,12 @@ export function createClockifyEmulator(options = {}, addon) {
         // Above the measured largest page-size, the list's recorded refusal, verbatim.
         const paging = PAGING.operations[route.action];
         const size = Number(request.query?.[paging?.sizeParam ?? "page-size"] ?? request.body?.[paging?.sizeParam]);
+        const tooLarge = paging?.aboveMax === "refused" && paging.refusal && Number.isFinite(size) && size > paging.maxPageSize;
+        // The task list of a project that the caller cannot see is refused before its query (developer walk, rows 1585, 2085 and 2211).
+        const listed = route.action === "tasks.list" && !owner && !administers(role) && seed.projects.find(row => row.id === route.params.projectId);
+        if (status !== "restricted" && (refusedQuery || tooLarge) && listed && !seesProject(listed, seed, userId)) return rule(denied());
         if (status !== "restricted" && refusedQuery) return rule(refusedQuery);
-        if (status !== "restricted" && paging?.aboveMax === "refused" && paging.refusal && Number.isFinite(size) && size > paging.maxPageSize) {
+        if (status !== "restricted" && tooLarge) {
             const { status: refused, code: refusedCode, message } = paging.refusal;
             const reply = json(refused, { code: refusedCode, message }, {}, "observed");
             return finish(reply, cited(reply));
@@ -953,9 +973,11 @@ export function createClockifyEmulator(options = {}, addon) {
         if (http === null && !absent) return finish(unknown(route.action, unmeasured(prediction, role)), prediction);
         const headers = {};
         let prepared;
-        if (self) {
-            const { id, name, email, settings, memberships } = state.users.find(row => row.id === userId);
-            prepared = { id, name, email, settings, ...(request.query["include-memberships"] === "true" && { memberships }) };
+        if (route.action === "workspaces.list") {
+            prepared = [listedWorkspace(workspace)];
+        } else if (self) {
+            const user = state.users.find(row => row.id === userId);
+            prepared = { ...personView(user, workspaceId), ...(request.query["include-memberships"] === "true" && { memberships: user.memberships }) };
         } else if (answer && answer.body !== undefined) {
             prepared = answer.body;
         } else if (status === "supported") {
@@ -985,7 +1007,7 @@ export function createClockifyEmulator(options = {}, addon) {
             return finish(json(http, { code, message }, modeled ? { [decisionMarker]: "model" } : {},
                 modeled ? "synthetic" : "observed"), prediction);
         }
-        const page = headers["Last-Page"] ? Number(request.query.page ?? request.body?.detailedFilter?.page ?? 1) : 0;
+        const page = headers["Last-Page"] ? Number(request.query.page ?? request.body?.detailedFilter?.page ?? request.body?.page ?? 1) : 0;
         const fault = faults.take(route.action, prepared, page, role, caller);
         const marked = fault.kind === "none" ? {} : { [faultMarker]: fault.kind };
         const failure = () => json(fault.status, { code: fault.status, message: "Service unavailable." }, marked, "synthetic");
@@ -1040,7 +1062,7 @@ export function createClockifyEmulator(options = {}, addon) {
             route.action !== "timeEntries.getMultipleTimeEntries" ? withoutRates(response) : response;
         const result = fault.kind === "disconnect-after-write" || fault.kind === "timeout-after-write" ? Response.error() :
             fault.kind === "after-write" ? failure() : json(http, reply, { ...headers, ...(modeled && !recorded && { [decisionMarker]: "model" }) },
-                self || rate || (modeled && !recorded) ? "synthetic" : "observed");
+                (self && !ownSource) || rate || (modeled && !recorded) ? "synthetic" : "observed");
         finish(result, prediction);
         if (write) {
             if (method !== "DELETE") faults.stored(route.action, response, rate?.previous);

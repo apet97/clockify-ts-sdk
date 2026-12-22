@@ -70,6 +70,26 @@ test("a report reads entries through the time entry visibility delay", async () 
     assert.deepEqual([row._id, row.timeInterval.start, row.timeInterval.duration], [id, "2026-12-01T12:34:00Z", 60]);
 });
 
+test("a rate that only the person's record states counts in the reports, and a change of one rate keeps the other", async () => {
+    const id = "a".repeat(24), workspaceId = "b".repeat(24), membership = { userId: id, targetId: workspaceId, membershipType: "WORKSPACE", membershipStatus: "ACTIVE" };
+    const local = createClockifyEmulator({ rateLimit: false, userId: id, workspaceId, seed: { users: [{ id, name: "Paid", email: "paid@example.invalid", status: "ACTIVE",
+        settings: { timeZone: "UTC" }, roles: [{ role: "WORKSPACE_OWN" }, { role: "WORKSPACE_ADMIN" }], memberships: [{ ...membership, hourlyRate: usd(1200), costRate: usd(300) }] }] } });
+    const send = async (method, path, body) => {
+        const response = await local.fetch("/workspaces/" + workspaceId + path, { method, ...(body && { body: JSON.stringify(body) }) });
+        assert.ok(response.ok, path + " " + response.status);
+        return response.json();
+    };
+    const amounts = async (date) => {
+        await send("POST", "/time-entries", { start: date + "T08:00:00Z", end: date + "T10:00:00Z", billable: true });
+        const { body: { timeentries } } = await report(local, { amountShown: "EARNED", dateRangeStart: date + "T00:00:00.000Z", dateRangeEnd: date + "T23:59:59.999Z" });
+        return timeentries.map((row) => [row.earnedRate, row.earnedAmount, row.costRate, row.costAmount]);
+    };
+    assert.deepEqual(await amounts("2026-12-01"), [[1200, 2400, 300, 600]]);
+    const changed = await send("PUT", "/users/" + id + "/cost-rate", { amount: 500 }), [person] = (await send("GET", "/users?memberships=WORKSPACE")).filter((row) => row.id === id);
+    for (const { hourlyRate, costRate } of [changed.memberships.find((row) => row.userId === id), ...person.memberships]) assert.deepEqual([hourlyRate.amount, costRate.amount], [1200, 500]);
+    assert.deepEqual(await amounts("2026-12-02"), [[1200, 2400, 500, 1000]]);
+});
+
 test("a created entry takes zero or project USD rates, which write replies omit and members read as null", async () => {
     const path = local => "/workspaces/" + local.workspaceId + "/time-entries";
     async function rates(local, start, end, changes) {
@@ -117,6 +137,16 @@ test("a report outside the recordings names the fact that is missing", async () 
     }
     const custom = seeded({ settings: { ...seeded().settings, round: { round: "Round to nearest", minutes: "7" } } });
     assert.match((await report(custom, { rounding: true }, 501)).body.message, /round/);
+});
+
+test("an attendance report counts its days in the time zone of the request, else in the one of the caller", async () => {
+    const local = seeded({}, [{ ...paid, timeInterval: { ...paid.timeInterval, start: "2026-12-01T23:30:00Z", end: "2026-12-02T00:30:00Z", duration: "PT1H" } }]);
+    local.state.users.find((user) => user.id === local.userId).settings.timeZone = "Europe/Belgrade";
+    const worked = async (timeZone) => (await report(local, { attendanceFilter: {}, timeZone })).body.entities.filter((row) => row.totalDuration > 0)
+        .map((row) => [row.date.slice(0, 10), row.totalDuration, row.zonedStart, row.zonedEnd]);
+    const [utc, belgrade] = [["2026-12-01", 3600, "2026-12-01T23:30:00", "2026-12-02T00:30:00"], ["2026-12-02", 3600, "2026-12-02T00:30:00", "2026-12-02T01:30:00"]];
+    // live-break-reports.json row 10: the same caller asks in UTC. report-surface-attendance-expenses-shared.json row 86: without timeZone.
+    for (const [timeZone, expected] of [["UTC", utc], ["Europe/Belgrade", belgrade], [undefined, belgrade]]) assert.deepEqual(await worked(timeZone), [expected], timeZone);
 });
 
 test("an attendance report abstains only when a person of the report has approved time off in its range", async () => {

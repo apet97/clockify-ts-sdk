@@ -7,6 +7,7 @@ import {
     PLAN_SETTINGS, PLAN_UNAVAILABLE,
 } from "./internal/capability-data.js";
 import { includesPlan } from "./internal/capability-result.js";
+import { canonical } from "./internal/plan-digest.js";
 import { iterAll, readCompleteRecord } from "./iter.js";
 import { callOperation, type OperationCall, type OperationInput, type OperationName } from "./operations.js";
 import { brandErrorClass } from "./src/errors/brand.js";
@@ -68,7 +69,7 @@ export interface UnavailableAnswer {
     readonly body: Readonly<Record<string, unknown>>;
     /**
      * recorded: this request, on this plan or with the feature switched off, sent with the owner's API key.
-     * inferred: the recorded answer of the same feature to another request or on another plan, or to a request that also lacks another feature.
+     * inferred: the answer that every recorded request of the feature got, for another request or plan, or for a request that also lacks another feature.
      */
     readonly label: "recorded" | "inferred";
     readonly source: string;
@@ -96,19 +97,18 @@ export function planLookup(action: Action, plan: CapabilityPlan | null): Unavail
 
 /**
  * What Clockify answers without the feature: with its switch off, or on a plan that lacks it. On a plan, the recorded
- * answer to `need` comes first, then the recorded answer of the same feature. Undefined when no recording shows one.
+ * answer to `need` comes first, then the answer that every recorded request of the feature got. Undefined when no
+ * recording shows one, or when the recorded requests got different ones, as for billable rates.
  */
 export function unavailableAnswer(feature: string, cause: "plan" | "featureOff", need?: PlanNeed, plan?: CapabilityPlan | null): UnavailableAnswer | undefined {
     if (cause === "featureOff") {
         const recorded = PLAN_UNAVAILABLE.features[feature]?.featureOff;
         return recorded && { status: recorded.status, body: recorded.body, label: "recorded", source: recorded.source };
     }
-    const { rows } = PLAN_UNAVAILABLE.onPlan;
     const exact = need && planRow(need);
-    const resource = (action?: string) => action?.split(".")[0];
-    const same = rows.filter((candidate) => candidate.feature === feature);
-    // Clockify refuses each kind of record with its own answer, so an operation on the same kind comes first.
-    const row = exact ?? same.find(({ action }) => resource(action) === resource(need?.action)) ?? same[0];
+    const same = PLAN_UNAVAILABLE.onPlan.rows.filter((candidate) => candidate.feature === feature);
+    const answers = new Set(same.map(({ status, body }) => canonical({ status, body })));
+    const row = exact ?? (answers.size === 1 ? same[0] : undefined);
     if (!row) return undefined;
     // A sentence can repeat the project or the refused value ("Export type: CSV is not supported …"): take this request's.
     let text = String(row.body.message);

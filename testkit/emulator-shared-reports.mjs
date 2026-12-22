@@ -5,7 +5,7 @@ import { administers } from "./emulator-controls.mjs";
 import { reportRefusal } from "./emulator-report-rules.mjs";
 import { profile } from "./emulator-report-entries.mjs";
 import { report } from "./emulator-reports.mjs";
-import { outside, plain, refused, text } from "./emulator-values.mjs";
+import { nameTaken, outside, plain, refused, text } from "./emulator-values.mjs";
 
 /** The report that a type of shared report opens. */
 const kinds = { SUMMARY: "summary", DETAILED: "detailed", WEEKLY: "weekly", EXPENSE_DETAILED: "expenses" };
@@ -18,8 +18,6 @@ const failed = refuse(500, "Error occurred while generating report", 500);
 const audiences = ["visibleToUsers", "visibleToUserGroups"];
 const listFilters = ["ALL", "ALL_ADMIN", "CREATED_BY_ME", "SHARED_WITH_ME"];
 const wholePage = (value) => value === undefined || /^\d+$/.test(value);
-
-const taken = (seed, name, own) => typeof name === "string" && (seed.sharedReports ?? []).some((row) => row.name === name && row.id !== own);
 
 /** Whether a query has a key that no recording covers, with the reason noted. */
 function strayQuery(query, keys) {
@@ -76,7 +74,7 @@ export function sharedReportRefusal(verb, params, { query = {}, body }, { role, 
         if (!administers(role) && (type === "EXPENSE_DETAILED" || filter.amountShown === "HIDE_AMOUNT")) {
             return unknown("No recording shows this role saving a report without amounts.", "role");
         }
-        if (taken(seed, name)) return refuse(501, "Report with name " + name + " already exists.");
+        if (nameTaken(seed.sharedReports, name)) return refuse(501, "Report with name " + name + " already exists.");
         const problem = writeProblem(body, true);
         return problem && unknown(...problem);
     }
@@ -95,7 +93,7 @@ export function sharedReportRefusal(verb, params, { query = {}, body }, { role, 
     if (!own && (verb === "delete" || !administers(role))) return forbidden;
     if (verb === "delete") return undefined;
     if (!text(body.name) || body.name.length < 3) return unknown("Recorded names have three or more characters.", "body.name");
-    if (taken(seed, body.name, target.id)) return refuse(501, "Report with name " + body.name + " already exists.");
+    if (nameTaken(seed.sharedReports, body.name, target)) return refuse(501, "Report with name " + body.name + " already exists.");
     const problem = writeProblem(body, false);
     return problem && unknown(...problem);
 }

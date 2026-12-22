@@ -118,6 +118,29 @@ test("an ID in a query or a body is bound from earlier rows, and never when the 
     assert.equal(found[2][1], 201);
 });
 
+test("a case that is named never sends an ID that the workspace never had", async () => {
+    const file = "spec/evidence/recordings/live-group-members.json", found = new Map();
+    const run = JSON.parse(readFileSync(new URL(file, root), "utf8"));
+    await replaySession(file, run, new Map(), ({ role, unbound, twin }, row) => {
+        if (/never/.test(row.case)) found.set(row.case, { ...found.get(row.case), [role]: [unbound, twin.status, twin.message].join() });
+    });
+    const refused = text => ({ owner: text, admin: text, team_manager: "false,403,Access Denied", member: "false,403,Access Denied" });
+    assert.deepEqual(Object.fromEntries(found), {
+        "add.never-user": refused("false,400,User doesn't belong to Workspace"),
+        "add.never-group": refused("false,400,User group doesn't belong to Workspace"),
+        "remove.never-user": refused("false,404,USER with ID '000000000000000000000007' not found"),
+        "remove.never-group": refused("false,400,User group doesn't belong to Workspace"),
+    });
+    // A person that an earlier answer showed stays a member there, and the word alone says nothing about an ID.
+    const ws = "/workspaces/000000000000000000000001", person = "000000000000000000000081";
+    const read = (name, query) => ({ case: name, role: "owner", method: "GET", path: ws + "/expenses", status: 200, response: {}, request: { path: ws + "/expenses", query } });
+    const people = { ...read("people"), path: ws + "/users", request: { path: ws + "/users" }, response: [{ id: person, name: "Member", status: "ACTIVE" }] };
+    const bindings = [];
+    await replaySession("live-names.json", { context: { plan: "ENTERPRISE" }, rows: [people, read("list.never", { "user-id": person }), read("list.never-set", { "user-id": "000000000000000000000082" })] },
+        new Map(), ({ binding }) => bindings.push(binding.join()));
+    assert.deepEqual(bindings, ["", "member", "member"]);
+});
+
 test("the head of a recording names its callers with their time zones and rates", async () => {
     const ws = "000000000000000000000001", owner = "000000000000000000000002", member = "000000000000000000000003";
     const create = { case: "create", role: "member", method: "POST", path: "/workspaces/{workspaceId}/time-entries", status: 201, response: {},
@@ -138,11 +161,54 @@ test("the head of a recording names its callers with their time zones and rates"
     assert.deepEqual((await replay({}))[0], ["member", []]);
 });
 
+test("the team manager of a live recording manages none of the callers that the head names", async () => {
+    const owner = "000000000000000000000002", lead = "000000000000000000000004", ask = {};
+    const row = { case: "list", role: "team_manager", method: "POST", path: "/workspaces/{workspaceId}/time-off/requests", status: 401,
+        response: { message: "Unauthorized", code: 401 }, request: { path: "/workspaces/000000000000000000000001/time-off/requests",
+            body: { page: 1, pageSize: 200, statuses: ["ALL"], users: [owner], start: "2027-06-01T00:00:00Z", end: "2027-07-31T23:59:59Z" } } };
+    for (const environment of ["developer", "test"]) {
+        await replaySession("live-managed.json", { environment, context: { plan: "ENTERPRISE", callers: { owner, team_manager: lead } }, rows: [row] },
+            new Map(), (score, recorded, { status }) => { ask[environment] = status; });
+    }
+    // The team manager of the test workspace manages somebody, and no recording says whom.
+    assert.deepEqual(ask, { developer: 401, test: 501 });
+});
+
 test("an answer about records that the workspace had before the recording is not scored", async () => {
     const row = { case: "list", role: "owner", method: "GET", path: "/workspaces/{workspaceId}/tags", status: 200, response: [], request: { path: "/workspaces/000000000000000000000001/tags" } };
     const scores = [];
     await replaySession("live-existing.json", { context: { plan: "ENTERPRISE" }, rows: [row, { ...row, existing: true }] }, new Map(), score => scores.push(score.unbound));
     assert.deepEqual(scores, [false, true]);
+});
+
+test("each record of an answer that lists several new ones is known to the rows after it", async () => {
+    const id = number => String(number).padStart(24, "0"), ws = "/workspaces/" + id(1), at = ws + "/scheduling/assignments/";
+    const row = (name, method, path, status, response, request) => ({ case: name, role: "owner", method, path, status, response, request: { path, ...request } });
+    const start = "2099-06-02T00:00:00Z", week = "2099-06-09T00:00:00Z";
+    const assignment = (number, date) => ({ id: id(number), userId: id(3), projectId: id(2), hoursPerDay: 2, period: { start: date, end: date }, published: false });
+    const rows = [
+        row("project", "POST", ws + "/projects", 201, { id: id(2), name: "zz-a", public: true }, { body: { name: "zz-a", isPublic: true } }),
+        row("series", "POST", at + "recurring", 201, [assignment(11, start), assignment(12, week)],
+            { body: { userId: id(3), projectId: id(2), start, end: start, hoursPerDay: 2, recurringAssignment: { repeat: true, weeks: 2 } } }),
+        row("delete", "DELETE", at + "recurring/" + id(12), 200, [assignment(12, week)], { query: { seriesUpdateOption: "THIS_ONE" } }),
+        row("list", "GET", at + "all", 200, [assignment(11, start)], { query: { start, end: week } }),
+    ];
+    const shown = [];
+    await replaySession("live-list-example.json", { recordedAt: "2026-12-22T10:00:00Z", context: { plan: "ENTERPRISE", callers: { owner: id(3) } }, rows }, new Map(),
+        ({ binding }, { case: name }, { status, body }) => shown.push([name, status, binding, Array.isArray(body) ? body.map(({ period }) => period.start) : undefined]));
+    // The deletion takes the second assignment of the twin's own series, and no copy of it that the replay adds.
+    assert.deepEqual(shown.slice(1), [["series", 201, [], [start, week]], ["delete", 200, [], [week]], ["list", 200, [], [start]]]);
+});
+
+test("the clock of the twin follows the recorded time of each request", async () => {
+    const ws = "/workspaces/000000000000000000000001", tag = ws + "/tags";
+    const write = (sentMs, method, path, name) => ({ case: name, role: "owner", method, path, status: 200, response: { id: "000000000000000000000077" }, request: { path, body: { name } }, observed: { sentMs, receivedMs: sentMs + 200 } });
+    const query = { type: "TAGS", start: "2026-12-22T10:00:05Z", end: "2026-12-22T10:01:00Z" };
+    const list = { case: "list", role: "owner", method: "GET", path: ws + "/entities/updated", status: 200, response: [], request: { path: ws + "/entities/updated", query }, observed: { sentMs: 11_000 } };
+    const shown = [], rows = [write(0, "POST", tag, "zz-a"), write(10_000, "PUT", tag + "/000000000000000000000077", "zz-b"), list];
+    await replaySession("live-clock-example.json", { recordedAt: "2026-12-22T10:00:00Z", context: { plan: "ENTERPRISE" }, rows }, new Map(), (score, row, { body }) => shown.push(body));
+    // The list shows a record that is older than its period and changed inside it. With a clock that stands still it is empty.
+    assert.deepEqual(shown[2].map(row => [row.name, row.auditMetadata]), [["zz-b", { updatedAt: "2026-12-22T10:00:10Z", createdAt: "2026-12-22T10:00:00Z" }]]);
 });
 
 test("a row of the time before a changed setting runs under the baseline", async () => {
