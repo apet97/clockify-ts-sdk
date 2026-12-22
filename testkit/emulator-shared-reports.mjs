@@ -112,8 +112,8 @@ export function sharedReportRefusal(verb, params, { query = {}, body }, { role, 
 }
 
 /**
- * The saved filter: every field, with Clockify's defaults and the time zone and formats of the author. Its week starts on Monday, also for an
- * author whose own week starts on Wednesday (live rows 13 and 27).
+ * The saved filter: every field, with Clockify's defaults and the time zone and formats of the author. The week starts on MONDAY, also for an
+ * author whose own week starts on WEDNESDAY (live-shared-reports.json row 13 with live-member-profiles.json row 1).
  */
 function storedFilter(body, ctx) {
     const { filter, type } = body, { timeZone, timeFormat = "HOUR24", dateFormat = "DD/MM/YYYY" } = profile(ctx);

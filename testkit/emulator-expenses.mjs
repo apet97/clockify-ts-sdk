@@ -3,7 +3,7 @@ import { administers, holdsRole, rosterAssignment } from "./emulator-controls.mj
 import { categoryView } from "./emulator-categories.mjs";
 import { seesProject } from "./emulator-entities.mjs";
 import { absent, cents, dated, decimal, denied, first, firstPage, heldByInvoice, invalidChoice, moment, pageRefusal, refusal, required, stamp } from "./emulator-money.mjs";
-import { find, outside } from "./emulator-values.mjs";
+import { find, outside, weekStartOf } from "./emulator-values.mjs";
 
 const nonempty = value => typeof value === "string" && value.trim() !== "";
 const only = (record, keys) => Object.keys(record).every(key => keys.includes(key));
@@ -243,10 +243,9 @@ export function expenseRefusal(verb, params, { query = {}, body = {} }, { state,
         if (own(current.userId) || (recorded === 200 && scope?.managedUser)) return current.fileId === params.fileId ? undefined : forbidden;
         return refused(current.userId, forbidden);
     }
-    if (settings.lockTimeEntries != null || settings.automaticLock != null) {
-        return outside(unlocked, settings.lockTimeEntries != null ? "settings.lockTimeEntries" : "settings.automaticLock");
-    }
-    if (current && (current.locked || current.isLocked || current.invoiced || ![undefined, null, "UNSUBMITTED"].includes(current.approvalStatus))) {
+    if (settings.automaticLock != null) return outside("This request is recorded only when automaticLock is null in the settings.", "settings.automaticLock");
+    const early = [...(current ? [current] : []), ...(write ? [body] : [])].map(item => lockedOn(item.date, settings));
+    if (current && (((current.locked || current.isLocked) && !early[0]) || current.invoiced || ![undefined, null, "UNSUBMITTED"].includes(current.approvalStatus))) {
         return outside("No recording writes to an expense that is locked, submitted or invoiced.", table);
     }
     if (inApprovedWeek(current ?? body, state)) return outside("No recording writes to an expense in an approved week.", "seed.approvals");
@@ -257,6 +256,14 @@ export function expenseRefusal(verb, params, { query = {}, body = {} }, { state,
         return recorded === 200 ? undefined : refused(holder, denied);
     }
     if (inactive(holder)) return noRole();
+    if (!administers(role) && early.includes(true)) {
+        if (unmeasured()) return;
+        if (verb === "update" && !early[1]) return outside("No recording moves an expense out of the locked time below administrator.", "body.date");
+        if (verb === "update" && !early[0] && !named.includes("DATE")) return outside("No recording sends a locked date that the update does not change.", "body.date");
+        const rows = { create: [182, 190], update: [184, 192], delete: [226, 230] }[verb];
+        return { ...refusal(verb === "update" ? "Can't set expense to locked date." : "Can't edit locked expense.", 403, 1006),
+            source: "spec/evidence/recordings/live-settings-lock.json#/rows/" + rows[Number(holdsRole(role, "team_manager"))] };
+    }
     if (!write) return;
     const problem = referenceRefusal(verb, body, state, inactive);
     if (problem) return problem;
@@ -321,7 +328,7 @@ function listed({ query, page }, ctx) {
     if (unknown) return outside("The list needs a date and a total in cents for each seed expense. Expense " + unknown.row.id + " has none.", table);
     const shown = page(rows, false, firstPage(query));
     if (!shown) return;
-    const start = Math.max(0, weekdays.indexOf(find(state.users, userId)?.settings?.weekStart ?? "MONDAY"));
+    const start = Math.max(0, weekdays.indexOf(weekStartOf(userId, state)));
     const weekOf = time => dayOf(time) - (new Date(time).getUTCDay() - start + 7) % 7 * dayMs;
     const weeks = new Set(shown.map(({ time }) => weekOf(time)));
     const sums = key => {
@@ -330,14 +337,20 @@ function listed({ query, page }, ctx) {
         return [...totals].sort(([a], [b]) => a - b);
     };
     return {
-        expenses: { expenses: shown.map(({ row }) => seenBy(ctx)(expenseRow(row, state))), count: rows.length },
+        expenses: { expenses: shown.map(({ row }) => seenBy(ctx)(expenseRow(row, ctx))), count: rows.length },
         weeklyTotals: sums(weekOf).map(([time, total]) => ({ date: dayText(time), total })),
         dailyTotals: sums(dayOf).map(([time, total]) => ({ date: dayText(time), total, dateAsInstant: stamp(time) })),
     };
 }
 
+/**
+ * Whether the lock date holds a date (live-settings-lock.json rows 180 to 211, for every role), or undefined for a workspace without one. The answer
+ * to a create says false also for an administrator's expense before that date (rows 198 and 206).
+ */
+const lockedOn = (date, { lockTimeEntries }) => lockTimeEntries == null ? undefined : Date.parse(date) < Date.parse(lockTimeEntries);
+
 /** An expense as the list of expenses and a list of approval requests show it. */
-export function expenseRow({ projectId, taskId, categoryId, ...row }, state) {
+export function expenseRow({ projectId, taskId, categoryId, ...row }, { state, workspace }) {
     const project = find(state.projects, projectId), task = find(state.tasks, taskId), category = find(state.expenseCategories, categoryId);
     return { id: row.id, workspaceId: row.workspaceId, userId: row.userId, date: row.date,
         project: project ? { id: project.id, name: project.name, color: project.color, clientId: project.clientId || "",
@@ -346,7 +359,8 @@ export function expenseRow({ projectId, taskId, categoryId, ...row }, state) {
         notes: row.notes ?? null,
         // Without a unit price the list shows the total as the quantity; a read of the expense shows 1.
         quantity: category?.hasUnitPrice ? row.quantity : row.total,
-        billable: row.billable, fileId: row.fileId ?? null, fileName: state.receipts?.get(row.fileId)?.name ?? null, total: row.total, locked: row.locked ?? false };
+        billable: row.billable, fileId: row.fileId ?? null, fileName: state.receipts?.get(row.fileId)?.name ?? null, total: row.total,
+        locked: lockedOn(row.date, workspace.workspaceSettings) ?? row.locked ?? false };
 }
 
 export function expense({ verb, params, query, body, page }, ctx) {
@@ -366,8 +380,9 @@ export function expense({ verb, params, query, body, page }, ctx) {
         return seenBy(ctx)(item);
     };
     const index = state.expenses.findIndex(item => item.id === params.expenseId), current = state.expenses[index];
+    const shown = item => seenBy(ctx)({ ...item, locked: lockedOn(item.date, ctx.workspace.workspaceSettings) ?? item.locked });
     switch (verb) {
-        case "get": return seenBy(ctx)(current);
+        case "get": return shown(current);
         case "downloadReceipt": {
             const receipt = state.receipts?.get(params.fileId);
             return receipt ? new Blob([receipt.bytes], { type: "application/octet-stream" }) :
@@ -377,8 +392,7 @@ export function expense({ verb, params, query, body, page }, ctx) {
             const named = listOf(body.changeFields);
             const next = Object.assign({ ...current }, ...named.map(field => taken[field](body, state)));
             if (named.includes("FILE")) next.fileId = keep(body.file);
-            state.expenses[index] = next;
-            return seenBy(ctx)(next);
+            return shown(state.expenses[index] = next);
         };
         case "delete": return () => {
             const invoice = heldByInvoice(state, current.id);

@@ -138,8 +138,9 @@ function entryView(entry, row, ctx) {
  * An expense as the item of a pending request (live-approval-details.json row 25) or an approved one (live-approved-form.json row 4) shows it, or
  * undefined for one that no recording shows.
  */
-function expenseView(expense, row, { state, workspace }) {
-    const currency = workspace.currencies?.find(item => item.isDefault)?.code, shown = expenseRow(expense, state), approved = row.status.state === "APPROVED";
+function expenseView(expense, row, ctx) {
+    const { workspace } = ctx;
+    const currency = workspace.currencies?.find(item => item.isDefault)?.code, shown = expenseRow(expense, ctx), approved = row.status.state === "APPROVED";
     if (!approved && row.status.state !== "PENDING") return outside("No recording shows the expense of a request whose approval was withdrawn.", "seed.expenses");
     if (!shown.category || !currency) return outside("An approval request is recorded only with an expense that has a category, in a workspace with a default currency.", "seed.expenses");
     return { ...shown, fileUrl: shown.fileId ?? "", currency: approved ? null : currency, approvalRequestId: approved ? row.id : null,
