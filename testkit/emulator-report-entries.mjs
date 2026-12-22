@@ -31,6 +31,14 @@ export function unrecordedField(body, written = {}) {
     if (body.dateRangeType != null && body.dateRangeType !== "ABSOLUTE") return refused("Recorded reports give their own range.", "body.dateRangeType");
 }
 
+const billables = new Map([[true, true], ["true", true], ["TRUE", true], [1, true], [false, false], ["false", false]]);
+/** The billable filter as a test of an entry or an expense. An empty text filters nothing (live-empty-report-filters.json rows 50 to 67). */
+export function billableFilter(value) {
+    if (value == null || value === "") return () => true;
+    if (!billables.has(value)) return refused("Recorded reports send billable as true or false, as \"true\", \"TRUE\" or \"false\", or as 1.", "body.billable");
+    return ({ billable }) => (billable === true) === billables.get(value);
+}
+
 const listed = ["ids", "contains", "status"];
 /**
  * An ID filter as a test of one value. The status had no effect. An empty list of projects, clients or tasks selects nothing. An empty
@@ -168,15 +176,15 @@ export const ratesShown = ({ measures }) => [...new Set(measures.flatMap((measur
 export function reportRows(body, request, ctx, rates = request.hidden ? [] : bothRates) {
     const { view, state, workspace, workspaceId } = ctx, { from, to, round, codes } = request;
     const [clientIds, projectIds, taskIds] = ["clients", "projects", "tasks"].map((name) => idFilter(name, body[name]));
-    const people = peopleFilter(body, ctx), tagged = tagFilter(body.tags), fields = fieldFilter(body.customFields);
-    const invalid = [clientIds, projectIds, taskIds, people, tagged, fields].find((test) => typeof test === "string");
+    const people = peopleFilter(body, ctx), tagged = tagFilter(body.tags), fields = fieldFilter(body.customFields), billable = billableFilter(body.billable);
+    const invalid = [clientIds, projectIds, taskIds, people, tagged, fields, billable].find((test) => typeof test === "string");
     if (invalid) return invalid;
     const index = (table) => new Map(view.read(table).map((record) => [record.id, record]));
     const [projects, clients, tasks, tags] = ["projects", "clients", "tasks", "tags"].map(index);
     const phrase = body.description?.toLowerCase();
     const passes = (row) => people(row.entry.userId) && projectIds(row.entry.projectId ?? null) && clientIds(row.project?.clientId || null) &&
         taskIds(row.entry.taskId ?? null) && tagged(row) && fields(row) &&
-        (body.billable == null || String(row.entry.billable) === String(body.billable)) &&
+        billable(row.entry) &&
         (body.archived == null || Boolean(row.project?.archived) === body.archived) &&
         (!phrase || (row.entry.description ?? "").toLowerCase().includes(phrase)) &&
         (body.withoutDescription !== true || !row.entry.description) &&

@@ -6,7 +6,7 @@ import { heldByInvoice } from "./emulator-money.mjs";
 import { approvalColumns, approvalOf, inApprovalState, recordedFormats } from "./emulator-report-approvals.mjs";
 import { weekdays } from "./emulator-report-rules.mjs";
 import {
-    idFilter, localDate, localTime, peopleFilter, profile, readRequest, reportCurrencies, reportRange, reportRows, rowInterval,
+    billableFilter, idFilter, localDate, localTime, peopleFilter, profile, readRequest, reportCurrencies, reportRange, reportRows, rowInterval,
     ratesShown, unrecordedField,
 } from "./emulator-report-entries.mjs";
 import { plain, refused, text } from "./emulator-values.mjs";
@@ -287,12 +287,11 @@ function expenseReport(body, page, ctx) {
     const reason = [range, codes].find((item) => typeof item === "string");
     if (reason) return reason;
     if (!wholePage(window)) return refused("An expense report needs a page and pageSize of 1 or more.", "body.page");
-    if (body.billable != null && typeof body.billable !== "boolean") return refused("Recorded expense reports send billable as true or false.", "body.billable");
     if (!administers(role) && workspace.workspaceSettings.onlyAdminsSeeAllTimeEntries === true) {
         return refused("No recording shows the expenses that this role sees when only admins see all time entries.", "settings.onlyAdminsSeeAllTimeEntries");
     }
-    const tests = ["projects", "clients", "tasks", "categories"].map((name) => idFilter(name, body[name])), people = peopleFilter(body, ctx);
-    const invalid = [...tests, people].find((test) => typeof test === "string");
+    const tests = ["projects", "clients", "tasks", "categories"].map((name) => idFilter(name, body[name])), people = peopleFilter(body, ctx), selected = billableFilter(body.billable);
+    const invalid = [...tests, people, selected].find((test) => typeof test === "string");
     if (invalid) return invalid;
     const [inProject, inClient, inTask, inCategory] = tests, find = (rows, id) => rows.find((record) => record.id === id);
     const [projects, clients, tasks] = ["projects", "clients", "tasks"].map((table) => view.read(table)), note = lower(body.note);
@@ -302,8 +301,7 @@ function expenseReport(body, page, ctx) {
         const row = { expense, at, project, client: find(clients, project?.clientId), task: find(tasks, expense.taskId), user: find(state.users, expense.userId),
             category: find(state.expenseCategories, expense.categoryId), invoice: heldByInvoice(state, expense.id) };
         const kept = at >= range.from && at <= range.to && people(expense.userId) && inProject(expense.projectId ?? null) && inClient(project?.clientId || null) &&
-            inTask(expense.taskId ?? null) && inCategory(expense.categoryId) && lower(expense.notes).includes(note) && (body.withoutNote !== true || !expense.notes) &&
-            (body.billable == null || (expense.billable === true) === body.billable);
+            inTask(expense.taskId ?? null) && inCategory(expense.categoryId) && lower(expense.notes).includes(note) && (body.withoutNote !== true || !expense.notes) && selected(expense);
         if (!kept) continue;
         if (!row.user || !row.category || !Number.isFinite(expense.total)) return refused("Expense " + expense.id + " needs a known user and category, and a total.", "seed.expenses");
         if (expense.locked || expense.invoiced || expense.invoiceId) return refused("Expense " + expense.id + " is locked or invoiced; no recording shows its row.", "seed.expenses");
