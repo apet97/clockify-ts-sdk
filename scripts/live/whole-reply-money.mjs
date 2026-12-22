@@ -3,7 +3,7 @@
 import { mkdirSync, rmdirSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 
-import { ALL_ROLES, HOURS, LOCK, PAGE, UNKNOWN, span } from "./whole-reply-helpers.mjs";
+import { ALL_ROLES, HOURS, LOCK, PAGE, UNKNOWN, emptyRange, nowPlus, oneOf, pause, span } from "./whole-reply-helpers.mjs";
 
 const LOWER_ROLES = ["team_manager", "member"];
 
@@ -134,7 +134,93 @@ async function expenseWrites({ call, make, claim, name, users }) {
     }
 }
 
+/** Receipts: an expense with a file for each role, who downloads whose file, another file in its place, and no file. */
+async function receipts({ call, make, name, users }) {
+    const png = { name: "zz-receipt.png", type: "image/png", base64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==" };
+    const pdf = { name: "zz-receipt.pdf", type: "application/pdf", base64: Buffer.from("%PDF-1.4\n%%EOF\n").toString("base64") }, fileOf = (role) => (role === "member" ? pdf : png);
+    const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true });
+    const category = await make("category", "owner", "category", { name: name("category") }), own = {};
+    const spent = (role, more) => ({ amount: 10, date: "2016-07-12T00:00:00Z", notes: name("receipt-" + role), userId: users[role], categoryId: category.id, projectId: project.id, billable: false, ...more });
+    for (const role of ALL_ROLES) own[role] = await make("expense", role, "create", spent(role, { file: fileOf(role) }));
+    const bare = await make("expense", "member", "create.without-file", spent("member"));
+    /** `download` of the row says what came instead of JSON, and whether it is the file that was sent. */
+    const download = async (role, label, { id, fileId }, file) => {
+        const { status, bytes, headers, row } = await call(role, "download." + label, "GET", "/expenses/" + id + "/files/" + fileId, { keep: () => null });
+        if (status === 200) row.download = { contentType: headers.get("content-type"), contentDisposition: headers.get("content-disposition"), bytes: bytes.length, sameAsSent: file !== undefined && bytes.equals(Buffer.from(file.base64, "base64")) };
+    };
+    for (const role of ALL_ROLES) {
+        for (const who of ALL_ROLES) await download(role, "of-" + who, own[who], fileOf(who));
+        await download(role, "never-file", { id: own[role].id, fileId: UNKNOWN });
+        await download(role, "file-of-another-expense", { id: own[role].id, fileId: own[role === "owner" ? "member" : "owner"].fileId });
+        await download(role, "never-expense", { id: UNKNOWN, fileId: own[role].fileId });
+    }
+    await download("member", "expense-without-file", { id: bare.id, fileId: UNKNOWN });
+    const change = async (label, id, more) => {
+        const { data } = await call("member", label, "PUT", "/expenses/" + id, { body: { ...spent("member", more), changeFields: "FILE" } });
+        await call("member", label + ".read", "GET", "/expenses/" + id);
+        return data;
+    };
+    const replaced = await change("replace-file", own.member.id, { file: png });
+    if (replaced?.fileId) await download("member", "replace-file.new", { id: own.member.id, fileId: replaced.fileId }, png);
+    await download("member", "replace-file.old", own.member, pdf);
+    const added = await change("add-file", bare.id, { file: pdf });
+    if (added?.fileId) await download("owner", "add-file.new", { id: bare.id, fileId: added.fileId }, pdf);
+    await change("no-file", bare.id);
+    if (added?.fileId) await download("owner", "no-file.old", { id: bare.id, fileId: added.fileId }, pdf);
+    await call("member", "delete", "DELETE", "/expenses/" + bare.id);
+    if (added?.fileId) await download("owner", "after-delete", { id: bare.id, fileId: added.fileId }, pdf);
+}
+
+/** What an invoice shows after the entry and the expense on it are changed, and then deleted. */
+async function invoicedRecords({ call, make, name, users }) {
+    const client = await make("client", "owner", "client", { name: name("client") }), category = await make("category", "owner", "category", { name: name("category") });
+    const project = await make("project", "owner", "project", { name: name("project"), clientId: client.id, isPublic: true, billable: true, hourlyRate: { amount: 5000, since: "2016-01-01T00:00:00Z" } });
+    const work = (text, more) => ({ ...span("2016-06-14T08:00:00Z", 2 * HOURS), projectId: project.id, description: name(text), billable: true, ...more });
+    const spent = (text, more) => ({ amount: 20, date: "2016-06-14T00:00:00Z", notes: name(text), userId: users.owner, categoryId: category.id, projectId: project.id, billable: true, ...more });
+    const entry = await make("entry", "owner", "entry", work("work")), expense = await make("expense", "owner", "expense", spent("spent"));
+    const invoice = await make("invoice", "owner", "invoice", { clientId: client.id, currency: "USD", number: name("invoice"), issuedDate: "2016-06-30T00:00:00Z", dueDate: "2016-07-30T00:00:00Z" }), at = "/invoices/" + invoice.id;
+    const steps = [
+        ["import", "POST", at + "/items/import", { from: "2016-06-14T00:00:00Z", to: "2016-06-14T23:59:59Z", importExpenses: true, roundTimeEntryDuration: false, projectFilter: oneOf(project.id), timeEntryGroupType: "DETAILED",
+            timeEntryFieldsForDetailedGroup: ["DESCRIPTION"], expensesGroupType: "DETAILED", expenseFieldsForDetailedGroup: ["NOTE"] }],
+        ["expense.notes", "PUT", "/expenses/" + expense.id, { ...spent("spent-b"), changeFields: "NOTES" }], ["expense.amount", "PUT", "/expenses/" + expense.id, { ...spent("spent-b", { amount: 35 }), changeFields: "AMOUNT" }],
+        ["expense.delete", "DELETE", "/expenses/" + expense.id], ["entry.description", "PUT", "/time-entries/" + entry.id, work("work-b")],
+        ["entry.duration", "PUT", "/time-entries/" + entry.id, work("work-b", span("2016-06-14T08:00:00Z", 3 * HOURS))], ["entry.delete", "DELETE", "/time-entries/" + entry.id],
+    ];
+    for (const [label, method, tail, body] of steps) {
+        await call("owner", label, method, tail, { body });
+        await call("owner", label + ".invoice", "GET", at);
+        await call("owner", label + ".entry", "GET", "/time-entries/" + entry.id);
+        await call("owner", label + ".expense", "GET", "/expenses/" + expense.id);
+    }
+}
+
+/**
+ * Whether the list of updated records shows an entry that was only marked as invoiced, or unmarked. A second entry is changed in
+ * the same period: when the list shows that one, it is up to date.
+ */
+async function invoicedChanges({ call, make, until, quiet, name, users }) {
+    await emptyRange(quiet, "2018-06-04", 7, [users.owner]);
+    const project = await make("project", "owner", "project", { name: name("marked"), isPublic: true, billable: true });
+    const body = (text) => ({ ...span("2018-06-05T08:00:00Z", HOURS), projectId: project.id, description: name(text), billable: true });
+    const marked = await make("entry", "owner", "create.marked", body("marked")), changed = await make("entry", "owner", "create.changed", body("changed"));
+    for (const invoiced of [true, false]) {
+        const label = invoiced ? "mark" : "unmark";
+        await pause(2_500); // The list leaves a record out when the period also holds its creation.
+        const start = nowPlus(0), query = () => ({ type: "TIME_ENTRY", start, end: nowPlus(60_000), limit: "200" });
+        await pause(1_500);
+        await call("owner", label, "PATCH", "/time-entries/invoiced", { body: { timeEntryIds: [marked.id], invoiced } });
+        const { receivedMs } = await call("owner", label + ".change-the-other", "PUT", "/time-entries/" + changed.id, { body: body("changed-" + label) });
+        await until("owner", label + ".updated", "GET", "/entities/updated", { query }, (list) => JSON.stringify(list).includes(changed.id), { sinceMs: receivedMs, forMs: 90_000, everyMs: 500 });
+        await pause(10_000);
+        await call("owner", label + ".updated-10-seconds-later", "GET", "/entities/updated", { query: query() });
+        await call("owner", label + ".entry", "GET", "/time-entries/" + marked.id);
+    }
+}
+
 export const topics = {
+    "expense-receipts": { description: "Receipts of expenses: a file for each role, who downloads whose file, unknown files and expenses, another file in the place of the first one, and an update without a file.", run: receipts },
+    "invoiced-changes": { description: "Whether the list of updated records shows a time entry that was only marked as invoiced, and one that was unmarked. A second entry, changed in the same period, shows that the list is up to date.", run: invoicedChanges },
+    "invoiced-records": { description: "An invoice with an imported entry and an imported expense, after each change of the two and after their deletion.", run: invoicedRecords },
     "invoice-parts": { description: "An admin's invoice with its lines, payments and imported time, the same requests as every other role, and the invoice settings written back as they are.", run: invoiceParts },
     "expense-writes": { description: "Expense categories changed by an admin, and expenses of each role: what an update without a field does, and what is refused.", run: expenseWrites },
 };
