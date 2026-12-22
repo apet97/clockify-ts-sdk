@@ -168,12 +168,13 @@ function requestFor(row, known) {
 const namedNever = /(?:^|[.-])(?:of-nobody|never(?:-(?:user|group|policy|field|project|template))?|known-and-unknown|not-unknown|unknown-(?:person|group)|(?:person|task)-unknown)(?:\.|$)/;
 
 /**
- * The record that the twin made by itself for a recorded one, whose ID only a later answer shows: a person has one balance assignment for a policy, and
- * one entry that Clockify made for a day off or a holiday from the same start. The IDs in `record` are those of the twin.
+ * The record that the twin made by itself for a recorded one, whose ID only a later answer shows: a person has one balance assignment for a policy and
+ * its dates, and one entry that Clockify made for a day off or a holiday from the same start. The IDs in `record` are those of the twin.
  */
 function ownRecord(table, record, twin, known) {
     const bound = new Set(known.values()), alike = {
-        balanceAssignments: item => item.userId === record.userId && item.policyId === record.policyId,
+        balanceAssignments: item => item.userId === record.userId && item.policyId === record.policyId &&
+            ["start", "end"].every(key => item.dateRange?.[key] === record.dateRange?.[key]),
         entries: item => ["TIME_OFF", "HOLIDAY"].includes(record.type) && item.type === record.type && item.userId === record.userId &&
             item.timeInterval.start === record.timeInterval.start && !bound.has(item.id),
     }[table];

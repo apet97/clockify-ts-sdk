@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { isDeepStrictEqual } from "node:util";
 
 import { callerIds as people, twinOfCallers } from "../../scripts/twin/callers.mjs";
 import { emulateAddon } from "../addon.mjs";
@@ -52,8 +53,9 @@ function session(file, { addon = false, others = {} } = {}) {
         for (const index of indexes) {
             const row = rows[index], at = [file, index, row.role, row.case].join(" ");
             // The create of a balance assignment answers without the ID. The first read shows it.
-            for (const { id, userId, policyId } of row.operationId === "getBalanceAssignmentsForUserAndPolicy" && row.status < 300 ? row.response : []) {
-                Object.assign(local.state.balanceAssignments.find(item => item.userId === userId && item.policyId === policyId) ?? {}, { id });
+            for (const { id, userId, policyId, dateRange } of row.operationId === "getBalanceAssignmentsForUserAndPolicy" && row.status < 300 ? row.response : []) {
+                Object.assign(local.state.balanceAssignments.find(item => item.userId === userId && item.policyId === policyId &&
+                    isDeepStrictEqual(item.dateRange, dateRange)) ?? {}, { id });
             }
             const reply = await send(row);
             if (reply.body?.balances) {
@@ -407,7 +409,7 @@ function withBalances(options) {
 test("the balances of a policy and of a person have Clockify's order, pages and refusals for each role", async () => {
     // The updates of rows 8 to 29 add to a balance. Rows 36 to 50 are the other roles, rows 53 to 68 the pages, rows 69 to 88 the sorts.
     for (const options of [{}, { addon: true }]) await withBalances(options).same(...between(4, 88));
-    const run = withBalances(), { local, state, rows, same } = run, [policy, person] = [31, 34].map(row => rows[row].request.path.split("/workspaces/" + local.workspaceId)[1]);
+    const run = withBalances(), { local, rows, same } = run, [policy, person] = [31, 34].map(row => rows[row].request.path.split("/workspaces/" + local.workspaceId)[1]);
     for (const decisions of ["model", "recorded"]) {
         local.configure({ decisions });
         await same(32, 35, 42, 44, 47, 50);
@@ -428,6 +430,41 @@ test("an archived policy keeps its balances, and a new value and a grant still c
     }
 });
 
+test("a policy whose balances expire gives a person one assignment for each period, and both balances show the sum", async () => {
+    const run = withAnswers(), { local, state, rows, users, same, earlier } = run;
+    await same(...between(10, 15));
+    earlier();
+    await same(...between(25, 43));
+    // Rows 46 and 47: the same period again. Rows 48 and 50: another period and a single day. Rows 56 to 60: a new value counts from today for a year.
+    await same(...between(44, 60));
+    const grants = "/time-off/balance/assignment", { body } = rows[48].request, { policyId } = body, [last, , , day] = rows[60].response.map(({ id }) => id);
+    const policy = "/time-off/balance/policy/" + policyId, own = "/user/" + users.member + "/policy/" + policyId, add = (value, userIds = [users.member]) => ({ userIds, value });
+    await unanswered(run, [
+        ["body.value", "owner", "PATCH", policy, add(-1)], ["body.value", "owner", "PATCH", policy, add(0)],
+        // The owner is in Belgrade, where the days begin at another time.
+        ["body.userIds", "owner", "PATCH", policy, add(1, [users.owner])],
+        ["seed.policies", "member", "POST", "/time-off/policies/" + policyId + "/requests", { timeOffPeriod: { period: { start: "2027-06-09", days: 1 } } }],
+    ]);
+    // One period for two assignments, and more than one assignment holds. The dates of an update are those of the owner, who is in UTC here.
+    const { settings } = state.users.find(user => user.id === users.owner), { timeZone } = settings;
+    settings.timeZone = "Etc/UTC";
+    await unanswered(run, [["body.dateRange", "owner", "PUT", [grants, day].join("/") + own, { dateRange: body.dateRange }],
+        ["body.balanceChange", "owner", "PUT", [grants, last].join("/") + own, { balanceChange: -9, dateRange: { start: "2028-01-01", end: "2028-06-29" } }]]);
+    settings.timeZone = timeZone;
+    // Two periods that end on one day have no recorded order.
+    const { path } = rows[45].request, granted = await run.send({ role: "owner", method: "POST", request: { path, body: { ...body, dateRange: { start: "2028-02-01", end: "2028-06-30" } } } });
+    assert.equal(granted.status, 201);
+    await unanswered(run, [["seed.balanceAssignments", "owner", "GET", grants + own]]);
+    // At 23:16 UTC it is the next day in Belgrade, where the caller is. On 29 February the next year has no such day.
+    await local.advance(11 * 3_600_000);
+    await unanswered(run, [["body.userIds", "owner", "PATCH", policy, add(1)]]);
+    await local.advance(Date.parse("2028-02-29T12:00:00Z") - Date.parse("2026-12-22T23:16:00Z"));
+    await unanswered(run, [["body.userIds", "owner", "PATCH", policy, add(1)]]);
+    // No recording gives a person balances with and without dates.
+    state.policies.find(({ id }) => id === policyId).hasExpiration = false;
+    await unanswered(run, [["seed.policies", "owner", "PATCH", policy, add(1)], ["seed.policies", "owner", "POST", grants, { ...body, dateRange: undefined }]]);
+});
+
 test("a balance is granted, changed and removed with Clockify's replies and refusals for each role", async () => {
     const run = withBalances(), { state, rows, users, same } = run, grants = "/time-off/balance/assignment";
     await same(...between(8, 178));
@@ -435,18 +472,15 @@ test("a balance is granted, changed and removed with Clockify's replies and refu
     const other = { ...expiring, userIds: [users.admin] }, dates = (start, end) => ({ dateRange: { start, end } });
     const own = (item, assignment = item.id) => [grants, assignment, "user", item.userId, "policy", item.policyId].join("/"), held = { id, userId: users.member, policyId: expiring.policyId };
     await unanswered(run, [
-        ["body.userIds", "owner", "POST", grants, expiring], ["body.dateRange", "owner", "POST", grants, { ...other, ...dates("2027-01-01", "2027-01-01") }],
         ["body.dateRange.end", "owner", "POST", grants, { ...other, ...dates("2027-01-01", "zz") }], ["body.balance", "owner", "POST", grants, { ...limited, balance: "2" }],
         // The owner is in another time zone than the others.
         ["body.dateRange", "owner", "POST", grants, { ...other, userIds: [users.owner] }], ["body.dateRange", "admin", "PUT", own(held), dates("2027-02-01", "2027-11-30")],
         ["body.dateRange", "owner", "PUT", own(held), { balanceChange: 1 }], ["body.balanceChange", "owner", "PUT", own(held), { balanceChange: -4, ...dates("2027-02-01", "2027-11-30") }],
         ["body.note", "member", "DELETE", own(held), {}], ["path.balanceAssignmentId", "member", "DELETE", own(held, "zz"), { note: "zz" }], ["body.note", "owner", "DELETE", own(held), { note: 5 }],
     ]);
-    const policy = "/time-off/balance/policy/";
-    await unanswered(run, [["seed.policies", "owner", "PATCH", policy + expiring.policyId, { userIds: [users.owner], value: 1 }]]);
     // The last day of the balance has passed.
     state.balanceAssignments.find(row => row.id === id).dateRange.end = "2026-12-01T22:59:59.999Z";
-    await unanswered(run, [["seed.balanceAssignments", "owner", "GET", policy + expiring.policyId]]);
+    await unanswered(run, [["seed.balanceAssignments", "owner", "GET", "/time-off/balance/policy/" + expiring.policyId]]);
 });
 
 test("a value below 0 lowers a balance to 0 at the least, and no list shows an assignment of 0", async () => {

@@ -300,8 +300,9 @@ function submit({ params, body }, ctx) {
     }
     if (body.note !== undefined && body.note !== null && typeof body.note !== "string") return outside("The note of a request is recorded only as text.", "body.note");
     if (!dated(state)) return;
-    const active = activePeople([target], ctx, "path.userId");
-    if (!active) return;
+    const active = activePeople([target], ctx, "path.userId"), ending = expires(policy);
+    if (!active || ending === undefined) return;
+    if (ending) return outside("No recording requests time off from a policy whose balances expire.", "seed.policies");
     const request = (policy.timeUnit === "HOURS" ? inHours : inDays)(asked, user, state), noHalves = timeOffPeriod.isHalfDay === true && !policy.allowHalfDay;
     const wrong = wrongHalf(timeOffPeriod);
     if (!request || wrong === undefined) return;
@@ -426,12 +427,17 @@ export const deletedAssignment = (state, id) => deleted.get(state)?.get(id);
 const ownPath = (row, params) => (row.userId === params.userId && row.policyId === params.policyId) ||
     outside("A balance assignment is recorded only with its own user and policy in the path.", row.userId === params.userId ? "path.policyId" : "path.userId");
 
+const sameDates = (one, other) => ["start", "end"].every(key => Object.is(Date.parse(one?.[key]), Date.parse(other?.[key])));
+/** The assignments of the policy for the user. */
+const assignedTo = (policyId, userId, state) => state.balanceAssignments.filter(row => row.policyId === policyId && row.userId === userId);
+
 /**
- * Adds to the balance that the policy gives the user, down to 0 at the least. A user has one assignment for a policy. With a balance of 0
- * no list shows it, and with a later value it is there again under the same ID (live-balance-changes.json rows 11 to 49).
+ * Adds to the balance that the policy gives the user, down to 0 at the least. A user has one assignment for a policy, or one for each period
+ * when its balances expire (live-leave-answers.json rows 45 to 60). With a balance of 0 no list shows it, and with a later value it is there
+ * again under the same ID (live-balance-changes.json rows 11 to 49).
  */
 function addBalance(policyId, userId, amount, dateRange, { state, workspaceId, nextId }) {
-    const row = state.balanceAssignments.find(item => item.policyId === policyId && item.userId === userId), balance = Math.max(granted(row) + amount, 0);
+    const row = assignedTo(policyId, userId, state).find(item => sameDates(item.dateRange, dateRange)), balance = Math.max(granted(row) + amount, 0);
     if (row) row.balance = row.accrued = balance;
     else state.balanceAssignments.push({ id: nextId(), workspaceId, policyId, userId, balance, accrued: balance, dateRange });
 }
@@ -451,6 +457,21 @@ function balanceUsers(ids, policy, ctx) {
 const expires = policy => "hasExpiration" in policy && policy.hasExpiration === undefined ?
     outside("The policy was updated without hasExpiration. No recording shows whether its balances still expire.", "seed.policies") : policy.hasExpiration === true;
 
+/** Whether each balance that the users have of the policy is of its kind, with dates or without, or undefined with the reason. */
+const oneKind = (policy, users, { state }) => users.every(id => assignedTo(policy.id, id, state).every(row => granted(row) === 0 || plain(row.dateRange) === (policy.hasExpiration === true))) ||
+    outside("No recording gives a person balances with and without dates for one policy.", "seed.policies");
+
+/**
+ * The dates of a new value when the balances of the policy expire: from today to the same day of the next year (live-leave-answers.json row
+ * 60). Undefined, with the reason, on 29 February and when today is another day for one of the users or for the caller.
+ */
+function yearFromToday(users, { state, userId, now }) {
+    const zones = ["UTC", ...users.map(id => zoneOf(find(state.users, id)))], [start, ...others] = [...zones, zoneOf(find(state.users, userId))].map(zone => localDate(now, zone));
+    const end = Number(start.slice(0, 4)) + 1 + start.slice(4), where = "body.userIds";
+    if (others.some(date => date !== start) || !inCalendar(end)) return outside("No recording gives a new value on 29 February, or when today is not the same day for everybody.", where);
+    return storedRange({ start, end }, zones, where);
+}
+
 /**
  * Adds the value to the balance of each person (live-balances.json rows 8 to 29, omissions-balances-owner.json rows 4 to 17). It may take time
  * that a request uses, and the request stays (live-used-balances.json rows 10 to 108).
@@ -463,10 +484,11 @@ function updateBalances({ params, body }, ctx) {
     const policy = find(state.policies, params.policyId), value = amount(body.value, "value");
     if (!policy) return objectId(params.policyId) ? noPolicy(params.policyId) : unknownPolicy();
     const users = balanceUsers(body.userIds, policy, ctx), ending = expires(policy);
-    if (value === undefined || !users || ending === undefined) return;
-    if (ending) return outside("No recording updates the balances of a policy whose balances expire.", "seed.policies");
-    return success(204, "live-balances.json#/rows/8", () => {
-        for (const id of users) addBalance(policy.id, id, value, null, ctx);
+    if (value === undefined || !users || ending === undefined || !oneKind(policy, users, ctx)) return;
+    if (ending && value <= 0) return outside("A new value of a balance that expires is recorded only above 0.", "body.value");
+    const dates = ending ? yearFromToday(users, ctx) : null;
+    return dates === undefined ? undefined : success(204, ending ? "live-leave-answers.json#/rows/56" : "live-balances.json#/rows/8", () => {
+        for (const id of users) addBalance(policy.id, id, value, dates, ctx);
         return null;
     });
 }
@@ -537,10 +559,10 @@ const holds = row => granted(row) !== 0 || outside("No recording changes or dele
  * The dates of a balance as Clockify stores them, from the first midnight to the last millisecond, or undefined with the reason. The
  * recordings leave more than one time zone possible, so the twin answers when all of them give the same times.
  */
-function storedRange({ start, end }, zones) {
+function storedRange({ start, end }, zones, where = "body.dateRange") {
     const [range, ...others] = zones.map(zone => ({ start: instantOf(start, "00:00:00", zone), end: new Date(wallClockInstant(end + "T23:59:59", zone) + 999).toISOString() }));
     if (others.every(other => other.start === range.start && other.end === range.end)) return range;
-    return outside("No recording shows whose time zone the dates of this balance have.", "body.dateRange");
+    return outside("No recording shows whose time zone the dates of this balance have.", where);
 }
 
 /** Clockify's refusals of the dates of a balance, one or none, or undefined with the reason (live-balances.json rows 122 to 126, 144 and 145). */
@@ -554,18 +576,21 @@ function rangeRefusals(range, policy, create) {
     if (!ending) return [given && refusal(400, 501, "Unable to update balance. Date range must be null.")];
     if (create && !given) return [refusal(400, 501, "Unable to update balance. Date range cannot be null.")];
     if (create && start > end) return [refusal(400, 501, "Unable to update balance. End date must be after start date.")];
-    return given && start < end ? [] : outside(create ? "No recording gives a balance that expires on its first day." :
-        "An update of a balance that expires is recorded only with a start before the end.", where);
+    return create || (given && start < end) ? [] : outside("An update of a balance that expires is recorded only with a start before the end.", where);
 }
 
 const assignments = {
     getBalanceAssignmentsForUserAndPolicy({ params: { userId, policyId }, query }, ctx) {
-        // repeats-timeoff.json row 13 also sends a page size. A user has one assignment for a policy.
+        // repeats-timeoff.json row 13 also sends a page size.
         if (!onlyQuery(query, "page-size")) return;
         if (!objectId(userId) || !objectId(policyId)) return outside("No recording reads balance assignments with a malformed ID.", objectId(userId) ? "path.policyId" : "path.userId");
         const allowed = userId === ctx.userId || actsFor(ctx, userId);
         if (allowed !== true) return allowed === false ? denied : undefined;
-        const rows = ctx.state.balanceAssignments.filter(row => row.userId === userId && row.policyId === policyId && granted(row) !== 0);
+        // The latest last day comes first (live-leave-answers.json rows 49 to 60). In these rows the largest balance first would be the same order.
+        const lastDay = row => Date.parse(row.dateRange?.end), rows = assignedTo(policyId, userId, ctx.state).filter(row => granted(row) !== 0).sort((a, b) => lastDay(b) - lastDay(a));
+        if (rows.length > 1 && new Set(rows.map(lastDay).filter(Number.isFinite)).size < rows.length) {
+            return outside("No recording shows the order of two balances that do not end on different days.", "seed.balanceAssignments");
+        }
         const { used } = balanceOf({ id: policyId }, userId, ctx.state);
         if (used && (rows.length > 1 || rows[0]?.dateRange)) return outside("No recording shows what a request leaves of a balance that expires.", "seed.timeOffRequests");
         // 12 of 14 with 2 used (reads-role-team-manager-nulls.json rows 27 and 37), and 0 of 2 with 5 used.
@@ -587,10 +612,8 @@ const assignments = {
         if (!objectId(policyId)) return outside("No recording assigns a balance of a policy with a malformed ID.", "body.policyId");
         const policy = find(state.policies, policyId), users = policy ? balanceUsers(userIds, policy, ctx) : [], range = rangeRefusals(body.dateRange, policy, true);
         if (!users || !range) return;
-        const refusals = [!policy && noPolicy(policyId), ...range], again = id => state.balanceAssignments.some(row => row.policyId === policyId && row.userId === id);
-        if (policy?.hasExpiration && !refusals.some(Boolean) && users.some(again)) {
-            return outside("No recording gives a second balance of a policy whose balances expire.", "body.userIds");
-        }
+        const refusals = [!policy && noPolicy(policyId), ...range];
+        if (policy && !refusals.some(Boolean) && !oneKind(policy, users, ctx)) return;
         // Row 124: the owner is in Belgrade and the person in UTC. The dates are stored in UTC.
         const dates = plain(body.dateRange) && !refusals.some(Boolean) ? storedRange(body.dateRange, ["UTC", ...users.map(id => zoneOf(find(state.users, id)))]) : null;
         return dates === undefined ? undefined : unless(refusals, "body", success(201, "live-balances.json#/rows/90", () => {
@@ -610,14 +633,16 @@ const assignments = {
         const policy = row && find(state.policies, row.policyId), change = amount(body.balanceChange, "balanceChange"), range = rangeRefusals(body.dateRange, policy, false);
         if (change === undefined || !range) return;
         const refusals = [!row && notFound(id), ...range], { used = 0 } = row ? balanceOf(policy, row.userId, state) : {}, left = granted(row) + change;
+        const others = row ? assignedTo(row.policyId, row.userId, state).filter(item => item !== row && granted(item) !== 0) : [];
         if (row && change < 0 && left - used <= 0) {
             const limit = !policy.allowNegativeBalance ? 0 : plain(policy.negativeBalance) ? policy.negativeBalance.amount : Infinity;
-            if (left >= -limit) return outside("No recording takes the last of a balance, or time that a request uses.", "body.balanceChange");
+            if (others.length || left >= -limit) return outside("No recording takes the last of a balance, or time that a request uses.", "body.balanceChange");
             refusals.push(refusal(400, 400, "Insufficient time off balance"));
         }
         // Row 146: the owner of the workspace sent it, and its time zone decided.
         const deciding = state.users.filter(user => user.id === userId || namedOwner(user));
         const dates = plain(body.dateRange) && !refusals.some(Boolean) ? storedRange(body.dateRange, deciding.map(zoneOf)) : row?.dateRange;
+        if (dates && others.some(item => sameDates(item.dateRange, dates))) return outside("No recording gives two balances of a person the same dates.", "body.dateRange");
         return dates === undefined && row ? undefined : unless(refusals, "body", success(204, "live-balances.json#/rows/132", () => {
             Object.assign(row, { balance: left, accrued: left, dateRange: dates });
             return null;

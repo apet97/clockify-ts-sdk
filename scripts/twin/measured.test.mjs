@@ -168,6 +168,16 @@ test("the ID of a balance assignment is the one that the twin made for the perso
         if (/^grants\.after-(?:more|less)$/.test(row.case)) found.push([body.length, body[0].balance, row.response[0].balance]);
     });
     assert.deepEqual(found, [[1, 8.5, 8.5], [1, 7.5, 7.5]]);
+    // When balances expire, a person has one assignment for each period. Row 49 shows two, and a deletion takes the one that it names.
+    const other = "spec/evidence/recordings/live-leave-answers.json", { rows, ...head } = JSON.parse(readFileSync(new URL(other, root), "utf8")), [list, left] = [rows[49], []];
+    for (const [gone, kept] of [list.response, list.response.toReversed()]) {
+        const path = list.request.path.replace("/assignment/", "/assignment/" + gone.id + "/"), removal = { ...list, case: "remove.one", operationId: "deleteBalanceAssignment",
+            method: "DELETE", path: list.path.replace("/assignment/", "/assignment/{balanceAssignmentId}/"), request: { path, body: { note: "zz" } }, response: null };
+        await replaySession(other, { ...head, rows: [...rows.slice(0, 50), removal, { ...list, case: "left", response: [kept] }] }, new Map(), (score, row, { body }) => {
+            if (row.case === "left") left.push([body.map(({ balance }) => balance), kept.balance]);
+        });
+    }
+    assert.deepEqual(left, [[[3.5], 3.5], [[4], 4]]);
 });
 
 // Rows 41 and 103 read such an entry by its ID, and rows 43 and 105 list the entries of the person afterwards.
