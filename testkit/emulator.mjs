@@ -827,7 +827,7 @@ export function createClockifyEmulator(options = {}, addon) {
         // User, workspace, webhook, scheduling and change-list requests follow their recorded rules. A plan gate still
         // comes first.
         const administration = !prediction.requiredPlan ? administrationDecision(route, request,
-            { seed, role: owner ? "owner" : role, userId, workspaceId, settings, entity: prediction.entity }) : undefined;
+            { seed, role: owner ? "owner" : role, userId, workspaceId, workspace, settings, entity: prediction.entity }) : undefined;
         const refusedAdministration = administration && measured(administration);
         if (refusedAdministration) return refusedAdministration;
         // A rule that admits the request does not undo a recorded refusal of it.
