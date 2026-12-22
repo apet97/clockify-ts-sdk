@@ -103,9 +103,9 @@ test("the other parameters without a value get their recorded answer", async () 
             for (const role of roles) {
                 const { reply, label } = await send(role, row, row.request.query), at = [role, action, name].join(" ");
                 if (name === "exportType") {
-                    // The form with a chart of the days is recorded once, for one entry.
-                    assert.equal(reply[0], 501);
-                    assert.match(reply[1].message, /query\.exportType.*chart of its days/);
+                    // recorded-reports.test.mjs compares a whole reply of this form. The entry here has no amount, and no recorded day is like that.
+                    assert.deepEqual([reply[0], Object.keys(reply[1]).toSorted(), label], [row.status, Object.keys(row.response).toSorted(), "inferred"], at);
+                    assert.deepEqual(reply[1].chart.map(({ _id, totalTime }) => [_id, totalTime]), row.response.chart.map(({ _id, totalTime }) => [_id, totalTime]), at);
                 } else if (reply[0] === 403 && !["owner", "admin"].includes(role)) {
                     // The refusal of the role comes first, and it is the one of the request without the parameter.
                     const { [name]: _, ...query } = row.request.query;

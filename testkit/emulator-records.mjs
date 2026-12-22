@@ -1,5 +1,6 @@
 
 import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
+import { broughtName } from "./emulator-input-limits.mjs";
 import { entryReply, entryTime, isoDuration, projectColor, projectDuration } from "./entry-shapes.mjs";
 import {
     accountRefusal, defaultAccounts, listInstant, measuredEntryBillable, measuredProjectBillable,
@@ -340,8 +341,8 @@ function namedRecord({ table, verb, params, body, query, page, headers, source, 
             return wants("memberships", "a list of seeded users without rates");
         }
         const names = rows("tasks", ["name"]) ? (body.tasks ?? []).map(row => row.name) : [undefined];
-        if (names.some(name => typeof name !== "string" || !name || name !== storedName(name) || inputLimitRefusal("tasks.create", { name })) ||
-            new Set(names).size !== names.length) return wants("tasks", "a list of different task names within the length limit, without spaces around them");
+        if (names.some(name => typeof name !== "string" || !name || !broughtName(name) || inputLimitRefusal("tasks.create", { name })) ||
+            new Set(names.map(storedName)).size !== names.length) return wants("tasks", "a list of different task names within the length limit, without spaces around them and without other white space in them");
     }
     // A project's rates are an amount in the default currency, from a date; only the amount shows. A fraction is cut off
     // (input-limits.json row 41, input-limits-more.json row 8).
@@ -449,7 +450,7 @@ function namedRecord({ table, verb, params, body, query, page, headers, source, 
             if (body[key]) newRate(PROJECT_RATE, key, body[key].since, ctx, entry => entry.projectId === record.id);
         }
         if (projects) for (const task of body.tasks ?? []) {
-            namedRecord({ table: "tasks", verb: "create", params: { projectId: record.id }, body: task, query: {}, modeled }, ctx)();
+            namedRecord({ table: "tasks", verb: "create", params: { projectId: record.id }, body: { ...task, name: storedName(task.name) }, query: {}, modeled }, ctx)();
         }
         return present(record);
     };

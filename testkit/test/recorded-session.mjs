@@ -121,6 +121,11 @@ export function recordedSession(name, { scopes, context: known } = {}) {
             return { status, body: response };
         }
         if (method === "GET" && /\/time-entries$/.test(path) && Array.isArray(response)) response.forEach(learn);
+        // A task that comes with a new project shows its ID only in the list of the tasks.
+        if (method === "GET" && /\/tasks$/.test(path) && reply.status < 300 && status < 300) for (const task of response.filter((item) => !local.has(item.id))) {
+            const ours = JSON.parse(text).find((item) => item.name === task.name && !recorded.has(item.id));
+            if (ours) pair(task.id, ours.id);
+        }
         // The new templates of one request come back as a list, in the order of the request, and so does a new assignment.
         if (method === "POST" && /\/(templates|assignments\/recurring)$/.test(path) && reply.status < 300 && status < 300) JSON.parse(text).forEach((record, index) => response[index] && pair(response[index].id, record.id));
         const made = ["POST", "PUT"].includes(method) && reply.status < 300 && response?.id ? JSON.parse(text) : {};

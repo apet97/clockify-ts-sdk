@@ -43,7 +43,8 @@ for (const name of sessions) {
 
 /**
  * The first recording of reports is older than the probe of whole replies. Its probe kept the part of each reply that `compact` takes, and no names, so
- * the order of people is not compared. The people, the rates and the settings are those of the later sessions in the same workspace.
+ * the order of people is not compared. Nor is the last digit of a sum of fractions, which depends on an order that no recording shows. The people, the
+ * rates and the settings are those of the later sessions in the same workspace.
  */
 test("reports", async (t) => {
     const recording = (name) => JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + name + ".json", import.meta.url), "utf8")), oldest = recording("reports");
@@ -53,10 +54,11 @@ test("reports", async (t) => {
     const managers = people(71).map((userId) => ({ userId, managers: managed.includes(userId) ? [callers.team_manager] : [] }));
     const { context } = recording("live-shared-reports"), { rows, send, twin } = recordedSession("reports", { context: { ...context, callers, managers, timeZones: { ...context.timeZones, project_manager: "Etc/UTC" } } });
     const byId = (list) => list?.toSorted((a, b) => (a._id ?? a.userId) < (b._id ?? b.userId) ? -1 : 1);
+    const digits = (key, value) => typeof value === "number" ? Number(value.toPrecision(14)) : value;
     const kept = ({ groupOne, timeentries, entities, ...part }, { summaryFilter, weeklyFilter, detailedFilter } = {}) => JSON.parse(JSON.stringify({ ...comparable(part), entities: byId(entities),
         // This recording has no reportName, and those of 22 December with whole replies have it.
         keys: part.keys?.filter((key) => key !== "reportName"),
-        groupOne: (summaryFilter?.groups[0] ?? weeklyFilter?.group) === "USER" ? byId(groupOne) : groupOne, timeentries: detailedFilter?.sortColumn === "USER" ? byId(timeentries) : timeentries }));
+        groupOne: (summaryFilter?.groups[0] ?? weeklyFilter?.group) === "USER" ? byId(groupOne) : groupOne, timeentries: detailedFilter?.sortColumn === "USER" ? byId(timeentries) : timeentries }, digits));
     try {
         for (const row of rows) {
             const { body: sent } = row.request;
