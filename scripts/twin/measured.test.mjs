@@ -145,6 +145,18 @@ test("an answer about records that the workspace had before the recording is not
     assert.deepEqual(scores, [false, true]);
 });
 
+test("a row of the time before a changed setting runs under the baseline", async () => {
+    const ws = "/workspaces/000000000000000000000001";
+    const settings = role => ({ case: "settings", role, method: "GET", path: "/workspaces/{workspaceId}", status: 200, response: {}, request: { path: ws } });
+    const { workspaceSettings } = JSON.parse(readFileSync(new URL("spec/evidence/recordings/live-roles.json", root), "utf8")).context;
+    const context = { plan: "ENTERPRISE", workspaceSettings: { ...workspaceSettings, forceProjects: false, timeOff: { ...workspaceSettings.timeOff, active: false } },
+        baseline: { forceProjects: true, "timeOff.active": true } };
+    const shown = [];
+    await replaySession("live-settings-example.json", { context, rows: ["owner", "member"].flatMap(role => [{ ...settings(role), settings: "baseline" }, settings(role)]) }, new Map(),
+        (score, row, { body }) => shown.push([body.workspaceSettings.forceProjects, body.workspaceSettings.timeOff.active]));
+    assert.deepEqual(shown, [[true, true], [false, false], [true, true], [false, false]]);
+});
+
 test("a setup row the owner made in another role's recording runs as the owner", async () => {
     const file = "spec/evidence/recordings/repeats-member-finance.json";
     const { rows } = JSON.parse(readFileSync(new URL(file, root), "utf8"));

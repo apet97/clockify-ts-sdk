@@ -17,6 +17,7 @@
 //   before this row runs. For a lower role the user stays unbound: the caller and another user get different answers.
 // An ID in a query or a body is bound to a record or a user in the same way.
 // A row with `existing` shows records that the workspace had before the recording. It is replayed and not scored.
+// A row with `settings: "baseline"` ran before the setting was changed that the recording is about (context.baseline).
 // Nothing reads the row's own answer or a later row to bind it. Every file is one session. Files whose name hashes
 // into the held-out split are reported apart. They are unseen by the binding rules and MISSING_ID_REFUSALS only:
 // EMPTY_BODY_REFUSALS and the behaviour-model claims were built from every recording, held-out included.
@@ -219,9 +220,21 @@ export async function replaySession(file, run, messages, accept) {
         origin.set(id, "caller");
         callers.set(role, id);
     }
+    // A recording of a changed setting names the values before the change (context.baseline), and marks the rows of that time.
+    let before = false;
+    const settle = (baseline) => {
+        if (!context.baseline || baseline === before) return;
+        before = baseline;
+        for (const [path, value] of Object.entries(context.baseline)) {
+            const keys = path.split("."), last = keys.pop(), at = (settings) => keys.reduce((item, key) => item[key], settings);
+            at(twin.workspace.workspaceSettings)[last] = structuredClone(baseline ? value : at(settingsOf(context))[last]);
+        }
+        actors.clear(); // Each caller holds a copy of the settings.
+    };
     try {
         for (const [index, row] of run.rows.entries()) {
             if (!Number.isInteger(row.status) || !row.method) continue;
+            settle(row.settings === "baseline");
             const role = roleOf(row, context);
             const binding = bindIds(row, known, seen, absent, twin, fresh, origin,
                 { recorded: callers.get(role), local: actor(role).userId, administers: role === "owner" || role === "admin" });
