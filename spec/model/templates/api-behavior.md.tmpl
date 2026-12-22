@@ -154,6 +154,13 @@ Five operations are `unverified`. Their answers left the scope requirement open.
   Workspace", not 404. `classifyClockifyError` says `not_found`.
 - An endpoint that the plan does not include can answer 401 or 403 with `Wrong subscription plan` instead of 402.
   `classifyClockifyError` says `feature_unavailable`, and only when that text is a line of its own.
+- A `FREE` workspace refused with other answers (recorded 2026-12-22, `spec/evidence/plan-free-20261222.json`). Each group
+  of operations has its own status, code and sentence: 400 with code 400 and
+  `This feature (BILLABLE_HOURS) is not available on your current plan. …` for a new billable project, 400 with code 402
+  for shared reports, 400 with code 501 for a CSV export, 403 with code 501 and `Access Denied` for
+  invoices, expenses, time off, holidays, scheduling and custom fields, 403 for project settings and rates. The 403
+  answers speak of a permission, not of the plan, so read the workspace's `features` to tell the two apart.
+  The [plan table](../spec/model/plans.md#recorded-on-the-free-plan) has every recorded refusal.
 - HTTP 403 can also indicate a workspace setting. Code 4030 means [Force timer](./capabilities.md#force-timer)
   blocked that request. Current timers could still be stopped. Code 1003 indicates a locked time entry and 1006
   a locked expense. Code 4005 indicates an approved period (see [Approvals](#approvals)). Code 501 can occur
@@ -411,8 +418,8 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - The update builders cover time entries, tags, clients, tasks, projects, custom fields, expense categories,
   expenses, time-off policies, holidays, invoices, webhooks, recurring assignments (`recurringAssignmentUpdate`),
   shared reports (`sharedReportUpdate`) and a custom field's default on a project (`projectCustomFieldUpdate`). Each carries the fields a PUT or PATCH would reset when left out.
-- On the Free plan a project PUT must send `isPublic: true`, because Free has no private projects (owner-stated,
-  claim `updateProject.free-plan-public`; the refusal's status and text are not measured). Pass the plan:
+- On the Free plan a project PUT must send `isPublic: true`, because Free has no private projects (claim
+  `updateProject.free-plan-public`; without it Clockify answers 403 with code 403). Pass the plan:
   `projectUpdate.body(project, patch, { plan: "FREE" })` sends `isPublic: true`, and an explicit `isPublic: false`
   throws `FreePlanProjectError` before anything is sent.
 - When the owner created a time entry field with `required: true`, both the POST response and the next

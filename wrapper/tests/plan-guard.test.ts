@@ -12,6 +12,8 @@ import { PLAN_FEATURE_FLAGS, PLAN_SETTINGS } from "../internal/capability-data.j
 const json = (file: string) => JSON.parse(readFileSync(new URL("../../" + file, import.meta.url), "utf8"));
 const official = json("spec/official/clockify.official.2026-12-18.openapi.json");
 const observed = json("spec/evidence/plan-workspace-20261220.json") as { featureSubscriptionType: string; features: string[] };
+const recorded = json("spec/evidence/plan-free-20261222.json") as { rows: { case: string; when?: Record<string, unknown>;
+    request: { body?: Record<string, unknown> }; status: number; response?: Record<string, unknown>; outcome: string }[] };
 const caught = (run: () => void): unknown => {
     try {
         run();
@@ -78,23 +80,59 @@ describe("plan × representative feature", () => {
                     expect(refusal.code).toBe("plan_feature_unavailable");
                     expect(refusal.requiredPlan).toBe(minimum);
                     expect(refusal.features).toContain(feature);
-                    expect(refusal.answer.status).toBe(403);
                 }
             });
         }
     }
 
-    it("answers an unavailable approvals plan as the recorded feature-off answer, labelled inferred", () => {
-        const error = caught(() => checkPlan("approvals.list", facts("BASIC"))) as PlanUnavailableError;
-        expect(error.answer).toMatchObject({ status: 403, body: { code: 501, message: "Access Denied" }, label: "inferred" });
+    it("carries the recorded answer of the FREE plan, and the same answer as inferred for another request or plan", () => {
+        const answer = (action: Parameters<typeof checkPlan>[0], plan: string, body: Record<string, unknown>) =>
+            (caught(() => checkPlan(action, facts(plan), { body })) as PlanUnavailableError).answer;
+        const refused = recorded.rows.find((row) => row.case === "projects.create" && row.when?.billable)!;
+        const billable = { status: refused.status, body: refused.response };
+        expect(answer("projects.create", "FREE", { name: "p", billable: true })).toMatchObject({ ...billable, label: "recorded",
+            source: "spec/evidence/plan-free-20261222.json#/rows/" + String(recorded.rows.indexOf(refused)) });
+        expect(answer("projects.create", "FREE", { name: "p", hourlyRate: { amount: 100 } })).toMatchObject({ ...billable, label: "inferred" });
+        const entry = recorded.rows.find((row) => row.case === "timeEntries.update" && row.when?.changesBillable)!;
+        // The feature refuses each kind of record with its own answer, so another operation on time entries takes that one.
+        expect(answer("timeEntries.createForUser", "FREE", { billable: true })).toMatchObject({ status: entry.status, body: entry.response, label: "inferred" });
+        expect(answer("reports.summary", "FREE", { exportType: "XLSX" })).toMatchObject({ status: 400, label: "inferred",
+            body: { code: 501, message: "Export type: XLSX is not supported on current plan. Please upgrade your subscription plan." } });
     });
 
-    it("answers a feature without a recording with the documented text.plan body", () => {
+    it("lets a request through that the FREE plan answered, whatever the documents say", () => {
+        const accepted = recorded.rows.filter((row) => row.outcome === "answered");
+        expect(accepted.length).toBeGreaterThan(0);
+        for (const { case: action, request } of accepted) {
+            expect(caught(() => checkPlan(action as Parameters<typeof checkPlan>[0], facts("FREE"), request)), action).toBeUndefined();
+        }
+    });
+
+    it("has no answer for a feature without a recording", () => {
         const error = caught(() => checkPlan("auditLogReport.search", facts("PRO"))) as PlanUnavailableError;
-        expect(error.answer).toMatchObject({ status: 403, body: { message: "Wrong subscription plan" }, label: "documented-text" });
+        expect(error.features).toEqual(["audit-log"]);
+        expect(error.answer).toBeUndefined();
     });
 
-    it("requires isPublic true on a Free project PUT (owner-stated)", () => {
+    it("tells a change from a value that an update sends back", () => {
+        const update = (current?: Record<string, unknown>) =>
+            caught(() => checkPlan("projects.update", facts("FREE"), { body: { name: "p", isPublic: true, billable: true } }, undefined, current));
+        expect(update()).toBeUndefined();
+        expect(update({ billable: true })).toBeUndefined();
+        expect(update({ billable: false })).toBeInstanceOf(PlanUnavailableError);
+    });
+
+    it("reads the conditions of a create from its body", () => {
+        const refused = (action: Parameters<typeof checkPlan>[0], plan: string, body: Record<string, unknown>) =>
+            (caught(() => checkPlan(action, facts(plan), { body })) as PlanUnavailableError | undefined)?.features;
+        expect(refused("timeEntries.create", "FREE", { type: "BREAK" })).toEqual(["breaks"]);
+        expect(refused("timeEntries.createForUser", "STANDARD", { customFields: [{ customFieldId: "c", value: 1 }] })).toEqual(["custom-fields"]);
+        expect(refused("timeEntries.createForUser", "FREE", { customFields: [] })).toBeUndefined();
+        expect(refused("tasks.create", "FREE", { name: "t", userGroupIds: ["g"] })).toEqual(["user-groups"]);
+        expect(refused("tasks.create", "FREE", { name: "t" })).toBeUndefined();
+    });
+
+    it("requires isPublic true on a Free project PUT", () => {
         expect(() => checkPlan("projects.update", facts("FREE"), { body: { name: "p" } })).toThrow(PlanUnavailableError);
         expect(() => checkPlan("projects.update", facts("FREE"), { body: { name: "p", isPublic: true } })).not.toThrow();
         expect(() => checkPlan("projects.update", facts("BASIC"), { body: { name: "p" } })).not.toThrow();

@@ -32,20 +32,21 @@ test("the quota for each plan and token type comes from the generated behaviour 
     assert.deepEqual(fixed.rateLimit, { limit: 2, windowMs: 10 });
 });
 
-test("a plan switch gates documented features with the documented refusal, and abstain mode answers 501", async () => {
+test("a plan switch gates features with the recorded refusal, and abstain mode answers 501", async () => {
     const e = createClockifyEmulator({ rateLimit: false });
-    e.configure({ plan: "BASIC", planGates: "abstain" });
-    const abstain = await call(e, "/custom-fields");
+    e.configure({ plan: "FREE", planGates: "abstain" });
+    const abstain = await call(e, "/shared-reports");
     assert.equal(abstain.status, 501);
-    assert.match((await abstain.json()).message, /PRO|plan/i);
+    assert.match((await abstain.json()).message, /BASIC plan\. With planGates abstain/);
     e.configure({ planGates: "refuse" });
-    const gated = await call(e, "/custom-fields");
-    assert.equal(gated.status, 403);
-    assert.equal(gated.headers.get("X-Clockify-Emulator"), "synthetic");
-    assert.equal(gated.headers.get("X-Clockify-Emulator-Plan"), "PRO");
-    assert.deepEqual(await gated.json(), { code: 403, message: "Wrong subscription plan" });
+    const gated = await call(e, "/shared-reports");
+    assert.equal(gated.status, 400);
+    assert.equal(gated.headers.get("X-Clockify-Emulator"), "observed");
+    assert.equal(gated.headers.get("X-Clockify-Emulator-Plan"), "BASIC");
+    // spec/evidence/plan-free-20261222.json, sharedReports.list
+    assert.deepEqual(await gated.json(), { code: 402, message: "You don't have access to shared reports. To access shared reports upgrade to Basic plan" });
     e.configure({ plan: "TRIAL" });
-    assert.notEqual((await call(e, "/custom-fields")).status, 403);
+    assert.equal((await call(e, "/shared-reports")).headers.get("X-Clockify-Emulator-Plan"), null);
 });
 
 test("an invalid patch is rejected whole and changes nothing", () => {
@@ -411,19 +412,3 @@ test("a member creates nothing the workspace reserves for admins", async () => {
     assert.equal((await send("/projects/" + e.state.projects[0].id + "/tasks", { name: "Reserved" })).status, 403);
 });
 
-test("a Free-plan project update without isPublic: true is refused (owner-stated, refusal text unknown)", async () => {
-    const e = createClockifyEmulator({ rateLimit: false, plan: "FREE" });
-    const project = e.state.projects.find(row => row.archived === false);
-    const refused = await call(e, "/projects/" + project.id, "PUT", { archived: true });
-    assert.equal(refused.status, 400);
-    assert.equal(refused.headers.get("X-Clockify-Emulator-Evidence"), "owner-stated");
-    assert.match((await refused.json()).message, /^unknown: .*updateProject\.free-plan-public/);
-    const sent = await call(e, "/projects/" + project.id, "PUT", { archived: true, isPublic: false });
-    assert.equal(sent.status, 400);
-    const kept = await call(e, "/projects/" + project.id, "PUT", { name: project.name, archived: false, isPublic: true, billable: project.billable });
-    assert.notEqual(kept.headers.get("X-Clockify-Emulator-Evidence"), "owner-stated");
-    const enterprise = createClockifyEmulator({ rateLimit: false, plan: "ENTERPRISE" });
-    const other = enterprise.state.projects.find(row => row.archived === false);
-    const accepted = await call(enterprise, "/projects/" + other.id, "PUT", { archived: true });
-    assert.notEqual(accepted.headers.get("X-Clockify-Emulator-Evidence"), "owner-stated");
-});

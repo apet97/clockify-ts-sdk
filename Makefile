@@ -89,7 +89,7 @@ live-harness-tests:
 		scripts/live/webhook-events-probe.test.mjs \
 		scripts/live/developer-recording.test.mjs scripts/live/addon-user-token-probe.test.mjs \
 		scripts/sealed/sealed.test.mjs scripts/live/differential.test.mjs \
-		scripts/drift/drift.test.mjs
+		scripts/drift/drift.test.mjs scripts/drift/drift-plan.test.mjs
 perfect-live: live-harness-tests sdk-wrapper-build
 	node scripts/run-live-proof.mjs
 

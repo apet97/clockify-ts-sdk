@@ -167,7 +167,7 @@ test("a plan below Pro answers each role as measured where the role and the feat
     }
 });
 
-test("a plan below Pro refuses a feature it lacks with the documented gate, over HTTP too", async () => {
+test("a plan below Pro refuses a feature it lacks with the documented gate, and over HTTP with the recorded refusal", async () => {
     const gate = predictClockifyResponse("approvals.list", { ...context, plan: "BASIC", role: "member", entity: {} });
     assert.equal(gate.status, "restricted");
     assert.equal(gate.evidence, "documented");
@@ -175,8 +175,8 @@ test("a plan below Pro refuses a feature it lacks with the documented gate, over
     const e = createClockifyEmulator({ plan: "FREE", role: "member", rateLimit: false });
     const projects = await e.fetch(url(e) + "/projects");
     assert.equal(projects.status, 200);
-    const groups = await e.fetch(url(e) + "/user-groups");
-    assert.equal(groups.status, 403);
-    assert.equal(groups.headers.get("X-Clockify-Emulator-Plan"), "BASIC");
-    assert.deepEqual(await groups.json(), { code: 403, message: "Wrong subscription plan" });
+    // The refusals are recorded with the owner's key, so another role gets the same answer as inferred.
+    const shared = await e.fetch(url(e) + "/shared-reports");
+    assert.equal(shared.status, 400);
+    assert.equal(shared.headers.get("X-Clockify-Emulator-Evidence"), "inferred");
 });

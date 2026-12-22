@@ -89,9 +89,6 @@ export function roleBindings(role) {
     }
 }
 
-/** The documented plan gate text (claim text.plan). Its status is not recorded, so the reply is synthetic. */
-export const planGateBody = Object.freeze({ code: 403, message: "Wrong subscription plan" });
-
 /** The body an expired credential receives. No recording holds one, so the reply is labelled synthetic. */
 export function expiredTokenBody(tokenType) {
     return tokenType === "addonToken" ? { code: 4017, message: "Invalid or expired add-on token." } :

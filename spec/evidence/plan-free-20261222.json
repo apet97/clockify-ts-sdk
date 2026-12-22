@@ -1,0 +1,767 @@
+{
+ "description": "What a workspace on the FREE plan answers to requests that need a feature of a higher plan. Recorded with the owner's API key on the production test workspace, after its trial ended. IDs are {id} and names are {name}. outcome: refused (Clockify refuses for the plan), answered (Clockify accepts the request, so the plan does not gate it) or other (another refusal came first, so the row says nothing about the plan).",
+ "environment": "production",
+ "recordedAt": "2026-12-22",
+ "producer": "scripts/drift/plan-evidence.mjs, from the reports of the live drift check (scripts/drift/plan-answers.mjs)",
+ "context": {
+  "plan": "FREE",
+  "featureSubscriptionType": "FREE_2026",
+  "tokenType": "apiKey"
+ },
+ "features": [
+  "ONE_MONTH_RANGE_REPORTS",
+  "TIME_TRACKING"
+ ],
+ "rows": [
+  {
+   "case": "projects.create",
+   "when": {
+    "billable": true
+   },
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects",
+   "request": {
+    "body": {
+     "name": "{name}",
+     "isPublic": true,
+     "billable": true
+    }
+   },
+   "status": 400,
+   "response": {
+    "code": 400,
+    "message": "This feature (BILLABLE_HOURS) is not available on your current plan. Please upgrade to continue."
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T00:46:20.409Z"
+  },
+  {
+   "case": "reports.summary",
+   "when": {
+    "measure": "EARNED"
+   },
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/reports/summary",
+   "request": {
+    "body": {
+     "dateRangeStart": "2099-06-01T00:00:00Z",
+     "dateRangeEnd": "2099-06-02T00:00:00Z",
+     "amountShown": "EARNED",
+     "summaryFilter": {
+      "groups": [
+       "PROJECT"
+      ]
+     }
+    }
+   },
+   "status": 200,
+   "outcome": "answered",
+   "at": "2026-12-22T01:08:23.539Z"
+  },
+  {
+   "case": "reports.summary",
+   "when": {
+    "exportType": "CSV"
+   },
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/reports/summary",
+   "request": {
+    "body": {
+     "dateRangeStart": "2099-06-01T00:00:00Z",
+     "dateRangeEnd": "2099-06-02T00:00:00Z",
+     "exportType": "CSV",
+     "summaryFilter": {
+      "groups": [
+       "PROJECT"
+      ]
+     }
+    }
+   },
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "Export type: CSV is not supported on current plan. Please upgrade your subscription plan."
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T01:08:23.539Z"
+  },
+  {
+   "case": "sharedReports.list",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/shared-reports",
+   "request": {},
+   "status": 400,
+   "response": {
+    "code": 402,
+    "message": "You don't have access to shared reports. To access shared reports upgrade to Basic plan"
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T01:08:23.539Z"
+  },
+  {
+   "case": "sharedReports.create",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/shared-reports",
+   "request": {
+    "body": {
+     "name": "{name}",
+     "type": "SUMMARY",
+     "isPublic": false,
+     "filter": {
+      "dateRangeStart": "2099-06-01T00:00:00Z",
+      "dateRangeEnd": "2099-06-02T00:00:00Z",
+      "exportType": "JSON_V1",
+      "summaryFilter": {
+       "groups": [
+        "USER"
+       ]
+      }
+     }
+    }
+   },
+   "status": 400,
+   "response": {
+    "code": 402,
+    "message": "You don't have access to shared reports. To access shared reports upgrade to Basic plan"
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T01:08:23.539Z"
+  },
+  {
+   "case": "reports.attendance",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/reports/attendance",
+   "request": {
+    "body": {
+     "dateRangeStart": "2099-06-01T00:00:00Z",
+     "dateRangeEnd": "2099-06-02T00:00:00Z",
+     "attendanceFilter": {
+      "page": 1,
+      "pageSize": 1
+     }
+    }
+   },
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "You don't have a permission for attendance reports."
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T01:08:23.539Z"
+  },
+  {
+   "case": "expenseReport.generateDetailedReportV1",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/reports/expenses/detailed",
+   "request": {
+    "body": {
+     "dateRangeStart": "2099-06-01T00:00:00Z",
+     "dateRangeEnd": "2099-06-02T00:00:00Z"
+    }
+   },
+   "status": 200,
+   "outcome": "answered",
+   "at": "2026-12-22T01:08:23.539Z"
+  },
+  {
+   "case": "projects.update",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "request": {
+    "body": {
+     "name": "{name}"
+    }
+   },
+   "status": 403,
+   "response": {
+    "code": 403,
+    "message": "You don't have permission to perform this action."
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T02:16:07.092Z"
+  },
+  {
+   "case": "projects.update",
+   "when": {
+    "changesBillable": true
+   },
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "request": {
+    "body": {
+     "name": "{name}",
+     "isPublic": true,
+     "billable": true
+    }
+   },
+   "status": 403,
+   "response": {
+    "code": 403,
+    "message": "You don't have permission to update project with id {id}."
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T02:16:07.092Z"
+  },
+  {
+   "case": "projects.update",
+   "when": {
+    "requestedVisibility": "private"
+   },
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "request": {
+    "body": {
+     "name": "{name}",
+     "isPublic": false
+    }
+   },
+   "status": 403,
+   "response": {
+    "code": 403,
+    "message": "You don't have permission to perform this action."
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T02:16:07.092Z"
+  },
+  {
+   "case": "timeEntries.update",
+   "when": {
+    "changesBillable": true
+   },
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "request": {
+    "body": {
+     "start": "2026-12-21T02:16:00.000Z",
+     "end": "2026-12-21T02:17:00.000Z",
+     "billable": true
+    }
+   },
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "You don't have permission to update time entry billability."
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T02:16:07.092Z"
+  },
+  {
+   "case": "tasks.create",
+   "when": {
+    "billable": true
+   },
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+   "request": {
+    "body": {
+     "name": "{name}",
+     "billable": true
+    }
+   },
+   "status": 201,
+   "outcome": "answered",
+   "at": "2026-12-22T02:16:07.092Z"
+  },
+  {
+   "case": "tasks.create",
+   "when": {
+    "timeEstimate": true
+   },
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+   "request": {
+    "body": {
+     "name": "{name}",
+     "estimate": "PT1H"
+    }
+   },
+   "status": 201,
+   "outcome": "answered",
+   "at": "2026-12-22T02:16:07.092Z"
+  },
+  {
+   "case": "tasks.update",
+   "when": {
+    "changesBillable": true
+   },
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "request": {
+    "body": {
+     "name": "{name}",
+     "billable": true
+    }
+   },
+   "status": 200,
+   "outcome": "answered",
+   "at": "2026-12-22T02:16:07.092Z"
+  },
+  {
+   "case": "projects.updateUserHourlyRate",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/hourly-rate",
+   "request": {
+    "body": {
+     "amount": 100
+    }
+   },
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Action not allowed. Enable rates in your workspace settings."
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T02:16:07.092Z"
+  },
+  {
+   "case": "projects.updateUserCostRate",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/cost-rate",
+   "request": {
+    "body": {
+     "amount": 100
+    }
+   },
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T02:16:07.092Z"
+  },
+  {
+   "case": "tasks.updateBillableRate",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/hourly-rate",
+   "request": {
+    "body": {
+     "amount": 100
+    }
+   },
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T02:16:07.092Z"
+  },
+  {
+   "case": "tasks.updateCostRate",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/cost-rate",
+   "request": {
+    "body": {
+     "amount": 100
+    }
+   },
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T02:16:07.092Z"
+  },
+  {
+   "case": "projects.updateEstimate",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+   "request": {
+    "body": {
+     "timeEstimate": {
+      "active": true,
+      "estimate": "PT1H",
+      "type": "MANUAL"
+     }
+    }
+   },
+   "status": 403,
+   "response": {
+    "code": 403,
+    "message": "You don't have permission to perform this action."
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T02:16:07.092Z"
+  },
+  {
+   "case": "projects.updateMemberships",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+   "request": {
+    "body": {
+     "memberships": [
+      {
+       "userId": "{id}"
+      }
+     ]
+    }
+   },
+   "status": 200,
+   "outcome": "answered",
+   "at": "2026-12-22T02:16:07.092Z"
+  },
+  {
+   "case": "projects.setMembers",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+   "request": {
+    "body": {
+     "userIds": [
+      "{id}"
+     ],
+     "remove": false
+    }
+   },
+   "status": 200,
+   "outcome": "answered",
+   "at": "2026-12-22T02:16:07.092Z"
+  },
+  {
+   "case": "projects.updateTemplate",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/template",
+   "request": {
+    "body": {
+     "isTemplate": true
+    }
+   },
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T02:16:07.092Z"
+  },
+  {
+   "case": "userGroups.create",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "request": {
+    "body": {
+     "name": "{name}"
+    }
+   },
+   "status": 201,
+   "outcome": "answered",
+   "at": "2026-12-22T03:17:54.686Z"
+  },
+  {
+   "case": "timeEntries.deleteMany",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "request": {
+    "query": {
+     "time-entry-ids": [
+      "{id}"
+     ]
+    }
+   },
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "Time entry doesn't belong to User"
+   },
+   "outcome": "other",
+   "at": "2026-12-22T03:17:54.686Z"
+  },
+  {
+   "case": "approvals.updateStatus",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "request": {
+    "body": {
+     "state": "APPROVED"
+    }
+   },
+   "status": 404,
+   "response": {},
+   "outcome": "other",
+   "at": "2026-12-22T03:17:54.686Z"
+  },
+  {
+   "case": "invoices.create",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "body": {
+     "clientId": "{id}",
+     "currency": "USD",
+     "number": "{name}",
+     "issuedDate": "2099-06-01T00:00:00Z",
+     "dueDate": "2099-06-02T00:00:00Z"
+    }
+   },
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T03:17:54.686Z"
+  },
+  {
+   "case": "invoices.get",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {},
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T03:17:54.686Z"
+  },
+  {
+   "case": "invoiceSettings.get",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/settings",
+   "request": {},
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T03:17:54.686Z"
+  },
+  {
+   "case": "timeEntries.markInvoiced",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+   "request": {
+    "body": {
+     "timeEntryIds": [
+      "{id}"
+     ],
+     "invoiced": true
+    }
+   },
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T03:17:54.686Z"
+  },
+  {
+   "case": "timeOffPolicies.create",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "request": {
+    "body": {
+     "name": "{name}",
+     "approve": {
+      "requiresApproval": false
+     },
+     "timeUnit": "DAYS",
+     "everyoneIncludingNew": false
+    }
+   },
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T03:17:54.686Z"
+  },
+  {
+   "case": "timeOff.list",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/requests",
+   "request": {
+    "body": {
+     "page": 1,
+     "pageSize": 1
+    }
+   },
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T03:17:54.686Z"
+  },
+  {
+   "case": "balances.getForUser",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/balance/user/{userId}",
+   "request": {},
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T03:17:54.686Z"
+  },
+  {
+   "case": "holidays.create",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "request": {
+    "body": {
+     "name": "{name}",
+     "datePeriod": {
+      "startDate": "2099-06-01",
+      "endDate": "2099-06-01"
+     },
+     "occursAnnually": false,
+     "everyoneIncludingNew": false
+    }
+   },
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T03:17:54.686Z"
+  },
+  {
+   "case": "users.findUserTeamManagers",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/users/{userId}/managers",
+   "request": {},
+   "status": 200,
+   "outcome": "answered",
+   "at": "2026-12-22T03:17:54.686Z"
+  },
+  {
+   "case": "expenses.create",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "body": {
+     "userId": "{id}",
+     "categoryId": "{id}",
+     "amount": 100,
+     "date": "2099-06-01T00:00:00Z",
+     "notes": "{name}"
+    }
+   },
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T03:17:54.686Z"
+  },
+  {
+   "case": "expenseCategories.create",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "request": {
+    "body": {
+     "name": "{name}"
+    }
+   },
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T03:17:54.686Z"
+  },
+  {
+   "case": "customFields.createForWorkspace",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/custom-fields",
+   "request": {
+    "body": {
+     "name": "{name}",
+     "type": "TXT",
+     "entityType": "TIMEENTRY"
+    }
+   },
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T03:17:54.686Z"
+  },
+  {
+   "case": "customFields.listForProject",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/custom-fields",
+   "request": {},
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T03:17:54.686Z"
+  },
+  {
+   "case": "scheduling.createRecurring",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "request": {
+    "body": {
+     "userId": "{id}",
+     "projectId": "{id}",
+     "start": "2099-06-01T00:00:00Z",
+     "end": "2099-06-02T00:00:00Z",
+     "hoursPerDay": 1
+    }
+   },
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T03:17:54.686Z"
+  }
+ ]
+}

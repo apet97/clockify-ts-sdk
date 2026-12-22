@@ -7,14 +7,14 @@ export const DRIFT_TARGETS = Object.freeze({
         environment: "production",
         region: "global",
         routing: Object.freeze({ profile: "global" }),
-        host: "api.clockify.me",
+        hosts: Object.freeze(["api.clockify.me", "reports.api.clockify.me", "auditlog-api.api.clockify.me"]),
     }),
     "69bda6b317a0c5babe34b4ff": Object.freeze({
         name: "developer workspace",
         environment: "developer",
         region: "developer",
         routing: Object.freeze({ profile: "developer", acknowledgeUnconfirmedRegion: true }),
-        host: "developer.clockify.me",
+        hosts: Object.freeze(["developer.clockify.me"]),
     }),
 });
 
@@ -58,10 +58,10 @@ export function pinnedTarget(workspaceId) {
     return DRIFT_TARGETS[workspaceId];
 }
 
-/** Defence in depth: every request must go to the target host and name only the pinned workspace. */
-export function guardRequestUrl(url, { workspaceId, host }) {
+/** Defence in depth: every request must go to a host of the target and name only the pinned workspace. */
+export function guardRequestUrl(url, { workspaceId, hosts }) {
     const parsed = new URL(url);
-    if (host && parsed.host !== host) {
+    if (!hosts.includes(parsed.host)) {
         throw new DriftRefusal("host_not_pinned", `drift: refused a request to an unpinned host ${parsed.host}.`);
     }
     const match = parsed.pathname.match(/\/workspaces\/([^/]+)/);

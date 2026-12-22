@@ -58,14 +58,14 @@ export class UnsafeUpdateError extends Error {
 brandErrorClass(UnsafeUpdateError, "UnsafeUpdateError");
 
 /**
- * A project update asked for a private project on the Free plan. Owner-stated, not measured
- * (updateProject.free-plan-public): Free has no private projects and refuses a project PUT without
- * isPublic: true; the status and text of that refusal are unknown. Nothing was sent.
+ * A project update asked for a private project on the Free plan. Free has no private
+ * projects and refuses a project PUT without isPublic: true (updateProject.free-plan-public, recorded: 403).
+ * Nothing was sent.
  */
 export class FreePlanProjectError extends Error {
     readonly claim = "updateProject.free-plan-public";
     constructor() {
-        super("Cannot make a project private on the Free plan: a project update there must send isPublic: true (updateProject.free-plan-public, owner-stated). Nothing was sent.");
+        super("Cannot make a project private on the Free plan: a project update there must send isPublic: true (updateProject.free-plan-public). Nothing was sent.");
         this.name = "FreePlanProjectError";
     }
 }
@@ -332,7 +332,7 @@ export const projectUpdate = entityUpdate<
     {
         read: (client, ref, options) => client.projects.get(ref, options),
         write: (client, ref, body, options) => client.projects.update({ ...ref, body }, options),
-        // Owner-stated (updateProject.free-plan-public): Free has no private projects, and a project PUT there
+        // updateProject.free-plan-public: Free has no private projects, and a project PUT there
         // must send isPublic: true. ENTERPRISE_YEAR_2021-style subscription names are matched by their prefix.
         finish: (body, _current, patch, { plan }) => {
             if (plan?.split("_")[0] !== "FREE") return body;

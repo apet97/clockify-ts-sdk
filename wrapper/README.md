@@ -1204,8 +1204,8 @@ const body = projectMembershipsBody(project, { memberships: [{ userId: newMember
 await client.projects.updateMemberships({ workspaceId, projectId, body }); // existing members stay
 ```
 
-On the Free plan a project update must send `isPublic: true` (owner-stated,
-not measured). Pass the plan, for example the workspace's
+On the Free plan a project update must send `isPublic: true`; Clockify answers
+403 to one without it. Pass the plan, for example the workspace's
 `featureSubscriptionType`: `projectUpdate.body(project, patch, { plan })` and
 `projectUpdate.apply(client, ref, patch, { plan })` then send `isPublic: true`,
 and an explicit `isPublic: false` throws `FreePlanProjectError` before sending.
@@ -1222,7 +1222,9 @@ sent, and `call(action, input)` checks and sends:
 
 - `PlanUnavailableError` (`code: "plan_feature_unavailable"`) when the plan
   lacks a feature the call needs. It carries `requiredPlan`, `features`,
-  `recovery` and `answer`, what Clockify would reply.
+  `recovery` and `answer`, what Clockify would reply: `recorded` for this
+  request on this plan, `inferred` from the same feature elsewhere, or
+  undefined when no recording shows it.
 - `SettingsConflictError` (`code: "settings_conflict"`) when a workspace setting
   refuses the call: a switched-off feature, an end time under Force timer, or a
   timer started without a project, task, tag or description the workspace

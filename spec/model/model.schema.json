@@ -330,10 +330,9 @@
             "rule": {"const":"plan-requires-field"},
             "plan": {"enum":["FREE","TRIAL","BASIC","STANDARD","PRO","ENTERPRISE"]},
             "field": {"type":"string","minLength":1},
-            "equals": {"$ref":"#/$defs/scalar"},
-            "refusal": {"const":"unknown"}
+            "equals": {"$ref":"#/$defs/scalar"}
           },
-          "required": ["rule","plan","field","equals","refusal"],
+          "required": ["rule","plan","field","equals"],
           "additionalProperties": false
         },
         {
