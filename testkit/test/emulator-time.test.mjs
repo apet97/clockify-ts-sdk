@@ -166,7 +166,12 @@ test("webhook logs apply exclusive time bounds and status before sorting and pag
     assert.deepEqual(await logs({ from: "2027-01-01T00:00:00Z" }), []);
     assert.deepEqual(await logs({ status: "FAILED" }), ["Rejected"]);
     assert.deepEqual(await logs({ status: "SUCCEEDED", sortByNewest: false }), ["First", "Third"]);
-    assert.deepEqual(await logs({ status: "SUCCEEDED", sortByNewest: true }, "?page=1&size=1"), ["First"]);
+    assert.deepEqual(await logs({ status: "SUCCEEDED", sortByNewest: true }, "?page=2&size=1"), ["First"]);
+    // Page 0 is page 1 (live-webhooks.json rows 47, 48, 58 and 59).
+    const pages = async read => [await read("page=0&size=2"), await read("page=1&size=2"), await read("page=2&size=2"), await read("page=3&size=2")];
+    assert.deepEqual(await pages(query => logs({ sortByNewest: false }, "?" + query)),
+        [["First", "Rejected"], ["First", "Rejected"], ["Third"], []]);
+    assert.deepEqual((await pages(async query => names(await sample(e, root + "/statuses?" + query)))).map(({ length }) => length), [2, 2, 1, 0]);
     assert.deepEqual(names(await sample(e, root + "/statuses?statuses=FAILED")), ["Rejected"]);
     await e.advance(7 * 86400000 - 1500);
     assert.deepEqual(await logs(), ["Third"]);
@@ -217,7 +222,7 @@ test("local delivery retries with a distinct attempt key, keeps the original pay
     assert.equal(calls[0].signature, created.authToken);
     assert.notEqual(calls[0].url, hookInput.url);
     assert.deepEqual(calls[0].body, tag);
-    const retrying = await sample(e, path + "/statuses?statuses=RETRYING&page=0&size=10");
+    const retrying = await sample(e, path + "/statuses?statuses=RETRYING&page=1&size=10");
     assert.equal(retrying.length, 1);
     assert.equal(retrying[0].statusCode, 503);
     assert.equal(retrying[0].retryCount, 1);
@@ -228,10 +233,10 @@ test("local delivery retries with a distinct attempt key, keeps the original pay
     assert.deepEqual(calls.map((call) => call.at), [now, now + first]);
     assert.deepEqual(calls[1].body, tag);
     assert.ok(calls[0].key && calls[1].key && calls[0].key !== calls[1].key);
-    const success = (await sample(e, path + "/statuses?statuses=SUCCEEDED&page=0"))[0];
+    const success = (await sample(e, path + "/statuses?statuses=SUCCEEDED&page=1"))[0];
     assert.equal(success.statusCode, 200);
     assert.equal(success.id, retrying[0].id);
-    const logs = await sample(e, path + "/logs?page=0&size=10", "POST", {});
+    const logs = await sample(e, path + "/logs?page=1&size=10", "POST", {});
     assert.equal(logs.length, 1);
     assert.equal(logs[0].statusCode, 200);
     assert.notEqual(logs[0].id, success.id);

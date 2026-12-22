@@ -480,7 +480,7 @@ The local log and status routes show one latest attempt per event for [seven day
 
 The [log search](../spec/official/clockify.official.openapi.yaml#L30309) accepts a JSON object. Use `from` and `to` for exclusive UTC bounds such as `2026-12-16T12:00:00Z` or `2026-12-16T12:00:00.500Z`. Results start with the oldest matching response unless `sortByNewest` is true. The `status` field accepts `ALL`, `SUCCEEDED` or `FAILED`. A failed-only log search returns the local 501 if a matching event is still retrying, since the recordings do not show how that filter treats an interim failure.
 
-The [status route](../spec/official/clockify.official.openapi.yaml#L9025) accepts one `statuses` query value of `SUCCEEDED`, `RETRYING` or `FAILED`. Both routes take zero-based `page` and a `size` from 1 through 200. Unsupported filters receive the local 501.
+The [status route](../spec/official/clockify.official.openapi.yaml#L9025) accepts one `statuses` query value of `SUCCEEDED`, `RETRYING` or `FAILED`. Both routes take a `page` from 1, where 0 is the first page too, and a `size` from 1 through 5000. Unsupported filters receive the local 501.
 
 ## Select a workspace
 

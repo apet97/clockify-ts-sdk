@@ -206,7 +206,7 @@ test("the raw CLI, MCP tools and add-on applications make distinct paging and re
     }
     assert.equal(find("paging.toolDefault").value,50);
     assert.equal(find("addon.approvalPages").value,20);
-    assert.equal(find("paging.deliveryStart").value,0);
+    assert.equal(find("paging.deliveryStart").value,1);
     assert.ok(!find("deadlines.read").usedBy.includes("CLI API"));
     assert.ok(find("paging.lookupSize").source.some(s=>s.file==="wrapper/internal/intent-lookup.ts"));
     const precedence=find("addon.auditPrecedence").source;

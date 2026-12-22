@@ -2115,10 +2115,10 @@
         {
           "repo": "C",
           "file": "wrapper/webhooks.ts",
-          "hash": "7720e00b3808c6bf499ba734816d5f0b7cabde2553c4eae620a5937fff9f8801"
+          "hash": "bc5b41a3bc762064d923d00ea8787966910af88f8343dbf0db68f932bd5cb02d"
         }
       ],
-      "value": 0,
+      "value": 1,
       "unit": "page-number",
       "usedBy": [
         "undelivered webhooks"
@@ -2126,7 +2126,7 @@
       "respondsTo": [
         "rest.page-origin"
       ],
-      "reason": "Request page zero first for webhook delivery history. Verify the endpoint before generalizing this choice."
+      "reason": "Clockify counts the pages of the delivery log from 1 and takes page 0 as page 1 (live-webhooks.json rows 47, 48, 58 and 59)."
     },
     {
       "id": "paging.deliveryDefault",

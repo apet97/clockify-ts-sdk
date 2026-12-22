@@ -583,24 +583,29 @@ function raised(local, { action, params }, response, body, before) {
     }
 }
 
-const rateEvents = { "tasks.updateBillableRate": "BILLABLE_RATE_UPDATED", "tasks.updateCostRate": "COST_RATE_UPDATED" };
+/** The writes that a recording shows without a delivery (spec/evidence/webhook-log). */
+const silent = new Set(["invoiceItems.create", "invoices.delete", "timeEntries.markInvoiced"]);
+/** The events that no recording shows for these changes. The twin sends them by the rule of another route of the same record. */
+const borrowed = {
+    "timeOff.submitForUser": ["TIME_OFF_REQUESTED"], "timeEntries.createForUser": ["NEW_TIMER_STARTED", "TIMER_STOPPED"],
+    "timeEntries.startTimer": ["TIMER_STOPPED"],
+};
 
 /**
- * Says what no recorded delivery has: a changed task rate, the rate of an entry whose task has one, and an invoice with a
- * discount, a tax or an imported line.
+ * Says what no recorded delivery has: the events of a change that no recording shows, the rate of an entry whose task has one,
+ * and an invoice with a discount, a tax or an imported line.
  */
 function noteGaps(local, hooks, action, change) {
     const note = (event, reason) => local.invented.set(event + " " + action + " gap", { event, change: action, reason });
+    if (hooks.length && !events[action] && !silent.has(action)) {
+        note(null, "No recording shows which events this change raises. The twin sent none.");
+    }
     for (const [event, { id }] of action.startsWith("invoices.") ? change : []) {
         const { discount, tax, tax2, items } = byId(local.state.invoices, id);
         const imported = items?.some(item => item.timeEntryIds?.length || item.expenseIds?.length);
         if ((discount || tax || tax2 || imported) && hooks.some(hook => hook.event === event)) {
             note(event, "No recording holds a delivery of an invoice with a discount, a tax or an imported line. The twin gave them as a read does.");
         }
-    }
-    const event = rateEvents[action];
-    if (event && hooks.some(hook => [event, "TASK_UPDATED", "PROJECT_UPDATED"].includes(hook.event))) {
-        note(event, "No recording shows which events a task rate raises. The twin sent none.");
     }
     if (!action.startsWith("timeEntries.")) return;
     for (const [name, row] of change) {
@@ -625,9 +630,11 @@ function notifications(local, hooks, route, response, body, before) {
     const change = events[action] ? raised(local, route, response, body, before) : [];
     noteGaps(local, hooks, action, change);
     const deliveries = change.flatMap(([event, row]) => hooks.filter(hook => hook.event === event).map(hook => {
-        if (WEBHOOK_PAYLOAD_EVIDENCE[event] !== "recorded") {
-            local.invented.set(event + " " + action, { event, change: action,
-                reason: "No recording holds a body that Clockify sent for " + event + ". The twin sent one that it made up." });
+        const madeUp = WEBHOOK_PAYLOAD_EVIDENCE[event] !== "recorded";
+        if (madeUp || borrowed[action]?.includes(event)) {
+            local.invented.set(event + " " + action, { event, change: action, reason: madeUp ?
+                "No recording holds a body that Clockify sent for " + event + ". The twin sent one that it made up." :
+                "No recording shows " + event + " for this change. The twin sent it by the rule of another route." });
         }
         return { hook, payload: JSON.stringify(eventPayload(local, event, route, row, body, before)) };
     }));

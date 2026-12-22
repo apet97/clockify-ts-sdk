@@ -65,3 +65,28 @@ test("a category request outside the recordings is not answered, and an exhauste
     await local.advance(5000);
     assert.deepEqual(await listed(), [false]);
 });
+
+test("a category write or a sort that no recording has gets a 501 that names the value, and changes nothing", async () => {
+    const id = "4".repeat(24), other = "5".repeat(24);
+    const seed = { expenseCategories: [{ id, name: "Hotels", archived: true }, { id: other, name: "Meals", archived: false }] };
+    const local = createClockifyEmulator({ seed, rateLimit: false });
+    const path = route(local), status = "/status", before = structuredClone(local.state.expenseCategories);
+    for (const [target, method, body, parameter] of [
+        [path, "POST", { name: "Taxi", colour: "red" }, "body.colour"], [path + "/" + other, "PUT", { name: "Meals", archived: true }, "body.archived"],
+        [path + "/" + other + status, "PATCH", { archived: true, name: "Meals" }, "body.name"], [path + "/" + other, "PUT", { name: "HOTELS" }, "body.name"],
+        [path + "/" + id + status, "PATCH", { archived: false }, "body.archived"], [path + "?sort-column=NAME&sort-order=UP", "GET", undefined, "query.sort-order"],
+        [path + "?sort-column=NAME", "GET", undefined, "query.sort-order"], [path + "?sort-order=ASCENDING", "GET", undefined, "query.sort-column"]]) {
+        const response = await write(local, target, method, body);
+        assert.equal(response.status, 501, method + " " + JSON.stringify(body) + " " + target);
+        assert.equal((await response.json()).parameter, parameter);
+    }
+    assert.deepEqual(local.state.expenseCategories, before);
+    // Recorded: an empty body makes an archived category active (omissions-expense-owner.json rows 24 to 27), and a new
+    // category may have the name of another one in other letter case (input-limits.json row 112).
+    const restored = await write(local, path + "/" + id + status, "PATCH", {});
+    assert.equal(restored.status, 200);
+    assert.equal((await restored.json()).archived, false);
+    assert.equal((await write(local, path, "POST", { name: "MEALS" })).status, 201);
+    const sorted = async order => (await (await local.fetch(path + "?name=el&sort-column=NAME&sort-order=" + order)).json()).categories.map(row => row.name);
+    assert.deepEqual([await sorted("ASCENDING"), await sorted("DESCENDING")], [["Hotels", "Mock Travel"], ["Mock Travel", "Hotels"]]);
+});

@@ -2,7 +2,7 @@ import { administers, rosterAssignment } from "./emulator-controls.mjs";
 import { seesProject } from "./emulator-entities.mjs";
 import { noTimeEstimate } from "./emulator-project-controls.mjs";
 import { formatDuration, projectColor, projectDuration } from "./entry-shapes.mjs";
-import { find, outside } from "./emulator-values.mjs";
+import { find, malformedId, outside } from "./emulator-values.mjs";
 
 const text = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 const seconds = duration => {
@@ -161,17 +161,22 @@ export const isDuration = value => typeof value === "string" && /^PT(?=\d)(\d+H)
 const assignees = ({ assigneeIds, assigneeId }) => assigneeIds ?? (assigneeId ? [assigneeId] : []);
 
 /**
- * Why Clockify refuses the assignees of an administrator's task write, or undefined: write-errors-admin.json rows 62 and 63,
- * probe-project-writes.json rows 3 to 6 and 15. A public project accepts an assignee who is no member of it.
+ * Why Clockify refuses the assignees of an administrator's task write, `{ message }`, `{ why }` when no recording shows it, or
+ * undefined: write-errors-admin.json rows 62 and 63, probe-project-writes.json rows 3 to 6 and 15. A public project accepts
+ * an assignee who is no member of it.
  */
 export function assigneeRefusal(body, project, { users, groups }, creates) {
     const people = assignees(body), teams = body.userGroupIds ?? [];
     if (![people, teams].every(Array.isArray)) return undefined;
-    if (people.includes("z".repeat(24))) return "invalid hexadecimal character: [z]";
-    if ((creates || project.public === true) && !people.every(id => find(users, id))) return "User doesn't belong to Workspace";
-    if (!teams.every(id => find(groups ?? [], id))) return "User group doesn't belong to Workspace";
+    const strangers = people.filter(id => !find(users, id)), unknownTeams = teams.filter(id => !find(groups ?? [], id));
+    const malformed = strangers.map(id => malformedId(id, "body.assigneeIds")).find(Boolean) ??
+        unknownTeams.map(id => malformedId(id, "body.userGroupIds", null)).find(Boolean);
+    if (malformed) return malformed;
+    if ((creates || project.public === true) && strangers.length) return { message: "User doesn't belong to Workspace" };
+    if (unknownTeams.length) return { message: "User group doesn't belong to Workspace" };
     if (project.public === true || !Array.isArray(project.memberships)) return undefined;
-    return [...people, ...teams].every(id => project.memberships.some(row => row.userId === id)) ? undefined : "Assignee is not a member of project";
+    return [...people, ...teams].every(id => project.memberships.some(row => row.userId === id)) ? undefined :
+        { message: "Assignee is not a member of project" };
 }
 
 /**

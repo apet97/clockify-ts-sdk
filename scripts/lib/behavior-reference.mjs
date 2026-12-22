@@ -176,7 +176,7 @@ function recordedExamples(byAction, recording) {
             Array.isArray(response?.groupOne?.[0]?.children));
     example("reports.weekly", "A full week ending at 23:59:59.999Z returned seven rows in totalsByDay.",
         ({ request, response }) => request.body?.dateRangeEnd?.endsWith("T23:59:59.999Z") && response?.totalsByDay?.length === 7);
-    example("webhooks.searchLogs", "The first delivery log page uses page=0 and the size parameter.",
+    example("webhooks.searchLogs", "The log takes page and size. Page 0, as in this request, is the same page as page 1.",
         ({ request }) => request.query.page === "0" && request.query.size);
     example("webhooks.updateToken", "The PATCH rotated the webhook token. A separate check confirmed the change.",
         ({ observed }) => observed === "changed-and-confirmed");
