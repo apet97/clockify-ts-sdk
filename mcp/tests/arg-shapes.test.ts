@@ -301,7 +301,7 @@ describe("arg-shapes — end-to-end coercion through the MCP server", () => {
             expect((expense?.inputSchema.properties as Record<string, unknown>).amount, name).toEqual({
                 type: "number",
                 description:
-                    "MAJOR currency units (19.99 = $19.99), not cents. In a category with a unit price: the number of units.",
+                    "MAJOR currency units (19.99 = $19.99), not cents. In a category with a unit price, amount is the number of units and Clockify computes the total.",
             });
         }
         const sched = tools.find((t) => t.name === "clockify_scheduling_assignments_list");

@@ -25,7 +25,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Changed
 
-- Some parameter texts are shorter: `since` of a rate, `timeViewMode`, `rounding`, the amount of an expense and the type of an invoice item. The filter of `clockify_shared_reports_update` takes any stored filter.
+- Some parameter texts are shorter: `since` of a rate, `timeViewMode`, `rounding` and the type of an invoice item. The filter of `clockify_shared_reports_update` takes any stored filter.
 - An error for a name that exists has the code `name_reserved_after_delete`. In 0.2.0 it was `invalid_request`.
 - The previews of `clockify_entries_delete` and `clockify_approvals_update_state` say in `about` which entry goes (person, time, duration, project and description) and whose period is decided. They had only IDs, which a person who confirms cannot judge.
 - The tests of the server run on Vitest 5.1.2. The server itself is unchanged.

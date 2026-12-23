@@ -1341,7 +1341,7 @@
         "properties": {
           "amount": {
             "type": "number",
-            "description": "MAJOR currency units (19.99 = $19.99), not cents. In a category with a unit price: the number of units."
+            "description": "MAJOR currency units (19.99 = $19.99), not cents. In a category with a unit price, amount is the number of units and Clockify computes the total."
           },
           "categoryId": {
             "type": "string",
@@ -1503,7 +1503,7 @@
           },
           "amount": {
             "type": "number",
-            "description": "MAJOR currency units (19.99 = $19.99), not cents. In a category with a unit price: the number of units."
+            "description": "MAJOR currency units (19.99 = $19.99), not cents. In a category with a unit price, amount is the number of units and Clockify computes the total."
           },
           "categoryId": {
             "type": "string",
@@ -3541,7 +3541,7 @@
         "properties": {
           "amount": {
             "type": "number",
-            "description": "MAJOR currency units (19.99 = $19.99), not cents. In a category with a unit price: the number of units."
+            "description": "MAJOR currency units (19.99 = $19.99), not cents. In a category with a unit price, amount is the number of units and Clockify computes the total."
           },
           "date": {
             "type": "string"
@@ -7360,9 +7360,7 @@
           "filter": {
             "description": "The stored filter. Another one is refused.",
             "type": "object",
-            "propertyNames": {
-              "type": "string"
-            }
+            "properties": {}
           },
           "dry_run": {
             "type": "boolean"

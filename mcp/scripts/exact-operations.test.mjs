@@ -811,7 +811,7 @@ test("the exact tier preserves the legacy lean and full tool listings byte for b
         // have shorter texts. Nothing else differs.
         // 2026-12-23: clockify_schedule_work says that it makes a draft and takes days, and clockify_fix_entry that tag
         // joins the present ones and tag_ids replaces them. Nothing else differs.
-        lean: "7ec02e4f4557d607161f863e94e77f4ff95b4f37c72218270baef1eb76ab8537",
+        lean: "cbc9e08c8a1a0c226a96f33582dc176095c465c4b4bcce8a7891ca6a766de786",
         // b62b9509d: clockify_reports_attendance.pageSize maximum 1000 became the measured 201.
         // 2026-12-21: clockify_entries_list describes start and end as instants and says a windowed page can hold
         // fewer rows than pageSize. Nothing else differs.
@@ -839,9 +839,9 @@ test("the exact tier preserves the legacy lean and full tool listings byte for b
         // and end of clockify_entries_log that it is now only with durationSeconds alone. Nothing else differs.
         // 2026-12-23: the same texts as in lean. Inputs: clockify_shared_reports_create takes projects and users in filter,
         // clockify_shared_reports_update any filter, to compare it with the stored one, and clockify_projects_update hourlyRate.
-        // The three rate tools say that since is not in the future. Shorter texts: since, timeViewMode, rounding, amount of an
-        // expense, itemType, the memberships, and userId and projectId of clockify_scheduling_assignments_update. Nothing else differs.
-        full: "63cbcc1d70f81620371233d45e044787553f11a21eca5031656e7c733bfcf981",
+        // The three rate tools say that since is not in the future. Shorter texts: since, timeViewMode, rounding,
+        // itemType, the memberships, and userId and projectId of clockify_scheduling_assignments_update. Nothing else differs.
+        full: "0d615d54554466bf138ceb8ac19639162043eb553a5c5af798a33a6af44e2cce",
     };
     for (const [selector, digest] of Object.entries(snapshots)) {
         const entry = fileURLToPath(new URL("../src/index.ts", import.meta.url));

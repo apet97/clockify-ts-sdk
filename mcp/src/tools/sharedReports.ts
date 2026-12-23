@@ -195,7 +195,7 @@ export function registerSharedReportsTools(server: McpServer, ctx: Context): voi
                     .describe("IDs of the user groups that see a private report; [] for none."),
                 type: z.enum(SHARED_REPORT_TYPES).optional().describe("The stored type. Another one is refused."),
                 // It is only compared with the stored one, which can have keys that a create does not take.
-                filter: z.record(z.string(), z.unknown()).optional().describe("The stored filter. Another one is refused."),
+                filter: z.looseObject({}).optional().describe("The stored filter. Another one is refused."),
             },
             idempotent: true,
         },
