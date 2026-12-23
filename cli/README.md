@@ -13,9 +13,14 @@ clk115 start "WIP refactor" -p "Acme Corp"
 clk115 stop
 ```
 
-Until 1.0.0 is released, npm has SDK 0.14.0, CLI 0.2.0 and MCP 0.2.0, while this page describes `main`: to install `main`, run `npm ci && npm run build && npm pack -w wrapper -w cli -w mcp` in a checkout, then `npm install` the `.tgz` files (with `-g` for the CLI or MCP server, together with the SDK file).
+Until 1.0.0 is released, npm has SDK 0.14.0, CLI 0.2.0 and MCP 0.2.0, while this page describes `main`: to install `main`, run `npm ci && make sdk-codegen && npm run build && npm pack -w wrapper -w cli -w mcp` in a checkout, then `npm install` the `.tgz` files (with `-g` for the CLI or MCP server, together with the SDK file).
 
 For client setup and Reports App support, see the [MCP host compatibility guide](../docs/mcp-host-compatibility.md).
+
+## Without a Clockify account
+
+`node examples/serve.mjs` in a [checkout](../examples/README.md#offline-workspace-examples) serves the testkit's local
+Clockify and prints three `export` lines. Run them in a second shell, and `clk115` works against that workspace.
 
 ## Credentials
 
@@ -63,7 +68,7 @@ URLs in Clockify's [API docs](https://docs.clockify.me/#section/API-URLs). `glob
 other region the CLI prints a notice on stderr.
 
 Do not set `baseUrl` for normal Clockify use. It is for tests against a mock or a gateway on this machine, for example
-with `make mock-clockify`. The CLI accepts only a Clockify host or a loopback host there.
+[without a Clockify account](#without-a-clockify-account). The CLI accepts only a Clockify host or a loopback host there.
 
 ```json
 {

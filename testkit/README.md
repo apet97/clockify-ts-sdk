@@ -6,6 +6,7 @@ Build the package from the repository root.
 
 ```sh
 npm ci
+make sdk-codegen
 npm pack -w testkit
 ```
 

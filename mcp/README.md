@@ -17,7 +17,7 @@ that it returns. For client setup and Reports App support, see the
 npm i -g @apet97/clockify115-mcp
 ```
 
-Until 1.0.0 is released, npm has SDK 0.14.0, CLI 0.2.0 and MCP 0.2.0, while this page describes `main`: to install `main`, run `npm ci && npm run build && npm pack -w wrapper -w cli -w mcp` in a checkout, then `npm install` the `.tgz` files (with `-g` for the CLI or MCP server, together with the SDK file).
+Until 1.0.0 is released, npm has SDK 0.14.0, CLI 0.2.0 and MCP 0.2.0, while this page describes `main`: to install `main`, run `npm ci && make sdk-codegen && npm run build && npm pack -w wrapper -w cli -w mcp` in a checkout, then `npm install` the `.tgz` files (with `-g` for the CLI or MCP server, together with the SDK file).
 
 This installs `clockify115-mcp`, `clockify115-mcp-http` and `clockify115-mcp-admin`. The package is unofficial and is
 published under the personal `@apet97` scope.
@@ -28,6 +28,9 @@ For Claude Desktop, you can use a bundle instead. Open the `clockify115-mcp-<ver
 PostgreSQL or migrations. For remote mode, use the npm package or its source-built container image.
 
 ## Configure local stdio
+
+To try the server without a Clockify account, run `node examples/serve.mjs` in a
+[checkout](../examples/README.md#offline-workspace-examples) and give the server the three values that it prints.
 
 You need two values:
 

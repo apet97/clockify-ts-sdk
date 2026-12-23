@@ -37,6 +37,8 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- The README's install from a checkout works in a fresh clone: `make sdk-codegen` comes before the build. Without it, the build ended with TS2307 for `./src/core/index.js`.
+- The README shows how to use the server without a Clockify account: `node examples/serve.mjs` serves the testkit's local Clockify.
 - `clockify_entries_log` refuses a `start` without an `end` or `durationSeconds`, and sends nothing. It booked the time from the start up to now, so a start of yesterday became an entry of a day. `clockify_log_work` refused this already. `durationSeconds` alone still ends now.
 - `clockify_review_day`, `clockify_review_week`, `clockify_record_expense` and `clockify_invoice_client_work` return the warning `time_zone_unknown` when the account's time zone cannot be read and a date depends on it. They took the day in UTC without a word. The two writes also show it in the preview.
 - The rate tools take a plain date in `since` for an account in UTC whose settings name no first day of the week. They said that the time zone could not be read.
