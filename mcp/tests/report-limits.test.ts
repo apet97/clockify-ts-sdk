@@ -29,8 +29,14 @@ describe("a weekly report", () => {
 });
 
 describe("an attendance report", () => {
-    // live-attendance-more.json rows 40 to 45 and live-attendance-by-billable.json rows 16 to 18: the reply is the same without them.
-    it.each([["projects", { ids: ["64a000000000000000000001"], contains: "CONTAINS", status: "ALL" }], ["billable", true]])("refuses the filter %s, which Clockify ignores", async (filter, value) => {
+    // The reply is the same without them: live-attendance-more.json rows 40 to 45, live-attendance-by-billable.json rows 16 to 18 and
+    // live-open-attendance-filters.json rows 21 to 33.
+    const chosen = { ids: ["64a000000000000000000001"], contains: "CONTAINS", status: "ALL" };
+    it.each([
+        ["projects", chosen], ["clients", chosen], ["tasks", chosen], ["tags", { ids: chosen.ids, containedInTimeentry: "CONTAINS", status: "ALL" }],
+        ["billable", true], ["description", "Call"], ["withoutDescription", true], ["approvalState", "APPROVED"], ["invoicingState", "INVOICED"],
+        ["customFields", [{ id: chosen.ids[0], value: "x" }]],
+    ])("refuses the filter %s, which Clockify ignores", async (filter, value) => {
         const { read } = await worked();
         const refused = await read("clockify_reports_attendance", { ...MARCH, attendanceFilter: {}, extra: { ...UTC, [filter]: value } });
         expect(refused.isError).toBe(true);

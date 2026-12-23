@@ -6284,7 +6284,7 @@
    "op": "replace",
    "path": "/paths/~1workspaces~1{workspaceId}~1entities~1deleted/get/parameters/1/description",
    "was": "08ad5be3a7ae2504",
-   "value": "Entity-change document type. Accepted values: APPROVAL_REQUESTS, BALANCE, CLIENTS, CUSTOM_FIELDS, HOLIDAYS, INVOICES, PROJECTS, PTO_POLICY, SCHEDULED_ASSIGNMENT, TAGS, TASKS, TIME_ENTRY, TIME_ENTRY_CUSTOM_FIELD_VALUE, TIME_ENTRY_RATE, TIME_OFF_REQUEST, USER, USER_GROUPS."
+   "value": "Entity-change document type. Accepted values: APPROVAL_REQUESTS, BALANCE, CLIENTS, CUSTOM_FIELDS, HOLIDAYS, INVOICES, PROJECTS, PTO_POLICY, SCHEDULED_ASSIGNMENT, TAGS, TASKS, TIME_ENTRY, TIME_ENTRY_CUSTOM_FIELD_VALUE, TIME_ENTRY_RATE, TIME_OFF_REQUEST, USER, USER_GROUPS. TIME_ENTRY gives no deleted time entry (measured until 40 hours after the deletion): use the webhook TIME_ENTRY_DELETED, or compare full lists as `createSync` does."
   },
   {
    "op": "remove",
@@ -6295,7 +6295,7 @@
    "op": "replace",
    "path": "/paths/~1workspaces~1{workspaceId}~1entities~1deleted/get/parameters/1/schema/description",
    "was": "63050312591f189e",
-   "value": "Entity-change document type. Accepted values: APPROVAL_REQUESTS, BALANCE, CLIENTS, CUSTOM_FIELDS, HOLIDAYS, INVOICES, PROJECTS, PTO_POLICY, SCHEDULED_ASSIGNMENT, TAGS, TASKS, TIME_ENTRY, TIME_ENTRY_CUSTOM_FIELD_VALUE, TIME_ENTRY_RATE, TIME_OFF_REQUEST, USER, USER_GROUPS."
+   "value": "Entity-change document type. Accepted values: APPROVAL_REQUESTS, BALANCE, CLIENTS, CUSTOM_FIELDS, HOLIDAYS, INVOICES, PROJECTS, PTO_POLICY, SCHEDULED_ASSIGNMENT, TAGS, TASKS, TIME_ENTRY, TIME_ENTRY_CUSTOM_FIELD_VALUE, TIME_ENTRY_RATE, TIME_OFF_REQUEST, USER, USER_GROUPS. TIME_ENTRY gives no deleted time entry (measured until 40 hours after the deletion): use the webhook TIME_ENTRY_DELETED, or compare full lists as `createSync` does."
   },
   {
    "op": "remove",
@@ -44467,7 +44467,7 @@
   {
    "op": "add",
    "path": "/components/schemas/AttendanceReportRequest/description",
-   "value": "Request payload for generating attendance reports. Only attendanceFilter is accepted as the report-specific filter."
+   "value": "Request payload for generating attendance reports. Clockify applies `attendanceFilter`, `users` and `userGroups`. It ignores the filters by client, project, task, tag, description, custom field, billable, approval and invoicing state."
   },
   {
    "op": "remove",
@@ -44559,7 +44559,7 @@
    "op": "replace",
    "path": "/components/schemas/AttendanceReportRequest/properties/approvalState/description",
    "was": "893bfe8a380ffff1",
-   "value": "If provided, returns reports with the provided approval state."
+   "value": "Clockify ignores this filter here and answers for everybody and all their time (measured 2026-12-23). The detailed and the summary report apply it."
   },
   {
    "op": "add",
@@ -44616,7 +44616,7 @@
    "op": "replace",
    "path": "/components/schemas/AttendanceReportRequest/properties/billable/description",
    "was": "d79670c025357d63",
-   "value": "Indicates whether the report is billable."
+   "value": "Clockify ignores this filter here and answers for everybody and all their time (measured 2026-12-23). The detailed and the summary report apply it."
   },
   {
    "op": "order",
@@ -44631,6 +44631,11 @@
    "path": "/components/schemas/AttendanceReportRequest/properties/clients/$ref",
    "was": "1206de0cfbeedda5",
    "value": "#/components/schemas/ContainsArchivedFilter"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/clients/description",
+   "value": "Clockify ignores this filter here and answers for everybody and all their time (measured 2026-12-23). The detailed and the summary report apply it."
   },
   {
    "op": "add",
@@ -44651,7 +44656,7 @@
   {
    "op": "add",
    "path": "/components/schemas/AttendanceReportRequest/properties/customFields/description",
-   "value": "Time entry custom field filters."
+   "value": "Clockify ignores this filter here and answers for everybody and all their time (measured 2026-12-23). The detailed and the summary report apply it."
   },
   {
    "op": "add",
@@ -44742,7 +44747,7 @@
    "op": "replace",
    "path": "/components/schemas/AttendanceReportRequest/properties/dateRangeType/description",
    "was": "2c7edb77b417f6d1",
-   "value": "A preset such as LAST_WEEK replaces `dateRangeStart` and `dateRangeEnd` (measured for the detailed report). Both are still required. Leave the preset out, or send ABSOLUTE, to use the two dates."
+   "value": "Clockify ignores it in this report: `dateRangeStart` and `dateRangeEnd` count (measured 2026-12-23)."
   },
   {
    "op": "add",
@@ -44768,7 +44773,7 @@
    "op": "replace",
    "path": "/components/schemas/AttendanceReportRequest/properties/description/description",
    "was": "c25a7a1376fe9032",
-   "value": "Search term for filtering report entries by description."
+   "value": "Clockify ignores this filter here and answers for everybody and all their time (measured 2026-12-23). The detailed and the summary report apply it."
   },
   {
    "op": "order",
@@ -44813,7 +44818,7 @@
    "op": "replace",
    "path": "/components/schemas/AttendanceReportRequest/properties/invoicingState/description",
    "was": "5d1dbfd617f410b6",
-   "value": "If provided, returns reports with the provided invoicing state."
+   "value": "Clockify ignores this filter here and answers for everybody and all their time (measured 2026-12-23). The detailed and the summary report apply it."
   },
   {
    "op": "add",
@@ -44835,6 +44840,11 @@
    "path": "/components/schemas/AttendanceReportRequest/properties/projects/$ref",
    "was": "1206de0cfbeedda5",
    "value": "#/components/schemas/ContainsArchivedFilter"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/projects/description",
+   "value": "Clockify ignores this filter here and answers for everybody and all their time (measured 2026-12-23). The detailed and the summary report apply it."
   },
   {
    "op": "add",
@@ -44894,6 +44904,11 @@
   },
   {
    "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/tags/description",
+   "value": "Clockify ignores this filter here and answers for everybody and all their time (measured 2026-12-23). The detailed and the summary report apply it."
+  },
+  {
+   "op": "add",
    "path": "/components/schemas/AttendanceReportRequest/properties/tags/nullable",
    "value": true
   },
@@ -44902,6 +44917,11 @@
    "path": "/components/schemas/AttendanceReportRequest/properties/tasks/$ref",
    "was": "f9aa127b8c376f04",
    "value": "#/components/schemas/ContainsTaskFilter"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/tasks/description",
+   "value": "Clockify ignores this filter here and answers for everybody and all their time (measured 2026-12-23). The detailed and the summary report apply it."
   },
   {
    "op": "add",
@@ -45028,7 +45048,7 @@
    "op": "replace",
    "path": "/components/schemas/AttendanceReportRequest/properties/withoutDescription/description",
    "was": "2a0d4b66af2d034b",
-   "value": "If true, report includes only entries with empty description."
+   "value": "Clockify ignores this filter here and answers for everybody and all their time (measured 2026-12-23). The detailed and the summary report apply it."
   },
   {
    "op": "add",
@@ -54852,7 +54872,7 @@
    "op": "replace",
    "path": "/components/schemas/ExpenseReportFilterV1/properties/dateRangeType/description",
    "was": "11f13cd2e096ba6d",
-   "value": "A preset such as LAST_WEEK replaces `dateRangeStart` and `dateRangeEnd` (measured for the detailed report). Both are still required. Leave the preset out, or send ABSOLUTE, to use the two dates."
+   "value": "Clockify ignores it in this report: `dateRangeStart` and `dateRangeEnd` count (measured 2026-12-23)."
   },
   {
    "op": "add",
@@ -64590,7 +64610,7 @@
    "op": "replace",
    "path": "/components/schemas/SummaryReportRequest/properties/dateRangeType/description",
    "was": "2c7edb77b417f6d1",
-   "value": "A preset such as LAST_WEEK replaces `dateRangeStart` and `dateRangeEnd` (measured for the detailed report). Both are still required. Leave the preset out, or send ABSOLUTE, to use the two dates."
+   "value": "A preset such as LAST_WEEK replaces `dateRangeStart` and `dateRangeEnd`. Both are still required. Leave the preset out, or send ABSOLUTE, to use the two dates."
   },
   {
    "op": "add",
@@ -75698,7 +75718,7 @@
    "op": "replace",
    "path": "/components/schemas/WeeklyReportRequest/properties/dateRangeType/description",
    "was": "2c7edb77b417f6d1",
-   "value": "A preset such as LAST_WEEK replaces `dateRangeStart` and `dateRangeEnd` (measured for the detailed report). Both are still required. Leave the preset out, or send ABSOLUTE, to use the two dates."
+   "value": "A preset such as LAST_WEEK replaces `dateRangeStart` and `dateRangeEnd`. Both are still required. Leave the preset out, or send ABSOLUTE, to use the two dates."
   },
   {
    "op": "add",

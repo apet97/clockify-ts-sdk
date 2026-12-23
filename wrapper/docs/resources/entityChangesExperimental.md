@@ -22,7 +22,7 @@ Deleted entities (Experimental)
 `ListDeletedEntityChangesExperimentalRequest`:
 
 - `workspaceId` (`string`, required) — Represents workspace identifier across the system (Experimental)
-- `type` (`ClockifyApi.ChangeTrackerDocumentType[]`, required) — see [Common fields](#common-fields)
+- `type` (`ClockifyApi.ChangeTrackerDocumentType[]`, required) — Entity-change document type. Accepted values: APPROVAL_REQUESTS, BALANCE, CLIENTS, CUSTOM_FIELDS, HOLIDAYS, INVOICES, PROJECTS, PTO_POLICY, SCHEDULED_ASSIGNMENT, TAGS, TASKS, TIME_ENTRY, TIME_ENTRY_CUSTOM_FIELD_VALUE, TIME_ENTRY_RATE, TIME_OFF_REQUEST, USER, USER_GROUPS. TIME_ENTRY gives no deleted time entry (measured until 40 hours after the deletion): use the webhook TIME_ENTRY_DELETED, or compare full lists as `createSync` does.
 - `start` (`string`, optional) — see [Common fields](#common-fields)
 - `end` (`string`, optional) — see [Common fields](#common-fields)
 - `page` (`number`, optional) — 1-based page index. Default 1.
