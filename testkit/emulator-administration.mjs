@@ -127,8 +127,10 @@ function roleRequest({ body, params, seed }, change) {
     if (body.sourceType !== undefined && body.sourceType !== "USER_GROUP") {
         return unseen("The sourceType of a role is recorded only as absent or as USER_GROUP.", "body.sourceType");
     }
-    // No recording gives or takes the administrator role: that would change what a person may do in the whole workspace.
-    if (body.role === "WORKSPACE_ADMIN") return unrecorded;
+    // That would change what a person may do in the whole workspace.
+    if (body.role === "WORKSPACE_ADMIN") {
+        return unseen("No recording gives or takes the administrator role. Give it in seed.users: roles: [{ role: \"WORKSPACE_ADMIN\" }].", "body.role");
+    }
     const held = roleBinding(user, body.role)?.entities?.some(row => row?.id === body.entityId);
     if (change === "remove") return held ? undefined : invalid("Roles were not updated because role does not exist.");
     if (held) return invalid("Roles were not updated because role already exists.");

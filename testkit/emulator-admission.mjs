@@ -297,6 +297,14 @@ export function bodyAnswer(action, body, caller, modeled) {
     return unseen(`No recording shows ${action} ${body === undefined ? "without a body" : `with ${kind} as its body`}.`, "body");
 }
 
+/** Operations that nobody records, because each call reaches a real person or a host that the developer workspace lacks. The reason says what to do instead. */
+const neverMeasured = {
+    "workspaces.addUser": "No recording invites a person, because Clockify sends an email. Put the person into seed.users. In a twin with an add-on, act(\"workspaces.addUser\") adds one later.",
+    "workspaces.addLimitedUsersWithInfo": "No recording adds limited users to a workspace. Put them into seed.users. In a twin with an add-on, act(\"workspaces.addLimitedUsers\") adds them later.",
+    "workspaceDeprecated.removeMember": "No recording removes a person from a workspace. Leave the person out of seed.users. In a twin with an add-on, act(\"workspaces.removeMember\") removes one later.",
+    "auditLogReport.search": "The developer workspace of Clockify has no audit log, so no recording shows an answer. Give this request a reply of your own in the test.",
+};
+
 const nonempty = (text) => typeof text === "string" && text.trim().length > 0;
 // Reasons for a request outside the recordings (emulator-values.mjs, `outside`).
 const absent = (table, parameter = "seed." + table) => outside("The seed holds no single record in " + table + " with this ID.", parameter);
@@ -1026,6 +1034,7 @@ function requestFacts({ action, params }, request, ctx) {
         const writeTarget = ["create", "update", "delete"].includes(verb) ? control.userId : undefined;
         return managerFacts({ ...control.facts, subject: actor }, ctx, writeTarget);
     }
+    if (Object.hasOwn(neverMeasured, action)) return outside(neverMeasured[action]);
     return outside("The twin holds no recorded case of this operation." + (timeOffActions.has(action) || resource === "templateDeprecated" ?
         " It answers this operation from its state with configure({ decisions: \"model\" })." : ""));
 }

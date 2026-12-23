@@ -446,6 +446,7 @@ const recordedTimes = body => ["start", "end"].every(key => body?.[key] === unde
 
 /** Operations whose recordings keep the status and not the reply. The reason says which recording is missing. */
 const unmeasuredReplies = {
+    "workspaces.create": "No recording creates a workspace, because the API cannot delete one. This twin holds one workspace. For a second one, create a second twin.",
     "files.uploadImage": "Four uploads are recorded with the status 200, without the file that was sent and without the reply.",
 };
 /** The reads that name no workspace in the path, each with the recording of its reply to an API key. */

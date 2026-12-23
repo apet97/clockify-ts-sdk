@@ -1210,3 +1210,24 @@ test("every refusal of an administration rule names a recording row that shows i
     }
     assert.deepEqual(administrationRules.filter(action => !seen.has(action)), []);
 });
+
+test("a request that nobody may record gets a 501 that says what to do instead", async () => {
+    const twin = createClockifyEmulator({ decisions: "model" }), person = twin.fixtures.otherUserId, before = structuredClone(twin.state);
+    const ask = async (method, path, body) => {
+        const response = await twin.fetch(path, { method, ...(body && { body: JSON.stringify(body) }) });
+        return [response.status, (await response.json()).reason];
+    };
+    const root = "/workspaces/" + twin.workspaceId;
+    for (const [method, path, body, instead] of [
+        ["POST", root + "/users", { email: "new@example.invalid" }, /seed\.users/],
+        ["POST", root + "/limited-users", { users: [{ name: "New" }] }, /seed\.users/],
+        ["DELETE", root + "/users/" + person, undefined, /seed\.users/],
+        ["POST", `${root}/users/${person}/roles`, { role: "WORKSPACE_ADMIN", entityId: twin.workspaceId }, /seed\.users/],
+        ["POST", "/workspaces", { name: "New" }, /second twin/],
+    ]) {
+        const [status, reason] = await ask(method, path, body);
+        assert.equal(status, 501, path);
+        assert.match(reason, instead, path);
+    }
+    assert.deepEqual(twin.state, before);
+});

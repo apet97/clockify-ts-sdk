@@ -181,6 +181,10 @@ const typeOf = (table, action, key) => Object.entries(table[action] ?? {}).filte
  * null and an empty text themselves (live-null-fields.json, live-empty-texts.json).
  */
 function readValue(action, key, value) {
+    // Without this answer, the operation takes the value for a list and fails inside the twin.
+    if (key === "customFields" && action.startsWith("timeEntries.") && value != null && !Array.isArray(value) && !(value && typeof value === "string" && typeOf(types, action, key))) {
+        return { answer: unseen(`No recording sends ${key} as ${jsonType(value)}. Send a list such as [{ customFieldId, value }].`, "body." + key) };
+    }
     if (value === undefined || value === null || value === "" || (key === "billable" && /^reports\./.test(action) && reportFlags.includes(value))) return undefined;
     const missing = { answer: unseen(`No recording sends ${key} as ${jsonType(value)}.`, "body." + key) };
     const other = () => ({ answer: unseen(`No recording sends ${typeof value === "string" ? "the text " : ""}${JSON.stringify(value)} for ${key}.`, "body." + key) });
