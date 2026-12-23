@@ -140,7 +140,7 @@ The [compiler](../scripts/lib/capability-inference.mjs) prefers the most specifi
 
 For the 159 actions with current observations, [13,038 comparisons of an action with a setting](./capabilities.md#settings-comparisons) give 151 relevant, 5,351 irrelevant and 7,536 untested. The other 16 actions have none. An untested path must match: a switch that changed for another action proves nothing for this one.
 
-**Forty paths have no isolated comparison in the data behind `canPerform`.** Later recordings vary some of them, such as `timeApprovalEnabled` and `schedulingSettings.whoCanCreateAssignments`: [Roles and permissions](./roles-and-permissions.md) names the setting behind each refusal. A spot check can use a setting without showing its own effect.
+**Forty paths have no isolated comparison in the data behind `canPerform`.** Later recordings vary some of them, such as `timeApprovalEnabled` and `schedulingSettings.whoCanCreateAssignments`: see [Roles and permissions](./roles-and-permissions.md). A spot check can use a setting without showing its own effect.
 
 | Area | Setting paths | Why they remain untested |
 |---|---|---|

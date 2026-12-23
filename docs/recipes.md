@@ -117,7 +117,7 @@ Until 1.0.0 is released, npm has SDK 0.14.0, CLI 0.2.0 and MCP 0.2.0, while this
 
 - Give an agent that only reports a server that cannot write: set `CLOCKIFY_MCP_READ_ONLY=true`.
 - Routine writes run in one call: for example logging or fixing time, and changes to projects, tasks, tags, clients, group
-  members and a person's working hours. Money, approvals, time off, webhooks, roles and deletes need a preview and a
-  confirmation token: the agent shows the preview, and a person decides.
+  members and a person's working hours. Other writes, such as money, approvals, time off, schedules, webhooks, roles and
+  deletes, need a preview and a confirmation token: the agent shows the preview, and a person decides.
 - For Claude Code, the marketplace file of this repository gives the skills and the server as one plugin.
 - Other hosts: [host compatibility](./mcp-host-compatibility.md). Self-hosted HTTP: [remote operations](./mcp-remote-operations.md).
