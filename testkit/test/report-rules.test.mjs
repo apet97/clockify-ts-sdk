@@ -737,3 +737,25 @@ test("a report that starts at a midnight that the clock change skips starts with
         assert.equal(reply.headers.get("X-Clockify-Emulator-Evidence"), timeZone === "Europe/Belgrade" ? null : "inferred", timeZone);
     }
 });
+
+test("a link refuses a range that ends before it starts, and a weekly link one that is not a week", async () => {
+    // Measured 2026-12-23 with a WEEKLY and a SUMMARY link; for a DETAILED one the refusal is inferred.
+    const caller = twin(), backwards = "Invalid date range. dateRangeStart must be before dateRangeEnd.", noWeek = "Please select date range of exactly 7 days for weekly report";
+    const mark = "X-Clockify-Emulator-Evidence", to = (day) => day + "T23:59:59.999Z", from = (day) => day + "T00:00:00.000Z";
+    for (const [type, filter] of [["WEEKLY", filters.weekly], ["SUMMARY", filters.summary], ["DETAILED", filters.detailed]]) {
+        const { id } = (await share(caller, "", { name: "Link " + type, type, isPublic: true, filter: { ...week, ...filter } })).body;
+        const open = async (start, end) => {
+            const reply = await caller.fetch("/shared-reports/" + id + "?" + new URLSearchParams({ exportType: "JSON", dateRangeStart: from(start), dateRangeEnd: to(end) }));
+            const { code, message } = await reply.json();
+            return { status: reply.status, code, message, inferred: reply.headers.get(mark) === "inferred" };
+        };
+        const swapped = await open("2026-12-31", "2026-12-01");
+        assert.deepEqual(swapped, { status: 400, code: 501, message: backwards, inferred: type === "DETAILED" }, type);
+        assert.equal((await open("2026-12-07", "2026-12-13")).status, 200, type);
+        for (const range of [["2026-12-01", "2026-12-31"], ["2026-12-03", "2026-12-03"]]) {
+            const reply = await open(...range);
+            if (type === "WEEKLY") assert.deepEqual(reply, { status: 400, code: 501, message: noWeek, inferred: false });
+            else assert.equal(reply.status, 200, type);
+        }
+    }
+});

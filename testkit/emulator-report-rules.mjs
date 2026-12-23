@@ -90,15 +90,24 @@ function filterRefusal(kind, body, from, to) {
         if (subgroup !== "TIME") return "Invalid sub group name";
         if (!groupNames.includes(group)) return "Invalid group name";
         if (!["USER", "PROJECT"].includes(group)) return "Invalid group. Group can be PROJECT or USER.";
-        // live-report-ranges.json rows 8 to 14: a week ends from 23:59:00 of its seventh day to 00:00:01 of the next one. Midnight of the
-        // seventh day and noon of the eighth are refused. No row has an end between these.
-        const length = to - from;
-        if (length <= 6 * day || length >= 7.5 * day) return "Please select date range of exactly 7 days for weekly report";
-        if (length < 7 * day - 60_000 || length > 7 * day + 1000) {
-            return unread("A weekly report is recorded with an end from 23:59:00 of its seventh day to 00:00:01 of the next one.", "body.dateRangeEnd");
-        }
+        return weekRefusal(from, to, "body.dateRangeEnd");
     }
 }
+
+/** The text for a weekly range that is not a week, and null with a reason for one that no recording has. */
+function weekRefusal(from, to, parameter) {
+    // live-report-ranges.json rows 8 to 14: a week ends from 23:59:00 of its seventh day to 00:00:01 of the next one. Midnight of the
+    // seventh day and noon of the eighth are refused. No row has an end between these.
+    const length = to - from;
+    if (length <= 6 * day || length >= 7.5 * day) return "Please select date range of exactly 7 days for weekly report";
+    if (length < 7 * day - 60_000 || length > 7 * day + 1000) {
+        return unread("A weekly report is recorded with an end from 23:59:00 of its seventh day to 00:00:01 of the next one.", parameter);
+    }
+}
+const backwards = "Invalid date range. dateRangeStart must be before dateRangeEnd.";
+
+/** The text with which a link refuses the instants of a range (measured 2026-12-23, with a WEEKLY and a SUMMARY link), or null with a reason. */
+export const linkRangeRefusal = (kind, from, to) => from > to ? backwards : kind === "weekly" ? weekRefusal(from, to, "query.dateRangeEnd") : undefined;
 
 /** A report shows amounts unless amountShown is HIDE_AMOUNT or its list of amounts is empty (live-null-fields.json rows 153, 185 and 218). Without both it shows what was earned. */
 export const reportMeasures = ({ amounts, amountShown }) => !Array.isArray(amounts) ? [amountShown ?? "EARNED"] : amounts.length ? amounts : ["HIDE_AMOUNT"];
@@ -163,7 +172,7 @@ export function reportRefusal(kind, body, { role, settings = {} }) {
     if (unreal) return unread("No recording shows a report whose " + unreal + " is not an instant.", "body." + unreal);
     if (timeZone != null && !knownZone(timeZone)) return refuse(501, "The specified report time zone is invalid.");
     const from = wallClockInstant(dateRangeStart, "UTC"), to = wallClockInstant(dateRangeEnd, "UTC");
-    if (from > to) return refuse(501, "Invalid date range. dateRangeStart must be before dateRangeEnd.");
+    if (from > to) return refuse(501, backwards);
     if (kind !== "expenses" && body[kind + "Filter"] == null) {
         return refuse(501, "Please provide " + { detailed: "detailed filter", summary: "summary filter", weekly: "weekly filter", attendance: "filters" }[kind] + ".");
     }

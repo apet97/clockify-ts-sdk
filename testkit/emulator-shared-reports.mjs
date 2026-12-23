@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from "node:util";
 import { administers } from "./emulator-controls.mjs";
 import { isoSeconds } from "./emulator-member-profiles.mjs";
 import { inSetOrder } from "./emulator-people-rules.mjs";
-import { invalidDate, realInstant, reportRefusal } from "./emulator-report-rules.mjs";
+import { invalidDate, linkRangeRefusal, realInstant, reportRefusal } from "./emulator-report-rules.mjs";
 import { profile } from "./emulator-report-entries.mjs";
 import { report } from "./emulator-reports.mjs";
 import { find, nameTaken, outside, plain, refused, text, weekStartOf } from "./emulator-values.mjs";
@@ -139,7 +139,9 @@ export function sharedReportRefusal(verb, params, { query = {}, body }, { role, 
         }
         const inZone = start.replace(/[+-]\d{2}:\d{2}$/, "Z");
         if (!inZone.endsWith("Z") || !realInstant(inZone)) return unknown("No recording opens a link with this form of a time.", "query.dateRangeStart");
-        return locked ? refuse(501, "Can't edit range when dates are locked.") : undefined;
+        if (locked) return refuse(501, "Can't edit range when dates are locked.");
+        const wrong = linkRangeRefusal(kinds[target.type], Date.parse(start), Date.parse(end));
+        return wrong ? { ...refuse(501, wrong), inferred: !["WEEKLY", "SUMMARY"].includes(target.type) } : wrong;
     }
     if (!text(target.userId)) return unknown("The seeded shared report needs the user who made it.", "seed.sharedReports");
     if (!own && (verb === "delete" || !administers(role))) return forbidden;
