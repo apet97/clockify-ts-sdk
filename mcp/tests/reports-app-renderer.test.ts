@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
+import type { ClockifyApi } from "@apet97/clockify115-sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { WeeklyView } from "../src/apps/report-app/model-types.js";
@@ -121,7 +122,7 @@ describe("Reports ledger DOM renderer", () => {
         };
 
         it("gives each project and person its own currency, and draws no chart of amounts", () => {
-            const model = normalizeSummaryReport(rows[21]!.response, { ...RANGE, groups: ["PROJECT", "USER"] });
+            const model = normalizeSummaryReport(rows[21]!.response as ClockifyApi.SummaryReportResponse, { ...RANGE, groups: ["PROJECT", "USER"] });
             expect(isReportsAppModel(model)).toBe(true);
             view.render(model);
             expect(cells()).toEqual(["210.00\u00a0USD", "210.00\u00a0USD", "160.00\u00a0EUR", "160.00\u00a0EUR"]);
@@ -131,7 +132,7 @@ describe("Reports ledger DOM renderer", () => {
         });
 
         it("never gives the sum of two currencies as the amount of a person or a day", () => {
-            const model = normalizeWeeklyReport(rows[25]!.response, { ...RANGE, dateRangeStart: "2026-11-29T00:00:00.000Z", group: "USER" });
+            const model = normalizeWeeklyReport(rows[25]!.response as ClockifyApi.WeeklyReportResponse, { ...RANGE, dateRangeStart: "2026-11-29T00:00:00.000Z", group: "USER" });
             expect(isReportsAppModel(model)).toBe(true);
             const both = [{ currency: "EUR", value: 16_000 }, { currency: "USD", value: 21_000 }];
             const { rows: [person], days } = model.view as WeeklyView;
@@ -143,7 +144,7 @@ describe("Reports ledger DOM renderer", () => {
         });
 
         it("shows both amounts of a person, above the amount of each project", () => {
-            const [person] = (rows[25]!.response as { groupOne: object[] }).groupOne;
+            const [person] = (rows[25]!.response as ClockifyApi.SummaryReportResponse).groupOne!;
             view.render(normalizeSummaryReport({ ...rows[21]!.response, groupOne: [person!] }, { ...RANGE, groups: ["USER"] }));
             expect(cells()).toEqual(["160.00\u00a0EUR + 210.00\u00a0USD", "210.00\u00a0USD", "160.00\u00a0EUR"]);
         });
@@ -152,7 +153,7 @@ describe("Reports ledger DOM renderer", () => {
     it("does not call a report in one currency mixed because the workspace has a second currency", () => {
         const { rows } = recording("spec/evidence/role-rows/settings-one.json");
         expect(rows[154]!.response).toMatchObject({ totals: [{ numOfCurrencies: 2, totalAmountByCurrency: [{ currency: "USD" }] }] });
-        const model = normalizeSummaryReport(rows[154]!.response, { ...RANGE, groups: ["PROJECT"] });
+        const model = normalizeSummaryReport(rows[154]!.response as ClockifyApi.SummaryReportResponse, { ...RANGE, groups: ["PROJECT"] });
         expect(model).toMatchObject({ currency: "USD", warnings: [] });
         view.render(model);
         expect(document.querySelector("#totals")?.textContent).toContain("16,634.25\u00a0USD");
