@@ -5,6 +5,7 @@ import type { CallToolResult } from "@modelcontextprotocol/server";
 
 import { asksHalfDay, dayBound, MAX_PAGE_SIZE } from "../../arg-shapes.js";
 import { dispatchedWrite, createdRefs, successResult, type Warning } from "../../result.js";
+import { mayChangeBillable } from "../billable.js";
 import { totalUnitOf } from "../expenses.js";
 import { redactWebhook } from "../webhooks.js";
 
@@ -141,6 +142,13 @@ export async function recordExpense(ctx: Context, args: AnyRecord) {
         (str(args.project) ? await resolveProjectId(ctx, str(args.project)) : "");
     const userId = str(args.user_id) || (await selfId(ctx));
     const { day, warnings } = await expenseDay(ctx, str(args.date));
+    // The answer to a member does not show the flag of the expense, so nothing can be compared afterwards.
+    if (billable !== undefined && projectId && !await mayChangeBillable(ctx)) {
+        warnings.push({
+            code: "value_not_kept",
+            message: `Only administrators may change the billable flag in this workspace. Clockify gives an expense of a member the flag of its project and ignores billable: ${billable}. Ask a workspace owner or admin to change it.`,
+        });
+    }
     return {
         workspaceId: ctx.workspaceId,
         amount,

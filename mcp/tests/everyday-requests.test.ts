@@ -54,14 +54,6 @@ describe("time on a billable project", () => {
         expect(flags()).toEqual([true]);
     });
 
-    it("stays off when administrators alone change the flag and the timer gets its project at the stop", async () => {
-        const { write, flags, warnings } = await office({ settings: { ...emulatorSettings(), onlyAdminsCanChangeBillableStatus: true } });
-        await write("clockify_start_work", { description: "Copy" });
-        await write("clockify_stop_work", { project: "Website" });
-        expect(flags()).toEqual([false]);
-        expect(warnings).toEqual(["billable_kept"]);
-    });
-
     // Where administrators alone change the flag, a member's `billable: false` is answered 201 with `billable: true` (live-settings-billable.json row 30).
     const adminsOnly = { settings: { ...emulatorSettings(), onlyAdminsCanChangeBillableStatus: true } };
     it.each([
@@ -75,6 +67,40 @@ describe("time on a billable project", () => {
         expect(done.data).toMatchObject({ billable: true });
         expect(done.text).toMatch(/value_not_kept.*billable: true/);
         expect(await client.timeEntries.get({ workspaceId, timeEntryId: String(done.data.id) })).toMatchObject({ billable: true });
+    });
+
+    // The owner, an admin and a team manager may change the flag there, and a member may not (rows 35, 39, 57, 75 and 93).
+    it.each(["owner", "admin", "team_manager"] as const)("takes the flag of its first project for the role %s where administrators alone change the flag", async (role) => {
+        const { twin, write, warnings } = await session({ ...adminsOnly, role });
+        const project = twin.state.projects.find(({ id }) => id === twin.fixtures.projects.joined.id)!;
+        Object.assign(project, { billable: true });
+        await write("clockify_start_work", { description: "Copy" });
+        expect(await write("clockify_stop_work", { project: String(project.name) })).toMatchObject({ billable: true });
+        expect(warnings).toEqual([]);
+    });
+
+    it("tells a member there to ask an administrator, and not to pass a flag that Clockify refuses", async () => {
+        const { twin, call, write, warnings } = await session({ ...adminsOnly, role: "member" });
+        const project = twin.state.projects.find(({ id }) => id === twin.fixtures.projects.joined.id)!;
+        Object.assign(project, { billable: true });
+        const { id } = await write("clockify_log_work", { ...worked, description: "Copy" });
+        const moved = await call("clockify_fix_entry", { entry_id: id, project_id: project.id });
+        expect(moved.data).toMatchObject({ projectId: project.id, billable: false });
+        expect(warnings).toEqual(["billable_kept"]);
+        expect(moved.text).toContain("owner or admin");
+        expect(moved.text).not.toContain("Pass billable");
+    });
+
+    it("tells a member in the preview that an expense takes the flag of its project", async () => {
+        const run = await session({ ...adminsOnly, role: "member" });
+        const { twin, call, confirmed } = run;
+        const project = twin.state.projects.find(({ id }) => id === twin.fixtures.projects.joined.id)!;
+        Object.assign(project, { billable: true });
+        const args = { amount: 10, category_id: twin.state.expenseCategories[0]?.id, project_id: project.id, billable: false };
+        const { data } = await call("clockify_record_expense", { ...args, dry_run: true });
+        expect(data.preview, JSON.stringify(data)).toMatchObject({ warnings: [{ code: "value_not_kept" }] });
+        expect((await confirmed("clockify_record_expense", args)).isError).toBe(false);
+        expect(twin.state.expenses.at(-1)).toMatchObject({ billable: true });
     });
 
     // The read of the project fails, and the write after it works.

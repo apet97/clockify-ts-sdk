@@ -1,9 +1,22 @@
 import { isBillableWork } from "@apet97/clockify115-sdk/timer";
+import { loadWorkspaceCaller, measuredRoles } from "@apet97/clockify115-sdk/workspace-access";
 
 import type { Context } from "../client.js";
 import type { Warning } from "../result.js";
+import { accessFacts } from "../workspace-diagnostics.js";
 
 import { keptFlags } from "./kept-flags.js";
+
+/**
+ * Whether the caller may change the billable flag. Where administrators alone may, Clockify refuses the change of a member and takes that
+ * of a team manager, an admin or the owner (live-settings-billable.json rows 35, 53, 71 and 89). A project manager is not recorded.
+ */
+export async function mayChangeBillable(ctx: Context): Promise<boolean> {
+    const access = await ctx.workspaceAccess?.().catch(() => undefined);
+    if (accessFacts(access, ctx.workspaceId).settings?.onlyAdminsCanChangeBillableStatus !== true) return true;
+    const caller = await loadWorkspaceCaller(ctx.client, ctx.workspaceId).catch(() => undefined);
+    return caller !== undefined && measuredRoles(caller.roles)?.some((role) => ["owner", "admin", "team_manager"].includes(role)) === true;
+}
 
 /** Why Clockify answers ok and keeps its own flag (live-settings-billable.json row 30). */
 const BILLABLE_KEPT = {

@@ -9,13 +9,12 @@ import { dispatchedWrite, type EntityRef, InvalidToolArguments, PartialWorkflowE
 import {
     GuidedError,
     isRequiredField,
-    accessFacts,
     missingRequiredFields,
     missingRequiredFieldsError,
     setOnEntryHint,
     type RequiredField,
 } from "../../workspace-diagnostics.js";
-import { newEntryBillable } from "../billable.js";
+import { mayChangeBillable, newEntryBillable } from "../billable.js";
 import { droppedFromEntry } from "../kept-flags.js";
 import { confirmNoneRuns, confirmRunning, findRunningEntry, stopObservedTimer, stopRunningTimer, type StopOutcome } from "../timer-stop.js";
 import { checkBounds, instantMs, refuseLocalTimes, workedInterval } from "../worked-interval.js";
@@ -376,11 +375,6 @@ export async function fixEntry(ctx: Context, args: AnyRecord) {
     );
 }
 
-async function billableIsAdminOnly(ctx: Context): Promise<boolean> {
-    const access = await ctx.workspaceAccess?.().catch(() => undefined);
-    return accessFacts(access, ctx.workspaceId).settings?.onlyAdminsCanChangeBillableStatus === true;
-}
-
 async function updateEntry(ctx: Context, entry: ClockifyApi.TimeEntry, args: AnyRecord) {
     const requestedBillable = strictOptionalBoolean(args.billable, "billable");
     const clearProject = strictOptionalBoolean(args.clear_project, "clear_project") === true;
@@ -393,6 +387,8 @@ async function updateEntry(ctx: Context, entry: ClockifyApi.TimeEntry, args: Any
     const target = { workspaceId: ctx.workspaceId, timeEntryId: idOf(entry) };
     // One named tag joins the others. Only tag_ids gives the whole list: "add the tag meeting" must not take off the rest.
     const tagsReplaced = Array.isArray(args.tag_ids);
+    let allowed: Promise<boolean> | undefined;
+    const mayChange = () => allowed ??= mayChangeBillable(ctx);
     const nextDescription = args.new_description ?? args.description;
     const build = async (current: ClockifyApi.TimeEntry) => {
         const { projectId, taskId, tagIds } = await resolveWorkRefs(ctx, args, str(current.projectId));
@@ -400,10 +396,10 @@ async function updateEntry(ctx: Context, entry: ClockifyApi.TimeEntry, args: Any
             start: str(args.start) || undefined,
             end: str(args.end) || undefined,
             description: nextDescription == null ? undefined : str(nextDescription),
-            // Time that gets its first project is like new time on it: see isBillableWork. Where administrators alone may
-            // change the flag, Clockify refuses the change of a member, so the flag stays and the answer says so.
-            billable: requestedBillable ?? (projectId && !current.projectId && !await billableIsAdminOnly(ctx) &&
-                await isBillableWork(ctx.client, { workspaceId: ctx.workspaceId, projectId, taskId }) ? true : undefined),
+            // Time that gets its first project is like new time on it: see isBillableWork. For a caller who may not change the
+            // flag it stays, and the answer says so.
+            billable: requestedBillable ?? (projectId && !current.projectId &&
+                await isBillableWork(ctx.client, { workspaceId: ctx.workspaceId, projectId, taskId }) && await mayChange() ? true : undefined),
             projectId: projectId || undefined,
             taskId: taskId || undefined,
             tagIds: tagsReplaced ? tagIds : tagIds.length > 0 ? [...new Set([...(current.tagIds ?? []), ...tagIds])] : undefined,
@@ -437,12 +433,13 @@ async function updateEntry(ctx: Context, entry: ClockifyApi.TimeEntry, args: Any
                 message: `The new project or its task could not be read, so it is not known whether the time is billable. The entry stays ${updated.billable === true ? "" : "not "}billable.`,
             });
         } else if (billable !== (updated.billable === true)) {
-            warnings.push({
-                code: "billable_kept",
-                message: billable
-                    ? "The new project is billable, but the entry stays not billable, so no invoice has it. Pass billable: true to change that."
-                    : "The new project is not billable, but the entry stays billable. Pass billable: false to change that.",
-            });
+            const kept = billable
+                ? "The new project is billable, but the entry stays not billable, so no invoice has it."
+                : "The new project is not billable, but the entry stays billable.";
+            const change = await mayChange()
+                ? `Pass billable: ${billable} to change that.`
+                : "Only administrators may change that in this workspace. Ask a workspace owner or admin.";
+            warnings.push({ code: "billable_kept", message: `${kept} ${change}` });
         }
     }
     return { updated, body, warnings, entryId: target.timeEntryId };
