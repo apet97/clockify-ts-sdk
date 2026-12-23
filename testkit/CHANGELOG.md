@@ -226,6 +226,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- An active estimate of a project without an amount, or with `null`, gets the recorded 200, where it was a 501. A budget becomes 0. A time estimate keeps the one that the project has and takes the new reset (`spec/evidence/recordings/live-open-estimate-without-amount.json`).
 - A webhook of `seed.webhooks` delivers without `workspaceId`, `deliveryEnabled` and `planEnabled`, and a group of `seed.groups` joins a project without `workspaceId`. Before, the webhook never delivered and the group got a 501, and nothing named the missing field.
 - With `decisions: "model"`, a new project of a team manager who is also a project manager has the mark of a model decision when the request leaves out `billable`. Before, its reply was `observed`.
 - The file that `CLOCKIFY_TWIN_PROBE_QUEUE` names no longer holds a text of the request that has a quotation mark, a backslash or a line break. The reason quoted such a text in its JSON form, which the mask did not know. Delete an older queue file before you share it.
