@@ -43,8 +43,8 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 - The report app keeps currencies apart. In a report over several currencies a project, person or day has its own currency, or one amount for each, and there is no chart of amounts. Before, USD 210.00 and EUR 160.00 of one person showed as "37,000 cents".
 - The report app and `meta` of the report tools no longer call a report in one currency mixed when only the workspace has a second one. The warning is gone, and `currency` and `totalAmountMajor` are back.
 - The report app shows the seconds of a time (`0:59:59`, not `0:59`), so the rows add up to the total.
-- The report tools say that times are exact unless `rounding` is true, and `clockify_invoices_import_time` says that each line has its hours in hundredths. These are the two reasons why a report and an invoice of the same time differ.
-- The inputs `since` of the rate tools say which entries a new rate changes: with `since` all entries from then on, invoiced ones too, and without it only entries from today on. Before, a new rate for last month's work seemed to be set and the bill kept the old one.
+- `clockify_invoices_import_time` says that each line rounds its hours to hundredths, so an invoice can differ from a report of the same time by some cents.
+- The input `since` of `clockify_projects_set_member_rate` says which entries a new rate changes: with `since` all entries from then on, invoiced ones too, and without it only entries from today on. Before, a new rate for last month's work seemed to be set and the bill kept the old one.
 - `clockify_review_day` and `clockify_review_week` say how much of `totals.seconds` is breaks and running timers: `breakSecondsIncluded` and `runningSecondsIncluded`.
 - The README's install from a checkout works in a fresh clone: `make sdk-codegen` comes before the build. Without it, the build ended with TS2307 for `./src/core/index.js`.
 - The README shows how to use the server without a Clockify account: `node examples/serve.mjs` serves the testkit's local Clockify.

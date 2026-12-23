@@ -29001,7 +29001,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "cli/src/commands/expenses.ts",
-        "line": 213,
+        "line": 215,
         "anchor": "};\n            if (opts.project) fields.projectId = opts.project;"
       },
       "wanted": "With project requirements disabled, compare a complete multipart expense with one omitting only file, one omitting only projectId and one omitting both. Read back created expenses."
