@@ -7403,7 +7403,8 @@
             "type": "string",
             "enum": [
               "JSON_V1",
-              "JSON"
+              "JSON",
+              "CSV"
             ]
           },
           "timeViewMode": {
