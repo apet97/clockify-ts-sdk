@@ -28,6 +28,8 @@ describe("an option with an empty value", () => {
         ["projects", "create", "Website", "--client", ""],
         ["timeoff", "list", "--user", ""],
         ["projects", "list", "--client", ""],
+        ["users", "list", "--email", ""],
+        ["tags", "update", "000000000000000000000c01", "--archived", "--name", ""],
         ["webhooks", "create", "--name", "h", "--url", "https://example.com/h", "--event", "NEW_TAG", "--trigger-source", ""],
     ])("%s %s … refuses it too, and does not act as if the option was left out (case %#)", async (...args) => {
         const { twin, cli } = twinCli();
@@ -37,7 +39,7 @@ describe("an option with an empty value", () => {
         expect(JSON.stringify(twin.state)).toBe(before);
     });
 
-    it("is a value where the option takes text, and for the lists of a shared report", async () => {
+    it("is a value for a note, and for the lists of a shared report", async () => {
         const { cli } = twinCli();
 
         expect(await cli("clients", "create", "Acme", "--note", "", "--json")).toMatchObject({ code: 0 });

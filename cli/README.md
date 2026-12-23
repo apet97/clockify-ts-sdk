@@ -58,7 +58,7 @@ A higher item in this list wins:
 
 1. **Flags:** `--workspace`, `--base-url`, `--region`, `--subdomain`, `--profile`. No flag takes a credential.
    A flag with an empty value, as from an unset shell variable, is a usage error. So is every other option with an
-   empty value, except one that takes text, such as `--note`.
+   empty value, except `--note`, `--notes`, `--description`, `--address` and the `--visible-to-…` lists.
 2. **Environment variables:** `CLOCKIFY_API_KEY`, `CLOCKIFY_WORKSPACE_ID`, `CLOCKIFY_PROFILE`, `CLOCKIFY_BASE_URL`,
    `CLOCKIFY_REGION`, `CLOCKIFY_SUBDOMAIN`.
 3. **Rc file:** `clockifyrc.json`, then `.clockifyrc.json`, in `$CLOCKIFY_HOME` when it is set, otherwise in your home

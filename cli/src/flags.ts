@@ -71,17 +71,17 @@ export function askedOutput(argv: readonly string[]): OutputOptions {
     return resolveFlagsSafe(asked);
 }
 
-/** Their help gives the empty value a meaning. */
-const EMPTY_LISTS = ["--visible-to-users", "--visible-to-user-groups"];
+/** An empty value of these clears the text or the list. */
+const CAN_BE_EMPTY = ["--note", "--notes", "--description", "--address", "--visible-to-users", "--visible-to-user-groups"];
 
 /**
  * Refuses an empty value, which an unset shell variable gives. To treat it as "not given" would write to the default
- * workspace or drop a filter. Only an option for text (`<text>`) can be empty.
+ * workspace, or drop a filter or a new name.
  */
 export function refuseEmptyValues(command: Command): void {
     for (const option of command.options) {
         const name = option.attributeName();
-        if (option.flags.endsWith("<text>") || EMPTY_LISTS.includes(option.long ?? "") || command.getOptionValueSource(name) !== "cli") continue;
+        if (CAN_BE_EMPTY.includes(option.long ?? "") || command.getOptionValueSource(name) !== "cli") continue;
         const values = [command.getOptionValue(name) as unknown].flat();
         if (values.some((value) => typeof value === "string" && value.trim() === "")) {
             throw new UsageError(`${option.long ?? option.flags} has an empty value. Give a value, or leave the option out.`);
