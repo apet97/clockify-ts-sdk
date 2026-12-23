@@ -24,6 +24,19 @@ const BILLABLE_KEPT = {
 };
 
 /**
+ * Said before the write, because the answer to a member does not show the flag of the expense
+ * (live-settings-billable-expense.json rows 13 to 20).
+ */
+export async function expenseFlagWarnings(ctx: Context, billable: boolean | undefined, projectId: string | undefined): Promise<Warning[]> {
+    if (billable === undefined || !projectId || await mayChangeBillable(ctx)) return [];
+    if (await isBillableWork(ctx.client, { workspaceId: ctx.workspaceId, projectId }) === billable) return [];
+    return [{
+        code: "value_not_kept",
+        message: `Only administrators may change the billable flag in this workspace. Clockify gives an expense of a member the flag of its project and ignores billable: ${billable}. Ask a workspace owner or admin to change it.`,
+    }];
+}
+
+/**
  * The billable flag of a new time entry: the one asked for, else that of its project and task. `warningsFor` compares it with the entry
  * that Clockify saved. The time is on no invoice when a project that could not be read is billable, so that is said too.
  */

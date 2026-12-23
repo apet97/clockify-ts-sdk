@@ -91,16 +91,21 @@ describe("time on a billable project", () => {
         expect(moved.text).not.toContain("Pass billable");
     });
 
-    it("tells a member in the preview that an expense takes the flag of its project", async () => {
-        const run = await session({ ...adminsOnly, role: "member" });
-        const { twin, call, confirmed } = run;
+    // live-settings-billable-expense.json rows 14 and 18. The answer to a member does not show the flag of the expense.
+    it.each(["clockify_record_expense", "clockify_expenses_create"])("tells a member in the preview of %s when the expense takes another flag than asked", async (tool) => {
+        const { twin, call, confirmed, warnings } = await session({ ...adminsOnly, role: "member" });
         const project = twin.state.projects.find(({ id }) => id === twin.fixtures.projects.joined.id)!;
         Object.assign(project, { billable: true });
-        const args = { amount: 10, category_id: twin.state.expenseCategories[0]?.id, project_id: project.id, billable: false };
-        const { data } = await call("clockify_record_expense", { ...args, dry_run: true });
-        expect(data.preview, JSON.stringify(data)).toMatchObject({ warnings: [{ code: "value_not_kept" }] });
-        expect((await confirmed("clockify_record_expense", args)).isError).toBe(false);
-        expect(twin.state.expenses.at(-1)).toMatchObject({ billable: true });
+        const category = twin.state.expenseCategories[0]?.id;
+        const ids = tool === "clockify_record_expense" ? { category_id: category, project_id: project.id } : { categoryId: category, projectId: project.id };
+        const args = { ...ids, amount: 10, date: "2026-12-21" };
+        expect((await call(tool, { ...args, billable: false, dry_run: true })).data.preview).toMatchObject({ warnings: [{ code: "value_not_kept" }] });
+        for (const [billable, codes] of [[false, ["value_not_kept"]], [true, []]] as const) {
+            warnings.length = 0;
+            expect((await confirmed(tool, { ...args, billable })).isError).toBe(false);
+            expect(twin.state.expenses.at(-1)).toMatchObject({ billable: true });
+            expect(warnings).toEqual(codes);
+        }
     });
 
     // The read of the project fails, and the write after it works.
