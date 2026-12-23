@@ -44,6 +44,9 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 - `clockify_scheduling_assignments_update` moves an assignment to dates that do not touch its present ones. It refused that and asked for steps.
 - `clockify_record_expense` takes a day in words, such as `yesterday`. Its preview showed the word and Clockify refused it after the confirmation.
+- The which-tool guide says that `role_access_restricted` can also mean that the role cannot make a write. It named only a failed name lookup and told the assistant to pass an ID.
+- The Reports App shows a detailed, attendance or expense report also in a host that speaks protocol 2025-06-18 or 2025-11-25 over HTTP, when the call gives `page` and `pageSize: 50`. The answer had no data for it, because the hosted server does not see the capabilities that such a client sends at `initialize`.
+- Both Compose files leave `CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS` unset, so a write ends after 30 seconds, as the guide says. They set 180, which holds for writes too.
 - The invoice tools name the unit of their numbers in `meta`: `amountUnit: "minor"`, `percentUnit` (a `tax` or `discount` of 1000 is 10 %) and, for items, `quantityUnit`. Before, an assistant could report an invoice of 607.86 as 60,786 and a discount of 5 % as 500.
 - A `start` or `end` on a day that is not in the calendar, such as `2026-04-31T23:59:59Z`, is refused by the entry, timer and cleanup tools, and the message names the day. `clockify_entries_list` and `clockify_demo_cleanup` read it as 1 May, so the list and the deletion took in entries of the next month.
 - `clockify_invoices_get`, `_update`, `_import_time` and `_items_add` return the warning `tax_not_charged` when the invoice has a tax and Clockify's tax amount is 0. The amount then looks final and lacks the tax.

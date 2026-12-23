@@ -132,6 +132,11 @@ test("image liveness requires a Node healthcheck against /healthz", () => {
 });
 
 for (const composePath of [COMPOSE_PATH, OAUTH_COMPOSE_PATH]) {
+    test(`${composePath} leaves the Clockify timeout unset, so that a write keeps its own 30 seconds`, () => {
+        const { environment } = parse(readFileSync(path.join(root, composePath), "utf8")).services.mcp;
+        assert.equal(composeDefault(environment.CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS), "");
+    });
+
     test(`${composePath} readiness sends the configured public Host through loopback`, async () => {
         const primary = parse(readFileSync(path.join(root, composePath), "utf8"));
         const [cmd, node, ...args] = primary.services.mcp.healthcheck.test;

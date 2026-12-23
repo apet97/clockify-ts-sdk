@@ -227,8 +227,11 @@ install -m 0600 /projected/oauth-client-secret \
 The `admin` Compose profile uses the same image and publishes no port. Compose stops each command, also a build, while a required setting is missing, so set them first. Before the first local use of the profile, run `docker compose build mcp` (with a registry, pull the digest). Then:
 
 ```sh
+docker compose --profile admin run --rm admin db migrate
 docker compose --profile admin run --rm admin encryption status
 ```
+
+`encryption status` needs the tables that `db migrate` creates.
 
 ### Required configuration
 

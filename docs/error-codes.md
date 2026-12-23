@@ -26,5 +26,5 @@ The SDK, the CLI JSON and the MCP envelopes use these codes. Each code links to 
 | [`name_reserved_after_delete`](./troubleshooting.md#name_reserved_after_delete) | - | no | sdk, cli, mcp | yes |
 | [`error`](./troubleshooting.md#error) | - | no | cli, mcp | yes |
 | [`setup_required`](./troubleshooting.md#setup_required) | - | no | mcp | yes |
-| [`role_access_restricted`](./troubleshooting.md#role_access_restricted) | - | no | mcp | yes |
+| [`role_access_restricted`](./troubleshooting.md#role_access_restricted) | - | no | sdk, cli, mcp | yes |
 

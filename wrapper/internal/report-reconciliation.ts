@@ -344,7 +344,7 @@ export async function compareReport(
         let explanation: ReportDifference["explanation"] = "unknown";
         if (value === difference.computed) {
             explanation = "matches-without-rounding";
-        } else if (field === "earned" && request.amountShown === "EARNED") {
+        } else if (field === "earned") {
             const total = amounts.byCurrency.find((row) => row.currency === currency)?.amounts.TOTAL;
             if (total !== undefined && total === difference.computed && roundMinorUnits(total) === difference.reported) {
                 explanation = "matches-rounded-minor-units";

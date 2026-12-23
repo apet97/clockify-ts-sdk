@@ -9,7 +9,7 @@ Offline examples (see the [setup](../examples/README.md#offline-workspace-exampl
 
 ## Read the stream
 
-Get `ws` from `client.workspace(workspaceId)`. Construction starts no request and no timer. Without a storage option, each feed starts empty in its own memory.
+Get `ws` from `client.workspace(workspaceId)`. Construction starts no request and no timer. Without a storage option, each feed starts empty in its own memory. The feed reads the custom fields, so the workspace needs the PRO plan or a higher one ([what a scan reads](./sync.md#first-scan)).
 
 ```ts
 const feed = ws.changes({ intervalMs: 15 * 60_000, signal });

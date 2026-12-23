@@ -1,17 +1,21 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { REPORTS_APP_MODEL_META_KEY } from "../src/apps/report-app/constants.js";
 import type { ReportsAppModelV1 } from "../src/apps/report-app/model-types.js";
 import { isReportsAppModel } from "../src/apps/report-app/model-validation.js";
 import { createContext } from "../src/client.js";
+import { createClockifyMcpHttpHandler } from "../src/http.js";
 import { buildServer } from "../src/server.js";
 
 const RANGE = {
     dateRangeStart: "2026-08-03T00:00:00.000Z",
     dateRangeEnd: "2026-08-10T00:00:00.000Z",
 };
+
+const APP_CLIENT = { capabilities: { extensions: { "io.modelcontextprotocol/ui": { mimeTypes: ["text/html;profile=mcp-app"] } } } };
 
 type PagedToolName =
     "clockify_reports_detailed" | "clockify_reports_attendance" | "clockify_reports_expense";
@@ -149,15 +153,16 @@ describe("the billable time of the App model", () => {
 describe("Reports App canonical paging integration", () => {
     for (const tool of PAGED_TOOLS) {
         describe(tool.name, () => {
-            it.each([false, true])("returns the original report with one upstream call (delegated: %s)", async (delegated) => {
+            it.each([[false, 1], [true, 1], [false, 50], [true, 50]])("returns the original report without App data in one upstream call (delegated: %s, page size %i)", async (delegated, pageSize) => {
                 const original = tool.response("caller", 1, 1);
                 const mock = reportFetch([original]);
                 const client = await connect(mock.fetch, delegated);
-                const target = { name: tool.name, arguments: tool.arguments(1, 1) };
+                const target = { name: tool.name, arguments: tool.arguments(1, pageSize) };
                 const result = await client.callTool(delegated
                     ? { name: "clockify_tools_read", arguments: { tool: target.name, arguments: target.arguments } }
                     : target);
                 expect(result.structuredContent).toMatchObject({ data: original });
+                expect(result._meta?.[REPORTS_APP_MODEL_META_KEY]).toBeUndefined();
                 expect(mock.requests).toHaveLength(1);
             });
             it("uses a known exact total on a full final page", async () => {
@@ -288,6 +293,38 @@ describe("Reports App canonical paging integration", () => {
     }
 });
 
+describe("a client of 2025-11-25 over HTTP, whose capabilities the server saw only at initialize", () => {
+    it.each(PAGED_TOOLS)("$name gives the App data for the App's page and reads no page more", async (tool) => {
+        const mock = reportFetch([tool.response("app", 1, 1), tool.response("other", 1, 1)]);
+        const upstream = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) =>
+            (input instanceof Request ? input.url : String(input)).includes("/reports/") ? mock.fetch(input, init) : Response.json({}));
+        const service = createClockifyMcpHttpHandler({ mode: "api-key", hostAllowlist: ["localhost"], logger() {}, defaultToolCategories: new Set(["reports"]) });
+        service.setReady(true);
+        const client = new Client({ name: "reports-app-http-test", version: "0.0.0" }, APP_CLIENT);
+        teardown = async () => {
+            await client.close();
+            await service.close();
+            upstream.mockRestore();
+        };
+        await client.connect(new StreamableHTTPClientTransport(new URL("http://localhost/mcp"), {
+            fetch: (url, init) => {
+                const headers = new Headers(init?.headers);
+                headers.set("host", "localhost");
+                headers.set("x-api-key", "test-api-key-0123456789");
+                headers.set("x-clockify-workspace-id", "0".repeat(24));
+                return service.fetch(new Request(url, { ...init, headers }));
+            },
+        }));
+
+        const app = await client.callTool({ name: tool.name, arguments: tool.arguments(1, 50) });
+        expect(reportsAppModel(app._meta?.[REPORTS_APP_MODEL_META_KEY]).kind).toBe(tool.kind);
+        const other = await client.callTool({ name: tool.name, arguments: tool.arguments(1, 10) });
+        expect(other.isError).toBeFalsy();
+        expect(other._meta?.[REPORTS_APP_MODEL_META_KEY]).toBeUndefined();
+        expect(mock.requests).toHaveLength(2);
+    });
+});
+
 function reportFetch(responses: readonly unknown[]): {
     fetch: typeof fetch;
     requests: Array<Record<string, unknown>>;
@@ -322,7 +359,7 @@ async function connect(mockFetch: typeof fetch, renderApp = true): Promise<Clien
     );
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     await server.connect(serverTransport);
-    const client = new Client({ name: "reports-app-paging-test", version: "0.0.0" }, { capabilities: renderApp ? { extensions: { "io.modelcontextprotocol/ui": { mimeTypes: ["text/html;profile=mcp-app"] } } } : {} });
+    const client = new Client({ name: "reports-app-paging-test", version: "0.0.0" }, renderApp ? APP_CLIENT : { capabilities: {} });
     await client.connect(clientTransport);
     teardown = async () => {
         await client.close();

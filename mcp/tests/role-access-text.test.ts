@@ -98,7 +98,7 @@ describe("what the which-tool guide tells a role", () => {
         expect(guide).toContain("\nRoles\n");
         expect(section).toContain("clockify_status reports your role");
         expect(section).toContain("the recovery hint names the web-app switch and who can change it");
-        expect(section).toContain("role_access_restricted means a name could not be looked up: pass the ID");
+        expect(section).toContain("role_access_restricted means that your role cannot make this write, or that a name could not be looked up: for a name, pass the ID");
     });
 
     it("sends a week to approval through the week review", () => {

@@ -339,9 +339,10 @@ const result = await listExpensesFiltered(
 console.log(result.items, result.warnings, result.meta.nextPage, result.meta.nextOffset, result.meta.nextMaxPages);
 ```
 
-`limit` caps the returned records and `pageSize` sets each request. Without `Last-Page`, the helper uses the page length
-and the required `maxPages`. To resume, pass `meta.nextPage`, `meta.nextOffset` and `meta.nextMaxPages`. The offset keeps
-the records when the limit stops inside a page.
+`limit` (default 50, at most 10,000) caps the returned records, `pageSize` sets each request, and `maxPages` (default
+100) caps the requests. When `meta.hasMore` is true, more records may match. To get them, call again with
+`meta.nextPage`, `meta.nextOffset` and `meta.nextMaxPages`. The offset keeps the records when the limit stops inside a
+page.
 
 ## Error handling
 

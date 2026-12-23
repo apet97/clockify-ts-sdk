@@ -31,7 +31,7 @@ The eight collections are `workspace`, `users`, `projects`, `clients`, `tags`, `
 - projects, clients and tags, both archived and not;
 - the active and inactive tasks of each project;
 - the entries of each visible user, without date bounds;
-- the workspace custom fields.
+- the workspace custom fields. They need the PRO plan or a higher one: on another plan the scan stops with 403 `Access Denied`.
 
 It reads all pages, one request at a time. Set the [client rate limiter](../wrapper/README.md#staying-under-the-rate-limit) for the credential and workload.
 
