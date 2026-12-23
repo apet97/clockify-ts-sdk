@@ -159,7 +159,29 @@ describe("auth login", () => {
         const receipt = await json("auth", "login");
         expect(rc()).toMatchObject({ profiles: { default: { workspaceId: "ws-a" } } });
         expect(sent.every(({ key }) => key === KEY)).toBe(true);
-        expect(receipt.warnings).toEqual(["CLOCKIFY_API_KEY is set and wins unless you pass --profile."]);
+        expect(receipt.warnings).toEqual(["CLOCKIFY_API_KEY, CLOCKIFY_WORKSPACE_ID are set and win unless you pass --profile."]);
+    });
+
+    // A write right after `auth use sandbox` went to the workspace of the exported key.
+    it.each([
+        ["CLOCKIFY_API_KEY", "ambient-key", ["CLOCKIFY_API_KEY is set and wins unless you pass --profile."]],
+        ["CLOCKIFY_WORKSPACE_ID", "ws-b", ["CLOCKIFY_WORKSPACE_ID is set and wins unless you pass --profile."]],
+        ["CLOCKIFY_PROFILE", "work", ["CLOCKIFY_PROFILE is set and wins unless you pass --profile."]],
+        ["CLOCKIFY_PROFILE", "sandbox", []],
+    ])("auth use says that %s=%s wins over the new current profile", async (name, value, warnings) => {
+        for (const profile of ["work", "sandbox"]) await run("auth", "login", "--profile", profile);
+        vi.stubEnv(name, value);
+        const receipt = await json("auth", "use", "sandbox");
+        expect(receipt).toMatchObject({ ok: true, profile: "sandbox", current: true, warnings });
+        expect(err).toHaveLength(warnings.length);
+    });
+
+    it("does not send a person back to auth login when only the route is another one", async () => {
+        await run("auth", "login");
+        const { code, err: text } = await run("--region", "eu", "tags", "list");
+        expect(code).toBe(1);
+        expect(text).toContain("Leave out --base-url, --region and --subdomain");
+        expect(text).not.toContain("auth login");
     });
 
     it("keeps the current profile when it adds another one", async () => {

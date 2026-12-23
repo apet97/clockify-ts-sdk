@@ -95,6 +95,8 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 - `timeoff list --start` without `--end` is a usage error that asks for `--end`. Clockify answers it with a 400 that did not help.
 - `expenses update --user <id>` moves the expense when it belongs to another person. It reported success and kept the owner. The command reads the expense once before the write.
 - The help of `users list --name` says that it filters by name. It promised the email address too, for which Clockify finds nobody. The help of `users update-profile` says that Clockify's API document allows a new name and image for limited users only.
+- `auth use` warns, as `auth login` does, when `CLOCKIFY_API_KEY` or another variable wins over the new current profile. The next write went to the workspace of the variable.
+- The error for a profile without a key for the given `--base-url` or `--region` says to leave the route out. It sent people to `auth login` again, which could not help. The help of `api` says that `--base-url` needs `CLOCKIFY_API_KEY`, and the refusal of a credential header no longer names `CLOCKIFY_ADDON_TOKEN`, which the CLI does not read.
 
 ## [0.3.0] — 2026-12-14
 

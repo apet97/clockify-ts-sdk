@@ -43,8 +43,9 @@ export const registerApiCommand: Registrar = (program, services) => {
                 "  $ clk115 api POST /workspaces/{workspaceId}/tags --body '{\"name\":\"focus\"}'\n" +
                 "  $ clk115 api GET /workspaces/{workspaceId}/projects --all --page-size 100\n" +
                 "\nPaths resolve against the regular API base (https://api.clockify.me/api/v1).\n" +
-                "Reports-host endpoints need --base-url https://reports.api.clockify.me/v1,\n" +
-                "or use the curated `clk115 reports` and `clk115 audit-log` commands.\n" +
+                "For the reports host, use `clk115 operations call reports.summary` and its siblings, or the commands\n" +
+                "`clk115 reports` and `clk115 audit-log`. With CLOCKIFY_API_KEY you can also give\n" +
+                "--base-url https://reports.api.clockify.me/v1 here. The key of `clk115 auth login` does not work with it.\n" +
                 LEFT_OUT_HELP,
         )
         .argument("<method>", "HTTP method: GET, POST, PUT, PATCH, or DELETE.")
@@ -161,7 +162,7 @@ function parseHeaders(values: readonly string[]): Record<string, string> {
         }
         if (CREDENTIAL_HEADERS.has(rawKey.toLowerCase())) {
             throw new UsageError(
-                `--header ${rawKey} is not accepted: the SDK sets credentials itself. Provide them through CLOCKIFY_API_KEY or CLOCKIFY_ADDON_TOKEN.`,
+                `--header ${rawKey} is not accepted: the SDK sets credentials itself. Provide an API key through CLOCKIFY_API_KEY or \`clk115 auth login\`. The CLI takes no add-on token.`,
             );
         }
         headers[rawKey] = rawValue;
