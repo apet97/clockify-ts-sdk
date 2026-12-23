@@ -263,7 +263,7 @@ export async function refreshScope(
         next.set(recordKey(workspace), workspace);
         clear("customFields");
         // Clockify gives this list whole and ignores page and page-size (directory-custom-fields.json rows 43 to 47).
-        const fields = await ws.customFields.listForWorkspace({ page: 1, "page-size": options.pageSize }, requestOptions).withRawResponse();
+        const fields = await ws.customFields.listForWorkspace({ page: 1, "page-size": options.pageSize ?? paging.sync }, requestOptions).withRawResponse();
         checkComplete("customFields", fields.rawResponse);
         if (!Array.isArray(fields.data)) throw new TypeError("Invalid customFields list.");
         for (const item of fields.data) {

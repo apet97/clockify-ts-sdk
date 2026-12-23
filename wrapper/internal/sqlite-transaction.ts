@@ -40,16 +40,32 @@ export function transaction<T>(db: DatabaseSync, begin: "BEGIN" | "BEGIN IMMEDIA
     }
 }
 
+function isBusy(error: unknown): boolean {
+    return isRecord(error) && typeof error.errcode === "number" && (error.errcode & PRIMARY_RESULT_CODE_MASK) === SQLITE_BUSY;
+}
+
+/**
+ * Creates our tables and statements now. If another connection holds the file, the first use inside `retryBusy` does it, so two
+ * workers can open a new file at the same time.
+ */
+export function prepareStore<T extends object>(setUp: () => T): () => T {
+    let store: T | undefined;
+    const prepared = () => store ??= setUp();
+    try {
+        prepared();
+    } catch (error) {
+        if (!isBusy(error)) throw error;
+    }
+    return prepared;
+}
+
 /** Retries `run` while the primary code of its extended SQLite result code is SQLITE_BUSY. */
 export async function retryBusy<T>(run: () => T): Promise<T> {
     for (let delay = FIRST_BUSY_DELAY_MS; ; delay *= 2) {
         try {
             return run();
         } catch (error) {
-            if (
-                delay > LAST_BUSY_DELAY_MS || !isRecord(error) || typeof error.errcode !== "number" ||
-                (error.errcode & PRIMARY_RESULT_CODE_MASK) !== SQLITE_BUSY
-            ) throw error;
+            if (delay > LAST_BUSY_DELAY_MS || !isBusy(error)) throw error;
             await new Promise<void>((resolve) => setTimeout(resolve, delay));
         }
     }

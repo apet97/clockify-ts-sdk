@@ -1,7 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 
 import type { JournalRecord, PlanJournal } from "./plan-journal.js";
-import { prepareRead, retryBusy, transaction } from "./sqlite-transaction.js";
+import { prepareRead, prepareStore, retryBusy, transaction } from "./sqlite-transaction.js";
 
 const schema = `
     CREATE TABLE IF NOT EXISTS main.clockify_plan_journal (
@@ -17,19 +17,24 @@ const schema = `
  * the connection's synchronous setting. Records hold keys, fingerprints and IDs only, never payloads.
  */
 export function createSQLitePlanJournal(db: DatabaseSync): PlanJournal {
-    transaction(db, "BEGIN", () => { db.exec(schema); });
-    const read = prepareRead(db, "SELECT revision, record FROM main.clockify_plan_journal WHERE key = ?");
-    const insert = db.prepare("INSERT INTO main.clockify_plan_journal VALUES (?, ?, ?) ON CONFLICT(key) DO NOTHING");
-    const update = db.prepare("UPDATE main.clockify_plan_journal SET revision = ?, record = ? WHERE key = ? AND revision = ?");
+    const store = prepareStore(() => {
+        transaction(db, "BEGIN", () => { db.exec(schema); });
+        return {
+            read: prepareRead(db, "SELECT revision, record FROM main.clockify_plan_journal WHERE key = ?"),
+            insert: db.prepare("INSERT INTO main.clockify_plan_journal VALUES (?, ?, ?) ON CONFLICT(key) DO NOTHING"),
+            update: db.prepare("UPDATE main.clockify_plan_journal SET revision = ?, record = ? WHERE key = ? AND revision = ?"),
+        };
+    });
     return {
         read: (key) => retryBusy(() => {
-            const row = read.get(key);
+            const row = store().read.get(key);
             if (!row) return undefined;
             const record = JSON.parse(String(row.record)) as JournalRecord;
             if (record.revision !== row.revision) throw new Error("The plan journal revision is inconsistent.");
             return record;
         }),
         compareAndSet: (key, revision, next) => retryBusy(() => {
+            const { insert, update } = store();
             const record = JSON.stringify(next);
             const result = revision === undefined ? insert.run(key, next.revision, record) : update.run(next.revision, record, key, revision);
             return Number(result.changes) === 1;
