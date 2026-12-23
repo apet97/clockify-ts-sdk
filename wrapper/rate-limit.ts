@@ -127,7 +127,7 @@ export function createRequestPacer(options: RequestPacerOptions): RequestPacer {
     const rateAt = (now: number): number => (now < slowUntil ? requestsPerSecond / COOLDOWN_RATE_DIVISOR : requestsPerSecond);
 
     // Not Date.now(): the queue would stop for an hour when the clock of the computer is set back by an hour.
-    const clock = (): number => performance.now();
+    const clock = (): number => Math.floor(performance.now());
 
     function release(): void {
         const now = clock();
@@ -138,7 +138,7 @@ export function createRequestPacer(options: RequestPacerOptions): RequestPacer {
         if (queue.length) {
             const next = clock();
             const dueAt = lastStartAt + 1000 / rateAt(next);
-            timer = setTimeout(release, Math.max(0, Math.ceil((next < slowUntil ? Math.min(dueAt, slowUntil) : dueAt) - next)));
+            timer = setTimeout(release, Math.max(0, (next < slowUntil ? Math.min(dueAt, slowUntil) : dueAt) - next));
         }
     }
 
@@ -175,7 +175,7 @@ export function createRequestPacer(options: RequestPacerOptions): RequestPacer {
             }
             const start = (now: number): void => {
                 signal?.removeEventListener("abort", abort);
-                resolve(send(input, init, signal, now, Math.round(now - enqueuedAt)));
+                resolve(send(input, init, signal, now, now - enqueuedAt));
             };
             const abort = (): void => {
                 queue.splice(queue.indexOf(start), 1);
