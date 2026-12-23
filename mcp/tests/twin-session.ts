@@ -16,7 +16,7 @@ afterEach(async () => {
 });
 
 /** The MCP server with every tool, a client for it, and the SDK, all on one twin of a workspace. */
-export async function session(world: { timeZone?: string; decisions?: "model"; settings?: Json; plan?: string; scenarios?: string[] } = {}) {
+export async function session(world: { timeZone?: string; decisions?: "model"; settings?: Json; plan?: string; scenarios?: "required-custom-fields"[] } = {}) {
     const twin = createClockifyEmulator({ rateLimit: false, ...world });
     const sent: { method: string; path: string; body: unknown }[] = [];
     const fetch: typeof globalThis.fetch = async (input, init) => {

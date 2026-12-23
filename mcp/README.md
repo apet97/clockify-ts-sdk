@@ -231,7 +231,7 @@ const server = buildServer(ctx);
 | `clockify_schedule_work` | Create a scheduling assignment from user/project names or IDs. |
 | `clockify_setup_webhook` | Create a validated HTTPS webhook subscription. |
 | `clockify_demo_seed` | Create deterministic demo objects. |
-| `clockify_demo_cleanup` | Clean deterministic demo entries and objects by prefix. |
+| `clockify_demo_cleanup` | Clean deterministic demo entries and objects of one run, or by prefix. |
 <!-- END generated:mcp-workflow-tools -->
 
 ## Workflow Examples
@@ -365,7 +365,8 @@ the token. After a confirmed write can have started, the token stays used: read 
 ```
 
 `clockify_demo_seed` creates only objects with the run's prefix. `clockify_demo_cleanup` needs a preview token and declares
-`destructiveHint:true`. The seed receipt gives the cleanup arguments for its day. Without bounds, cleanup scans the entries
+`destructiveHint:true`. The seed receipt gives the cleanup arguments for its day. A
+`run_id` names one run; a `prefix` takes in every record whose name starts with it. Without bounds, cleanup scans the entries
 of the 30 UTC calendar days that end at tomorrow's midnight. One bound anchors that 30-day interval, and two bounds set the
 range. If a delete fails, the receipt records each completed archive or task status update and names the object to check.
 
