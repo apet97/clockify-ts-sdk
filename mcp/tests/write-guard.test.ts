@@ -183,7 +183,9 @@ describe.each(["clockify_start_work", "clockify_switch_work", "clockify_timer_st
             if (write > 1) return undefined;
             settings.forceProjects = after;
             // The guard reads the settings again after a minute.
-            vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 61_000 });
+            const later = performance.now() + 61_000;
+            vi.useFakeTimers({ toFake: ["performance"] });
+            vi.advanceTimersByTime(later);
             return Response.json({ message: "Too many requests!", code: 429 }, { status: 429, headers: { "Retry-After": "0" } });
         });
         const started = await call(tool, { description: "Work" });
