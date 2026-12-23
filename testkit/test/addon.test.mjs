@@ -368,14 +368,14 @@ test("every recorded add-on read of a missing ID answers 400 with code 501 once 
 });
 
 test("the installation token gets the recorded answer on each operation that is closed to add-ons: a wrong body first, then the add-on", async () => {
-    const { answers } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/addon-scopes-partial.json", import.meta.url)));
+    const { answers, scopes } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/addon-scopes-partial.json", import.meta.url)));
     const status = new Map(scopeMap.operations.map(({ operation, addonScope }) => [operation, addonScope.status]));
     const rows = answers.filter(({ operation }) => status.get(operation) === "unreachable");
     assert.deepEqual([rows.length, rows.filter(({ partial }) => partial.status === 400).length], [22, 11]);
     // Two wrong fields have two sentences, and Clockify names either of them to one role (live-settings-time-off.json row 130, write-errors-timeoff.json rows 38 and 39).
     const either = ["balanceAssignment.createBalanceAssignment", "webhooks.update"];
     for (const decisions of ["model", "recorded"]) {
-        const local = emulateAddon({ manifest: { key }, plan: "ENTERPRISE", rateLimit: false, decisions }), before = structuredClone(local.state);
+        const local = emulateAddon({ manifest: { key, scopes }, plan: "ENTERPRISE", rateLimit: false, decisions }), before = structuredClone(local.state);
         for (const { operation, method, path, partial } of rows) {
             const url = local.backendUrl + path.replace("{workspaceId}", local.workspaceId).replace(/\{\w+\}/g, "64b7f0c0000000000000dead");
             const response = await local.fetch(url, { method, headers: auth(local.authToken), body: ["POST", "PUT", "PATCH"].includes(method) ? "{}" : undefined });
@@ -384,6 +384,12 @@ test("the installation token gets the recorded answer on each operation that is 
             if (!either.includes(operation)) assert.equal(message, partial.message, operation);
         }
         assert.deepEqual(local.state, before);
+        // The add-on without scopes got one answer on all of them (docs/api-behavior.md, "Scope refusals").
+        const bare = emulateAddon({ manifest: { key }, plan: "ENTERPRISE", rateLimit: false, decisions });
+        for (const { operation, method, path } of rows) {
+            const response = await bare.fetch(bare.backendUrl + path.replace("{workspaceId}", bare.workspaceId).replace(/\{\w+\}/g, "64b7f0c0000000000000dead"), { method, headers: auth(bare.authToken) });
+            assert.deepEqual([response.status, await response.json()], [401, { code: 401, message: "API is not accessible." }], operation);
+        }
     }
 });
 
