@@ -623,8 +623,10 @@ function operationRows(states) {
         const changed=Object.entries(when).filter(([k,v])=>!(k in START_STATE)||START_STATE[k]!==v);
         return changed.length?settingsText(Object.fromEntries(changed)):"start settings";
     };
+    // A role without an answer in the first state has its answer from a later one, which the row then names.
+    const borrowed=ROLES.filter(role=>from[role]&&from[role]!==first&&answerText(base[role])!=="unknown").map(role=>`; ${role}: ${stateName(from[role].when)}`).join("");
     return [
-        {state:stateName(first.when)+(same?` (and ${same} more)`:""),texts:baseTexts.map(text=>text??"not measured"),source:rowSource(base)},
+        {state:stateName(first.when)+borrowed+(same?` (and ${same} more)`:""),texts:baseTexts.map(text=>text??"not measured"),source:rowSource(base)},
         ...[...differing.values()].map(d=>({state:[...new Set(d.states.map(stateName))].join("; "),texts:d.texts,source:rowSource(d.cells)})),
     ];
 }
@@ -697,9 +699,9 @@ export function renderDocs(t) {
         "## Measured answers",
         "",
         "The first row of an operation is its state nearest to the start settings; `(and N more)` counts the measured states with the",
-        "same answers. A further row lists the states that differ; `=` means no difference or no decision. `Source` is one",
-        "recording row, mostly the deciding refusal of the lowest role: the file under `spec/evidence/` without `.json`, then the row",
-        "(`elevation/` is `cassettes/elevation/`). [roles.json](../spec/model/roles.json) cites every answer (`rows[].answers[].source`)",
+        "same answers. After a semicolon it names a role whose answer comes from another state. A further row lists the states that",
+        "differ; `=` means no difference or no decision. `Source` is one recording row, mostly the deciding refusal of the lowest",
+        "role: the file under `spec/evidence/` without `.json`, then the row (`elevation/` is `cassettes/elevation/`). [roles.json](../spec/model/roles.json) cites every answer (`rows[].answers[].source`)",
         "and every proof (`rows[].proof`).",
         "",
         "| SDK call | State | "+COLUMNS.join(" | ")+" | Source |",

@@ -64,9 +64,9 @@ manager's publication gets 200 and leaves the manager's own drafts unpublished.
 ## Measured answers
 
 The first row of an operation is its state nearest to the start settings; `(and N more)` counts the measured states with the
-same answers. A further row lists the states that differ; `=` means no difference or no decision. `Source` is one
-recording row, mostly the deciding refusal of the lowest role: the file under `spec/evidence/` without `.json`, then the row
-(`elevation/` is `cassettes/elevation/`). [roles.json](../spec/model/roles.json) cites every answer (`rows[].answers[].source`)
+same answers. After a semicolon it names a role whose answer comes from another state. A further row lists the states that
+differ; `=` means no difference or no decision. `Source` is one recording row, mostly the deciding refusal of the lowest
+role: the file under `spec/evidence/` without `.json`, then the row (`elevation/` is `cassettes/elevation/`). [roles.json](../spec/model/roles.json) cites every answer (`rows[].answers[].source`)
 and every proof (`rows[].proof`).
 
 | SDK call | State | owner, admin | project_manager | team_manager | member | Source |
@@ -294,7 +294,7 @@ and every proof (`rows[].proof`).
 |  | schedulingSettings.whoCanCreateAssignments=ADMINS_AND_PROJECT_MANAGERS | allow | = | = | = | `recordings/live-settings-who-plans#35` |
 |  | schedulingSettings.whoCanCreateAssignments=ANYONE | allow | = | varies: target | varies | `recordings/live-settings-everyone-plans#49` |
 |  | roleProfile=a | allow | allow | = | = | `role-access-matrix#278` |
-| `schedulingDeprecated.getProjectTotals` | start settings (and 1 more) | allow | allow | deny | deny | `recordings/live-capacity#49` |
+| `schedulingDeprecated.getProjectTotals` | start settings; project_manager: roleProfile=a (and 1 more) | allow | allow | deny | deny | `recordings/live-capacity#49` |
 | `sharedReports.create` | start settings (and 3 more) | allow | varies: target | varies: target | varies: target | `recordings/effects-m-gap2#2` |
 |  | roleProfile=a | = | varies | varies | varies | `role-access-matrix#255` |
 | `sharedReports.delete` | start settings | owner: allow; admin: varies | varies | varies | varies | `recordings/effects-m-gap2#58` |
@@ -380,7 +380,7 @@ and every proof (`rows[].proof`).
 |  | onlyAdminsSeeAllTimeEntries=true | = | = | = | varies | `recordings/live-settings-entries#26` |
 |  | onlyAdminsSeeBillableRates=false, taskRateEnabled=true; roleProfile=a; roleProfile=b | = | = | allow | allow | `recordings/live-settings-rates#65` |
 |  | roleProfile=d | = | varies | allow | varies | `role-access-matrix#958` |
-| `timeEntries.listInProgress` | start settings (and 2 more) | allow | allow | allow (hourlyRate hidden, costRate hidden) | allow (hourlyRate hidden, costRate hidden) | `recordings/entry-rules-2026-12-22#346` |
+| `timeEntries.listInProgress` | start settings; project_manager: roleProfile=a (and 2 more) | allow | allow | allow (hourlyRate hidden, costRate hidden) | allow (hourlyRate hidden, costRate hidden) | `recordings/entry-rules-2026-12-22#346` |
 |  | onlyAdminsSeeAllTimeEntries=true | = | = | = | deny (onlyAdminsSeeAllTimeEntries=true) | `recordings/live-settings-entries#33` |
 |  | roleProfile=a; roleProfile=b | = | = | allow | allow | `role-access-matrix#223` |
 |  | roleProfile=d | = | deny (roleProfile=d) | deny (roleProfile=d) | deny (roleProfile=d) | `role-access-matrix#959` |
@@ -440,9 +440,9 @@ and every proof (`rows[].proof`).
 | `userGroups.update` | start settings (and 2 more) | allow | deny | deny | deny | `recordings/effects-m-gap2#6` |
 | `users.filterWorkspaceUsers` | start settings (and 3 more) | allow | allow | allow | allow | `recordings/effects-r13-effect#93` |
 | `users.findUserTeamManagers` | start settings (and 16 more) | allow | deny | deny | deny | `recordings/admin-domain-reads#12` |
-| `users.getCurrentUser` | start settings (and 5 more) | allow | allow | allow | allow | `recordings/live-addon-week-starts#39` |
+| `users.getCurrentUser` | start settings; project_manager: roleProfile=a (and 5 more) | allow | allow | allow | allow | `recordings/live-addon-week-starts#39` |
 | `users.giveRole` | start settings (and 1 more) | allow | varies: unproven | varies: unproven | varies: unproven | `recordings/admin-domain-reads#90` |
-| `users.list` | start settings (and 5 more) | allow | allow | allow | allow | `recordings/live-addon-week-starts#37` |
+| `users.list` | start settings; project_manager: roleProfile=a (and 5 more) | allow | allow | allow | allow | `recordings/live-addon-week-starts#37` |
 |  | roleProfile=e | = | deny (roleProfile=e) | deny (roleProfile=e) | deny (roleProfile=e) | `role-access-matrix#1079` |
 | `users.removeRole` | start settings | allow | varies: unproven | varies: unproven | varies: unproven | `recordings/admin-domain-reads#92` |
 |  | roleProfile=a | owner: allow | = | = | = | `role-access-matrix#343` |
@@ -458,7 +458,7 @@ and every proof (`rows[].proof`).
 | `webhooks.updateToken` | start settings | allow | varies: target | varies: target | varies: target | `recordings/effects-m-gap3#4` |
 | `workspaceDeprecated.removeMember` | start settings | unknown | varies: unproven | varies: unproven | varies: unproven | `recordings/effects-w-e3#56` |
 | `workspaces.get` | start settings (and 18 more) | allow | allow | allow | allow | `role-rows/settings-baseline#40` |
-| `workspaces.list` | start settings (and 5 more) | allow | allow | allow | allow | `recordings/live-roles#7` |
+| `workspaces.list` | start settings; project_manager: roleProfile=a (and 5 more) | allow | allow | allow | allow | `recordings/live-roles#7` |
 | `workspaces.updateBillableRate` | start settings (and 1 more) | allow | deny | deny | deny | `recordings/clears-r13-effect#79` |
 | `workspaces.updateCostRate` | start settings (and 1 more) | allow | deny | deny | deny | `recordings/effects-r13-effect#105` |
 | `workspaces.updateUserCostRate` | start settings (and 1 more) | allow | varies: unproven | varies: unproven | varies: unproven | `recordings/admin-domain-reads#96` |
