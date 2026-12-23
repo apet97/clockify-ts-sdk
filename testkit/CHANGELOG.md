@@ -214,6 +214,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- Below owner, `seedWorkspace` with the scenario `locked` refuses to change, move, copy, delete or stop an own entry from before the lock date, with 403 code 1003 as Clockify does. It refused only a new entry, so an offline test of a script that edits old entries passed. Migration: expect 403, or use an entry after `lockTimeEntries`.
 - Time off abstains where it guessed. A rejection of an approved request answers 501 when its policy wrote a time entry and has automatic entries switched off since; the entry stayed, and the reply was marked as recorded. A decision on a request and a change of a balance assignment answer 501 with the parameter `seed.policies` when their policy is gone; an approval answered 200, and the update of an assignment raised an internal TypeError. Migration: a seeded request or assignment needs its policy in the seed.
 - After `configure({ lag })` with a shorter lag, a write no longer becomes visible before an earlier one to the same record. A deleted tag came back and a rename was undone in every later read.
 - A detailed report with `sortColumn: null` gets a 501 that names the field. It answered 200 for one entry and an internal TypeError for two.

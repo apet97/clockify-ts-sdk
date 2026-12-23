@@ -527,6 +527,7 @@ const ROLE_ERRORS = Object.freeze({
     noPermission: { message: "You don't have permission to perform this action.", code: 403 },
     unknownUser: { message: "User doesn't belong to Workspace", code: 501 },
     approvedEntry: { message: "Can't edit approved time entry.", code: 4005 },
+    lockedEntry: { message: "Can't edit locked time entry.", code: 1003 },
 });
 
 export function mockWorkspaceSettings(profile) {
@@ -1170,8 +1171,14 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
         if ((resource === "hourly-rate" || resource === "cost-rate") && rest.length === 1 && method === "PUT") {
             return ifMeasured(resource === "hourly-rate" ? "workspace.rate_set_same" : "workspace.cost_rate_set_same", () => ({}));
         }
+        // Below owner, the start of an own entry decides, the stored one and a new one (capabilities-sweep-locks-fixed-20261215210326909.json rows 239 to
+        // 254, and the same rows of the two manager roles).
+        const sealed = (record, start) => state.scenarios?.includes("locked") && !owner && record?.userId === userId &&
+            [record.timeInterval.start, start].some((time) => Date.parse(time) < Date.parse(settings.lockTimeEntries));
+        const refuseSealed = (caseId) => refuse(403, ROLE_ERRORS.lockedEntry, caseId, settings.automaticLock ? "automatic_lock" : "fixed_lock");
         if (resource === "invoices" && rest.length === 1 && method === "POST" && !owner) return ifMeasured("invoice.create", () => ({}));
         if (resource === "invoices" && rest.length === 3 && sub === "items" && method === "POST" && !owner) return ifMeasured("invoice.item_add", () => ({}));
+            if (state.entries.some((item) => ids.includes(item.id) && sealed(item))) return refuseSealed("entries.delete_many_own");
         if (resource === "projects" && id === "from-template" && rest.length === 2 && method === "POST" && measured("project.create_from_template")) {
             const body = await readBody(req);
             return answer("project.create_from_template", () => {
@@ -1534,6 +1541,7 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
                 }
                 if (method === "DELETE") {
                     const switchOn = !own && measured("entry.delete_other_switch_on");
+                    if (sealed(record, body.start)) return refuseSealed("entry.update_own");
                     return answer(own ? "entry.delete_own" : switchOn ? "entry.delete_other_switch_on" : "entry.update_other", () => {
                         state.entries.splice(state.entries.indexOf(record), 1);
                         return {};
@@ -1544,6 +1552,7 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
         }
         if (resource === "user" && sub === "time-entries" && rest.length === 5 && rest[4] === "duplicate" && method === "POST" && id === userId) {
             const record = state.entries.find((item) => item.id === subId);
+                    if (sealed(record)) return refuseSealed("entry.delete_own");
             if (record?.userId !== userId) return unmeasured();
             return answer("entry.duplicate_own", () => {
                 const copy = { ...structuredClone(record), id: nextId() };
@@ -1556,6 +1565,7 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
             if (method === "POST") return createEntry(id);
             if (method === "PUT" && id === userId) {
                 const body = await readBody(req);
+            if (sealed(record)) return refuseSealed("entry.duplicate_own");
                 const changes = (Array.isArray(body) ? body : []).map((change) => ({ change, record: state.entries.find((item) => item.id === change.id) }));
                 if (changes.length === 0 || changes.some(({ record }) => record?.userId !== userId)) return unmeasured();
                 return answer("entries.bulk_edit_own", () => changes.map(({ change, record }) => changeEntry(record, change)));
@@ -1569,6 +1579,7 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
                 if (id !== userId || running.length !== 1 || !started || !isDeepStrictEqual(started.entry, timer) ||
                     !field || started.required !== field.required || !fieldStopTypes.has(field.type) ||
                     !fieldInstant(body?.end) || Object.keys(body).length !== 1 ||
+                if (changes.some(({ change, record }) => sealed(record, change.start))) return refuseSealed("entries.bulk_edit_own");
                     Date.parse(body.end) <= Date.parse(timer.timeInterval.start)) return unmeasuredField();
                 if (field.required) return refuse(400, { code: 501 }, "timer.stop_omitted_required_field", "required_custom_field");
                 res.mockCase = "timer.stop_omitted_optional_field";
@@ -1591,6 +1602,7 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
                 });
             }
             return unmeasured();
+                if (sealed(running)) return refuseSealed("timer.stop_without_task");
         }
 
         if (resource === "reports" && rest.length === 2 && method === "POST" && ["detailed", "summary", "weekly"].includes(id)) {
