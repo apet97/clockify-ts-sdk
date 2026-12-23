@@ -1,6 +1,7 @@
 import { mapBounded } from "./bulk.js";
 import { isClockifyApiError, PartialOperationError } from "./errors.js";
 import { money as moneyPolicy } from "./generated/behavior-policy.js";
+import { parseDuration } from "./internal/domain-duration.js";
 import { entryTagIds, entryTaskId } from "./internal/entry-links.js";
 import { keepInvoiceTaxes } from "./internal/invoice-taxes.js";
 import { isRecord } from "./internal/is-record.js";
@@ -325,6 +326,14 @@ export const clientUpdate = entityUpdate<InWorkspace & { clientId: string }, Cli
     },
 );
 
+function sameDuration(a: unknown, b: unknown): boolean {
+    try {
+        return parseDuration(a) === parseDuration(b);
+    } catch {
+        return a === b;
+    }
+}
+
 export type TaskUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateTasksRequest>;
 export const taskUpdate = entityUpdate<
     InWorkspace & { projectId: string; taskId: string },
@@ -334,12 +343,18 @@ export const taskUpdate = entityUpdate<
     "task",
     {
         name,
-        assigneeId: orNull(optional(text)),
+        // Clockify shows the person as the only one of assigneeIds, and assigneeId as null (probe-project-writes.json rows 17 and 18).
+        assigneeId: orNull({
+            ...optional(text),
+            holds: (person, { assigneeId, assigneeIds }) => person === assigneeId ||
+                (person !== null && Array.isArray(assigneeIds) && assigneeIds.length === 1 && assigneeIds[0] === person),
+        }),
         assigneeIds: texts,
         userGroupIds: texts,
         billable: requiredFlag,
         budgetEstimate: { is: isInteger },
-        estimate: text,
+        // PT90M is stored as PT1H30M (probe-project-writes.json row 7).
+        estimate: { ...text, holds: (estimate, record) => sameDuration(estimate, record.estimate) },
         status: { is: oneOf("ACTIVE", "DONE"), required: true },
     },
     {
@@ -413,6 +428,14 @@ function writableCustomFields(values: unknown): unknown {
     });
 }
 
+/**
+ * An update changes only the custom fields that it names, and the record lists all of them, without sourceType
+ * (entry-rules-2026-12-22.json rows 361 to 363).
+ */
+const holdsCustomFields = (given: unknown, { customFieldValues }: Json): boolean =>
+    Array.isArray(customFieldValues) && (given as Json[]).every(({ customFieldId, value }) =>
+        customFieldValues.some((held) => isRecord(held) && held.customFieldId === customFieldId && canonical(held.value) === canonical(value)));
+
 const isEntryType = oneOf("REGULAR", "BREAK");
 
 // Most webhook deliveries hold the task and the tags only as records.
@@ -454,6 +477,7 @@ export const timeEntryUpdate = entityUpdate<
             is: (value) => Array.isArray(value) && value.every(isRecord),
             to: writableCustomFields,
             takes: (value) => Array.isArray(value) && value.every((item) => isRecord(item) && isName(item.customFieldId)),
+            holds: holdsCustomFields,
         },
         type: { is: isText, to: (value) => (isEntryType(value) ? value : undefined), takes: isEntryType },
     },

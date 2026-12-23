@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createClockifyEmulator } from "../../testkit/emulator.mjs";
 import { createClockifyClient } from "../create-client.js";
 import { createClockifyLag } from "../lag.js";
-import { MemoryPlanJournal, type WorkspaceChange } from "../plan.js";
+import { describePlan, MemoryPlanJournal, previousPlanValues, type WorkspaceChange } from "../plan.js";
 
 const lag = createClockifyLag({ scale: 0 });
 
@@ -226,4 +226,91 @@ describe("an update whose answer was lost, for values that Clockify stores in an
         expect(sent).toEqual([0, 200]);
         expect(own(local).timeInterval).toMatchObject({ start: "2026-02-01T10:00:00Z" });
     });
+});
+
+describe("an update of a field that Clockify shows in another form than it takes", () => {
+    type World = ReturnType<typeof lost>;
+    const fresh = async ({ local, other }: World) => other.projects.create({ name: `Stored form ${local.state.projects.length}` });
+    const task = async (world: World) => {
+        const { id: projectId } = await fresh(world);
+        return { projectId, taskId: (await world.other.tasks.create({ projectId, name: "Paint" })).id };
+    };
+    const field = async ({ other }: World, value: object) => {
+        const made = [];
+        for (const name of ["Site", "Shift"]) {
+            made.push(await other.customFields.createForWorkspace({ name, type: "TXT", entityType: "TIMEENTRY", status: "VISIBLE", workspaceDefaultValue: "old" }));
+        }
+        const entry = await other.timeEntries.create({ start: "2026-02-01T10:00:00Z", end: "2026-02-01T11:00:00Z", billable: false });
+        return { action: "timeEntries.update", path: { timeEntryId: entry.id }, patch: { customFields: [{ customFieldId: made[0]!.id, ...value }] } };
+    };
+    const setRate = async (world: World, rate: object) =>
+        ({ action: "projects.update", path: { projectId: (await fresh(world)).id }, patch: { hourlyRate: rate } });
+    const forms: [string, (world: World) => Promise<object>, string[]?][] = [
+        // entry-rules-2026-12-22.json rows 362 and 363: the request names one field and the reply lists all of them, without sourceType.
+        ["one custom field of two", (world) => field(world, { value: "new" })],
+        ["a custom field with its source", (world) => field(world, { value: "new", sourceType: "WORKSPACE" })],
+        // live-rates-on-entries.json row 58: the reply to a rate with a start date holds the amount and the currency.
+        ["a rate with a start date", (world) => setRate(world, { amount: 2000, since: "2026-01-01T00:00:00Z" }), ["hourlyRate.since"]],
+        // probe-project-writes.json rows 7 and 17.
+        ["an estimate in minutes", async (world) => ({ action: "tasks.update", path: await task(world), patch: { estimate: "PT90M" } })],
+        ["an assignee", async (world) => ({ action: "tasks.update", path: await task(world), patch: { assigneeId: world.local.userId } })],
+    ];
+
+    it.each(forms)("is done once Clockify has it, also when the answer was lost: %s", async (_name, make, unverified) => {
+        for (const arrives of [true, false]) {
+            const world = lost("PUT", undefined, arrives);
+            const change = { key: "fix", ...await make(world) } as WorkspaceChange;
+            const plan = await world.ws.plan([change, { key: "next", action: "tags.create", body: { name: "after" } }]);
+            const { complete, results, report } = await world.ws.apply(plan, { budget: 2, lag, report: true });
+            expect([complete, results.map(({ status }) => status)]).toEqual([true, ["applied", "applied"]]);
+            expect(world.sent).toEqual(arrives ? [200] : [0, 200]);
+            expect(report!.items[0]).toMatchObject({ verdict: "match", ...(unverified && { unverified }) });
+            expect(report!.converged).toBe(true);
+            // A date alone can be a real change, so a rate with one is sent again.
+            expect((await world.ws.plan([change])).items[0]!.kind).toBe(unverified ? "update" : "unchanged");
+        }
+    });
+
+    it("still sees another value as a difference", async () => {
+        const world = lost("PUT");
+        const spoil = async (make: (world: World) => Promise<object>, undo: (change: WorkspaceChange) => Promise<unknown>) => {
+            const change = { key: "fix", ...await make(world) } as WorkspaceChange;
+            const plan = await world.other.plan([change]);
+            const journal = new MemoryPlanJournal();
+            await world.other.apply(plan, { budget: 1, lag, journal });
+            await undo(change);
+            return (await world.other.reconcile(plan, { journal })).items[0]!;
+        };
+        const update = (change: WorkspaceChange, body: object) => (change.action.startsWith("projects")
+            ? world.other.projects.update({ ...change.path, name: "Renamed", billable: true, isPublic: true, ...body } as never)
+            : world.other.tasks.update({ ...change.path, name: "Paint", ...body } as never));
+        expect(await spoil(forms[2]![1], (change) => update(change, { hourlyRate: { amount: 1 } }))).toMatchObject({ verdict: "drift", differences: ["hourlyRate"] });
+        expect(await spoil(forms[3]![1], (change) => update(change, { estimate: "PT2H" }))).toMatchObject({ verdict: "drift", differences: ["estimate"] });
+        expect(await spoil(forms[4]![1], (change) => update(change, {}))).toMatchObject({ verdict: "drift", differences: ["assigneeId"] });
+    });
+
+    it("shows a person the old value of the fields that the patch names, and no other", async () => {
+        const world = lost("PUT");
+        const change = { key: "fix", ...await field(world, { value: "new" }) } as WorkspaceChange;
+        const { customFields: [named] } = change.patch as { customFields: [{ customFieldId: string }] };
+        const plan = await world.other.plan([change]);
+        const old = { customFields: [{ customFieldId: named.customFieldId, value: "old" }] };
+        expect(previousPlanValues(plan.items[0]!)).toEqual(old);
+        expect(describePlan(plan).lines[0]).toContain(`customFields ${JSON.stringify(old.customFields)} → ${JSON.stringify([named])}`);
+    });
+});
+
+// live-approval-details.json row 8: isPublic is shown as public, and a rate without its start date. probe-project-writes.json row 18: the assignee.
+it("reports created projects and tasks as a match when Clockify shows their fields in another form", async () => {
+    const { other: ws, local } = lost("POST");
+    const { id: projectId } = await ws.projects.create({ name: "Parent" });
+    const plan = await ws.plan([
+        { key: "shared", action: "projects.create", body: { name: "Shared", isPublic: true, hourlyRate: { amount: 2000, since: "2026-01-01T00:00:00Z" } } },
+        { key: "secret", action: "projects.create", body: { name: "Secret", isPublic: false } },
+        { key: "task", action: "tasks.create", path: { projectId }, body: { name: "Paint", assigneeId: local.userId } },
+    ]);
+    const { report } = await ws.apply(plan, { budget: 3, lag, report: true });
+    expect(report!.items.map(({ key, verdict, differences, unverified }) => [key, verdict, differences, unverified])).toEqual([
+        ["shared", "match", undefined, ["hourlyRate.since"]], ["secret", "match", undefined, undefined], ["task", "match", undefined, undefined],
+    ]);
 });

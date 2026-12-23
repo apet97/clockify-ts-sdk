@@ -64,14 +64,35 @@ function instant(value: unknown): number | undefined {
 }
 
 /** Fields a create accepts but Clockify reports in another shape or not at all. */
-export const unechoed: ReadonlySet<string> = new Set(["tasks", "memberships", "estimate", "customFields", "customAttributes", "type"]);
+const unechoed: ReadonlySet<string> = new Set(["tasks", "memberships", "estimate", "customFields", "customAttributes", "type"]);
+
+/**
+ * What a read cannot confirm of the values that were sent. Clockify shows a rate without the date that it holds from
+ * (live-rates-on-entries.json row 58, live-approval-details.json row 8).
+ */
+export function unshown(desired: Json, created: boolean): string[] {
+    return Object.entries(desired).flatMap(([key, value]) => {
+        if (created && unechoed.has(key) && value !== undefined) return [key];
+        return isRecord(value) && value.since != null ? [key + ".since"] : [];
+    });
+}
 
 const second = (value: unknown) => {
     const ms = instant(value);
     return ms === undefined ? value : Math.floor(ms / 1000);
 };
-const held = (record: Json, key: string) =>
-    (key === "start" || key === "end") && isRecord(record.timeInterval) ? record.timeInterval[key] : record[key];
+/** The value that a record shows for a field of a create or an update. */
+function held(record: Json, key: string): unknown {
+    switch (key) {
+        case "start":
+        case "end": return isRecord(record.timeInterval) ? record.timeInterval[key] : record[key];
+        case "isPublic": return record.public;
+        // The person is the only one of assigneeIds, and assigneeId is null (probe-project-writes.json row 18).
+        case "assigneeId": return record.assigneeId ??
+            (Array.isArray(record.assigneeIds) && record.assigneeIds.length === 1 ? record.assigneeIds[0] : null);
+        default: return record[key];
+    }
+}
 const blank = (value: unknown) => value === undefined || value === "" ? null : value;
 // White space, control characters and half surrogate pairs that no name in the recordings of storedName has.
 const unrecorded = /(?![ \t\r\n\u00a0\u2003\u202f\u3000])[\s\p{Cc}\p{Cs}]/u;
@@ -96,7 +117,7 @@ const stored = new Map<string, (value: unknown) => unknown>([
 export function differences(desired: Json, observed: Json, prefix = ""): string[] {
     const out: string[] = [];
     for (const [key, want] of Object.entries(desired)) {
-        if (want === undefined || (prefix === "" && unechoed.has(key))) continue;
+        if (want === undefined || key === "since" || (prefix === "" && unechoed.has(key))) continue;
         const have = prefix === "" ? held(observed, key) : observed[key];
         const form = prefix === "" ? stored.get(key) : undefined;
         if (form ? form(want) !== form(have) : !same(want, have)) {
@@ -134,6 +155,7 @@ function untouched({ change, before, changed }: SentUpdate, observed: Json): boo
  * The fields of a patch that the record does not show, once the update was sent. What Clockify stores in another form:
  * - an instant with an offset in UTC (live-time-forms.json rows 28 to 31), a name trimmed (input-limits-more.json row 4), and tag
  *   IDs in their order (developer-walk-001-20261221210901542.json row 1389),
+ * - a rate without its `since` (unshown),
  * - `end` without the part of a second, and `start` too when the `end` that was sent has one above zero (live-same-second.json
  *   rows 66 to 110). `start` keeps it beside no `end` and beside one with .000 (live-update-part-of-a-second.json rows 12 to 26).
  *
@@ -152,7 +174,9 @@ export function notShown(item: SentUpdate, observed: Json, answered: boolean): s
         const have = held(observed, key);
         switch (key) {
             case "name": return storedName(want) !== have;
-            case "tagIds": return !same(want, have);
+            case "tagIds":
+            case "hourlyRate":
+            case "costRate": return !same(want, have);
             case "start":
             case "end": return !same(want, have)
                 && !((key === "end" || cutsStart) && second(want) === (instant(have) ?? Number.NaN) / 1000);

@@ -1,13 +1,12 @@
 import type { PlannedChange, ReconciliationItem, ReconciliationReport, WorkspacePlan } from "../plan.js";
 import type { ClockifyApiClient } from "../src/index.js";
-import { clientUpdate, projectUpdate, tagUpdate, taskUpdate, timeEntryUpdate } from "../updates.js";
 
+import { previousPlanValues } from "./plan-diff.js";
 import { inspectMutation, type PlanJournal } from "./plan-journal.js";
-import { differences, locate, notShown, resourceOf, unechoed } from "./plan-readback.js";
+import { differences, locate, notShown, resourceOf, unshown } from "./plan-readback.js";
 
 type Json = Record<string, unknown>;
 
-const updates = { timeEntries: timeEntryUpdate, projects: projectUpdate, clients: clientUpdate, tags: tagUpdate, tasks: taskUpdate };
 const idField = { timeEntries: "timeEntryId", projects: "projectId", clients: "clientId", tags: "tagId", tasks: "taskId" } as const;
 
 const nouns: Record<string, [string, string]> = {
@@ -53,7 +52,7 @@ export function describeItem(item: PlannedChange): string {
         case "unchanged": return `Leave ${what} unchanged`;
         case "update": {
             const body = (item.request.body ?? {}) as Json;
-            const old = updates[resource].previous(item.before, item.changed);
+            const old = previousPlanValues(item);
             const fields = item.changed.map((key) => `${key} ${show(old[key])} → ${show(body[key])}`);
             return `Update ${what}: ${fields.join("; ")}`;
         }
@@ -131,9 +130,7 @@ export async function reconcilePlan(
         }
         const shared = item.kind === "create" && record?.entityId !== undefined && (owners.get(record.entityId) ?? 0) > 1;
         if (shared) verdict = "unknown";
-        const unverified = item.kind === "create" && observed.status === "present"
-            ? Object.keys(desired!).filter((key) => unechoed.has(key) && desired![key] !== undefined)
-            : [];
+        const unverified = desired && observed.status === "present" ? unshown(desired, item.kind === "create") : [];
         items.push({
             key: item.change.key, action: item.change.action, kind: item.kind, desired, applied, observed, verdict,
             ...(differing.length && { differences: differing }),

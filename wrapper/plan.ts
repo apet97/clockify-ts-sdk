@@ -122,7 +122,7 @@ export interface ReconciliationItem {
         | { readonly status: "unreadable"; readonly reason: string };
     readonly verdict: "match" | "drift" | "missing" | "not-applied" | "unknown";
     readonly differences?: readonly string[];
-    /** Desired create fields Clockify does not echo in a read, so a match could not check them. */
+    /** Desired values that Clockify does not show in a read, so a match could not check them: fields of a create, and the `since` of a rate. */
     readonly unverified?: readonly string[];
     /** Why the verdict is unknown when the observation alone does not say, such as two creates sharing one record. */
     readonly reason?: string;
