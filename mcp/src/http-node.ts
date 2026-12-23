@@ -81,7 +81,7 @@ export function toClockifyMcpNodeHandler(
 }
 
 /** The body of a request, read chunk by chunk and only when somebody asks for it. */
-function lazyMcpBody(incoming: NodeIncomingMessageLike): { stream: ReadableStream<Uint8Array>; close(): void } {
+function lazyMcpBody(incoming: NodeIncomingMessageLike): { stream: ReadableStream<Uint8Array>; dropRest(): Promise<void>; close(): void } {
     let iterator: AsyncIterator<unknown> | undefined;
     return {
         stream: new ReadableStream<Uint8Array>({
@@ -91,18 +91,17 @@ function lazyMcpBody(incoming: NodeIncomingMessageLike): { stream: ReadableStrea
                 if (chunk.done) controller.close();
                 else controller.enqueue(nodeChunk(chunk.value));
             },
-            cancel() {
-                if (isPausableNodeRequest(incoming)) incoming.pause();
-            },
         }, { highWaterMark: 0 }),
+        async dropRest() {
+            try {
+                while (iterator !== undefined && !(await iterator.next()).done);
+            } catch {
+            }
+        },
         close() {
             if (iterator !== undefined) closeIteratorWithoutWaiting(iterator);
         },
     };
-}
-
-interface PausableNodeRequest extends NodeIncomingMessageLike {
-    pause(): unknown;
 }
 
 interface DestroyableNodeRequest extends NodeIncomingMessageLike {
@@ -134,20 +133,18 @@ function nodeChunk(value: unknown): Uint8Array {
     throw new Error("Node request body yielded an unsupported chunk type");
 }
 
-function isPausableNodeRequest(
-    request: NodeIncomingMessageLike,
-): request is PausableNodeRequest {
-    return "pause" in request && typeof request.pause === "function";
-}
-
 function isDestroyableNodeRequest(
     request: NodeIncomingMessageLike,
 ): request is DestroyableNodeRequest {
     return "destroy" in request && typeof request.destroy === "function";
 }
 
-/** Node reads the rest of a body that nobody asked for and drops it. What has not arrived in time ends with its socket. */
-function endRefusedRequest(request: NodeIncomingMessageLike, body?: { close(): void }): void {
+/**
+ * Drops the rest of a body: Node does that when nobody has read of it. A rest that stays unread would hold the connection, and the
+ * client can have sent its next request there. What has not arrived in time ends with its socket.
+ */
+function endRefusedRequest(request: NodeIncomingMessageLike, body?: ReturnType<typeof lazyMcpBody>): void {
+    void body?.dropRest();
     setTimeout(() => {
         // A complete request has left the socket, which can carry the next one.
         if ("complete" in request && request.complete === true) return;

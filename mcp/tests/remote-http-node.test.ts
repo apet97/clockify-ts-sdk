@@ -122,7 +122,6 @@ describe("Clockify MCP Node HTTP adapter", () => {
         const nodeHandler = toClockifyMcpNodeHandler(service, undefined, 64);
         let reads = 0;
         let finalized = false;
-        const pause = vi.fn();
         const destroy = vi.fn();
         const incoming = {
             method: "POST",
@@ -133,7 +132,6 @@ describe("Clockify MCP Node HTTP adapter", () => {
                 "content-type": "application/json",
                 "transfer-encoding": "chunked",
             },
-            pause,
             destroy,
             async *[Symbol.asyncIterator](): AsyncGenerator<Uint8Array> {
                 try {
@@ -149,12 +147,13 @@ describe("Clockify MCP Node HTTP adapter", () => {
             },
         };
         const outgoing = new FakeNodeResponse();
+        let readsWhenAnswered = 0;
+        vi.spyOn(outgoing, "end").mockImplementation(() => { readsWhenAnswered = reads; });
 
         await nodeHandler(incoming, outgoing);
 
         expect(outgoing.status).toBe(413);
-        expect(reads).toBe(2);
-        expect(pause).toHaveBeenCalledOnce();
+        expect(readsWhenAnswered).toBe(2);
         await vi.waitFor(() => expect(destroy).toHaveBeenCalledOnce(), { timeout: 3_000 });
         await vi.waitFor(() => expect(finalized).toBe(true));
         expect(outgoing.headers["x-request-id"]).toMatch(/^[0-9a-f-]{36}$/u);
@@ -440,8 +439,11 @@ describe("Clockify MCP Node HTTP adapter", () => {
             await once(server.listen(0, "127.0.0.1"), "listening");
             const { port } = server.address() as AddressInfo;
             const agent = new Agent({ keepAlive: true });
-            const post = (authorization: string, bytes: number) => new Promise<number | string>((resolve) => {
-                const headers = { host: "mcp.example", authorization, "content-type": "application/json", accept: "application/json, text/event-stream", "content-length": bytes };
+            const post = (authorization: string, bytes: number, chunked = false) => new Promise<number | string>((resolve) => {
+                const headers = {
+                    host: "mcp.example", authorization, "content-type": "application/json", accept: "application/json, text/event-stream",
+                    ...(chunked ? { "transfer-encoding": "chunked" } : { "content-length": bytes }),
+                };
                 const sending = request({ agent, host: "127.0.0.1", port, path: "/mcp", method: "POST", headers }, (answer) => {
                     answer.resume().once("end", () => { resolve(sending.reusedSocket ? `${answer.statusCode} on the old socket` : answer.statusCode ?? 0); });
                 });
@@ -456,6 +458,10 @@ describe("Clockify MCP Node HTTP adapter", () => {
             // A refused request that has arrived whole leaves its connection open for the next one.
             expect(await post("Bearer invented-token", 10)).toBe(401);
             await new Promise((resolve) => { setTimeout(resolve, 1_300); });
+            expect(await post("Bearer invented-token", 10)).toBe("401 on the old socket");
+            agent.destroy();
+            // So does one that was refused in the middle of its body.
+            expect(await post(AUTHORIZATION, 1_200_000, true)).toBe(413);
             expect(await post("Bearer invented-token", 10)).toBe("401 on the old socket");
             agent.destroy();
         } finally {
@@ -569,7 +575,6 @@ describe("Clockify MCP Node HTTP adapter", () => {
                     method,
                     ...(incoming.url === undefined ? {} : { url: incoming.url }),
                     headers: incoming.headers,
-                    pause: () => incoming.pause(),
                     destroy: () => incoming.destroy(),
                     [Symbol.asyncIterator]: () => incoming[Symbol.asyncIterator](),
                 };

@@ -272,7 +272,6 @@ export async function main(
                 ...(request.url === undefined ? {} : { url: request.url }),
                 headers: request.headers,
                 get complete() { return request.complete; },
-                pause: () => request.pause(),
                 destroy: () => request.destroy(),
                 [Symbol.asyncIterator]: () => request[Symbol.asyncIterator](),
             };
