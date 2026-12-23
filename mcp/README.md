@@ -351,7 +351,7 @@ the token. After a confirmed write can have started, the token stays used: read 
 ```jsonl
 { "name": "clockify_invoice_client_work", "arguments": { "client": "Acme", "currency": "USD", "issued_date": "2026-05-26", "due_date": "2026-06-09", "dry_run": true } }
 { "name": "clockify_record_expense", "arguments": { "amount": 42.5, "category": "Travel", "project": "Website", "notes": "Taxi to customer site", "dry_run": true } }
-{ "name": "clockify_request_time_off", "arguments": { "policy": "Vacation", "start": "2026-06-01", "end": "2026-06-03", "note": "Family trip", "dry_run": true } }
+{ "name": "clockify_request_time_off", "arguments": { "policy": "Vacation", "start": "2026-06-01", "days": 3, "note": "Family trip", "dry_run": true } }
 { "name": "clockify_schedule_work", "arguments": { "user": "alice@example.com", "project": "Website", "start": "2026-05-27", "end": "2026-05-31", "hours_per_day": 6, "dry_run": true } }
 { "name": "clockify_setup_webhook", "arguments": { "name": "Time entry audit", "url": "https://example.com/clockify", "webhook_event": "NEW_TIME_ENTRY", "dry_run": true } }
 ```
