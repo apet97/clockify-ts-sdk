@@ -860,9 +860,21 @@ The period depends on the policy's unit (`live-time-off.json` rows 7 to 34).
   can be the day before in UTC. `approvalPeriod(day, { timeZone, weekStart }, period)` from
   `@apet97/clockify115-sdk/dates` gives this `periodStart` and the two instants between which the request covers the
   entries. For SEMI_MONTHLY and MONTHLY it takes the days 1 to 15, 16 to the last, and the whole month.
-- These two periods are inferred: no recording has them, and Clockify's settings page contradicts them for one day.
-  It says that the semi-monthly period repeats "on the 1st and 15th day of every month", which puts the second period
-  from the 15th. Compare a semi-monthly request with your workspace before you rely on the period of the 15th.
+- Both are recorded, for a person in UTC and one in Belgrade (`live-approval-months.json`,
+  `live-approval-half-months.json` rows 44 to 95). The date of `periodStart` in UTC decides, and the period runs from
+  midnight to midnight in the person's time zone. The 15th belongs to the first half (row 47 of the second recording),
+  although Clockify's settings page says that the period repeats "on the 1st and 15th day of every month".
+- Time and expenses have a period each: `approvalSettings.approvalPeriod` and
+  `expenseApprovalSettings.approvalPeriod`. In these recordings the time had the longer period and the expenses WEEKLY:
+  - `approvals.submit` got 400, code 501, `Approval period has changed, please update your app version.` for each of
+    the three periods and for none (rows 39 to 41 and 43).
+  - `approvals.submitWithType` with `TIMESHEET` and the period of the time was accepted (row 44). Without a period it got
+    the same 400 (row 56), and so did `EXPENSE` with the period of the time (row 60). `EXPENSE` with `WEEKLY` is not
+    recorded.
+  - An admin's `approvals.submitForUser` with the period of the time was accepted. It made a request of the type
+    `TIMESHEET_AND_EXPENSE` (row 93). A pending request for the time kept its type (row 66).
+- When somebody changes the period of the time in the web app, Clockify first withdraws the pending requests, after a
+  typed confirmation (seen on 2026-12-23). A pending request for a week was withdrawn after the change (rows 37, 38 and 42).
 - Read a person's week start from `GET /user` or `GET /workspaces/{workspaceId}/member-profile/{userId}`. The lists
   `GET /workspaces/{workspaceId}/users` and `POST /workspaces/{workspaceId}/users/info` showed MONDAY for a person
   whose week starts on WEDNESDAY, to every role and credential (`live-addon-week-starts.json` rows 0 to 44). Owners,
