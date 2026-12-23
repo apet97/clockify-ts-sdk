@@ -104,7 +104,7 @@ and every proof (`rows[].proof`).
 | `balances.getForUser` | start settings | allow | varies | varies | varies | `recordings/live-balances#50` |
 |  | timeOff.active=false | deny (timeOff.active=false) | = | deny (timeOff.active=false) | deny (timeOff.active=false) | `recordings/live-settings-time-off#39` |
 |  | roleProfile=a | = | allow | allow | allow | `role-access-matrix#239` |
-| `balances.listForPolicy` | start settings | allow | varies: target | varies | varies | `recordings/live-balances#47` |
+| `balances.listForPolicy` | start settings | allow | varies | varies | varies | `recordings/live-balances#47` |
 |  | timeOff.active=false | deny (timeOff.active=false) | = | deny (timeOff.active=false) | deny (timeOff.active=false) | `recordings/live-settings-time-off#38` |
 |  | roleProfile=a | = | allow | allow | allow | `role-access-matrix#269` |
 | `balances.update` | start settings (and 1 more) | allow | deny | deny | deny | `recordings/clears-r13-effect#46` |
@@ -327,7 +327,7 @@ and every proof (`rows[].proof`).
 |  | onlyAdminsSeeBillableRates=false, taskRateEnabled=true | allow (hourlyRate hidden or visible, costRate hidden or visible) | = | allow (hourlyRate hidden or visible, costRate hidden or visible) | allow (hourlyRate hidden or visible, costRate hidden or visible) | `recordings/live-settings-rates#67` |
 |  | roleProfile=a | allow | allow | allow | allow | `role-access-matrix#198` |
 |  | roleProfile=b; roleProfile=c; roleProfile=e | = | allow | allow | allow | `role-access-matrix#714` |
-| `tasks.list` | start settings | allow (hourlyRate hidden, costRate hidden) | allow | varies | varies | `recordings/live-outside-projects#50` |
+| `tasks.list` | start settings | allow (hourlyRate hidden, costRate hidden) | allow (hourlyRate hidden, costRate hidden) | varies | varies | `recordings/live-outside-projects#50` |
 |  | taskRateEnabled=true | allow | = | allow (hourlyRate hidden, costRate hidden) | allow (hourlyRate hidden, costRate hidden) | `recordings/live-settings-task-rates#68` |
 |  | onlyAdminsSeeBillableRates=false, taskRateEnabled=true | allow (costRate hidden) | = | allow (costRate hidden) | allow (costRate hidden) | `recordings/live-settings-rates#68` |
 |  | roleProfile=a | allow | varies | = | = | `role-access-matrix#196` |
@@ -374,15 +374,16 @@ and every proof (`rows[].proof`).
 |  | onlyAdminsSeeAllTimeEntries=true | = | = | = | varies | `recordings/live-settings-entries#174` |
 |  | onlyAdminsSeeBillableRates=false, taskRateEnabled=true | = | = | allow | allow | `recordings/live-settings-rates#59` |
 |  | roleProfile=a; roleProfile=b; roleProfile=d | = | allow | allow | allow | `role-access-matrix#219` |
-| `timeEntries.getMultipleTimeEntries` | start settings (and 2 more) | allow | allow | allow (hourlyRate hidden, costRate hidden) | allow (hourlyRate hidden, costRate hidden) | `recordings/effects-r13-effect#9` |
-|  | roleProfile=a | = | = | allow | allow | `role-access-matrix#271` |
-| `timeEntries.listForUser` | start settings (and 3 more) | allow | allow | allow (hourlyRate hidden, costRate hidden) | allow (hourlyRate hidden, costRate hidden) | `recordings/lag-entries-member#11` |
+| `timeEntries.getMultipleTimeEntries` | start settings (and 2 more) | allow | allow (hourlyRate hidden, costRate hidden) | allow (hourlyRate hidden, costRate hidden) | allow (hourlyRate hidden, costRate hidden) | `recordings/effects-r13-effect#9` |
+|  | roleProfile=a | = | allow | allow | allow | `role-access-matrix#271` |
+| `timeEntries.listForUser` | start settings (and 3 more) | allow | allow (hourlyRate hidden, costRate hidden) | allow (hourlyRate hidden, costRate hidden) | allow (hourlyRate hidden, costRate hidden) | `recordings/lag-entries-member#11` |
 |  | onlyAdminsSeeAllTimeEntries=true | = | = | = | varies | `recordings/live-settings-entries#26` |
-|  | onlyAdminsSeeBillableRates=false, taskRateEnabled=true; roleProfile=a; roleProfile=b | = | = | allow | allow | `recordings/live-settings-rates#65` |
+|  | onlyAdminsSeeBillableRates=false, taskRateEnabled=true | = | = | allow | allow | `recordings/live-settings-rates#65` |
+|  | roleProfile=a; roleProfile=b | = | allow | allow | allow | `role-access-matrix#221` |
 |  | roleProfile=d | = | varies | allow | varies | `role-access-matrix#958` |
-| `timeEntries.listInProgress` | start settings (and 2 more) | allow | allow | allow (hourlyRate hidden, costRate hidden) | allow (hourlyRate hidden, costRate hidden) | `recordings/entry-rules-2026-12-22#346` |
+| `timeEntries.listInProgress` | start settings (and 2 more) | allow | allow (hourlyRate hidden, costRate hidden) | allow (hourlyRate hidden, costRate hidden) | allow (hourlyRate hidden, costRate hidden) | `recordings/entry-rules-2026-12-22#346` |
 |  | onlyAdminsSeeAllTimeEntries=true | = | = | = | deny (onlyAdminsSeeAllTimeEntries=true) | `recordings/live-settings-entries#33` |
-|  | roleProfile=a; roleProfile=b | = | = | allow | allow | `role-access-matrix#223` |
+|  | roleProfile=a; roleProfile=b | = | allow | allow | allow | `role-access-matrix#223` |
 |  | roleProfile=d | = | deny (roleProfile=d) | deny (roleProfile=d) | deny (roleProfile=d) | `role-access-matrix#959` |
 | `timeEntries.markInvoiced` | start settings (and 2 more) | allow | deny | deny | deny | `recordings/clears-r13-effect#10` |
 | `timeEntries.startTimer` | start settings | allow | varies | varies | varies | `recordings/entry-rules-2026-12-22#324` |
@@ -421,7 +422,7 @@ and every proof (`rows[].proof`).
 |  | timeOff.active=false | deny (timeOff.active=false) | = | deny (timeOff.active=false) | deny (timeOff.active=false) | `recordings/live-settings-time-off#29` |
 | `timeOffPolicies.delete` | start settings (and 1 more) | allow | deny | deny | deny | `recordings/effects-m-gap2#113` |
 |  | timeOff.active=false | deny (timeOff.active=false) | = | deny (timeOff.active=false) | deny (timeOff.active=false) | `recordings/live-settings-time-off#32` |
-| `timeOffPolicies.get` | start settings | allow | varies: target | varies | varies | `recordings/live-policies#25` |
+| `timeOffPolicies.get` | start settings | allow | varies | varies | varies | `recordings/live-policies#25` |
 |  | timeOff.active=false | deny (timeOff.active=false) | = | deny (timeOff.active=false) | deny (timeOff.active=false) | `recordings/live-settings-time-off#28` |
 |  | roleProfile=a | = | allow | allow | allow | `role-access-matrix#268` |
 | `timeOffPolicies.list` | start settings (and 6 more) | allow | allow | allow | allow | `role-rows/settings-baseline#56` |

@@ -327,16 +327,15 @@ test("a key that did not have the role of its label gives no answer of that role
     for(const {lacked:role,recordings} of lacked)assert.deepEqual(of(role,recordings),[]);
     // The rows of the others in such a recording count.
     for(const role of ["owner","member","team_manager"])assert.ok(of(role,["admin-domain-reads.json"]).length,role);
-    // Beside those recordings only the sweeps ask for the created records, and a key that had the role was refused there.
+    // A recording that shows the role in the roster has the refusal of the created records.
     const [created,...others]=rows.filter(r=>r.operation==="getCreatedEntityInfo"&&r.role==="project_manager");
     assert.deepEqual([created.decision,created.proof?.by,created.answers.map(a=>a.status),others],["deny","role",[403],[]]);
     const [file,row]=created.answers[0].source.split("#/rows/");
     assert.equal(splitOf(file),"tuning");
-    const sweep=JSON.parse(readFileSync(new URL("../../"+file,import.meta.url),"utf8")).rows;
-    assert.deepEqual([sweep[row].role,sweep[row].status,/entities\/created$/.test(sweep[row].path)],["project_manager",403,true]);
-    const plan=role=>new Set(sweep.filter(r=>r.role===role&&r.method==="GET"&&r.path.endsWith("/scheduling/assignments/all")).map(r=>r.status));
-    assert.deepEqual([[...plan("project_manager")],[...plan("member")]],[[200],[403]]);
-    assert.deepEqual(rows.filter(r=>r.operation==="getProjectTotals"&&r.role==="project_manager").map(r=>r.decision),["allow"]);
+    const {context,rows:asked}=JSON.parse(readFileSync(new URL("../../"+file,import.meta.url),"utf8")),proof=context.roleProof.project_manager;
+    assert.deepEqual([asked[row].role,asked[row].status,/entities\/created$/.test(asked[row].path)],["project_manager",403,true]);
+    assert.deepEqual([proof.before,proof.during.map(r=>r.role),proof.plan,proof.after],[[],["PROJECT_MANAGER"],200,[]]);
+    assert.deepEqual(rows.filter(r=>r.operation==="getProjectTotals"&&r.role==="project_manager").map(r=>r.decision),["allow","allow"]);
 });
 
 test("the page names each operation whose refusals of a project manager are from the night of the doubt, or from a key whose role no sweep shows", () => {
