@@ -1,8 +1,9 @@
 import { IntentResolutionError, resolveIntentRef, similarRecords, type IntentLookup } from "@apet97/clockify115-sdk/intents";
+import { looksLikeClockifyId } from "@apet97/clockify115-sdk/resolve";
 import { isBillableWork } from "@apet97/clockify115-sdk/timer";
 
 import type { ClockifyClient } from "../client.js";
-import { LookupError } from "../failure.js";
+import { LookupError, UsageError } from "../failure.js";
 import { shellWord } from "../receipt.js";
 
 const MAX_CANDIDATES = 5;
@@ -11,7 +12,7 @@ async function resolveName(
     client: ClockifyClient,
     workspaceId: string,
     ref: string,
-    noun: "client" | "project" | "task" | "tag",
+    noun: IntentLookup["kind"],
     projectId?: string,
 ): Promise<string> {
     const input: IntentLookup = noun === "task" ? { kind: noun, value: ref, ...(projectId !== undefined && { projectId }) } : { kind: noun, value: ref };
@@ -36,9 +37,10 @@ async function resolveName(
 
         const location = projectId === undefined ? "" : ` ${scope}`;
         const ids = error.candidates.slice(0, MAX_CANDIDATES).map((row) => row.id);
-        const lookup = error.source === "project" ? undefined
+        // No command lists the expense categories or the time-off policies.
+        const lookup = error.source === "project" || noun === "category" || noun === "policy" ? undefined
             : `clk115 ${noun}s list ${projectId === undefined ? "" : `${shellWord(projectId)} `}--name ${shellWord(ref)} --json`;
-        throw new LookupError("ambiguous", `multiple ${noun}s named ${name}${location}; provide the 24-character id instead`, { ids, ...(lookup && { lookup }) });
+        throw new LookupError("ambiguous", `multiple ${noun.replace(/y$/, "ie")}s named ${name}${location}; provide the 24-character id instead`, { ids, ...(lookup && { lookup }) });
     }
 }
 
@@ -52,6 +54,29 @@ export function resolveClientId(client: ClockifyClient, workspaceId: string, ref
 
 export function resolveTaskId(client: ClockifyClient, workspaceId: string, projectId: string, ref: string): Promise<string> {
     return resolveName(client, workspaceId, ref, "task", projectId);
+}
+
+export async function resolveUserIds(client: ClockifyClient, workspaceId: string, refs: string[]): Promise<string[]> {
+    const ids: string[] = [];
+    for (const ref of refs) ids.push(await resolveName(client, workspaceId, ref, "user"));
+    return ids;
+}
+
+const REFERENCES = ["client", "project", "user", "category", "policy"] as const;
+
+/** Puts the ID in the place of each name that the options of a command hold. An ID costs no request. */
+export async function resolveOptions(
+    client: ClockifyClient,
+    workspaceId: string,
+    opts: Partial<Record<(typeof REFERENCES)[number] | "task", string>>,
+): Promise<void> {
+    const taskName = opts.task && !looksLikeClockifyId(opts.task) ? opts.task : undefined;
+    if (taskName && !opts.project) throw new UsageError("--task with a name needs --project: a task is found in its project.");
+    for (const noun of REFERENCES) {
+        const ref = opts[noun];
+        if (ref) opts[noun] = await resolveName(client, workspaceId, ref, noun);
+    }
+    if (taskName && opts.project) opts.task = await resolveTaskId(client, workspaceId, opts.project, taskName);
 }
 
 export async function resolveTagIds(client: ClockifyClient, workspaceId: string, refs: string[]): Promise<string[]> {

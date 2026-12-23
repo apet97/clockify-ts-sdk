@@ -6,6 +6,7 @@ import { dispatchedWrite } from "../write-outcome.js";
 
 import { printWrote, requireRfc3339Timestamp, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
+import { resolveOptions } from "./resolve-refs.js";
 import type { Registrar } from "./types.js";
 
 type ApprovalPeriod = "WEEKLY" | "SEMI_MONTHLY" | "MONTHLY";
@@ -89,10 +90,10 @@ export const registerApprovalsCommand: Registrar = (program, services) => {
         .addHelpText(
             "after",
             "\nExamples:\n" +
-                "  $ clk115 approvals submit-for-user-with-type --user user_123 --type TIMESHEET \\\n" +
+                "  $ clk115 approvals submit-for-user-with-type --user \"Ana Kovac\" --type TIMESHEET \\\n" +
                 "      --period-start 2026-06-01T00:00:00Z\n",
         )
-        .requiredOption("--user <id>", "User ID whose approval request is submitted.")
+        .requiredOption("--user <name|id>", "Name, email or ID of the person whose request is submitted.")
         .requiredOption(
             "--type <type>",
             "Approval request type: TIMESHEET, EXPENSE, or TIMESHEET_AND_EXPENSE.",
@@ -107,6 +108,7 @@ export const registerApprovalsCommand: Registrar = (program, services) => {
             };
             if (opts.period) body.period = requireEnum(opts.period, PERIODS, "period");
             const { client, workspaceId, output } = await resolveContext(this, services);
+            await resolveOptions(client, workspaceId, opts);
             const created = await dispatchedWrite(this, () => client.approvals.submitForUserWithType({
                 workspaceId,
                 userId: opts.user,

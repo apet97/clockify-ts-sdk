@@ -11,7 +11,7 @@ import { buildProgram, main } from "../src/index.js";
 
 import { clientRecord } from "./records.js";
 
-const user = crypto.randomUUID();
+const user = "0000000000000000000000a1";
 const config = { apiKey: crypto.randomUUID(), workspaceId: crypto.randomUUID() };
 const start = "2026-06-01T00:00:00Z";
 const end = "2026-06-02T00:00:00Z";
@@ -59,7 +59,7 @@ const balanceArgs = [
     "balance-assignment",
     "create",
     "--policy",
-    "example",
+    "0000000000000000000000d1",
     "--user",
     user,
     "--balance",
@@ -170,7 +170,7 @@ it("CLI-17 discloses the requested publication window in help and receipt", asyn
             "--user",
             user,
             "--project",
-            "example",
+            "0000000000000000000000b1",
             "--start",
             start,
             "--end",
@@ -423,7 +423,7 @@ it("CLI-13 carries the known create into the receipt when scheduling publish fai
                 "--user",
                 user,
                 "--project",
-                "example",
+                "0000000000000000000000b1",
                 "--start",
                 start,
                 "--end",
@@ -548,7 +548,7 @@ it("the built-in transport does not count a prerequisite read as the write", asy
 });
 
 describe("CLI-24 scheduling create", () => {
-    const args = ["--json", "scheduling", "create", "--user", user, "--project", "example",
+    const args = ["--json", "scheduling", "create", "--user", user, "--project", "0000000000000000000000b1",
         "--start", start, "--end", end, "--hours-per-day", "1"];
 
     describe.each([["--publish"], []])("%s", (...flags: string[]) => {
@@ -733,7 +733,7 @@ describe.each([["create"], ["update", "example"]])("CLI-29 expenses %s", (...ope
     const expense = async (amount: string) => {
         const send = vi.fn(async (_request: { amount: number }) => ({ id: "example" }));
         const fetchUser = vi.fn(async () => ({ id: user }));
-        const exit = await run(["--json", "expenses", ...operation, "--amount", amount, "--category", "example",
+        const exit = await run(["--json", "expenses", ...operation, "--amount", amount, "--category", "0000000000000000000000ca",
             "--user", user, "--date", "2026-01-01"], { expenses: { create: send, update: send }, users: { getCurrentUser: fetchUser } });
         return { exit, sent: send.mock.calls.map(([request]) => request.amount) };
     };

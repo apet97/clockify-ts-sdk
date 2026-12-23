@@ -12,7 +12,7 @@ interface ApprovalCalls {
 
 const created = {
     id: "ar-1",
-    owner: { userId: "u-9" },
+    owner: { userId: "0000000000000000000000a9" },
     type: "TIMESHEET",
     status: { state: "PENDING" },
 };
@@ -150,7 +150,7 @@ describe("approvals submit-for-user-with-type", () => {
             ...base,
             "submit-for-user-with-type",
             "--user",
-            "u-9",
+            "0000000000000000000000a9",
             "--type",
             "TIMESHEET_AND_EXPENSE",
             "--period-start",
@@ -158,13 +158,13 @@ describe("approvals submit-for-user-with-type", () => {
         ]);
         expect(calls.forUser[0]).toEqual({
             workspaceId: "ws-1",
-            userId: "u-9",
+            userId: "0000000000000000000000a9",
             type: "TIMESHEET_AND_EXPENSE",
             body: { periodStart: "2026-08-03T00:00:00Z" },
         });
         expect(lastPayload()).toMatchObject({
             action: "approvals.submit-for-user-with-type",
-            user: "u-9",
+            user: "0000000000000000000000a9",
         });
     });
 
@@ -175,7 +175,7 @@ describe("approvals submit-for-user-with-type", () => {
                 ...base,
                 "submit-for-user-with-type",
                 "--user",
-                "u-9",
+                "0000000000000000000000a9",
                 "--type",
                 "EXPENSE",
                 "--period-start",

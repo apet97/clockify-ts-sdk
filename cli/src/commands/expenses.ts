@@ -25,6 +25,7 @@ import {
     rootProgram,
 } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
+import { resolveOptions } from "./resolve-refs.js";
 import type { Registrar } from "./types.js";
 
 const DEFAULT_EXPENSE_LIMIT = policy.paging.expenseCliLimit;
@@ -186,11 +187,11 @@ export const registerExpensesCommand: Registrar = (program, services) => {
 
     leafCommand(expenses, "create", "write")
         .requiredOption("--amount <n>", EXPENSE_AMOUNT_HELP, parseExpenseAmount)
-        .requiredOption("--category <id>", "Expense category ID.")
+        .requiredOption("--category <name|id>", "Expense category name or ID.")
         .requiredOption("--date <date>", "Expense date (YYYY-MM-DD or ISO).")
-        .option("--user <id>", "Owning user ID (defaults to the API-key owner).")
-        .option("--project <id>", "Project ID.")
-        .option("--task <id>", "Task ID.")
+        .option("--user <name|id>", "Name, email or ID of the owner (defaults to the API-key owner).")
+        .option("--project <name|id>", "Project name or ID.")
+        .option("--task <name|id>", "Task name or ID. A name needs --project.")
         .option("--notes <text>", "Notes.")
         .option("--billable", "Mark as billable.")
         .option("--no-billable", "Mark as non-billable.")
@@ -200,11 +201,12 @@ export const registerExpensesCommand: Registrar = (program, services) => {
         .addHelpText(
             "after",
             "\nExamples:\n" +
-                "  $ clk115 expenses create --amount 42.50 --category cat_123 --date 2026-06-01\n",
+                "  $ clk115 expenses create --amount 42.50 --category Travel --date 2026-06-01\n",
         )
         .action(async function (this: Command, opts) {
             const date = promoteDateBoundary(opts.date, "date", "start");
             const { client, workspaceId, output } = await resolveContext(this, services);
+            await resolveOptions(client, workspaceId, opts);
             const userId =
                 (opts.user as string | undefined) ||
                 (await requireCurrentUserId(client, "pass --user"));
@@ -252,11 +254,11 @@ export const registerExpensesCommand: Registrar = (program, services) => {
     leafCommand(expenses, "update", "write")
         .argument("<id>", "Expense ID.")
         .requiredOption("--amount <n>", EXPENSE_AMOUNT_HELP, parseExpenseAmount)
-        .requiredOption("--category <id>", "Expense category ID.")
+        .requiredOption("--category <name|id>", "Expense category name or ID.")
         .requiredOption("--date <date>", "Expense date (YYYY-MM-DD or ISO).")
-        .requiredOption("--user <id>", "Owning user ID.")
-        .option("--project <id>", "Project ID.")
-        .option("--task <id>", "Task ID.")
+        .requiredOption("--user <name|id>", "Name, email or ID of the owner.")
+        .option("--project <name|id>", "Project name or ID.")
+        .option("--task <name|id>", "Task name or ID. A name needs --project.")
         .option("--notes <text>", "Notes.")
         .option("--billable", "Mark as billable.")
         .option("--no-billable", "Mark as non-billable.")
@@ -266,17 +268,14 @@ export const registerExpensesCommand: Registrar = (program, services) => {
         .addHelpText(
             "after",
             "\nExamples:\n" +
-                "  $ clk115 expenses update expense_123 --amount 50 --category cat_123 \\\n" +
-                "      --date 2026-06-01 --user user_123\n",
+                "  $ clk115 expenses update expense_123 --amount 50 --category Travel \\\n" +
+                "      --date 2026-06-01 --user \"Ana Kovac\"\n",
         )
         .action(async function (this: Command, id: string, opts) {
-            const fields: ExpenseUpdateFields = {
-                amount: opts.amount,
-                categoryId: opts.category,
-                date: promoteDateBoundary(opts.date, "date", "start"),
-            };
+            const date = promoteDateBoundary(opts.date, "date", "start");
             const { client, workspaceId, output } = await resolveContext(this, services);
-
+            await resolveOptions(client, workspaceId, opts);
+            const fields: ExpenseUpdateFields = { amount: opts.amount, categoryId: opts.category, date };
             if (opts.project) fields.projectId = opts.project;
             if (opts.task) fields.taskId = opts.task;
             if (opts.notes !== undefined) fields.notes = opts.notes;

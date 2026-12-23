@@ -19,6 +19,7 @@ import {
     splitList,
 } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
+import { resolveOptions, resolveUserIds } from "./resolve-refs.js";
 import type { Registrar } from "./types.js";
 
 const DEFAULT_TIME_OFF_LIMIT = policy.paging.cliTimeOff;
@@ -44,7 +45,7 @@ export const registerTimeOffCommand: Registrar = (program, services) => {
             "after",
             "\nExamples:\n" +
                 "  $ clk115 timeoff list\n" +
-                "  $ clk115 timeoff list --status PENDING --user user_123\n",
+                "  $ clk115 timeoff list --status PENDING --user \"Ana Kovac\"\n",
         )
         .option("--page <n>", "Page number.", parseIntArg, 1)
         .option("--limit <n>", `Items per page (default ${DEFAULT_TIME_OFF_LIMIT}, max ${MAX_PAGE_SIZE}).`, parseIntArg, DEFAULT_TIME_OFF_LIMIT)
@@ -54,7 +55,7 @@ export const registerTimeOffCommand: Registrar = (program, services) => {
             "--status <statuses>",
             "Comma-separated statuses (PENDING, APPROVED, REJECTED, ALL).",
         )
-        .option("--user <ids>", "Comma-separated user IDs to scope the search.")
+        .option("--user <names|ids>", "Only the requests of these people: names, emails or IDs, separated by commas.")
         .action(async function (this: Command, opts) {
             const start = opts.start ? requireDateOrRfc3339(opts.start, "start") : undefined;
             const end = opts.end ? requireDateOrRfc3339(opts.end, "end") : undefined;
@@ -74,7 +75,7 @@ export const registerTimeOffCommand: Registrar = (program, services) => {
                 pageSize: clampPageSize(opts.limit),
             };
             if (statuses !== undefined) req.statuses = statuses as ClockifyApi.RequestStatusType[];
-            if (opts.user) req.users = splitList(opts.user);
+            if (opts.user) req.users = await resolveUserIds(client, workspaceId, splitList(opts.user));
             const response = await client.timeOff.list(req);
             const items = response.requests ?? [];
             const rows = items.map(({ id, userId, policyId, status, timeOffPeriod, note }: {
@@ -109,9 +110,9 @@ export const registerTimeOffCommand: Registrar = (program, services) => {
         .addHelpText(
             "after",
             "\nExamples:\n" +
-                "  $ clk115 timeoff submit --policy policy_456 --start 2026-07-01 --days 1\n",
+                "  $ clk115 timeoff submit --policy Vacation --start 2026-07-01 --days 1\n",
         )
-        .requiredOption("--policy <id>", "Time-off policy ID.")
+        .requiredOption("--policy <name|id>", "Time-off policy name or ID.")
         .requiredOption(
             "--start <date>",
             "Period start (date-only YYYY-MM-DD for DAYS-unit policies, RFC3339 for HOURS-unit).",
@@ -155,6 +156,7 @@ export const registerTimeOffCommand: Registrar = (program, services) => {
                     ? undefined
                     : requireRfc3339Timestamp(opts.end, "end");
             const { client, workspaceId, output } = await resolveContext(this, services);
+            await resolveOptions(client, workspaceId, opts);
             const period: ClockifyApi.PeriodV1Request = { start };
             if (end !== undefined) period.end = end;
             if (Number.isFinite(opts.days)) period.days = opts.days;

@@ -16,6 +16,7 @@ import {
     splitList,
 } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
+import { resolveOptions, resolveUserIds } from "./resolve-refs.js";
 import type { Services } from "./types.js";
 
 function dateRange(opts: {
@@ -39,12 +40,13 @@ export function registerBalanceAssignmentCommands(timeoff: Command, services: Se
         .addHelpText(
             "after",
             "\nExamples:\n" +
-                "  $ clk115 timeoff balance-assignment list --user user_123 --policy policy_456\n",
+                "  $ clk115 timeoff balance-assignment list --user \"Ana Kovac\" --policy Vacation\n",
         )
-        .requiredOption("--user <id>", "User ID.")
-        .requiredOption("--policy <id>", "Time-off policy ID.")
+        .requiredOption("--user <name|id>", "Name, email or ID of the person.")
+        .requiredOption("--policy <name|id>", "Time-off policy name or ID.")
         .action(async function (this: Command, opts) {
             const { client, workspaceId, output } = await resolveContext(this, services);
+            await resolveOptions(client, workspaceId, opts);
             const assignments = await client.balanceAssignment.getBalanceAssignmentsForUserAndPolicy({
                 workspaceId,
                 userId: opts.user,
@@ -67,24 +69,27 @@ export function registerBalanceAssignmentCommands(timeoff: Command, services: Se
         .addHelpText(
             "after",
             "\nExamples:\n" +
-                "  $ clk115 timeoff balance-assignment create --policy policy_456 \\\n" +
-                "      --user user_123 --balance 5\n",
+                "  $ clk115 timeoff balance-assignment create --policy Vacation \\\n" +
+                "      --user \"Ana Kovac\" --balance 5\n",
         )
-        .requiredOption("--policy <id>", "Time-off policy ID.")
-        .requiredOption("--user <ids>", "Comma-separated user IDs.")
+        .requiredOption("--policy <name|id>", "Time-off policy name or ID.")
+        .requiredOption("--user <names|ids>", "Names, emails or IDs of the people, separated by commas.")
         .requiredOption("--balance <amount>", "Balance to add, more than 0. To lower a balance, use update --change.", parseFloatArg)
         .option("--note <text>", "Note explaining the balance change.")
         .option("--start <date>", "Balance window start (YYYY-MM-DD).")
         .option("--end <date>", "Balance window end (YYYY-MM-DD).")
         .action(async function (this: Command, opts) {
             const range = dateRange(opts);
-            const userIds = splitList(opts.user);
-            if (userIds.length === 0) throw new UsageError("--user needs at least one user ID");
+            const people = splitList(opts.user);
+            if (people.length === 0) throw new UsageError("--user needs at least one user ID or name");
             const { client, workspaceId, output } = await resolveContext(this, services);
+            const refs = { policy: opts.policy as string };
+            await resolveOptions(client, workspaceId, refs);
+            const policyId = refs.policy, userIds = await resolveUserIds(client, workspaceId, people);
             const body: ClockifyRequestBody<ClockifyApi.CreateBalanceAssignmentBalanceAssignmentRequest> =
                 {
                     balance: opts.balance,
-                    policyId: opts.policy,
+                    policyId,
                     userIds,
                 };
             if (opts.note !== undefined) body.note = opts.note;
@@ -95,14 +100,14 @@ export function registerBalanceAssignmentCommands(timeoff: Command, services: Se
                     ok: true,
                     action: "timeoff.balance-assignment.create",
                     entity: "balance_assignment",
-                    ids: { policyId: opts.policy },
-                    data: { policyId: opts.policy, userIds, balance: opts.balance },
+                    ids: { policyId },
+                    data: { policyId, userIds, balance: opts.balance },
                     warnings: [
                         "The API returns no assignment ID. Run the listed read-back to see the resulting balance.",
                     ],
                     next: [
                         {
-                            command: `clk115 timeoff balance-assignment list --user ${userIds[0]} --policy ${opts.policy} --json`,
+                            command: `clk115 timeoff balance-assignment list --user ${userIds[0]} --policy ${policyId} --json`,
                             reason: "Read back the resulting balance.",
                         },
                     ],
@@ -116,12 +121,12 @@ export function registerBalanceAssignmentCommands(timeoff: Command, services: Se
         .addHelpText(
             "after",
             "\nExamples:\n" +
-                "  $ clk115 timeoff balance-assignment update --id ba_123 --user user_123 \\\n" +
-                "      --policy policy_456 --change -2\n",
+                "  $ clk115 timeoff balance-assignment update --id ba_123 --user \"Ana Kovac\" \\\n" +
+                "      --policy Vacation --change -2\n",
         )
         .requiredOption("--id <id>", "Balance assignment ID.")
-        .requiredOption("--user <id>", "User ID.")
-        .requiredOption("--policy <id>", "Time-off policy ID.")
+        .requiredOption("--user <name|id>", "Name, email or ID of the person.")
+        .requiredOption("--policy <name|id>", "Time-off policy name or ID.")
         .requiredOption(
             "--change <amount>",
             "Balance delta; negative withdraws balance.",
@@ -133,6 +138,7 @@ export function registerBalanceAssignmentCommands(timeoff: Command, services: Se
         .action(async function (this: Command, opts) {
             const range = dateRange(opts);
             const { client, workspaceId, output } = await resolveContext(this, services);
+            await resolveOptions(client, workspaceId, opts);
             const body: ClockifyRequestBody<ClockifyApi.UpdateBalanceAssignmentBalanceAssignmentRequest> =
                 { balanceChange: opts.change };
             if (opts.note !== undefined) body.note = opts.note;
@@ -165,12 +171,12 @@ export function registerBalanceAssignmentCommands(timeoff: Command, services: Se
         .addHelpText(
             "after",
             "\nExamples:\n" +
-                "  $ clk115 timeoff balance-assignment delete --id ba_123 --user user_123 \\\n" +
-                "      --policy policy_456 --note \"Correcting overage\"\n",
+                "  $ clk115 timeoff balance-assignment delete --id ba_123 --user \"Ana Kovac\" \\\n" +
+                "      --policy Vacation --note \"Correcting overage\"\n",
         )
         .requiredOption("--id <id>", "Balance assignment ID.")
-        .requiredOption("--user <id>", "User ID.")
-        .requiredOption("--policy <id>", "Time-off policy ID.")
+        .requiredOption("--user <name|id>", "Name, email or ID of the person.")
+        .requiredOption("--policy <name|id>", "Time-off policy name or ID.")
         .requiredOption("--note <text>", "Note explaining the deletion. The API rejects an empty note.")
         .action(async function (this: Command, opts) {
             if (typeof opts.note !== "string" || opts.note.trim() === "") {
@@ -179,6 +185,7 @@ export function registerBalanceAssignmentCommands(timeoff: Command, services: Se
                 );
             }
             const { client, workspaceId, output } = await resolveContext(this, services);
+            await resolveOptions(client, workspaceId, opts);
             await dispatchedWrite(this, () => client.balanceAssignment.deleteBalanceAssignment({
                 workspaceId,
                 userId: opts.user,

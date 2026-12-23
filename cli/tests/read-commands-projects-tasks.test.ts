@@ -15,9 +15,9 @@ describe("project and task read command branches", () => {
                     calls.push(req);
                     return [
                         {
-                            id: "p-1",
+                            id: "0000000000000000000000b1",
                             name: "Website",
-                            clientId: "c-1",
+                            clientId: "0000000000000000000000c1",
                             archived: true,
                             billable: true,
                         },
@@ -28,17 +28,17 @@ describe("project and task read command branches", () => {
         };
         await makeProgram(registerProjectsCommand, client as unknown as ClockifyClient).parseAsync([
             "node", "clk115", "--json", "projects", "list", "--limit", "999", "--name", "Web", "--archived", "--client",
-            "c-1",
+            "0000000000000000000000c1",
         ]);
         expect(calls[0]).toMatchObject({
             workspaceId: "ws-1",
             "page-size": 200,
             name: "Web",
             archived: true,
-            clients: ["c-1"],
+            clients: ["0000000000000000000000c1"],
         });
         const rows = lastJson() as Array<Record<string, unknown>>;
-        expect(rows[0]).toMatchObject({ id: "p-1", archived: true, billable: true });
+        expect(rows[0]).toMatchObject({ id: "0000000000000000000000b1", archived: true, billable: true });
         expect(rows[1]).toMatchObject({ id: "", name: "", archived: false, billable: false });
     });
 
@@ -54,12 +54,12 @@ describe("project and task read command branches", () => {
             },
         };
         await makeProgram(registerProjectsCommand, client as unknown as ClockifyClient).parseAsync([
-            "node", "clk115", "--json", "projects", "create", "Website", "--client", "c-1", "--color", "#123456",
+            "node", "clk115", "--json", "projects", "create", "Website", "--client", "0000000000000000000000c1", "--color", "#123456",
             "--billable",
         ]);
         expect(calls[0]!.body).toMatchObject({
             name: "Website",
-            clientId: "c-1",
+            clientId: "0000000000000000000000c1",
             color: "#123456",
             billable: true,
         });
@@ -91,11 +91,11 @@ describe("project and task read command branches", () => {
         expect(calls[0]!.body).toEqual({ name: "Minimal" });
 
         await makeProgram(registerProjectsCommand, client as unknown as ClockifyClient).parseAsync([
-            "node", "clk115", "--json", "projects", "update", "p-3", "--client", "c-1", "--color", "#abcdef", "--note",
+            "node", "clk115", "--json", "projects", "update", "p-3", "--client", "0000000000000000000000c1", "--color", "#abcdef", "--note",
             "", "--no-billable", "--no-archived",
         ]);
         expect(calls[2]!.body).toMatchObject({
-            clientId: "c-1",
+            clientId: "0000000000000000000000c1",
             color: "#abcdef",
             note: "",
             billable: false,
@@ -118,11 +118,11 @@ describe("project and task read command branches", () => {
             },
         };
         await makeProgram(registerTasksCommand, client as unknown as ClockifyClient).parseAsync([
-            "node", "clk115", "--json", "tasks", "list", "p-1", "--limit", "10", "--name", "QA",
+            "node", "clk115", "--json", "tasks", "list", "0000000000000000000000b1", "--limit", "10", "--name", "QA",
         ]);
         expect(calls[0]).toMatchObject({
             workspaceId: "ws-1",
-            projectId: "p-1",
+            projectId: "0000000000000000000000b1",
             "page-size": 10,
             name: "QA",
         });
@@ -143,14 +143,14 @@ describe("project and task read command branches", () => {
             },
         };
         await makeProgram(registerTasksCommand, client as unknown as ClockifyClient).parseAsync([
-            "node", "clk115", "--json", "tasks", "create", "p-1", "QA", "--estimate", "PT8H", "--billable",
-            "--assignee", "u-1", "u-2",
+            "node", "clk115", "--json", "tasks", "create", "0000000000000000000000b1", "QA", "--estimate", "PT8H", "--billable",
+            "--assignee", "0000000000000000000000a1", "0000000000000000000000a2",
         ]);
         expect(calls[0]!.body).toMatchObject({
             name: "QA",
             estimate: "PT8H",
             billable: true,
-            assigneeIds: ["u-1", "u-2"],
+            assigneeIds: ["0000000000000000000000a1", "0000000000000000000000a2"],
         });
     });
 });

@@ -29,10 +29,10 @@ describe("projects CRUD", () => {
         const calls: Calls = { updates: [], deletes: [], creates: [] };
         const client = {
             projects: {
-                get: async () => ({ id: "p-1", name: "Acme", archived: false, billable: true, public: true }),
+                get: async () => ({ id: "0000000000000000000000b1", name: "Acme", archived: false, billable: true, public: true }),
                 update: async (body: Record<string, unknown>) => {
                     calls.updates.push(body);
-                    return { id: "p-1", name: body.name ?? "Acme" };
+                    return { id: "0000000000000000000000b1", name: body.name ?? "Acme" };
                 },
                 delete: async (body: Record<string, unknown>) => {
                     calls.deletes.push(body);
@@ -46,17 +46,17 @@ describe("projects CRUD", () => {
     it("update emits an updated receipt", async () => {
         const { client } = makeClient();
         await makeProgram(registerProjectsCommand, client).parseAsync([
-            "node", "clk115", "--json", "projects", "update", "p-1", "--name", "Renamed",
+            "node", "clk115", "--json", "projects", "update", "0000000000000000000000b1", "--name", "Renamed",
         ]);
         const payload = lastPayload();
         expect(payload.action).toBe("projects.update");
-        expect(payload.ids).toMatchObject({ projectId: "p-1" });
+        expect(payload.ids).toMatchObject({ projectId: "0000000000000000000000b1" });
     });
 
     it("delete archives first, then deletes, with deleted:true receipt", async () => {
         const { client, calls } = makeClient();
         await makeProgram(registerProjectsCommand, client).parseAsync([
-            "node", "clk115", "--json", "projects", "delete", "p-1",
+            "node", "clk115", "--json", "projects", "delete", "0000000000000000000000b1",
         ]);
         expect(calls.updates[calls.updates.length - 1]).toMatchObject({
             body: { archived: true, name: "Acme", billable: true, isPublic: true },
@@ -74,16 +74,16 @@ describe("projects on a Free workspace (updateProject.free-plan-public, owner-st
         const client = {
             workspaces: { get: async () => ({ id: "ws", featureSubscriptionType: "FREE", workspaceSettings: {} }) },
             projects: {
-                get: async () => ({ id: "p-1", name: "Acme", archived: false, billable: true, public: false }),
+                get: async () => ({ id: "0000000000000000000000b1", name: "Acme", archived: false, billable: true, public: false }),
                 update: async (req: Record<string, unknown>) => {
                     updates.push(req);
-                    return { id: "p-1", name: "Acme" };
+                    return { id: "0000000000000000000000b1", name: "Acme" };
                 },
                 delete: async () => undefined,
             },
         } as unknown as ClockifyClient;
-        await makeProgram(registerProjectsCommand, client).parseAsync(["node", "clk115", "--json", "projects", "update", "p-1", "--name", "Renamed"]);
-        await makeProgram(registerProjectsCommand, client).parseAsync(["node", "clk115", "--json", "projects", "delete", "p-1"]);
+        await makeProgram(registerProjectsCommand, client).parseAsync(["node", "clk115", "--json", "projects", "update", "0000000000000000000000b1", "--name", "Renamed"]);
+        await makeProgram(registerProjectsCommand, client).parseAsync(["node", "clk115", "--json", "projects", "delete", "0000000000000000000000b1"]);
         expect(updates.map((req) => (req.body as Record<string, unknown>).isPublic)).toEqual([true, true]);
     });
 });
@@ -239,14 +239,14 @@ describe("tasks CRUD", () => {
         const calls: Calls = { updates: [], deletes: [], creates: [] };
         const client = {
             tasks: {
-                get: async () => taskRecord({ id: "tk-1", name: "QA" }),
+                get: async () => taskRecord({ id: "000000000000000000000071", name: "QA" }),
                 create: async (body: Record<string, unknown>) => {
                     calls.creates.push(body);
-                    return { id: "tk-1", name: body.name };
+                    return { id: "000000000000000000000071", name: body.name };
                 },
                 update: async (body: Record<string, unknown>) => {
                     calls.updates.push(body);
-                    return { id: "tk-1", name: body.name ?? "QA" };
+                    return { id: "000000000000000000000071", name: body.name ?? "QA" };
                 },
                 delete: async (body: Record<string, unknown>) => {
                     calls.deletes.push(body);
@@ -260,19 +260,19 @@ describe("tasks CRUD", () => {
     it("create is project-scoped and emits a created receipt", async () => {
         const { client, calls } = makeClient();
         await makeProgram(registerTasksCommand, client).parseAsync([
-            "node", "clk115", "--json", "tasks", "create", "p-1", "Build",
+            "node", "clk115", "--json", "tasks", "create", "0000000000000000000000b1", "Build",
         ]);
-        expect(calls.creates[0]).toMatchObject({ projectId: "p-1", body: { name: "Build" } });
+        expect(calls.creates[0]).toMatchObject({ projectId: "0000000000000000000000b1", body: { name: "Build" } });
         expect(lastPayload().action).toBe("tasks.create");
     });
 
     it("delete marks DONE first, then deletes (deleted:true)", async () => {
         const { client, calls } = makeClient();
         await makeProgram(registerTasksCommand, client).parseAsync([
-            "node", "clk115", "--json", "tasks", "delete", "p-1", "tk-1",
+            "node", "clk115", "--json", "tasks", "delete", "0000000000000000000000b1", "000000000000000000000071",
         ]);
         expect(calls.updates[calls.updates.length - 1]).toMatchObject({
-            projectId: "p-1",
+            projectId: "0000000000000000000000b1",
             body: { status: "DONE", name: "QA", billable: false },
         });
         expect(calls.deletes).toHaveLength(1);
@@ -308,14 +308,14 @@ describe("expenses CRUD", () => {
         const { client, calls } = makeClient();
         await makeProgram(registerExpensesCommand, client).parseAsync([
             "node", "clk115", "--json", "expenses", "create",
-            "--amount", "12.5", "--category", "cat-1", "--date", "2026-06-18", "--user", "u-1",
+            "--amount", "12.5", "--category", "0000000000000000000000ca", "--date", "2026-06-18", "--user", "0000000000000000000000a1",
         ]);
         expect(calls.creates).toHaveLength(1);
         expect(calls.creates[0]).toMatchObject({
             amount: 12.5,
-            categoryId: "cat-1",
+            categoryId: "0000000000000000000000ca",
             date: "2026-06-18T00:00:00Z",
-            userId: "u-1",
+            userId: "0000000000000000000000a1",
             workspaceId: "ws-1",
         });
         expect(calls.creates[0]).not.toHaveProperty("changeFields");
@@ -326,7 +326,7 @@ describe("expenses CRUD", () => {
         const { client, calls } = makeClient();
         await makeProgram(registerExpensesCommand, client).parseAsync([
             "node", "clk115", "--json", "expenses", "create",
-            "--amount", "5", "--category", "cat-1", "--date", "2026-06-18",
+            "--amount", "5", "--category", "0000000000000000000000ca", "--date", "2026-06-18",
         ]);
         expect(calls.creates[0]).toMatchObject({ userId: "u-owner" });
     });
@@ -335,12 +335,12 @@ describe("expenses CRUD", () => {
         const { client, calls } = makeClient();
         await makeProgram(registerExpensesCommand, client).parseAsync([
             "node", "clk115", "--json", "expenses", "create",
-            "--amount", "12.5", "--category", "cat-1", "--date", "2026-06-18",
-            "--user", "u-1", "--project", "p-1", "--task", "tk-1", "--notes", "receipt",
+            "--amount", "12.5", "--category", "0000000000000000000000ca", "--date", "2026-06-18",
+            "--user", "0000000000000000000000a1", "--project", "0000000000000000000000b1", "--task", "000000000000000000000071", "--notes", "receipt",
         ]);
         expect(calls.creates[0]).toMatchObject({
-            projectId: "p-1",
-            taskId: "tk-1",
+            projectId: "0000000000000000000000b1",
+            taskId: "000000000000000000000071",
             notes: "receipt",
         });
     });
@@ -349,13 +349,13 @@ describe("expenses CRUD", () => {
         const { client, calls } = makeClient();
         await makeProgram(registerExpensesCommand, client).parseAsync([
             "node", "clk115", "--json", "expenses", "update", "ex-1",
-            "--amount", "12.5", "--category", "cat-1", "--date", "2026-06-18",
-            "--user", "u-1", "--project", "p-1", "--task", "tk-1",
+            "--amount", "12.5", "--category", "0000000000000000000000ca", "--date", "2026-06-18",
+            "--user", "0000000000000000000000a1", "--project", "0000000000000000000000b1", "--task", "000000000000000000000071",
             "--notes", "receipt", "--billable",
         ]);
         expect(calls.updates[0]).toMatchObject({
-            projectId: "p-1",
-            taskId: "tk-1",
+            projectId: "0000000000000000000000b1",
+            taskId: "000000000000000000000071",
             notes: "receipt",
             billable: true,
             changeFields: ["AMOUNT", "DATE", "PROJECT", "TASK", "CATEGORY", "NOTES", "BILLABLE"],
@@ -365,14 +365,14 @@ describe("expenses CRUD", () => {
     it("update derives changeFields from the supplied scalars", async () => {
         const { client, calls } = makeClient();
         await makeProgram(registerExpensesCommand, client).parseAsync([
-            "node", "clk115", "--json", "expenses", "update", "ex-1", "--amount", "12.5", "--category", "cat-1",
-            "--date", "2026-06-18", "--user", "u-1",
+            "node", "clk115", "--json", "expenses", "update", "ex-1", "--amount", "12.5", "--category", "0000000000000000000000ca",
+            "--date", "2026-06-18", "--user", "0000000000000000000000a1",
         ]);
         expect(calls.updates[0]).toMatchObject({
             amount: 12.5,
-            categoryId: "cat-1",
+            categoryId: "0000000000000000000000ca",
             date: "2026-06-18T00:00:00Z",
-            userId: "u-1",
+            userId: "0000000000000000000000a1",
             changeFields: ["AMOUNT", "DATE", "CATEGORY"],
         });
     });
@@ -401,7 +401,7 @@ describe("shared-reports CRUD", () => {
                     sharedReports: [],
                     reports: [{
                         id: "sr-1", name: "Weekly", type: "SUMMARY", isPublic: true, fixedDate: true,
-                        visibleToUsers: [{ id: "u-1", name: "U" }], visibleToUserGroups: [{ id: "g-1", name: "G" }],
+                        visibleToUsers: [{ id: "0000000000000000000000a1", name: "U" }], visibleToUserGroups: [{ id: "g-1", name: "G" }],
                     }],
                 }),
                 view: async (req: Record<string, unknown>) => {
@@ -463,7 +463,7 @@ describe("shared-reports CRUD", () => {
         );
     });
 
-    const stored = { name: "Weekly", isPublic: true, fixedDate: true, visibleToUsers: ["u-1"], visibleToUserGroups: ["g-1"] };
+    const stored = { name: "Weekly", isPublic: true, fixedDate: true, visibleToUsers: ["0000000000000000000000a1"], visibleToUserGroups: ["g-1"] };
     const filter = { dateRangeStart: "2026-06-01T00:00:00Z", dateRangeEnd: "2026-06-30T23:59:59Z", exportType: "JSON" };
     // The filter as the opened report shows it: Clockify keeps JSON as JSON_V1.
     const opened = async (): Promise<unknown> => ({ json: async () => ({ filters: { type: "SUMMARY", filter: { ...filter, exportType: "JSON_V1", users: null } } }) });
@@ -564,7 +564,7 @@ describe("users P1-7 writes", () => {
             memberProfiles: {
                 update: async (req: Record<string, unknown>) => {
                     profiles.push(req);
-                    return { id: "u-1" };
+                    return { id: "0000000000000000000000a1" };
                 },
             },
         };
@@ -598,9 +598,9 @@ describe("users P1-7 writes", () => {
     it("update-profile patches the member profile body", async () => {
         const { client, profiles } = makeClient();
         await makeProgram(registerUsersCommand, client).parseAsync([
-            "node", "clk115", "--json", "users", "update-profile", "u-1", "--week-start", "MONDAY",
+            "node", "clk115", "--json", "users", "update-profile", "0000000000000000000000a1", "--week-start", "MONDAY",
         ]);
-        expect(profiles[0]).toMatchObject({ userId: "u-1", body: { weekStart: "MONDAY" } });
+        expect(profiles[0]).toMatchObject({ userId: "0000000000000000000000a1", body: { weekStart: "MONDAY" } });
         expect(lastPayload().action).toBe("users.update-profile");
     });
 });

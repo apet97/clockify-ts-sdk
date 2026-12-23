@@ -200,9 +200,9 @@ describe("CLI exit and JSON error contract", () => {
                 "scheduling",
                 "create",
                 "--user",
-                "user-1",
+                "0000000000000000000000a1",
                 "--project",
-                "project-1",
+                "0000000000000000000000b1",
                 "--start",
                 "2026-06-01T00:00:00Z",
                 "--end",
@@ -290,7 +290,7 @@ function offline(client: object): Services {
 it("preserves a concurrent rename and reports the completed DONE stage", async () => {
     const task = taskRecord({ name: "Original" });
     const id = crypto.randomUUID();
-    const project = crypto.randomUUID();
+    const project = "0000000000000000000000b1";
     const code = await main(["node", "clk115", "--json", "tasks", "delete", project, id], offline({
         tasks: {
             get: async () => ({ ...task }),
@@ -313,7 +313,7 @@ it.each([true, false, undefined])("reads back an ambiguous publish (%s)", async 
     const id = crypto.randomUUID();
     const read = vi.fn(async () => [{ id: "other", published: true }, { id, published }]);
     const code = await main(["node", "clk115", "--json", "scheduling", "create",
-        "--user", crypto.randomUUID(), "--project", crypto.randomUUID(),
+        "--user", "0000000000000000000000a1", "--project", "0000000000000000000000b1",
         "--start", "2026-06-01T00:00:00Z", "--end", "2026-06-05T00:00:00Z",
         "--hours-per-day", "4", "--publish"], offline({ scheduling: {
             createRecurring: async () => [{ id }],
