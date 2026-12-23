@@ -6,6 +6,7 @@ import scopeMap from "../spec/surface/addon-scopes.json" with { type: "json" };
 import { createClockifyEmulator } from "./emulator.mjs";
 import { requestView } from "./emulator-approval-list.mjs";
 import { followPeriod, heldRecords, inSubmittedWeek, keepSubmissions } from "./emulator-approval-records.mjs";
+import { publication } from "./emulator-assignments.mjs";
 import { approvalPerson, approvalPeriods, approvals } from "./emulator-approvals.mjs";
 import { emulatorRoles, rosterAssignment } from "./emulator-controls.mjs";
 import { fromTasks, projectFields } from "./emulator-project-controls.mjs";
@@ -543,9 +544,6 @@ function eventPayload(local, event, { action, params }, row, body, before) {
     return row;
 }
 
-const published = (row, { start, end } = {}) =>
-    Date.parse(row.period?.start) <= Date.parse(end) && Date.parse(row.period?.end) >= Date.parse(start);
-
 /** The events of one change in the order Clockify sends them, each with the record it is about. */
 function raised(local, { action, params }, reply, body, before) {
     const event = events[action], [table] = action.split(".");
@@ -599,7 +597,7 @@ function raised(local, { action, params }, reply, body, before) {
         // The reply to a new status is empty.
         case "invoices.updateStatus": return [[event, { id: params.invoiceId }]];
         case "balances.update": return (body?.userIds ?? []).map(userId => [event, { userId }]);
-        case "scheduling.publish": return local.state.assignments.filter(row => row.published && published(row, body)).map(row => [event, row]);
+        case "scheduling.publish": return local.state.assignments.filter(row => row.published && before.drafts.has(row.id)).map(row => [event, row]);
         // The reply leaves out who asked, and the balance.
         case "timeOff.withdraw": return [[event, byId(before.timeOffRequests, response.id)]];
         case "timeOff.changeTimeOffRequestStatus": {
@@ -657,13 +655,16 @@ const heldAfter = {
 
 /**
  * Says what no recorded delivery has: the events of a change that no recording shows, the rate of an entry whose task has one,
- * the approval status of an entry, what approvalGaps and heldAfter name, an invoice with a discount, a tax or an imported line, and an
- * administrator who is not active among the recipients of a time-off request.
+ * the approval status of an entry, what approvalGaps and heldAfter name, an assignment that is published again, an invoice with a discount, a tax or an
+ * imported line, and an administrator who is not active among the recipients of a time-off request.
  */
-function noteGaps(local, hooks, action, change, pending) {
+function noteGaps(local, hooks, action, change, { pending, drafts }, body) {
     const note = (event, reason) => local.invented.set([event, action, reason].join(" "), { event, change: action, reason });
     if (hooks.length && !events[action] && !silent.has(action)) {
         note(null, "No recording shows which events this change raises. The twin sent none.");
+    }
+    if (action === "scheduling.publish" && hooks.some(hook => hook.event === events[action]) && publication(body, local)?.some(({ id }) => !drafts.has(id))) {
+        note(events[action], "No recording shows whether Clockify sends this event again for an assignment that was published already. The twin sent none for it.");
     }
     for (const [event, reason] of approvalGaps(local, action, change, pending)) if (hooks.some(hook => hook.event === event)) note(event, reason);
     for (const [event, { id }] of action.startsWith("invoices.") ? change : []) {
@@ -715,7 +716,7 @@ function notifications(local, hooks, route, response, body, before) {
         for (const { id } of response) local.unshown.set(id, { note: note ?? null });
     }
     const change = events[action] ? raised(local, route, response, body, before) : [];
-    noteGaps(local, hooks, action, change, before.pending);
+    noteGaps(local, hooks, action, change, before, body);
     const deliveries = change.flatMap(([event, row]) => hooks.filter(hook => hook.event === event).map(hook => {
         const madeUp = WEBHOOK_PAYLOAD_EVIDENCE[event] !== "recorded";
         if (madeUp || borrowed[action]?.includes(event)) {
@@ -784,13 +785,13 @@ export function emulateAddon(options) {
         },
         /** The state that a write is about to change. A write replaces a stored record and never edits it. */
         snapshot({ action, params }) {
-            const { entries, expenses, projects, tasks, timeOffRequests } = local.state;
+            const { entries, expenses, projects, tasks, timeOffRequests, assignments } = local.state;
             const removed = action === "timeEntries.delete" ? byId(entries, params.timeEntryId) :
                 action === "expenses.delete" ? byId(expenses, params.expenseId) : undefined;
             // Clockify keeps a deleted entry or expense where the user can restore it.
             if (removed) trash.set(removed.id, structuredClone(removed));
             return { removed, entries: [...entries], projects: [...projects], tasks: [...tasks], timeOffRequests: [...timeOffRequests],
-                pending: pendingRequests(local.state) };
+                drafts: new Set(assignments.filter(row => row.published === false).map(({ id }) => id)), pending: pendingRequests(local.state) };
         },
         discovery: path => path === jwksPath ? Response.json(tokens.jwks) : undefined,
         get subscriptions() { return status === "ACTIVE" ? installation.hooks : []; },

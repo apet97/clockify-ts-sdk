@@ -168,7 +168,7 @@ function named(row, part, state) {
 }
 
 /** The assignments that a publication reaches: those in the period, of the people of its filters, whose project or person has the text of `search` in its name. */
-function publication(body, ctx) {
+export function publication(body, ctx) {
     const known = ["start", "end", "notifyUsers", "viewType", "userFilter", "userGroupFilter", "search"], search = body.search ?? "";
     if (!only(body, known)) return unaccepted("body", body, known);
     if (typeof search !== "string") return outside("The search of a publication is recorded only as text, null or left out.", "body.search");
