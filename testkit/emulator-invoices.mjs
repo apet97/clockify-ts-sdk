@@ -185,13 +185,14 @@ const shownStatus = ({ status = "UNSENT", dueDate }, now) =>
     ["SENT", "PARTIALLY_PAID"].includes(status) && Math.floor(moment(dueDate) / dayMs) < Math.floor(now / dayMs) ? "OVERDUE" : status;
 const balance = row => (row.amount ?? 0) - (row.paid ?? 0);
 
-/** The invoice as a read shows it. A seed invoice may leave fields out. Taxes stay 0 in the API, whatever the percentages. */
+/** The invoice as a read shows it. A seed invoice may leave fields out. */
 function view(row, ctx) {
     const { state, workspace, now } = ctx;
-    const { amount = 0, subtotal = amount } = row, client = find(state.clients, row.clientId);
+    const { amount = 0, subtotal = amount, taxAmount = 0, tax2Amount = 0 } = row, client = find(state.clients, row.clientId);
+    if (roundedTax(row)) ctx.headers["X-Clockify-Emulator-Evidence"] = "inferred";
     return { id: row.id, number: row.number, status: shownStatus(row, now()), issuedDate: row.issuedDate, dueDate: row.dueDate, calculationType: "ITEM_BASED",
-        subtotal, discount: row.discount ?? 0, tax: row.tax ?? 0, tax2: row.tax2 ?? 0, taxType: row.taxType ?? "SIMPLE", discountAmount: subtotal - amount,
-        taxAmount: 0, tax2Amount: 0, amount, paid: row.paid ?? null, balance: balance(row), currency: row.currency,
+        subtotal, discount: row.discount ?? 0, tax: row.tax ?? 0, tax2: row.tax2 ?? 0, taxType: row.taxType ?? "SIMPLE", discountAmount: subtotal + taxAmount + tax2Amount - amount,
+        taxAmount, tax2Amount, amount, paid: row.paid ?? null, balance: balance(row), currency: row.currency,
         subject: row.subject === undefined ? "" : row.subject, note: row.note === undefined ? "" : row.note, clientId: row.clientId,
         clientName: client?.name ?? row.clientName, clientAddress: client?.address ?? null, userId: row.userId, items: numbered(row),
         visibleZeroFields: row.visibleZeroFields ?? [], companyId: row.companyId ?? null, containsImportedTimes: row.containsImportedTimes ?? false,
@@ -209,9 +210,25 @@ function summary(row, ctx, filtered) {
 }
 
 const lineAmount = line => cents(line.quantity * line.unitPrice / 100);
-function totals({ discount = 0 }, amounts) {
-    const subtotal = amounts.reduce((sum, amount) => sum + amount, 0);
-    return { subtotal, amount: subtotal - cents(subtotal * discount / 10_000) };
+/** The two taxes: the word in visibleZeroFields, the percentage, the amount and the lines that have it. */
+const taxes = [["TAX", "tax", "taxAmount", "TAX1"], ["TAX_2", "tax2", "tax2Amount", "TAX2"]];
+const taxed = (line, part) => (line.applyTaxes ?? "NONE").includes(part);
+/** A tax before it is rounded. Clockify charges it only while visibleZeroFields names it (live-open-tax-lines.json rows 16 to 65, live-open-money.json rows 29 to 36). */
+const charged = ({ items, visibleZeroFields, ...row }, [shown, percentage, , part]) => !visibleZeroFields?.includes(shown) ? 0 :
+    (items ?? []).filter(line => taxed(line, part)).reduce((sum, line) => sum + (line.amount ?? lineAmount(line)), 0) * (row[percentage] ?? 0) / 10_000;
+/** Every recorded tax is a whole number of cents. */
+const roundedTax = row => taxes.some(tax => !Number.isInteger(charged(row, tax)));
+/** Whether a recording shows how Clockify counts the taxes of this invoice. Otherwise it says what is missing. */
+function countsTaxes(row) {
+    const free = taxes.every(tax => charged(row, tax) === 0);
+    if (!free && row.discount) return outside("No recording charges a tax on an invoice with a discount.", "body.discountPercent");
+    return free || (row.taxType ?? "SIMPLE") === "SIMPLE" || outside("A charged tax is recorded only with the tax type SIMPLE.", "body.taxType");
+}
+/** What an invoice comes to with its lines. A line of a seed invoice may have no amount. */
+function totals(row) {
+    const subtotal = (row.items ?? []).reduce((sum, line) => sum + (line.amount ?? lineAmount(line)), 0);
+    const [taxAmount, tax2Amount] = taxes.map(tax => cents(charged(row, tax)));
+    return { subtotal, taxAmount, tax2Amount, amount: subtotal - cents(subtotal * (row.discount ?? 0) / 10_000) + taxAmount + tax2Amount };
 }
 
 /** The lines of an invoice with their numbers. A line of a seed invoice may have none, and counts by its place then. */
@@ -219,14 +236,13 @@ const numbered = ({ items }) => (items ?? []).map((line, index) => ({ ...line, o
 
 /** Whether the amount of an invoice is what its lines give. A seed invoice can have an amount and no lines. */
 function counted(row) {
-    const { subtotal, amount } = totals(row, (row.items ?? []).map(line => line.amount ?? lineAmount(line)));
+    const { subtotal, amount } = totals(row);
     return amount === (row.amount ?? 0) && subtotal === (row.subtotal ?? subtotal);
 }
 
 function recount(row, added = []) {
-    // A line of a seed invoice may have no amount.
     row.items = row.items.map(line => ({ ...line, amount: line.amount ?? lineAmount(line) })).sort((a, b) => a.order - b.order);
-    Object.assign(row, totals(row, row.items.map(line => line.amount)));
+    Object.assign(row, totals(row));
     const imported = (lines, ids) => lines.some(line => line[ids]?.length > 0);
     // A line keeps the IDs of records that are gone or not on the invoice any more. Only another import turns the flag on again.
     for (const [flag, ids] of [["containsImportedTimes", "timeEntryIds"], ["containsImportedExpenses", "expenseIds"]]) {
@@ -739,11 +755,11 @@ export function invoice({ table, verb, params, query, body, page }, ctx) {
     };
     // Every write below but a payment and a status change counts the amount again from the lines.
     if (table !== "invoicePayments" && verb !== "updateStatus" && !counted(current)) {
-        return outside("The amount of a seed invoice is not what its lines and its discount give, and this write counts it again.", stored);
+        return outside("The amount of a seed invoice is not what its lines, its discount and its taxes give, and this write counts it again.", stored);
     }
     if (verb === "duplicate") {
         const number = nextNumber(rows);
-        return number && (() => {
+        return number && countsTaxes(current) && (() => {
             const { [ledger]: _payments, ...copy } = structuredClone(current);
             // A copy is unsent and unpaid, and its imported lines no longer hold their entries.
             Object.assign(copy, { id: nextId(), number, userId, status: "UNSENT", paid: null });
@@ -770,28 +786,41 @@ export function invoice({ table, verb, params, query, body, page }, ctx) {
         // A void invoice keeps its lines and lets go of its time and its expenses (live-invoice-parts.json row 122, live-invoiced-cases.json rows 29 to 37).
         if (wanted === "VOID") Object.assign(current, { items: (current.items ?? []).map(loose), containsImportedTimes: false, containsImportedExpenses: false });
     });
-    if (table === "invoices") return change(() => {
+    // A write that counts the amount again changes a copy first, because the twin does not know the taxes of every invoice.
+    const recounted = (apply, answer = () => view(current, ctx)) => {
+        const next = { ...current };
+        apply(next);
+        return countsTaxes(next) && (() => {
+            Object.assign(current, next);
+            return answer();
+        });
+    };
+    if (table === "invoices") return recounted(next => {
         // An update replaces the whole header: a field that the body leaves out goes back to its default, except the tax type.
-        const { currency, number, issuedDate, dueDate, taxType, companyId } = body, clientId = body.clientId ?? current.clientId;
+        const { currency, number, issuedDate, dueDate, taxType, companyId } = body, clientId = body.clientId ?? current.clientId, visibleZeroFields = [...new Set(body.visibleZeroFields)];
         const hundredths = value => absent(value) ? 0 : decimal(value) * 100;
-        Object.assign(current, { clientId, currency, number, issuedDate: stamp(issuedDate), dueDate: stamp(dueDate),
+        Object.assign(next, { clientId, currency, number, issuedDate: stamp(issuedDate), dueDate: stamp(dueDate),
             subject: body.subject ?? null, note: body.note ?? null, companyId: companyId ?? null, taxType: taxType ?? current.taxType,
-            discount: hundredths(body.discountPercent), tax: hundredths(body.taxPercent), tax2: hundredths(body.tax2Percent),
-            visibleZeroFields: [...new Set(body.visibleZeroFields)] });
-        append(current, []);
+            discount: hundredths(body.discountPercent), tax: hundredths(body.taxPercent), tax2: hundredths(body.tax2Percent), visibleZeroFields });
+        // A tax that the update begins to show goes on every line, also on one with NONE. Later lines keep their own taxes, also after the same update
+        // again, and no update takes a tax off a line (live-open-tax-lines.json rows 16 to 20, 27 to 31 and 38 to 42).
+        const begun = taxes.filter(([shown]) => visibleZeroFields.includes(shown) && !current.visibleZeroFields?.includes(shown));
+        if (begun.length) next.items = (current.items ?? []).map(line => ({ ...line,
+            applyTaxes: taxes.filter(tax => begun.includes(tax) || taxed(line, tax[3])).map(([, , , part]) => part).join("") }));
+        append(next, []);
     });
-    if (verb === "delete") return () => {
-        current.items = numbered(current).filter(line => line.order !== Number(params.order));
-        recount(current);
+    if (verb === "delete") return recounted(next => {
+        next.items = numbered(current).filter(line => line.order !== Number(params.order));
+        recount(next);
+    }, () => {
         // Only this answer shows the gap of the deleted line. Later ones count the lines from 1 again (live-invoice-parts.json rows 114 to 117).
         const answer = view(current, ctx);
         append(current, []);
         return answer;
-    };
-    if (verb === "create") return change(() => append(current, [item(body.description, whole(body.quantity), whole(body.unitPrice), body.itemType, body.applyTaxes)]));
+    });
+    if (verb === "create") return recounted(next => append(next, [item(body.description, whole(body.quantity), whole(body.unitPrice), body.itemType, body.applyTaxes)]));
     const lines = importedLines(body, current, ctx);
-    return lines && (() => {
-        append(current, lines);
+    return lines && recounted(next => append(next, lines), () => {
         lines.flatMap(line => line.timeEntryIds).forEach(entry => takeEntry(current, entry));
         // The answer to an import names no client.
         return { ...view(current, ctx), clientName: null };

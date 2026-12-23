@@ -1252,9 +1252,9 @@ test("expense, assignment and invoice events use the stored record even for empt
     for (const key of ["subtotal", "discount", "discountAmount", "tax", "tax2", "taxAmount", "amount", "visibleZeroFields", "companyId"]) {
         assert.deepEqual(billed[key], read[key], key);
     }
-    // The form of a line in a delivery is recorded (webhook-log/records.json, step 5).
+    // The form of a line in a delivery is recorded (webhook-log/records.json, step 5). An update that begins to show the second tax puts it on the line.
     assert.deepEqual(billed.items, [{ invoiceItemId: null, order: 1, description: "Work", quantity: 150, unitPrice: 5000, entityIds: [],
-        invoiceItemEntityType: null, itemType: "Service", applyTaxes: "NONE", tax: false, tax2: false, entityType: null, amount: 7500 }]);
+        invoiceItemEntityType: null, itemType: "Service", applyTaxes: "TAX2", tax: false, tax2: false, entityType: null, amount: 7500 }]);
     assert.deepEqual(local.unrecorded().map(({ event, change }) => [event, change]), [["INVOICE_UPDATED", "invoices.update"]]);
     assert.deepEqual([billed.subtotal, billed.discountAmount, billed.amount, billed.discountPercent, billed.taxPercent], [7500, 900, 6600, 12, 7.5]);
 });

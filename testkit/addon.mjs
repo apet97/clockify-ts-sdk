@@ -524,7 +524,7 @@ function eventPayload(local, event, { action, params }, row, body, before) {
         const pick = ["id", "number", "status", "issuedDate", "dueDate", "currency", "clientId", "userId"];
         // The recorded deliveries hold no discount and no tax. The twin gives them the units of a read: without "Percent" in its
         // name, a percentage is 100 times as large (money-settings.json).
-        const { amount = 0, subtotal = amount, discount = 0, tax = 0, tax2 = 0 } = invoice;
+        const { amount = 0, subtotal = amount, discount = 0, tax = 0, tax2 = 0, taxAmount = 0, tax2Amount = 0 } = invoice;
         return {
             ...Object.fromEntries(pick.map(key => [key, invoice[key]])), status: invoice.status ?? "UNSENT",
             // Recorded for a line that was added by hand (webhook-log/records.json, step 5).
@@ -533,7 +533,7 @@ function eventPayload(local, event, { action, params }, row, body, before) {
                 applyTaxes: item.applyTaxes ?? "NONE", tax: false, tax2: false, entityType: null,
                 amount: item.amount ?? Math.round(item.quantity * item.unitPrice / 100) })),
             subtotal, discount, tax, tax2, discountPercent: discount / 100, taxPercent: tax / 100, tax2Percent: tax2 / 100,
-            discountAmount: subtotal - amount, taxAmount: 0, tax2Amount: 0, amount,
+            discountAmount: subtotal + taxAmount + tax2Amount - amount, taxAmount, tax2Amount, amount,
             subject: invoice.subject ?? "", note: invoice.note ?? "", visibleZeroFields: invoice.visibleZeroFields ?? [],
             // Recorded: a new invoice has the company of the workspace, and an update that names none removes it.
             companyId: invoice.companyId ?? null,
