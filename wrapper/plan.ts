@@ -56,7 +56,7 @@ export interface PlanProgress {
     readonly error?: unknown;
     /** Set when a read of Clockify settled an uncertain update or delete. A create is never settled this way. */
     readonly resolution?: "read-back";
-    /** Why a reconcile item stays unresolved. */
+    /** Why a reconcile item stays unresolved, or why a failed item was not applied where `error` does not say it. */
     readonly reason?: string;
     /**
      * For an uncertain create: the one new record that matches it. Clockify cannot show whether this
@@ -76,8 +76,8 @@ export interface ApplyOptions {
     readonly onProgress?: (item: PlanProgress) => void | Promise<void>;
     /**
      * Settle uncertain items by reading Clockify (default true). A confirmed absent create, an update
-     * still showing its old values or a delete still present is sent once more; an update or delete
-     * found applied is committed; anything else stays reconcile. A create with one new matching record
+     * still showing its old values or a delete still present is sent once more. An update or delete found
+     * applied is committed, and one that had no effect twice is failed; anything else stays reconcile. A create with one new matching record
      * stays reconcile with that record as `candidate`.
      */
     readonly readBack?: boolean;

@@ -155,6 +155,7 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
 
 ### Fixed
 
+- `ws.apply` ends an update or a delete as `failed` when Clockify refused it twice and the record is unchanged, for example an entry in an approved period. It stayed `reconcile` with "A second attempt was also uncertain.", so each later apply stopped there. A create stays `reconcile`, because a third one could make a second record.
 - `createSQLiteAdapter`, `createSQLitePlanJournal` and `createSQLiteChangeStore` can open a new file while another worker writes to it. The first of two workers that started together held the file, and the other one ended with `database is locked`. The tables are now made at the first use, with the same retries as every other call.
 - `recurringAssignmentUpdate.apply` returns an assignment that it moves out of the window of its reference. It read the assignment back in the old window and threw `PartialOperationError` after the update was applied.
 - `createSync` and `ws.changes()` read the custom fields once, whatever `pageSize` is. Clockify gives this list whole and ignores the page size, so each scan failed when the workspace had at least as many custom fields as `pageSize`.

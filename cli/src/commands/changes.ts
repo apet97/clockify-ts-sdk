@@ -17,7 +17,7 @@ const CAN_KEYS = ["action", "status", "evidence", "source", "reason", "requiredP
 const PLAN_KEYS = ["version", "id", "workspaceId", "userId", "counts", "items"] satisfies (keyof WorkspacePlan)[];
 const APPLY_KEYS = ["planId", "complete", "applied", "skipped", "unchanged", "results"];
 const RECONCILE = "Keep this plan and journal. Confirm no writer is active, then compare the change with Clockify and resolve the journal record before continuing.";
-const RESUME = "Review the failure. Resume only with the same reviewed plan, full budget and journal.";
+const RESUME = "Then resume with the same reviewed plan, full budget and journal, or make a new plan without this change and keep the journal.";
 
 async function workspace(command: Command, services: Services, output: OutputOptions) {
     const { client, workspaceId } = await resolveContext(command, services, output);
@@ -107,13 +107,18 @@ async function showResult(planId: string, result: ApplyResult, output: OutputOpt
     printRecords(rows.map(({ position, key, action, status, entityId }) => ({ position, key, action, status, entityId })), output);
 }
 
-function stopped(output: OutputOptions, result: ApplyResult): never {
+async function stopped(output: OutputOptions, result: ApplyResult): Promise<never> {
+    const { getStableErrorCode, recoveryForCode } = await import("@apet97/clockify115-sdk/errors");
     const last = result.results.at(-1);
     const uncertain = last?.status !== "failed";
     const prior = result.applied + result.skipped > 0;
     const stage = prior ? "partially_applied" : uncertain ? "dispatched_unknown" : "dispatched_rejected";
-    printError(uncertain ? "A change may already have applied." : "Clockify rejected a change.", output, failureStatus(last?.error), {
-        code: uncertain ? "reconcile" : "failed", recovery: uncertain ? RECONCILE : RESUME, retryable: false,
+    const cause = getStableErrorCode(last?.error);
+    const change = `Change ${JSON.stringify(last?.key)}`;
+    printError(uncertain ? `${change} may already have applied.`
+        : `${change} was not applied${cause ? ` (${cause})` : ""}.`, output, failureStatus(last?.error), {
+        code: uncertain ? "reconcile" : "failed", retryable: false,
+        recovery: uncertain ? RECONCILE : `${cause ? recoveryForCode(cause) : last?.reason ?? "Review the failure."} ${RESUME}`,
     }, undefined, { stage, replaySafe: !prior && !uncertain });
     throw new AlreadyReportedError();
 }
@@ -160,7 +165,7 @@ async function apply(
         journal.close();
     }
     await showResult(plan.id, result, output);
-    if (!result.complete) stopped(output, result);
+    if (!result.complete) await stopped(output, result);
 }
 
 export const registerChangesCommands: Registrar = (program, services) => {

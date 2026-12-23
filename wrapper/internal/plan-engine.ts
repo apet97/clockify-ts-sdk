@@ -267,8 +267,9 @@ async function settleShared(
 
 /**
  * Resolve a reconcile outcome by reading Clockify. Found applied (an update or delete): commit.
- * Confirmed not applied: mark failed and send once more. Unknown, including a create's single new
- * match (returned as a candidate for the caller to check): stop. A pending record may still have a live owner whose
+ * Confirmed not applied: mark failed and send once more. An update or delete that is confirmed not
+ * applied again ends failed; a create stays, because sending it a third time could make it twice.
+ * Unknown, including a create's single new match (returned as a candidate for the caller to check): stop. A pending record may still have a live owner whose
  * own finalization must not be preempted, so it is read only with recoverPending, and only once its
  * reservation is older than the write deadline plus the lag wait.
  */
@@ -303,8 +304,12 @@ async function settleOutcome(env: Settle, items: readonly PlannedChange[], item:
                 (current) => current.state === "reconcile" && current.candidate === candidate);
             return { ...outcome, record: offered, reason: result.reason, candidate: result.candidate };
         }
-        if (resent) return { ...outcome, reason: "A second attempt was also uncertain." };
-        await resolveMutation(journal, item.journalKey, record, { outcome: "not-applied" });
+        if (resent && item.kind === "create") return { ...outcome, reason: "A second attempt was also uncertain." };
+        const settled = await resolveMutation(journal, item.journalKey, record, { outcome: "not-applied" });
+        if (resent) {
+            const { error } = outcome;
+            return { status: "failed", record: settled, reason: "Clockify did not apply it in two attempts.", ...(error !== undefined && { error }) };
+        }
         outcome = await dispatch(client, workspaceId, journal, item, () => env.confirm(item));
         resent = true;
         if (outcome.status !== "reconcile") return outcome;
