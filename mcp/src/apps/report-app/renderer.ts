@@ -445,7 +445,7 @@ export class ReportsLedgerView {
         );
         if (rows.length === 0) return emptyState(this.#document, search);
         const times = reportTimes(this.#document, model.query.timeZone,
-            rows.flatMap((row) => [row.date, row.startTime, row.endTime]));
+            rows.flatMap((row) => [dayOf(row.date), row.startTime, row.endTime]));
         const container = node(this.#document, "div", "report-stack");
         container.append(
             barChart(
@@ -462,9 +462,9 @@ export class ReportsLedgerView {
                 this.#document,
                 ["Date", "Person", "Start–end", "Work", "Break", "Overtime", "Time off", "State"],
                 rows.map((row) => [
-                    times.cell(row.date),
+                    times.cell(dayOf(row.date)),
                     { text: row.userName },
-                    times.cell(row.startTime, row.endTime),
+                    times.cell(clockOn(row.date, row.startTime), clockOn(row.date, row.endTime)),
                     numericCell(nullableDuration(row.workSeconds)),
                     numericCell(nullableDuration(row.breakSeconds)),
                     numericCell(nullableDuration(row.overtimeSeconds)),
@@ -485,7 +485,7 @@ export class ReportsLedgerView {
             [row.userName, row.projectName, row.categoryName, row.notes].join(" "),
         );
         if (rows.length === 0) return emptyState(this.#document, search);
-        const times = reportTimes(this.#document, model.query.timeZone, rows.map((row) => row.date));
+        const times = reportTimes(this.#document, model.query.timeZone, rows.map((row) => dayOf(row.date)));
         const container = node(this.#document, "div", "report-stack");
         if (model.view.chart.length) {
             container.append(barChart(
@@ -500,7 +500,7 @@ export class ReportsLedgerView {
                 this.#document,
                 ["Date", "Category", "Project / person", "Note", "Quantity", "Amount", "State"],
                 rows.map((row) => [
-                    times.cell(row.date),
+                    times.cell(dayOf(row.date)),
                     { text: row.categoryName },
                     {
                         text: [row.projectName, row.userName].filter(Boolean).join(" / ") || "—",
@@ -778,6 +778,17 @@ function rowAmount(row: RowMoney, currency?: string): string {
 
 function datePart(value: string): string {
     return value.length >= 10 ? value.slice(0, 10) : value;
+}
+
+/** Clockify stores the day of an attendance row or of an expense as midnight UTC. That is a day, not an instant to convert to the report's zone. */
+function dayOf(value: string | null): string | null {
+    return value !== null && /^\d{4}-\d{2}-\d{2}T00:00(?::00(?:\.0+)?)?Z$/u.test(value) ? datePart(value) : value;
+}
+
+/** A local time without its date when it falls on the day of its row. */
+function clockOn(date: string | null, time: string | null): string | null {
+    const local = time !== null && CLOCK.exec(time)?.[5] === undefined;
+    return date !== null && local && time.startsWith(`${datePart(date)}T`) ? time.slice(11) : time;
 }
 
 const CLOCK = /^(?:(\d{4}-\d{2}-\d{2})[Tt ])?(\d{2}:\d{2})(?::(\d{2})(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/iu;

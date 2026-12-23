@@ -1,3 +1,4 @@
+import { attendanceTimes } from "@apet97/clockify115-sdk/reports";
 import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
 
 import { isRecord, REPORTS_APP_MODEL_VERSION } from "./constants.js";
@@ -74,12 +75,13 @@ function attendanceRow(
     row: ClockifyApi.AttendanceDto,
     budget: ReportsAppBudget,
 ): AttendanceRow {
+    const { startTime, endTime } = attendanceTimes(row);
     return {
         userId: optionalText(row.userId, budget),
         userName: displayText(row.userName, budget, "(unnamed)"),
         date: optionalText(row.date, budget),
-        startTime: optionalText(row.startTime, budget),
-        endTime: optionalText(row.endTime, budget),
+        startTime: optionalText(startTime, budget),
+        endTime: optionalText(endTime, budget),
         workSeconds: finiteNumber(row.totalDuration),
         breakSeconds: finiteNumber(row.break),
         capacitySeconds: finiteNumber(row.capacity),

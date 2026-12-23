@@ -303,6 +303,40 @@ describe("Reports ledger DOM renderer", () => {
         expect(document.body.textContent?.match(/-04:00/gu)).toHaveLength(1);
     });
 
+    const attendanceRow = (report: object, day: string, zone?: string) => {
+        view.render(normalizeAttendanceReport(report as ClockifyApi.AttendanceReportResponse, {
+            dateRangeStart: "2018-10-01T00:00:00Z", dateRangeEnd: "2018-10-14T23:59:59Z", page: 1, pageSize: 50, ...(zone && { timeZone: zone }),
+        }));
+        const rows = Array.from(document.querySelectorAll("tbody tr"), (row) => Array.from(row.children, (cell) => cell.textContent));
+        return rows.find(([date]) => date === day);
+    };
+
+    it.each([
+        [21, "UTC", "2018-10-05", "22:30 – 23:30"],
+        [22, "Europe/Belgrade", "2018-10-06", "00:30 – 01:30"],
+        [23, "America/New_York", "2018-10-05", "18:30 – 19:30"],
+        [23, undefined, "2018-10-05", "18:30 – 19:30"],
+    ] as const)("shows the day and the clock times of recorded attendance row %i in zone %s", (row, zone, day, times) => {
+        const { response } = recording("spec/evidence/recordings/live-attendance-more.json").rows[row]!;
+        const cells = attendanceRow(response, day, zone);
+        expect(cells?.[2]).toBe(times);
+        const days = Array.from({ length: 14 }, (_, index) => `2018-10-${String(14 - index).padStart(2, "0")}`);
+        expect(Array.from(document.querySelectorAll("tbody tr td:first-child"), (cell) => cell.textContent)).toEqual(days);
+    });
+
+    it("names the day of an end after midnight", () => {
+        const entities = [{ date: "2018-11-22T00:00:00.000Z", zonedStart: "2018-11-22T08:00:00", zonedEnd: "2018-11-23T01:00:00" }];
+        expect(attendanceRow({ entities }, "2018-11-22", "Europe/Belgrade")?.[2]).toBe("08:00 – 2018-11-23 01:00");
+    });
+
+    it.each(["America/New_York", "Europe/Belgrade", undefined])("shows an expense that is stored as a day as that day in zone %s", (timeZone) => {
+        view.render(normalizeExpenseReport({ expenses: [{ date: "2018-06-12T00:00:00Z" }] }, {
+            dateRangeStart: "2018-06-01T00:00:00Z", dateRangeEnd: "2018-06-30T23:59:59Z", page: 1, pageSize: 50, ...(timeZone && { timeZone }),
+        }));
+        expect(document.querySelector("tbody td")?.textContent).toBe("2018-06-12");
+        expect(document.querySelector("caption")?.textContent).toBe("Report rows");
+    });
+
     it("keeps weekly fallback day keys out of the ruler and column headings", () => {
         view.render(normalizeWeeklyReport({ groupOne: [{ name: "Ada" }] }, {
             dateRangeStart: "2026-02-30", dateRangeEnd: "2026-03-09", group: "USER",

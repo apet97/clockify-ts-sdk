@@ -45,6 +45,8 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 - `clockify_invoices_get`, `_update`, `_import_time` and `_items_add` return the warning `tax_not_charged` when the invoice has a tax and Clockify's tax amount is 0. The amount then looks final and lacks the tax.
 - Each answer with an hourly or cost rate (projects, members, tasks, entries, approval requests) has `amountUnit` and `rateUnit` in `meta`.
 - The report app shows the total time and the overtime of the whole attendance report. Before, both were the sum of the 50 rows of the page, without a word, and changed with each page. Next is off on the last page also when that page is full.
+- The report app shows when people started and stopped in an attendance report. The column was always empty, because Clockify sends these times as `zonedStart` and `zonedEnd`.
+- The report app shows the day of an attendance row, and of an expense that is stored as a day, as Clockify stores it and without a clock time. In a report with a time zone west of UTC it showed the day before, such as `2018-10-04 20:00` for 5 October.
 - The report app keeps currencies apart. In a report over several currencies a project, person or day has its own currency, or one amount for each, and there is no chart of amounts. Before, USD 210.00 and EUR 160.00 of one person showed as "37,000 cents".
 - The report app and `meta` of the report tools no longer call a report in one currency mixed when only the workspace has a second one. The warning is gone, and `currency` and `totalAmountMajor` are back.
 - The report app shows the seconds of a time (`0:59:59`, not `0:59`), so the rows add up to the total.
