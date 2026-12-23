@@ -41,6 +41,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- The which-tool guide says that `role_access_restricted` can also mean that the role cannot make a write. It named only a failed name lookup and told the assistant to pass an ID.
 - The Reports App shows a detailed, attendance or expense report also in a host that speaks protocol 2025-06-18 or 2025-11-25 over HTTP, when the call gives `page` and `pageSize: 50`. The answer had no data for it, because the hosted server does not see the capabilities that such a client sends at `initialize`.
 - Both Compose files leave `CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS` unset, so a write ends after 30 seconds, as the guide says. They set 180, which holds for writes too.
 - The invoice tools name the unit of their numbers in `meta`: `amountUnit: "minor"`, `percentUnit` (a `tax` or `discount` of 1000 is 10 %) and, for items, `quantityUnit`. Before, an assistant could report an invoice of 607.86 as 60,786 and a discount of 5 % as 500.

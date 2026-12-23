@@ -301,10 +301,12 @@ export const CLOCKIFY_ERROR_CODES = [
         "httpStatus": [],
         "retry": false,
         "surfaces": [
+            "sdk",
+            "cli",
             "mcp"
         ],
-        "meaning": "A workspace role setting closes the list that a name lookup needs, and no other readable route gave the answer.",
-        "recovery": "Follow the recovery hint: it names the web-app switch, where it is, and who can change it. Pass an ID instead of a name when one is known.",
+        "meaning": "The SDK's write guard did not send a write that Clockify refuses to the caller's role in this workspace's settings (`RoleDeniedError`). In the MCP server also: a workspace role setting closes the list that a name lookup needs, and no other readable route gave the answer.",
+        "recovery": "For a write, ask a workspace owner or admin to make it, or to change your role or the setting behind the refusal. For a name lookup, follow the recovery hint, which names the web-app switch and who can change it, or pass an ID instead of the name.",
         "reachable": true
     }
 ] as const satisfies readonly ClockifyErrorCodeEntry[];

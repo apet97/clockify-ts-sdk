@@ -126,7 +126,7 @@ Recovery: Set CLOCKIFY_API_KEY and CLOCKIFY_WORKSPACE_ID in the MCP client's env
 
 ## `role_access_restricted`
 
-A workspace role setting closes the list that a name lookup needs, and no other readable route gave the answer.
+The SDK's write guard did not send a write that Clockify refuses to the caller's role in this workspace's settings (`RoleDeniedError`). In the MCP server also: a workspace role setting closes the list that a name lookup needs, and no other readable route gave the answer.
 
-Recovery: Follow the recovery hint: it names the web-app switch, where it is, and who can change it. Pass an ID instead of a name when one is known.
+Recovery: For a write, ask a workspace owner or admin to make it, or to change your role or the setting behind the refusal. For a name lookup, follow the recovery hint, which names the web-app switch and who can change it, or pass an ID instead of the name.
 
