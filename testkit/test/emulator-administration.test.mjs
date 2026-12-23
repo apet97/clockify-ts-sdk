@@ -861,12 +861,12 @@ test("nobody plans work on an archived project, and a finished task or a deactiv
     assert.equal((await send(e, `${root(e)}/projects/${project.id}`, "PUT", { name: "Ferry", archived: true })).status, 200);
     const before = structuredClone(e.state.assignments), refused = await plan();
     assert.deepEqual([refused.status, refused.data], [400, { message: "You can not create entities for archived project", code: 501 }]);
-    // No recording makes assignments of an archived project in the two other ways.
-    for (const [path, method, body] of [[row.id + "/copy", "POST", { userId: e.userId }], ["series/" + row.id, "PUT", { repeat: true, weeks: 2 }]]) {
-        const { status, data } = await send(e, schedule(e) + path, method, body);
-        assert.deepEqual([status, data.parameter], [501, "seed.projects"], path);
-    }
+    // A copy of an earlier assignment is refused too, and a longer series is not (measured 2026-12-23).
+    const copy = await send(e, schedule(e) + row.id + "/copy", "POST", { userId: e.userId });
+    assert.deepEqual([copy.status, copy.data], [refused.status, refused.data]);
     assert.deepEqual(e.state.assignments, before);
+    const series = await send(e, schedule(e) + "series/" + row.id, "PUT", { repeat: true, weeks: 2 });
+    assert.deepEqual([series.status, series.data.map(({ id }) => id === row.id)], [200, [true, false]]);
     assert.equal((await send(e, schedule(e) + "recurring/" + row.id, "DELETE")).status, 200);
 });
 

@@ -171,6 +171,6 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | A member who creates a tag or a client while `entityCreationPermissions` keeps it for administrators <!-- `whoCanCreateTags` and `whoCanCreateProjectsAndC --> | Expect 403, or let everybody create it in the settings. |
 | An empty list of created records for a seeded record of an unfollowed type, such as `INVOICES` <!-- The list of created records answers 501 for a ty --> | Expect 501. |
 | An expense at the edge of an approval period, submitted by a person west of UTC <!-- A submission or a resubmission of expenses answe --> | Expect 501, or put the expense on another day. |
-| A new assignment on an archived project <!-- A new assignment on an archived project is refus --> | Expect 400, or restore the project first. |
+| A new assignment on an archived project, or a copy of one <!-- A new assignment on an archived project is refus --> | Expect 400, or restore the project first. |
 | `act("timeOff.update")` with a period that a new request may not have <!-- `act("timeOff.update")` with another period coun --> | Give a valid period: it throws a `TypeError`. |
 | A test that counts `ASSIGNMENT_PUBLISHED` for assignments that were published before <!-- A publication raises `ASSIGNMENT_PUBLISHED` only --> | Expect one event for each draft that the publication published. |

@@ -319,13 +319,10 @@ function scheduled(allowed, shared) {
 const schedule = (source, rule) => ({ http: 200, source, ...rule, role: scheduled(rule.role ?? admins, rule.shared) });
 const assignment = ({ params, seed }) => find(seed.assignments, params.assignmentId) ? undefined : denied;
 /**
- * Whether the project of an assignment is archived. Clockify then takes no new assignment of it, and still takes one with a finished task and one for a
+ * Clockify takes no new assignment and no copy on an archived project. It still takes a longer series, an assignment with a finished task and one for a
  * deactivated person (measured 2026-12-23).
  */
-const inArchive = (projectId, seed) => find(seed.projects, projectId)?.archived === true;
-/** A copy and a longer series make new assignments too. */
-const moreInArchive = ({ params, seed }) => inArchive(find(seed.assignments, params.assignmentId)?.projectId, seed) ?
-    unseen("No recording copies an assignment of an archived project or changes its series.", "seed.projects") : undefined;
+const archived = (projectId, seed) => find(seed.projects, projectId)?.archived ? invalid("You can not create entities for archived project") : undefined;
 /** No task: Clockify checks no empty ID, and keeps it as it was sent (live-empty-texts.json rows 244 and 245). */
 const noTask = ({ taskId }) => taskId == null || taskId === "";
 /** An update takes the task of another project too (live-plan-forms.json row 150). */
@@ -396,20 +393,20 @@ const rules = {
         hoursPerDay(input), clock(input), assignmentForms(input)),
         state: ({ body, seed }) => first(find(seed.projects, body.projectId) ? undefined : noProject, assignee({ body, seed }),
             noTask(body) || find(seed.tasks, body.taskId)?.projectId === body.projectId ? undefined : invalid("Task doesn't belong to Project"),
-            reversed(body), inArchive(body.projectId, seed) ? invalid("You can not create entities for archived project") : undefined) }),
+            reversed(body), archived(body.projectId, seed)) }),
     "scheduling.updateRecurring": schedule("reads-effect-e3-admin.json#/rows/111", { fields: input => first(
         // An update takes any hours: 0, -1, 25 and 0.005 are stored (live-plan-lists.json rows 140 to 144).
         bodyPeriod(input.body), numeric(input), clock(input), assignmentForms(input), seriesOption(input.body.seriesUpdateOption, "body")),
         state: input => first(assignment(input), reversed(input.body), assignmentTask(input)) }),
     "scheduling.deleteRecurring": schedule("reads-effect-e3-admin.json#/rows/132", {
         fields: ({ query }) => seriesOption(query.seriesUpdateOption, "query"), state: assignment }),
-    "scheduling.changeRecurringPeriod": schedule("reads-effect-e3-admin.json#/rows/118", { state: input => first(assignment(input), moreInArchive(input)) }),
+    "scheduling.changeRecurringPeriod": schedule("reads-effect-e3-admin.json#/rows/118", { state: assignment }),
     "scheduling.copy": schedule("reads-effect-e3-admin.json#/rows/142", { fields: input => first(required(input, "userId", "must not be null"),
         seriesOption(input.body.seriesUpdateOption, "body")),
         state: ({ params, body, seed }) => {
             const row = find(seed.assignments, params.assignmentId);
             if (!row) return refusal(404, `SCHEDULE_ASSIGNMENT with ID '${params.assignmentId}' not found`);
-            return first(assignee({ body, seed }), row.hoursPerDay > 0 ? undefined : wrongHours, moreInArchive({ params, seed }));
+            return first(assignee({ body, seed }), row.hoursPerDay > 0 ? undefined : wrongHours, archived(row.projectId, seed));
         } }),
     "scheduling.publish": schedule("clears-r13-effect.json#/rows/25", { fields: input => first(bodyPeriod(input.body),
         choice(input.body?.viewType, "viewType", ["PROJECTS", "TEAM", "ALL"], "body"), assignmentForms(input)),
