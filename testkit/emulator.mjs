@@ -24,7 +24,7 @@ import { readQuery } from "./emulator-query.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
 import { assigneeRefusal, estimateRefusal, isManager, ownProjectAnswer, recordConflict } from "./emulator-projects.mjs";
 import { deletedAssignment } from "./emulator-timeoff.mjs";
-import { administers, creationRefused, namedOwner, rosterAssignment, tasksReserved } from "./emulator-controls.mjs";
+import { administers, creationRefused, namedOwner, rememberProject, rosterAssignment, tasksReserved } from "./emulator-controls.mjs";
 import { explained, find, malformedId, misplaced, nameTaken, notInSet, unseen, weekStartOf } from "./emulator-values.mjs";
 import { createClock, limiter, measuredVisibilityMs, modeledQuota, quotaBody, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
@@ -756,10 +756,11 @@ export function createClockifyEmulator(options = {}, addon) {
 
     /**
      * Changes the projects that a person manages, as Clockify itself does it: the callers bound to the person keep their role, unlike after a change
-     * that the test makes. A role without a list of projects says nothing about them and stays so.
+     * that the test makes. A role without a list of projects says nothing about them and stays so; the twin remembers the project that this person made.
      */
-    function manage(userId, change) {
+    function manage(userId, change, made) {
         const binding = find(state.users, userId)?.roles?.find(held => held?.role === "PROJECT_MANAGER");
+        if (binding && binding.entities === undefined && made) rememberProject(binding, made);
         if (!Array.isArray(binding?.entities)) return;
         const bound = [...users.values()].filter(actor => actor.identity.userId === userId && valid(actor, assignment(userId)));
         binding.entities = change(binding.entities);
@@ -1266,7 +1267,7 @@ export function createClockifyEmulator(options = {}, addon) {
         if (write && /^projects\.create/.test(route.action) && !administers(role)) {
             // The walk of role-access-matrix.json deletes a task, replaces the members and deletes the project of a project manager who made it (rows 456, 462 and 467).
             makers.set(response.id, userId);
-            manage(userId, managed => [...managed, { id: response.id, name: response.name, source: null }]);
+            manage(userId, managed => [...managed, { id: response.id, name: response.name, source: null }], response.id);
         }
         if (write && route.action === "projects.delete") {
             for (const { id } of state.users) manage(id, managed => managed.filter(project => project.id !== route.params.projectId));

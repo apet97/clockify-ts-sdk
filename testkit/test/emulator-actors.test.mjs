@@ -321,7 +321,7 @@ test("a caller that is bound twice writes to the one workspace and sees each swi
     }
 });
 
-test("a project manager from asRole manages the project that the manager made, and no other one", async () => {
+test("a project manager from asRole manages the project that the manager made, and says nothing of another one", async () => {
     const e = createClockifyEmulator();
     const manager = e.asRole("project_manager");
     const make = async ({ fetch }, name) => (await (await fetch(url(e) + "/projects", { method: "POST", body: JSON.stringify({ name }) })).json()).id;
@@ -330,7 +330,10 @@ test("a project manager from asRole manages the project that the manager made, a
     // repeats-project-manager-r13.json row 55
     assert.equal((await edit(own)).status, 200);
     assert.equal(e.state.projects.find(row => row.id === own).name, "Edited");
-    assert.equal((await edit(foreign)).status, 403);
+    const other = await edit(foreign);
+    assert.deepEqual([other.status, (await other.json()).parameter], [501, "seed.users"]);
+    // The list of people does not say that this one project is all that the manager manages.
+    assert.deepEqual(e.state.users.find(({ id }) => id === manager.userId).roles, [{ role: "PROJECT_MANAGER" }]);
 });
 
 test("no model decision refuses a project manager whose seeded role does not list the projects", async () => {

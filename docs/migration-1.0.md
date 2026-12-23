@@ -168,3 +168,4 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | A seeded time-off request or balance assignment without its policy <!-- Time off abstains where it guessed. A rejection o --> | Seed the policy, or expect 501. |
 | `totalAmount: null` in a `seedWorkspace` report with several currencies <!-- A report of `seedWorkspace` leaves out an exclude --> | Read `totalAmountByCurrency`; `totalAmount` is a sum without a conversion. |
 | A write below owner to an entry before the lock date in `seedWorkspace` <!-- Below owner, `seedWorkspace` with the scenario `l --> | Expect 403 with code 1003, or use an entry after `lockTimeEntries`. |
+| A 403 for a project update by `asRole("project_manager")` <!-- A project manager that `asRole("project_manager" --> | Give the person `entities` in `roles`: `[]` for no project. |

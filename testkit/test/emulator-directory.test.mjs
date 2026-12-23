@@ -40,9 +40,9 @@ const memberIds = record => record?.memberships ? { ...record, memberships: reco
  */
 async function replay(name, { users = {}, others = [], applied = [] }) {
     const { rows, context } = read(name);
-    const twin = createClockifyEmulator({ settings: { ...emulatorSettings(), ...context.workspaceSettings }, plan: context.plan,
-        rateLimit: false, visibilityDelayMs: {}, decisions: "model" });
     const scope = { teamManagerCreation: false };
+    const twin = createClockifyEmulator({ settings: { ...emulatorSettings(), ...context.workspaceSettings }, plan: context.plan,
+        rateLimit: false, visibilityDelayMs: {}, decisions: "model", scope });
     const callers = Object.fromEntries(["owner", "admin", "team_manager", "member"].map(role => [role, twin.asRole(role, { scope })]));
     // The recordings have two people without a role. The second one is a member of no recorded project.
     const second = { ...twin.state.users.find(user => user.id === callers.member.userId), id: "00000000000000000000a002", name: "Second member", memberships: undefined };
