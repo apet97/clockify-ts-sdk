@@ -56,7 +56,7 @@ function twin(fetch?: (local: ClockifyEmulator) => typeof globalThis.fetch) {
     const client = createClockifyClient({ apiKey: "offline", fetch: counted, retryPolicy: false });
     const ws = client.workspace(local.workspaceId).withContext({ userId: local.userId });
     const writes = () => local.requests.filter((r) => r.method !== "GET");
-    return { local, ws, writes };
+    return { local, client, ws, writes };
 }
 
 /** Let the twin commit the first matching write, then lose the answer the way a client timeout does. */
@@ -101,6 +101,25 @@ describe("approval text", () => {
 });
 
 describe("recovering uncertain writes in the twin", () => {
+    it("sends a refused entry again in a workspace without a bound user, as the README of 0.14.0 plans one", async () => {
+        let refusals = 1;
+        const { local, client, writes } = twin((twinOf) => async (input, init) => {
+            const method = init?.method ?? (input instanceof Request ? input.method : "GET");
+            if (method === "POST" && refusals-- > 0) return Response.json({ message: "Task is done", code: 501 }, { status: 400 });
+            return twinOf.fetch(input, init);
+        });
+        const ws = client.workspace(local.workspaceId);
+        const plan = await ws.plan([entry("refused once", String(local.state.projects[2]!.id))]);
+        expect(plan.userId).toBeUndefined(); // the keys of a durable journal from 0.14.0 stay valid
+        const result = await ws.apply(plan, { budget: 1, lag });
+        expect(result.results.map((row) => [row.status, row.reason])).toEqual([["applied", undefined]]);
+        expect(local.state.entries.filter((row) => row.description === "refused once")).toHaveLength(1);
+        expect(writes()).toHaveLength(1);
+        const sent = local.requests.length;
+        expect(await ws.apply(plan, { budget: 1, lag })).toMatchObject({ complete: true, skipped: 1 });
+        expect(local.requests).toHaveLength(sent); // a finished plan reads nobody's ID
+    });
+
     it("settles an update after a 5xx by reading back, and leaves lost create answers to reconcile with a candidate, without resending", async () => {
         const { local, ws, writes } = twin(timeoutAfterCommit("timeEntries.create"));
         local.inject({ kind: "disconnect-after-write", operation: "projects.create", remaining: 1 });
@@ -514,12 +533,16 @@ describe("recovering uncertain writes in the twin", () => {
 
     it("reports drift when Clockify no longer shows a committed value", async () => {
         const { local, ws } = twin();
-        const plan = await ws.plan([{ action: "tags.update", key: "rename", path: { tagId: local.fixtures.tag.id }, patch: { name: "Ours" } }]);
+        const rename = (key: string) => ws.plan([{ action: "tags.update", key, path: { tagId: local.fixtures.tag.id }, patch: { name: "Ours" } }]);
+        const plan = await rename("rename");
         await ws.apply(plan, { budget: 1 });
         await ws.tags.update({ tagId: local.fixtures.tag.id, name: "Theirs", archived: false });
         const report = await ws.reconcile(plan);
         expect(report).toMatchObject({ converged: false, counts: { drift: 1 } });
         expect(report.items[0]).toMatchObject({ verdict: "drift", differences: ["name"], desired: { name: "Ours" } });
+        // A key works one time for each journal, so a repeating job needs a new key for each run (docs/plan.md).
+        expect(await ws.apply(await rename("rename"), { budget: 1 })).toMatchObject({ complete: true, applied: 0, skipped: 1 });
+        expect(await ws.apply(await rename("rename/2"), { budget: 1 })).toMatchObject({ complete: true, applied: 1, skipped: 0 });
     });
 });
 

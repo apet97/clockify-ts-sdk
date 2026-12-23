@@ -90,7 +90,7 @@ export function recordConflict(action, params, body, seed) {
 
 const probe = "probe-project-writes.json#/rows/", writes = "live-project-writes.json#/rows/", omitted = "omit-defaults-roles.json#/rows/";
 const lists = "live-task-empty-lists.json#/rows/", emptied = "live-empty-texts.json#/rows/", nulled = "live-null-fields.json#/rows/";
-const nulls = "reads-nulls.json#/rows/", manager = "live-project-manager.json#/rows/", assigned = "has assignees", grouped = "has user groups";
+const gaps = "live-everyday-gaps.json#/rows/", nulls = "reads-nulls.json#/rows/", manager = "live-project-manager.json#/rows/", assigned = "has assignees", grouped = "has user groups";
 /**
  * The first recording of an accepted request for each part beyond the plain fields of a task or a new project, by operation and role: a field of the body,
  * or that the task has assignees or user groups. For a time entry the task of the entry counts.
@@ -98,16 +98,18 @@ const nulls = "reads-nulls.json#/rows/", manager = "live-project-manager.json#/r
 const fullRequests = {
     "projects.create": { owner: { estimate: probe + 21, memberships: probe + 22, tasks: probe + 23 } },
     "tasks.create": { owner: { assigneeIds: probe + 6, assigneeId: probe + 18, userGroupIds: probe + 12, estimate: probe + 7, budgetEstimate: probe + 8 },
-        project_manager: { assigneeIds: manager + 83, estimate: manager + 83 } },
+        project_manager: { assigneeIds: manager + 83, estimate: manager + 83 },
+        team_manager: { assigneeIds: gaps + 50, userGroupIds: gaps + 52, estimate: gaps + 54, budgetEstimate: gaps + 56 },
+        member: { assigneeIds: gaps + 38, userGroupIds: gaps + 40, estimate: gaps + 42, budgetEstimate: gaps + 44 } },
     "tasks.update": {
         owner: { [assigned]: omitted + 36, [grouped]: probe + 14, assigneeIds: writes + 203, assigneeId: probe + 17, userGroupIds: probe + 16, estimate: omitted + 26, budgetEstimate: probe + 16 },
         admin: { [assigned]: omitted + 55, assigneeIds: "reads-effect-e1-admin.json#/rows/11", estimate: "reads-effect-e1-admin.json#/rows/11" },
         project_manager: { [assigned]: omitted + 96, assigneeIds: manager + 67, userGroupIds: manager + 81, estimate: manager + 75, budgetEstimate: manager + 79 },
-        // The rows cited here for the team manager and the member do not show the task before the request. These roles may only repeat its values: see
+        // The rows cited here for the assignees of the team manager and the member do not show the task before the request. These roles may only repeat its values: see
         // keepsAssignees.
         // Exception: for a team manager's list of assignees, which only an empty one still reaches, the source is held out: reads-effect-e1-team-manager.json.
-        team_manager: { assigneeIds: "reads-effect-e1-team-manager.json#/rows/9", estimate: "role-access-matrix.json#/rows/552" },
-        member: { assigneeIds: "reads-effect-e1-member.json#/rows/10", estimate: "reads-effect-e1-member.json#/rows/10" },
+        team_manager: { assigneeIds: "reads-effect-e1-team-manager.json#/rows/9", estimate: gaps + 58, budgetEstimate: gaps + 58 },
+        member: { assigneeIds: "reads-effect-e1-member.json#/rows/10", estimate: gaps + 46, budgetEstimate: gaps + 46 },
     },
     "tasks.delete": { owner: { [assigned]: "live-task-delete-assigned.json#/rows/13" }, admin: { [assigned]: "live-task-delete-assigned.json#/rows/17" } },
     "tasks.get": { owner: { [assigned]: omitted + 30, [grouped]: probe + 13 }, admin: { [assigned]: lists + 46 }, project_manager: { [assigned]: manager + 24, [grouped]: manager + 25 } },
@@ -116,8 +118,6 @@ const fullRequests = {
     "timeEntries.create": { owner: { [assigned]: nulls + 22 } },
     "timeEntries.get": { owner: { [assigned]: nulls + 24 }, project_manager: { [assigned]: manager + 57 } },
 };
-/** Whether a person can belong to the project only through a user group, which no recording of a refused task update has. */
-export const onlyByGroup = (project, userId) => Boolean(project?.userGroups?.length) && !project.memberships?.some(member => member.userId === userId);
 /** What a task has without people, an estimate and a budget, and the lists of a new project without other members and without tasks. */
 const zeroParts = { assigneeIds: [], userGroupIds: [], estimate: "PT0S", budgetEstimate: 0, memberships: [], tasks: [] };
 /**
@@ -304,8 +304,8 @@ export function joinedAnswer(action, { visibility, archived, managed, projectMem
  * and the task stays as it was (rows 78, 83, 108 and 112; live-project-writes.json rows 204, 205 and 212). Both get the same refusal for the first
  * assignees and for another estimate, whether they belong to the project or not, in a public project (live-manager-in-project.json rows 15 and 17,
  * live-manager-task-updates.json rows 14, 15, 19 and 20, live-member-task-updates.json rows 14, 16, 23 and 25) and in a private one (live-manager-in-project.json
- * rows 29, 31, 35 and 37). The estimate that the task has already is accepted (rows 20 and 22 there). Not measured: somebody who belongs to the project only
- * through a user group, whose refusal here is inferred because membership changes nothing, and assignees that the task has already. Undefined for what no recording shows.
+ * rows 29, 31, 35 and 37), also for somebody who belongs to it only through a user group (live-everyday-gaps.json rows 65 and 67). The estimate that the task has
+ * already is accepted (rows 20 and 22 there). Not measured: assignees that the task has already. Undefined for what no recording shows.
  */
 export function keepsAssignees({ projectId, taskId }, body, { role, userId, settings, seed }) {
     const project = find(seed.projects, projectId), task = find(seed.tasks, taskId);
@@ -334,13 +334,14 @@ function projectField({ id, name, type, status, workspaceDefaultValue, projectDe
     return { customFieldId: id, name, type, value: own?.value ?? workspaceDefaultValue ?? null, status: own?.status ?? status };
 }
 
-/** Whether the twin has no answer for a hydrated project: no recording shows a caller who is no administrator an expense. */
+/** Whether the twin has no answer for a hydrated project. A member and a team manager get its expenses while onlyAdminsSeeProjectStatus is off (live-everyday-gaps.json rows 80 to 83). */
 export function hydrationUnseen(rows, { role, workspace }) {
     if (!rows.every(Boolean)) return true;
     if (administers(role)) return false;
-    const hides = role === "member" && workspace.workspaceSettings.onlyAdminsSeeProjectStatus !== false;
-    if (!rows.some(row => row.expenses.length || (hides && row.tasks.some(task => task.duration)))) return false;
-    outside("No recording shows this role a hydrated project with expenses or a hidden task total.", "query.hydrated");
+    const hides = workspace.workspaceSettings.onlyAdminsSeeProjectStatus !== false, spent = (hides || role === "project_manager") && rows.some(row => row.expenses.length);
+    if (!spent && !(hides && role === "member" && rows.some(row => row.tasks.some(task => task.duration)))) return false;
+    outside("No recording shows a " + role.replace("_", " ") + " a hydrated project with " + (spent ? "expenses" : "task totals") + (hides ? " while onlyAdminsSeeProjectStatus is on" : "") +
+        ". Leave hydrated out and read the " + (spent ? "expenses" : "tasks") + " by themselves.", "query.hydrated");
     return true;
 }
 
@@ -485,8 +486,8 @@ export function assigneeRefusal(body, project, { users, groups }, creates) {
 
 /**
  * The assignees and estimates a task write stores (reads-nulls.json rows 12 to 17, probe-project-writes.json rows 7 to 18): an update that
- * leaves out the assignees removes them, and one that leaves out an estimate keeps it. Clockify takes a budget from a project manager and keeps the old
- * one (live-project-manager.json rows 79 and 80).
+ * leaves out the assignees removes them, and one that leaves out an estimate keeps it. Clockify takes a budget from a project manager, a team manager and a
+ * member, and keeps the old one (live-project-manager.json rows 79 and 80, live-everyday-gaps.json rows 44 to 49 and 56 to 61).
  */
 export const taskPlan = (body, current, role) => ({
     assigneeId: null,

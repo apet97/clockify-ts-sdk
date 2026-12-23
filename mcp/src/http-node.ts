@@ -6,153 +6,97 @@ import {
     type NodeMcpRequestHandler,
 } from "@modelcontextprotocol/node";
 
-import { decodeUtf8Strict } from "./bounded-stream.js";
 import {
     DEFAULT_BODY_LIMIT,
     DEFAULT_MAX_CONCURRENT_MCP_REQUESTS,
-    isJsonMediaType,
     requireBodyLimit,
     requireMaxConcurrentMcpRequests,
     validDeclaredLength,
 } from "./http-limits.js";
 import type { ClockifyMcpHttpHandler } from "./http.js";
 
+/**
+ * How long a client may read nothing of its answer. A slow reader keeps its connection, a stopped one loses it. Node
+ * counts the start of the answer as progress, so a client that reads nothing at all has up to twice this time.
+ */
+const RESPONSE_STALL_MS = 30_000;
+
 export function toClockifyMcpNodeHandler(
     handler: ClockifyMcpHttpHandler,
     onerror?: (error: Error) => void,
     bodyLimitBytes = DEFAULT_BODY_LIMIT,
     maxConcurrentMcpRequests = DEFAULT_MAX_CONCURRENT_MCP_REQUESTS,
+    responseStallMs = RESPONSE_STALL_MS,
 ): NodeMcpRequestHandler {
     const bodyLimit = requireBodyLimit(bodyLimitBytes);
     const ingressLimit = requireMaxConcurrentMcpRequests(maxConcurrentMcpRequests);
     const adapted = toNodeHandler(handler, onerror === undefined ? {} : { onerror });
     let activeMcpRequests = 0;
     return async (request, response): Promise<void> => {
-        const isMcpRequest = isNodeMcpPost(request);
-        const discardBodyAfterResponse =
-            !isMcpRequest && nodeRequestDeclaresBody(request);
-        const metadata = isMcpRequest ? nodeRequestMetadata(request) : undefined;
-        if (metadata !== undefined) {
-            const policyRejection = handler.preflightIngress(metadata);
-            if (policyRejection !== undefined) {
-                await safelyEndNodeFetchResponse(response, policyRejection);
-                if (isDestroyableNodeRequest(request)) safelyDestroyNodeRequest(request);
-                return;
-            }
-            const ingressFailure = nodeDeclaredLengthExceeds(request, bodyLimit)
-                ? "request_too_large"
-                : activeMcpRequests >= ingressLimit
-                  ? "overloaded"
-                  : undefined;
-            if (ingressFailure !== undefined) {
-                const rejected = handler.preflightIngress(metadata, ingressFailure);
-                if (rejected === undefined) {
-                    throw new Error("ingress rejection did not produce a response");
-                }
-                await safelyEndNodeFetchResponse(response, rejected);
-                if (isDestroyableNodeRequest(request)) safelyDestroyNodeRequest(request);
-                return;
-            }
+        if (!isNodeMcpPost(request)) {
+            if (nodeRequestDeclaresBody(request)) forceConnectionClose(response);
+            const { "transfer-encoding": _chunked, ...headers } = request.headers;
+            await adapted({ ...withoutBody(request), headers: { ...headers, "content-length": "0" } }, response);
+            return;
         }
-        if (isMcpRequest) activeMcpRequests += 1;
+        const metadata = nodeRequestMetadata(request);
+        const refused = handler.preflightIngress(metadata) ??
+            (nodeDeclaredLengthExceeds(request, bodyLimit)
+                ? handler.preflightIngress(metadata, "request_too_large")
+                : activeMcpRequests >= ingressLimit
+                  ? handler.preflightIngress(metadata, "overloaded")
+                  : undefined);
+        if (refused !== undefined) {
+            await safelyEndNodeFetchResponse(response, refused);
+            safelyDestroyNodeRequest(request);
+            return;
+        }
+        activeMcpRequests += 1;
+        const body = lazyMcpBody(request);
+        const outcome = { rejected: false };
+        let answered!: () => void;
+        const written = new Promise<void>(resolve => { answered = resolve; });
         try {
-            if (metadata && handler.fetchMcpPostBeforeBody) {
-                const fetchPost = handler.fetchMcpPostBeforeBody.bind(handler);
-                const outcome = { rejected: false };
-                const serve = toNodeHandler({
-                    async fetch(headersOnly) {
-                        const deferred = new Request(headersOnly, {
-                            body: lazyMcpBody(request), duplex: "half",
-                        });
-                        const result = await fetchPost(deferred, bodyLimit);
-                        outcome.rejected = result.status >= 400;
-                        if (outcome.rejected) forceConnectionClose(response);
-                        return result;
-                    },
-                }, onerror === undefined ? {} : { onerror });
-                await serve(nodeRequestWithBody(request, new Uint8Array(), undefined), response);
-                if (outcome.rejected && isDestroyableNodeRequest(request)) safelyDestroyNodeRequest(request);
-                return;
-            }
-            const collected = isMcpRequest
-                ? await collectNodeRequestBody(request, bodyLimit)
-                : { body: new Uint8Array(), exceeded: false };
-            if (isMcpRequest && collected.exceeded) {
-                const rejected = handler.preflightIngress(
-                    metadata ?? nodeRequestMetadata(request),
-                    "request_too_large",
-                );
-                if (rejected === undefined) {
-                    throw new Error("oversize rejection did not produce a response");
-                }
-                await safelyEndNodeFetchResponse(response, rejected);
-                if (isDestroyableNodeRequest(request)) safelyDestroyNodeRequest(request);
-                return;
-            }
-            let forwardedBody = collected.body;
-            let syntheticLength: number | undefined;
-            if (
-                isMcpRequest &&
-                !collected.exceeded &&
-                isJsonMediaType(nodeHeaderValue(request, "content-type"))
-            ) {
-                try {
-                    decodeUtf8Strict(collected.body);
-                } catch {
-                    forwardedBody = new Uint8Array([0x7b]);
-                    syntheticLength = forwardedBody.byteLength;
-                }
-            }
-            const bounded = nodeRequestWithBody(
-                request,
-                forwardedBody,
-                !isMcpRequest ? 0 : syntheticLength,
-            );
-            if (discardBodyAfterResponse) {
-                forceConnectionClose(response);
-            }
-            await adapted(bounded, response);
-        } catch (cause) {
-            const error =
-                cause instanceof Error
-                    ? cause
-                    : new Error("failed to read the Node request body");
-            try {
-                onerror?.(error);
-            } catch {
-            }
-            await safelyEndNodeFetchResponse(
-                response,
-                handler.preflightIngress(
-                    metadata ?? nodeRequestMetadata(request),
-                    "invalid_request",
-                ) ?? Response.json({ error: "invalid_request" }, { status: 400 }),
-            );
-            if (isDestroyableNodeRequest(request)) safelyDestroyNodeRequest(request);
+            await toNodeHandler({
+                async fetch(headersOnly) {
+                    const deferred = new Request(headersOnly, { body: body.stream, duplex: "half" });
+                    const result = await handler.fetchMcpPostBeforeBody(deferred, bodyLimit, written);
+                    outcome.rejected = result.status >= 400;
+                    if (outcome.rejected) forceConnectionClose(response);
+                    endStalledResponse(response, responseStallMs);
+                    return result;
+                },
+            }, onerror === undefined ? {} : { onerror })(withoutBody(request), response);
         } finally {
-            if (isMcpRequest) activeMcpRequests -= 1;
+            activeMcpRequests -= 1;
+            answered();
+            if (outcome.rejected) {
+                body.close();
+                safelyDestroyNodeRequest(request);
+            }
         }
     };
 }
 
-function lazyMcpBody(incoming: NodeIncomingMessageLike): ReadableStream<Uint8Array> {
+/** The body of a request, read chunk by chunk and only when somebody asks for it. */
+function lazyMcpBody(incoming: NodeIncomingMessageLike): { stream: ReadableStream<Uint8Array>; close(): void } {
     let iterator: AsyncIterator<unknown> | undefined;
-    return new ReadableStream<Uint8Array>({
-        async pull(controller) {
-            iterator ??= incoming[Symbol.asyncIterator]();
-            const chunk = await iterator.next();
-            if (chunk.done) controller.close();
-            else controller.enqueue(nodeChunk(chunk.value));
+    return {
+        stream: new ReadableStream<Uint8Array>({
+            async pull(controller) {
+                iterator ??= incoming[Symbol.asyncIterator]();
+                const chunk = await iterator.next();
+                if (chunk.done) controller.close();
+                else controller.enqueue(nodeChunk(chunk.value));
+            },
+            cancel() {
+                if (isPausableNodeRequest(incoming)) incoming.pause();
+            },
+        }, { highWaterMark: 0 }),
+        close() {
+            if (iterator !== undefined) closeIteratorWithoutWaiting(iterator);
         },
-        cancel() {
-            if (isPausableNodeRequest(incoming)) incoming.pause();
-        },
-    }, { highWaterMark: 0 });
-}
-
-interface CollectedNodeBody {
-    body: Uint8Array;
-    exceeded: boolean;
+    };
 }
 
 interface PausableNodeRequest extends NodeIncomingMessageLike {
@@ -163,50 +107,6 @@ interface DestroyableNodeRequest extends NodeIncomingMessageLike {
     destroy(): unknown;
 }
 
-async function collectNodeRequestBody(
-    request: NodeIncomingMessageLike,
-    limit: number,
-): Promise<CollectedNodeBody> {
-    const method = request.method?.toUpperCase() ?? "GET";
-    if (method === "GET" || method === "HEAD") {
-        return { body: new Uint8Array(), exceeded: false };
-    }
-    const iterator = request[Symbol.asyncIterator]();
-    const chunks: Uint8Array[] = [];
-    let total = 0;
-    for (;;) {
-        let result: IteratorResult<unknown>;
-        try {
-            result = await iterator.next();
-        } catch (error) {
-            closeIteratorWithoutWaiting(iterator);
-            throw error;
-        }
-        if (result.done) break;
-        let chunk: Uint8Array;
-        try {
-            chunk = nodeChunk(result.value);
-        } catch (error) {
-            closeIteratorWithoutWaiting(iterator);
-            throw error;
-        }
-        total += chunk.byteLength;
-        if (total > limit) {
-            closeIteratorWithoutWaiting(iterator);
-            if (isPausableNodeRequest(request)) request.pause();
-            return { body: new Uint8Array(), exceeded: true };
-        }
-        chunks.push(chunk);
-    }
-    const body = new Uint8Array(total);
-    let offset = 0;
-    for (const chunk of chunks) {
-        body.set(chunk, offset);
-        offset += chunk.byteLength;
-    }
-    return { body, exceeded: false };
-}
-
 function closeIteratorWithoutWaiting(iterator: AsyncIterator<unknown>): void {
     if (iterator.return === undefined) return;
     try {
@@ -215,24 +115,14 @@ function closeIteratorWithoutWaiting(iterator: AsyncIterator<unknown>): void {
     }
 }
 
-function nodeRequestWithBody(
-    request: NodeIncomingMessageLike,
-    body: Uint8Array,
-    declaredLength: number | undefined,
-): NodeIncomingMessageLike {
-    const headers = { ...request.headers };
-    if (declaredLength !== undefined) {
-        delete headers["transfer-encoding"];
-        headers["content-length"] = declaredLength.toString();
-    }
+/** The request for the adapter, which would otherwise read the whole body before the handler runs. */
+function withoutBody(request: NodeIncomingMessageLike): NodeIncomingMessageLike {
     return {
         ...(request.method === undefined ? {} : { method: request.method }),
         ...(request.url === undefined ? {} : { url: request.url }),
-        headers,
+        headers: request.headers,
         ...(request.auth === undefined ? {} : { auth: request.auth }),
-        async *[Symbol.asyncIterator](): AsyncGenerator<Uint8Array> {
-            if (body.byteLength > 0) yield body;
-        },
+        async *[Symbol.asyncIterator](): AsyncGenerator<Uint8Array> {},
     };
 }
 
@@ -254,7 +144,8 @@ function isDestroyableNodeRequest(
     return "destroy" in request && typeof request.destroy === "function";
 }
 
-function safelyDestroyNodeRequest(request: DestroyableNodeRequest): void {
+function safelyDestroyNodeRequest(request: NodeIncomingMessageLike): void {
+    if (!isDestroyableNodeRequest(request)) return;
     try {
         request.destroy();
     } catch {
@@ -336,6 +227,11 @@ function nodeRequestDeclaresBody(request: NodeIncomingMessageLike): boolean {
         (contentLength !== null && contentLength !== "0") ||
         nodeHeaderValue(request, "transfer-encoding") !== null
     );
+}
+
+/** Without a "timeout" listener, Node closes the socket when no byte of the answer moves for this long. */
+function endStalledResponse(response: Parameters<NodeMcpRequestHandler>[1], ms: number): void {
+    (response as { setTimeout?: (ms: number) => unknown }).setTimeout?.(ms);
 }
 
 function forceConnectionClose(

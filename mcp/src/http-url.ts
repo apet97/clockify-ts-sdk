@@ -1,9 +1,11 @@
+import { OperatorError } from "./operator-error.js";
+
 export function requireExactHttpsUrl(value: string, label: string): URL {
     let url: URL;
     try {
         url = new URL(value);
     } catch {
-        throw new TypeError(`${label} must be an absolute HTTPS URL`);
+        throw new OperatorError(`${label} must be an absolute HTTPS URL`);
     }
     if (
         url.protocol !== "https:" ||
@@ -15,7 +17,7 @@ export function requireExactHttpsUrl(value: string, label: string): URL {
         value.includes("#") ||
         url.href !== value
     ) {
-        throw new TypeError(
+        throw new OperatorError(
             `${label} must be one canonical HTTPS URL without credentials, query, or fragment`,
         );
     }

@@ -5,6 +5,46 @@ Two ways to run the MCP server over HTTP:
 - [Caller API keys](#deploy-with-caller-api-keys) (default): no database, no server-side key.
 - [OAuth with PostgreSQL](#optional-oauth-with-postgresql): per-user grants, encrypted credentials and confirmations that replicas share.
 
+## What the administrator must do
+
+The service cannot do these things for you. They hold for both modes unless a line names one.
+
+- **Put a TLS proxy with a rate limit per IP address before it.** The service answers only plain HTTP. A stranger who sends many invented keys takes the few places for key checks. A colleague whose key was checked in the last minute does not notice it; another one gets 503 until the flood ends. This nginx example is a start; check it with `nginx -t`:
+
+  ```nginx
+  # In the http block. An office often shares one address, so the limit is for all its people together.
+  limit_req_zone $binary_remote_addr zone=mcp_ip:10m rate=20r/s;
+  limit_conn_zone $http_authorization zone=mcp_caller:10m;
+  log_format mcp '$remote_addr $time_iso8601 $status $request_time $upstream_http_x_request_id';
+
+  server {
+      listen 443 ssl;
+      server_name mcp.example.com;
+      ssl_certificate     /etc/nginx/mcp.crt;
+      ssl_certificate_key /etc/nginx/mcp.key;
+      access_log /var/log/nginx/mcp.log mcp;
+      client_max_body_size 1m;
+
+      location / {
+          limit_req zone=mcp_ip burst=100 nodelay;
+          limit_req_status 429;
+          limit_conn mcp_caller 8;
+          proxy_pass http://127.0.0.1:3000;
+          proxy_set_header Host $http_host;
+          proxy_read_timeout 200s;
+      }
+      location = /readyz { return 404; }
+  }
+  ```
+
+- **Limit the calls of one person in OAuth mode.** Only API-key mode has its own limit (`CLOCKIFY_MCP_MAX_CONCURRENT_PER_CALLER`). In OAuth mode one person can take all 64 places; `limit_conn` in the example prevents it.
+- **Find a caller in the log of the proxy.** The service logs no caller, on purpose. Its `requestId` is the `x-request-id` of the reply, which the example writes beside the IP address. Never log `Authorization` or `X-Api-Key` there.
+- **Send the calls of one person to one instance in API-key mode**, or run one instance. A confirmation token holds only in the process that issued it. After a restart, run the preview again.
+- **Give the process enough memory.** With 64 answers of 1 MB at the same time it needed 840 MB; with 512 MiB it ended. If you raise `CLOCKIFY_MCP_MAX_CONCURRENT_REQUESTS`, raise `mem_limit` in the same proportion.
+- **Watch the disk of the log.** With a full disk the service goes on, but its log lines are lost.
+- **End the access of a person who leaves.** In API-key mode, remove or deactivate the person in the Clockify workspace; Clockify checks the key on each data call. In OAuth mode, run `principal disable` and revoke the tokens at the issuer.
+- **Back up the database and the key ring together** in OAuth mode, and try the restore. One without the other recovers nothing.
+
 ## Deploy with caller API keys
 
 The HTTP binary defaults to `CLOCKIFY_MCP_AUTH_MODE=api-key`. Each POST carries the caller’s Clockify API key and a 24-hex workspace ID, and the service creates an SDK client for that request. Clockify decides what the key can do; a tool that reads workspace data gets the caller’s role check there.
@@ -23,7 +63,7 @@ curl --fail -H "Host: $CLOCKIFY_MCP_HOST_ALLOWLIST" http://127.0.0.1:3000/readyz
 The [Compose file](../deploy/mcp-remote/compose.yaml) publishes on host loopback only. For production:
 
 - Set `CLOCKIFY_MCP_IMAGE` to the approved image digest and `CLOCKIFY_MCP_PULL_POLICY=always`.
-- For an internet-facing service, terminate TLS and limit the rate per IP at a trusted proxy before port 3000.
+- Terminate TLS and limit the rate at a trusted proxy before port 3000 ([example](#what-the-administrator-must-do)).
 - Set the allowlist to the exact Host that the proxy forwards, with any non-default port.
 - Protect the hop from proxy to service with loopback or a private encrypted link.
 - **Never log `Authorization`, `X-Api-Key`, request bodies or response bodies** at the proxy, ingress, tracing agent or host.
@@ -51,7 +91,7 @@ Send `Authorization: Bearer <key>` or `X-Api-Key: <key>`. Send `X-Clockify-Works
 
 Other blank optional settings use their defaults.
 
-API-key mode needs no public URL, database, issuer or key ring. **The service does not start** if any of these is set, and its error names them:
+API-key mode needs no public URL, database, issuer or key ring. **The service does not start** if any of these is set. The `operatorAction` of the `fatal` log line names it:
 
 - `CLOCKIFY_API_KEY` or `CLOCKIFY_WORKSPACE_ID`, also as an empty value.
 - A service-owned OAuth, public URL, migration, key-ring or database setting. Remove it, or select OAuth.
@@ -64,7 +104,7 @@ The local image is `clockify115-mcp-remote:local` with pull policy `build`. The 
 ### Key verification
 
 - Each replica caches up to 4,096 successful and, separately, 4,096 definitive 401 verdicts for 30 seconds (negative) or the TTL (successful). It indexes them by a process-random HMAC of the key, and evicts the oldest first.
-- At most four verifications run at one time, each with a five-second timeout. Checks of one key share a read. While all four are busy, an unknown caller can get 503 with `Retry-After`. Health probes never call Clockify.
+- At most four verifications run at one time, each with a five-second timeout. Checks of one key share a read. While all four are busy, up to 28 more callers wait for their turn, each for at most five seconds. After that, or beyond 28, an unknown caller gets 503 with `Retry-After`. Health probes never call Clockify.
 - More distinct keys than the cache holds in one TTL are verified again. Plan for about 1,000 active keys per replica at the 60-second TTL; beyond that, add replicas or raise the TTL.
 - After a revocation, discovery and pure previews normally work for at most the TTL. If Clockify cannot verify the key (busy slots, throttling, timeout or network failure), an earlier success can admit the caller for up to TTL + 60 seconds after that success: six minutes at the maximum TTL of 300.
 - A verification 401 removes the success at once and returns a Bearer challenge. Each data operation sends the key to Clockify, so **a revoked key cannot read or write data** in this window.
@@ -106,7 +146,7 @@ Any replica serves authentication, listing, search, reads and routine writes, an
 
 `GET /healthz` checks liveness. `GET /readyz` succeeds after the listener is ready and fails when the drain starts. Both need an allowlisted Host. Keep readiness private.
 
-The Compose limits are 512 MiB, one CPU and 128 PIDs; check them with your report sizes and concurrency. The Node heap holds request bodies, results and parsed objects besides the previews. Request bodies are limited to 1 MiB, incoming headers to 15 seconds and request receipt to 30 seconds. Concurrency is limited per key and per process; the rate per IP is not. The container runs as non-root, with a read-only root, a 16 MiB temporary filesystem and no added privileges.
+The Compose limits are 1 GiB, one CPU and 128 PIDs; check them with your report sizes and concurrency. The Node heap holds request bodies, results and parsed objects besides the previews. Request bodies are limited to 1 MiB, incoming headers to 15 seconds and request receipt to 30 seconds. The service reads a body only after it accepts the credential. A client that reads nothing of its answer loses the connection after 30 to 60 seconds; until then the answer counts against its limit. An idle connection stays open for 125 seconds, longer than common proxies keep one. The container runs as non-root, with a read-only root, a 16 MiB temporary filesystem and no added privileges.
 
 Stderr has `http_request` JSON events (request ID, method, route, status, duration, coarse auth or failure outcome), lifecycle events (`starting`, `ready`, `draining`, `stopped`, `fatal`) and `mcp_tool_outcome` events (tool, risk, outcome, stable code, retryability, elapsed time, executor use). Logs have no credentials, raw headers, query strings, tool arguments, bodies or confirmation tokens. Compose keeps five log files of 10 MiB.
 
@@ -143,8 +183,7 @@ Put the service behind an HTTPS reverse proxy that:
 - terminates TLS for the exact `CLOCKIFY_MCP_PUBLIC_URL`;
 - keeps the public `Host` header;
 - accepts a request body of at most 1 MiB;
-- applies a rate limit per client;
-- caps upstream connections at or below the process admission limit;
+- applies the limits of the [proxy example](#what-the-administrator-must-do);
 - does not rewrite `/mcp` or the two well-known metadata paths; and
 - forwards no untrusted identity headers as authorization.
 
@@ -256,6 +295,9 @@ Create the key ring and secret files from your secret manager in `deploy/mcp-rem
 
 ```sh
 umask 077
+openssl rand -base64 32   # one value for "keys" in keyring.json
+openssl rand -hex 32 > secrets/postgres-password
+printf 'postgres:5432:clockify_mcp:clockify_mcp:%s\n' "$(cat secrets/postgres-password)" > secrets/postgres.pgpass
 chmod 600 secrets/keyring.json secrets/oauth-client-secret secrets/postgres.pgpass secrets/postgres-password
 ```
 
@@ -268,6 +310,8 @@ Before you provision users, run the migrations with the owner or migrator role:
 ```sh
 clockify115-mcp-admin db migrate
 ```
+
+In Compose, put `docker compose --profile admin run --rm -T admin` before the arguments of each `clockify115-mcp-admin` command in this guide. `-T` lets a key arrive on stdin. A command that fails prints `error` and, if the cause is known, a `message` that says what to correct.
 
 `CLOCKIFY_MCP_MIGRATION_MODE=apply` (default) also migrates at startup and needs schema-write privileges. For production, migrate with the command and run the service with `CLOCKIFY_MCP_MIGRATION_MODE=verify`. It then checks, without DDL privileges, the packaged migration inventory, the application-owned columns and defaults, the key and check constraints, the critical indexes and the checksums. An applied migration whose SHA-256 checksum changed stops the start. Never edit an applied migration; add the next numbered file.
 
@@ -296,7 +340,7 @@ The schema holds migration history, principals, encrypted Clockify credentials a
 1. Record the running image digest and the active key ID.
 2. Create a backup with `pg_dump --format=custom`.
 3. Back up the mode-`0600` key ring with your secret-backup process.
-4. Restore into an empty, access-controlled database with `pg_restore`.
+4. On a new server, create the roles of the backup first; `pg_restore` does not create them. Restore into an empty, access-controlled database with `pg_restore`.
 5. Mount the matching key ring, check the migration checksums and run `encryption status`.
 6. Start one replica, require `/readyz` success and validate one provisioned credential before you return traffic.
 
@@ -350,7 +394,7 @@ Rotate in two rollouts to all replicas, then re-encrypt in batches. A replica mu
 1. Back up the database and the key ring.
 2. Create the stage-one key ring: add the new 32-byte key, keep the old one and keep the **old** ID as `activeKeyId`.
 3. Distribute this secret revision and restart every replica. Require a complete rollout with every replica ready before you continue.
-4. Run `clockify115-mcp-admin encryption status` with the stage-one key ring.
+4. Run `clockify115-mcp-admin encryption status` with the stage-one key ring. It lists the new key in `retireableKeyIds`, because no row uses it yet. Keep it.
 5. Create the stage-two key ring: the same two keys, with the **new** ID as `activeKeyId`. Distribute it, restart every replica and require every replica ready.
 6. Run `clockify115-mcp-admin encryption status` with the stage-two ring, then `clockify115-mcp-admin encryption rotate --batch-size 100`.
 7. Run `encryption status` again. Require zero rows on the old key and its ID in `retireableKeyIds`.
@@ -403,9 +447,9 @@ The header is read after authentication. An invalid value returns HTTP `400` `{"
 
 #### Logs and alerts
 
-Stderr has one-line JSON request logs: request ID, method, route, status, duration, coarse authentication outcome and one allowlisted failure code. Lifecycle phases are `starting`, `migrating` or `verifying_migrations`, `validating_encryption`, `ready`, `draining`, `stopped` and `fatal`. An idle-client error gives a `service_dependency` event; cleanup of expired confirmations gives a `service_maintenance` event only if it removes rows or fails. Logs have no bearer tokens, subjects, Clockify keys, request bodies, previews, raw database errors or error objects. A safe ASCII `x-request-id` is kept; otherwise the service makes a UUID.
+Stderr has one-line JSON request logs (the MCP library adds one plain line about `responseMode` at the start): request ID, method, route, status, duration, coarse authentication outcome and one allowlisted failure code. Lifecycle phases are `starting`, `migrating` or `verifying_migrations`, `validating_encryption`, `ready`, `draining`, `stopped` and `fatal`. An idle-client error gives a `service_dependency` event; cleanup of expired confirmations gives a `service_maintenance` event only if it removes rows or fails. Logs have no bearer tokens, subjects, Clockify keys, request bodies, previews, raw database errors or error objects. A safe ASCII `x-request-id` is kept; otherwise the service makes a UUID.
 
-A fatal event has one `failure` value, safe as an alert dimension and without exception text: `invalid_configuration`, `postgresql_initialization_failed`, `secret_loading_failed`, `oauth_initialization_failed`, `listener_initialization_failed`, `migration_apply_failed`, `migration_verification_failed`, `encryption_validation_failed`, `runtime_failure`, `shutdown_failed` or `shutdown_timeout`.
+A fatal event has one `failure` value, safe as an alert dimension and without exception text. If the cause is known, `operatorAction` names the setting or file to correct, never its value. The values of `failure` are `invalid_configuration`, `postgresql_initialization_failed`, `secret_loading_failed`, `oauth_initialization_failed`, `listener_initialization_failed`, `migration_apply_failed`, `migration_verification_failed`, `encryption_validation_failed`, `runtime_failure`, `shutdown_failed` or `shutdown_timeout`.
 
 Alert on sustained 5xx, readiness failure, repeated unavailable authentication, repeated `overloaded`, a migration checksum failure, `idle_client_error`, failed confirmation cleanup, an exhausted database pool and Clockify rate-limit receipts. During an incident:
 

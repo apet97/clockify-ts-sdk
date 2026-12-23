@@ -1,5 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 
+import { OperatorError } from "../operator-error.js";
+
 import { validateApplicationSchema } from "./application-schema-verification.js";
 import { sha256 } from "./crypto.js";
 import type { SqlConnection, SqlPool } from "./types.js";
@@ -49,7 +51,7 @@ async function acquireMigrationLock(connection: SqlConnection): Promise<void> {
         );
         if (result.rows[0]?.locked === true) return;
         if (Date.now() >= deadline) {
-            throw new Error("database migration lock is unavailable");
+            throw new OperatorError("database migration lock is unavailable");
         }
         await delay(MIGRATION_LOCK_POLL_MS);
     }
@@ -87,7 +89,7 @@ async function readMigrations(directory: URL): Promise<readonly MigrationFile[]>
         .filter((entry) => entry.isFile() && MIGRATION_PATTERN.test(entry.name))
         .map((entry) => entry.name)
         .sort();
-    if (entries.length === 0) throw new Error("no MCP database migrations were found");
+    if (entries.length === 0) throw new OperatorError("no MCP database migrations were found");
     return await Promise.all(
         entries.map(async (version) => {
             const sql = await readFile(new URL(version, directory), "utf8");
@@ -113,12 +115,12 @@ export async function verifyDatabaseMigrations(
         for (const applied of history.rows) {
             const checksum = packaged.get(applied.version);
             if (checksum === undefined) {
-                throw new Error(
+                throw new OperatorError(
                     `database migration ${applied.version} is absent from this package`,
                 );
             }
             if (checksum !== applied.checksum) {
-                throw new Error(
+                throw new OperatorError(
                     `database migration ${applied.version} checksum differs from the applied migration`,
                 );
             }
@@ -126,7 +128,7 @@ export async function verifyDatabaseMigrations(
         }
         const missing = packaged.keys().next().value;
         if (missing !== undefined) {
-            throw new Error(`database migration ${missing} has not been applied`);
+            throw new OperatorError(`database migration ${missing} has not been applied`);
         }
         await validateApplicationSchema(connection);
     } finally {
@@ -152,7 +154,7 @@ async function migrateLocked(
         "SELECT version FROM mcp_schema_migrations WHERE checksum IS NULL ORDER BY version LIMIT 1",
     );
     if (unverifiable.rows[0]) {
-        throw new Error(
+        throw new OperatorError(
             `database migration ${unverifiable.rows[0].version} has no checksum; restore from a trusted migration history before startup`,
         );
     }
@@ -164,7 +166,7 @@ async function migrateLocked(
     );
     const absent = history.rows.find((row) => !packaged.has(row.version));
     if (absent) {
-        throw new Error(`database migration ${absent.version} is absent from this package`);
+        throw new OperatorError(`database migration ${absent.version} is absent from this package`);
     }
 
     const applied: string[] = [];
@@ -179,7 +181,7 @@ async function migrateLocked(
             const appliedMigration = existing.rows[0];
             if (appliedMigration) {
                 if (appliedMigration.checksum !== migration.checksum) {
-                    throw new Error(
+                    throw new OperatorError(
                         `database migration ${migration.version} checksum differs from the applied migration`,
                     );
                 }
@@ -236,7 +238,7 @@ async function validateMigrationHistorySchema(connection: SqlConnection): Promis
             )]::smallint[]`,
     );
     if (!validColumns || key.rows[0]?.primary_key_count !== "1") {
-        throw new Error(
+        throw new OperatorError(
             "database migration history schema is malformed; restore it from a trusted backup",
         );
     }

@@ -1,11 +1,13 @@
 /// <reference lib="dom" />
 
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
+import type { ClockifyApi } from "@apet97/clockify115-sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { WeeklyView } from "../src/apps/report-app/model-types.js";
 import { isReportsAppModel } from "../src/apps/report-app/model-validation.js";
 import { normalizeAttendanceReport } from "../src/apps/report-app/normalize-attendance.js";
 import { normalizeDetailedReport } from "../src/apps/report-app/normalize-detailed.js";
@@ -30,6 +32,11 @@ function reportAppTemplatePath(): string {
     return existsSync(packagePath)
         ? packagePath
         : resolve(process.cwd(), "mcp/src/apps/report-app/template.html");
+}
+
+function recording(file: string) {
+    const path = [file, `../${file}`].find((candidate) => existsSync(candidate));
+    return JSON.parse(readFileSync(path!, "utf8")) as { rows: Array<{ response: object }> };
 }
 
 let actions: ReportsLedgerActions;
@@ -98,11 +105,66 @@ describe("Reports ledger DOM renderer", () => {
         expect(notice).toMatch(/totals mix currencies/i);
         expect(notice).toContain("CAD, USD, EUR, GBP, CHF");
         expect(notice).not.toContain("AUD");
-        expect(document.querySelector("tbody")?.textContent).toContain("1 cent");
+        expect(document.querySelector("tbody")?.textContent).toContain("0.01\u00a0CAD");
         const totals = document.querySelector("#totals")?.textContent;
         expect(totals).toContain("1.00\u00a0CAD");
         expect(totals).toContain("1.01\u00a0USD");
         expect(totals).not.toContain("615");
+    });
+
+    describe("a recorded report over USD 210.00 and EUR 160.00", () => {
+        const { rows } = recording("spec/evidence/cassettes/elevation/reports-verify-20261213035909229.json");
+        const cells = () => Array.from(document.querySelectorAll("tbody tr td:last-child")).map((cell) => cell.textContent);
+        const chooseAmount = () => {
+            const metric = required(document.querySelector<HTMLSelectElement>("#metric"), "metric");
+            metric.value = "amount";
+            metric.dispatchEvent(new Event("change"));
+        };
+
+        it("gives each project and person its own currency, and draws no chart of amounts", () => {
+            const model = normalizeSummaryReport(rows[21]!.response as ClockifyApi.SummaryReportResponse, { ...RANGE, groups: ["PROJECT", "USER"] });
+            expect(isReportsAppModel(model)).toBe(true);
+            view.render(model);
+            expect(cells()).toEqual(["210.00\u00a0USD", "210.00\u00a0USD", "160.00\u00a0EUR", "160.00\u00a0EUR"]);
+            expect(document.querySelectorAll(".chart-row")).toHaveLength(2);
+            chooseAmount();
+            expect(document.querySelector(".chart")).toBeNull();
+        });
+
+        it("never gives the sum of two currencies as the amount of a person or a day", () => {
+            const model = normalizeWeeklyReport(rows[25]!.response as ClockifyApi.WeeklyReportResponse, { ...RANGE, dateRangeStart: "2026-11-29T00:00:00.000Z", group: "USER" });
+            expect(isReportsAppModel(model)).toBe(true);
+            const both = [{ currency: "EUR", value: 16_000 }, { currency: "USD", value: 21_000 }];
+            const { rows: [person], days } = model.view as WeeklyView;
+            expect(person).toMatchObject({ amount: null, amounts: both });
+            expect(days[2]).toMatchObject({ amount: null, amounts: [{ currency: "USD", value: 12_000 }, { currency: "EUR", value: 4000 }] });
+            expect(days[3]).toMatchObject({ amount: 9000, currency: "USD" });
+            expect(days[4]).toMatchObject({ amount: 12_000, currency: "EUR" });
+            expect(JSON.stringify(model)).not.toContain("37000");
+        });
+
+        it("shows both amounts of a person, above the amount of each project", () => {
+            const [person] = (rows[25]!.response as ClockifyApi.SummaryReportResponse).groupOne!;
+            view.render(normalizeSummaryReport({ ...rows[21]!.response, groupOne: [person!] }, { ...RANGE, groups: ["USER"] }));
+            expect(cells()).toEqual(["160.00\u00a0EUR + 210.00\u00a0USD", "210.00\u00a0USD", "160.00\u00a0EUR"]);
+        });
+    });
+
+    it("does not call a report in one currency mixed because the workspace has a second currency", () => {
+        const { rows } = recording("spec/evidence/role-rows/settings-one.json");
+        expect(rows[154]!.response).toMatchObject({ totals: [{ numOfCurrencies: 2, totalAmountByCurrency: [{ currency: "USD" }] }] });
+        const model = normalizeSummaryReport(rows[154]!.response as ClockifyApi.SummaryReportResponse, { ...RANGE, groups: ["PROJECT"] });
+        expect(model).toMatchObject({ currency: "USD", warnings: [] });
+        view.render(model);
+        expect(document.querySelector("#totals")?.textContent).toContain("16,634.25\u00a0USD");
+    });
+
+    it("shows the seconds of a time, so that the rows add up to the total", () => {
+        view.render(normalizeSummaryReport({ totals: [{ totalTime: 3644 }], groupOne: [{ duration: 3599 }, { duration: 45 }] },
+            { ...RANGE, groups: ["PROJECT"] }));
+        const times = Array.from(document.querySelectorAll("tbody tr td:nth-child(3)")).map((cell) => cell.textContent);
+        expect(times).toEqual(["0:59:59", "0:00:45"]);
+        expect(document.querySelector("#totals")?.textContent).toContain("1:00:44");
     });
 
     it("suppresses a mixed aggregate even when the expense total has a currency-shaped ID", () => {
@@ -128,7 +190,7 @@ describe("Reports ledger DOM renderer", () => {
         const model = normalizeExpenseReport({ expenses, totals }, page);
         view.render(model);
         expect(document.querySelector("#notice")?.textContent).toContain("CAD, USD");
-        expect(document.querySelector("tbody")?.textContent).toContain("700 cents");
+        expect(document.querySelector("tbody")?.textContent).toContain("7.00\u00a0USD");
         expect(document.querySelector("#totals")?.textContent).toContain("5.00\u00a0CAD");
     });
 

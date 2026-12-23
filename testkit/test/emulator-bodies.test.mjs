@@ -30,7 +30,7 @@ test("a missing body or one of another type gets the recorded refusal or a 501 t
             const answer = await local.fetch(url, { method, body, headers: { "Content-Type": "application/json" } });
             const context = `${name} with ${kind}`, { code, message, parameter } = await answer.json().catch(() => ({}));
             if (!path.includes("{workspaceId}")) {
-                assert.match(message, /The twin answers only the operations that name its workspace/, context);
+                assert.match(message, /The twin answers only the operations that name its workspace|No recording creates a workspace/, context);
             } else if (kind === "a list" && input.properties.body.type === "array") {
                 assert.doesNotMatch(message ?? "", /raised an error/, context);
             } else if (!body && Object.hasOwn(recorded, name)) {

@@ -6,7 +6,9 @@ import { policy } from "@apet97/clockify115-sdk/behavior";
 
 import { buildRoutingOptions, createContext } from "./client.js";
 import { isParseArgsError, resolvesToModule } from "./direct-invocation.js";
+import { PrincipalNotProvisionedError } from "./http-context.js";
 import { requireIssuerUrl } from "./http-url.js";
+import { OperatorError, operatorAction } from "./operator-error.js";
 import { PostgresCredentialStore } from "./remote/credentials.js";
 import { loadKeyringFile } from "./remote/crypto.js";
 import { DEFAULT_ROTATION_BATCH_SIZE, MAX_ROTATION_BATCH_SIZE, PostgresEncryptionService } from "./remote/encryption.js";
@@ -99,7 +101,7 @@ export async function main(
             return await succeed({ ok: true, command: "db.migrate", applied });
         }
 
-        const issuer = requireIssuerUrl(requiredEnv(env, "CLOCKIFY_MCP_OAUTH_ISSUER"), "issuer");
+        const issuer = requireIssuerUrl(requiredEnv(env, "CLOCKIFY_MCP_OAUTH_ISSUER"), "CLOCKIFY_MCP_OAUTH_ISSUER");
         const keyring = await loadKeyringFile(
             requiredEnv(env, "CLOCKIFY_MCP_KEYRING_FILE"),
         );
@@ -201,12 +203,18 @@ export async function main(
         } catch (closeError) {
             error = closeError;
         }
-        if (error instanceof AdminUsageError || isParseArgsError(error)) {
-            process.stderr.write(`${JSON.stringify({ ok: false, error: "usage" })}\n`);
-            return 2;
-        }
-        process.stderr.write(`${JSON.stringify({ ok: false, error: "command_failed" })}\n`);
-        return 1;
+        const usage = error instanceof AdminUsageError || isParseArgsError(error);
+        // The text of a parse error repeats the argument, which may be a key.
+        const message = isParseArgsError(error) ? "Unknown option or argument. See --help."
+            : error instanceof PrincipalNotProvisionedError
+              ? "The subject has no active principal or no active credential in this database."
+              : operatorAction(error);
+        process.stderr.write(`${JSON.stringify({
+            ok: false,
+            error: usage ? "usage" : "command_failed",
+            ...(message === undefined ? {} : { message }),
+        })}\n`);
+        return usage ? 2 : 1;
     }
 }
 
@@ -215,7 +223,7 @@ export async function validateClockifyCredential(
     options: { fetch?: typeof fetch; timeoutInSeconds?: number } = {},
 ): Promise<void> {
     const routing = buildRoutingOptions(input.region ?? "global", input.subdomain);
-    if (!routing) throw new Error("Clockify routing profile is invalid");
+    if (!routing) throw new OperatorError("Clockify routing profile is invalid");
     const context = createContext({
         apiKey: input.apiKey,
         workspaceId: input.workspaceId,
@@ -224,14 +232,23 @@ export async function validateClockifyCredential(
             options.timeoutInSeconds ?? ADMIN_CLOCKIFY_TIMEOUT_SECONDS,
         ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
     });
-    const user = await context.client.users.getCurrentUser();
-    if (!user.id) throw new Error("Clockify current-user authentication failed");
+    const user = await context.client.users.getCurrentUser().catch(refused("API key"));
+    if (!user.id) throw new OperatorError("Clockify current-user authentication failed");
     const workspace = await context.client.workspaces.get({
         workspaceId: input.workspaceId,
-    });
+    }).catch(refused("workspace for this API key"));
     if (workspace.id !== input.workspaceId) {
-        throw new Error("Clockify credential cannot access the pinned workspace");
+        throw new OperatorError("Clockify credential cannot access the pinned workspace");
     }
+}
+
+function refused(what: string): (cause: unknown) => never {
+    return cause => {
+        const status = (cause as { statusCode?: unknown } | null)?.statusCode;
+        throw new OperatorError(typeof status === "number"
+            ? `Clockify refused the ${what} with HTTP ${status}`
+            : `Clockify did not answer the check of the ${what}`, { cause });
+    };
 }
 
 function credentialInput(options: AdminOptions, apiKey: string): ClockifyCredentialInput {
@@ -260,7 +277,7 @@ async function readApiKeyFromStdin(stdin: SecretInput): Promise<string> {
     for await (const chunk of stdin) {
         const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
         total += bytes.byteLength;
-        if (total > MAX_STDIN_SECRET_BYTES + "\r\n".length) throw new Error("stdin secret exceeds 8 KiB");
+        if (total > MAX_STDIN_SECRET_BYTES + "\r\n".length) throw new OperatorError("stdin secret exceeds 8 KiB");
         chunks.push(bytes);
     }
     const value = Buffer.concat(chunks, total).toString("utf8").replace(/\r?\n$/u, "");
@@ -337,7 +354,7 @@ function writeReceipt(value: Record<string, unknown>): void {
     process.stdout.write(`${JSON.stringify(value)}\n`);
 }
 
-class AdminUsageError extends Error {
+class AdminUsageError extends OperatorError {
     constructor(message: string) {
         super(message);
         this.name = "AdminUsageError";

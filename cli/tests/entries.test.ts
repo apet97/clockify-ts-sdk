@@ -100,8 +100,8 @@ describe("entries list", () => {
     it("forwards --from/--to/--description and --page to the request", async () => {
         const { client, listCalls } = makeListClient([]);
         await makeProgram(registerEntriesCommand, client).parseAsync([
-            "node", "clk115", "--json", "entries", "list", "--page", "3", "--from", "2026-06-01T00:00:00Z", "--to",
-            "2026-06-30T23:59:59Z", "--description", "standup",
+            "node", "clk115", "--json", "entries", "list", "--page", "3", "--from", "2026-06-01", "--to",
+            "2026-06-30", "--description", "standup",
         ]);
         expect(listCalls[0]).toMatchObject({ page: 3, description: "standup" });
     });
@@ -159,17 +159,41 @@ describe("entries list", () => {
         expect((lastJson() as Array<{ id: string }>).map((row) => row.id)).toEqual(["in"]);
     });
 
-    // An instant bound is applied here, after Clockify answered the wider window. So a full page from Clockify can print
-    // fewer entries than --limit, or none, while a later page holds more.
+    // Clockify answers a wider window than the instants ask for. A script reads pages until a short one, as with 0.2.0, so each
+    // page holds --limit entries of the window that was asked for, except the last.
+    it("fills each page with entries between RFC3339 bounds, so that only the last page is short", async () => {
+        const stored = Array.from({ length: 9 }, (_, i) => `2026-06-0${9 - i}T10:00:00Z`).map((start) => ({ id: start, timeInterval: { start } }));
+        const client = {
+            users: { getCurrentUser: async () => ({ id: "u-1" }) },
+            timeEntries: {
+                listForUser: async (req: Record<string, unknown>) => {
+                    const size = Number(req["page-size"]);
+                    const inside = stored.filter((row) => row.id >= String(req.start) && row.id < String(req.end));
+                    return inside.slice((Number(req.page) - 1) * size, Number(req.page) * size);
+                },
+            },
+        } as unknown as ClockifyClient;
+        const pages: string[][] = [];
+        do {
+            await makeProgram(registerEntriesCommand, client).parseAsync([
+                "node", "clk115", "--json", "entries", "list", "--limit", "2", "--page", String(pages.length + 1),
+                "--from", "2026-06-03T11:00:00Z", "--to", "2026-06-08T09:00:00Z",
+            ]);
+            pages.push((lastJson() as Array<{ id: string }>).map((row) => row.id.slice(8, 10)));
+        } while (pages.at(-1)!.length === 2);
+        expect(pages).toEqual([["07", "06"], ["05", "04"], []]);
+    });
+
     it.each([
         [["--limit", "2"], "Page 1 is full (2 entries). Read on with --page 2."],
         [["--limit", "2", "--page", "3"], "Page 3 is full (2 entries). Read on with --page 4."],
-        [["--limit", "2", "--from", "2026-06-01T10:00:00Z"], "Page 1 is full (2 entries, 1 in the given window). Read on with --page 2."],
-        [["--limit", "2", "--page", "2", "--to", "2026-06-01T08:00:00Z"], "Page 2 is full (2 entries, 0 in the given window). Read on with --page 3."],
+        [["--limit", "1", "--from", "2026-06-01T10:00:00Z"], "Page 1 is full (1 entries). Read on with --page 2."],
+        [["--limit", "2", "--from", "2026-06-01T10:00:00Z"], undefined],
+        [["--limit", "2", "--to", "2026-06-01T08:00:00Z"], undefined],
         [["--limit", "3"], undefined],
         [["--limit", "3", "--from", "2026-06-01T10:00:00Z"], undefined],
         [[], undefined],
-    ])("says when the page that Clockify returned was full, so that a later page may hold more: %j", async (options, warning) => {
+    ])("says when the page was full, so that a later page may hold more: %j", async (options, warning) => {
         const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
         onTestFinished(() => error.mockRestore());
         const { client } = makeListClient([

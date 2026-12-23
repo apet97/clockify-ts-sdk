@@ -446,6 +446,7 @@ const recordedTimes = body => ["start", "end"].every(key => body?.[key] === unde
 
 /** Operations whose recordings keep the status and not the reply. The reason says which recording is missing. */
 const unmeasuredReplies = {
+    "workspaces.create": "No recording creates a workspace, because the API cannot delete one. This twin holds one workspace. For a second one, create a second twin.",
     "files.uploadImage": "Four uploads are recorded with the status 200, without the file that was sent and without the reply.",
 };
 /** The reads that name no workspace in the path, each with the recording of its reply to an API key. */
@@ -868,19 +869,25 @@ export function createClockifyEmulator(options = {}, addon) {
         const token = incoming.get("X-Addon-Token");
         const bearer = token === null ? undefined : addon?.bearer(token);
         const { actor = bound, reason: unable, parameter: cause } = bearer ? tokenActor(bearer) : {};
-        const { identity, entryReceipts } = actor;
+        const { entryReceipts } = actor;
+        const refusal = addon?.refusal(token, route?.action, request);
+        const closed = refusal?.closed ? json(refusal.status, refusal.body, {}, "synthetic") : undefined;
+        // Clockify checks the body, then the right of the person, then the add-on (addon-user-tokens-closed.json, `comparisons`). So an administrator gets the
+        // answer of a person without the right, with `closed` in place of its 403.
+        const identity = closed && administers(actor.identity.role) ? { ...actor.identity, role: "member" } : actor.identity;
         // All tokens of one add-on share one request budget.
         const budget = token === null ? actor.budget : primary.budget;
-        const local = token === null ? actor.local : { ...actor.local, addonToken: true };
-        const { role, userId, settings } = identity;
-        const finish = (reply, evidence) => {
+        const local = token === null ? actor.local : { ...actor.local, addonToken: true, role: identity.role };
+        const { role, userId, settings } = identity, asOwner = !closed && addon?.installation(token);
+        const finish = (answered, evidence) => {
+            const reply = closed && answered.status === 403 && administers(actor.identity.role) ? closed : answered;
             // A plan gate names its evidence itself.
             if (reply.status === 403 && route && !reply.headers.has("X-Clockify-Emulator-Evidence") &&
                 presumedRefusal(route, bodyCodes.get(reply), { role, userId, seed: state, body: request.body })) {
                 reply.headers.set(marker, "synthetic");
                 reply.headers.set("X-Clockify-Emulator-Evidence", "inferred");
             }
-            return logged(reply, { ...request, role, userId, route }, evidence);
+            return logged(reply, { ...request, role: actor.identity.role, userId, route }, reply === answered ? evidence : undefined);
         };
         const refuse = (reason, parameter, closest) => unknown(route?.action ?? null, { reason, parameter, closest });
         const sentMark = sent.inferredFor(token === null ? role : undefined) ? { "X-Clockify-Emulator-Evidence": "inferred" } : {};
@@ -926,18 +933,18 @@ export function createClockifyEmulator(options = {}, addon) {
                 new Response(text, { status, headers: { "Content-Type": "text/plain;charset=UTF-8", [marker]: "observed" } });
             return logged(reply, { method, path, role, userId, route: { action: "addon.exchangeToken" } });
         }
-        const refusal = addon?.refusal(token, route?.action, request);
-        if (refusal) return finish(refusal.reason ? refuse(refusal.reason, refusal.parameter) : json(refusal.status, refusal.body, {}, "synthetic"));
+        if (refusal && !closed) return finish(refusal.reason ? refuse(refusal.reason, refusal.parameter) : json(refusal.status, refusal.body, {}, "synthetic"));
         if (!route) return finish(refuse(elsewhere ?? unmatched(request)));
         const self = Object.hasOwn(ownReads, route.action);
         const otherRead = self && ownReadRefusal(route.action, request, bytes.length > 0, token);
         if (otherRead) return finish(refuse(...otherRead));
         const link = route.action === "sharedReports.view";
-        if (!self && !link && route.params.workspaceId === undefined) {
+        const fresh = closed && route.action === "workspaces.create";
+        if (!self && !link && !fresh && route.params.workspaceId === undefined) {
             return finish(refuse(unmeasuredReplies[route.action] ??
                 "The twin answers only the operations that name its workspace in the path, the link of a shared report, the caller and the list of workspaces."));
         }
-        if (!self && !link && route.params.workspaceId !== workspaceId) {
+        if (!self && !link && !fresh && route.params.workspaceId !== workspaceId) {
             return finish(refuse("The path names another workspace. This twin holds workspace " + workspaceId + ".", "path.workspaceId"));
         }
         const quota = (retryAfter, kind) => json(429, quotaBody(identity.plan, credential), {
@@ -990,6 +997,11 @@ export function createClockifyEmulator(options = {}, addon) {
             const headers = assumed ? { "X-Clockify-Emulator-Evidence": "inferred" } : {};
             return planReply({ status, body, label: "inferred" }) ?? rule(json(status, body, headers, "observed"), source);
         }
+        // Everybody may make a template or a workspace, so only the check of the body comes before the add-on check.
+        if (fresh || (closed && route.action === "templateDeprecated.createMany")) return finish(closed);
+        if (closed && planRefusal(route.action, identity.plan, { ...request, path: route.params, state, userId, role, tokenType: "addonToken" })) {
+            return finish(refuse("Clockify closes this operation to add-ons, and the " + identity.plan + " plan does not have it. No recording shows which refusal comes first.", "plan"));
+        }
         const { body, answer: misread, ownerOnly } = readBody(route.action, request.body);
         if (body !== request.body) request.body = body;
         if (ownerOnly && (role !== "owner" || token !== null)) sentMark["X-Clockify-Emulator-Evidence"] = "inferred";
@@ -1009,7 +1021,7 @@ export function createClockifyEmulator(options = {}, addon) {
             actor.receiptSettings = undefined;
         }
         const entryRules = { ...local, state: seed, settings, now: clock.now(), deletedEntries: removedIds,
-            role: role === "owner" || addon?.installation(token) ? "owner" : role, installed };
+            role: role === "owner" || asOwner ? "owner" : role, installed };
         const stated = statedBody(route.action, request.body, role, ({ id }) => {
             const { taskId, projectId, timeEntryId = id } = route.params;
             return taskId ? find(seed.tasks, taskId) : projectId ? find(seed.projects, projectId) : find(seed.entries, timeEntryId);
@@ -1024,7 +1036,7 @@ export function createClockifyEmulator(options = {}, addon) {
         let prediction = self || rated ? { status: "supported", http: 200, ...(ownSource && { source: ownSource }) } :
             predictClockifyRequest(request, { ...identity, seed, entryReceipt, now: new Date(clock.now()).toISOString(),
                 decisions: environment.decisions, madeProject: makers.get(route.params.projectId) === userId, twinAsks: true });
-        const owner = role === "owner" || addon?.installation(token);
+        const owner = role === "owner" || asOwner;
         // User, workspace, webhook, scheduling and change-list requests follow their recorded rules. A plan gate still
         // comes first.
         const administration = !prediction.requiredPlan ? administrationDecision(route, request,
@@ -1198,6 +1210,9 @@ export function createClockifyEmulator(options = {}, addon) {
                 return finish(unknown(route.action, why ?? { reason: "A recording admits this request (" + (prediction.source ?? "a model decision") +
                     "), and the twin cannot build the answer: the request or a seed record differs from that recording in a field that the answer needs." }), prediction);
             }
+        }
+        if (closed && status !== "restricted") {
+            return finish(refuse("Clockify closes this operation to add-ons. The twin has no rule for its answer to this request with a user token."));
         }
         if (!budget.allow()) return finish(quota(), prediction);
         if (absent) {

@@ -101,6 +101,16 @@ describe("reports tools", () => {
         expect(receipt.meta).toEqual({ amountUnit: "minor" });
     });
 
+    it("keeps the currency and the major total when only the workspace has a second currency", async () => {
+        // settings-one.json row 154, recorded after EUR was added to a workspace whose time is all in USD.
+        const data = { totals: [{ totalAmount: 1663425, numOfCurrencies: 2, totalAmountByCurrency: [{ currency: "USD", amount: 1663425 }] }] };
+        const client = await connect(reportsContext({}, { summary: data }));
+        const receipt = envelope(await client.callTool({ name: "clockify_reports_summary", arguments: {
+            dateRangeStart: "2026-12-01", dateRangeEnd: "2026-12-31", summaryFilter: { groups: ["PROJECT"] },
+        } }));
+        expect(receipt.meta).toEqual({ amountUnit: "minor", currency: "USD", totalAmountMajor: 16634.25 });
+    });
+
     it("registers the five report tools as read-only", async () => {
         const client = await connect(reportsContext({}));
         const tools = (await client.listTools()).tools.filter((tool) =>

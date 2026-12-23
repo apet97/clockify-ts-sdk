@@ -8,7 +8,7 @@ import { compactSettingsKeys, completeManualControl, completeManualPost, entrySe
 import { calendarAction, calendarFacts } from "./emulator-calendar.mjs";
 import { storedInput } from "./emulator-input-limits.mjs";
 import { projectControlFacts } from "./emulator-project-controls.mjs";
-import { assigneeRefusal, fullRequestRow, isManager, joinedAnswer, keepsAssignees, managerAnswer, onlyByGroup, partsOf, recordConflict, shownToManagers } from "./emulator-projects.mjs";
+import { assigneeRefusal, fullRequestRow, isManager, joinedAnswer, keepsAssignees, managerAnswer, partsOf, recordConflict, shownToManagers } from "./emulator-projects.mjs";
 import { seesProject } from "./emulator-entities.mjs";
 import { profileFacts } from "./emulator-member-profiles.mjs";
 import { fieldRequest } from "./emulator-fields.mjs";
@@ -200,14 +200,13 @@ function measuredForRole(action, role, { settings = {}, entity }) {
 /**
  * Whether the twin concludes a refusal with this code: it refuses the role, the request is about the caller's own record or about a project that the
  * caller manages, and the recordings have the refusal only for others. The same for a person whom the seed puts into the team of a team manager,
- * where no recording has one, and for a task update by a person who can belong to the project only through a user group. A lock has another code than a role (501 or 403).
+ * where no recording has one. A lock has another code than a role (501 or 403).
  */
 export function presumedRefusal({ action, params }, code, { role, userId, seed, body }) {
     if (![501, 403].includes(code)) return false;
     const operationId = roleOperationId(action), members = teamUnrecorded(operationId), person = params.userId ?? (members ? body?.userId : undefined);
     const team = members && person !== undefined && person !== userId && byId(seed, "users", userId)?.roles?.some(({ role: name, entities }) =>
         name === "TEAM_MANAGER" && entities && coversPerson(entities, person, seed.groups) !== false);
-    if (action === "tasks.update" && code === 403 && onlyByGroup(byId(seed, "projects", params.projectId), userId)) return true;
     return team || (person !== undefined && person === userId && presumesRefusal(operationId, role, "own")) ||
         (params.projectId !== undefined && presumesRefusal(operationId, role, "managed") && isManager(role, seed, userId, params.projectId));
 }
@@ -279,7 +278,19 @@ const bodiless = {
  * `modeled` is true with decisions "model".
  */
 export function bodyAnswer(action, body, caller, modeled) {
+    if (action === "workspaces.create" && caller === "installation" && !body?.name) {
+        return { status: 400, code: 501, message: "The name must contain 1-50 characters. Links or special formatting is not allowed.",
+            source: "spec/evidence/recordings/addon-scopes-partial.json#/answers/3" };
+    }
+    if (action === "templateDeprecated.createMany" && plain(body)) {
+        return { status: 400, code: 3002, message: "JSON parse error: Cannot deserialize value of type `java.util.ArrayList<TemplateRequest>` from Object value (token `JsonToken.START_OBJECT`)",
+            assumed: caller !== "installation", source: "spec/evidence/recordings/addon-scopes-partial.json#/answers/104" };
+    }
     if (plain(body)) return;
+    if (action === "templateDeprecated.createMany" && Array.isArray(body) && !body.length) {
+        return { status: 400, code: 501, message: "Request body is incorrect", assumed: caller === "project_manager",
+            source: "spec/evidence/recordings/addon-user-tokens-closed.json#/comparisons/22" };
+    }
     const { properties, required = [] } = catalogued(action)?.input ?? {}, type = properties?.body?.type;
     if (!type || (Array.isArray(body) ? type === "array" : body === undefined && !required.includes("body"))) return;
     // The behaviour model reads a missing list of templates as an empty one, and its refusal is marked as synthetic.
@@ -292,6 +303,14 @@ export function bodyAnswer(action, body, caller, modeled) {
     const kind = body === null ? "null" : Array.isArray(body) ? "a list" : "a " + typeof body;
     return unseen(`No recording shows ${action} ${body === undefined ? "without a body" : `with ${kind} as its body`}.`, "body");
 }
+
+/** Operations that nobody records, because the call changes who is in the workspace, or because Clockify refuses it there. The reason says what to do instead. */
+const neverMeasured = {
+    "workspaces.addUser": "No recording invites a person, because an invitation reaches somebody. Put the person into seed.users. In a twin with an add-on, act(\"workspaces.addUser\", { emails }) adds one later.",
+    "workspaces.addLimitedUsersWithInfo": "No recording adds limited users to a workspace. Put them into seed.users. In a twin with an add-on, act(\"workspaces.addLimitedUsers\", { names }) adds them later.",
+    "workspaceDeprecated.removeMember": "No recording removes a person from a workspace. Leave the person out of seed.users. In a twin with an add-on, act(\"workspaces.removeMember\", { userId }) removes one later.",
+    "auditLogReport.search": "Clockify refuses the audit log of the developer workspace, so no recording shows an entry of it. Give this request a reply of your own in the test.",
+};
 
 const nonempty = (text) => typeof text === "string" && text.trim().length > 0;
 // Reasons for a request outside the recordings (emulator-values.mjs, `outside`).
@@ -1022,6 +1041,7 @@ function requestFacts({ action, params }, request, ctx) {
         const writeTarget = ["create", "update", "delete"].includes(verb) ? control.userId : undefined;
         return managerFacts({ ...control.facts, subject: actor }, ctx, writeTarget);
     }
+    if (Object.hasOwn(neverMeasured, action)) return outside(neverMeasured[action]);
     return outside("The twin holds no recorded case of this operation." + (timeOffActions.has(action) || resource === "templateDeprecated" ?
         " It answers this operation from its state with configure({ decisions: \"model\" })." : ""));
 }
@@ -1147,7 +1167,7 @@ export function predictClockifyRequest(request, options) {
     }
     if (action === "tasks.update" && plain(request.body) && explained(() => keepsAssignees(params, request.body, { role, userId, settings, seed }))[0]) {
         const reason = "You don't have permission to perform this action.";
-        return { action, status: "restricted", evidence: onlyByGroup(byId(seed, "projects", params.projectId), userId) ? "inferred" : "observed", source: measuredRefusal(action, 403, 403), http: 403, code: 403, reason, text: reason };
+        return { action, status: "restricted", evidence: "observed", source: measuredRefusal(action, 403, 403), http: 403, code: 403, reason, text: reason };
     }
     const [entity, why] = explained(() => requestFacts(route, request, { role, userId, workspaceId, settings, recordedSettings, seed, scope,
         now: options.now, decisions: options.decisions }));

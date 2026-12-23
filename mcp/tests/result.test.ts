@@ -115,6 +115,18 @@ describe("successResult", () => {
         expect(parsed.meta).toEqual({ count: 0, hasMore: false });
     });
 
+    it("names the unit of each rate in a project, a list of tasks, the members of a project and the entries of an approval request", () => {
+        const rate = { hourlyRate: { amount: 5000, currency: "USD" } };
+        const units = { amountUnit: "minor", rateUnit: "minor units (cents) per hour" };
+        const meta = (data: unknown, given?: Record<string, unknown>) => successResult("x", data, given).structuredContent.meta;
+        expect(meta({ id: "p", ...rate })).toEqual(units);
+        expect(meta([{ id: "t" }, { id: "u", costRate: { amount: 0 } }], { count: 2 })).toEqual({ count: 2, ...units });
+        expect(meta({ memberships: [{ hourlyRate: null }, rate] })).toEqual(units);
+        expect(meta([{ entries: [rate] }])).toEqual(units);
+        expect(meta({ hourlyRate: null }, { count: 1 })).toEqual({ count: 1 });
+        expect(meta(rate, { amountUnit: "minor" })).toEqual({ amountUnit: "minor" });
+    });
+
     it("omits meta when empty", () => {
         const out = successResult("clockify_status", { user: "alice" }, {});
         const parsed = JSON.parse((out.content[0] as { text: string }).text);

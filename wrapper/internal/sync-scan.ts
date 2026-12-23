@@ -15,7 +15,13 @@ import { recordKey } from "./sync-storage.js";
 export interface RefreshScope {
     readonly kind: "tags" | "clients" | "projects" | "users" | "tasks" | "timeEntries";
     readonly parent?: string;
-    readonly id?: string;
+    /** The records that the deliveries name. */
+    readonly ids: Set<string>;
+}
+
+/** Deliveries with the same key read the same list, so those that wait share one read. */
+export function scopeKey({ kind, parent }: RefreshScope): string {
+    return kind + "/" + (parent ?? "");
 }
 
 const groups = new Map<string, RefreshScope["kind"]>();
@@ -40,7 +46,23 @@ export function scopeForDelivery(workspaceId: string, { event, payload }: Webhoo
         throw new TypeError("Invalid sync delivery or workspace.");
     }
     const parent = kind === "timeEntries" ? payload.userId : kind === "tasks" ? payload.projectId : undefined;
-    return { kind, ...(typeof parent === "string" && { parent }), ...(typeof payload.id === "string" && { id: payload.id }) };
+    return { kind, ...(typeof parent === "string" && { parent }), ids: new Set(typeof payload.id === "string" ? [payload.id] : []) };
+}
+
+/** How often a list is read when its rows move from page to page during the walk. */
+const MAX_WALKS = 3;
+
+type ListFilter = readonly ["archived", boolean] | readonly ["status", "ACTIVE" | "DONE"];
+/**
+ * Whether a row can belong to a list with this filter. A task status that this SDK does not know can be in the list of the active tasks,
+ * in the list of the done ones or in both. Any other mismatch says that Clockify ignored the filter.
+ */
+function fits({ data }: SyncRecord, [field, value]: ListFilter): boolean {
+    return data[field] === value || (field === "status" && laterStatus(data));
+}
+
+function laterStatus({ status }: SyncRecord["data"]): boolean {
+    return typeof status === "string" && status !== "ACTIVE" && status !== "DONE";
 }
 
 type List = (request: PaginatedRequest) => HttpResponsePromise<readonly unknown[]>;
@@ -114,6 +136,11 @@ function rowFor(workspaceId: string, kind: SyncKind, item: unknown, parent?: str
     return { kind, id: item.id, data };
 }
 
+/** The project of a task or the user of a time entry. */
+function parentOf({ kind, data }: SyncRecord): unknown {
+    return kind === "tasks" ? data.projectId : kind === "timeEntries" ? data.userId : undefined;
+}
+
 export function diff(next: Map<string, SyncRecord>, previous: readonly SyncRecord[]): {
     created: SyncKey[];
     updated: SyncKey[];
@@ -156,12 +183,13 @@ export async function refreshScope(
     const clear = (kind: SyncKind) => {
         for (const [key, row] of next) if (row.kind === kind) next.delete(key);
     };
-    async function collect(
-        kind: SyncKind, list: List, parent?: string, into = next,
-        filter?: readonly ["archived", boolean] | readonly ["status", "ACTIVE" | "DONE"],
-    ) {
+    /** One walk through a list. A new record moves a row that was read already to the next page, so the list is read again. */
+    async function walk(kind: SyncKind, list: List, parent?: string, filter?: ListFilter, attempt = 1): Promise<{ rows: Map<string, SyncRecord>; pages: number }> {
+        const rows = new Map<string, SyncRecord>();
+        let pages = 0;
         const iterator = iterAll<PaginatedRequest, unknown>((page) => {
             signal?.throwIfAborted();
+            pages++;
             return checkedListPage(kind, list, page);
         }, {}, {
             ...options, onTruncated() { throw new RangeError("Incomplete " + kind + " scan at maxPages."); },
@@ -169,12 +197,35 @@ export async function refreshScope(
         for await (const item of iterator) {
             const row = rowFor(ws.workspaceId, kind, item, parent);
             const key = recordKey(row);
-            if (filter && row.data[filter[0]] !== filter[1]) {
+            if (filter && !fits(row, filter)) {
                 throw new Error("Inconsistent " + kind + " response for the " + filter[0] + " filter.");
             }
-            if (into.has(key)) {
+            if (rows.has(key)) {
+                if (pages > 1 && attempt < MAX_WALKS) return walk(kind, list, parent, filter, attempt + 1);
                 throw new Error("Inconsistent " + kind + " result across pages or filters.");
             }
+            rows.set(key, row);
+        }
+        return { rows, pages };
+    }
+    async function collect(kind: SyncKind, list: List, parent?: string, into = next, filter?: ListFilter) {
+        const { rows, pages } = await walk(kind, list, parent, filter);
+        if (pages > 1 && into === next) {
+            // A record that is deleted during the walk moves each later row up by one, so a row can slip to a page that was
+            // read already. A known row counts as gone only when a second walk does not find it either.
+            const known = previous.filter((row) => row.kind === kind && (!parent || parentOf(row) === parent) &&
+                (!filter || fits(row, filter))).map(recordKey);
+            for (let missing = known.filter((key) => !rows.has(key)); missing.length > 0;) {
+                for (const [key, row] of (await walk(kind, list, parent, filter)).rows) rows.set(key, row);
+                const still = missing.filter((key) => !rows.has(key));
+                if (still.length === missing.length) break;
+                missing = still;
+            }
+        }
+        for (const [key, row] of rows) {
+            const twice = into.get(key);
+            const inBothLists = filter && twice && parentOf(twice) === parent && laterStatus(twice.data) && laterStatus(row.data);
+            if (twice && !inBothLists) throw new Error("Inconsistent " + kind + " result across pages or filters.");
             into.set(key, row);
         }
     }
@@ -191,15 +242,15 @@ export async function refreshScope(
         const task = scope.kind === "tasks";
         const parents = task ? "projects" : "users";
         const parent = scope.parent && next.get(parents + "/" + scope.parent);
-        const old = scope.id && next.get(scope.kind + "/" + scope.id);
-        const parentKey = task ? "projectId" : "userId";
-        if (parent && (!old || old.data[parentKey] === parent.id)) {
+        const keys = [...scope.ids].map((id) => recordKey({ kind: scope.kind, id }));
+        const moved = keys.some((key) => next.has(key) && parentOf(next.get(key)!) !== scope.parent);
+        if (parent && !moved) {
             const fresh = new Map<string, SyncRecord>();
             if (task) await tasks(parent.id, fresh);
             else await entries(parent.id, fresh);
             const changedParent = previous.some((row) => row.kind === scope.kind &&
-                (row.data[parentKey] === parent.id) !== fresh.has(recordKey(row)));
-            if (!changedParent && (!scope.id || fresh.has(scope.kind + "/" + scope.id))) {
+                (parentOf(row) === parent.id) !== fresh.has(recordKey(row)));
+            if (!changedParent && keys.every((key) => fresh.has(key))) {
                 for (const [key, row] of fresh) next.set(key, row);
                 return next;
             }

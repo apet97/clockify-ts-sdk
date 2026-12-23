@@ -13,6 +13,8 @@ import { matchesError } from "../../error-matchers.js";
 import { checkedWrite, dispatchedWrite, defineGuardedTool, defineTool, replacedFields, successResult, unchangedSincePreview, writeReceipt, type RecoveryHint, type Warning } from "../../result.js";
 import { normalizeDate } from "../workflows/resolve.js";
 
+import { INVOICE_UNITS, withTaxWarnings } from "./units.js";
+
 const INVOICE_STATUSES = ["UNSENT", "SENT", "PAID", "PARTIALLY_PAID", "VOID", "OVERDUE"] as const;
 const INVOICE_SORT_COLUMNS = ["ID", "CLIENT", "DUE_ON", "ISSUE_DATE", "AMOUNT", "BALANCE"] as const;
 const INVOICE_SORT_ORDERS = ["ASCENDING", "DESCENDING"] as const;
@@ -78,7 +80,7 @@ function invoicePage(
     const invoices = Array.isArray(response) ? response : (response.invoices ?? []);
     const total = Array.isArray(response) ? invoices.length : (response.total ?? invoices.length);
     const page = args.page ?? 1, pageSize = args.pageSize ?? DEFAULT_PAGE_SIZE;
-    return successResult(tool, invoices, { workspaceId, count: invoices.length, total, page, pageSize, amountUnit: "minor" });
+    return successResult(tool, invoices, { workspaceId, count: invoices.length, total, page, pageSize, ...INVOICE_UNITS });
 }
 
 export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): void {
@@ -131,8 +133,8 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
             return successResult("clockify_invoices_get", invoice, {
                 workspaceId: ctx.workspaceId,
                 invoiceId: args.invoiceId,
-                amountUnit: "minor",
-            });
+                ...INVOICE_UNITS,
+            }, withTaxWarnings(invoice));
         },
     );
 
@@ -279,10 +281,10 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                 return successResult(
                     "clockify_invoices_update",
                     updated,
-                    { workspaceId: ctx.workspaceId, invoiceId: preview.id },
-                    writeReceipt("updated", "invoice", preview.id, {
+                    { workspaceId: ctx.workspaceId, invoiceId: preview.id, ...INVOICE_UNITS },
+                    withTaxWarnings(updated, writeReceipt("updated", "invoice", preview.id, {
                         warnings: preview.warnings.map((warning) => (warning.code === ITEMS_TAXED.code ? ITEMS_TAXED : warning)),
-                    }),
+                    })),
                 );
             },
         },
@@ -389,7 +391,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                     .optional(),
                 expensesGroupBy: z.enum(["CATEGORY", "PROJECT", "USER"]).optional(),
                 expensesGroupType: z.enum(["GROUPED", "DETAILED"]).optional(),
-                roundTimeEntryDuration: z.boolean().optional(),
+                roundTimeEntryDuration: z.boolean().optional().describe("Round each entry by the rounding setting first. Either way each line has its hours in hundredths, so the amount can differ from a report by some cents."),
                 timeEntryFieldsForDetailedGroup: z
                     .array(z.enum(["PROJECT", "TASK", "TAGS", "DESCRIPTION", "DATE", "USER"]))
                     .optional(),
@@ -428,10 +430,11 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                     {
                         workspaceId: ctx.workspaceId,
                         invoiceId: preview.id,
+                        ...INVOICE_UNITS,
                     },
-                    nothingAdded
+                    withTaxWarnings(imported, nothingAdded
                         ? { entity: "invoice", warnings: [NO_LINE_ADDED] }
-                        : writeReceipt("updated", "invoice", preview.id),
+                        : writeReceipt("updated", "invoice", preview.id)),
                 );
             },
         },

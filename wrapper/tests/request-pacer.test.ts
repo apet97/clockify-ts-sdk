@@ -11,7 +11,7 @@ afterEach(() => {
 
 function upstream(starts: number[], replies: Array<() => Response> = [], latencyMs = 0): typeof fetch {
     return (async () => {
-        starts.push(Date.now());
+        starts.push(performance.now());
         const reply = replies.shift() ?? (() => Response.json({ id: "u" }));
         if (latencyMs > 0) await new Promise((resolve) => setTimeout(resolve, latencyMs));
         return reply();
@@ -26,7 +26,7 @@ function manualClock(): { runNext(lateMs?: number): Promise<boolean>; pass(ms: n
     let now = 0;
     let ids = 0;
     const timers = new Map<number, { at: number; run: () => void }>();
-    vi.spyOn(Date, "now").mockImplementation(() => now);
+    vi.spyOn(performance, "now").mockImplementation(() => now);
     vi.spyOn(globalThis, "setTimeout").mockImplementation(((run: () => void, ms = 0) => {
         timers.set(++ids, { at: now + ms, run });
         return ids;
@@ -66,6 +66,20 @@ describe("createRequestPacer", () => {
         }
         for (const gap of gaps(starts)) expect(gap).toBeGreaterThanOrEqual(100);
         expect(starts.at(-1)).toBeLessThanOrEqual(3400);
+    });
+
+    it.each([["back", -3_600_000], ["forward", 3_600_000]])("keeps its rate when the clock of the computer is set %s by an hour", async (_, shift) => {
+        vi.useFakeTimers({ now: 10_000_000 });
+        const starts: number[] = [];
+        const pacer = createRequestPacer({ requestsPerSecond: 10, fetch: upstream(starts, [() => new Response(null, { status: 429 })]) });
+        await pacer.fetch(URL_A);
+        const calls = [pacer.fetch(URL_A), pacer.fetch(URL_A)];
+        vi.setSystemTime(Date.now() + shift);
+        await vi.advanceTimersByTimeAsync(1000);
+        await Promise.all(calls);
+        // Half of the rate, because the first answer was a 429.
+        expect(gaps(starts)).toEqual([200, 200]);
+        expect(pacer.stats()).toMatchObject({ waiting: 0, requestsPerSecond: 5 });
     });
 
     it("spaces requests from every client that shares it", async () => {

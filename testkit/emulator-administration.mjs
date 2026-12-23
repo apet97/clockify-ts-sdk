@@ -58,7 +58,7 @@ const peopleForms = recordedForms({
     name: [text, "text"], email: [text, "text"], includeRoles: [flag, "true or false"],
     roles: [emptyOr(listOf(peopleRoles)), "a list of " + peopleRoles.join(", ")],
     accountStatuses: [emptyOr(listOf(listedAccounts)), "a list of " + listedAccounts.join(", ")],
-    userGroups: [emptyOr(() => false), "an empty list"], memberships: [value => joinedKinds.includes(value), "one of " + joinedKinds.join(", ")],
+    userGroups: [emptyOr(value => Array.isArray(value) && value.length === 1 && text(value[0])), "a list with one ID"], memberships: [value => joinedKinds.includes(value), "one of " + joinedKinds.join(", ")],
     sortColumn: [value => peopleColumns.includes(value), "one of " + peopleColumns.join(", ")],
     sortOrder: [value => ["ASCENDING", "DESCENDING"].includes(value), "ASCENDING or DESCENDING"],
 });
@@ -127,8 +127,10 @@ function roleRequest({ body, params, seed }, change) {
     if (body.sourceType !== undefined && body.sourceType !== "USER_GROUP") {
         return unseen("The sourceType of a role is recorded only as absent or as USER_GROUP.", "body.sourceType");
     }
-    // No recording gives or takes the administrator role: that would change what a person may do in the whole workspace.
-    if (body.role === "WORKSPACE_ADMIN") return unrecorded;
+    // That would change what a person may do in the whole workspace.
+    if (body.role === "WORKSPACE_ADMIN") {
+        return unseen("No recording gives or takes the administrator role. Give it in seed.users: roles: [{ role: \"WORKSPACE_ADMIN\" }].", "body.role");
+    }
     const held = roleBinding(user, body.role)?.entities?.some(row => row?.id === body.entityId);
     if (change === "remove") return held ? undefined : invalid("Roles were not updated because role does not exist.");
     if (held) return invalid("Roles were not updated because role already exists.");
@@ -217,7 +219,9 @@ const webhook = ({ params, seed, entity }) => !find(seed.webhooks, params.webhoo
 const changeTypes = ["APPROVAL_REQUESTS", "BALANCE", "CLIENTS", "CUSTOM_FIELDS", "HOLIDAYS", "INVOICES", "PROJECTS", "PTO_POLICY",
     "SCHEDULED_ASSIGNMENT", "TAGS", "TASKS", "TIME_ENTRY", "TIME_ENTRY_CUSTOM_FIELD_VALUE", "TIME_ENTRY_RATE", "TIME_OFF_REQUEST",
     "USER", "USER_GROUPS"];
-const changes = source => ({ http: 200, source, state: ({ query }) => query.type === undefined ? missingParameter("type", "List") :
+// Without `type`, Clockify refuses before it looks at the credential (addon-scopes-partial.json, `answers` 24 to 26). Every other value comes after the role
+// (admin-domain-reads.json row 33).
+const changes = source => ({ http: 200, source, fields: ({ query }) => query.type === undefined ? missingParameter("type", "List") : undefined, state: ({ query }) =>
     [query.type].flat().some(type => !changeTypes.includes(type)) ? invalid(fromSet("type", changeTypes)) : pageSize(query.limit, "query.limit") ?? noChangeDate({ query }) });
 
 const wrongHours = refusal(400, "Hours per day must contain a value between 0.01 and 24", 400);

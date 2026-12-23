@@ -18,6 +18,7 @@ import {
     reportLimits,
     reportQuery,
     reportTotals,
+    rowMoney,
 } from "./model-shared.js";
 import type {
     ReportsAppBaseInput,
@@ -46,24 +47,26 @@ export function normalizeSummaryReport(
     if (!flattened.complete) {
         noteReportsAppBudget(budget, BUDGET_WARNINGS.summaryTraversal);
     }
+    const { mixed, money } = appMoney(
+        data.totals,
+        [...sourceGroups.slice(0, SUMMARY_CHART_SCAN_LIMIT), ...flattened.childRows],
+        reportTotals(data.totals, budget, input.amountShown),
+        budget,
+    );
+    if (mixed) for (const [index, row] of rows.entries()) Object.assign(row, rowMoney(flattened.sources[index], mixed));
     const model: ReportsAppModelV1 = {
         version: REPORTS_APP_MODEL_VERSION,
         sourceTool: "clockify_reports_summary",
         kind: "summary",
         query: reportQuery(input, budget),
-        ...appMoney(
-            data.totals,
-            [...sourceGroups.slice(0, SUMMARY_CHART_SCAN_LIMIT), ...flattened.childRows],
-            reportTotals(data.totals, budget, input.amountShown),
-            budget,
-        ),
+        ...money,
         limits: reportLimits(rows.length, flattened.complete ? flattened.count : null),
         view: {
             kind: "summary",
             groupBy: [...input.groups],
             topLevelAvailable: finiteNumber(data.groupTotals?.groupOneTotalCount),
             rows,
-            ...summaryCharts(sourceGroups, budget),
+            ...summaryCharts(sourceGroups, mixed, budget),
         },
     };
     return fitReportsAppModel(model, budget);
@@ -76,6 +79,7 @@ function flattenSummaryGroups(
 ) {
     const childRows: ClockifyApi.GroupOneDto[] = [];
     const rows: SummaryRow[] = [];
+    const sources: ClockifyApi.GroupOneDto[] = [];
     let count = 0;
     let complete = true;
     interface Frame {
@@ -107,6 +111,7 @@ function flattenSummaryGroups(
         const path = [...frame.parentPath, label];
         if (rows.length < SUMMARY_ROW_LIMIT) {
             if (frame.depth > 0) childRows.push(value);
+            sources.push(value);
             const id = optionalText(value.id, budget);
             rows.push({
                 key: `${frame.depth}:${id ?? path.join("/")}:${index}`,
@@ -135,7 +140,7 @@ function flattenSummaryGroups(
             parentPath: path,
         });
     }
-    return { rows, childRows, count, complete };
+    return { rows, sources, childRows, count, complete };
 }
 
 function requireGroups(value: unknown): ClockifyApi.GroupOneDto[] {
@@ -155,7 +160,8 @@ function assertGroup(value: unknown): asserts value is ClockifyApi.GroupOneDto {
     }
 }
 
-function summaryCharts(groups: ClockifyApi.GroupOneDto[], budget: ReportsAppBudget) {
+/** Amounts in several currencies cannot be ranked or added, so a report that mixes them has no chart of amounts. */
+function summaryCharts(groups: ClockifyApi.GroupOneDto[], mixed: boolean, budget: ReportsAppBudget) {
     const chart: SummaryChartRow[] = [];
     const amountChart: SummaryChartRow[] = [];
     const scanCount = Math.min(groups.length, SUMMARY_CHART_SCAN_LIMIT);
@@ -168,17 +174,17 @@ function summaryCharts(groups: ClockifyApi.GroupOneDto[], budget: ReportsAppBudg
             key: optionalText(group.id, budget) ?? `group-${index}`,
             label: displayText(group.name, budget, "(unnamed)"),
             durationSeconds: finiteNumber(group.duration),
-            amount: finiteNumber(group.amount),
+            amount: mixed ? null : finiteNumber(group.amount),
             aggregated: false,
         };
         otherTime = rankChartRow(chart, row, "durationSeconds", otherTime);
-        otherAmount = rankChartRow(amountChart, row, "amount", otherAmount);
+        if (!mixed) otherAmount = rankChartRow(amountChart, row, "amount", otherAmount);
     }
     if (groups.length > scanCount) {
         noteReportsAppBudget(budget, "Charts rank the first 2,048 top-level groups. The remainder is unknown.");
         const unknown = { key: "other", label: "Other", durationSeconds: null, amount: null, aggregated: true };
         otherTime = unknown;
-        otherAmount = unknown;
+        if (!mixed) otherAmount = unknown;
     }
     if (otherTime || otherAmount) noteReportsAppBudget(budget, BUDGET_WARNINGS.chart);
     if (otherTime) chart.push(otherTime);

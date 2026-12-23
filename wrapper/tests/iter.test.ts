@@ -1061,3 +1061,14 @@ describe("page integrity", () => {
     });
 });
 
+it("leaves records behind when the loop deletes what it reads, so the README reads the whole list first", async () => {
+    const left = async (first: boolean) => {
+        const rows = Array.from({ length: 9 }, (_, index) => ({ id: `t${index}` }));
+        const fetcher = async (request: { page?: number; "page-size"?: number }) =>
+            rows.slice((request.page! - 1) * request["page-size"]!, request.page! * request["page-size"]!);
+        const walk = iterAll(fetcher, {}, { pageSize: 3 });
+        for await (const row of first ? await collect(walk) : walk) rows.splice(rows.indexOf(row), 1);
+        return rows.length;
+    };
+    expect([await left(false), await left(true)]).toEqual([3, 0]);
+});

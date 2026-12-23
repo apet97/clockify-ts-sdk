@@ -9,6 +9,8 @@ import type { Context } from "../../client.js";
 import { dispatchedWrite, defineGuardedTool, defineTool, successResult, writeReceipt } from "../../result.js";
 import { collectPagedList, pageMeta } from "../paging.js";
 
+import { INVOICE_UNITS, PAYMENT_UNITS } from "./units.js";
+
 const PAYMENT_PAGE_SIZE = policy.paging.toolPayments;
 const MAX_PAYMENT_PAGES = policy.paging.toolPaymentPages;
 
@@ -56,7 +58,7 @@ export function registerInvoicePaymentTools(server: McpServer, ctx: Context): vo
             const meta = { workspaceId: ctx.workspaceId, invoiceId: args.invoiceId, page, pageSize, amountUnit: "minor" };
             if (Array.isArray(data)) {
                 return successResult("clockify_invoices_payments_list", data, {
-                    ...meta, ...pageMeta(meta, data.length, lastPageHeader), bodyKind: "array",
+                    ...meta, ...pageMeta(meta, data.length, lastPageHeader), bodyKind: "array", ...PAYMENT_UNITS,
                 });
             }
             return successResult("clockify_invoices_payments_list", [], {
@@ -123,7 +125,7 @@ export function registerInvoicePaymentTools(server: McpServer, ctx: Context): vo
                     return successResult(
                         "clockify_invoices_payments_create",
                         { invoice, paymentId: null },
-                        { workspaceId: request.workspaceId, invoiceId: request.invoiceId },
+                        { workspaceId: request.workspaceId, invoiceId: request.invoiceId, ...INVOICE_UNITS },
                         {
                             entity: "invoice_payment",
                             warnings: [
@@ -139,7 +141,7 @@ export function registerInvoicePaymentTools(server: McpServer, ctx: Context): vo
                 return successResult(
                     "clockify_invoices_payments_create",
                     { invoice, paymentId },
-                    { workspaceId: request.workspaceId, invoiceId: request.invoiceId },
+                    { workspaceId: request.workspaceId, invoiceId: request.invoiceId, ...INVOICE_UNITS },
                     writeReceipt("created", "invoice_payment", paymentId, { next }),
                 );
             },

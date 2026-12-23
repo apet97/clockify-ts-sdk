@@ -1,6 +1,6 @@
 // Topics of whole-reply-probe.mjs about values that the API documents and that no other topic sends, such as the forms of a date and time,
 // and about small cases that the builders of the twin asked for.
-import { HOURS, PAGE, emptyRange, iso, noNotices, noTimers, nowPlus, oneOf, pause, reportOf, span } from "./whole-reply-helpers.mjs";
+import { HOURS, PAGE, UNKNOWN, emptyRange, iso, noNotices, noTimers, nowPlus, oneOf, pause, reportOf, span } from "./whole-reply-helpers.mjs";
 import { asker, daysFrom, policyBody, policyMaker, scope, submissions } from "./whole-reply-leave.mjs";
 import { managerExpenses } from "./whole-reply-settings.mjs";
 
@@ -1048,6 +1048,93 @@ async function linkParts(run) {
     await update("people-left-out", { ...good, fixedDate: true });
 }
 
+/** Everyday requests that the twin answers with 501, because no recording has them. Each successful write is read back by an owner. */
+async function everydayGaps(run) {
+    const { call, make, claim, name, users, quiet } = run;
+    await emptyRange(quiet, "2016-09-01", 30, [users.owner, users.member, users.team_manager]);
+    const client = await make("client", "owner", "client", { name: name("client") }), tag = await make("tag", "owner", "tag", { name: name("tag") });
+    const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true, clientId: client.id }), at = "/projects/" + project.id;
+    const task = await make("task", "owner", "task", { name: name("task"), estimate: "PT2H", budgetEstimate: 900 }, { tail: at + "/tasks" });
+    const group = await make("group", "owner", "group", { name: name("group") });
+    await call("owner", "group.member", "POST", "/user-groups/" + group.id + "/users", { body: { userId: users.member } });
+    const lower = ["member", "team_manager"];
+    /** A create that may be refused. A record that it makes goes away at the end, and the owner reads it back. */
+    const create = async (kind, role, label, tail, body, readBack) => {
+        const { status, data } = await call(role, label, "POST", tail, { body });
+        if (status < 200 || status > 299) return;
+        const record = [data].flat()[0];
+        claim(kind, record.id, body.name ?? body.description);
+        if (readBack) await call("owner", label + ".read", "GET", tail + "/" + record.id);
+        return record;
+    };
+
+    // Which parts of a new project count when a member or a team manager makes it, and does a rate take a currency?
+    const parts = {
+        "billable-true": { billable: true }, "billable-false": { billable: false }, "private-and-billable": { isPublic: false, billable: true }, client: { clientId: client.id }, color: { color: "#8BC34A" },
+        note: { note: "zz-note" }, rate: { hourlyRate: { amount: 1200 } }, estimate: { estimate: { estimate: "PT3H", type: "MANUAL" } }, tasks: { tasks: [{ name: name("brought") }] },
+        memberships: { memberships: [{ userId: users.owner, membershipStatus: "ACTIVE", membershipType: "PROJECT" }] },
+    };
+    for (const role of lower) {
+        for (const [part, body] of Object.entries(parts)) await create("project", role, `project.${role}.${part}`, "/projects", { name: name(`${role}-${part}`), isPublic: true, ...body }, true);
+    }
+    await create("project", "owner", "project.owner.rate-with-currency", "/projects", { name: name("currency"), isPublic: true, hourlyRate: { amount: 1200, currency: "USD" } }, true);
+
+    // The same question for a task, and for the end of a task that has a budget.
+    for (const role of lower) {
+        for (const [part, body] of Object.entries({ assignee: { assigneeIds: [users.member] }, group: { userGroupIds: [group.id] }, estimate: { estimate: "PT1H" }, budget: { budgetEstimate: 500 } })) {
+            await create("task", role, `task.${role}.${part}`, at + "/tasks", { name: name(`${role}-${part}`), ...body }, true);
+        }
+        for (const [label, body] of Object.entries({ done: { status: "DONE", estimate: "PT2H", budgetEstimate: 900 }, "active-with-another-budget": { status: "ACTIVE", estimate: "PT2H", budgetEstimate: 700 } })) {
+            await call(role, `task.${role}.${label}`, "PUT", at + "/tasks/" + task.id, { body: { name: task.name, ...body } });
+            await call("owner", `task.${role}.${label}.read`, "GET", at + "/tasks/" + task.id);
+        }
+    }
+
+    // A person who belongs to a private project only through a user group, and a task that this person may see but did not get.
+    const hidden = await make("project", "owner", "private", { name: name("private"), isPublic: false }), inside = "/projects/" + hidden.id;
+    const free = await make("task", "owner", "private.task", { name: name("free") }, { tail: inside + "/tasks" });
+    await call("owner", "private.share", "POST", inside + "/memberships", { body: { userIds: [], userGroups: oneOf(group.id) } });
+    for (const [label, body] of Object.entries({ assignees: { assigneeIds: [users.member] }, estimate: { estimate: "PT1H" }, done: { status: "DONE" } })) {
+        await call("member", "private.by-group." + label, "PUT", inside + "/tasks/" + free.id, { body: { name: free.name, ...body } });
+        await call("owner", `private.by-group.${label}.read`, "GET", inside + "/tasks/" + free.id);
+    }
+
+    // A project and its template, as people who do not administer see and use them.
+    await call("owner", "template.mark", "PATCH", at + "/template", { body: { isTemplate: true } });
+    for (const role of lower) await create("project", role, "template.copy." + role, "/projects/from-template", { name: name("copy-" + role), templateProjectId: project.id, isPublic: true });
+    await call("owner", "template.unmark", "PATCH", at + "/template", { body: { isTemplate: false } });
+    const category = await make("category", "owner", "category", { name: name("category") });
+    await make("expense", "owner", "expense", { userId: users.owner, date: "2016-09-05T00:00:00Z", amount: "500", categoryId: category.id, projectId: project.id, billable: "true", notes: name("expense") });
+    const mine = await make("entry", "member", "entry", { ...span("2016-09-05T08:00:00Z", HOURS), projectId: project.id, taskId: task.id, description: name("entry") });
+    for (const role of ["owner", ...lower]) {
+        await call(role, "hydrated.project." + role, "GET", at, { query: { hydrated: "true" } });
+        await call(role, "hydrated.list." + role, "GET", "/projects", { query: { hydrated: "true", name: project.name } });
+    }
+
+    // Custom fields as a text in the update of many entries. The update of one entry has its recorded 400.
+    await call("member", "entries.fields-as-text", "PUT", "/user/" + users.member + "/time-entries", { body: [{ id: mine.id, ...span("2016-09-05T08:00:00Z", HOURS), projectId: project.id, customFields: "zz-text" }] });
+    await call("owner", "entries.fields-as-text.read", "GET", "/time-entries/" + mine.id);
+
+    // The people of a user group, and a client by a part of its name with strict-name-search.
+    for (const [label, userGroups] of Object.entries({ one: [group.id], none: [], unknown: [UNKNOWN] })) await call("owner", "people.group-" + label, "POST", "/users/info", { body: { userGroups, page: 1, pageSize: 200 }, all: true, keep: (people) => people.map(({ id }) => ({ id })) });
+    await make("client", "owner", "client-longer", { name: name("client") + "-longer" });
+    for (const strict of ["true", "false"]) await call("owner", "clients.strict-" + strict, "GET", "/clients", { query: { name: name("client"), "strict-name-search": strict } });
+
+    // A new shared report with one more part in its filter, with a value and with null. The reply of the create shows what Clockify stores, and the link shows what it reads.
+    const groups = ["PROJECT", "USER"], filter = { ...reportOf("2016-09-01", 30, oneOf(users.owner, users.member)), exportType: "JSON", summaryFilter: { groups } };
+    const more = {
+        clients: oneOf(client.id), tags: { ...oneOf(tag.id), containedInTimeentry: "CONTAINS" }, tasks: oneOf(task.id), userGroups: oneOf(group.id), billable: true, description: "zz-", withoutDescription: false,
+        rounding: true, sortOrder: "ASCENDING", amounts: ["EARNED"], approvalState: "UNAPPROVED", invoicingState: "UNINVOICED", currency: oneOf("USD"), weekStart: "MONDAY", dateRangeType: "ABSOLUTE", archived: false,
+        zoomLevel: "WEEK", timeFormat: "HOUR24", dateFormat: "YYYY-MM-DD",
+    };
+    for (const [part, value] of Object.entries(more)) {
+        for (const [form, sent] of [["value", value], ["null", null]]) {
+            const label = `link.${part}.${form}`, link = await create("sharedReport", "owner", label, "/shared-reports", { name: name(`link-${part}-${form}`), type: "SUMMARY", isPublic: false, filter: { ...filter, [part]: sent } });
+            if (link) await call("owner", label + ".read", "GET", "/shared-reports/" + link.id, { query: { exportType: "JSON" }, outside: true, all: true });
+        }
+    }
+}
+
 /** Two estimates of one project, each with its own reset. What does an estimate keep when the update leaves it out, and what does an inactive one keep? */
 async function estimatesLeftOut(run) {
     const { call, make, name } = run;
@@ -1542,6 +1629,8 @@ export const topics = {
         run: estimatesLeftOut },
     "link-parts": { description: "Which parts of a shared report does an update take? Each update of a summary changes one part of the stored report: its type, 26 parts of its filter, and the fields beside the filter. A read of the whole stored report follows each one.",
         run: linkParts },
+    "everyday-gaps": { description: "Everyday requests that no other recording has: what a member and a team manager may set in a new project and a new task, the end of a task with a budget, a project that a person sees only through a user group, a hydrated project with an expense, custom fields as a text in the update of many entries, the people of a user group, a strict search for a client, and a new shared report with each part of the filter as a value and as null.",
+        run: everydayGaps },
     "balances-that-expire": { description: "Requests of the member in a policy whose balances expire, with days for two years: which balance pays, what the lists say after each request, and a request for a year without a balance, with and without a negative balance.",
         run: expiringBalances },
     "own-group": { description: "A team manager takes himself and another person out of a user group. The owner sends each refused request again.",

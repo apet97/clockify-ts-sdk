@@ -37,7 +37,14 @@ export interface SummaryView {
     amountChart?: SummaryChartRow[];
 }
 
-export interface SummaryRow {
+/** `currency` and `amounts` are set only in a report that mixes currencies: a row in several of them has `amounts` and no `amount`. */
+export interface RowMoney {
+    amount: number | null;
+    currency?: string;
+    amounts?: Array<{ currency: string; value: number }>;
+}
+
+export interface SummaryRow extends RowMoney {
     key: string;
     id: string | null;
     label: string;
@@ -46,7 +53,6 @@ export interface SummaryRow {
     groupType: ReportsGroup;
     clientName: string | null;
     durationSeconds: number | null;
-    amount: number | null;
     childCount: number;
 }
 
@@ -90,18 +96,16 @@ export interface WeeklyView {
     trackTimeDownToSeconds: boolean | null;
 }
 
-export interface WeeklyDay {
+export interface WeeklyDay extends RowMoney {
     date: string;
     durationSeconds: number | null;
-    amount: number | null;
 }
 
-export interface WeeklyRow {
+export interface WeeklyRow extends RowMoney {
     id: string | null;
     label: string;
     clientName: string | null;
     durationSeconds: number | null;
-    amount: number | null;
     days: WeeklyDay[];
 }
 
@@ -156,7 +160,7 @@ export interface ExpenseView {
     paging: ReportsAppPaging;
 }
 
-export interface ExpenseRow {
+export interface ExpenseRow extends RowMoney {
     id: string | null;
     date: string | null;
     time: string | null;
@@ -167,7 +171,6 @@ export interface ExpenseRow {
     notes: string;
     quantity: number | null;
     categoryUnit: string | null;
-    amount: number | null;
     billable: boolean | null;
     invoiced: boolean;
     locked: boolean | null;

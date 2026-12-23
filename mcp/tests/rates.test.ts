@@ -47,6 +47,15 @@ function ratesContext(captured: Record<string, unknown>): Context {
     };
 }
 
+it("the set-rate tools say which entries a new rate changes, with and without since", async () => {
+    // live-rates-on-entries.json: without since the entries of earlier days kept their rate (row 49); with it they changed, the invoiced one too (row 59).
+    const { tools } = await (await connect(ratesContext({}))).listTools();
+    for (const name of ["clockify_projects_set_member_rate", "clockify_tasks_set_rate", "clockify_users_set_member_rate"]) {
+        const { since } = tools.find((tool) => tool.name === name)!.inputSchema.properties as Record<string, { description: string }>;
+        expect(since!.description, name).toMatch(/repriced, invoiced ones too\. Without it only entries from today/);
+    }
+});
+
 describe("rate-setting tools convert MAJOR → integer minor and route by kind", () => {
     it("clockify_projects_set_member_rate HOURLY → updateUserHourlyRate with minor units", async () => {
         const captured: Record<string, unknown> = {};

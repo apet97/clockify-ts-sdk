@@ -649,6 +649,8 @@ A project total can disagree with its entries. Check the entries and the total b
   `visibleToUsers` and the present members of its `visibleToUserGroups`; the workspace owner gets 403 too.
 - When the only group of a report is deleted, `visibleToUsers` names all administrators, and they open it
   ([a report for a group](../spec/evidence/recordings/live-group-shared-report.json)).
+- A new report stores each part of the filter as it was sent, and its own default for `null`. A currency code in
+  `currency.ids` selects nothing ([each part](../spec/evidence/recordings/live-everyday-gaps.json)).
 - A report keeps its `type` and `filter` for life. An update with others answers 200 and changes neither
   ([the type and 26 parts of the filter](../spec/evidence/recordings/live-link-parts.json)). `sharedReportConflicts`
   names the parts that an update would not change. For another filter, create a new report.

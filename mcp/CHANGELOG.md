@@ -25,6 +25,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Changed
 
+- An error for a name that exists has the code `name_reserved_after_delete`. In 0.2.0 it was `invalid_request`.
 - The previews of `clockify_entries_delete` and `clockify_approvals_update_state` say in `about` which entry goes (person, time, duration, project and description) and whose period is decided. They had only IDs, which a person who confirms cannot judge.
 - The tests of the server run on Vitest 5.1.2. The server itself is unchanged.
 - The server is built with TypeScript 7.1.2 (before: 7.0.2). The compiler writes the same JavaScript.
@@ -40,6 +41,23 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- The invoice tools name the unit of their numbers in `meta`: `amountUnit: "minor"`, `percentUnit` (a `tax` or `discount` of 1000 is 10 %) and, for items, `quantityUnit`. Before, an assistant could report an invoice of 607.86 as 60,786 and a discount of 5 % as 500.
+- `clockify_invoices_get`, `_update`, `_import_time` and `_items_add` return the warning `tax_not_charged` when the invoice has a tax and Clockify's tax amount is 0. The amount then looks final and lacks the tax.
+- Each answer with an hourly or cost rate (projects, members, tasks, entries, approval requests) has `amountUnit` and `rateUnit` in `meta`.
+- The report app keeps currencies apart. In a report over several currencies a project, person or day has its own currency, or one amount for each, and there is no chart of amounts. Before, USD 210.00 and EUR 160.00 of one person showed as "37,000 cents".
+- The report app and `meta` of the report tools no longer call a report in one currency mixed when only the workspace has a second one. The warning is gone, and `currency` and `totalAmountMajor` are back.
+- The report app shows the seconds of a time (`0:59:59`, not `0:59`), so the rows add up to the total.
+- The report tools say that times are exact unless `rounding` is true, and `clockify_invoices_import_time` says that each line has its hours in hundredths. These are the two reasons why a report and an invoice of the same time differ.
+- The inputs `since` of the rate tools say which entries a new rate changes: with `since` all entries from then on, invoiced ones too, and without it only entries from today on. Before, a new rate for last month's work seemed to be set and the bill kept the old one.
+- `clockify_review_day` and `clockify_review_week` say how much of `totals.seconds` is breaks and running timers: `breakSecondsIncluded` and `runningSecondsIncluded`.
+- The HTTP server in OAuth mode checks the token before it reads the body, as in API-key mode. Before, 64 connections without a valid token that announced a body and never sent it kept everybody out with 503.
+- The HTTP server closes a connection whose client reads nothing of its answer for 30 to 60 seconds, and an answer counts against the limit of its caller until it is written. Before, one client that left large answers unread held all places of the service without an end.
+- Up to 28 callers wait for a key check, each for at most five seconds, while the four checks of the HTTP server run. Before, most of twenty colleagues who opened their assistant at the same moment got 503.
+- The API-key Compose file gives the container 1 GiB (before: 512 MiB). With 64 answers of 1 MB at the same time the process ended for lack of memory.
+- The HTTP server goes on when its log cannot be written, for example with a full disk. Before, it ended.
+- The HTTP server keeps an idle connection for 125 seconds (before: 5), longer than common proxies do. A proxy that used a connection again at the moment of its close answered 502.
+- The HTTP server reports `pool_pressure` only when all database connections are in use, not at each start.
+- The `fatal` line of the HTTP server (`operatorAction`) and the errors of `clockify115-mcp-admin` (`message`) say which setting, file or right to correct, and never show a value. Most of them said only `invalid_configuration` or `command_failed`.
 - A time without a zone comes back from the work tools in the zone of the account, such as `2026-12-16T09:00+01:00`. The refusal only asked for "Z or an offset", and a caller who adds the Z books other hours than the person said.
 - The three rate tools refuse a `since` in the future before the preview. Clockify refused it after the confirmation. The invoice lists, an invoice and its payments say in `meta.amountUnit` that amounts are in minor units. `clockify_schedule_work` takes plain dates, says that the assignment is a draft and names the call that publishes it.
 - The preview of `clockify_projects_memberships_update` names the members that the list leaves out, because they lose the project, and its text says to send the present members too.

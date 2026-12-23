@@ -1,4 +1,4 @@
-import type { UnbrandedNumber } from "./internal/domain-brand.js";
+import type { Identifier, UnbrandedNumber } from "./internal/domain-brand.js";
 import type { IdInput } from "./internal/domain-ids.js";
 import type { ClockifyApi } from "./src/index.js";
 import type { SyncKey, SyncKind, SyncOptions, SyncReceiver, SyncSnapshot } from "./sync.js";
@@ -45,7 +45,9 @@ interface Collections {
     customFields: NullableFields<ClockifyApi.CustomField, "description">;
 }
 
-type Immutable<T> = T extends object ? { readonly [P in keyof T]: Immutable<T[P]> } : T;
+/** Known names stay in autocomplete. Clockify adds names, so a branch for the other ones is needed. IDs and free text stay as they are. */
+type Open<T> = T extends string ? (T extends Identifier<string> ? T : string extends T ? T : T | (string & Record<never, never>)) : T;
+type Immutable<T> = T extends object ? { readonly [P in keyof T]: Immutable<T[P]> } : Open<T>;
 type Value<K extends SyncKind> = Immutable<Collections[K]> & { readonly id: SyncKey<K>["id"] };
 
 /**

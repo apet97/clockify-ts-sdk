@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { ClockifyApiError } from "@apet97/clockify115-sdk";
 import { describe, expect, it } from "vitest";
 
@@ -571,5 +573,43 @@ describe("clockify_invoices_get", () => {
         expect(res.isError).toBeFalsy();
         expect(captured.get).toEqual({ workspaceId: "ws-1", invoiceId: "inv-1" });
         expect((envelope(res).meta as { invoiceId?: string }).invoiceId).toBe("inv-1");
+    });
+});
+
+describe("what the numbers of an invoice mean", () => {
+    const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/money-items.json", import.meta.url), "utf8")) as {
+        rows: Array<{ case: string; response: Record<string, unknown> }>;
+    };
+    const recorded = (name: string) => rows.find((row) => row.case === name)!.response;
+    const units = { amountUnit: "minor", percentUnit: expect.stringContaining("1000 = 10 %") };
+    const get = async (invoice: Record<string, unknown>) =>
+        envelope(await (await connect(invoicesContext({}, invoice))).callTool({ name: "clockify_invoices_get", arguments: { invoiceId: "inv-1" } }));
+
+    it("names the unit of the amounts and of the percents in each answer that has them", async () => {
+        const client = await connect(invoicesContext({}, recorded("tax.discount.read")));
+        const call = async (name: string, args: Record<string, unknown>) => envelope(await client.callTool({ name, arguments: args })).meta;
+        expect(await call("clockify_invoices_get", { invoiceId: "inv-1" })).toMatchObject(units);
+        expect(await call("clockify_invoices_list", {})).toMatchObject(units);
+        expect(await call("clockify_invoices_items_list", { invoiceId: "inv-1" }))
+            .toMatchObject({ amountUnit: "minor", quantityUnit: expect.stringContaining("150 = 1.5") });
+        expect(await call("clockify_invoices_payments_list", { invoiceId: "inv-1" })).toMatchObject({ amountUnit: "minor" });
+        const updated = await callGuarded(client, { name: "clockify_invoices_update", arguments: { invoiceId: "inv-1", note: "New" } });
+        expect(envelope(updated).meta).toMatchObject(units);
+    });
+
+    it("warns when an invoice names a tax that its amount does not include", async () => {
+        // 577.47 after the discount, with 10 % and 3 % tax: Clockify answered amount 57747 and no tax amount.
+        const answer = await get(recorded("tax.simple-discount.read"));
+        expect(answer.data).toMatchObject({ amount: 57747, tax: 1000, tax2: 300, taxAmount: 0, tax2Amount: 0 });
+        expect(answer.warnings).toEqual([
+            { code: "tax_not_charged", message: expect.stringContaining("tax 10 %") },
+            { code: "tax_not_charged", message: expect.stringContaining("tax2 3 %") },
+        ]);
+    });
+
+    it("does not warn for an invoice without a tax, one that charges it, or one that is discounted to nothing", async () => {
+        expect((await get(recorded("tax.discount.read"))).warnings).toBeUndefined();
+        expect((await get(recorded("tax.discount-100.read"))).warnings).toBeUndefined();
+        expect((await get({ ...recorded("tax.simple.read"), taxAmount: 6079, tax2Amount: 1824 })).warnings).toBeUndefined();
     });
 });

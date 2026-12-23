@@ -9,6 +9,7 @@ import { constants } from "node:fs";
 import { open } from "node:fs/promises";
 
 import { isRecord } from "../is-record.js";
+import { OperatorError } from "../operator-error.js";
 
 const KEY_BYTES = 32;
 const IV_BYTES = 12;
@@ -46,7 +47,7 @@ export class AesGcmKeyring {
         }
         requireKeyId(document.activeKeyId);
         if (!keys.has(document.activeKeyId)) {
-            throw new Error("active key id is absent from the keyring");
+            throw new OperatorError("active key id is absent from the keyring");
         }
         return new AesGcmKeyring(document.activeKeyId, keys);
     }
@@ -105,7 +106,7 @@ export class AesGcmKeyring {
 
     private requireKey(keyId: string): Buffer {
         const key = this.keys.get(keyId);
-        if (!key) throw new Error(`encrypted value references unknown key id ${keyId}`);
+        if (!key) throw new OperatorError(`encrypted value references unknown key id ${keyId}`);
         return key;
     }
 }
@@ -116,7 +117,7 @@ export async function loadKeyringFile(path: string): Promise<AesGcmKeyring> {
     try {
         parsed = JSON.parse(file.toString("utf8"));
     } catch {
-        throw new Error("keyring file is not valid JSON");
+        throw new OperatorError("keyring file is not valid JSON");
     }
     return AesGcmKeyring.fromDocument(parsed);
 }
@@ -126,18 +127,20 @@ export async function readMode600File(
     label: string,
     maxBytes: number,
 ): Promise<Buffer> {
-    const handle = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW);
+    const handle = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW).catch((cause: unknown) => {
+        throw new OperatorError(`${label} file does not exist, is a link, or is not readable for this user`, { cause });
+    });
     try {
         const stats = await handle.stat();
         if (!stats.isFile() || (stats.mode & 0o777) !== 0o600) {
-            throw new Error(`${label} must be a regular file with mode 0600`);
+            throw new OperatorError(`${label} must be a regular file with mode 0600`);
         }
         if (stats.size > maxBytes) {
-            throw new Error(`${label} file exceeds its size limit`);
+            throw new OperatorError(`${label} file exceeds its size limit`);
         }
         const file = await handle.readFile();
         if (file.byteLength > maxBytes) {
-            throw new Error(`${label} file exceeds its size limit`);
+            throw new OperatorError(`${label} file exceeds its size limit`);
         }
         return file;
     } finally {
@@ -153,7 +156,7 @@ export async function readMode600Secret(
     const file = await readMode600File(path, label, maxBytes);
     const value = file.toString("utf8").replace(/\r?\n$/u, "");
     if (!value || value.includes("\n") || value.includes("\r")) {
-        throw new Error(`${label} must contain exactly one non-empty line`);
+        throw new OperatorError(`${label} must contain exactly one non-empty line`);
     }
     return value;
 }
@@ -218,13 +221,13 @@ function encodeAssociatedData(domain: string, parts: readonly string[]): string 
 
 function parseKeyringDocument(value: unknown): KeyringDocument {
     if (!isRecord(value) || value.version !== 1) {
-        throw new Error("keyring document must use version 1");
+        throw new OperatorError("keyring document must use version 1");
     }
     if (typeof value.activeKeyId !== "string" || !isStringRecord(value.keys)) {
-        throw new Error("keyring document requires activeKeyId and keys");
+        throw new OperatorError("keyring document requires activeKeyId and keys");
     }
     if (Object.keys(value.keys).length === 0) {
-        throw new Error("keyring must contain at least one key");
+        throw new OperatorError("keyring must contain at least one key");
     }
     return {
         version: 1,
@@ -235,18 +238,18 @@ function parseKeyringDocument(value: unknown): KeyringDocument {
 
 function decodeBase64Key(encoded: string, keyId: string): Buffer {
     if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded)) {
-        throw new Error(`key ${keyId} is not canonical base64`);
+        throw new OperatorError(`key ${keyId} is not canonical base64`);
     }
     const key = Buffer.from(encoded, "base64");
     if (key.byteLength !== KEY_BYTES || key.toString("base64") !== encoded) {
-        throw new Error(`key ${keyId} must decode to exactly 32 bytes`);
+        throw new OperatorError(`key ${keyId} must decode to exactly 32 bytes`);
     }
     return key;
 }
 
 function requireKeyId(keyId: string): void {
     if (!KEY_ID_PATTERN.test(keyId)) {
-        throw new Error("key ids must be 1-64 safe ASCII characters");
+        throw new OperatorError("key ids must be 1-64 safe ASCII characters");
     }
 }
 

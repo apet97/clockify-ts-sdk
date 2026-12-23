@@ -103,13 +103,22 @@ function isSummaryView(value: unknown): boolean {
                 isString(row.groupType) &&
                 nullable(row.clientName, isString) &&
                 nullable(row.durationSeconds, isFiniteNumber) &&
-                nullable(row.amount, isFiniteNumber) &&
+                isRowMoney(row) &&
                 isNonNegativeInteger(row.childCount)
             );
         }) &&
         isSummaryChart(view.chart) &&
         optional(view.amountChart, isSummaryChart)
     );
+}
+
+function isRowMoney(row: Record<string, unknown>): boolean {
+    return nullable(row.amount, isFiniteNumber) &&
+        optional(row.currency, isCurrencyCode) &&
+        optional(row.amounts, (values) => arrayOf(values, (value) => {
+            const part = record(value);
+            return part !== undefined && isCurrencyCode(part.currency) && isFiniteNumber(part.value);
+        }));
 }
 
 function isSummaryChart(value: unknown): boolean {
@@ -166,7 +175,7 @@ function isWeeklyView(value: unknown): boolean {
                 isString(row.label) &&
                 nullable(row.clientName, isString) &&
                 nullable(row.durationSeconds, isFiniteNumber) &&
-                nullable(row.amount, isFiniteNumber) &&
+                isRowMoney(row) &&
                 arrayOf(row.days, isWeeklyDay) &&
                 row.days.length === 7
             );
@@ -183,7 +192,7 @@ function isWeeklyDay(value: unknown): boolean {
         day !== undefined &&
         isString(day.date) &&
         nullable(day.durationSeconds, isFiniteNumber) &&
-        nullable(day.amount, isFiniteNumber)
+        isRowMoney(day)
     );
 }
 
@@ -268,7 +277,7 @@ function isExpenseRow(value: unknown): boolean {
         isString(row.notes) &&
         nullable(row.quantity, isFiniteNumber) &&
         nullable(row.categoryUnit, isString) &&
-        nullable(row.amount, isFiniteNumber) &&
+        isRowMoney(row) &&
         nullable(row.billable, isBoolean) &&
         typeof row.invoiced === "boolean" &&
         nullable(row.locked, isBoolean) &&

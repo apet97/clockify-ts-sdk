@@ -107,7 +107,7 @@ function listed(rows, query, table) {
 const holds = (user, role) => user.roles.some(binding => binding.role === role || (role === "OWNER" && binding.role === "WORKSPACE_OWN"));
 
 /** The questions of the filter of people, under the names that the list gives them. An empty list asks nothing (live-people-filters.json rows 77 to 79). */
-const asListQuery = ({ page, pageSize, name, email, status, memberships, includeRoles, roles, accountStatuses, sortColumn, sortOrder }) => ({ page, "page-size": pageSize,
+const asListQuery = ({ page, pageSize, name, email, status, memberships, includeRoles, roles, accountStatuses, sortColumn, sortOrder, userGroups }) => ({ page, "page-size": pageSize, groups: userGroups?.length ? userGroups : undefined,
     name, email, status, memberships, "include-roles": String(includeRoles === true), roles: roles?.length ? roles : undefined,
     "account-statuses": accountStatuses?.length ? accountStatuses : undefined, "sort-column": sortColumn, "sort-order": sortOrder });
 
@@ -156,6 +156,8 @@ function listedUsers(query, at, paged, ctx, modeled, headers) {
         if (rows.some(row => !Array.isArray(row.roles))) return unfiltered("roles", "users", "a list");
         rows = rows.filter(row => query.roles.some(role => holds(row, role)));
     }
+    // The people of one group, and nobody for a group that does not exist (live-everyday-gaps.json rows 86 and 88).
+    if (query.groups) rows = rows.filter(row => query.groups.some(id => find(state.groups, id)?.userIds?.includes(row.id)));
     rows = matching(rows, "name", query.name, "users", false, at);
     if (!rows) return;
     rows = matching(rows, "email", query.email, "users", false, at);
@@ -347,10 +349,13 @@ function namedRecord({ table, verb, params, body, query, page, headers, source, 
     }
     // A project's rates are an amount in the default currency, from a date; only the amount shows. A fraction is cut off
     // (input-limits.json row 41, input-limits-more.json row 8).
-    const rate = (value) => value === undefined || (value === null && current) || (only(value, ["amount", "since"]) &&
+    // A new project also takes the currency of the workspace in its rate (live-everyday-gaps.json rows 36 and 37).
+    const own = ctx.workspace.currencies?.find(row => row.isDefault)?.code;
+    const rate = (value, named) => value === undefined || (value === null && current) || (only(value, ["amount", "since", ...(named ? ["currency"] : [])]) && [undefined, own].includes(value.currency) &&
         Number.isFinite(value.amount) && value.amount >= 0 && (value.since === undefined || Number.isFinite(Date.parse(value.since))));
-    if (projects && !(rate(body.hourlyRate) && rate(body.costRate))) {
-        return wants(rate(body.hourlyRate) ? "costRate" : "hourlyRate", "an object with an amount from 0 and an optional since date");
+    if (projects && !(rate(body.hourlyRate, !current) && rate(body.costRate))) {
+        return wants(rate(body.hourlyRate, !current) ? "costRate" : "hourlyRate", "an object with an amount from 0 and an optional since date" +
+            (body.hourlyRate?.currency && !current ? ", in the currency of the workspace" : ", without a currency"));
     }
     if (projects && body.costRate && costRatesOff(ctx.workspace)) return outside(...costRatesOff(ctx.workspace));
     // A project PUT without billable or isPublic sets them to false, and keeps every other field it leaves out. A client

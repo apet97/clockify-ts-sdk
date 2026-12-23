@@ -36,7 +36,17 @@ function strayQuery(query, keys) {
 }
 
 /** The filters by ID that a recorded shared report has. */
-const lists = ["projects", "users"];
+const lists = ["projects", "users", "clients", "tasks", "tags", "userGroups", "currency"];
+/**
+ * The other parts of a filter with Clockify's default. A new report stores each value as it was sent, and the default for null (live-everyday-gaps.json rows 92
+ * to 167, all of a SUMMARY report).
+ */
+const defaults = { billable: null, archived: null, description: null, withoutDescription: false, sortOrder: "DESCENDING", rounding: false, approvalState: "ALL", invoicingState: "ALL",
+    dateRangeType: null, zoomLevel: "WEEK", weekStart: "MONDAY" };
+const flag = [true, false], sentValues = { billable: flag, archived: flag, withoutDescription: flag, rounding: flag, sortOrder: ["DESCENDING", "ASCENDING"], approvalState: ["ALL", "UNAPPROVED", "APPROVED"],
+    invoicingState: ["ALL", "UNINVOICED", "INVOICED"], dateRangeType: ["ABSOLUTE"], zoomLevel: ["WEEK"], weekStart: ["MONDAY"], timeFormat: ["HOUR24"], dateFormat: ["DD/MM/YYYY", "YYYY-MM-DD"] };
+/** The values beside the defaults that the recording has. The twin takes the others for stored in the same way. */
+const recordedValues = { billable: true, archived: false, rounding: true, sortOrder: "ASCENDING", approvalState: "UNAPPROVED", invoicingState: "UNINVOICED", dateRangeType: "ABSOLUTE" };
 
 function writeProblem(body, creating) {
     const keys = ["name", "isPublic", "fixedDate", "type", "filter", ...audiences];
@@ -49,11 +59,15 @@ function writeProblem(body, creating) {
     if (bounds.some((key) => body.filter[key] == null)) return ["No recording saves a shared report with one bound of its range.", "body.filter"];
     const { filter, type } = body, own = { SUMMARY: "summaryFilter", DETAILED: "detailedFilter", WEEKLY: "weeklyFilter" }[type];
     const known = { summaryFilter: ["groups"], detailedFilter: ["page", "pageSize"], weeklyFilter: ["group", "subgroup"] };
-    const accepted = [...bounds, "timeZone", "exportType", "amountShown", ...lists, ...(own ? [own] : ["page", "pageSize"])];
+    const sent = own ? ["description", "amounts", ...Object.keys(sentValues)] : [], ids = own ? lists : ["projects", "users"];
+    const accepted = [...bounds, "timeZone", "exportType", "amountShown", ...ids, ...sent, ...(own ? [own] : ["page", "pageSize"])];
     const other = Object.keys(filter).find((key) => !accepted.includes(key)) ?? (own && Object.keys(filter[own]).find((key) => !known[own].includes(key)));
-    if (other) return ["No recording shows how Clockify stores " + other + " of a shared report.", "body.filter." + other];
-    const short = lists.find((key) => filter[key] != null && !(Object.keys(filter[key]).toSorted().join() === "contains,ids,status" && Array.isArray(filter[key].ids) && filter[key].ids.every(text)));
-    if (short) return ["A shared report is recorded with " + short + " only as a list of ids together with contains and status.", "body.filter." + short];
+    if (other) return ["No recording shows how Clockify stores " + other + " of a shared report. Leave it out, or give this request a reply of your own in the test.", "body.filter." + other];
+    const value = sent.find((key) => filter[key] != null && !(key === "description" ? text(filter[key]) : key === "amounts" ? isDeepStrictEqual(filter[key], [filter.amountShown ?? "EARNED"]) : sentValues[key].includes(filter[key])));
+    if (value) return ["No recording shows how Clockify stores this value of " + value + " in a shared report. " + (value === "description" ? "Send a text that is not empty." :
+        "Send " + (value === "amounts" ? "a list with the value of amountShown" : sentValues[value].join(" or ")) + "."), "body.filter." + value];
+    const short = lists.find((key) => filter[key] != null && !(Object.keys(filter[key]).toSorted().join() === (key === "tags" ? "containedInTimeentry," : "") + "contains,ids,status" && Array.isArray(filter[key].ids) && filter[key].ids.every(text)));
+    if (short) return ["A shared report is recorded with " + short + " only as a list of ids together with contains and status" + (short === "tags" ? " and containedInTimeentry." : "."), "body.filter." + short];
 }
 
 /** What Clockify refuses, undefined for an accepted request, and null with a reason (outside) for one that no recording covers. */
@@ -138,8 +152,9 @@ export function sharedReportRefusal(verb, params, { query = {}, body }, { role, 
 
 /** Clockify keeps the IDs of a filter in a set too (live-user-field-values.json row 15). */
 const kept = (part) => part ? { ...part, ids: inSetOrder(part.ids) } : null;
-/** The recorded set holds people. No recording has a filter with two projects, so their order is inferred. */
-const inferredOrder = (filter) => filter.projects?.ids?.length > 1;
+/** The recorded set holds people. No recording has a filter with two projects, so their order is inferred. So is a stored part with another value or in another type than the recorded ones. */
+const inferredFilter = (filter, type) => lists.some((key) => filter[key] && key !== "users" && (filter[key].ids?.length > 1 || (key !== "projects" && type !== "SUMMARY"))) ||
+    Object.keys(defaults).some((key) => filter[key] != null && filter[key] !== defaults[key] && (type !== "SUMMARY" || (key !== "description" && filter[key] !== recordedValues[key])));
 /**
  * The saved filter: every field, with Clockify's defaults and the time zone and formats of the author. The week starts on MONDAY (live row 13), which the
  * lists of people show in the settings of every recorded author, also of the one whose own week starts on WEDNESDAY (live-addon-week-starts.json rows 0 to 4).
@@ -148,12 +163,12 @@ function storedFilter(body, ctx) {
     const { filter, type } = body, { timeZone, timeFormat = "HOUR24", dateFormat = "DD/MM/YYYY" } = profile(ctx);
     const amountShown = filter.amountShown ?? "EARNED", part = (name, wanted, extra) => type === wanted ? { ...filter[name], ...extra } : null;
     return {
-        ...Object.fromEntries(bounds.map((key) => [key, filter[key].replace(/Z?$/, "Z")])), dateRangeType: null, users: kept(filter.users), userGroups: null, clients: null, projects: kept(filter.projects),
-        currency: null, tasks: null, tags: null, billable: null, archived: null, description: null, withoutDescription: false,
+        ...Object.fromEntries(bounds.map((key) => [key, filter[key].replace(/Z?$/, "Z")])), ...Object.fromEntries(lists.map((key) => [key, kept(filter[key])])),
+        ...Object.fromEntries(Object.entries(defaults).map(([key, value]) => [key, filter[key] ?? value])),
         detailedFilter: part("detailedFilter", "DETAILED", { sortColumn: "DATE", auditFilter: null, options: { totals: "CALCULATE" } }),
         summaryFilter: part("summaryFilter", "SUMMARY", { sortColumn: "GROUP", summaryChartType: "BILLABILITY" }), weeklyFilter: part("weeklyFilter", "WEEKLY"),
-        attendanceFilter: null, sortOrder: "DESCENDING", exportType: "JSON_V1", zoomLevel: "WEEK", rounding: false, amounts: [amountShown], amountShown,
-        customFields: null, approvalState: "ALL", invoicingState: "ALL", userLocale: null, timeZone: filter.timeZone ?? timeZone ?? null, timeFormat, dateFormat, weekStart: "MONDAY",
+        attendanceFilter: null, exportType: "JSON_V1", amounts: [amountShown], amountShown, customFields: null, userLocale: null, timeZone: filter.timeZone ?? timeZone ?? null,
+        timeFormat: filter.timeFormat ?? timeFormat, dateFormat: filter.dateFormat ?? dateFormat,
     };
 }
 
@@ -267,7 +282,7 @@ function openReport(row, { query, page, headers }, ctx) {
     const copy = workspaceCopy(ctx.workspace);
     if (typeof copy === "string") return copy;
     const said = { ...copy, ...copy.workspaceSettings, ...copy.workspaceSettings.expenseApprovalSettings };
-    if (inferredOrder(row.filter) || Object.entries(recordedCopy).some(([key, value]) => !isDeepStrictEqual(inOrder(said[key]), value))) headers["X-Clockify-Emulator-Evidence"] = "inferred";
+    if (inferredFilter({ ...row.filter, dateRangeType: null }, row.type) || Object.entries(recordedCopy).some(([key, value]) => !isDeepStrictEqual(inOrder(said[key]), value))) headers["X-Clockify-Emulator-Evidence"] = "inferred";
     // The formats are for exported files. A JSON report has none of them.
     // An offset names the instant, and the report then reads its UTC clock in the zone of the author.
     const range = Object.fromEntries(Object.entries(given(query, bounds)).map(([key, value]) => [key, new Date(value).toISOString()]));
@@ -286,14 +301,17 @@ function openReport(row, { query, page, headers }, ctx) {
     if (!role) return refused("Recorded links open reports of an administrator.", "seed.users");
     const older = query.exportType === "";
     if (older && row.type !== "SUMMARY") return refused("With an empty exportType a link is recorded for a SUMMARY report.", "query.exportType");
-    const result = report({ kind: kinds[row.type], query: {}, body, page, headers, older }, { ...ctx, userId: row.userId, role });
+    // A filter of currencies with a code in place of an ID selects nothing (live-everyday-gaps.json row 141). No recording has an ID.
+    const coded = body.currency?.contains === "CONTAINS" && body.currency.ids.length > 0 && body.currency.ids.every((code) => /^[A-Z]{3}$/.test(code));
+    const asked = coded ? { ...body, currency: null, projects: { ids: [], contains: "CONTAINS", status: "ALL" } } : body;
+    const result = report({ kind: kinds[row.type], query: {}, body: asked, page, headers, older }, { ...ctx, userId: row.userId, role });
     if (typeof result === "string") return result;
     const { workspaceId } = ctx, { id, userId, type } = row, parts = Object.entries(openedParts).filter(([part]) => body[part]).map(([part, extra]) => [part, { ...body[part], ...extra }]);
     return { ...result, ...(row.type === "DETAILED" && { customFields: fields.filter(({ status }) => status !== "INACTIVE").map(definitionOf) }),
         filters: { id, workspaceId, userId, ...envelope(row), type, exportVisibleCustomFieldIds: inSetOrder(fields.map((field) => field.id)), exportVisibleUserCustomFieldIds: [], exportVisibleElements: visibleElements[type].split(", "),
             filter: readBack({ ...body, ...Object.fromEntries(parts), ...opened, timeFormat, dateFormat, ...(older && { exportType: "JSON" }) }), activeBillableHours: copy.activeBillableHours, onlyAdminsCanChangeBillableStatus: false, notes: null, originalLang: "EN",
             subscriptionPlan: ctx.workspace.featureSubscriptionType, workspace: copy,
-            timezone: author.settings?.timeZone ?? "UTC", dateFormat, timeFormat, weekStart: weekStartOf(userId, ctx.state), isAdminOrOwner: true } };
+            timezone: author.settings?.timeZone ?? "UTC", dateFormat: author.settings?.dateFormat ?? "DD/MM/YYYY", timeFormat: author.settings?.timeFormat ?? "HOUR24", weekStart: weekStartOf(userId, ctx.state), isAdminOrOwner: true } };
 }
 
 /** The answer to a request that sharedReportRefusal accepts. A write is a function that makes the change. */
@@ -307,7 +325,7 @@ export function sharedReport(input, ctx) {
     if (["create", "update"].includes(verb) && !["MONDAY", undefined].includes(profile(ctx).weekStart)) {
         return refused("No recording saves a report of an author whose settings name another first day of the week than MONDAY.", "seed.users");
     }
-    if (verb === "create" && inferredOrder(body.filter)) input.headers["X-Clockify-Emulator-Evidence"] = "inferred";
+    if (verb === "create" && inferredFilter(body.filter, body.type)) input.headers["X-Clockify-Emulator-Evidence"] = "inferred";
     if (verb === "create") return () => {
         const { type } = body, row = { id: nextId(), workspaceId, userId, ...envelope(body), type, filter: storedFilter(body, ctx) };
         reports.push(row);

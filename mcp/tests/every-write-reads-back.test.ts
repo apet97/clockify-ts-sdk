@@ -516,6 +516,6 @@ it.each(Object.entries(cases))("%s writes what it says", async (name, build) => 
 
 it("clockify_users_invite sends what it says, because the twin has no recorded answer to an invitation", async () => {
     const { confirmed, sent, workspaceId } = await newWorld();
-    expect((await confirmed("clockify_users_invite", { email: "new@example.com" })).text).toContain("no recorded case");
+    expect((await confirmed("clockify_users_invite", { email: "new@example.com" })).text).toContain("No recording invites a person");
     expect(sent.at(-1)).toMatchObject({ method: "POST", path: `/api/v1/workspaces/${workspaceId}/users`, body: { email: "new@example.com" } });
 });

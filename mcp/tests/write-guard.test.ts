@@ -19,7 +19,7 @@ const locked = {
 const closing: Array<() => Promise<void>> = [];
 
 afterEach(async () => {
-    vi.useRealTimers();
+    vi.restoreAllMocks();
     for (const close of closing.splice(0)) await close();
 });
 
@@ -183,7 +183,8 @@ describe.each(["clockify_start_work", "clockify_switch_work", "clockify_timer_st
             if (write > 1) return undefined;
             settings.forceProjects = after;
             // The guard reads the settings again after a minute.
-            vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 61_000 });
+            const now = performance.now.bind(performance);
+            vi.spyOn(performance, "now").mockImplementation(() => now() + 61_000);
             return Response.json({ message: "Too many requests!", code: 429 }, { status: 429, headers: { "Retry-After": "0" } });
         });
         const started = await call(tool, { description: "Work" });
