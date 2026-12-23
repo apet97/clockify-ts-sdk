@@ -940,6 +940,10 @@ if (!verifyClockifyWebhook({ headers: req.headers, expectedToken: secret })) {
 - `undeliveredWebhookEvents(client, { workspaceId, webhookId })` from `/webhooks` yields the deliveries that your
   endpoint missed in the last seven days. It reads each page and throws if `maxPages` stops it first.
 
+`webhooks.create` and `webhooks.update` send the callback URL as you give it. For a URL from a user, call
+`assertSafeWebhookUrl(url)` from `/webhooks` first: it throws for a URL without HTTPS, with credentials or with a private
+address.
+
 `decodeWebhookPayload(event, payload, { workspaceId })` from `/webhook-codecs` checks a payload after verification.
 It returns the payload and its evidence level, or `invalid-payload`, `event-mismatch` or `workspace-mismatch`.
 `WEBHOOK_PAYLOAD_EVIDENCE` covers all 51 events: 43 shapes have recorded deliveries (redacted copies in

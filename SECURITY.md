@@ -49,12 +49,17 @@ confirmation flow.
 
 ### Webhook callback URL validation
 
-The SDK, CLI, and MCP server share an offline webhook callback URL guard that
-rejects non-HTTPS URLs, embedded credentials, localhost-style names, and every
-non-global IP literal before registering a Clockify webhook. Literal IPs must be
+`assertSafeWebhookUrl` from `@apet97/clockify115-sdk/webhooks` checks a webhook
+callback URL offline. It rejects non-HTTPS URLs, embedded credentials,
+localhost-style names, and every non-global IP literal. Literal IPs must be
 ordinary global-unicast space; private, loopback, link-local, documentation,
 benchmarking, translation, multicast, and other special-purpose ranges fail
 closed.
+
+The MCP server and `clk115 webhooks create` call it before they send a URL. The
+SDK's `webhooks.create` and `webhooks.update` do not, and neither do
+`clk115 operations call`, `clk115 batch` and `clk115 api`. If a user gives you
+the URL, call the function before you send it.
 
 Known limitation: DNS rebinding is outside that offline guard. Clockify owns the
 outbound socket that later connects to the callback URL, so a hostname that
