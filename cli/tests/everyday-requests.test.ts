@@ -167,3 +167,23 @@ describe("people know names, not IDs", () => {
         expect(sent()).toEqual([]);
     });
 });
+
+describe("what waits for my approval", () => {
+    const request = (id: string, type: string, state: string) => ({
+        id, type, owner: { userId: "0000000000000000000000b2", userName: "Other User", timeZone: "UTC", startOfWeek: "MONDAY" },
+        dateRange: { start: "2026-12-07T00:00:00Z", end: "2026-12-13T23:59:59Z" },
+        status: { state, updatedBy: "0000000000000000000000b2", updatedByUserName: "Other User", updatedAt: "2026-12-14T00:00:00Z", note: "" },
+    });
+    const approvals = [
+        request("0000000000000000000000e1", "TIMESHEET", "PENDING"), request("0000000000000000000000e2", "EXPENSE", "PENDING"),
+        request("0000000000000000000000e3", "TIMESHEET", "APPROVED"),
+    ];
+
+    it("lists the pending requests with their person and period, expense requests too", async () => {
+        const { run } = world(registerApprovalsCommand, { approvals });
+        const row = { user: "Other User", start: "2026-12-07T00:00:00Z", end: "2026-12-13T23:59:59Z", status: "PENDING" };
+        expect(await run("approvals", "list")).toEqual(expect.arrayContaining([{ id: approvals[0]!.id, type: "TIMESHEET", ...row }, { id: approvals[1]!.id, type: "EXPENSE", ...row }]));
+        expect(await run("approvals", "list", "--status", "approved")).toMatchObject([{ id: approvals[2]!.id }]);
+        await expect(run("approvals", "list", "--status", "REJECTED")).rejects.toThrow(/--status must be one of: PENDING, APPROVED, WITHDRAWN_APPROVAL/);
+    });
+});

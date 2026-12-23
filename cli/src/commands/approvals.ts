@@ -2,9 +2,10 @@ import { typedApprovalRequest, type ClockifyApi, type ClockifyRequestBody } from
 import type { Command } from "commander";
 
 import { UsageError } from "../failure.js";
+import { printRecords } from "../output.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
-import { printWrote, requireRfc3339Timestamp, resolveContext } from "./helpers.js";
+import { clampPageSize, DEFAULT_PAGE_LIMIT, PAGE_LIMIT_HELP, parseIntArg, printWrote, requireRfc3339Timestamp, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import { resolveOptions } from "./resolve-refs.js";
 import type { Registrar } from "./types.js";
@@ -14,6 +15,7 @@ type ApprovalPeriod = "WEEKLY" | "SEMI_MONTHLY" | "MONTHLY";
 const PERIODS: readonly ApprovalPeriod[] = ["WEEKLY", "SEMI_MONTHLY", "MONTHLY"];
 const SELF_TYPES = ["TIMESHEET", "EXPENSE"] as const;
 const OTHER_TYPES = ["TIMESHEET", "EXPENSE", "TIMESHEET_AND_EXPENSE"] as const;
+const LISTED_STATES = ["PENDING", "APPROVED", "WITHDRAWN_APPROVAL"] as const satisfies readonly ClockifyApi.ApprovalRequestFilterState[];
 
 function requireEnum<T extends string>(
     value: string,
@@ -49,6 +51,29 @@ const PERIOD_START =
 export const registerApprovalsCommand: Registrar = (program, services) => {
     const approvals = program.command("approvals").description("Approval requests.");
 
+    leafCommand(approvals, "list", "read")
+        .description("List the approval requests that you can decide on: the pending ones, unless --status names another state.")
+        .addHelpText("after", "\nExamples:\n" + "  $ clk115 approvals list\n" + "  $ clk115 approvals list --status APPROVED\n")
+        .option("--status <status>", `One of ${LISTED_STATES.join(", ")}.`, "PENDING")
+        .option("--limit <n>", PAGE_LIMIT_HELP, parseIntArg, DEFAULT_PAGE_LIMIT)
+        .option("--page <n>", "Page number.", parseIntArg, 1)
+        .action(async function (this: Command, opts) {
+            const status = requireEnum(opts.status, LISTED_STATES, "status");
+            const { client, workspaceId, output } = await resolveContext(this, services);
+            // Without `types`, Clockify leaves out the requests for expenses alone (live-approval-details.json rows 23 and 85).
+            const items = await client.approvals.list({
+                workspaceId, status, types: [...OTHER_TYPES], page: opts.page, "page-size": clampPageSize(opts.limit),
+            });
+            printRecords(items.map(({ approvalRequest: request }) => ({
+                id: request?.id ?? "",
+                user: request?.owner?.userName ?? "",
+                type: request?.type ?? "",
+                start: request?.dateRange?.start ?? "",
+                end: request?.dateRange?.end ?? "",
+                status: request?.status?.state ?? "",
+            })), output);
+        });
+
     leafCommand(approvals, "submit-with-type", "write")
         .description("Submit the current user's approval request with an explicit type.")
         .addHelpText(
@@ -78,7 +103,7 @@ export const registerApprovalsCommand: Registrar = (program, services) => {
                 ref: { id: data.id },
                 next: [
                     {
-                        command: "clk115 api GET /workspaces/{workspaceId}/approval-requests --json",
+                        command: "clk115 approvals list --json",
                         reason: "Review the submitted request.",
                     },
                 ],
@@ -125,7 +150,7 @@ export const registerApprovalsCommand: Registrar = (program, services) => {
                 ref: { id: data.id },
                 next: [
                     {
-                        command: "clk115 api GET /workspaces/{workspaceId}/approval-requests --json",
+                        command: "clk115 approvals list --json",
                         reason: "Review the submitted request.",
                     },
                 ],

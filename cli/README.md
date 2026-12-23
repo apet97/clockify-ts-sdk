@@ -278,6 +278,7 @@ also for zero rows. `--select` then applies to the NDJSON rows. A complete scan 
 | `clk115 users invite <email> [--no-send-email]` | Invite (add) a user to the workspace by email. |
 | `clk115 users update-profile <userId> [--name text] [--image-url url] [--remove-image] [--week-start day] [--work-capacity iso] [--working-days days…]` | Update one user's member profile. |
 | `clk115 api <method> <path> [-q key=value…] [-H key=value…] [--body json\|@file\|-] [--all] [--page-size N] [--max-pages N] [--require-complete] [--include-headers]` | Call a Clockify API path directly through the SDK client. Fills {workspaceId} from --workspace or CLOCKIFY_WORKSPACE_ID. |
+| `clk115 approvals list [--status PENDING\|APPROVED\|WITHDRAWN_APPROVAL] [--limit N] [--page N]` | List the approval requests that you can decide on, for time and for expenses. The default is the pending ones. |
 | `clk115 approvals submit-with-type --type TIMESHEET\|EXPENSE --period-start date [--period WEEKLY\|SEMI_MONTHLY\|MONTHLY]` | Submit the current user's approval request with an explicit type. |
 | `clk115 approvals submit-for-user-with-type --user name\|id --type TIMESHEET\|EXPENSE\|TIMESHEET_AND_EXPENSE --period-start date [--period WEEKLY\|SEMI_MONTHLY\|MONTHLY]` | Submit another user's approval request with an explicit type. |
 | `clk115 completion [zsh\|bash\|fish]` | Print a shell completion script for zsh, bash, or fish. |

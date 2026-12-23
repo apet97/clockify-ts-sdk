@@ -331,6 +331,10 @@
       "description": "Call a Clockify API path directly through the SDK client. Fills {workspaceId} from --workspace or CLOCKIFY_WORKSPACE_ID."
     },
     {
+      "command": "clk115 approvals list [--status PENDING|APPROVED|WITHDRAWN_APPROVAL] [--limit N] [--page N]",
+      "description": "List the approval requests that you can decide on, for time and for expenses. The default is the pending ones."
+    },
+    {
       "command": "clk115 approvals submit-with-type --type TIMESHEET|EXPENSE --period-start date [--period WEEKLY|SEMI_MONTHLY|MONTHLY]",
       "description": "Submit the current user's approval request with an explicit type."
     },
