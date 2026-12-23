@@ -166,4 +166,5 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | A test that expects 403 from `timeOffPolicies.get` or `balances.listForPolicy` for a team manager, on a policy that holds a person that the manager manages and not the manager <!-- A policy that holds a person whom a team manager --> | Expect 501: no recording shows the answer of Clockify. |
 | `asRole` with the emulator's own role and other settings <!-- `asRole` with the emulator's own role throws "Con --> | Give `settings`, `scope` and `recordedSettings` to `createClockifyEmulator`. |
 | A seeded time-off request or balance assignment without its policy <!-- Time off abstains where it guessed. A rejection o --> | Seed the policy, or expect 501. |
+| `totalAmount: null` in a `seedWorkspace` report with several currencies <!-- A report of `seedWorkspace` leaves out an exclude --> | Read `totalAmountByCurrency`; `totalAmount` is a sum without a conversion. |
 | A write below owner to an entry before the lock date in `seedWorkspace` <!-- Below owner, `seedWorkspace` with the scenario `l --> | Expect 403 with code 1003, or use an entry after `lockTimeEntries`. |

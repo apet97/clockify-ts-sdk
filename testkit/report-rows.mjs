@@ -90,6 +90,21 @@ export function entriesInListWindow(rows, { start, end, "get-week-before": befor
     return { rows: rows.filter(row => lower <= startOf(row) && startOf(row) < upper) };
 }
 
+/**
+ * Whether a report's filter with a list of tags takes an entry with these tag IDs, as report-surface-detailed.json rows 80 to 85 show it: an entry with
+ * the excluded tag and another one stays, unless containedInTimeentry excludes it. Undefined for another value of containedInTimeentry.
+ */
+export function tagTest({ ids, contains, containedInTimeentry }) {
+    const any = (tags) => tags.some((id) => ids.includes(id));
+    switch (containedInTimeentry) {
+        case undefined: case null: return contains === "DOES_NOT_CONTAIN" ? (tags) => !tags.length || tags.some((id) => !ids.includes(id)) : any;
+        case "CONTAINS": return any;
+        case "CONTAINS_ONLY": return (tags) => tags.length === ids.length && tags.every((id) => ids.includes(id));
+        case "DOES_NOT_CONTAIN": return (tags) => !any(tags);
+        default: return undefined;
+    }
+}
+
 /** Milliseconds that a time zone is ahead of UTC at an instant. */
 export function zoneOffsetMs(instant, timeZone) {
     const format = new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" });

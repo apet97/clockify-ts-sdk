@@ -6,7 +6,7 @@ import { invoicing } from "./emulator-money.mjs";
 import { approvalOf, inApprovalState, numbered } from "./emulator-report-approvals.mjs";
 import { plain, refused, text } from "./emulator-values.mjs";
 import { reportMeasures } from "./emulator-report-rules.mjs";
-import { reportRounder, wallClockInstant, zoneOffsetMs } from "./report-rows.mjs";
+import { reportRounder, tagTest, wallClockInstant, zoneOffsetMs } from "./report-rows.mjs";
 
 /** The wall-clock time of an instant in a time zone. */
 export const localTime = (instant, zone) => new Date(instant + zoneOffsetMs(instant, zone)).toISOString().slice(0, 19);
@@ -82,16 +82,9 @@ function tagFilter(filter) {
     if (!filter.ids.length) {
         return filter.containedInTimeentry == null ? () => true : refused("No recording shows an empty list of tags with containedInTimeentry.", "body.tags.ids");
     }
-    const { ids } = filter, has = (row, id) => row.tags.some((tag) => tag.id === id);
-    const any = (row) => ids.some((id) => has(row, id));
-    switch (filter.containedInTimeentry) {
-        case undefined: case null:
-            return filter.contains === "DOES_NOT_CONTAIN" ? (row) => !row.tags.length || row.tags.some((tag) => !ids.includes(tag.id)) : any;
-        case "CONTAINS": return any;
-        case "CONTAINS_ONLY": return (row) => row.tags.length === ids.length && row.tags.every((tag) => ids.includes(tag.id));
-        case "DOES_NOT_CONTAIN": return (row) => !any(row);
-        default: return refused("containedInTimeentry is CONTAINS, CONTAINS_ONLY or DOES_NOT_CONTAIN.", "body.tags.containedInTimeentry");
-    }
+    const takes = tagTest(filter);
+    return takes ? (row) => takes(row.tags.map((tag) => tag.id)) :
+        refused("containedInTimeentry is CONTAINS, CONTAINS_ONLY or DOES_NOT_CONTAIN.", "body.tags.containedInTimeentry");
 }
 
 /** An empty list of custom fields filters nothing (live-null-fields.json rows 154, 155, 186, 187, 219, 220 and 249). */
