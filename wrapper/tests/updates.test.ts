@@ -1245,6 +1245,19 @@ describe("apply", () => {
         expect(methods).toEqual(["GET", expect.stringMatching(/^P(UT|ATCH)$/), "GET"]);
     });
 
+    // live-assignment-filters.json row 188: an assignment keeps its ID when it moves to another day.
+    it("answers with an assignment that it moved out of the window of its reference", async () => {
+        const { fetch, workspaceId, userId } = createClockifyEmulator({ rateLimit: false });
+        const client = createClockifyClient({ apiKey: "k", fetch });
+        const { id: projectId } = await client.projects.create({ workspaceId, name: "Site" });
+        const day = (date: string) => ({ start: `${date}T00:00:00Z`, end: `${date}T00:00:00Z` });
+        const [made] = await client.scheduling.createRecurring({ workspaceId, userId, projectId, ...day("2099-06-15"), hoursPerDay: 4 });
+        for (const [from, to] of [["2099-06-15", "2099-07-13"], ["2099-07-13", "2099-05-04"]] as const) {
+            const { entity } = await recurringAssignmentUpdate.apply(client, { workspaceId, assignmentId: made!.id!, ...day(from) }, day(to));
+            expect(entity).toMatchObject({ id: made!.id, period: { start: `${to}T00:00:00Z` }, hoursPerDay: 4 });
+        }
+    });
+
     it("answers with the invoice as it reads after the update", async () => {
         const answers = [INVOICE, { id: "put" }, { ...INVOICE, note: "B", amount: 5 }];
         const client = createClockifyClient({ apiKey: "k", fetch: async () => Response.json(answers.shift()) });

@@ -979,11 +979,15 @@ export const recurringAssignmentUpdate = entityUpdate<
     },
     {
         read: (client, ref, options) => findAssignment(client, ref, options),
-        // The PATCH answers with the series' assignments; read this one back so apply returns it.
+        // The PATCH answers with the series' assignments; read this one back so apply returns it. It can have left the window of the ref.
         write: async (client, ref, body, options) => {
             await client.scheduling.updateRecurring({ workspaceId: ref.workspaceId, assignmentId: ref.assignmentId, body }, options);
             return readBack("recurring assignment", ref.assignmentId, async () => {
-                const updated = await findAssignment(client, ref, options);
+                const updated = await findAssignment(client, {
+                    ...ref,
+                    start: Date.parse(body.start) < Date.parse(ref.start) ? body.start : ref.start,
+                    end: Date.parse(body.end) > Date.parse(ref.end) ? body.end : ref.end,
+                }, options);
                 if (updated === undefined) throw new Error("The recurring assignment was not found after the update.");
                 return updated;
             });
