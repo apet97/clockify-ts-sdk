@@ -68,7 +68,7 @@ function comparisonNotes({ observedActions, withoutCurrentEvidence, paths }) {
             withoutCurrentEvidence.length + " catalog actions lack a controlled settings comparison. " +
             "The [action table](../spec/evidence/capability-settings.json) links each classification to its evidence.",
         rows([["Setting", "Relevant", "Irrelevant", "Untested"], ["---", "---:", "---:", "---:"], ...classified]),
-        ...(pending.length ? [pending.length + (pending.length === 1 ? " other path is" : " other paths are") + " untested for every action. " +
+        ...(pending.length ? [pending.length + (pending.length === 1 ? " other path has" : " other paths have") + " no comparison here for any action. " +
             "[The paths and the reasons](./workspace-evidence.md#limits-of-the-settings-comparisons)."] : []),
     ];
 }

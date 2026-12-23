@@ -140,7 +140,7 @@ The [compiler](../scripts/lib/capability-inference.mjs) prefers the most specifi
 
 For the 159 actions with current observations, [13,038 comparisons of an action with a setting](./capabilities.md#settings-comparisons) give 151 relevant, 5,351 irrelevant and 7,536 untested. The other 16 actions have none. An untested path must match: a switch that changed for another action proves nothing for this one.
 
-**Forty paths have no isolated comparison for any action.** A spot check can use a setting without showing its own effect.
+**Forty paths have no isolated comparison in the data behind `canPerform`.** Later recordings vary some of them, such as `timeApprovalEnabled` and `schedulingSettings.whoCanCreateAssignments`: [Roles and permissions](./roles-and-permissions.md) names the setting behind each refusal. A spot check can use a setting without showing its own effect.
 
 | Area | Setting paths | Why they remain untested |
 |---|---|---|
@@ -192,7 +192,7 @@ After a task rename that omits `billable`, check the saved task and the task lis
 | Other credentials, plans and regions | Measurements used API keys on global Trial. Other tiers use [documented feature rules](./capabilities.md#plans-and-regions). The four audit HTTP 401 responses support the Enterprise plan boundary and show no Enterprise role permission. |
 | Account discovery, workspace creation, image upload and public report links | The workspace pin excludes these routes. The zero-ID webhook filter shows nothing about access to an installed add-on. |
 | Invitations, limited users and permanent membership changes | An invitation can notify people. The deprecated removal route cannot reliably undo the creation of a limited user. |
-| Timesheet approval writes | The workspace had three pending requests, one approved request and an active webhook. A withdrawal keeps history, and a write can send a delivery. Only [historical cases](../spec/evidence/role-access-matrix.json) cover these writes. |
+| Timesheet approval writes | The workspace had three pending requests, one approved request and an active webhook. A withdrawal keeps history, and a write can send a delivery. The settings campaign sent none. Later recordings from a developer workspace cover submissions, rejections and withdrawals: see [Roles and permissions](./roles-and-permissions.md) and [Approvals](./api-behavior.md#approvals). |
 | Other lock zones and delegated cutoff cases | `lockTimeZone` could not be changed alone. The cutoff probes used the caller’s own timesheet. |
 | Other combined roles and grants | Only team manager with project manager was measured, with a managed project and a managed person. Other combinations use the single-role evidence. |
 | Unset rates, invoice defaults and billing | No operation restores an unset rate. Payment tests used unsent invoices. The subscription and the invoice settings of the owner and admin stayed unchanged. |
@@ -200,7 +200,7 @@ After a task rename that omits `billable`, check the saved task and the task lis
 
 ## Reproduce the coverage comparison
 
-These commands read local files. They need no API key.
+These commands read local files. They need no API key. In a new checkout, first run `npm ci`, `make sdk-codegen` and `npm run build -w wrapper`.
 
 ```sh
 node scripts/live/elevation-evidence.mjs

@@ -83,7 +83,7 @@ test("the published comparison separates cohort, profile and live request denomi
     assert.match(updated, /A \| `forceProjects=false`, `weekStart="MONDAY"`.*`taskRateEnabled=false` \| 1 \| 0 \| 2 \| 0/);
     assert.ok(updated.includes("| `expensesEnabled` | 1 | 0 | 2 |"));
     assert.ok(updated.includes("| `forceProjects` | 1 | 2 | 0 |"));
-    assert.match(updated, /1 other path is untested for every action/);
+    assert.match(updated, /1 other path has no comparison here for any action/);
     assert.ok(!updated.includes("| `multiFactorEnabled`"));
     assert.equal(withCoverage(updated, report), updated);
     assert.throws(() => withCoverage(guide + guide, report), /single coverage section/);

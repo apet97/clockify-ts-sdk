@@ -323,7 +323,7 @@ Each row counts actions among the 159 with current role observations. The other 
 | `trackTimeDownToSecond` | 1 | 138 | 20 |
 | `weekStart` | 0 | 147 | 12 |
 
-40 other paths are untested for every action. [The paths and the reasons](./workspace-evidence.md#limits-of-the-settings-comparisons).
+40 other paths have no comparison here for any action. [The paths and the reasons](./workspace-evidence.md#limits-of-the-settings-comparisons).
 
 <!-- capability-coverage:end -->
 
