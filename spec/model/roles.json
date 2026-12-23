@@ -5318,6 +5318,20 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "later.request",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/59"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "after-withdrawal.request",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/62"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "approvals-PENDING.whole",
      "source": "spec/evidence/recordings/live-pages-of-people.json#/rows/139"
     },
@@ -9409,6 +9423,13 @@
      "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "submit",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/14"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "submit.no-type",
      "source": "spec/evidence/recordings/live-pending-changes.json#/rows/25"
     },
@@ -13307,6 +13328,20 @@
      "plan": "ENTERPRISE",
      "case": "withdraw.summer-time-ends.10-31T00",
      "source": "spec/evidence/recordings/live-approval-weeks.json#/rows/144"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "approve",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/15"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "withdraw",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/60"
     },
     {
      "status": 200,
@@ -19229,6 +19264,49 @@
      "plan": "ENTERPRISE",
      "case": "client",
      "source": "spec/evidence/recordings/live-null-fields.json#/rows/10"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "owner.client",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/10"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.client",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/15"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "client",
+     "source": "spec/evidence/recordings/live-open-import-midnight.json#/rows/10"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "client",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/10"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "client",
+     "source": "spec/evidence/recordings/live-open-shared-filter.json#/rows/10"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "client",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/10"
     },
     {
      "status": 201,
@@ -37759,6 +37837,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "list",
+     "source": "spec/evidence/recordings/live-open-expense-days.json#/rows/27"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "expenses.whole",
      "source": "spec/evidence/recordings/live-page-sizes.json#/rows/105"
     },
@@ -39538,6 +39623,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "list",
+     "source": "spec/evidence/recordings/live-open-expense-days.json#/rows/28"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "list.second_member",
      "source": "spec/evidence/recordings/money-expense-lists.json#/rows/25"
     },
@@ -40214,6 +40306,46 @@
      "case": "expense",
      "record": "own",
      "source": "spec/evidence/recordings/live-more-time-forms.json#/rows/194"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "no-flag.project-billable-true",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-open-expense-days.json#/rows/13"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "no-flag.project-billable-false",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-open-expense-days.json#/rows/15"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "late",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-open-expense-days.json#/rows/21"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "expense.dates",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-open-expense-presets.json#/rows/12"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "expense.preset",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-open-expense-presets.json#/rows/13"
     },
     {
      "status": 201,
@@ -42073,6 +42205,30 @@
      "case": "expense.monday",
      "record": "own",
      "source": "spec/evidence/recordings/live-moved-records.json#/rows/41"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "no-flag.project-billable-true",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-open-expense-days.json#/rows/17"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "no-flag.project-billable-false",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-open-expense-days.json#/rows/19"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "late",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-open-expense-days.json#/rows/22"
     },
     {
      "status": 201,
@@ -45793,6 +45949,20 @@
      "plan": "ENTERPRISE",
      "case": "category",
      "source": "spec/evidence/recordings/live-moved-records.json#/rows/11"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "category",
+     "source": "spec/evidence/recordings/live-open-expense-days.json#/rows/10"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "category",
+     "source": "spec/evidence/recordings/live-open-expense-presets.json#/rows/10"
     },
     {
      "status": 201,
@@ -52391,6 +52561,20 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "no-flag.project-billable-true.read",
+     "source": "spec/evidence/recordings/live-open-expense-days.json#/rows/14"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "no-flag.project-billable-false.read",
+     "source": "spec/evidence/recordings/live-open-expense-days.json#/rows/16"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "new.expense",
      "source": "spec/evidence/recordings/live-submissions.json#/rows/8"
     },
@@ -53620,6 +53804,20 @@
      "plan": "ENTERPRISE",
      "case": "read.after-update",
      "source": "spec/evidence/recordings/live-expense-writes.json#/rows/132"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "no-flag.project-billable-true.read",
+     "source": "spec/evidence/recordings/live-open-expense-days.json#/rows/18"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "no-flag.project-billable-false.read",
+     "source": "spec/evidence/recordings/live-open-expense-days.json#/rows/20"
     },
     {
      "status": 200,
@@ -68290,6 +68488,104 @@
      "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "whole-days.invoice",
+     "source": "spec/evidence/recordings/live-open-import-midnight.json#/rows/15"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "one-day.invoice",
+     "source": "spec/evidence/recordings/live-open-import-midnight.json#/rows/18"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "whole-days.invoice",
+     "source": "spec/evidence/recordings/live-open-import-midnight.json#/rows/21"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "one-day.invoice",
+     "source": "spec/evidence/recordings/live-open-import-midnight.json#/rows/24"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "tax.invoice",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/24"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "currency.USD",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/37"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "currency.EUR",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/42"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "currency.JPY",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/47"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "currency.KWD",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/52"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "both.invoice",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/11"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "first.invoice",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/22"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "second.invoice",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/33"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "empty.invoice",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/44"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "absent.invoice",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/55"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "invoice",
      "source": "spec/evidence/recordings/live-other-types.json#/rows/298"
     },
@@ -73859,6 +74155,62 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "whole-days.delete",
+     "source": "spec/evidence/recordings/live-open-import-midnight.json#/rows/17"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "one-day.delete",
+     "source": "spec/evidence/recordings/live-open-import-midnight.json#/rows/20"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "whole-days.delete",
+     "source": "spec/evidence/recordings/live-open-import-midnight.json#/rows/23"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "one-day.delete",
+     "source": "spec/evidence/recordings/live-open-import-midnight.json#/rows/26"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "currency.USD.delete",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/41"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "currency.EUR.delete",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/46"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "currency.JPY.delete",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/51"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "currency.KWD.delete",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/56"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "import.release",
      "source": "spec/evidence/recordings/money-import-ranges.json#/rows/13"
     },
@@ -76422,6 +76774,97 @@
      "plan": "ENTERPRISE",
      "case": "entry.delete.invoice",
      "source": "spec/evidence/recordings/live-invoiced-records.json#/rows/31"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "tax.zero-fields.both.read",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/30"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "tax.zero-fields.first.read",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/32"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "tax.zero-fields.none.read",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/34"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "tax.zero-fields.zero-percent.read",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/36"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "currency.USD.read",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/40"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "currency.EUR.read",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/45"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "currency.JPY.read",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/50"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "currency.KWD.read",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/55"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "both.read",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/21"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "first.read",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/32"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "second.read",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/43"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "empty.read",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/54"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "absent.read",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/65"
     },
     {
      "status": 200,
@@ -80104,6 +80547,139 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "tax.zero-fields.both",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/29"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "tax.zero-fields.first",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/31"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "tax.zero-fields.none",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/33"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "tax.zero-fields.zero-percent",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/35"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "both.update",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/16"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "both.same-update-again",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/19"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "both.update-without-zero-fields",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/20"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "first.update",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/27"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "first.same-update-again",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/30"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "first.update-without-zero-fields",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/31"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "second.update",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/38"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "second.same-update-again",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/41"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "second.update-without-zero-fields",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/42"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "empty.update",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/49"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "empty.same-update-again",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/52"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "empty.update-without-zero-fields",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/53"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "absent.update",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/60"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "absent.same-update-again",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/63"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "absent.update-without-zero-fields",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/64"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "invoice.update.billFrom.as-number",
      "source": "spec/evidence/recordings/live-other-types.json#/rows/304"
     },
@@ -82979,6 +83555,272 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "tax.line.TAX1",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/25"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "tax.line.TAX2",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/26"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "tax.line.TAX1TAX2",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/27"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "tax.line.NONE",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/28"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "currency.USD.line",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/39"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "currency.EUR.line",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/44"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "currency.JPY.line",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/49"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "currency.KWD.line",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/54"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "both.line.TAX1",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/12"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "both.line.TAX2",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/13"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "both.line.TAX1TAX2",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/14"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "both.line.NONE",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/15"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "both.later-line.NONE",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/17"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "both.later-line.TAX1",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/18"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "first.line.TAX1",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/23"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "first.line.TAX2",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/24"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "first.line.TAX1TAX2",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/25"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "first.line.NONE",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/26"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "first.later-line.NONE",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/28"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "first.later-line.TAX1",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/29"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "second.line.TAX1",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/34"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "second.line.TAX2",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/35"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "second.line.TAX1TAX2",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/36"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "second.line.NONE",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/37"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "second.later-line.NONE",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/39"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "second.later-line.TAX1",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/40"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "empty.line.TAX1",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/45"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "empty.line.TAX2",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/46"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "empty.line.TAX1TAX2",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/47"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "empty.line.NONE",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/48"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "empty.later-line.NONE",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/50"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "empty.later-line.TAX1",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/51"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "absent.line.TAX1",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/56"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "absent.line.TAX2",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/57"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "absent.line.TAX1TAX2",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/58"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "absent.line.NONE",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/59"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "absent.later-line.NONE",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/61"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "absent.later-line.TAX1",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/62"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "item.create.quantity.as-text",
      "source": "spec/evidence/recordings/live-other-types.json#/rows/320"
     },
@@ -84174,6 +85016,48 @@
      "plan": "ENTERPRISE",
      "case": "import.timeEntrySecondaryGroupBy.null",
      "source": "spec/evidence/recordings/live-null-fields.json#/rows/307"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "whole-days.import",
+     "source": "spec/evidence/recordings/live-open-import-midnight.json#/rows/16"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "one-day.import",
+     "source": "spec/evidence/recordings/live-open-import-midnight.json#/rows/19"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "currency.USD.import",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/38"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "currency.EUR.import",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/43"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "currency.JPY.import",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/48"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "currency.KWD.import",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/53"
     },
     {
      "status": 200,
@@ -93332,6 +94216,39 @@
     },
     {
      "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "projects.no-archived",
+     "source": "spec/evidence/recordings/live-open-entries-and-projects.json#/rows/16"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "projects.archived-false",
+     "source": "spec/evidence/recordings/live-open-entries-and-projects.json#/rows/17"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "projects.archived-true",
+     "source": "spec/evidence/recordings/live-open-entries-and-projects.json#/rows/18"
+    },
+    {
+     "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
      "case": "of-admin.projects",
@@ -98817,6 +99734,194 @@
      "plan": "ENTERPRISE",
      "case": "template",
      "source": "spec/evidence/recordings/live-null-fields.json#/rows/76"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/10"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "owner.project",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/11"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.project",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/16"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project",
+     "source": "spec/evidence/recordings/live-open-entries-and-projects.json#/rows/10"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "by-owner.project",
+     "source": "spec/evidence/recordings/live-open-entries-and-projects.json#/rows/11"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "by-member.project",
+     "source": "spec/evidence/recordings/live-open-entries-and-projects.json#/rows/20"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project",
+     "source": "spec/evidence/recordings/live-open-estimate-without-amount.json#/rows/10"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.billable-true",
+     "source": "spec/evidence/recordings/live-open-expense-days.json#/rows/11"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.billable-false",
+     "source": "spec/evidence/recordings/live-open-expense-days.json#/rows/12"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project",
+     "source": "spec/evidence/recordings/live-open-expense-presets.json#/rows/11"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project",
+     "source": "spec/evidence/recordings/live-open-import-midnight.json#/rows/11"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/11"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project",
+     "source": "spec/evidence/recordings/live-open-person-rate.json#/rows/10"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project",
+     "source": "spec/evidence/recordings/live-open-planned-work.json#/rows/10"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project",
+     "source": "spec/evidence/recordings/live-open-project-input.json#/rows/10"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project",
+     "source": "spec/evidence/recordings/live-open-shared-filter.json#/rows/11"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/66"
     },
     {
      "status": 201,
@@ -108825,6 +109930,171 @@
      },
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "budget.full.read",
+     "source": "spec/evidence/recordings/live-open-estimate-without-amount.json#/rows/12"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "budget.amount-left-out.read",
+     "source": "spec/evidence/recordings/live-open-estimate-without-amount.json#/rows/14"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "budget.full.read",
+     "source": "spec/evidence/recordings/live-open-estimate-without-amount.json#/rows/16"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "budget.amount-null.read",
+     "source": "spec/evidence/recordings/live-open-estimate-without-amount.json#/rows/18"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "time.full.read",
+     "source": "spec/evidence/recordings/live-open-estimate-without-amount.json#/rows/20"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "time.amount-left-out.read",
+     "source": "spec/evidence/recordings/live-open-estimate-without-amount.json#/rows/22"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "time.full.read",
+     "source": "spec/evidence/recordings/live-open-estimate-without-amount.json#/rows/24"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "time.amount-null.read",
+     "source": "spec/evidence/recordings/live-open-estimate-without-amount.json#/rows/26"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "future.hourlyRate.update.read",
+     "source": "spec/evidence/recordings/live-open-project-input.json#/rows/12"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "future.costRate.update.read",
+     "source": "spec/evidence/recordings/live-open-project-input.json#/rows/15"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "estimate.time.PT8H.read",
+     "source": "spec/evidence/recordings/live-open-project-input.json#/rows/18"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "estimate.time.8h.read",
+     "source": "spec/evidence/recordings/live-open-project-input.json#/rows/20"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "estimate.time.08:00.read",
+     "source": "spec/evidence/recordings/live-open-project-input.json#/rows/22"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "estimate.budget.abc.read",
+     "source": "spec/evidence/recordings/live-open-project-input.json#/rows/24"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "estimate.budget.text-number.read",
+     "source": "spec/evidence/recordings/live-open-project-input.json#/rows/26"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "of-owner.before",
      "source": "spec/evidence/recordings/live-outside-projects.json#/rows/17"
     },
@@ -114458,6 +115728,105 @@
      "plan": "ENTERPRISE",
      "case": "project.update.isPublic.null",
      "source": "spec/evidence/recordings/live-null-fields.json#/rows/65"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.hourly.absent",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/18"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.cost.absent",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/21"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.hourly.false",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/24"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.cost.false",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/27"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.hourly.true",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/30"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.cost.true",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/33"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "by-owner.archive",
+     "source": "spec/evidence/recordings/live-open-entries-and-projects.json#/rows/13"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "by-member.archive",
+     "source": "spec/evidence/recordings/live-open-entries-and-projects.json#/rows/22"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "archive",
+     "source": "spec/evidence/recordings/live-open-planned-work.json#/rows/21"
     },
     {
      "status": 200,
@@ -121696,6 +123065,116 @@
      },
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "budget.full",
+     "source": "spec/evidence/recordings/live-open-estimate-without-amount.json#/rows/11"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "budget.amount-left-out",
+     "source": "spec/evidence/recordings/live-open-estimate-without-amount.json#/rows/13"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "budget.full",
+     "source": "spec/evidence/recordings/live-open-estimate-without-amount.json#/rows/15"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "budget.amount-null",
+     "source": "spec/evidence/recordings/live-open-estimate-without-amount.json#/rows/17"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "time.full",
+     "source": "spec/evidence/recordings/live-open-estimate-without-amount.json#/rows/19"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "time.amount-left-out",
+     "source": "spec/evidence/recordings/live-open-estimate-without-amount.json#/rows/21"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "time.full",
+     "source": "spec/evidence/recordings/live-open-estimate-without-amount.json#/rows/23"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "time.amount-null",
+     "source": "spec/evidence/recordings/live-open-estimate-without-amount.json#/rows/25"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "estimate.time.PT8H",
+     "source": "spec/evidence/recordings/live-open-project-input.json#/rows/17"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "estimate.budget.text-number",
+     "source": "spec/evidence/recordings/live-open-project-input.json#/rows/25"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "budget.estimate",
      "source": "spec/evidence/recordings/live-project-amounts.json#/rows/11"
     },
@@ -124714,6 +126193,18 @@
      "plan": "ENTERPRISE",
      "case": "project.members.userIds.null",
      "source": "spec/evidence/recordings/live-null-fields.json#/rows/71"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.add-member",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/11"
     },
     {
      "status": 200,
@@ -131004,6 +132495,40 @@
      "plan": "ENTERPRISE",
      "case": "task.create.userGroupIds.empty-list",
      "source": "spec/evidence/recordings/live-null-fields.json#/rows/90"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "owner.task",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/12"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.task",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/17"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "task",
+     "source": "spec/evidence/recordings/live-open-shared-filter.json#/rows/12"
     },
     {
      "status": 201,
@@ -147285,6 +148810,42 @@
      "status": 200,
      "fields": {
       "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.cost.absent",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/39"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.cost.false",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/45"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.cost.true",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/51"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
       "costRate": "hidden"
      },
      "gate": "passed",
@@ -148128,6 +149689,42 @@
      "case": "member.hourly-rate.since.null",
      "record": "other",
      "source": "spec/evidence/recordings/live-null-fields.json#/rows/74"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.hourly.absent",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/36"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.hourly.false",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/42"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.hourly.true",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/48"
     },
     {
      "status": 200,
@@ -157853,6 +159450,27 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "publish.first",
+     "source": "spec/evidence/recordings/live-open-planned-work.json#/rows/13"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "publish.second",
+     "source": "spec/evidence/recordings/live-open-planned-work.json#/rows/17"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "publish.nothing-new",
+     "source": "spec/evidence/recordings/live-open-planned-work.json#/rows/19"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "publish.viewType.null",
      "source": "spec/evidence/recordings/live-plan-forms.json#/rows/61"
     },
@@ -160115,6 +161733,30 @@
      "case": "assignment.create.recurringAssignment.null",
      "record": "other",
      "source": "spec/evidence/recordings/live-null-fields.json#/rows/403"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "draft.first",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-open-planned-work.json#/rows/12"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "draft.second",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-open-planned-work.json#/rows/15"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "draft.third",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-open-planned-work.json#/rows/16"
     },
     {
      "status": 201,
@@ -166744,6 +168386,13 @@
      "plan": "ENTERPRISE",
      "case": "series-with-a-changed-week.series",
      "source": "spec/evidence/recordings/live-assignment-filters.json#/rows/189"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "archived.series",
+     "source": "spec/evidence/recordings/live-open-planned-work.json#/rows/23"
     },
     {
      "status": 200,
@@ -175132,6 +176781,35 @@
      "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "owner.tag",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/13"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.tag",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/18"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "tag",
+     "source": "spec/evidence/recordings/live-open-entries-and-projects.json#/rows/26"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "tag",
+     "source": "spec/evidence/recordings/live-open-shared-filter.json#/rows/13"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "tag",
      "source": "spec/evidence/recordings/live-other-entries.json#/rows/2"
     },
@@ -180482,6 +182160,13 @@
      "plan": "ENTERPRISE",
      "case": "updated.tag",
      "source": "spec/evidence/recordings/live-list-pages.json#/rows/81"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "tag.archive",
+     "source": "spec/evidence/recordings/live-open-entries-and-projects.json#/rows/28"
     },
     {
      "status": 200,
@@ -185926,6 +187611,77 @@
      "plan": "ENTERPRISE",
      "case": "entry.create.customFields.null",
      "source": "spec/evidence/recordings/live-null-fields.json#/rows/22"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "owner.entry",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/14"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "break.work",
+     "source": "spec/evidence/recordings/live-open-entries-and-projects.json#/rows/31"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "break.pause",
+     "source": "spec/evidence/recordings/live-open-entries-and-projects.json#/rows/32"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry.before-midnight",
+     "source": "spec/evidence/recordings/live-open-import-midnight.json#/rows/12"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry.after-midnight",
+     "source": "spec/evidence/recordings/live-open-import-midnight.json#/rows/13"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry.next-evening",
+     "source": "spec/evidence/recordings/live-open-import-midnight.json#/rows/14"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry.hour",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/12"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry.22-minutes",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/13"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry.23-minutes",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/14"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/67"
     },
     {
      "status": 201,
@@ -193333,6 +195089,55 @@
      "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "entry.approved",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/12"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry.open",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/13"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "later.entry",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/57"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.entry",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/19"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "by-owner.start",
+     "source": "spec/evidence/recordings/live-open-entries-and-projects.json#/rows/12"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "by-member.start",
+     "source": "spec/evidence/recordings/live-open-entries-and-projects.json#/rows/21"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "tag.entry",
+     "source": "spec/evidence/recordings/live-open-entries-and-projects.json#/rows/27"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "entry",
      "source": "spec/evidence/recordings/live-other-entries.json#/rows/6"
     },
@@ -196234,6 +198039,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "mark",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/20"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "entries.invoiced.invoiced.as-text",
      "source": "spec/evidence/recordings/live-other-types.json#/rows/47"
     },
@@ -198537,6 +200349,29 @@
      "plan": "ENTERPRISE",
      "case": "entry.create.customFields.null.delete",
      "source": "spec/evidence/recordings/live-null-fields.json#/rows/23"
+    },
+    {
+     "status": 403,
+     "code": 4005,
+     "message": "Can't edit approved time entry.",
+     "gate": "not-reached",
+     "plan": "ENTERPRISE",
+     "case": "delete.by-owner",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/55"
+    },
+    {
+     "status": 204,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "by-owner.delete",
+     "source": "spec/evidence/recordings/live-open-entries-and-projects.json#/rows/19"
+    },
+    {
+     "status": 204,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "by-member.delete",
+     "source": "spec/evidence/recordings/live-open-entries-and-projects.json#/rows/25"
     },
     {
      "status": 204,
@@ -201014,6 +202849,15 @@
      "source": "spec/evidence/recordings/live-moved-records.json#/rows/32"
     },
     {
+     "status": 403,
+     "code": 4005,
+     "message": "Can't edit approved time entry.",
+     "gate": "not-reached",
+     "plan": "ENTERPRISE",
+     "case": "delete.by-member",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/54"
+    },
+    {
      "status": 204,
      "gate": "passed",
      "plan": "ENTERPRISE",
@@ -203455,6 +205299,457 @@
      "plan": "ENTERPRISE",
      "case": "moves.stays",
      "source": "spec/evidence/recordings/live-moved-records.json#/rows/66"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "no-rate.approved",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/16"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "no-rate.open",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/17"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.hourly.absent.approved",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/19"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.hourly.absent.open",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/20"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.cost.absent.approved",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/22"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.cost.absent.open",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/23"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.hourly.false.approved",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/25"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.hourly.false.open",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/26"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.cost.false.approved",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/28"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.cost.false.open",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/29"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.hourly.true.approved",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/31"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.hourly.true.open",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/32"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.cost.true.approved",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/34"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.cost.true.open",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/35"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.hourly.absent.approved",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/37"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.hourly.absent.open",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/38"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.cost.absent.approved",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/40"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.cost.absent.open",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/41"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.hourly.false.approved",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/43"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.hourly.false.open",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/44"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.cost.false.approved",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/46"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.cost.false.open",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/47"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.hourly.true.approved",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/49"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.hourly.true.open",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/50"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.cost.true.approved",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/52"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "member.cost.true.open",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/53"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "delete.read",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/56"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "by-owner.read",
+     "source": "spec/evidence/recordings/live-open-entries-and-projects.json#/rows/15"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "by-member.read",
+     "source": "spec/evidence/recordings/live-open-entries-and-projects.json#/rows/24"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "before.old",
+     "source": "spec/evidence/recordings/live-open-person-rate.json#/rows/13"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "before.later",
+     "source": "spec/evidence/recordings/live-open-person-rate.json#/rows/14"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "no-since.old",
+     "source": "spec/evidence/recordings/live-open-person-rate.json#/rows/16"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "no-since.later",
+     "source": "spec/evidence/recordings/live-open-person-rate.json#/rows/17"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "since-today.old",
+     "source": "spec/evidence/recordings/live-open-person-rate.json#/rows/19"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "since-today.later",
+     "source": "spec/evidence/recordings/live-open-person-rate.json#/rows/20"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "since-now.old",
+     "source": "spec/evidence/recordings/live-open-person-rate.json#/rows/22"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "since-now.later",
+     "source": "spec/evidence/recordings/live-open-person-rate.json#/rows/23"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "since-the-future.old",
+     "source": "spec/evidence/recordings/live-open-person-rate.json#/rows/25"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "since-the-future.later",
+     "source": "spec/evidence/recordings/live-open-person-rate.json#/rows/26"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "back.old",
+     "source": "spec/evidence/recordings/live-open-person-rate.json#/rows/28"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "back.later",
+     "source": "spec/evidence/recordings/live-open-person-rate.json#/rows/29"
     },
     {
      "status": 200,
@@ -210136,6 +212431,17 @@
      },
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "tag.read",
+     "source": "spec/evidence/recordings/live-open-entries-and-projects.json#/rows/30"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "own.read",
      "record": "own",
      "source": "spec/evidence/recordings/live-other-entries.json#/rows/19"
@@ -215371,6 +217677,13 @@
      "plan": "ENTERPRISE",
      "case": "moves.come",
      "source": "spec/evidence/recordings/live-moved-records.json#/rows/59"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "tag.update",
+     "source": "spec/evidence/recordings/live-open-entries-and-projects.json#/rows/29"
     },
     {
      "status": 200,
@@ -228848,6 +231161,13 @@
      "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "policy",
+     "source": "spec/evidence/recordings/live-open-same-hours-off.json#/rows/10"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "policy.decided-by-team_manager",
      "source": "spec/evidence/recordings/live-other-roles.json#/rows/46"
     },
@@ -238502,6 +240822,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "summer-time.before",
+     "source": "spec/evidence/recordings/live-open-same-hours-off.json#/rows/16"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "away",
      "source": "spec/evidence/recordings/live-pages-of-people.json#/rows/41"
     },
@@ -239398,6 +241725,41 @@
      "plan": "ENTERPRISE",
      "case": "hours.milliseconds",
      "source": "spec/evidence/recordings/live-leave-answers.json#/rows/64"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "first",
+     "source": "spec/evidence/recordings/live-open-same-hours-off.json#/rows/11"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "same",
+     "source": "spec/evidence/recordings/live-open-same-hours-off.json#/rows/12"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "same-start",
+     "source": "spec/evidence/recordings/live-open-same-hours-off.json#/rows/13"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "overlap",
+     "source": "spec/evidence/recordings/live-open-same-hours-off.json#/rows/14"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "next",
+     "source": "spec/evidence/recordings/live-open-same-hours-off.json#/rows/15"
     },
     {
      "status": 200,
@@ -268574,6 +270936,22 @@
      "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "entry.old",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-person-rate.json#/rows/11"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry.later",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-person-rate.json#/rows/12"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "entry-for-member.create.billable.as-text",
      "record": "other",
      "source": "spec/evidence/recordings/live-other-types.json#/rows/22"
@@ -278322,6 +280700,54 @@
    "answers": [
     {
      "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "no-since",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-person-rate.json#/rows/15"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "since-today",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-person-rate.json#/rows/18"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "since-now",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-person-rate.json#/rows/21"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "visible"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "back",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-person-rate.json#/rows/27"
+    },
+    {
+     "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
      "case": "repeat.user.hourly-rate-same.first",
@@ -285049,6 +287475,1206 @@
      "case": "managers.of-person-6",
      "record": "other",
      "source": "spec/evidence/recordings/live-offset-days.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-owner",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-admin",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-team_manager",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-member",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-1",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-2",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-3",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-4",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-5",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-6",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-approved-week.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-owner",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-admin",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-team_manager",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-member",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-1",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-2",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-3",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-4",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-5",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-6",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-owner",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-open-entries-and-projects.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-admin",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-entries-and-projects.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-team_manager",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-entries-and-projects.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-member",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-entries-and-projects.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-1",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-entries-and-projects.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-2",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-entries-and-projects.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-3",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-entries-and-projects.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-4",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-entries-and-projects.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-5",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-entries-and-projects.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-6",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-entries-and-projects.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-owner",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-open-estimate-without-amount.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-admin",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-estimate-without-amount.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-team_manager",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-estimate-without-amount.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-member",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-estimate-without-amount.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-1",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-estimate-without-amount.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-2",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-estimate-without-amount.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-3",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-estimate-without-amount.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-4",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-estimate-without-amount.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-5",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-estimate-without-amount.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-6",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-estimate-without-amount.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-owner",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-admin",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-team_manager",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-member",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-1",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-2",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-3",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-4",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-5",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-6",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-owner",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-open-expense-days.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-admin",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-expense-days.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-team_manager",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-expense-days.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-member",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-expense-days.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-1",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-expense-days.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-2",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-expense-days.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-3",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-expense-days.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-4",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-expense-days.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-5",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-expense-days.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-6",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-expense-days.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-owner",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-open-expense-presets.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-admin",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-expense-presets.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-team_manager",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-expense-presets.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-member",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-expense-presets.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-1",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-expense-presets.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-2",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-expense-presets.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-3",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-expense-presets.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-4",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-expense-presets.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-5",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-expense-presets.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-6",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-expense-presets.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-owner",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-open-import-midnight.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-admin",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-import-midnight.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-team_manager",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-import-midnight.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-member",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-import-midnight.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-1",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-import-midnight.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-2",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-import-midnight.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-3",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-import-midnight.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-4",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-import-midnight.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-5",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-import-midnight.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-6",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-import-midnight.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-owner",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-admin",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-team_manager",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-member",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-1",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-2",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-3",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-4",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-5",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-6",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-owner",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-open-person-rate.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-admin",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-person-rate.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-team_manager",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-person-rate.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-member",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-person-rate.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-1",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-person-rate.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-2",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-person-rate.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-3",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-person-rate.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-4",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-person-rate.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-5",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-person-rate.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-6",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-person-rate.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-owner",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-open-planned-work.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-admin",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-planned-work.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-team_manager",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-planned-work.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-member",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-planned-work.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-1",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-planned-work.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-2",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-planned-work.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-3",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-planned-work.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-4",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-planned-work.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-5",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-planned-work.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-6",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-planned-work.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-owner",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-open-project-input.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-admin",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-project-input.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-team_manager",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-project-input.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-member",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-project-input.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-1",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-project-input.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-2",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-project-input.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-3",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-project-input.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-4",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-project-input.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-5",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-project-input.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-6",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-project-input.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-owner",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-open-same-hours-off.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-admin",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-same-hours-off.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-team_manager",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-same-hours-off.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-member",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-same-hours-off.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-1",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-same-hours-off.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-2",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-same-hours-off.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-3",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-same-hours-off.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-4",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-same-hours-off.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-5",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-same-hours-off.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-6",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-same-hours-off.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-owner",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-open-shared-filter.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-admin",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-shared-filter.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-team_manager",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-shared-filter.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-member",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-shared-filter.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-1",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-shared-filter.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-2",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-shared-filter.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-3",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-shared-filter.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-4",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-shared-filter.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-5",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-shared-filter.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-6",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-shared-filter.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-owner",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-admin",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-team_manager",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-member",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-1",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-2",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-3",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-4",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-5",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-6",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/9"
     },
     {
      "status": 200,
@@ -292306,6 +295932,13 @@
      "gate": "passed",
      "plan": "ENTERPRISE",
      "case": "webhook",
+     "source": "spec/evidence/recordings/live-open-planned-work.json#/rows/11"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "webhook",
      "source": "spec/evidence/recordings/live-other-types.json#/rows/492"
     },
     {
@@ -295804,6 +299437,27 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "publish.first.log",
+     "source": "spec/evidence/recordings/live-open-planned-work.json#/rows/14"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "publish.second.log",
+     "source": "spec/evidence/recordings/live-open-planned-work.json#/rows/18"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "publish.nothing-new.log",
+     "source": "spec/evidence/recordings/live-open-planned-work.json#/rows/20"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "webhook.logs.sortByNewest.as-text",
      "source": "spec/evidence/recordings/live-other-types.json#/rows/502"
     },
@@ -298912,6 +302566,48 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "shared.json",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/36"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "shared.csv",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/37"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "shared.csv.page-2",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/38"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "shared.csv.page-size-200",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/39"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "SUMMARY.open",
+     "source": "spec/evidence/recordings/live-open-shared-filter.json#/rows/15"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "DETAILED.open",
+     "source": "spec/evidence/recordings/live-open-shared-filter.json#/rows/17"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "view.private",
      "source": "spec/evidence/recordings/live-shared-reports.json#/rows/27"
     },
@@ -300343,6 +304039,125 @@
      "plan": "ENTERPRISE",
      "case": "report.attendance.customFields.empty-list",
      "source": "spec/evidence/recordings/live-null-fields.json#/rows/249"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "attendance.none",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/21"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "attendance.users",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/22"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "attendance.projects",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/23"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "attendance.clients",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/24"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "attendance.tasks",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/25"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "attendance.tags",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/26"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "attendance.description",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/27"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "attendance.withoutDescription",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/28"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "attendance.customFields",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/29"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "attendance.approvalState.APPROVED",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/30"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "attendance.approvalState.UNAPPROVED",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/31"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "attendance.invoicingState.INVOICED",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/32"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "attendance.invoicingState.UNINVOICED",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/33"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "preset.attendance.no-preset",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/22"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "preset.attendance.last-week",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/23"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "preset.attendance.this-year",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/24"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "preset.attendance.absolute",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/25"
     },
     {
      "status": 200,
@@ -303371,6 +307186,174 @@
      "plan": "ENTERPRISE",
      "case": "report.detailed.userCustomFields.empty-list",
      "source": "spec/evidence/recordings/live-null-fields.json#/rows/155"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "detailed.none",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/34"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "detailed.users",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/35"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "detailed.projects",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/36"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "detailed.clients",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/37"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "detailed.tasks",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/38"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "detailed.tags",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/39"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "detailed.description",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/40"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "detailed.withoutDescription",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/41"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "detailed.customFields",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/42"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "detailed.approvalState.APPROVED",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/43"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "detailed.approvalState.UNAPPROVED",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/44"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "detailed.invoicingState.INVOICED",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/45"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "detailed.invoicingState.UNINVOICED",
+     "source": "spec/evidence/recordings/live-open-attendance-filters.json#/rows/46"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "preset.detailed.no-preset",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/10"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "preset.detailed.last-week",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/11"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "preset.detailed.this-year",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/12"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "preset.detailed.absolute",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/13"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "page-size.detailed.empty-filter",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/31"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "page-size.detailed.200",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/32"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "rounding.detailed.absent",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/18"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "rounding.detailed.false",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/19"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "rounding.detailed.true",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/20"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "rounding.detailed.false",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/70"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "rounding.detailed.true",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/71"
     },
     {
      "status": 200,
@@ -309245,6 +313228,97 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "preset.expenses/detailed.no-preset",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/26"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "preset.expenses/detailed.last-week",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/27"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "preset.expenses/detailed.this-year",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/28"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "preset.expenses/detailed.absolute",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/29"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "page-size.expenses.no-page",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/33"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "page-size.expenses.200",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/34"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.Europe/Belgrade.18",
+     "source": "spec/evidence/recordings/live-open-expense-days.json#/rows/23"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.Europe/Belgrade.19",
+     "source": "spec/evidence/recordings/live-open-expense-days.json#/rows/24"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.UTC.18",
+     "source": "spec/evidence/recordings/live-open-expense-days.json#/rows/25"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "report.UTC.19",
+     "source": "spec/evidence/recordings/live-open-expense-days.json#/rows/26"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "preset.none",
+     "source": "spec/evidence/recordings/live-open-expense-presets.json#/rows/14"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "preset.ABSOLUTE",
+     "source": "spec/evidence/recordings/live-open-expense-presets.json#/rows/15"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "preset.LAST_YEAR",
+     "source": "spec/evidence/recordings/live-open-expense-presets.json#/rows/16"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "report.expenses.note.as-number",
      "source": "spec/evidence/recordings/live-other-types.json#/rows/272"
     },
@@ -312020,6 +316094,76 @@
      "plan": "ENTERPRISE",
      "case": "report.summary.userCustomFields.empty-list",
      "source": "spec/evidence/recordings/live-null-fields.json#/rows/187"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "break.summary-from-2000",
+     "source": "spec/evidence/recordings/live-open-entries-and-projects.json#/rows/33"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "preset.summary.no-preset",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/14"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "preset.summary.last-week",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/15"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "preset.summary.this-year",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/16"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "preset.summary.absolute",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/17"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "rounding.summary.absent",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/15"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "rounding.summary.false",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/16"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "rounding.summary.true",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/17"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "rounding.summary.false",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/68"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "rounding.summary.true",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/69"
     },
     {
      "status": 200,
@@ -316286,6 +320430,69 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "preset.weekly.no-preset",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/18"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "preset.weekly.last-week",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/19"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "preset.weekly.this-year",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/20"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "preset.weekly.absolute",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/21"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "rounding.weekly.absent",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/21"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "rounding.weekly.false",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/22"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "rounding.weekly.true",
+     "source": "spec/evidence/recordings/live-open-money.json#/rows/23"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "rounding.weekly.false",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/72"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "rounding.weekly.true",
+     "source": "spec/evidence/recordings/live-open-tax-lines.json#/rows/73"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "report.weekly.archived.as-text",
      "source": "spec/evidence/recordings/live-other-types.json#/rows/203"
     },
@@ -319606,6 +323813,27 @@
      "plan": "ENTERPRISE",
      "case": "link.create.isPublic.null",
      "source": "spec/evidence/recordings/live-null-fields.json#/rows/275"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "shared.create",
+     "source": "spec/evidence/recordings/live-open-existing-reports.json#/rows/35"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "SUMMARY",
+     "source": "spec/evidence/recordings/live-open-shared-filter.json#/rows/14"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "DETAILED",
+     "source": "spec/evidence/recordings/live-open-shared-filter.json#/rows/16"
     },
     {
      "status": 200,

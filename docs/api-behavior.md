@@ -308,7 +308,7 @@ A call whose earlier attempt was ambiguous stays uncertain, whatever a later 429
 
 ### Retries
 
-- The SDK retries reads by default. Its transports never send a write again after an answer, a 429 included.
+- The SDK retries reads by default. Without the opt-in below, its transports never send a write again after an answer, a 429 included.
 - A PUT or DELETE opt-in on the client or in its retry policy repeats only an operation with observed evidence that
   a repeat is harmless: a repeatSafe claim, measured by sending the write twice in the developer workspace
   (47 PUT and DELETE operations have one; `behavior(operation).repeatSafe` names them). A custom list of statuses
@@ -392,15 +392,18 @@ rate or a failed request.
   loop that waits for an empty page never ends.
 - Without `archived`, a list returns archived and active rows. Only `archived=false` leaves the archived ones out.
 - Some lists come in an envelope: time-off requests `{count, requests}`, webhooks `{workspaceWebhookCount, webhooks}`,
-  expenses `{expenses: {expenses, count}}`. The three entity-change lists are plain arrays.
+  expenses `{expenses: {expenses, count}}`, invoices `{total, invoices}`, expense categories `{count, categories}`,
+  shared reports `{count, reports}`, time-off balances `{count, balances}`. The three entity-change lists are plain
+  arrays.
 - In an unrecorded live run on 2026-12-18, `GET /entities/updated?type=APPROVAL_REQUESTS` answered 500 for six windows
   with approvals, withdrawn approvals or a withdrawn submission, and 200 with no rows for the two windows around a
   rejection. It listed no rejected request and no withdrawn submission.
+- The project list ignores `access` (`probe-project-lists.json` rows 15, 27 and 28): filter the rows by `public`.
 - The approval list ignores a user and a date window. The expense list ignores `start` and `end`;
   `listExpensesFiltered` filters the rows and says when it could not read them all.
 - A row can hold `null` where you expect a value: an expense's `category`, a time-off request's `status`, a member's
   `settings`.
-- `timeEntries.getMultipleTimeEntries` is a POST that only reads. It leaves unknown IDs out without an error.
+- `timeEntries.getMultipleTimeEntries` is a POST that only reads. One unknown ID refuses the whole call with 400, and the message names it.
 
 ## Page integrity
 
@@ -450,7 +453,7 @@ the PUT accepts, and applies only your change. It refuses a record without a fie
 | --- | --- |
 | Time entry | Clears task, tags and description. A member's PUT also sets each custom field back to its default; the owner's kept the values; no recording shows another role. Where the workspace requires a project, a PUT without `projectId` answers 400; that it clears the project elsewhere was not measured. |
 | Tag | Resets `archived` to false, so a rename restores an archived tag |
-| Client | Clears `ccEmails`. Two observations of the currency contradict each other, so it is carried. |
+| Client | Resets `archived` to false, so a rename restores an archived client. Clears email, address, note and `ccEmails`. Two observations of the currency contradict each other, so it is carried. |
 | Project | Resets `isPublic` and `billable` to false and keeps the rates. Color, note, client and archived flag are unconfirmed, so they are carried. |
 | Task | Clears the assignees and keeps the estimate. While `taskBillableEnabled` is false in the workspace, no update changes `billable`, also not one that sends it ([recording](../spec/evidence/recordings/live-other-types.json), row 101). |
 | Custom field | Makes the field `INACTIVE` without a `status`, resets `required` and `onlyAdminCanEdit` to false, clears description, placeholder and default value, keeps the type. Refuses a missing name, and missing `allowedValues` of a dropdown. `null` does the same. That is not recorded for a `required` or `onlyAdminCanEdit` that is true, nor for the options of a dropdown. |
@@ -651,6 +654,8 @@ A project total can disagree with its entries. Check the entries and the total b
   `visibleToUsers` and the present members of its `visibleToUserGroups`; the workspace owner gets 403 too.
 - When the only group of a report is deleted, `visibleToUsers` names all administrators, and they open it
   ([a report for a group](../spec/evidence/recordings/live-group-shared-report.json)).
+- A new report stores each part of the filter as it was sent, and its own default for `null`. A currency code in
+  `currency.ids` selects nothing ([each part](../spec/evidence/recordings/live-everyday-gaps.json)).
 - A report keeps its `type` and `filter` for life. An update with others answers 200 and changes neither
   ([the type and 26 parts of the filter](../spec/evidence/recordings/live-link-parts.json)). `sharedReportConflicts`
   names the parts that an update would not change. For another filter, create a new report.
@@ -718,6 +723,10 @@ rate of a task, and the rate of a member of the workspace.
   `defaults.defaultImportTimeItemTypeId`, which the `PUT` schema does not have; the recordings show it only without a
   changed value in these fields. To change the label of the total amount, send `labels.totalAmountDue`. No SDK, CLI
   or MCP path rewrites the settings.
+- An import reads `from` and `to` as clock times of the calling user: it ignores the `Z`, takes an entry by its start and
+  leaves out the moment `to` (`money-import-ranges.json`, callers in Europe/Belgrade and UTC). For all of November send
+  `2026-11-01T00:00:00Z` and `2026-12-01T00:00:00Z`, whatever the time zone. The `start` and `end` of `localPeriod` are
+  instants for time entry lists: outside UTC an import with them takes hours of the next month and misses some of this one.
 - An import rounds the hours of each line to hundredths, and then multiplies. So an invoice differs from a report over the
   same time by some cents, and the grouping can change the amount. 90, 20, 40 and 50 minutes at 50.00, 50.00, 41.00 and
   33.00 earn 146.50, and the invoice had 1.50, 0.33, 0.67 and 0.83 hours and the amount 146.36 (`money-imports.json` row
@@ -966,6 +975,10 @@ The period depends on the policy's unit (`live-time-off.json` rows 7 to 34).
 - Publishing works on a window: it publishes every draft in it. Narrow it to users.
 - The totals of all projects need `start` and `end` and read `pageSize`; `page-size` and a project ID are ignored.
   The totals of one project have their own GET, which needs `start` and `end` too.
+- `scheduling.getUserCapacity` answers with one record, but `totalHoursPerDay` in it is a page: 50 days without
+  `page-size`, at most 200 (more answers 400), in no date order. A year with 55 planned days gave 50 days and 321.25
+  hours without it, and all 348.75 hours with 200 (`reads-worker-r1-admin.json` rows 26 and 205). Send `page-size: 200`,
+  and read the next `page` with the same size while the `Last-Page` header is false (`.withRawResponse()`).
 - `schedulingSettings.whoCanCreateAssignments` says who plans work below administrator. While it is `ADMINS`, a member
   and a team manager get 403 for every write, and a project manager plans only in the projects that they manage.
   [What each role can do](./roles-and-permissions.md) has the other values.
@@ -984,7 +997,7 @@ The period depends on the policy's unit (`live-time-off.json` rows 7 to 34).
   managers. `PROJECT` leaves both lists open and closes a project's task list to members and team managers.
 - [What each role can do](./roles-and-permissions.md) has each role's answer, setting by setting, generated from
   [`spec/model/roles.json`](../spec/model/roles.json). Owner and admin mostly behave the same: that page names the
-  measured cells that differ, and an admin cannot deactivate other admins or the owner (owner-stated).
+  measured cells that differ. An admin cannot remove the admin role of another admin, or deactivate another admin or the owner.
 - `checkRole(operation, role, settings)` returns the measured answer (`allow`, `deny`, `varies` or `unknown`)
   without a request. An `unknown` cell carries a `warning` and does not block. Run the plan check first: a plan
   refusal comes before a role answer.
@@ -1073,8 +1086,8 @@ The last two events of a split came 2 to 19 ms apart, so do not rely on their or
   early gaps above are measured.
 - Each attempt has a new `Idempotency-Key`, so the header identifies the attempt, not the event. Deduplicate on the
   record and the event type.
-- The log has one row per event, with the sent body, and keeps seven days. `undeliveredWebhookEvents` reads what
-  never arrived.
+- The log has one row per event, with the sent body, and keeps seven days. `undeliveredWebhookEvents` lists
+  the rows with the status `FAILED`. Those that Clockify still redelivers are `RETRYING`: pass `status: "RETRYING"`.
 
 ## Routes that do not work
 
@@ -1082,7 +1095,6 @@ These answer 404 or 405, so the SDK has no method for them.
 
 | Route | Instead |
 | --- | --- |
-| Stop the timer | `stopRunningEntry` |
 | Archive a project or client | `projectUpdate`, `clientUpdate` with `archived: true` |
 | Get one time-off request | `findTimeOffRequest` |
 | Get one holiday | `findHoliday` |

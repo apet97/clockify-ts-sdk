@@ -6,6 +6,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `list`
 
+Find tasks on a project
+
 `ListTasksRequest`:
 
 - `workspaceId` (`string`, required)
@@ -19,6 +21,8 @@ A request type with body fields also accepts them nested: the path and query fie
 - `sort-order` (`"ASCENDING" | "DESCENDING"`, optional) — Sorting mode.
 
 ## `create`
+
+Add a new task on a project
 
 `TaskCreateRequest`:
 
@@ -37,6 +41,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `get`
 
+Get a task by id
+
 `GetTasksRequest`:
 
 - `workspaceId` (`string`, required)
@@ -44,6 +50,12 @@ A request type with body fields also accepts them nested: the path and query fie
 - `taskId` (`string`, required)
 
 ## `update`
+
+Update a task on a project
+
+Send the `assigneeIds` of the task: without them, Clockify removes the assignees.
+
+Clockify can clear or reset what the request leaves out. `taskUpdate` from `@apet97/clockify115-sdk/updates` keeps it.
 
 `UpdateTasksRequest`:
 
@@ -53,7 +65,7 @@ A request type with body fields also accepts them nested: the path and query fie
 - `contains-assignee` (`boolean`, optional) — Flag to set whether task will have assignee or none.
 - `membership-status` (`"PENDING" | "ACTIVE" | "DECLINED" | "INACTIVE" | "ALL"`, optional) — Represents a membership status.
 - `assigneeId` (`string | null`, optional) — Deprecated task assignee identifier.
-- `assigneeIds` (`string[]`, optional) — Represents list of assignee ids for the task.
+- `assigneeIds` (`string[]`, optional) — Represents list of assignee ids for the task. Left out, the task loses its assignees.
 - `billable` (`boolean`, optional) — Indicates whether a task is billable or not.
 - `budgetEstimate` (`number`, optional) — Represents a task budget estimate as integer.
 - `estimate` (`string`, optional) — Represents a task duration estimate.
@@ -63,6 +75,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `delete`
 
+Delete a task from a project
+
 `DeleteTasksRequest`:
 
 - `workspaceId` (`string`, required)
@@ -71,22 +85,26 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `updateCostRate`
 
+Update a task's cost rate
+
 `UpdateCostRateTasksRequest`:
 
 - `workspaceId` (`string`, required)
 - `projectId` (`string`, required)
 - `taskId` (`string`, required)
-- `amount` (`number`, required) — Represents an amount as integer.
+- `amount` (`number`, required) — Minor units (5000 = 50.00).
 - `includeApproved` (`boolean`, optional) — Represents if approved time entries' rates should be updated.
 - `since` (`string`, optional) — Represents a date and time in yyyy-MM-ddThh:mm:ssZ format.
 
 ## `updateBillableRate`
+
+Update a task's billable rate
 
 `UpdateBillableRateTasksRequest`:
 
 - `workspaceId` (`string`, required)
 - `projectId` (`string`, required)
 - `taskId` (`string`, required)
-- `amount` (`number`, required) — Represents an amount as integer.
+- `amount` (`number`, required) — Minor units (5000 = 50.00).
 - `includeApproved` (`boolean`, optional) — Represents if approved time entries' rates should be updated.
 - `since` (`string`, optional) — Represents a date and time in yyyy-MM-ddThh:mm:ssZ format.
