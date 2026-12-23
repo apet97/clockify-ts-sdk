@@ -16,6 +16,8 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Added
 
+- `clockify_groups_list_members`, `clockify_groups_add_member` and `clockify_groups_remove_member` take the name of the group, and the person by name or email. `clockify_groups_list_members` answered that a group given by name has no members.
+- `clockify_users_list` takes `name`: a part of a name, or an email.
 - `clockify_projects_update` sets the hourly rate of a project with `hourlyRate` in major units.
 - `clockify_shared_reports_create` takes `projects` and `users` in `filter`. It refused both, so every shared report, also a public one for one client, showed the time of the whole workspace.
 - `clockify_shared_reports_update` takes `fixed_date`, `visible_to_users` and `visible_to_user_groups`, and `name` is optional. What a call leaves out stays as it is stored.

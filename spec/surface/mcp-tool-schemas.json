@@ -1632,11 +1632,13 @@
         "properties": {
           "groupId": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "ID or name."
           },
           "userId": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "ID, name or email."
           }
         },
         "required": [
@@ -1749,7 +1751,8 @@
         "properties": {
           "groupId": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "ID or name."
           }
         },
         "required": [
@@ -1770,11 +1773,13 @@
         "properties": {
           "groupId": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "ID or name."
           },
           "userId": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "ID, name or email."
           },
           "dry_run": {
             "type": "boolean"
@@ -8836,11 +8841,16 @@
     },
     {
       "name": "clockify_users_list",
-      "paramCount": 3,
+      "paramCount": 4,
       "required": [],
       "inputSchema": {
         "type": "object",
         "properties": {
+          "name": {
+            "description": "Part of a name, or an email.",
+            "type": "string",
+            "minLength": 1
+          },
           "page": {
             "default": 1,
             "type": "integer",

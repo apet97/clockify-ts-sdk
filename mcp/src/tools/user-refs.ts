@@ -1,5 +1,5 @@
 import { entityId } from "@apet97/clockify115-sdk/operation-receipt";
-import { resolveGroupRefs, resolveUserRef, resolveUserRefs } from "@apet97/clockify115-sdk/resolve";
+import { looksLikeClockifyId, resolveGroupRefs, resolveUserRef, resolveUserRefs } from "@apet97/clockify115-sdk/resolve";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 
 import type { Context } from "../client.js";
@@ -80,6 +80,16 @@ export async function verifyOneUser(ctx: Context, action: string, verb: string, 
     const users = await resolveUserRefs([ref], { verb, meUserId: await meUserId(ref), listUsers, verifyIds: true });
     if (!users.ok) return { ok: false, result: clarifyResult(action, "userId", "user", users.clarify) };
     return { ok: true, userId: users.userIds[0] ?? "" };
+}
+
+/** Resolve one ID-or-name reference to a user group. An ID costs no request. */
+export async function resolveOneGroup(
+    ctx: Context, action: string, verb: string, ref: string,
+): Promise<{ ok: true; groupId: string } | { ok: false; result: CallToolResult }> {
+    if (looksLikeClockifyId(ref)) return { ok: true, groupId: ref.trim() };
+    const groups = await resolveGroupRefs([ref], { verb, listGroups: () => listGroupRefs(ctx) });
+    if (!groups.ok) return { ok: false, result: clarifyResult(action, "groupId", "group", groups.clarify) };
+    return { ok: true, groupId: groups.groupIds[0] ?? "" };
 }
 
 interface Assignees {

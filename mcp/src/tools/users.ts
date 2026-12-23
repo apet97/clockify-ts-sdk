@@ -48,6 +48,7 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
             title: "List workspace users",
             description: "List users.",
             inputSchema: {
+                name: z.string().min(1).optional().describe("Part of a name, or an email."),
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
                 pageSize: zPageSize,
                 includeRoles: z.boolean().default(false).optional(),
@@ -60,6 +61,7 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
                 page: args.page ?? 1,
                 "page-size": args.pageSize ?? DEFAULT_PAGE_SIZE,
                 "include-roles": args.includeRoles ?? false,
+                ...(args.name && { [args.name.includes("@") ? "email" : "name"]: args.name }),
             });
             return successResult("clockify_users_list", users, {
                 workspaceId: ctx.workspaceId,
@@ -87,7 +89,7 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
             });
             return successResult("clockify_member_profile_get", profile, {
                 workspaceId: ctx.workspaceId,
-                userId: args.userId,
+                userId,
             });
         },
     );
