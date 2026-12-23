@@ -166,7 +166,7 @@ describe("arg-shapes — end-to-end coercion through the MCP server", () => {
             arguments: {
                 amount: "75",
                 categoryId: "000000000000000000000101",
-                projectId: "proj-1",
+                projectId: "0000000000000000000000b1",
                 date: "2026-01-01",
             },
         });

@@ -201,7 +201,7 @@ describe("static discovery and delegation", () => {
         const cases: Array<[string, Record<string, unknown>, unknown]> = [
             ["projects_list", {}, []],
             ["clients_list", {}, []],
-            ["tasks_list", { projectId: "project" }, []],
+            ["tasks_list", { projectId: "0000000000000000000000b1" }, []],
             ["tags_list", {}, []],
             ["entries_get", { timeEntryId: "entry" }, { id: "entry" }],
             ["timer_start", { description: "design" }, { id: "entry" }],

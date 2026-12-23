@@ -79,7 +79,7 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
         {
             title: "Get a member profile",
             description:
-                "Fetch one user's member profile (week start, work capacity, working days) by user ID.",
+                "Fetch one user's member profile (week start, work capacity, working days) by ID, name or email.",
             inputSchema: { userId: z.string().min(1) },
             idempotent: true,
         },
