@@ -106,8 +106,8 @@ async function prove() {
         const abortMetrics = await (await fetch(`http://127.0.0.1:${port}/metrics`)).json();
         assert(
             abortMetrics.logs.length === 1 &&
-                abortMetrics.logs[0].failure === "invalid_request" &&
-                abortMetrics.logs[0].requestId === "abort-proof",
+                abortMetrics.logs[0].failure === "request_cancelled" &&
+                abortMetrics.logs[0].auth === "accepted",
             "aborted body read was not logged through the request boundary",
         );
         await fetch(`http://127.0.0.1:${port}/reset`);
@@ -115,20 +115,16 @@ async function prove() {
         const held = await openHeldRequest(port);
         const overloaded = await fetch(`http://127.0.0.1:${port}/mcp`, {
             method: "POST",
-            headers: {
-                "content-type": "application/json",
-                "x-request-id": "overload-proof",
-            },
+            headers: { "content-type": "application/json" },
             body: "{}",
         });
         assert(overloaded.status === 503, "slow ingress did not consume admission");
         assert(overloaded.headers.get("retry-after") === "1", "overload is not retryable");
-        assert(overloaded.headers.get("x-request-id") === "overload-proof", "overload is not correlated");
         const overloadMetrics = await (await fetch(`http://127.0.0.1:${port}/metrics`)).json();
         assert(
             overloadMetrics.logs.length === 1 &&
                 overloadMetrics.logs[0].failure === "overloaded" &&
-                overloadMetrics.logs[0].requestId === "overload-proof",
+                overloadMetrics.logs[0].requestId === overloaded.headers.get("x-request-id"),
             "overload was not logged through the request boundary",
         );
         held.close();
@@ -157,7 +153,7 @@ async function prove() {
     process.stdout.write(`${JSON.stringify({ ok: true, ingress: "bounded-admitted-and-abort-safe" })}\n`);
 }
 
-function chunkedPost(port, extraHeaders) {
+function chunkedPost(port) {
     return nodeRequest({
         host: "127.0.0.1",
         port,
@@ -167,7 +163,6 @@ function chunkedPost(port, extraHeaders) {
             "content-type": "application/json",
             "transfer-encoding": "chunked",
             ...CALLER,
-            ...extraHeaders,
         },
     });
 }
@@ -192,7 +187,7 @@ async function openHeldRequest(port) {
 
 async function abortPartialRequest(port) {
     await new Promise((resolve, reject) => {
-        const request = chunkedPost(port, { "x-request-id": "abort-proof" });
+        const request = chunkedPost(port);
         request.once("error", (error) => {
             if (error.code === "ECONNRESET") resolve();
             else reject(error);

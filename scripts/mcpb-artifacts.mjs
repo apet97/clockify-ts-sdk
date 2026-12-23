@@ -22,6 +22,7 @@ const LOCAL_DIST_MODULES = [
     "invoice-line",
     "is-record",
     "listed-schema",
+    "operator-error",
     "output-schema",
     "prompts",
     "rate-limit-budget",
