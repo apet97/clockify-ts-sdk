@@ -11,6 +11,7 @@ import { approvalPerson, approvalPeriods, approvals } from "./emulator-approvals
 import { emulatorRoles, rosterAssignment } from "./emulator-controls.mjs";
 import { fromTasks, projectFields } from "./emulator-project-controls.mjs";
 import { levelAmount, membershipState, rateLevels, setMembershipStatus, workspaceMember } from "./emulator-people-rules.mjs";
+import { movedRequest } from "./emulator-timeoff.mjs";
 import { explained, malformedId, operationPath } from "./emulator-values.mjs";
 import { releaseDelivery } from "./emulator-webhooks.mjs";
 import { amountOf, clientDocument, money, projectDocument, taskDocument } from "./emulator-changes.mjs";
@@ -1091,9 +1092,11 @@ export function emulateAddon(options) {
             case "timeOff.start":
                 row = known(state.timeOffRequests.find(item => item.id === input.requestId), "time-off request");
                 if (change === "timeOff.update") {
+                    const [moved, unknown] = input.period ? explained(() => movedRequest(row, input.period, local)) : [{}];
+                    if (!moved) throw new TypeError(unknown.reason);
+                    if (input.period) note(null, change, "No recording shows how Clockify counts the number of days of an edited request. The twin counted them as for a new request.");
                     if (input.note !== undefined) row.note = String(input.note);
-                    Object.assign(row, { updatedAt: at, updatedBy: userId });
-                    if (input.period) row.timeOffPeriod = { ...row.timeOffPeriod, period: { ...input.period } };
+                    Object.assign(row, moved, { updatedAt: at, updatedBy: userId });
                 } else if (change === "timeOff.start") {
                     if (row.status?.statusType !== "APPROVED") throw new TypeError("Only an approved time-off request starts.");
                     // The request starts when its period does: move the clock there if it lies ahead.

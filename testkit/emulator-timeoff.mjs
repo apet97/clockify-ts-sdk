@@ -380,6 +380,26 @@ function exceedsBalance(policy, { rows, total, used, left }, period, balanceDiff
         "or for days that no balance has and without a limit.", "seed.policies") : false;
 }
 
+/**
+ * What the page's edit of a request to another period leaves, or undefined with the reason: the days or the hours count as in a new request of that
+ * length. No recording edits a request.
+ */
+export function movedRequest(record, { start, end = start }, ctx) {
+    const { state } = ctx, user = find(state.users, record.userId), policy = find(state.policies, record.policyId), { halfDay, halfDayPeriod } = record.timeOffPeriod ?? {};
+    if (!user || !policy) return outside("The seed holds no person or no policy for this request.", "seed.timeOffRequests");
+    if (record.status?.statusType === "APPROVED" && policy.automaticTimeEntryCreation?.enabled) {
+        return outside("The twin does not move the automatic time entries of an approved request.", "seed.timeOffRequests");
+    }
+    if (![start, end].every(time => day(time) || instant(time))) return outside("Give the period a start and an end, each as a date or an instant.", wholePeriod);
+    const [first, last] = [start, end].map(time => day(time) ? time : localDate(Date.parse(time), zoneOf(user)));
+    const { refused, dates, balanceDiff: whole, period } = (policy.timeUnit === "HOURS" ? inHours({ start, end }, user, state) :
+        inDays({ start: first, days: (Date.parse(last) - Date.parse(first)) / (24 * HOUR) + 1 }, user, state)) ?? {};
+    if (refused) return outside(refused.body.message, wholePeriod);
+    const half = dates && halfOf({ isHalfDay: halfDay, halfDayPeriod }, dates, user, ctx), balanceDiff = whole * (halfDay ? 0.5 : 1);
+    return half && { timeOffPeriod: { period, ...half }, balanceDiff,
+        ...(record.balance !== undefined && { balance: record.balance + (record.balanceDiff ?? 0) - balanceDiff }) };
+}
+
 function submit({ params, body }, ctx) {
     const { state, userId, role, workspaceId, nextId, now } = ctx, { timeOffPeriod, note = null } = body, asked = timeOffPeriod?.period;
     const target = params.userId ?? userId, forUser = params.userId !== undefined, itself = target === userId;

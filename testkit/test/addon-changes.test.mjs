@@ -90,3 +90,20 @@ test("an entry of a bulk deletion comes back like one that was deleted by itself
     assert.deepEqual(seen.map(([, { id }]) => id), [two, one]);
     assert.deepEqual(await listed(), before);
 });
+
+test("another period of a time-off request changes its days and the balance as a new request of that length does", async () => {
+    const { local, seen, rest } = twin(["TIME_OFF_REQUEST_UPDATED"]), policy = local.state.policies[0];
+    await rest("PATCH", "/time-off/balance/policy/" + policy.id, { userIds: [local.userId], value: 10, note: "" });
+    const ask = (start, days) => rest("POST", `/time-off/policies/${policy.id}/requests`, { timeOffPeriod: { period: { start, days } }, note: "x" });
+    const balance = async () => (await rest("GET", "/time-off/balance/policy/" + policy.id)).balances.find(({ userId }) => userId === local.userId);
+    const { id } = await ask("2027-01-04", 2);
+    const { record } = await local.act("timeOff.update", { requestId: id, period: { start: "2027-01-04T00:00:00Z", end: "2027-01-12T23:59:59Z" } });
+    // Monday to the Tuesday of the next week: seven working days.
+    assert.deepEqual([record.balanceDiff, record.balance, record.timeOffPeriod.period], [7, 3, { start: "2027-01-04T00:00:00Z", end: "2027-01-12T23:59:59Z" }]);
+    assert.equal(seen[0][1].balanceDiff, 7);
+    const { used, balance: left } = await balance();
+    assert.deepEqual([used, left], [7, 3]);
+    assert.ok(local.unrecorded().some(({ change, reason }) => change === "timeOff.update" && /number of days/.test(reason)));
+    await assert.rejects(local.act("timeOff.update", { requestId: id, period: { start: "2027-01-02", end: "2027-01-05" } }), /non-working days/);
+    assert.equal((await balance()).used, 7);
+});
