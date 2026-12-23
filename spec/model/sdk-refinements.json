@@ -49578,11 +49578,6 @@
   },
   {
    "op": "remove",
-   "path": "/components/schemas/CreateTimeEntryRequest/properties/customFields",
-   "was": "947794cfeb11c286"
-  },
-  {
-   "op": "remove",
    "path": "/components/schemas/CreateTimeEntryRequest/properties/billable/description",
    "was": "c12832cb7f1e5fe9"
   },
@@ -49595,6 +49590,69 @@
    "op": "add",
    "path": "/components/schemas/CreateTimeEntryRequest/properties/billable/nullable",
    "value": true
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/CreateTimeEntryRequest/properties/customFields/maxItems",
+   "was": "1a6562590ef19d10"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/CreateTimeEntryRequest/properties/customFields/minItems",
+   "was": "5feceb66ffc86f38"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/CreateTimeEntryRequest/properties/customFields/description",
+   "was": "433c5db359a777ec"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/CreateTimeEntryRequest/properties/customFields/default",
+   "was": "74234e98afe7498f"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/CreateTimeEntryRequest/properties/customFields/items/$ref",
+   "was": "4af12362526efbfb"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/CreateTimeEntryRequest/properties/customFields/items/properties",
+   "value": {
+    "customFieldId": {
+     "type": "string"
+    },
+    "sourceType": {
+     "enum": [
+      "WORKSPACE",
+      "PROJECT"
+     ],
+     "type": "string"
+    },
+    "value": {
+     "description": "Polymorphic — string/number/array depending on custom-field type"
+    }
+   }
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/CreateTimeEntryRequest/properties/customFields/items/type",
+   "value": "object"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/CreateTimeEntryRequest/properties/customFields/nullable",
+   "value": true
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/CreateTimeEntryRequest/properties/customFields",
+   "keys": [
+    "items",
+    "type",
+    "nullable"
+   ]
   },
   {
    "op": "remove",

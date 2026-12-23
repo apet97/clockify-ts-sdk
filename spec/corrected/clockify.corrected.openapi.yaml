@@ -16604,6 +16604,21 @@ components:
         billable:
           type: boolean
           nullable: true
+        customFields:
+          items:
+            properties:
+              customFieldId:
+                type: string
+              sourceType:
+                enum:
+                  - WORKSPACE
+                  - PROJECT
+                type: string
+              value:
+                description: Polymorphic — string/number/array depending on custom-field type
+            type: object
+          type: array
+          nullable: true
         description:
           type: string
           nullable: true

@@ -467,3 +467,13 @@ describe("generated request: a write answered 2xx whose body then stalls, on a c
         },
     );
 });
+
+describe("generated request: timeEntries.create", () => {
+    // entry-rules-2026-12-22.json row 358 and live-approval-details.json row 14: Clockify stores the values of a create.
+    it("sends the custom fields that stand beside the path fields", async () => {
+        const { client, requests } = recordingClient();
+        const customFields = [{ customFieldId: "bbbbbbbbbbbbbbbbbbbbbbbb", value: "PO-7" }];
+        await client.timeEntries.create({ workspaceId: WORKSPACE, start: "2026-12-01T09:00:00Z", customFields });
+        expect(await requests[0]!.json()).toEqual({ start: "2026-12-01T09:00:00Z", customFields });
+    });
+});
