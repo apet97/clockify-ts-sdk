@@ -214,6 +214,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- Time off abstains where it guessed. A rejection of an approved request answers 501 when its policy wrote a time entry and has automatic entries switched off since; the entry stayed, and the reply was marked as recorded. A decision on a request and a change of a balance assignment answer 501 with the parameter `seed.policies` when their policy is gone; an approval answered 200, and the update of an assignment raised an internal TypeError. Migration: a seeded request or assignment needs its policy in the seed.
 - After `configure({ lag })` with a shorter lag, a write no longer becomes visible before an earlier one to the same record. A deleted tag came back and a rename was undone in every later read.
 - A detailed report with `sortColumn: null` gets a 501 that names the field. It answered 200 for one entry and an internal TypeError for two.
 - The link of a shared report refuses a range whose start is after its end, and a `WEEKLY` link one that is not a week, with 400 code 501 and Clockify's text, as measured on 2026-12-23. The twin answered 200 with an empty report, or with the total of the whole month beside seven days.

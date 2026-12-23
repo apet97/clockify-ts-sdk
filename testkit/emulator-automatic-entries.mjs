@@ -109,6 +109,11 @@ export function entriesOfApproval(request, policy, ctx) {
 
 /** What the rejection of a request does: the entries of an approved one go (live-time-off-entries.json rows 97 to 99). */
 export function entriesOfRejection(request, policy, ctx) {
+    const { start, end } = request.timeOffPeriod?.period ?? {}, within = time => Date.parse(start) <= time && time <= Date.parse(end);
+    if (request.status.statusType === "APPROVED" && policy.automaticTimeEntryCreation?.enabled !== true &&
+        ctx.state.entries.some(entry => entry.type === "TIME_OFF" && entry.userId === request.userId && within(startOf(entry)))) {
+        return outside("The policy wrote a time entry for this day off and has automatic time entries switched off since. No recording shows whether a rejection then takes the entry away.", "seed.policies");
+    }
     const wanted = request.status.statusType === "APPROVED" ? entriesOf(request, policy, ctx) : [], later = awaited.get(ctx.state)?.get(request.id) ?? [];
     const entries = wanted?.filter(entry => startOf(entry) <= ctx.now && !later.some(({ start }) => start === startOf(entry))).map(({ type, userId, description, timeInterval: { start, end } }) => ctx.state.entries.find(row => row.type === type && row.userId === userId &&
         row.description === description && row.timeInterval.start === start && row.timeInterval.end === end));

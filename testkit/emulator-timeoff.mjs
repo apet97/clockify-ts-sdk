@@ -491,6 +491,10 @@ function isNamed(record, { state, role, userId }) {
         outside("A named person is recorded only in a policy with specificMembers, and as a team manager or a member.", "seed.policies");
 }
 
+/** The policy of a request or a balance assignment. A deleted policy leaves both behind, and Clockify's next answer about them is not recorded. */
+const policyOf = ({ policyId }, state) => find(state.policies, policyId) ??
+    outside("No recording changes a request or a balance of a policy that is gone. Put policy " + policyId + " into the seed, or do not delete it before.", "seed.policies");
+
 /** An approval or a rejection (live-time-off.json rows 95 to 114). An approved request can be rejected later. */
 function changeStatus({ params, body }, ctx) {
     const { state, role, userId, now } = ctx, approve = body.status === "APPROVED";
@@ -514,7 +518,9 @@ function changeStatus({ params, body }, ctx) {
     if (approve && status === "APPROVED") return refusal(400, 400, "This request has already been approved");
     if (approve && status === "REJECTED") return refusal(400, 400, "Rejected requests can't be approved");
     if (status !== "PENDING" && status !== "APPROVED") return outside("No recording rejects a rejected request.", "seed.timeOffRequests");
-    const changeEntries = (approve ? entriesOfApproval : entriesOfRejection)(record, find(state.policies, record.policyId), ctx);
+    const policy = policyOf(record, state);
+    if (!policy) return;
+    const changeEntries = (approve ? entriesOfApproval : entriesOfRejection)(record, policy, ctx);
     return changeEntries && success(200, "live-time-off.json#/rows/" + (approve ? 97 : 98), () => {
         changeEntries(record.id);
         const caller = find(state.users, userId);
@@ -749,7 +755,9 @@ const assignments = {
         // Rows 148 and 149: the path of another person or policy finds nothing.
         const row = state.balanceAssignments.find(item => item.id === id && item.userId === params.userId && item.policyId === params.policyId);
         if (row && !holds(row)) return;
-        const policy = row && find(state.policies, row.policyId), change = amount(body.balanceChange, "balanceChange"), range = rangeRefusals(body.dateRange, policy, false);
+        const policy = row && policyOf(row, state);
+        if (row && !policy) return;
+        const change = amount(body.balanceChange, "balanceChange"), range = rangeRefusals(body.dateRange, policy, false);
         if (change === undefined || !range) return;
         const refusals = [!row && notFound(id), ...range], sums = row && balanceOf(policy, row.userId, state), left = granted(row) + change;
         if (row && !sums) return;
@@ -778,7 +786,7 @@ const assignments = {
         }
         if (!administers(role)) return denied;
         if ((note ?? "") !== "" && typeof note !== "string") return outside("The note of a deletion is recorded only as text.", "body.note");
-        if (((row ?? gone) && !ownPath(row ?? gone, params)) || (row && !holds(row))) return;
+        if (((row ?? gone) && !ownPath(row ?? gone, params)) || (row && (!holds(row) || !policyOf(row, state)))) return;
         if (row?.dateRange && balanceOf({ id: row.policyId }, row.userId, state)?.left(row) !== granted(row)) {
             return outside("No recording deletes a balance that expires and that a request uses.", "seed.timeOffRequests");
         }
