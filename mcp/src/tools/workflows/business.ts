@@ -4,12 +4,12 @@ import { assertSafeWebhookUrl } from "@apet97/clockify115-sdk/webhooks";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 
 import { asksHalfDay, dayBound, MAX_PAGE_SIZE } from "../../arg-shapes.js";
-import { dispatchedWrite, createdRefs, successResult, type Warning } from "../../result.js";
+import { dispatchedWrite, createdRefs, InvalidToolArguments, successResult, type Warning } from "../../result.js";
 import { mayChangeBillable } from "../billable.js";
 import { totalUnitOf } from "../expenses.js";
 import { redactWebhook } from "../webhooks.js";
 
-import { accountToday, expenseDay } from "./given-day.js";
+import { accountToday, givenDay, isDated } from "./given-day.js";
 import {
     idOf,
     normalizeDate,
@@ -23,7 +23,6 @@ import {
     selfId,
     str,
     strictOptionalBoolean,
-    validateDatePrefix,
 } from "./resolve.js";
 import type { AnyRecord } from "./types.js";
 import type { WorkflowContext as Context } from "./types.js";
@@ -32,7 +31,11 @@ interface TimeOffRequestPreview {
     workspaceId: string;
     policyId: string;
     body: ClockifyRequestBody<ClockifyApi.SubmitTimeOffRequest>;
+    warnings?: Warning[];
 }
+
+/** Two dates of one call can give the same warning about the time zone. */
+const distinct = (warnings: readonly Warning[]) => [...new Map(warnings.map((warning) => [warning.message, warning])).values()];
 
 function requiredFiniteNumber(value: unknown, name: string): number {
     if (typeof value !== "number" || !Number.isFinite(value)) {
@@ -55,23 +58,25 @@ export async function invoiceClientWork(ctx: Context, args: AnyRecord) {
         str(args.client_id) ||
         (str(args.client) ? await resolveClientId(ctx, str(args.client)) : "");
     if (!clientId) throw new Error("client or client_id is required");
-    const { today, warnings } = await accountToday(ctx);
-    const issuedDate = normalizeDate(str(args.issued_date) || today);
+    const { today } = await accountToday(ctx);
+    const issued = await givenDay(ctx, "issued_date", str(args.issued_date) || "today");
+    const issuedDate = normalizeDate(issued.day);
+    const from = issuedDate.slice(0, 10) > today ? issuedDate.slice(0, 10) : today;
+    const due = str(args.due_date) ? await givenDay(ctx, "due_date", str(args.due_date), { from }) : { day: defaultDueDay(issuedDate), warnings: [] };
+    const warnings = distinct([...issued.warnings, ...due.warnings]);
     return {
         workspaceId: ctx.workspaceId,
         clientId,
         number: str(args.number) || (await freeInvoiceNumber(ctx, `MCP-${today.replaceAll("-", "")}-${clientId.slice(-INVOICE_NUMBER_CLIENT_CHARS)}`)),
         currency: str(args.currency),
         issuedDate,
-        dueDate: normalizeDate(str(args.due_date) || defaultDueDay(issuedDate)),
-        ...(warnings.length > 0 && !str(args.issued_date) ? { warnings } : {}),
+        dueDate: normalizeDate(due.day),
+        ...(warnings.length > 0 ? { warnings } : {}),
     } satisfies ClockifyApi.InvoiceCreateRequest & { warnings?: Warning[] };
 }
 
 function defaultDueDay(issuedDate: string): string {
-    const issued = Date.parse(issuedDate.slice(0, 10));
-    if (Number.isNaN(issued)) throw new TypeError(`issued_date ${JSON.stringify(issuedDate)} is not a date; use YYYY-MM-DD`);
-    return new Date(issued + INVOICE_DUE_DAYS * 86_400_000).toISOString().slice(0, 10);
+    return new Date(Date.parse(issuedDate.slice(0, 10)) + INVOICE_DUE_DAYS * 86_400_000).toISOString().slice(0, 10);
 }
 
 /** The number, or the number with -2, -3 and so on when an invoice has it: Clockify lets invoice numbers repeat. */
@@ -141,7 +146,7 @@ export async function recordExpense(ctx: Context, args: AnyRecord) {
         str(args.project_id) ||
         (str(args.project) ? await resolveProjectId(ctx, str(args.project)) : "");
     const userId = str(args.user_id) || (await selfId(ctx));
-    const { day, warnings } = await expenseDay(ctx, str(args.date));
+    const { day, warnings } = await givenDay(ctx, "date", str(args.date) || "today");
     // The answer to a member does not show the flag of the expense, so nothing can be compared afterwards.
     if (billable !== undefined && projectId && !await mayChangeBillable(ctx)) {
         warnings.push({
@@ -212,8 +217,13 @@ export async function requestTimeOff(
         str(args.policy_id) ||
         (str(args.policy) ? await resolvePolicyId(ctx, str(args.policy)) : "");
     if (!policyId) throw new Error("missing required alternative: provide policy or policy_id");
-    const start = validateDatePrefix(str(args.start));
-    const validatedEnd = end ? validateDatePrefix(end) : "";
+    for (const [field, given] of [["start", str(args.start)], ["end", end]] as const) {
+        if (end && !isDated(given)) {
+            throw new InvalidToolArguments(`invalid ${field} ${JSON.stringify(given)}; with end, give start and end as a date and time with a zone, such as 2027-01-04T09:00:00Z`);
+        }
+    }
+    const { day: start, warnings } = await givenDay(ctx, "start", str(args.start), {});
+    const validatedEnd = end ? (await givenDay(ctx, "end", end, {})).day : "";
     const period: ClockifyApi.PeriodV1Request = {
         start,
         ...(validatedEnd ? { end: validatedEnd } : {}),
@@ -233,10 +243,11 @@ export async function requestTimeOff(
         workspaceId: ctx.workspaceId,
         policyId,
         body,
-    } satisfies ClockifyApi.SubmitTimeOffRequest;
+        ...(warnings.length > 0 ? { warnings } : {}),
+    } satisfies ClockifyApi.SubmitTimeOffRequest & { warnings?: Warning[] };
 }
 
-export async function executeRequestTimeOff(ctx: Context, preview: TimeOffRequestPreview) {
+export async function executeRequestTimeOff(ctx: Context, { warnings = [], ...preview }: TimeOffRequestPreview) {
     const request = await dispatchedWrite(() => ctx.client.timeOff.submit(preview));
     return successResult(
         "clockify_request_time_off",
@@ -250,6 +261,7 @@ export async function executeRequestTimeOff(ctx: Context, preview: TimeOffReques
                 policyId: preview.policyId,
             },
             changed: { created: [ref("time_off_request", request)] },
+            warnings,
             next: [
                 {
                     tool: "clockify_time_off_requests_get",
@@ -279,23 +291,27 @@ export async function scheduleWork(ctx: Context, args: AnyRecord) {
     const taskId =
         str(args.task_id) ||
         (str(args.task) ? await resolveTaskId(ctx, projectId, str(args.task)) : "");
+    const start = await givenDay(ctx, "start", str(args.start), {});
+    const end = await givenDay(ctx, "end", str(args.end), { from: start.day.slice(0, 10) });
+    const warnings = distinct([...start.warnings, ...end.warnings]);
     return {
         workspaceId: ctx.workspaceId,
         userId,
         projectId,
-        start: dayBound(str(args.start)),
-        end: dayBound(str(args.end), "T23:59:59Z"),
+        start: dayBound(start.day),
+        end: dayBound(end.day, "T23:59:59Z"),
         hoursPerDay,
         ...(taskId ? { taskId } : {}),
         ...(str(args.note) ? { note: str(args.note) } : {}),
         ...(billable !== undefined ? { billable } : {}),
         ...(includeNonWorkingDays !== undefined ? { includeNonWorkingDays } : {}),
-    } satisfies ClockifyApi.CreateRecurringSchedulingRequest;
+        ...(warnings.length > 0 ? { warnings } : {}),
+    } satisfies ClockifyApi.CreateRecurringSchedulingRequest & { warnings?: Warning[] };
 }
 
 export async function executeScheduleWork(
     ctx: Context,
-    preview: Awaited<ReturnType<typeof scheduleWork>>,
+    { warnings = [], ...preview }: Awaited<ReturnType<typeof scheduleWork>>,
 ) {
     const created = await dispatchedWrite(() => ctx.client.scheduling.createRecurring(preview));
     const refs = createdRefs("assignment", created);
@@ -313,7 +329,7 @@ export async function executeScheduleWork(
                 taskId: preview.taskId ?? "",
             },
             changed: { created: refs },
-            warnings: [{ code: "assignment_draft", message: "The assignment is a draft: the person does not see it until it is published." }],
+            warnings: [...warnings, { code: "assignment_draft", message: "The assignment is a draft: the person does not see it until it is published." }],
             next: [
                 {
                     tool: "clockify_scheduling_publish",

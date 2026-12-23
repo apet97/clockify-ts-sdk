@@ -7,6 +7,7 @@ import type { WorkflowContext as Context } from "./types.js";
 
 /** A date, or words that say themselves on which side of today their day is. "monday" and "28 december" do not. */
 const SAYS_WHICH = /^(?:\d{4}-.*|today|now|yesterday|tomorrow|(?:next|last|previous)\s.*|)$/;
+export const isDated = (given: string) => /^\d{4}-\d{2}-\d{2}/.test(given);
 const plain = (words: string) => words.trim().toLowerCase();
 const read = (from: string, date: string) => resolveRelativeDay(new Date(`${from}T00:00:00Z`), { date });
 
@@ -18,6 +19,14 @@ export function pastDay(today: string, words: string): string | undefined {
     const given = plain(words), day = read(today, given);
     if (day === undefined || day <= today || SAYS_WHICH.test(given)) return day;
     return read(today, `last ${given.replace(/^this\s+/, "")}`) ?? read(`${Number(today.slice(0, 4)) - 1}-12-31`, given);
+}
+
+/** The same for a request about the future: the next one from the day `from` on. */
+function comingDay(today: string, words: string, from: string): string | undefined {
+    const given = plain(words);
+    if (SAYS_WHICH.test(given)) return read(today, given);
+    const day = read(from, given);
+    return day !== undefined && day < from ? read(`${Number(from.slice(0, 4)) + 1}-01-01`, given) : day;
 }
 
 /**
@@ -33,16 +42,26 @@ export async function accountToday(ctx: Context): Promise<{ today: string; warni
     };
 }
 
-/** The day of an expense: `given`, or the day in the account's zone that a word such as "yesterday" means, or today. */
-export async function expenseDay(ctx: Context, given: string): Promise<{ day: string; warnings: Warning[] }> {
-    if (/^\d{4}-\d{2}-\d{2}/.test(given)) return { day: given, warnings: [] };
-    const { today, warnings } = await accountToday(ctx);
-    const day = pastDay(today, given);
-    if (day === undefined) {
-        throw new InvalidToolArguments(`invalid date ${JSON.stringify(given)}; use YYYY-MM-DD or a relative day like "yesterday" or "last monday"`);
+/**
+ * The day that a caller gave for `field`: a date (or a time on it) as it stands, or the day that words mean in the account's zone. An
+ * expense or an invoice looks back. With `ahead` the request is about the future, and a weekday counts from `ahead.from` (else today).
+ * Throws, so that nobody confirms it, for what is no real day: Clockify refuses that only after the confirmation.
+ */
+export async function givenDay(
+    ctx: Context, field: string, given: string, ahead?: { from?: string },
+): Promise<{ day: string; warnings: Warning[] }> {
+    const invalid = new InvalidToolArguments(`invalid ${field} ${JSON.stringify(given)}; use YYYY-MM-DD or a relative day like "yesterday" or "last monday"`);
+    if (isDated(given)) {
+        if (read("2000-01-01", given) === undefined) throw invalid;
+        return { day: given, warnings: [] };
     }
+    const { today, warnings } = await accountToday(ctx);
+    const from = ahead?.from ?? today;
+    const day = ahead ? comingDay(today, given, from) : pastDay(today, given);
+    if (!given || day === undefined) throw invalid;
     if (!SAYS_WHICH.test(plain(given))) {
-        warnings.push({ code: "day_from_words", message: `${JSON.stringify(given)} is taken as ${day}, the latest such day up to today. Pass YYYY-MM-DD for another day.` });
+        const which = ahead ? `the next such day from ${from} on` : "the latest such day up to today";
+        warnings.push({ code: "day_from_words", message: `${field}: ${JSON.stringify(given)} is taken as ${day}, ${which}. Pass YYYY-MM-DD for another day.` });
     }
     return { day, warnings };
 }

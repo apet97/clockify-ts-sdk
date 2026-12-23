@@ -249,6 +249,56 @@ describe("planned work", () => {
     });
 });
 
+describe("a day in words, said on Wednesday 23 December 2026", () => {
+    async function wednesday() {
+        onWednesday();
+        const run = await session({ timeZone: "Europe/Berlin" });
+        await run.client.projects.create({ workspaceId: run.workspaceId, name: "Website" });
+        const client_id = (await run.client.clients.create({ workspaceId: run.workspaceId, body: { name: "Acme" } })).id!;
+        return { ...run, plan: { user_id: run.twin.userId, project: "Website", hours_per_day: 4 }, invoice: { client_id, currency: "USD" } };
+    }
+
+    // A plan looks ahead, and its end counts from its start.
+    it.each([
+        ["tomorrow", "tomorrow", "2026-12-24", "2026-12-24"], ["monday", "friday", "2026-12-28", "2027-01-01"],
+        ["2 january", "5 january", "2027-01-02", "2027-01-05"], ["2027-01-04", "wednesday", "2027-01-04", "2027-01-06"],
+    ])("plans work from %s to %s", async (start, end, from, through) => {
+        const { twin, write, plan } = await wednesday();
+        await write("clockify_schedule_work", { ...plan, start, end });
+        expect(twin.state.assignments.at(-1)).toMatchObject({ period: { start: `${from}T00:00:00Z`, end: `${through}T23:59:59Z` } });
+    });
+
+    it.each([
+        [{ issued_date: "yesterday" }, "2026-12-22", "2027-01-05"], [{ issued_date: "monday", due_date: "friday" }, "2026-12-21", "2026-12-25"],
+        [{ due_date: "15 january" }, "2026-12-23", "2027-01-15"],
+    ])("dates an invoice with %o", async (dates, issued, due) => {
+        const { twin, write, invoice } = await wednesday();
+        await write("clockify_invoice_client_work", { ...invoice, ...dates });
+        expect(twin.state.invoices.at(-1)).toMatchObject({ issuedDate: `${issued}T00:00:00Z`, dueDate: `${due}T00:00:00Z` });
+    });
+
+    it("asks for time off from that day", async () => {
+        const { twin, call } = await wednesday();
+        const args = { policy_id: twin.state.policies[0]?.id, start: "monday", days: 1 };
+        expect((await call("clockify_request_time_off", { ...args, dry_run: true })).data.preview).toMatchObject({
+            body: { timeOffPeriod: { period: { start: "2026-12-28", days: 1 } } }, warnings: [{ code: "day_from_words" }],
+        });
+    });
+
+    it.each([
+        ["clockify_schedule_work", { start: "2027-02-30", end: "2027-03-02" }], ["clockify_schedule_work", { start: "2027-03-01", end: "2027-03-02T25:00:00Z" }],
+        ["clockify_schedule_work", { start: "some day", end: "2027-03-02" }], ["clockify_schedule_work", { start: "  ", end: "2027-03-02" }],
+        ["clockify_invoice_client_work", { issued_date: "some day" }], ["clockify_invoice_client_work", { due_date: "2027-02-30" }],
+        ["clockify_request_time_off", { start: "some day", days: 1 }], ["clockify_request_time_off", { start: "tomorrow", end: "tomorrow" }],
+    ])("gives no preview of %s with %o", async (tool, dates) => {
+        const { twin, call, plan, invoice } = await wednesday();
+        const rest = { clockify_schedule_work: plan, clockify_invoice_client_work: invoice, clockify_request_time_off: { policy_id: twin.state.policies[0]?.id } }[tool];
+        const answer = await call(tool, { ...rest, ...dates, dry_run: true });
+        expect(answer).toMatchObject({ isError: true });
+        expect(answer.text).toContain('"invalid_request"');
+    });
+});
+
 describe("invoices", () => {
     it.each(["clockify_invoices_list", "clockify_invoices_info"])("says with %s that the amounts are in cents", async (tool) => {
         const { call } = await session();
