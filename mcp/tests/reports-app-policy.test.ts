@@ -186,8 +186,6 @@ describe("Reports App call policy", () => {
             [{ type: "render_failed", message: "why" }, 4, true, "why"],
             [{ type: "host_tool_cancelled", reason: "why" }, 5, true, "Report request was cancelled: why"],
             [{ type: "host_tool_cancelled", reason: 1 }, 5, true, "Report request was cancelled."],
-            [{ type: "direct_call_rejected", ...call, message: "why" }, 4, true, "why"],
-            [{ ...resolved, result: failure }, 4, true, "why"],
             [{ ...resolved, result: { content: text } }, 4, false, "why"],
             [{ ...resolved, result: null }, 4, false, undefined],
         ] as const)("shows why after %o", (event, generation, isError, message) => {
@@ -195,6 +193,35 @@ describe("Reports App call policy", () => {
                 state: { kind: "fallback", generation, isError, message, toolInput: { a: 1 } },
                 effect: { kind: "show_fallback", isError, message },
             });
+        });
+
+        const rejected = { type: "direct_call_rejected", ...call, message: "why" } as const;
+        const envelope = { ok: false, error: { code: "network", message: "Clockify did not answer." } };
+        const enveloped = { isError: true, content: [{ type: "text", text: JSON.stringify(envelope) }], structuredContent: envelope };
+
+        it.each([
+            [rejected, "why"],
+            [{ ...resolved, result: failure }, "why"],
+            [{ ...resolved, arguments: { a: 2 }, result: enveloped }, "Clockify did not answer."],
+            [{ ...resolved, result: { isError: true } }, "Report refresh failed."],
+        ] as const)("keeps the loaded report and its input after %o", (event, message) => {
+            expect(transitionReportsWidgetState(refreshing, event)).toEqual({
+                state: { kind: "ready", generation: 4, model, toolInput: { a: 1 } },
+                effect: { kind: "keep_model", message },
+            });
+        });
+
+        it("does not pair the loaded report with the input of a new host call", () => {
+            const { state } = transitionReportsWidgetState(refreshing, { type: "host_tool_input", arguments: { b: 1 } });
+            expect(transitionReportsWidgetState(state, rejected)).toEqual({
+                state: { kind: "fallback", generation: 4, isError: true, message: "why", toolInput: { b: 1 } },
+                effect: { kind: "show_fallback", isError: true, message: "why" },
+            });
+        });
+
+        it("shows the message of a first report that failed, not its JSON", () => {
+            expect(transitionReportsWidgetState(initialReportsWidgetState(), { type: "host_tool_result", result: enveloped }).effect)
+                .toEqual({ kind: "show_fallback", isError: true, message: "Clockify did not answer." });
         });
 
         it.each([{ callToken: Symbol("other") }, { generation: 3 }])("ignores a stale rejection %o", (stale) => {

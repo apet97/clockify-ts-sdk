@@ -51,6 +51,9 @@ function dispatch(event: ReportsWidgetEvent): void {
             view.setBusy(true);
             view.showTransient(effect.message);
             return;
+        case "keep_model":
+            view.setBusy(false, effect.message);
+            return;
         case "show_fallback":
             view.showFallback(effect.isError, effect.message);
             return;

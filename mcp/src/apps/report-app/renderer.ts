@@ -104,11 +104,14 @@ export class ReportsLedgerView {
         this.#renderPaging();
     }
 
-    setBusy(busy: boolean): void {
+    /** `failure` says why the loaded report was not replaced. */
+    setBusy(busy: boolean, failure?: string): void {
         if (this.#state.kind === "ready" && busy) {
             this.#state = { ...this.#state, kind: "refreshing" };
         } else if (this.#state.kind === "refreshing" && !busy) {
             this.#state = { ...this.#state, kind: "ready" };
+            this.#renderNotice(this.#state.model, failure);
+            this.#renderControls(this.#state.model);
         }
         const activeBusy = this.#state.kind === "refreshing";
         this.#elements.app.setAttribute("aria-busy", String(activeBusy));
@@ -264,13 +267,12 @@ export class ReportsLedgerView {
         );
     }
 
-    #renderNotice(model: ReportsAppModelV1): void {
+    #renderNotice(model: ReportsAppModelV1, failure?: string): void {
         const messages = [...model.warnings];
         if (model.limits.omitted !== null && model.limits.omitted > 0) {
             messages.push(`${number(model.limits.omitted)} rows omitted from this bounded app view.`);
-        } else if (model.limits.truncated && messages.length === 0) {
-            messages.push("Some secondary App data was omitted to keep this view bounded.");
         }
+        if (failure) messages.unshift(failure);
         this.#elements.notice.hidden = messages.length === 0;
         this.#elements.notice.textContent = messages.join(" ");
     }

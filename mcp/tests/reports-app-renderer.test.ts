@@ -369,6 +369,14 @@ describe("Reports ledger DOM renderer", () => {
         expect(totalsShown()).toEqual({ "Total time": "4:00", Overtime: "0:00" });
     });
 
+    it("says nothing about omitted data above a complete page that has a later page", () => {
+        const report = recording("spec/evidence/recordings/live-settings-entries.json").rows[137]!.response as ClockifyApi.AttendanceReportResponse;
+        view.render(normalizeAttendanceReport(report, page));
+        expect(document.querySelectorAll("tbody tr")).toHaveLength(50);
+        expect(required(document.querySelector<HTMLButtonElement>("#next"), "next").disabled).toBe(false);
+        expect(document.querySelector<HTMLElement>("#notice")).toMatchObject({ hidden: true, textContent: "" });
+    });
+
     it.each([
         ["one object", (totals: object) => totals],
         ["a list with one object", (totals: object) => [totals]],
