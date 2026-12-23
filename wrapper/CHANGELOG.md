@@ -164,6 +164,7 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
 - A person can be named by email in `resolveUserRef`, `resolveUserRefs` and `resolveUserFilter`. Before, they called the person no workspace member. The label is the full name.
 - A process ends although the body of a `boundedFetch` answer was not read. Before, the deadline kept it alive for 30 or 180 seconds.
 - `findHoliday` and `findCustomField` answer `undefined` for a missing record when the list has more than 200 rows. `onPartialPage` gives `partial: true` for an answer whose status or headers say that it is a part.
+- A refused billable flag names its cause. "You don't have permission to create billable time entry." is `feature_unavailable`, as the same refusal of an update, and the recovery says that a workspace setting can reserve the flag for managers and admins ([`live-settings-billable.json`](../spec/evidence/recordings/live-settings-billable.json), rows 32 to 41).
 - `canPerform` says "Supply a project that this user can see." when a member, a team manager or a project manager records an own expense without a project. Before, it said to check the workspace permissions.
 - `inputLimitProblems` reports an empty client `email` (400, code 1045) and an invoice `discountPercent` outside -100 to 100.
 - `clockifyDiagnostics` reports a base URL with a query string or fragment as rejected, as `createClockifyClient` does.
