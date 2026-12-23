@@ -563,6 +563,10 @@ test("a session of everyday requests gets its recorded replies: tasks of lower r
     assert.deepEqual(await differences("live-everyday-gaps", () => true, equal), []);
 });
 
+test("a shared report without amounts keeps the earned ones in its list, and its link has an empty list", async () => {
+    assert.deepEqual(await differences("live-open-shared-filter"), []);
+});
+
 test("a new shared report with a value that no recording has is marked as inferred, or gets a 501 that names the form", async () => {
     const twin = createClockifyEmulator({ decisions: "model" }), create = async (filter, type = "SUMMARY") => {
         const reply = await twin.fetch(`/workspaces/${twin.workspaceId}/shared-reports`, { method: "POST", body: JSON.stringify({ name: "Report " + twin.state.sharedReports.length, isPublic: true, type,
@@ -573,6 +577,18 @@ test("a new shared report with a value that no recording has is marked as inferr
     for (const filter of [{ billable: false }, { approvalState: "APPROVED" }]) assert.deepEqual(await create(filter), [200, "inferred", undefined]);
     assert.deepEqual(await create({ billable: true, detailedFilter: { page: 1, pageSize: 50 } }, "DETAILED"), [200, "inferred", undefined]);
     for (const [key, value] of Object.entries({ weekStart: "SUNDAY", dateRangeType: "LAST_WEEK", amounts: ["COST"], customFields: [] })) assert.deepEqual(await create({ [key]: value }), [501, null, "body.filter." + key]);
+    // The ways to choose records: the recordings have CONTAINS and ALL, a report knows a few more, and a mistyped one is found when the report is made.
+    const chosen = (value) => ({ ids: ["a".repeat(24)], contains: "CONTAINS", status: "ALL", ...value }), tagged = (value) => ({ tags: chosen({ containedInTimeentry: "CONTAINS", ...value }) });
+    assert.deepEqual(await create({ clients: chosen(), ...tagged() }), [200, null, undefined]);
+    for (const filter of [{ clients: chosen({ status: "ARCHIVED" }) }, { clients: chosen({ contains: "DOES_NOT_CONTAIN" }) }, tagged({ containedInTimeentry: "CONTAINS_ONLY" })]) {
+        assert.deepEqual(await create(filter), [200, "inferred", undefined]);
+    }
+    assert.deepEqual(await create({ clients: chosen({ status: "BANANA" }) }), [501, null, "body.filter.clients.status"]);
+    assert.deepEqual(await create(tagged({ containedInTimeentry: "BANANA" })), [501, null, "body.filter.tags.containedInTimeentry"]);
+    // Only earned amounts are recorded in the list, also beside HIDE_AMOUNT, where Clockify stores them.
+    assert.deepEqual(await create({ amountShown: "HIDE_AMOUNT", amounts: ["EARNED"] }), [200, null, undefined]);
+    assert.deepEqual(await create({ amountShown: "COST" }), [200, "inferred", undefined]);
+    for (const amounts of [["HIDE_AMOUNT"], ["COST"]]) assert.deepEqual(await create({ amountShown: amounts[0], amounts }), [501, null, "body.filter.amounts"]);
 });
 
 test("a new project whose billable value comes from a model decision carries the mark of one", async () => {
