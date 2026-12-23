@@ -7,7 +7,7 @@
 // `--part closed` sends the operations that no installation token reaches with the user token of each role, and asks the
 // exchange about two credentials and about unusual IDs of 24 characters.
 //
-// Usage: ~/clockify-platform/.local/live.sh node scripts/live/addon-user-token-probe.mjs --out <file> [--part expenses|closed]
+// Usage: node scripts/live/addon-user-token-probe.mjs --out <file> [--part expenses|closed]
 // The installation token comes from a copy of the test add-on's encrypted store, the API keys from the key file. Tokens
 // and keys stay in the memory of this process. User tokens are made only for the people whose keys the key file holds.
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";

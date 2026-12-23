@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // Records requests to the developer workspace with the whole reply, so that the twin can repeat them.
 //
-//   ~/clockify-platform/.local/live.sh node scripts/live/whole-reply-probe.mjs <topic> --out <recording.json>
+//   node scripts/live/whole-reply-probe.mjs <topic> --out <recording.json>
 //       Runs one topic of a whole-reply-*.mjs file beside this one: it makes its own records, sends its requests
 //       and stops. The script then removes every record that it made, also after an error, and reads back that they are gone.
-//   ~/clockify-platform/.local/live.sh node scripts/live/whole-reply-probe.mjs --leftovers
+//   node scripts/live/whole-reply-probe.mjs --leftovers
 //       Lists the records of an interrupted run by their prefix. --sweep also removes them. --holds-lock: whoever holds the settings lock runs it.
 //
 // A row keeps the request as it was sent and the reply with every field. Private text gets a stand-in:

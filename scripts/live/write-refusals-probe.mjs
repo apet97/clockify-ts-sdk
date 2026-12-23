@@ -7,7 +7,7 @@
 // (approval request history) are left as the owner allowed.
 //
 // Usage: node scripts/live/write-refusals-probe.mjs --area <name> --out <file>
-// Keys come from ~/clockify-platform/.local/env.addon (or the environment) and are never written.
+// Keys come from the environment or the maintainer's key file and are never written.
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
