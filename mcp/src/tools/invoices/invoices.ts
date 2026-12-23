@@ -78,7 +78,7 @@ function invoicePage(
     const invoices = Array.isArray(response) ? response : (response.invoices ?? []);
     const total = Array.isArray(response) ? invoices.length : (response.total ?? invoices.length);
     const page = args.page ?? 1, pageSize = args.pageSize ?? DEFAULT_PAGE_SIZE;
-    return successResult(tool, invoices, { workspaceId, count: invoices.length, total, page, pageSize });
+    return successResult(tool, invoices, { workspaceId, count: invoices.length, total, page, pageSize, amountUnit: "minor" });
 }
 
 export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): void {
@@ -131,6 +131,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
             return successResult("clockify_invoices_get", invoice, {
                 workspaceId: ctx.workspaceId,
                 invoiceId: args.invoiceId,
+                amountUnit: "minor",
             });
         },
     );

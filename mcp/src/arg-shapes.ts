@@ -44,7 +44,7 @@ export const dayBound = (value: string, time = "T00:00:00Z") => (/^\d{4}-\d{2}-\
 export const rateInput = {
     rateKind: z.enum(["HOURLY", "COST"]).describe("HOURLY = billable rate; COST = internal cost rate."),
     amount: zNumberLike(z.number()).describe("Rate in major units, e.g. 75 for $75/hr."),
-    since: z.string().optional().describe("Effective-from date or timestamp."),
+    since: z.string().optional().describe("Effective-from date or timestamp, not in the future."),
 };
 
 /**
@@ -69,6 +69,12 @@ export async function ratePreview<Ids extends object>(
 ) {
     const amountMinor = toMinor(args.amount, "major");
     const since = args.since ? { since: await rateStart(ctx, args.since) } : {};
+    // Clockify refuses it (settings-variation.json), and only after the person has confirmed the preview.
+    if (since.since && Date.parse(since.since) > Date.now()) {
+        throw new GuidedError("invalid_request", `since: ${args.since} is in the future, and Clockify takes a rate only from today or earlier.`, {
+            hint: "Set the rate on that day. Without since it counts from now.", retryable: false,
+        });
+    }
     return { rateKind: args.rateKind, amountMajor: args.amount, amountMinor, request: { ...ids, amount: amountMinor, ...since } };
 }
 

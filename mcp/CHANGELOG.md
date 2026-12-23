@@ -35,6 +35,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- The three rate tools refuse a `since` in the future before the preview. Clockify refused it after the confirmation. The invoice lists, an invoice and its payments say in `meta.amountUnit` that amounts are in minor units. `clockify_schedule_work` takes plain dates, says that the assignment is a draft and names the call that publishes it.
 - The preview of `clockify_projects_memberships_update` names the members that the list leaves out, because they lose the project, and its text says to send the present members too.
 - `clockify_tools_search` finds the right tool first for twelve everyday requests that led elsewhere, such as "who am I", "share a report", "add a user to a project", "approve a vacation request" and "how many hours did a team member log last week".
 - A tool that takes a name answers a missing one with up to five near names and their IDs, for a part of the name ("website"), a typing mistake or another word order. It only said "not found". A missing person points to `clockify_users_list`.

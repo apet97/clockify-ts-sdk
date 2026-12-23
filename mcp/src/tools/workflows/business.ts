@@ -270,8 +270,8 @@ export async function scheduleWork(ctx: Context, args: AnyRecord) {
         workspaceId: ctx.workspaceId,
         userId,
         projectId,
-        start: str(args.start),
-        end: str(args.end),
+        start: dayBound(str(args.start)),
+        end: dayBound(str(args.end), "T23:59:59Z"),
         hoursPerDay,
         ...(taskId ? { taskId } : {}),
         ...(str(args.note) ? { note: str(args.note) } : {}),
@@ -300,10 +300,16 @@ export async function executeScheduleWork(
                 taskId: preview.taskId ?? "",
             },
             changed: { created: refs },
+            warnings: [{ code: "assignment_draft", message: "The assignment is a draft: the person does not see it until it is published." }],
             next: [
                 {
+                    tool: "clockify_scheduling_publish",
+                    args: { start: preview.start, end: preview.end, extra: { userFilter: { contains: "CONTAINS", ids: [preview.userId] } } },
+                    reason: "Publish it, with every other draft of this person in the range.",
+                },
+                {
                     tool: "clockify_scheduling_assignments_list",
-                    args: { start: dayBound(preview.start), end: dayBound(preview.end, "T23:59:59Z") },
+                    args: { start: preview.start, end: preview.end },
                     reason: "Verify the scheduled assignment.",
                 },
             ],

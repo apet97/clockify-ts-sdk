@@ -127,3 +127,41 @@ describe("members of a project", () => {
         expect((await send(other, twin.userId)).data.preview).not.toHaveProperty("removed");
     });
 });
+
+describe("a rate from a coming day", () => {
+    it.each([
+        ["clockify_users_set_member_rate", (ids: Json) => ({ userId: ids.user })],
+        ["clockify_projects_set_member_rate", (ids: Json) => ({ projectId: ids.project, userId: ids.user })],
+        ["clockify_tasks_set_rate", (ids: Json) => ({ projectId: ids.project, taskId: ids.task })],
+    ])("is refused by %s before anybody confirms it", async (tool, target) => {
+        const { client, workspaceId, twin, call } = await session();
+        const project = await client.projects.create({ workspaceId, name: "Website" });
+        const task = await client.tasks.create({ workspaceId, projectId: project.id!, name: "Copy" });
+        const args = { ...target({ user: twin.userId, project: project.id, task: task.id }), rateKind: "HOURLY", amount: 90, dry_run: true };
+        const later = await call(tool, { ...args, since: "2099-01-01" });
+        expect(later).toMatchObject({ isError: true });
+        expect(later.text).toContain("in the future");
+        expect((await call(tool, { ...args, since: "2026-01-01" })).isError).toBe(false);
+    });
+});
+
+describe("planned work", () => {
+    it("takes plain dates and says that the assignment is a draft", async () => {
+        const { client, workspaceId, twin, confirmed, warnings, write } = await session();
+        await client.projects.create({ workspaceId, name: "Website" });
+        const planned = await confirmed("clockify_schedule_work", { user_id: twin.userId, project: "Website", start: "2027-01-04", end: "2027-01-08", hours_per_day: 4 });
+        expect(planned.isError, planned.text).toBe(false);
+        expect(warnings).toContain("assignment_draft");
+        const [publish] = planned.next;
+        expect(publish?.tool).toBe("clockify_scheduling_publish");
+        await write(publish!.tool, publish!.args);
+        expect(twin.state.assignments.at(-1)).toMatchObject({ published: true });
+    });
+});
+
+describe("invoices", () => {
+    it.each(["clockify_invoices_list", "clockify_invoices_info"])("says with %s that the amounts are in cents", async (tool) => {
+        const { call } = await session();
+        expect(JSON.parse((await call(tool, {})).text)).toMatchObject({ meta: { amountUnit: "minor" } });
+    });
+});
