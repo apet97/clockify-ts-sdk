@@ -365,9 +365,8 @@ the token. After a confirmed write can have started, the token stays used: read 
 ```
 
 `clockify_demo_seed` creates only objects with the run's prefix. `clockify_demo_cleanup` needs a preview token and declares
-`destructiveHint:true`. The seed receipt gives the cleanup arguments for its day. A
-`run_id` names one run; a `prefix` takes in every record whose name starts with it. Without bounds, cleanup scans the entries
-of the 30 UTC calendar days that end at tomorrow's midnight. One bound anchors that 30-day interval, and two bounds set the
+`destructiveHint:true`. The seed receipt gives the cleanup arguments for its day. A `run_id`
+names one run; a `prefix` takes in every record whose name starts with it. Without bounds, cleanup scans the entries of the 30 UTC calendar days that end at tomorrow's midnight. One bound anchors that 30-day interval, and two bounds set the
 range. If a delete fails, the receipt records each completed archive or task status update and names the object to check.
 
 ## Dates and time zones
@@ -378,7 +377,8 @@ offset is first turned into UTC. The start is inclusive, the end is exclusive, a
 [API behavior](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/api-behavior.md#dates-and-time-zones).
 
 - `clockify_review_day` and `clockify_review_week` need both `start` and `end` for a custom range. A plain
-  date as `end` is the last day and counts. By default they review the account's local day: they ask for it 14 hours wider on each side and keep the entries that start inside it.
+  date as `end` is the last day and counts. By default they review the account's local day: they ask for it 14 hours
+  wider on each side and keep the entries that start inside it.
 - Without `date` or `week_start`, the day is today in the account's time zone (UTC when the zone is unknown).
 - The five report tools pass `timeZone` to Clockify unchanged. Clockify reads `dateRangeStart` and `dateRangeEnd` in that
   zone and renders the results in it. Pass `"UTC"` for literal UTC bounds.
