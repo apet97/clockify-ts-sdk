@@ -19,6 +19,16 @@ interface Intent {
     steps: Array<Pick<PlanStep, "tool" | "why">>;
 }
 
+/** What may stand between the verb and the record that it makes. */
+const DETERMINERS = String.raw`(?:(?:an?|the|my|new|another|some|private|public|billable|\d+(?:[.,]\d+)?|two|three)\s+)*`;
+/** "Add a project member" makes no project. */
+const NOT_ITS_PARTS = String.raw`(?!\s+(?:reports?|members?|managers?|rates?|budgets?|estimates?|templates?|invoices?|expenses?|custom|fields?)\b)`;
+
+const SEARCH: Omit<Intent, "match"> = {
+    label: "find a domain tool",
+    steps: [{ tool: "clockify_tools_search", why: "Find the domain tool for the requested operation." }],
+};
+
 const INTENTS: Intent[] = [
     {
         match: /^(?:review|report|summary|audit|totals|gaps|show|list|view|read|check|find|inspect|display)\s+(?:(?:me|a|the|my|our|this|last|weekly|time|summary|of)\s+)*(?:timesheets?|time entries|week|hours|gaps|totals)\b/i,
@@ -37,8 +47,14 @@ const INTENTS: Intent[] = [
     },
     {
         match: /^(?:(?:(?:cancel and )?(?:delete|remove|clean ?up|tear ?down|purge)|review|report|summary|audit|totals|gaps|status|show|list|view|read|check|find|inspect|display|what|which|who|when|how)\b|(?:invoice|bill|schedule|log|start|stop|switch)\s+(?:of|for|history|status|summary|report|list|details|date|total|balance|amount)\b)/i,
-        label: "find a domain tool",
-        steps: [{ tool: "clockify_tools_search", why: "Find the domain tool for the requested operation." }],
+        ...SEARCH,
+    },
+    {
+        match: new RegExp(String.raw`^(?:start\s+(?:an?\s+)?new\s+(?:project|client)|(?:create|set ?up|add)\s+${DETERMINERS}(?:projects?|tasks?|tags?|clients?|work packages?))\b${NOT_ITS_PARTS}`, "i"),
+        label: "create reusable work objects",
+        steps: [
+            { tool: "clockify_create_work_package", why: "Create or reuse client/project/task/tags (repeat-safe with the default upsert)." },
+        ],
     },
     ...(["start", "switch", "stop"] as const).map((operation): Intent => ({
         match: new RegExp(`^${operation}\\b`, "i"),
@@ -84,20 +100,14 @@ const INTENTS: Intent[] = [
         ],
     },
     {
-        match: /^(?:log|track|record time)\b/i,
+        match: new RegExp(String.raw`^(?:log|track|record time|(?:add|create)\s+${DETERMINERS}(?:time entr(?:y|ies)|time(?! ?off)|hours?|minutes?))\b`, "i"),
         label: "log finished work",
         steps: [
             { tool: "clockify_create_work_package", why: "Create or reuse the project/task/tag the entry needs (repeat-safe with the default upsert)." },
             { tool: "clockify_log_work", why: "Log the finished time entry from names or IDs." },
         ],
     },
-    {
-        match: /^(?:create|set ?up|add)\b.*\b(?:project|task|tag|client|work package)\b/i,
-        label: "create reusable work objects",
-        steps: [
-            { tool: "clockify_create_work_package", why: "Create or reuse client/project/task/tags (repeat-safe with the default upsert)." },
-        ],
-    },
+    { match: /^(?:create|set ?up|add)\b/i, ...SEARCH },
 ];
 
 const FALLBACK: Intent = {
