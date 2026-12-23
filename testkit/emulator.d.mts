@@ -241,7 +241,7 @@ export interface EmulatorEnvironmentPatch {
     /** Synthetic read lag per resource in milliseconds. Zero turns it off. */
     readonly lag?: Partial<Record<EmulatorResource, number>>;
     readonly token?: "valid" | "expired";
-    /** refuse (default) answers a plan gate with the recorded or the inferred refusal of Clockify; abstain answers a local 501. */
+    /** refuse (default) answers a plan gate with the recorded or the inferred refusal of Clockify, or a local 501 where neither exists; abstain always answers a local 501. */
     readonly planGates?: "abstain" | "refuse";
     /**
      * recorded (default) answers only contexts a recording covers. model also answers others from the
@@ -375,7 +375,7 @@ export interface ClockifyEmulator extends Omit<SeededWorkspace, "state" | "role"
     environment(): EmulatorEnvironment;
     /** The plans with a modeled quota. */
     readonly plans: readonly EmulatorPlan[];
-    /** Bind a roster member holding this role, adding one when needed, with the primary caller's settings by default. */
+    /** Bind a roster member holding this role, adding one when needed, with the primary caller's settings by default. The emulator's own role takes no other settings or scope. */
     asRole(role: EmulatorRole, options?: Partial<Pick<EmulatorRequestContext, "settings" | "scope" | "recordedSettings">>): {
         readonly role: EmulatorRole;
         readonly userId: string;

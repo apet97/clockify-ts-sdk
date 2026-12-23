@@ -24,7 +24,7 @@ import { readQuery } from "./emulator-query.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
 import { assigneeRefusal, estimateRefusal, isManager, ownProjectAnswer, recordConflict, unreadableEstimate } from "./emulator-projects.mjs";
 import { deletedAssignment } from "./emulator-timeoff.mjs";
-import { administers, creationRefused, namedOwner, rosterAssignment, tasksReserved } from "./emulator-controls.mjs";
+import { administers, creationRefused, namedOwner, rememberProject, rosterAssignment, tasksReserved } from "./emulator-controls.mjs";
 import { explained, find, malformedId, misplaced, nameTaken, notInSet, unseen, weekStartOf } from "./emulator-values.mjs";
 import { createClock, limiter, measuredVisibilityMs, modeledQuota, quotaBody, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
@@ -566,11 +566,9 @@ function dataTables(mock, seed, scenarios) {
     if (!scenarios.includes("required-custom-fields")) {
         state.customFields = state.customFields.filter((f) => f.id !== fixtures.customField.id);
     }
-    const cutoff = Date.parse(mock.workspace.workspaceSettings.lockTimeEntries);
     for (const entry of state.entries) {
-        if (Number.isFinite(cutoff) || scenarios.includes("locked")) {
-            entry.isLocked = entry.timeInterval.end !== null && Date.parse(entry.timeInterval.start) < cutoff;
-        }
+        // Each reply works the lock out from the lock date, which can move.
+        if (mock.workspace.workspaceSettings.lockTimeEntries != null || scenarios.includes("locked")) entry.isLocked = false;
         if ([fixtures.entries.own.id, fixtures.entries.other.id].includes(entry.id)) {
             entry.taskId = null;
             entry.projectId = null;
@@ -767,10 +765,11 @@ export function createClockifyEmulator(options = {}, addon) {
 
     /**
      * Changes the projects that a person manages, as Clockify itself does it: the callers bound to the person keep their role, unlike after a change
-     * that the test makes. A role without a list of projects says nothing about them and stays so.
+     * that the test makes. A role without a list of projects says nothing about them and stays so; the twin remembers the project that this person made.
      */
-    function manage(userId, change) {
+    function manage(userId, change, made) {
         const binding = find(state.users, userId)?.roles?.find(held => held?.role === "PROJECT_MANAGER");
+        if (binding && binding.entities === undefined && made) rememberProject(binding, made);
         if (!Array.isArray(binding?.entities)) return;
         const bound = [...users.values()].filter(actor => actor.identity.userId === userId && valid(actor, assignment(userId)));
         binding.entities = change(binding.entities);
@@ -792,16 +791,13 @@ export function createClockifyEmulator(options = {}, addon) {
         const previous = users.get(key);
         if (id === identity.userId) {
             if (!valid(primary, current) || recordedSettings !== identity.recordedSettings || !isDeepStrictEqual(settings, identity.settings) ||
-                !isDeepStrictEqual(scope, identity.scope)) throw new TypeError("Conflicting primary caller.");
+                !isDeepStrictEqual(scope, identity.scope)) throw new TypeError("Conflicting primary caller. " +
+                "The emulator's own user has the settings and the scope that createClockifyEmulator got. Give them there.");
             return primary;
         }
         if (previous && valid(previous, current) && previous.identity.recordedSettings === recordedSettings &&
             isDeepStrictEqual(previous.identity.settings, settings) &&
-            isDeepStrictEqual(previous.identity.scope, scope)) {
-            // configure() replaces the currencies and features of the workspace that this copy was made from.
-            previous.local.workspace = { ...workspace, workspaceSettings: previous.identity.settings };
-            return previous;
-        }
+            isDeepStrictEqual(previous.identity.scope, scope)) return previous;
         const context = { ...identity, settings, recordedSettings, scope: structuredClone(scope), userId: id, role };
         const actor = {
             key, identity: context, roles: structuredClone(current.roles), entryReceipts: new Map(),
@@ -1140,7 +1136,8 @@ export function createClockifyEmulator(options = {}, addon) {
         // custom fields, project, tags). Recorded decisions fall back to the model for them instead of abstaining,
         // outside timer-only tracking, whose edit refusals the model does not hold. A time-entry request that the measured
         // entry rules admit is answered too, on the two plans that they were measured on.
-        const modelUpdate = environment.decisions !== "model" && prediction.http === null &&
+        // An open question about the roster is none about these fields: a seeded project manager without a list of projects may manage this one.
+        const modelUpdate = environment.decisions !== "model" && prediction.http === null && prediction.parameter !== "seed.users" &&
             ((fullUpdates.has(route.action) && recordedTimes(request.body) && [undefined, "DEFAULT"].includes(settings.timeTrackingMode)) ||
                 (["TRIAL", "ENTERPRISE"].includes(identity.plan) && entryAdmission(route, request, entryRules)));
         const refusedQuery = sent.refusal ? json(400, { code: sent.refusal.code, message: sent.refusal.message }, {}, "observed") :
@@ -1279,7 +1276,7 @@ export function createClockifyEmulator(options = {}, addon) {
         if (write && /^projects\.create/.test(route.action) && !administers(role)) {
             // The walk of role-access-matrix.json deletes a task, replaces the members and deletes the project of a project manager who made it (rows 456, 462 and 467).
             makers.set(response.id, userId);
-            manage(userId, managed => [...managed, { id: response.id, name: response.name, source: null }]);
+            manage(userId, managed => [...managed, { id: response.id, name: response.name, source: null }], response.id);
         }
         if (write && route.action === "projects.delete") {
             for (const { id } of state.users) manage(id, managed => managed.filter(project => project.id !== route.params.projectId));
@@ -1350,9 +1347,9 @@ export function createClockifyEmulator(options = {}, addon) {
 
     /** Bind a local roster member that holds one role, adding one when the roster has none. */
     function asRole(wanted, options = {}) {
-        if (wanted === identity.role) return { role: wanted, userId, fetch: (input, init) => localFetch(input, init) };
-        const id = holder(wanted);
-        const { settings: current = settings, scope: localScope, recordedSettings: recorded = recordedSettings } = options;
+        const id = holder(wanted), own = id === userId;
+        if (own && Object.values(options).every(value => value === undefined)) return { role: wanted, userId, fetch: (input, init) => localFetch(input, init) };
+        const { settings: current = settings, scope: localScope = own ? scope : undefined, recordedSettings: recorded = recordedSettings } = options;
         return asUser(id, { settings: current, ...(localScope && { scope: localScope }), ...(recorded && { recordedSettings: recorded }) });
     }
 

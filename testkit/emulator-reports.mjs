@@ -14,7 +14,7 @@ import {
 } from "./emulator-report-entries.mjs";
 import { plain, refused, text, weekStartOf } from "./emulator-values.mjs";
 import { pickColor, projectColor } from "./entry-shapes.mjs";
-import { defaultReportPageSize, maxReportPageSize } from "./report-rows.mjs";
+import { defaultReportPageSize, maxReportPageSize, skippedTime } from "./report-rows.mjs";
 
 const day = 86_400_000;
 const total = (rows, part) => rows.reduce((sum, row) => sum + part(row), 0);
@@ -121,6 +121,8 @@ function detailedReport(body, page, headers, ctx) {
     if (options != null && !["EXCLUDE", "CALCULATE"].includes(options.totals)) return refused("Recorded options are totals EXCLUDE and CALCULATE.", "body.detailedFilter.options");
     const { withoutTask, withoutProject, duration, durationShorter } = auditFilter ?? {};
     if (duration != null && !Number.isSafeInteger(duration)) return refused("An audit filter is recorded with a whole number of seconds.", "body.detailedFilter.auditFilter.duration");
+    const key = detailOrders[sortColumn];
+    if (!key) return refused("No recording sorts a detailed report by " + sortColumn + ". Leave sortColumn out for the order by date.", "body.detailedFilter.sortColumn");
     const all = reportRows(body, request, ctx);
     if (typeof all === "string") return all;
     const rows = all.filter((row) => (duration == null || row.seconds < duration === durationShorter) && !(withoutTask && row.task) && !(withoutProject && row.project));
@@ -128,7 +130,6 @@ function detailedReport(body, page, headers, ctx) {
         return refused("A pageSize of 0 is recorded for the first page of a report with 8 entries. Nothing shows a later page, or how many entries it gives of more than " +
             defaultReportPageSize + ".", "body.detailedFilter.pageSize");
     }
-    const key = detailOrders[sortColumn];
     rows.sort((a, b) => compareKeys(key(a), key(b)));
     if (request.descending) rows.reverse();
     const shown = page(rows, false, window, maxReportPageSize);
@@ -611,11 +612,13 @@ export function report({ kind, query, body, page, headers, older }, ctx) {
     if (!plain(body)) return refused("A report needs a body.", "body");
     const late = kind === "expenses" ? undefined : overdue(ctx.state, ctx.now());
     if (late) return refused(...late);
-    switch (kind) {
-        case "detailed": return detailedReport(body, page, headers, ctx);
-        case "summary": return summaryReport(body, headers, ctx, older);
-        case "weekly": return weeklyReport(body, headers, ctx);
-        case "attendance": return attendanceReport(body, page, headers, ctx);
-        default: return expenseReport(body, page, ctx);
+    const result = kind === "detailed" ? detailedReport(body, page, headers, ctx) :
+        kind === "summary" ? summaryReport(body, headers, ctx, older) :
+        kind === "weekly" ? weeklyReport(body, headers, ctx) :
+        kind === "attendance" ? attendanceReport(body, page, headers, ctx) : expenseReport(body, page, ctx);
+    if (typeof result === "object") {
+        const { timeZone } = reportRange(body, ctx);
+        if ([body.dateRangeStart, body.dateRangeEnd].some((bound) => skippedTime(bound, timeZone))) headers["X-Clockify-Emulator-Evidence"] = "inferred";
     }
+    return result;
 }

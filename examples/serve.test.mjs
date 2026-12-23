@@ -29,6 +29,10 @@ test("the CLI works with the variables that serve.mjs prints", async (t) => {
         ["projects", "list"],
         ["can", "projects.create"],
         ["reports", "summary", "--period", "this_week"],
+        // The second start ends the first timer. It needs a twin whose clock goes on.
+        ["start", "First"],
+        ["start", "Second"],
+        ["stop"],
     ]) {
         const { stdout } = await promisify(execFile)(
             process.execPath,

@@ -28,12 +28,14 @@ test("summary and every detail page retain separate earned subtotals for the com
     assert.equal(total.totalTime, 7200);
     assert.equal(total.totalBillableTime, 7200);
     assert.equal(total.entriesCount, 2);
-    assert.equal(total.totalAmount, null);
+    // reports-shape-20261213035458398.json row 18: one sum of both currencies, not converted, beside the amounts of each.
+    assert.equal(total.totalAmount, 17_500);
     assert.deepEqual(total.totalAmountByCurrency, expected);
-    assert.deepEqual(total.amounts, [{ type: "EARNED", amountByCurrency: expected }]);
+    assert.deepEqual(total.amounts, [{ type: "EARNED", value: 17_500, amountByCurrency: expected }]);
+    // No recording has a group with two currencies.
     const [user] = summary.groupOne;
     assert.equal(user.amount, undefined);
-    assert.deepEqual(user.amounts, total.amounts);
+    assert.deepEqual(user.amounts, [{ type: "EARNED", amountByCurrency: expected }]);
     assert.deepEqual(user.children.map(({ currency, amount }) => ({ currency, amount })), expected);
     const prices = [];
     for (const page of [1, 2]) {
@@ -128,4 +130,42 @@ test("empty-description reports leave out priced entries with text", async (t) =
     const summary = await report({ withoutDescription: true, billable: true, summaryFilter: { groups: ["PROJECT"] } });
     assert.equal(summary.totals[0].entriesCount, 1);
     assert.deepEqual(summary.totals[0].totalAmountByCurrency, [{ currency: "EUR", amount: 7500 }]);
+});
+
+test("an excluded project, task, client or tag leaves its entries out of a report", async (t) => {
+    // report-surface-detailed.json rows 66 (clients), 70 (projects), 76 (tasks), 83 and 85 (tags).
+    const { mock, report } = await setup(t), { entries, projects } = mock.state, [first, second] = ["a", "b"].map((id) => id.repeat(24));
+    const [usd, eur] = ["USD", "EUR"].map((code) => entries.find((entry) => entry.description === "Currency " + code)), client = projects.find(({ id }) => id === usd.projectId).clientId;
+    Object.assign(usd, { taskId: first, tagIds: [first] });
+    const both = { ...structuredClone(eur), id: "c".repeat(24), description: "Both tags", tagIds: [first, second] };
+    entries.push(both);
+    const not = (id) => ({ ids: [id], contains: "DOES_NOT_CONTAIN" }), left = [eur.id, both.id];
+    for (const [filter, expected] of [[{ projects: not(usd.projectId) }, left], [{ tasks: not(first) }, left], [{ clients: not(client) }, left], [{ tags: not(first) }, left],
+        [{ tags: { ids: [first], containedInTimeentry: "DOES_NOT_CONTAIN" } }, [eur.id]], [{ projects: contains(usd.projectId) }, [usd.id]]]) {
+        const { timeentries, totals: [total] } = await report({ ...filter, detailedFilter: { page: 1, pageSize: 50 } });
+        assert.deepEqual(timeentries.map((row) => row._id).toSorted(), expected.toSorted(), JSON.stringify(filter));
+        assert.equal(total.entriesCount, expected.length);
+    }
+});
+
+test("a running timer is in no report", async (t) => {
+    // report-surface-edges.json rows 144 to 149.
+    const { mock, report } = await setup(t);
+    mock.state.entries.push({ ...structuredClone(mock.state.entries.at(-1)), id: "d".repeat(24), timeInterval: { start: "2026-12-14T15:00:00Z", end: null, duration: null } });
+    for (const filter of [{ detailedFilter: { page: 1, pageSize: 50 } }, { summaryFilter: { groups: ["PROJECT"] } }]) {
+        const { totals: [total] } = await report(filter);
+        assert.deepEqual([total.entriesCount, total.totalTime], [2, 7200]);
+    }
+});
+
+test("a summary by a group that the mock does not have is no summary by project", async (t) => {
+    const { report } = await setup(t);
+    for (const groups of [["TAG"], ["USER_GROUP"], ["WEEK"], ["MONTH"], ["BANANA"], ["PROJECT", "TIMEENTRY"]]) {
+        assert.equal((await report({ summaryFilter: { groups } }, 404)).code, "not_found", groups.join());
+    }
+    // report-surface-summary-weekly.json rows 36 and 43.
+    for (const group of ["TASK", "TIMEENTRY"]) {
+        assert.deepEqual(await report({ summaryFilter: { groups: [group] } }, 400), { code: 501, message: "First group cannot be null, DESCRIPTION or TASK" });
+    }
+    assert.equal((await report({ summaryFilter: { groups: ["PROJECT", "TASK"] } })).groupOne.length, 2);
 });

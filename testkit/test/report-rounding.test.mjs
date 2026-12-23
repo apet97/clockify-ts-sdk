@@ -215,10 +215,10 @@ test("rounding precedes pagination, keeps the upper boundary exclusive and price
     assert.equal(total.entriesCount, 4);
     assert.equal(total.totalTime, 7200);
     assert.equal(total.totalBillableTime, 5400);
-    assert.equal(total.totalAmount, null);
+    assert.equal(total.totalAmount, 1302.5);
     assert.deepEqual(total.totalAmountByCurrency, [{ currency: "USD", amount: 901 }, { currency: "EUR", amount: 401.5 }]);
     assert.deepEqual(total.amounts, [{
-        type: "EARNED", amountByCurrency: [{ currency: "USD", amount: 901 }, { currency: "EUR", amount: 402 }],
+        type: "EARNED", value: 1302.5, amountByCurrency: [{ currency: "USD", amount: 901 }, { currency: "EUR", amount: 402 }],
     }]);
     const summary = await report(mock, "summary", { ...period, summaryFilter: { groups: ["USER"] } });
     assert.deepEqual(summary.totals, single.totals);

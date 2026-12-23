@@ -16,14 +16,21 @@ export const administers = actor => actor === "owner" || actor === "admin";
 /** Whether this caller sees the assignments of everybody only because the workspace shares them. */
 export const sharesSchedule = (actor, settings) => !administers(actor) && settings?.schedulingSettings?.everyoneCanSeeAllAssignments === true;
 
+/** The projects that a project manager made, by the role in the roster. Only a role without a list of projects needs them. */
+const madeProjects = new WeakMap();
+export function rememberProject(role, projectId) {
+    madeProjects.set(role, (madeProjects.get(role) ?? new Set()).add(projectId));
+}
+
 /**
  * Whether the caller manages the project, or any project when the call names none: administrators manage all, a project manager those that
- * its role lists in the roster (`roles[].entities`), and nobody else any. Undefined for a project manager whose role has no such list.
+ * its role lists in the roster (`roles[].entities`), and nobody else any. Undefined for a project manager whose role has no such list, except for a project that this manager made.
  */
 export function managesProject({ role, users, userId }, projectId) {
     if (administers(role)) return true;
     if (!holdsRole(role, "project_manager")) return false;
-    const entities = users?.find(user => user.id === userId)?.roles?.find(held => held?.role === "PROJECT_MANAGER")?.entities;
+    const binding = users?.find(user => user.id === userId)?.roles?.find(held => held?.role === "PROJECT_MANAGER"), entities = binding?.entities;
+    if (binding && entities === undefined && madeProjects.get(binding)?.has(projectId)) return true;
     if (!Array.isArray(entities) || entities.some(item => !item?.id || (item.type ?? item.entityType ?? "PROJECT") !== "PROJECT")) return undefined;
     return projectId === undefined ? entities.length > 0 : entities.some(item => item.id === projectId);
 }

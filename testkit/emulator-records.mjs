@@ -554,10 +554,10 @@ function rateWrite(action, params, body, ctx) {
 const entryZone = ({ timeInterval, userId }, state) => timeInterval.timeZone ?? find(state.users, userId)?.settings?.timeZone;
 
 /** A running entry that ends now, as a stop leaves it. */
-function stoppedTimer(timer, end, isLocked, state) {
+function stoppedTimer(timer, end, state) {
     const start = stamp(timer.timeInterval.start), timeZone = entryZone(timer, state);
     // Recorded stops (1,399 of 1,399 successful replies) answer a string description, also for a timer started without one.
-    return { ...timer, description: timer.description ?? "", isLocked,
+    return { ...timer, description: timer.description ?? "", isLocked: timer.isLocked === true,
         timeInterval: { start, end, duration: isoDuration(start, end), ...(timeZone && { timeZone }) } };
 }
 
@@ -565,7 +565,7 @@ function stoppedTimer(timer, end, isLocked, state) {
  * The entries that the start of a timer ends, or undefined with the reason. Clockify ends the caller's running entry at the
  * time of the request, not at the start of the new one (entry-rules-2026-12-22.json, timer.first.read; webhook-log/entries.json).
  */
-function endedByStart(verb, targetId, { state, workspace, now }, locked) {
+function endedByStart(verb, targetId, { state, workspace, now }) {
     const running = state.entries.filter(row => row.userId === targetId && row.timeInterval?.end === null);
     if (!running.length) return [];
     if (verb !== "create") return outside("No recording starts a timer for the user in the path while that user has a running entry.", "seed.entries");
@@ -582,7 +582,7 @@ function endedByStart(verb, targetId, { state, workspace, now }, locked) {
     if (!(Date.parse(running[0].timeInterval.start) <= now())) {
         return outside("The caller's running entry starts after the twin's clock, so the start cannot stop it. Start timers at the time that now() gives, or set `now`.", "seed.entries");
     }
-    return [stoppedTimer(running[0], stamp(now()), locked(running[0].timeInterval.start), state)];
+    return [stoppedTimer(running[0], stamp(now()), state)];
 }
 
 /**
@@ -773,11 +773,11 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         const compact = settings.durationFormat === "COMPACT";
         if (compact && !minutes) return outside("No recording stops a timer in the second of its start in a workspace whose durations are whole minutes.", "body.end");
         const end = compact ? stamp(Date.parse(start) + minutes * 60_000) : stamp(body.end);
-        const updated = stoppedTimer(timer, end, locked(start), state);
+        const updated = stoppedTimer(timer, end, state);
         return () => {
             view.write("entries", timer.id, updated);
             noteRenamed([updated]);
-            return entryReply(updated);
+            return entryReply(read(updated));
         };
     }
     if (!["create", "createForUser", "update"].includes(verb)) return unbuilt();
@@ -799,7 +799,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     if (verb === "createForUser" && !find(state.users, params.userId)) return absent("users");
     // The times are in UTC already, with the parts of a second that this write keeps (`storedEntry`).
     const [start, end] = [body.start, body.end].map(time => time ? entryTime(time, true) ?? stamp(time) : null);
-    const stopped = end || verb === "update" ? [] : endedByStart(verb, params.userId ?? userId, ctx, locked);
+    const stopped = end || verb === "update" ? [] : endedByStart(verb, params.userId ?? userId, ctx);
     if (!stopped) return;
     // Where only administrators change the flag, a member's new entry is billable like its project, whatever the request says
     // (live-settings-billable.json rows 29 to 31 and 43), and with a task like the task too (capabilities-spot-check-sweep-checks-20261216010821390.json#rows/16).
@@ -821,7 +821,8 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         // In the order of the IDs, whatever the request's (developer-walk-001-20261221210901542.json rows 32 and 1389).
         tagIds: body.tagIds?.toSorted() ?? (verb === "update" && administers(ctx.role) ? [] : null),
         timeInterval: { start, end, duration: end ? isoDuration(start, end) : null, ...(timeZone && { timeZone }) },
-        isLocked: end !== null && locked(start),
+        // The lock date can move, so only the replies say that it locks the entry.
+        isLocked: end !== null && settings.lockTimeEntries == null && entity.locked === true,
         ...(verb === "update" && current?.invoiced && { invoiced: true }),
     };
     // An update gives an entry the rates of today only when it changes the project or the billable flag (live-rates-after-updates.json rows 30 to 55).
@@ -839,7 +840,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         const own = ctx.role === "owner" && verb === "create" && record.userId === ctx.userId;
         view.write("entries", record.id, record, ctx.role, own ? "create" : undefined);
         // The reply to an update repeats an empty text as the project, and the later reads show none (live-settings-no-project.json rows 63 and 70).
-        return { ...closed(entryReply(record)), ...(body.projectId === "" && { projectId: "" }), ...approval };
+        return { ...closed(entryReply({ ...record, isLocked: end !== null && locked(start) })), ...(body.projectId === "" && { projectId: "" }), ...approval };
     };
 }
 

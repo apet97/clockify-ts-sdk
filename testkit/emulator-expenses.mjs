@@ -356,7 +356,10 @@ function listed({ query, page }, ctx) {
  * Whether the lock date holds a date (live-settings-lock.json rows 180 to 211, for every role), or undefined for a workspace without one. The answer
  * to a create says false also for an administrator's expense before that date (rows 198 and 206).
  */
-export const lockedOn = (date, { lockTimeEntries }) => lockTimeEntries == null ? undefined : Date.parse(date) < Date.parse(lockTimeEntries);
+const lockedOn = (date, { lockTimeEntries }) => lockTimeEntries == null ? undefined : Date.parse(date) < Date.parse(lockTimeEntries);
+
+/** Whether a stored time entry is locked: by its own field, or by the lock date once it has an end. */
+export const entryLocked = ({ isLocked, timeInterval }, settings) => isLocked === true || (timeInterval?.end != null && lockedOn(timeInterval.start, settings) === true);
 
 /** An expense as the list of expenses and a list of approval requests show it. */
 export function expenseRow({ projectId, taskId, categoryId, ...row }, { state, workspace }) {

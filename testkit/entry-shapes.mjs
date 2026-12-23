@@ -58,7 +58,7 @@ export function zonedWallClock(instant, timeZone) {
 export function zonedInterval(start, end, timeZone) {
     const [from, to] = [start, end].map(time => {
         const local = time ? zonedWallClock(time, timeZone) : null;
-        return { local, offset: local && Math.round((Date.parse(local + "Z") - Date.parse(time)) / 1000) };
+        return { local, offset: local && Date.parse(local + "Z") / 1000 - Math.floor(Date.parse(time) / 1000) };
     });
     return { timeZone, offsetStart: from.offset, offsetEnd: to.offset, zonedStart: from.local, zonedEnd: to.local };
 }

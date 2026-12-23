@@ -139,7 +139,7 @@ export function replica(clock, state, visibilityDelayMs = {}, samples = [], tota
         }
         if (delay) {
             const table = key === "timeEntries" ? "entries" : key;
-            delayed.set(table, { delay, rows: structuredClone(state[table]) });
+            delayed.set(table, { delay, rows: structuredClone(state[table]), due: new Map() });
         }
     }
     for (const { resource, upperBoundMs, writer } of samples) {
@@ -156,7 +156,7 @@ export function replica(clock, state, visibilityDelayMs = {}, samples = [], tota
         if (!ms) return void delayed.delete(table);
         const current = delayed.get(table);
         if (current) current.delay = ms;
-        else delayed.set(table, { delay: ms, rows: structuredClone(state[table]) });
+        else delayed.set(table, { delay: ms, rows: structuredClone(state[table]), due: new Map() });
     }
     function read(table) {
         const trace = measured.get(table);
@@ -206,7 +206,10 @@ export function replica(clock, state, visibilityDelayMs = {}, samples = [], tota
         const snapshot = delayed.get(table);
         if (snapshot) {
             const copy = structuredClone(next);
-            clock.schedule(snapshot.delay, () => apply(snapshot.rows, id, copy));
+            // After a shorter lag was set, an earlier write to this record can still wait. It stays the earlier one.
+            const due = Math.max(snapshot.due.get(id) ?? 0, clock.now() + snapshot.delay);
+            snapshot.due.set(id, due);
+            clock.schedule(due - clock.now(), () => apply(snapshot.rows, id, copy));
         }
     }
     return { read, write, delay, emptied, countAnew, totals: resource => projections.get(resource)?.rows ?? read("entries") };

@@ -28,13 +28,22 @@ export function reportRounder(round) {
     return (seconds) => mode(seconds / step) * step;
 }
 
-/** Read a report range bound as wall-clock time in the request time zone. Clockify ignores its trailing Z. */
-export function wallClockInstant(text, timeZone) {
+/** The instant of a wall-clock time in a zone, and whether a clock change skips that time. */
+function wallClock(text, timeZone) {
     const wall = Date.parse(String(text).replace(/(?:Z|[+-]\d{2}:?\d{2})$/i, "") + "Z");
     let instant = wall;
     for (let pass = 0; pass < 2; pass += 1) instant = wall - zoneOffsetMs(instant, timeZone);
-    return instant;
+    if (instant + zoneOffsetMs(instant, timeZone) === wall) return { instant, skipped: false };
+    // With the offset before the change, as in utcDigitsIn, unless that leaves the day: a skipped midnight is the first instant of its day, and a
+    // skipped last second (America/Nuuk) is not in the next one.
+    const day = 86_400_000, [before, after] = [-day, day].map(shift => wall - zoneOffsetMs(wall + shift, timeZone));
+    return { instant: Math.floor((before + zoneOffsetMs(before, timeZone)) / day) === Math.floor(wall / day) ? before : after, skipped: true };
 }
+
+/** Read a report range bound as wall-clock time in the request time zone. Clockify ignores its trailing Z. */
+export const wallClockInstant = (text, timeZone) => wallClock(text, timeZone).instant;
+/** Whether the zone skips this wall-clock time. No recording has a report bound at such a time. */
+export const skippedTime = (text, timeZone) => wallClock(text, timeZone).skipped;
 
 /**
  * The instant whose wall-clock time in timeZone has the UTC digits of `instant`, as the time-entry list reads a
@@ -81,6 +90,21 @@ export function entriesInListWindow(rows, { start, end, "get-week-before": befor
         return { refused: ["An entry starts within 14 hours of a time bound. The twin then needs the time zone of the seeded caller.", "seed.users"] };
     }
     return { rows: rows.filter(row => lower <= startOf(row) && startOf(row) < upper) };
+}
+
+/**
+ * Whether a report's filter with a list of tags takes an entry with these tag IDs, as report-surface-detailed.json rows 80 to 85 show it: an entry with
+ * the excluded tag and another one stays, unless containedInTimeentry excludes it. Undefined for another value of containedInTimeentry.
+ */
+export function tagTest({ ids, contains, containedInTimeentry }) {
+    const any = (tags) => tags.some((id) => ids.includes(id));
+    switch (containedInTimeentry) {
+        case undefined: case null: return contains === "DOES_NOT_CONTAIN" ? (tags) => !tags.length || tags.some((id) => !ids.includes(id)) : any;
+        case "CONTAINS": return any;
+        case "CONTAINS_ONLY": return (tags) => tags.length === ids.length && tags.every((id) => ids.includes(id));
+        case "DOES_NOT_CONTAIN": return (tags) => !any(tags);
+        default: return undefined;
+    }
 }
 
 /** Milliseconds that a time zone is ahead of UTC at an instant. */

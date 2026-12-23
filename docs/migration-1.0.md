@@ -186,3 +186,10 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | A new assignment on an archived project, or a copy of one <!-- A new assignment on an archived project is refus --> | Expect 400, or restore the project first. |
 | The old number of days after `act("timeOff.update")` with another period <!-- `act("timeOff.update")` with another period coun --> | Expect the working days of the new period. |
 | A test that counts `ASSIGNMENT_PUBLISHED` for assignments that were published before <!-- A publication raises `ASSIGNMENT_PUBLISHED` only --> | Expect one event for each draft that the publication published. |
+| `asRole` with the emulator's own role and other settings <!-- `asRole` with the emulator's own role throws "Con --> | Give `settings`, `scope` and `recordedSettings` to `createClockifyEmulator`. |
+| A seeded time-off request or balance assignment without its policy <!-- Time off abstains where it guessed. A rejection o --> | Seed the policy, or expect 501. |
+| `isLocked` of an entry in `local.state.entries` <!-- An entry that was created, changed or stopped bef --> | Read it from a reply. |
+| A range on the link of a `WEEKLY` shared report that is not a week <!-- The link of a shared report refuses a range whose --> | Send seven days, or expect 400 with code 501. |
+| `totalAmount: null` in a `seedWorkspace` report with several currencies <!-- A report of `seedWorkspace` leaves out an exclude --> | Read `totalAmountByCurrency`; `totalAmount` is a sum without a conversion. |
+| A write below owner to an entry before the lock date in `seedWorkspace` <!-- Below owner, `seedWorkspace` with the scenario `l --> | Expect 403 with code 1003, or use an entry after `lockTimeEntries`. |
+| A 403 for a project update by `asRole("project_manager")` <!-- A project manager that `asRole("project_manager" --> | Give the person `entities` in `roles`: `[]` for no project. |

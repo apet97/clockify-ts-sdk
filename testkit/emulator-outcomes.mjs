@@ -5,6 +5,7 @@ import { OUTCOMES } from "./emulator-behavior.generated.mjs";
 import { administers, creationRefused, managesProject } from "./emulator-controls.mjs";
 import { seesProject } from "./emulator-entities.mjs";
 import { entryAdmission } from "./emulator-entry-rules.mjs";
+import { entryLocked } from "./emulator-expenses.mjs";
 import { find, templateProjects } from "./emulator-values.mjs";
 
 /** The roles whose recorded outcomes answer for a role, in order. */
@@ -132,7 +133,7 @@ export function stateFacts({ action, params }, { body, query }, { state, userId,
         const source = entry ?? (body && !Array.isArray(body) ? body : undefined);
         if (entry) {
             facts.approved = isApproved(entry, state);
-            facts.locked = entry.isLocked === true;
+            facts.locked = entryLocked(entry, workspace.workspaceSettings);
             if (entry.timeInterval?.end === null) facts.running = true;
         } else if (action.endsWith("create") || action === "timeEntries.createForUser") {
             facts.approved = false;

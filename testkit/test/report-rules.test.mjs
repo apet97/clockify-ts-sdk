@@ -712,3 +712,70 @@ test("a shared report that no recording covers is not saved, listed or opened", 
     await missing(share(twin({ role: "project_manager" }), "", undefined, "?sharedReportsFilter=ALL_ADMIN"), /project manager's list/);
     assert.equal((await share(twin({ role: "project_manager", sharedReports: [{ ...kept, isPublic: false, userId: self }] }))).body.count, 1);
 });
+
+test("a report that starts at a midnight that the clock change skips starts with the first instant of that day", async () => {
+    // Santiago and Havana skip 00:00 to 01:00 on these Sundays, the Azores at 00:00 on the last Sunday of March; Cairo and Belgrade are the controls.
+    for (const [timeZone, day, last, before, first, late] of [
+        ["America/Santiago", "2026-09-06", "2026-09-12", "2026-09-06T03:30:00Z", "2026-09-06T04:00:00Z", "2026-09-12T13:00:00Z"],
+        ["America/Havana", "2026-03-08", "2026-03-14", "2026-03-08T04:30:00Z", "2026-03-08T05:00:00Z", "2026-03-14T13:00:00Z"],
+        ["Atlantic/Azores", "2026-03-29", "2026-04-04", "2026-03-29T00:30:00Z", "2026-03-29T01:00:00Z", "2026-04-04T13:00:00Z"],
+        ["Africa/Cairo", "2026-04-24", "2026-04-30", "2026-04-23T21:30:00Z", "2026-04-23T22:00:00Z", "2026-04-30T13:00:00Z"],
+        ["Europe/Belgrade", "2026-03-29", "2026-04-04", "2026-03-28T22:30:00Z", "2026-03-28T23:00:00Z", "2026-04-04T13:00:00Z"],
+    ]) {
+        const at = (start, seconds) => ({ start, end: new Date(Date.parse(start) + seconds * 1000).toISOString().replace(".000", ""), duration: "PT" + seconds + "S", timeZone });
+        const caller = twin({ entries: [before, first, late].map((start, index) => entry({ id: hex(64 + index), timeInterval: at(start, 600) })) });
+        const range = (end) => ({ dateRangeStart: day + "T00:00:00.000Z", dateRangeEnd: end + "T23:59:59.999Z", timeZone });
+        const { body: { timeentries: rows } } = await ask(caller, "detailed", range(day));
+        assert.deepEqual(rows.map((row) => row._id), [hex(65)], timeZone);
+        const { body: { groupOne: [person], totalsByDay } } = await ask(caller, "weekly", range(last));
+        assert.equal(person.duration, 1200, timeZone);
+        assert.equal(person.days.length, 7);
+        assert.deepEqual(person.days.map(({ duration }) => duration), [600, 0, 0, 0, 0, 0, 600], timeZone);
+        assert.equal(totalsByDay.length <= 7, true, timeZone);
+        // No recording has a bound at a time that the zone skips.
+        const reply = await caller.fetch("/workspaces/" + caller.workspaceId + "/reports/detailed", { method: "POST", body: JSON.stringify({ ...filters.detailed, ...range(day) }) });
+        assert.equal(reply.headers.get("X-Clockify-Emulator-Evidence"), timeZone === "Europe/Belgrade" ? null : "inferred", timeZone);
+    }
+});
+
+test("a report that ends at a time that the clock change skips ends with the last instant of that day", async () => {
+    // Nuuk goes from 23:00 to 00:00 on this Saturday, so its last second is 22:59:59.
+    const timeZone = "America/Nuuk", at = (start) => ({ start, end: start.replace(":30:", ":40:"), duration: "PT600S", timeZone });
+    const caller = twin({ entries: ["2026-03-29T00:30:00Z", "2026-03-29T01:30:00Z"].map((start, index) => entry({ id: hex(64 + index), timeInterval: at(start) })) });
+    const range = (start) => ({ dateRangeStart: start + "T00:00:00.000Z", dateRangeEnd: "2026-03-28T23:59:59.999Z", timeZone });
+    const { body: { timeentries: rows } } = await ask(caller, "detailed", range("2026-03-28"));
+    assert.deepEqual(rows.map((row) => row._id), [hex(64)]);
+    const { body: { groupOne: [person], totalsByDay } } = await ask(caller, "weekly", range("2026-03-22"));
+    assert.equal(person.duration, 600);
+    assert.equal(totalsByDay.length, 7);
+});
+
+test("a link refuses a range that ends before it starts, and a weekly link one that is not a week", async () => {
+    // Measured 2026-12-23 with a WEEKLY and a SUMMARY link; for a DETAILED one the refusal is inferred.
+    const caller = twin(), backwards = "Invalid date range. dateRangeStart must be before dateRangeEnd.", noWeek = "Please select date range of exactly 7 days for weekly report";
+    const mark = "X-Clockify-Emulator-Evidence", to = (day) => day + "T23:59:59.999Z", from = (day) => day + "T00:00:00.000Z";
+    for (const [type, filter] of [["WEEKLY", filters.weekly], ["SUMMARY", filters.summary], ["DETAILED", filters.detailed]]) {
+        const { id } = (await share(caller, "", { name: "Link " + type, type, isPublic: true, filter: { ...week, ...filter } })).body;
+        const open = async (start, end) => {
+            const reply = await caller.fetch("/shared-reports/" + id + "?" + new URLSearchParams({ exportType: "JSON", dateRangeStart: from(start), dateRangeEnd: to(end) }));
+            const { code, message } = await reply.json();
+            return { status: reply.status, code, message, inferred: reply.headers.get(mark) === "inferred" };
+        };
+        const swapped = await open("2026-12-31", "2026-12-01");
+        assert.deepEqual(swapped, { status: 400, code: 501, message: backwards, inferred: type === "DETAILED" }, type);
+        assert.equal((await open("2026-12-07", "2026-12-13")).status, 200, type);
+        for (const range of [["2026-12-01", "2026-12-31"], ["2026-12-03", "2026-12-03"]]) {
+            const reply = await open(...range);
+            if (type === "WEEKLY") assert.deepEqual(reply, { status: 400, code: 501, message: noWeek, inferred: false });
+            else assert.equal(reply.status, 200, type);
+        }
+    }
+});
+
+test("a detailed report without a recorded order gets a 501 that names the field, for one entry and for two", async () => {
+    for (const entries of [[entry()], [entry(), entry({ id: hex(17) })]]) {
+        const { status, body } = await ask(twin({ entries }), "detailed", { detailedFilter: { sortColumn: null } });
+        assert.deepEqual([status, body.parameter], [501, "body.detailedFilter.sortColumn"]);
+        assert.match(body.message, /No recording/);
+    }
+});

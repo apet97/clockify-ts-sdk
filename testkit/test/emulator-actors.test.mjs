@@ -303,3 +303,55 @@ test("a team manager with a role for a user group: the twin gives no answer abou
     assert.deepEqual((await requests["the managers"](direct)).data.map(({ id }) => id), [manager]);
     assert.deepEqual((await requests["the managers"](stranger)).data, []);
 });
+
+test("a caller that is bound twice writes to the one workspace and sees each switch of it", async () => {
+    const e = createClockifyEmulator();
+    const first = e.asRole("admin"), again = e.asRole("admin");
+    const seen = async ({ fetch }) => (await fetch(url(e))).json();
+    for (const [kind, amount, caller] of [["hourly-rate", 7700, again], ["cost-rate", 3300, first], ["hourly-rate", 8800, e]]) {
+        const field = kind === "hourly-rate" ? "hourlyRate" : "costRate";
+        assert.equal((await caller.fetch(url(e) + "/" + kind, { method: "PUT", body: JSON.stringify({ amount }) })).status, 200);
+        for (const reader of [e, first, again]) assert.equal((await seen(reader))[field].amount, amount);
+    }
+    e.configure({ currencies: [{ code: "EUR", isDefault: true }], plan: "PRO" });
+    for (const reader of [e, first, again]) {
+        const workspace = await seen(reader);
+        assert.deepEqual(workspace.currencies.map(row => row.code), ["EUR"]);
+        assert.equal(workspace.featureSubscriptionType, "PRO");
+    }
+});
+
+test("a project manager from asRole manages the project that the manager made, and says nothing of another one", async () => {
+    const e = createClockifyEmulator();
+    const manager = e.asRole("project_manager");
+    const make = async ({ fetch }, name) => (await (await fetch(url(e) + "/projects", { method: "POST", body: JSON.stringify({ name }) })).json()).id;
+    const edit = id => manager.fetch(url(e) + "/projects/" + id, { method: "PUT", body: JSON.stringify({ name: "Edited", color: "#03A9F4" }) });
+    const own = await make(manager, "Own"), foreign = await make(e, "Foreign");
+    // repeats-project-manager-r13.json row 55
+    assert.equal((await edit(own)).status, 200);
+    assert.equal(e.state.projects.find(row => row.id === own).name, "Edited");
+    const other = await edit(foreign);
+    assert.deepEqual([other.status, (await other.json()).parameter], [501, "seed.users"]);
+    // The list of people does not say that this one project is all that the manager manages.
+    assert.deepEqual(e.state.users.find(({ id }) => id === manager.userId).roles, [{ role: "PROJECT_MANAGER" }]);
+});
+
+test("no model decision refuses a project manager whose seeded role does not list the projects", async () => {
+    const users = [{ id: "manager", name: "Manager", status: "ACTIVE", roles: [{ role: "PROJECT_MANAGER" }] }];
+    const e = createClockifyEmulator({ seed: { users } });
+    const manager = e.asUser("manager", { settings: e.settings });
+    const reply = await manager.fetch(url(e) + "/projects/" + e.fixtures.projects.public.id, { method: "PUT", body: JSON.stringify({ name: "Edited", color: "#03A9F4" }) });
+    assert.equal(reply.status, 501);
+    assert.equal((await reply.json()).parameter, "seed.users");
+});
+
+test("asRole refuses settings or a scope that differ from those of the emulator's own caller", async () => {
+    const e = createClockifyEmulator({ role: "member" });
+    assert.throws(() => e.asRole("member", { settings: { ...e.settings, timeTrackingMode: "STOPWATCH_ONLY" } }), /Conflicting primary caller/);
+    assert.throws(() => e.asRole("member", { scope: { kiosk: true } }), /Conflicting primary caller/);
+    for (const options of [undefined, {}, { settings: structuredClone(e.settings) }, { settings: undefined }]) {
+        assert.equal(e.asRole("member", options).userId, e.userId);
+    }
+    const kiosk = createClockifyEmulator({ role: "member", scope: { kiosk: true } });
+    assert.equal(kiosk.asRole("member", { settings: kiosk.settings }).userId, kiosk.userId);
+});

@@ -6,7 +6,7 @@ import { isDeepStrictEqual } from "node:util";
 import { activeMembership, isoDuration, fieldInstant, fixtureFieldValue, personSettings } from "./entry-shapes.mjs";
 import {
     defaultReportPageSize, maxReportPage, maxReportPageSize, reportAmounts, reportGroup, reportRounder, reportTotals,
-    entriesInListWindow, roundingProfiles,
+    entriesInListWindow, roundingProfiles, tagTest,
 } from "./report-rows.mjs";
 
 const maxLoggedRequests = 10_000;
@@ -527,6 +527,7 @@ const ROLE_ERRORS = Object.freeze({
     noPermission: { message: "You don't have permission to perform this action.", code: 403 },
     unknownUser: { message: "User doesn't belong to Workspace", code: 501 },
     approvedEntry: { message: "Can't edit approved time entry.", code: 4005 },
+    lockedEntry: { message: "Can't edit locked time entry.", code: 1003 },
 });
 
 export function mockWorkspaceSettings(profile) {
@@ -634,11 +635,23 @@ function fixtureEarnings(rows, total, displayWhole) {
     const displayed = displayWhole
         ? amountByCurrency.map(({ currency, amount }) => ({ currency, amount: Math.round(amount) }))
         : amountByCurrency;
-    const amounts = [{ type: "EARNED", value: one && (total ? one.amount : displayed[0].amount), amountByCurrency: displayed }];
+    // The total adds the currencies without a conversion (reports-shape-20261213035458398.json rows 18 to 24 and 26). No recording has a group with two.
+    const totalAmount = amountByCurrency.reduce((sum, { amount }) => sum + amount, 0);
+    const value = total ? totalAmount : one && displayed[0].amount;
+    const amounts = [{ type: "EARNED", ...(value !== undefined && { value }), amountByCurrency: displayed }];
     return total
-        ? { amounts, totalAmountByCurrency: amountByCurrency, totalAmount: one?.amount ?? null }
+        ? { amounts, totalAmountByCurrency: amountByCurrency, totalAmount }
         : { amounts, currency: one?.currency, amount: one?.amount };
 }
+
+/** The ID and the name of a report row in each group that the mock has. */
+const summaryKeys = {
+    USER: (item) => [item.userId, item.userName],
+    PROJECT: (item) => [item.projectId ?? "", item.projectName],
+    CLIENT: (item) => [item.clientId, item.clientName],
+    TASK: (item) => [item.taskId ?? "", item.taskName],
+    DATE: ({ timeInterval: { start } }) => [start.slice(0, 10), start.slice(0, 10)],
+};
 
 function fixtureMeasure(body, kind, workspace, userId, state, reportRow) {
     const { amountShown, dateRangeStart, dateRangeEnd, rounding } = body;
@@ -946,10 +959,9 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
     const reportRow = (item, earned, round) => {
         const projectRow = state.projects.find((row) => row.id === item.projectId);
         const taskRow = tasks.find((row) => row.id === item.taskId);
-        const end = item.timeInterval.end ?? new Date().toISOString();
         const start = Date.parse(item.timeInterval.start);
-        const elapsed = Math.round((Date.parse(end) - start) / 1000);
-        const adjust = round && item.timeInterval.end && Number.isSafeInteger(elapsed) && elapsed >= 0;
+        const elapsed = Math.round((Date.parse(item.timeInterval.end) - start) / 1000);
+        const adjust = round && Number.isSafeInteger(elapsed) && elapsed >= 0;
         const duration = adjust ? round(elapsed) : elapsed;
         const reportedEnd = adjust ? new Date(start + duration * 1000).toISOString().replace(".000Z", "Z") : item.timeInterval.end;
         const currency = item.hourlyRate?.currency;
@@ -974,7 +986,7 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
             approvalRequestId: null,
             type: "REGULAR",
             timeInterval: { start: item.timeInterval.start, end: reportedEnd, duration },
-            ...(earned && item.timeInterval.end && typeof item.billable === "boolean" && /^[A-Z]{3}$/.test(currency)
+            ...(earned && typeof item.billable === "boolean" && /^[A-Z]{3}$/.test(currency)
                 && Number.isSafeInteger(rate) && Number.isSafeInteger(rate * duration)
                 && { currency, rate, amount: state.reportRounding ? Math.round(rate * duration / 3600) : rate * duration / 3600 }),
         };
@@ -1159,8 +1171,14 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
             }
         }
         const ifMeasured = (caseId, produce, context) => (measured(caseId) ? answer(caseId, produce, context) : unmeasured());
+        // Below owner, the start of an own entry decides, the stored one and a new one (capabilities-sweep-locks-fixed-20261215210326909.json rows 239 to
+        // 254, and the same rows of the two manager roles).
+        const sealed = (record, start) => state.scenarios?.includes("locked") && !owner && record?.userId === userId &&
+            [record.timeInterval.start, start].some((time) => Date.parse(time) < Date.parse(settings.lockTimeEntries));
+        const refuseSealed = (caseId) => refuse(403, ROLE_ERRORS.lockedEntry, caseId, settings.automaticLock ? "automatic_lock" : "fixed_lock");
         if (resource === "user" && rest.length === 3 && sub === "time-entries" && method === "DELETE") {
             const ids = (url.searchParams.get("time-entry-ids") ?? "").split(",");
+            if (state.entries.some((item) => ids.includes(item.id) && sealed(item))) return refuseSealed("entries.delete_many_own");
             return ifMeasured(id === userId ? "entries.delete_many_own" : "entries.delete_many_other", () => {
                 const gone = state.entries.filter((item) => ids.includes(item.id));
                 for (const item of gone) state.entries.splice(state.entries.indexOf(item), 1);
@@ -1501,6 +1519,7 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
             if (start !== undefined) record.timeInterval.start = start;
             if (end !== undefined) record.timeInterval.end = end;
             record.timeInterval.duration = record.timeInterval.end ? isoDuration(record.timeInterval.start, record.timeInterval.end) : null;
+            if (state.scenarios?.includes("locked")) record.isLocked = Boolean(record.timeInterval.end) && Date.parse(record.timeInterval.start) < Date.parse(settings.lockTimeEntries);
             return record;
         };
         if (resource === "time-entries") {
@@ -1523,6 +1542,7 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
                 }
                 if (method === "PUT") {
                     const body = await readBody(req);
+                    if (sealed(record, body.start)) return refuseSealed("entry.update_own");
                     if (own && body.projectId && kindOf(body.projectId) === "hidden" && deniedHidden()) {
                         return refuse(400, ROLE_ERRORS.hiddenProject, "entry.create_on_hidden_project", "hidden_project");
                     }
@@ -1533,6 +1553,7 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
                     return answer(own ? "entry.update_own" : measured("entry.update_other_switch_on") ? "entry.update_other_switch_on" : "entry.update_other", () => changeEntry(record, replaced));
                 }
                 if (method === "DELETE") {
+                    if (sealed(record)) return refuseSealed("entry.delete_own");
                     const switchOn = !own && measured("entry.delete_other_switch_on");
                     return answer(own ? "entry.delete_own" : switchOn ? "entry.delete_other_switch_on" : "entry.update_other", () => {
                         state.entries.splice(state.entries.indexOf(record), 1);
@@ -1545,6 +1566,7 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
         if (resource === "user" && sub === "time-entries" && rest.length === 5 && rest[4] === "duplicate" && method === "POST" && id === userId) {
             const record = state.entries.find((item) => item.id === subId);
             if (record?.userId !== userId) return unmeasured();
+            if (sealed(record)) return refuseSealed("entry.duplicate_own");
             return answer("entry.duplicate_own", () => {
                 const copy = { ...structuredClone(record), id: nextId() };
                 state.entries.push(copy);
@@ -1558,6 +1580,7 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
                 const body = await readBody(req);
                 const changes = (Array.isArray(body) ? body : []).map((change) => ({ change, record: state.entries.find((item) => item.id === change.id) }));
                 if (changes.length === 0 || changes.some(({ record }) => record?.userId !== userId)) return unmeasured();
+                if (changes.some(({ change, record }) => sealed(record, change.start))) return refuseSealed("entries.bulk_edit_own");
                 return answer("entries.bulk_edit_own", () => changes.map(({ change, record }) => changeEntry(record, change)));
             }
             if (method === "PATCH" && fieldControl) {
@@ -1580,6 +1603,7 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
                 const running = state.entries.find((item) => item.userId === userId && !item.timeInterval.end);
                 const body = await readBody(req);
                 if (!running) return refuse(404, { message: "Currently running time entry doesn't exist on workspace " + workspaceId + " for user " + userId, code: 404 }, null);
+                if (sealed(running)) return refuseSealed("timer.stop_without_task");
                 if (!running.projectId && settings.forceProjects) return refuse(400, ROLE_ERRORS.projectRequired, "timer.stop_without_task", "no_project");
                 if (profile === "f" && cases.has("timer.stop_without_tag_or_description") && (!running.description || (running.tagIds ?? []).length === 0)) {
                     return answer("timer.stop_without_tag_or_description", () => running, { errorBody: running.description ? ROLE_ERRORS.tagRequired : ROLE_ERRORS.descriptionRequired });
@@ -1614,31 +1638,32 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
                 }
             }
             if (id === "weekly") return answer(caseId, () => ({ totals: [], groupOne: [] }));
+            const groups = body.summaryFilter?.groups ?? ["PROJECT"], tagged = body.tags?.ids?.length ? tagTest(body.tags) : () => true;
+            if (id === "summary" && ["TASK", "TIMEENTRY"].includes(groups[0])) {
+                return refuse(400, { code: 501, message: "First group cannot be null, DESCRIPTION or TASK" }, caseId, "summary_first_group");
+            }
+            if (!tagged || (id === "summary" && groups.some((group) => !Object.hasOwn(summaryKeys, group)))) {
+                res.mockDerived = "unmodeled_report_input";
+                return "not_found";
+            }
             return answer(caseId, () => {
                 const priced = configured || state.scenarios?.includes("multiple-currencies");
                 const round = configured && body.rounding === true ? reportRounder(roundingProfiles.get(state.reportRounding)) : undefined;
-                let rows = state.entries.filter((item) => item.userId === userId || seesOthers);
-                if (ids.length) rows = rows.filter((item) => ids.includes(item.userId) === (body.users?.contains !== "DOES_NOT_CONTAIN"));
+                const takes = (filter, value) => !filter?.ids?.length || filter.ids.includes(value) === (filter.contains !== "DOES_NOT_CONTAIN");
+                // A running entry is in no report (report-surface-edges.json rows 144 to 149).
+                let rows = state.entries.filter((item) => item.timeInterval.end && (item.userId === userId || seesOthers));
+                rows = rows.filter((item) => takes(body.users, item.userId) && takes(body.projects, item.projectId) && takes(body.tasks, item.taskId) &&
+                    tagged(item.tagIds ?? []));
                 if (body.dateRangeStart) rows = rows.filter((item) => Date.parse(item.timeInterval.start) >= Date.parse(body.dateRangeStart));
                 if (body.dateRangeEnd) {
                     const end = Date.parse(body.dateRangeEnd);
                     rows = rows.filter((item) => configured ? Date.parse(item.timeInterval.start) < end : Date.parse(item.timeInterval.start) <= end);
                 }
-                const projectIds = body.projects?.ids ?? [];
-                if (projectIds.length) rows = rows.filter((item) => projectIds.includes(item.projectId));
-                const taskIds = body.tasks?.ids ?? [];
-                if (taskIds.length) rows = rows.filter((item) => taskIds.includes(item.taskId));
                 if (body.description) rows = rows.filter((item) => item.description.toLowerCase().includes(String(body.description).toLowerCase()));
                 const earned = priced && (body.amountShown === undefined || body.amountShown === "EARNED");
                 if (priced && body.withoutDescription === true) rows = rows.filter((item) => item.description === "");
                 if (priced && typeof body.billable === "boolean") rows = rows.filter((item) => item.billable === body.billable);
-                if (priced && body.tags?.contains === "CONTAINS" && body.tags.containedInTimeentry === "CONTAINS" && body.tags.ids?.length) {
-                    rows = rows.filter((item) => item.tagIds?.some((tag) => body.tags.ids.includes(tag)));
-                }
-                let reportRows = rows.map((item) => reportRow(item, earned, round));
-                if (priced && body.clients?.contains === "CONTAINS" && body.clients.ids?.length) {
-                    reportRows = reportRows.filter((item) => body.clients.ids.includes(item.clientId));
-                }
+                const reportRows = rows.map((item) => reportRow(item, earned, round)).filter((item) => takes(body.clients, item.clientId));
                 const totalTime = reportRows.reduce((sum, item) => sum + item.timeInterval.duration, 0);
                 const totalBillableTime = priced ? reportRows.reduce((sum, item) => sum + (item.billable ? item.timeInterval.duration : 0), 0) : 0;
                 const totals = [{
@@ -1649,13 +1674,11 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
                     const { page: number = 1, pageSize = 50 } = body.detailedFilter ?? {};
                     return { totals, timeentries: reportRows.slice((number - 1) * pageSize, number * pageSize) };
                 }
-                const groups = body.summaryFilter?.groups ?? ["PROJECT"];
-                const keyOf = (item, group) => (group === "USER" ? [item.userId, item.userName] : group === "TASK" ? [item.taskId ?? "", item.taskName] : group === "CLIENT" ? [item.clientId, item.clientName] : group === "DATE" ? [item.timeInterval.start.slice(0, 10), item.timeInterval.start.slice(0, 10)] : [item.projectId ?? "", item.projectName]);
                 const group = (items, depth) => {
                     if (depth >= groups.length) return undefined;
                     const buckets = new Map();
                     for (const item of items) {
-                        const [key, name] = keyOf(item, groups[depth]);
+                        const [key, name] = summaryKeys[groups[depth]](item);
                         if (!buckets.has(key)) buckets.set(key, { _id: key, name, duration: 0, amount: priced ? undefined : 0, amounts: [], items: [] });
                         const bucket = buckets.get(key);
                         bucket.duration += item.timeInterval.duration;

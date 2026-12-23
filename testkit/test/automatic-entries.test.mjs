@@ -157,3 +157,29 @@ test("a coming holiday whose automatic entry is switched off leaves the reads op
         assert.deepEqual(await send("GET", `/user/${userId}/time-entries`), { status: 200, body: [] });
     }
 });
+
+test("a rejection has no recorded result once the policy no longer writes the entry that it wrote", async () => {
+    const off = { enabled: false, defaultEntities: null };
+    const { state, request, decide } = workspace(), { body: { id } } = await request(hex(3), "2026-12-01");
+    await decide(id, "APPROVED");
+    state.policies[1].automaticTimeEntryCreation = off;
+    const { status, body } = await decide(id, "REJECTED");
+    assert.deepEqual([status, body.parameter, state.entries.length, state.timeOffRequests[0].status.statusType], [501, "seed.policies", 1, "APPROVED"]);
+    // live-time-off.json row 104: a policy that never had automatic entries.
+    const without = workspace({ automatic: off }), { body: { id: plain } } = await without.request(hex(3), "2026-12-01");
+    for (const decision of ["APPROVED", "REJECTED"]) assert.equal((await without.decide(plain, decision)).status, 200);
+});
+
+test("no recording works on a request or a balance after its policy was deleted", async () => {
+    const { state, userId, send, request, decide } = workspace(), { body: { id } } = await request(hex(3), "2026-12-01");
+    assert.equal((await send("PATCH", "/time-off/balance/policy/" + hex(3), { userIds: [userId], value: 10, note: "x" })).status, 204);
+    const [{ id: assignment }] = state.balanceAssignments, path = "/time-off/balance/assignment/" + assignment + "/user/" + userId + "/policy/" + hex(3);
+    assert.equal((await send("PATCH", "/time-off/policies/" + hex(3), { status: "ARCHIVED" })).status, 200);
+    assert.equal((await send("DELETE", "/time-off/policies/" + hex(3))).status, 200);
+    const before = structuredClone(state);
+    for (const reply of [await decide(id, "APPROVED"), await decide(id, "REJECTED"), await send("PUT", path, { balanceChange: 3 }), await send("DELETE", path, { note: "x" })]) {
+        assert.deepEqual([reply.status, reply.body?.parameter], [501, "seed.policies"]);
+        assert.match(reply.body.message, /policy that is gone/);
+    }
+    assert.deepEqual(state, before);
+});

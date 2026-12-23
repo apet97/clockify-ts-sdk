@@ -229,3 +229,48 @@ test("removed fixtures cannot masquerade as successful project, task or time-ent
         assert.equal(mock.requests.at(-1).case, null);
     }
 });
+
+test("below owner, the lock date also refuses the change, the move, the copy and the deletion of an own entry", async (t) => {
+    // capabilities-sweep-locks-fixed-20261215210326909.json rows 239, 241, 244, 246 and 248 (member), and the same rows of the two manager roles.
+    const old = { start: "2026-01-15T10:00:00Z", end: "2026-01-15T10:01:00Z" };
+    for (const lockSchedule of [undefined, "weekly"]) for (const role of ["member", "project_manager", "team_manager", "owner"]) {
+        const mock = seedWorkspace({ role, scenarios: ["locked"], lockSchedule, seed: { entries: [{ description: "Seeded", timeInterval: old }] } });
+        const { send, entries } = await serve(t, mock);
+        const [locked, open, seeded] = ["Before cutoff", "After cutoff", "Seeded"].map((text) => mock.state.entries.find((row) => row.description === text));
+        const time = ({ timeInterval: { start, end }, projectId }) => ({ start, end, projectId, description: "Changed" });
+        const requests = [
+            ["/time-entries/" + locked.id, "PUT", time(locked)], ["/time-entries/" + open.id, "PUT", { ...time(open), ...old }], ["/time-entries/" + seeded.id, "PUT", time(seeded)],
+            [entries + "/" + locked.id + "/duplicate", "POST"], [entries, "PUT", [{ id: open.id, ...time(open) }, { id: locked.id, ...time(locked) }]], [entries, "PUT", [{ id: open.id, ...time(open), ...old }]],
+            [entries + "?time-entry-ids=" + open.id + "," + locked.id, "DELETE"], ["/time-entries/" + locked.id, "DELETE"], ["/time-entries/" + seeded.id, "DELETE"],
+        ];
+        const kept = structuredClone(mock.state.entries);
+        for (const [route, method, body] of requests) {
+            const reply = await send(route, method, body), what = [role, lockSchedule, method, route].join(" ");
+            if (role === "owner") {
+                assert.ok(reply.status < 300 || reply.status === 404, what + " " + reply.status);
+                continue;
+            }
+            assert.deepEqual(reply, { status: 403, body: { code: 1003, message: "Can't edit locked time entry." } }, what);
+            assert.deepEqual(mock.state.entries, kept, what);
+        }
+        if (role !== "owner") assert.equal((await send("/time-entries/" + open.id, "PUT", time(open))).status, 200);
+    }
+});
+
+test("below owner, a timer that started before the lock date cannot be stopped", async (t) => {
+    const mock = seedWorkspace({ role: "member", scenarios: ["locked"], seed: { entries: [{ description: "Running", timeInterval: { start: "2026-01-15T10:00:00Z", end: null } }] } });
+    const { send, entries } = await serve(t, mock);
+    const reply = await send(entries, "PATCH", { end: "2026-01-15T11:00:00Z" });
+    assert.deepEqual([reply.status, reply.body.code], [403, 1003]);
+    assert.equal(mock.state.entries.at(-1).timeInterval.end, null);
+});
+
+test("an entry that the owner moves over the lock date is locked by its new start", async (t) => {
+    // live-settings-lock.json rows 125 and 129: an entry that leaves the locked time is no longer locked.
+    const mock = seedWorkspace({ role: "owner", scenarios: ["locked"] }), { send } = await serve(t, mock);
+    const [locked, open] = ["Before cutoff", "After cutoff"].map((text) => mock.state.entries.find((row) => row.description === text));
+    const times = [locked, open].map(({ timeInterval: { start, end } }) => ({ start, end }));
+    assert.deepEqual([locked.isLocked, open.isLocked], [true, false]);
+    assert.equal((await send("/time-entries/" + locked.id, "PUT", times[1])).body.isLocked, false);
+    assert.equal((await send("/time-entries/" + open.id, "PUT", times[0])).body.isLocked, true);
+});
