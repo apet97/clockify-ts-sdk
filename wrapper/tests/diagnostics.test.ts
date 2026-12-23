@@ -160,6 +160,17 @@ describe("clockifyDiagnostics", () => {
         expect(JSON.stringify(result)).not.toContain(marker);
     });
 
+    it.each(["?token=query-secret-marker", "#query-secret-marker", "?"])("flags a base URL that ends in %s, which createClockifyClient refuses", (tail) => {
+        for (const url of [`https://api.clockify.me/api/v1${tail}`, `http://127.0.0.1:4010/api/v1${tail}`]) {
+            expect(() => createClockifyClient({ apiKey: "api", baseUrl: url })).toThrow(/query string or fragment/);
+            const result = clockifyDiagnostics({ apiKey: "api", baseUrl: url, env: {}, nodeVersion: "22.13.0" });
+            expect(result.checks.baseUrl).toMatchObject({ status: "override", allowlist: "rejected" });
+            expect(result.checks.baseUrl.recovery).toMatch(/query string or fragment/);
+            expect(result.warnings.join("\n")).toMatch(/base URL is rejected by SDK validation/);
+            expect(JSON.stringify(result)).not.toContain("query-secret-marker");
+        }
+    });
+
     it("flags a non-Clockify base URL override as rejected with recovery guidance", () => {
         const result = clockifyDiagnostics({
             apiKey: "api",

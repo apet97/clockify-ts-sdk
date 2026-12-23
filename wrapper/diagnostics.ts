@@ -1,6 +1,6 @@
 import { classifyClockifyBaseUrl } from "./create-client.js";
 import { hostEnv, hostNodeVersion } from "./internal/host-env.js";
-import { buildServiceBaseUrlOverrides, validateRoutingOptions, type ClockifyRoutingOptions } from "./internal/routing.js";
+import { buildServiceBaseUrlOverrides, hasQueryOrFragment, validateRoutingOptions, type ClockifyRoutingOptions } from "./internal/routing.js";
 
 const ENV_API_KEY = "CLOCKIFY_API_KEY";
 const ENV_ADDON_TOKEN = "CLOCKIFY_ADDON_TOKEN";
@@ -238,9 +238,12 @@ function baseUrlCheck(
         };
     }
     const classification = classifyClockifyBaseUrl(baseUrl);
-    const allowlist: "allowed" | "rejected" = classification.allowed ? "allowed" : "rejected";
-    const recovery = classification.allowed
+    const query = classification.allowed && hasQueryOrFragment(baseUrl, new URL(baseUrl));
+    const allowlist: "allowed" | "rejected" = classification.allowed && !query ? "allowed" : "rejected";
+    const recovery = allowlist === "allowed"
         ? "Use the default Clockify API base URL for live work; keep overrides for mocks or replay."
+        : query
+          ? "Remove the query string or fragment: operation paths are appended to a base URL. createClockifyClient will reject this one."
         : classification.category === "non-clockify"
           ? `${classification.reason} createClockifyClient will reject this host unless allowNonClockifyHttpsHost is set.`
           : `${classification.reason} createClockifyClient will reject this base URL.`;
