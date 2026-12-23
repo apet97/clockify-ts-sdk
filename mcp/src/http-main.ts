@@ -17,6 +17,7 @@ import {
     createClockifyMcpHttpHandler,
     toClockifyMcpNodeHandler,
 } from "./http.js";
+import { OperatorError, operatorAction } from "./operator-error.js";
 import type { pruneExpiredConfirmations as PruneConfirmations } from "./remote/confirmations.js";
 import type { PostgresPool, PostgresPoolPressure } from "./remote/postgres.js";
 import { REMOTE_SCOPES } from "./remote/types.js";
@@ -319,7 +320,7 @@ export async function main(
         writeLifecycle({ event: "service_lifecycle", phase: "ready" });
         return 0;
     } catch (error) {
-        const reason = error instanceof TypeError ? "configuration" : "runtime";
+        const reason = error instanceof TypeError || error instanceof OperatorError ? "configuration" : "runtime";
         const failedStage: StartupStage =
             runtime.state.kind === "preflight"
                 ? "configuration"
@@ -329,12 +330,15 @@ export async function main(
                     ? (runtime.state.interruptedStage ?? "runtime")
                     : "runtime";
         raiseExitCode(isParseArgsError(error) ? 2 : 1);
+        const action = isParseArgsError(error)
+            ? "The service takes only --help. Configure it through its environment."
+            : operatorAction(error);
         writeLifecycle({
             event: "service_lifecycle",
             phase: "fatal",
             reason,
             failure: failureForStartupStage(failedStage),
-            ...(error instanceof ModeConfigurationError ? { operatorAction: error.message } : {}),
+            ...(action === undefined ? {} : { operatorAction: action }),
         });
         try {
             await shutdown(reason);
@@ -528,8 +532,6 @@ function failureForStartupStage(stage: StartupStage): LifecycleFailure {
 
 type CommonConfig = ReturnType<typeof commonConfig>;
 
-class ModeConfigurationError extends TypeError {}
-
 function withoutBlankOptions(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
     return Object.fromEntries(Object.entries(env).filter(([name, value]) => {
         if (name === "CLOCKIFY_MCP_READ_ONLY") return true;
@@ -542,12 +544,12 @@ function withoutBlankOptions(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
 function requireServiceConfig(env: NodeJS.ProcessEnv) {
     const mode = env.CLOCKIFY_MCP_AUTH_MODE?.trim() || "api-key";
     if (mode !== "oauth" && mode !== "api-key") {
-        throw new ModeConfigurationError("Set CLOCKIFY_MCP_AUTH_MODE to api-key or oauth.");
+        throw new OperatorError("Set CLOCKIFY_MCP_AUTH_MODE to api-key or oauth.");
     }
     if (mode === "api-key") {
         for (const name of ["CLOCKIFY_REGION", "CLOCKIFY_SUBDOMAIN", "CLOCKIFY_BASE_URL"]) {
             if (Object.hasOwn(env, name)) {
-                throw new ModeConfigurationError(`Remove ${name} from the API-key HTTP environment. Use stdio for custom Clockify routing.`);
+                throw new OperatorError(`Remove ${name} from the API-key HTTP environment. Use stdio for custom Clockify routing.`);
             }
         }
         const conflicts = Object.keys(env).filter(name =>
@@ -555,7 +557,7 @@ function requireServiceConfig(env: NodeJS.ProcessEnv) {
             ["CLOCKIFY_MCP_PUBLIC_URL", "CLOCKIFY_MCP_KEYRING_FILE", "CLOCKIFY_MCP_MIGRATION_MODE"].includes(name)
         ).sort();
         if (conflicts.length) {
-            throw new ModeConfigurationError(`Remove ${conflicts.join(", ")} or set CLOCKIFY_MCP_AUTH_MODE=oauth.`);
+            throw new OperatorError(`Remove ${conflicts.join(", ")} or set CLOCKIFY_MCP_AUTH_MODE=oauth.`);
         }
     }
     env = withoutBlankOptions(env);
@@ -563,7 +565,7 @@ function requireServiceConfig(env: NodeJS.ProcessEnv) {
     if (mode === "oauth") return { ...config, ...requireOAuthConfig(env), mode } as const;
     const loopback = ["127.0.0.1", "localhost", "::1"].includes(config.bindHost);
     if (!loopback && !env.CLOCKIFY_MCP_HOST_ALLOWLIST) {
-        throw new ModeConfigurationError("Set CLOCKIFY_MCP_HOST_ALLOWLIST when binding outside loopback.");
+        throw new OperatorError("Set CLOCKIFY_MCP_HOST_ALLOWLIST when binding outside loopback.");
     }
     const apiKeyOptions = {
         ...(env.CLOCKIFY_MCP_WORKSPACE_ID === undefined ? {} : { workspaceId: env.CLOCKIFY_MCP_WORKSPACE_ID }),
@@ -578,16 +580,16 @@ function requireServiceConfig(env: NodeJS.ProcessEnv) {
 }
 
 function requireOAuthConfig(env: NodeJS.ProcessEnv) {
-    const publicUrl = new URL(required(env, "CLOCKIFY_MCP_PUBLIC_URL"));
+    const publicUrl = requiredUrl(env, "CLOCKIFY_MCP_PUBLIC_URL");
     const issuer = required(env, "CLOCKIFY_MCP_OAUTH_ISSUER");
-    const jwksUrl = new URL(required(env, "CLOCKIFY_MCP_OAUTH_JWKS_URL"));
+    const jwksUrl = requiredUrl(env, "CLOCKIFY_MCP_OAUTH_JWKS_URL");
     const authorizationEndpoint = requireExactHttpsUrl(
         required(env, "CLOCKIFY_MCP_OAUTH_AUTHORIZATION_ENDPOINT"),
-        "OAuth authorization endpoint",
+        "CLOCKIFY_MCP_OAUTH_AUTHORIZATION_ENDPOINT",
     ).href;
     const tokenEndpoint = requireExactHttpsUrl(
         required(env, "CLOCKIFY_MCP_OAUTH_TOKEN_ENDPOINT"),
-        "OAuth token endpoint",
+        "CLOCKIFY_MCP_OAUTH_TOKEN_ENDPOINT",
     ).href;
     const jwtAlgorithms = commaList(
         required(env, "CLOCKIFY_MCP_OAUTH_JWT_ALGORITHMS"),
@@ -597,9 +599,7 @@ function requireOAuthConfig(env: NodeJS.ProcessEnv) {
         issuer,
         jwksUrl,
         jwtAlgorithms,
-        introspectionUrl: new URL(
-            required(env, "CLOCKIFY_MCP_OAUTH_INTROSPECTION_URL"),
-        ),
+        introspectionUrl: requiredUrl(env, "CLOCKIFY_MCP_OAUTH_INTROSPECTION_URL"),
         oauthClientId: required(env, "CLOCKIFY_MCP_OAUTH_CLIENT_ID"),
         oauthClientSecretFile: required(
             env,
@@ -624,13 +624,8 @@ function requireOAuthConfig(env: NodeJS.ProcessEnv) {
 }
 
 function commonConfig(env: NodeJS.ProcessEnv) {
-    let defaultToolCategories, readOnly;
-    try {
-        defaultToolCategories = selectToolSurface(env);
-        readOnly = selectReadOnly(env);
-    } catch (cause) {
-        throw new TypeError("invalid tool surface", { cause });
-    }
+    const defaultToolCategories = selectToolSurface(env);
+    const readOnly = selectReadOnly(env);
     return {
         originAllowlist: env.CLOCKIFY_MCP_ORIGIN_ALLOWLIST
             ? commaList(env.CLOCKIFY_MCP_ORIGIN_ALLOWLIST)
@@ -659,7 +654,7 @@ function commonConfig(env: NodeJS.ProcessEnv) {
 function rejectLocalCredentialEnvironment(env: NodeJS.ProcessEnv): void {
     for (const name of ["CLOCKIFY_API_KEY", "CLOCKIFY_WORKSPACE_ID"] as const) {
         if (Object.prototype.hasOwnProperty.call(env, name)) {
-            throw new TypeError(
+            throw new OperatorError(
                 `${name} must be absent when starting the multi-user HTTP service`,
             );
         }
@@ -668,8 +663,14 @@ function rejectLocalCredentialEnvironment(env: NodeJS.ProcessEnv): void {
 
 function required(env: NodeJS.ProcessEnv, name: string): string {
     const value = env[name]?.trim();
-    if (!value) throw new TypeError(`${name} is required`);
+    if (!value) throw new OperatorError(`${name} is required`);
     return value;
+}
+
+function requiredUrl(env: NodeJS.ProcessEnv, name: string): URL {
+    const url = URL.parse(required(env, name));
+    if (!url) throw new OperatorError(`${name} must be an absolute URL`);
+    return url;
 }
 
 function commaList(value: string): readonly string[] {
@@ -677,7 +678,7 @@ function commaList(value: string): readonly string[] {
         .split(",")
         .map((part) => part.trim())
         .filter(Boolean);
-    if (values.length === 0) throw new TypeError("comma-separated setting is empty");
+    if (values.length === 0) throw new OperatorError("comma-separated setting is empty");
     return [...new Set(values)];
 }
 
@@ -685,7 +686,7 @@ function parsePort(value: string | undefined): number {
     if (!value?.trim()) return DEFAULT_PORT;
     const port = Number(value);
     if (!Number.isSafeInteger(port) || port < 1 || port > 65_535) {
-        throw new TypeError("CLOCKIFY_MCP_PORT must be between 1 and 65535");
+        throw new OperatorError("CLOCKIFY_MCP_PORT must be between 1 and 65535");
     }
     return port;
 }
@@ -693,7 +694,7 @@ function parsePort(value: string | undefined): number {
 function parseMigrationMode(value: string | undefined): "apply" | "verify" {
     const mode = value?.trim() || "apply";
     if (mode !== "apply" && mode !== "verify") {
-        throw new TypeError("CLOCKIFY_MCP_MIGRATION_MODE must be apply or verify");
+        throw new OperatorError("CLOCKIFY_MCP_MIGRATION_MODE must be apply or verify");
     }
     return mode;
 }
@@ -708,7 +709,7 @@ function parseBoundedInteger<Fallback extends number | undefined>(
     if (!value?.trim()) return fallback;
     const parsed = Number(value);
     if (!Number.isSafeInteger(parsed) || parsed < minimum || parsed > maximum) {
-        throw new TypeError(`${name} must be between ${minimum} and ${maximum}`);
+        throw new OperatorError(`${name} must be between ${minimum} and ${maximum}`);
     }
     return parsed;
 }
@@ -827,9 +828,9 @@ function startConfirmationCleanup(
 }
 
 if (resolvesToModule(process.argv[1], import.meta.filename)) {
-    main().then(
     // A full log disk or a log reader that ended must not end the service. The line is lost, the next one is tried again.
     process.stderr.on("error", () => {});
+    main().then(
         (code) => {
             setProcessExitCodeAtLeast(code);
         },

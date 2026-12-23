@@ -1,5 +1,6 @@
 import type { Buffer } from "node:buffer";
 
+import { OperatorError } from "../operator-error.js";
 import type { ToolRisk } from "../tool-risk.js";
 
 import type { AesGcmKeyring } from "./crypto.js";
@@ -155,7 +156,7 @@ export class PostgresEncryptionService {
             [this.keyring.keyIds],
         );
         if (result.rows[0]?.missing_key !== false) {
-            throw new Error(UNREADABLE_KEYRING);
+            throw new OperatorError(UNREADABLE_KEYRING);
         }
     }
 
@@ -165,14 +166,14 @@ export class PostgresEncryptionService {
             ([keyId, rows]) => rows > 0 && !this.keyring.has(keyId),
         );
         if (unreadable) {
-            throw new Error(UNREADABLE_KEYRING);
+            throw new OperatorError(UNREADABLE_KEYRING);
         }
         try {
             await this.assertCiphertextSamplesReadable(
                 Object.keys(status.rowsByKeyId),
             );
         } catch {
-            throw new Error(UNREADABLE_KEYRING);
+            throw new OperatorError(UNREADABLE_KEYRING);
         }
     }
 
@@ -244,7 +245,7 @@ export class PostgresEncryptionService {
                 "SELECT pg_try_advisory_lock(hashtext('clockify115-mcp-encryption-rotation')) AS locked",
             );
             locked = result.rows[0]?.locked === true;
-            if (!locked) throw new Error("another encryption rotation is already running");
+            if (!locked) throw new OperatorError("another encryption rotation is already running");
             await this.assertReadable();
             await assertAllActiveCiphertextReadable(
                 coordinator,
@@ -297,7 +298,7 @@ async function assertAllActiveCiphertextReadable(
             await connection.query("ROLLBACK");
         } catch {
         }
-        throw new Error(UNREADABLE_KEYRING);
+        throw new OperatorError(UNREADABLE_KEYRING);
     }
 }
 
@@ -494,6 +495,6 @@ function requireDate(value: Date): Date {
 
 function requireBatchSize(value: number): void {
     if (!Number.isSafeInteger(value) || value < 1 || value > MAX_ROTATION_BATCH_SIZE) {
-        throw new Error(`rotation batch size must be between 1 and ${MAX_ROTATION_BATCH_SIZE}`);
+        throw new OperatorError(`rotation batch size must be between 1 and ${MAX_ROTATION_BATCH_SIZE}`);
     }
 }

@@ -44,6 +44,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 - The HTTP server goes on when its log cannot be written, for example with a full disk. Before, it ended.
 - The HTTP server keeps an idle connection for 125 seconds (before: 5), longer than common proxies do. A proxy that used a connection again at the moment of its close answered 502.
 - The HTTP server reports `pool_pressure` only when all database connections are in use, not at each start.
+- The `fatal` line of the HTTP server (`operatorAction`) and the errors of `clockify115-mcp-admin` (`message`) say which setting, file or right to correct, and never show a value. Most of them said only `invalid_configuration` or `command_failed`.
 - The README's install from a checkout works in a fresh clone: `make sdk-codegen` comes before the build. Without it, the build ended with TS2307 for `./src/core/index.js`.
 - The README shows how to use the server without a Clockify account: `node examples/serve.mjs` serves the testkit's local Clockify.
 - `clockify_entries_log` refuses a `start` without an `end` or `durationSeconds`, and sends nothing. It booked the time from the start up to now, so a start of yesterday became an entry of a day. `clockify_log_work` refused this already. `durationSeconds` alone still ends now.

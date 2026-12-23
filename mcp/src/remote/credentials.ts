@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { PrincipalNotProvisionedError } from "../http-context.js";
+import { OperatorError } from "../operator-error.js";
 
 import type { AesGcmKeyring } from "./crypto.js";
 import {
@@ -354,17 +355,17 @@ function normalizeCredential(
     const workspaceId = input.workspaceId.toLowerCase();
     const region = input.region ?? "global";
     const subdomain = input.subdomain?.toLowerCase();
-    if (!WORKSPACE_ID.test(workspaceId)) throw new Error("workspace id must be 24 hex characters");
-    if (!REGIONS.has(region)) throw new Error("unsupported Clockify region");
+    if (!WORKSPACE_ID.test(workspaceId)) throw new OperatorError("workspace id must be 24 hex characters");
+    if (!REGIONS.has(region)) throw new OperatorError("unsupported Clockify region");
     if (subdomain !== undefined && (!SUBDOMAIN.test(subdomain) || !SUBDOMAIN_REGIONS.has(region))) {
-        throw new Error("subdomain requires a supported regional routing profile");
+        throw new OperatorError("subdomain requires a supported regional routing profile");
     }
     if (
         !input.apiKey ||
         input.apiKey.trim() !== input.apiKey ||
         Buffer.byteLength(input.apiKey, "utf8") > MAX_API_KEY_BYTES
     ) {
-        throw new Error("API key must be non-empty, trimmed, and no larger than 8 KiB");
+        throw new OperatorError("API key must be non-empty, trimmed, and no larger than 8 KiB");
     }
     return {
         workspaceId,
@@ -376,7 +377,7 @@ function normalizeCredential(
 
 function requireSubject(subject: string): void {
     if (!isValidPrincipalSubject(subject)) {
-        throw new Error("subject must be a non-empty stable identifier");
+        throw new OperatorError("subject must be a non-empty stable identifier");
     }
 }
 

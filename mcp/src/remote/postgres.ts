@@ -5,6 +5,8 @@ import {
     type QueryResultRow,
 } from "pg";
 
+import { OperatorError } from "../operator-error.js";
+
 import { readMode600File, readMode600Secret } from "./crypto.js";
 import type {
     QueryResult,
@@ -147,18 +149,18 @@ export class PostgresPool extends PostgresQueryable implements SqlPool {
         options: PostgresPoolOptions = {},
     ): Promise<PostgresPool> {
         if (Object.prototype.hasOwnProperty.call(env, "DATABASE_URL")) {
-            throw new Error(
+            throw new OperatorError(
                 "DATABASE_URL is not accepted; use CLOCKIFY_MCP_DATABASE_URL_FILE",
             );
         }
         if (Object.prototype.hasOwnProperty.call(env, "PGPASSWORD")) {
-            throw new Error("PGPASSWORD is not accepted; use a mode-0600 PGPASSFILE");
+            throw new OperatorError("PGPASSWORD is not accepted; use a mode-0600 PGPASSFILE");
         }
         const serviceOverride = SERVICE_OWNED_PG_ENVIRONMENT.find((name) =>
             Object.prototype.hasOwnProperty.call(env, name),
         );
         if (serviceOverride) {
-            throw new Error(
+            throw new OperatorError(
                 `${serviceOverride} is not accepted; PostgreSQL session controls are service-owned`,
             );
         }
@@ -169,7 +171,7 @@ export class PostgresPool extends PostgresQueryable implements SqlPool {
             )
             .sort();
         if (unownedSettings.length > 0) {
-            throw new Error(
+            throw new OperatorError(
                 `unsupported PostgreSQL environment settings: ${unownedSettings.join(", ")}`,
             );
         }
@@ -183,7 +185,7 @@ export class PostgresPool extends PostgresQueryable implements SqlPool {
         const urlFile = namedFile(env, "CLOCKIFY_MCP_DATABASE_URL_FILE", "a mode-0600 URL file");
         if (urlFile) {
             if ([...ALLOWED_PG_ENVIRONMENT].some((name) => Object.hasOwn(env, name))) {
-                throw new Error(
+                throw new OperatorError(
                     "CLOCKIFY_MCP_DATABASE_URL_FILE cannot be combined with PG* connection settings",
                 );
             }
@@ -245,7 +247,7 @@ export class PostgresPool extends PostgresQueryable implements SqlPool {
 function namedFile(env: NodeJS.ProcessEnv, name: string, what: string): string | undefined {
     const value = env[name]?.trim();
     if (Object.prototype.hasOwnProperty.call(env, name) && !value) {
-        throw new Error(`${name} must name ${what}`);
+        throw new OperatorError(`${name} must name ${what}`);
     }
     return value;
 }
@@ -296,28 +298,28 @@ function postgresUrlConfig(value: string, ca?: string): PoolConfig {
     try {
         url = new URL(value);
     } catch {
-        throw new Error("PostgreSQL connection URL is invalid");
+        throw new OperatorError("PostgreSQL connection URL is invalid");
     }
     if (
         (url.protocol !== "postgres:" && url.protocol !== "postgresql:") ||
         url.hash
     ) {
-        throw new Error("PostgreSQL connection URL must use postgres or postgresql");
+        throw new OperatorError("PostgreSQL connection URL must use postgres or postgresql");
     }
     for (const name of url.searchParams.keys()) {
         const normalized = name.toLowerCase();
         if (normalized === "sslmode" && name !== "sslmode") {
-            throw new Error("PostgreSQL connection URL sslmode must be lowercase");
+            throw new OperatorError("PostgreSQL connection URL sslmode must be lowercase");
         }
         if (normalized !== "sslmode") {
-            throw new Error(
-                `PostgreSQL connection URL must not set ${name}; connection policy is service-owned`,
+            throw new OperatorError(
+                "PostgreSQL connection URL must not set a parameter other than sslmode; connection policy is service-owned",
             );
         }
     }
     const sslModes = url.searchParams.getAll("sslmode");
     if (sslModes.length > 1) {
-        throw new Error("PostgreSQL connection URL must set sslmode at most once");
+        throw new OperatorError("PostgreSQL connection URL must set sslmode at most once");
     }
     const ssl = parseSslMode(sslModes[0], ca);
     url.searchParams.delete("sslmode");
@@ -331,7 +333,7 @@ function parsePort(value: string | undefined): number | undefined {
     if (!value?.trim()) return undefined;
     const port = Number(value);
     if (!Number.isSafeInteger(port) || port < 1 || port > 65_535) {
-        throw new Error("PGPORT must be an integer between 1 and 65535");
+        throw new OperatorError("PGPORT must be an integer between 1 and 65535");
     }
     return port;
 }
@@ -342,13 +344,13 @@ function parseSslMode(
 ): PoolConfig["ssl"] | undefined {
     if (value === undefined) {
         if (ca !== undefined) {
-            throw new Error("PostgreSQL CA requires PGSSLMODE=verify-full");
+            throw new OperatorError("PostgreSQL CA requires PGSSLMODE=verify-full");
         }
         return undefined;
     }
     const mode = value.trim();
     if (ca !== undefined && mode !== "verify-full") {
-        throw new Error("PostgreSQL CA requires PGSSLMODE=verify-full");
+        throw new OperatorError("PostgreSQL CA requires PGSSLMODE=verify-full");
     }
     switch (mode) {
         case "disable":
@@ -361,7 +363,7 @@ function parseSslMode(
                 ...(ca === undefined ? {} : { ca }),
             };
         default:
-            throw new Error(
+            throw new OperatorError(
                 "PGSSLMODE must be disable, require, or verify-full",
             );
     }
@@ -379,11 +381,11 @@ async function passwordFromPgPass(
     target: PgPassTarget,
 ): Promise<string> {
     if (!target.user || !target.database) {
-        throw new Error("PGPASSFILE requires PGUSER and PGDATABASE (or USER defaults)");
+        throw new OperatorError("PGPASSFILE requires PGUSER and PGDATABASE (or USER defaults)");
     }
     const contents = await readMode600File(path, "PostgreSQL password", MAX_PASSFILE_BYTES);
     const text = contents.toString("utf8");
-    if (text.includes("\0")) throw new Error("PGPASSFILE contains invalid data");
+    if (text.includes("\0")) throw new OperatorError("PGPASSFILE contains invalid data");
     for (const line of text.split(/\r?\n/u)) {
         if (!line || line.startsWith("#")) continue;
         const fields = splitPgPassLine(line);
@@ -394,11 +396,11 @@ async function passwordFromPgPass(
             pgPassFieldMatches(fields.user, target.user)
         ) {
             const password = fields.password;
-            if (!password) throw new Error("matching PGPASSFILE password is empty");
+            if (!password) throw new OperatorError("matching PGPASSFILE password is empty");
             return password;
         }
     }
-    throw new Error("PGPASSFILE has no entry matching the configured database");
+    throw new OperatorError("PGPASSFILE has no entry matching the configured database");
 }
 
 interface PgPassEntry {
@@ -437,7 +439,7 @@ function splitPgPassLine(line: string): PgPassEntry {
         user === undefined ||
         password === undefined
     ) {
-        throw new Error("PGPASSFILE contains a malformed entry");
+        throw new OperatorError("PGPASSFILE contains a malformed entry");
     }
     return { host, port, database, user, password };
 }

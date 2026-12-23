@@ -4,6 +4,7 @@ import { z } from "zod";
 import { MAX_SEARCH_QUERY_LENGTH, MIN_SEARCH_QUERY_LENGTH, rankDocuments, type RankableDocument } from "../agent-docs/search.js";
 import { exactOperations } from "../exact/catalog.js";
 import { exactLinks, includeExactMatches, type SearchIntent } from "../exact/search.js";
+import { OperatorError } from "../operator-error.js";
 import { defineDelegatingTool, defineTool, successResult } from "../result.js";
 import { registeredToolsFor } from "../tool-registry.js";
 import { CONFIRMATION_META_KEY, riskForTool } from "../tool-risk.js";
@@ -132,7 +133,7 @@ export function selectToolSurface(env: NodeJS.ProcessEnv): ToolCategorySelection
     const [base, ...groups] = (selector === "group:api" ? "lean," + selector : selector).split(",");
     const selected = groups.length === 0 ? new Set<string>() : parseToolCategories(groups.join(","));
     if (selected === undefined || (base !== "lean" && !(base === "full" && (groups.length === 0 || groups.join(",") === "group:api")))) {
-        throw new Error("Invalid CLOCKIFY_MCP_TOOLS. Expected lean, full, lean,<group-or-category>, or full,group:api.");
+        throw new OperatorError("Invalid CLOCKIFY_MCP_TOOLS. Expected lean, full, lean,<group-or-category>, or full,group:api.");
     }
     return mergeToolSelections(base === "full" ? "all" : new Set(), selected);
 }
@@ -141,7 +142,7 @@ export function selectReadOnly(env: NodeJS.ProcessEnv): boolean {
     const value = env.CLOCKIFY_MCP_READ_ONLY?.trim().toLowerCase() ?? "false";
     if (["0", "false", "no", "off"].includes(value)) return false;
     if (["1", "true", "yes", "on"].includes(value)) return true;
-    throw new Error("Invalid CLOCKIFY_MCP_READ_ONLY. Use true or false.");
+    throw new OperatorError("Invalid CLOCKIFY_MCP_READ_ONLY. Use true or false.");
 }
 
 function readRegistry(server: McpServer): ReadonlyMap<string, RegisteredTool> {
