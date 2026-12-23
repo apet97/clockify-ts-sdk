@@ -1108,3 +1108,12 @@ test("a project keeps its own client when somebody archives the client, and take
     assert.deepEqual(await send(local, "PUT", path, { name: "four", clientId: id(4) }), { status: 400, data: { code: 501, message: "Can't set archived client." } });
     assert.equal((await send(local, "GET", path)).data.name, "three");
 });
+
+test("projects by client stand without regard to capital letters, first those without a client", async () => {
+    // Measured 2026-12-23 on developer.clockify.me with the clients a, b, C and D.
+    const clients = ["b", "D", "a", "C"].map((name, at) => ({ id: id(30 + at), name, archived: false }));
+    const local = twin({ seed: { clients, projects: [...clients.map(({ id: clientId, name }, at) => project(20 + at, "zz " + name, { clientId })), project(24, "zz alone")] } });
+    const names = async order => (await send(local, "GET", "/projects?name=zz&sort-column=CLIENT_NAME&sort-order=" + order)).data.map(({ name }) => name);
+    const rising = ["zz alone", "zz a", "zz b", "zz C", "zz D"];
+    assert.deepEqual([await names("ASCENDING"), await names("DESCENDING")], [rising, rising.toReversed()]);
+});

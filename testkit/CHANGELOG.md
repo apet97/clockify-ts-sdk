@@ -73,6 +73,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 
 Each item below is also listed, in context, with the change that made it. A test that asserted the old answer fails.
 
+- Projects with `sort-column=CLIENT_NAME` come without regard to capital letters: a, b, C, D (measured 2026-12-23). Each name with a capital letter stood before all others.
 - An update of a project takes the archived client that the project already has, and answers 200 (measured 2026-12-23). It was refused with 400 "Can't set archived client.", which stays the answer for another archived client.
 - The detailed, summary and weekly reports of the twin have the complete rows and groups of a Clockify reply (names, colours, currency, custom fields, approval fields, offsets and wall-clock times), where the twin gave a selection of the fields before. An entry belongs to a report when it starts in the range, both bounds included; a running entry belongs to none; a page past the last one is empty. Requests that Clockify refuses get its status, code and message, where many got a 501 before. Migration: compare the fields a test needs, not the whole row; seed entries by their start.
 - A role that may not see rates can run a detailed, summary or weekly report with `amountShown: "HIDE_AMOUNT"`, as measured: only a report that asks for amounts, or names none, answers 403. Migration: a test that expected 403 with `HIDE_AMOUNT` should expect 200.

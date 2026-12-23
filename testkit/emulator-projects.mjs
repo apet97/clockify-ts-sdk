@@ -415,7 +415,8 @@ export function projectRows(rows, query, ctx, headers) {
     if (column === "BUDGET") return ordered(rows, "NAME"); // Clockify accepts BUDGET and lists by name, in both directions.
     // Projects with the same total or progress come in the order of their names (live-project-writes.json rows 197 to 200), and those of the same client too
     // (live-page-sizes.json rows 87 to 91).
-    const by = { CLIENT_NAME: (a, b) => text(clientName(a), clientName(b)), PROGRESS: (a, b) => used.get(a) - used.get(b) };
+    // Capital letters do not count, and the projects without a client come first (measured 2026-12-23 with the clients a, b, C and D).
+    const by = { CLIENT_NAME: (a, b) => text(clientName(a).toLowerCase(), clientName(b).toLowerCase()), PROGRESS: (a, b) => used.get(a) - used.get(b) };
     const sorted = ordered(rows, column, query["sort-order"], by[column], ["DURATION", "PROGRESS", "CLIENT_NAME"].includes(column) ? columns.NAME : undefined);
     // For the descending order, and for projects without a client, the names in the recording run like the IDs, so that either may decide
     // (probe-project-lists.json rows 18 and 19).
