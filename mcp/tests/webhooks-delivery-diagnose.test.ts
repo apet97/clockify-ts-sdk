@@ -105,6 +105,7 @@ describe(TOOL_NAME, () => {
             count: 1,
             page: 1,
             pageSize: 50,
+            hasMore: false,
         });
     });
 
@@ -147,8 +148,26 @@ describe(TOOL_NAME, () => {
             count: 1,
             page: 3,
             pageSize: 25,
+            hasMore: false,
             status: "RETRYING",
         });
+    });
+
+    it("says that newer deliveries follow a full page, and how to read them", async () => {
+        // Clockify sends the oldest first (reads-role-owner-nulls.json row 43, live-webhooks.json rows 54 to 59).
+        const deliveries = Array.from({ length: 55 }, (_, index) => ({ id: String(index), status: index < 50 ? "SUCCEEDED" : "RETRYING" }));
+        const client = await connect(webhooksContext(calls(), async (request) => {
+            const { page, size } = request as { page: number; size: number };
+            return deliveries.slice((page - 1) * size, page * size);
+        }));
+        const first = envelope(await client.callTool({ name: TOOL_NAME, arguments: { webhookId: "webhook-1" } }));
+        expect(first).toMatchObject({ meta: { hasMore: true }, warnings: [{ code: "newer_deliveries_follow" }] });
+
+        const [next] = first.next as [{ tool: string; args: Record<string, unknown> }];
+        const last = envelope(await client.callTool({ name: next.tool, arguments: next.args }));
+        expect((last.data as { status: string }[]).map(({ status }) => status)).toEqual(Array(5).fill("RETRYING"));
+        expect(last).toMatchObject({ meta: { hasMore: false } });
+        expect(last).not.toHaveProperty("next");
     });
 
     it("returns an empty successful diagnosis without fabricating a conclusion", async () => {
