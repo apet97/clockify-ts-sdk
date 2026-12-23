@@ -214,6 +214,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- A new assignment on an archived project is refused with 400 "You can not create entities for archived project" (measured 2026-12-23). It was stored. A copy of such an assignment and a change of its series answer 501.
 - `act("timeOff.update")` with another period counts the days or hours again, so the request, the balance and the delivery agree. They kept the number of the old period. No recording edits a request: `unrecorded()` says so, a period that a new request may not have throws a `TypeError`, and so does an approved request with automatic time entries.
 - `act("timeEntries.restore")` brings back an entry that a bulk deletion (`timeEntries.deleteMany`) removed. It knew only the entries of a single deletion.
 - A person whom `act("workspaces.addUser")` invites is a pending member (`membershipStatus: "PENDING"`) until `workspaces.joinUser`. Every list of users with `status` answered 501 after an invitation and blamed the seed.

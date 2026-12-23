@@ -848,6 +848,28 @@ test("an assignment write with a value that no recording shows changes nothing",
     assert.equal((await send(e, roles, "POST", { role: "PROJECT_MANAGER", entityId: id, sourceType: "BOGUS" })).data.parameter, "body.sourceType");
 });
 
+test("nobody plans work on an archived project, and a finished task or a deactivated person changes nothing", async () => {
+    const e = createClockifyEmulator(quiet), { data: project } = await send(e, root(e) + "/projects", "POST", { name: "Ferry", isPublic: true });
+    const { data: task } = await send(e, `${root(e)}/projects/${project.id}/tasks`, "POST", { name: "Paint" });
+    const work = { userId: e.userId, projectId: project.id, hoursPerDay: 2, ...span }, plan = body => send(e, schedule(e) + "recurring", "POST", { ...work, ...body });
+    // Measured 2026-12-23 on developer.clockify.me, each of the three.
+    assert.equal((await send(e, `${root(e)}/projects/${project.id}/tasks/${task.id}`, "PUT", { name: "Paint", status: "DONE" })).status, 200);
+    assert.equal((await plan({ taskId: task.id })).status, 201);
+    assert.equal((await send(e, `${root(e)}/users/${e.fixtures.otherUserId}`, "PUT", { status: "INACTIVE" })).status, 200);
+    const { status, data: [row] } = await plan({ userId: e.fixtures.otherUserId });
+    assert.equal(status, 201);
+    assert.equal((await send(e, `${root(e)}/projects/${project.id}`, "PUT", { name: "Ferry", archived: true })).status, 200);
+    const before = structuredClone(e.state.assignments), refused = await plan();
+    assert.deepEqual([refused.status, refused.data], [400, { message: "You can not create entities for archived project", code: 501 }]);
+    // No recording makes assignments of an archived project in the two other ways.
+    for (const [path, method, body] of [[row.id + "/copy", "POST", { userId: e.userId }], ["series/" + row.id, "PUT", { repeat: true, weeks: 2 }]]) {
+        const { status, data } = await send(e, schedule(e) + path, method, body);
+        assert.deepEqual([status, data.parameter], [501, "seed.projects"], path);
+    }
+    assert.deepEqual(e.state.assignments, before);
+    assert.equal((await send(e, schedule(e) + "recurring/" + row.id, "DELETE")).status, 200);
+});
+
 test("a shorter series drops its last rows", async () => {
     // Recorded for a series of two (admin-domain-scheduling.json rows 33 and 34).
     const e = createClockifyEmulator(quiet);
