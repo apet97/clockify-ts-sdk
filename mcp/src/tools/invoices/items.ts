@@ -52,7 +52,7 @@ export function registerInvoiceItemTools(server: McpServer, ctx: Context): void 
                     .string()
                     .min(1)
                     .describe(
-                        "Name of an EXISTING workspace invoice item type. Item types are created in the Clockify UI and there is no API route that lists them; the API rejects an unknown name with 404 \"Invoice item type with name X not found\". Read an existing invoice with clockify_invoices_items_list to see the names this workspace uses.",
+                        "An item type that the workspace has in the Clockify UI; another name is a 404. clockify_invoices_items_list of an existing invoice shows names in use.",
                     ),
                 quantity: zNumberLike(
                     z

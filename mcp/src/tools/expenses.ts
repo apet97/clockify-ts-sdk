@@ -30,7 +30,7 @@ function normaliseExpenseDate(value: string): string {
 
 /** Clockify multiplies the amount by the category's unit price when it has one (money-expenses.json rows 19 and 20). */
 export const expenseAmount = zNumberLike(
-    z.number().describe("MAJOR currency units (19.99 = $19.99), not cents. In a category with a unit price, amount is the number of units and Clockify computes the total."),
+    z.number().describe("MAJOR currency units (19.99 = $19.99), not cents. In a category with a unit price: the number of units."),
 );
 
 const expenseAmountAndCategory = {

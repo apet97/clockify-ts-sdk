@@ -200,6 +200,10 @@ const ACTIONS: ReadonlyArray<[RegExp, string]> = [
 const PHRASES: ReadonlyArray<[RegExp, string]> = [
     [/\bwho ?am ?i\b|\bmy (own )?(user|account|user id|profile)$/, "clockify_status"],
     [/\b(move|split|reassign)\b.* (entry|entries)\b/, "clockify_entries_update"],
+    [/^(?!.*\bbalance\b).*\b(move|shift|reschedule|postpone)\b.* assignments?\b/, "clockify_scheduling_assignments_update"],
+    [/\b(over ?booked|overloaded|over capacity|double booked)\b/, "clockify_scheduling_capacity"],
+    [/^(?!.*\b(entry|entries)\b).*\b(mark|set)\b.* invoices?\b.* (as )?(un)?sent\b/, "clockify_invoices_update_status"],
+    [/\b(add|create|new|want|need)\b.* field\b.* entr(y|ies)\b/, "clockify_custom_fields_create"],
     [/\b(approve|reject|decline|deny)\b.*\b(vacation|leave|time off|pto|day off|days off|absence|holiday)\b/, "clockify_time_off_requests_update_status"],
     [/^(?!.*\b(member|user|person|people|cost|task)\b).*\b(rate (of|for) (a|the|my|this) ([\w-]+ )*project|project'?s? (hourly |billable )?rate)\b/, "clockify_projects_update"],
     [/^(?!.*\b(approve|reject|submit|resubmit|withdraw)\b).*\bapproval requests?\b/, "clockify_approvals_list"],

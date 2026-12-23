@@ -551,8 +551,12 @@ describe("clockify_shared_reports_update", () => {
             });
 
             expect(res.isError).toBe(true);
-            expect(captured.view).toBeUndefined();
             expect(captured.update).toBeUndefined();
+
+            const creator = await connect(sharedReportsContext(captured));
+            const made = await callGuarded(creator, { name: "clockify_shared_reports_create", arguments: { name: "Closed", type: "WEEKLY", filter } });
+            expect(made.isError).toBe(true);
+            expect(captured.create).toBeUndefined();
         },
     );
 

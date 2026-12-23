@@ -34,7 +34,7 @@ export const zPageSize = zNumberLike(z.number().int().min(1).max(MAX_PAGE_SIZE).
 export const zTimeViewMode = z
     .enum(["TIME_SENSITIVE_VIEW", "AGGREGATED_TIME_VIEW"])
     .describe(
-        "Default TIME_SENSITIVE_VIEW. AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace, else 400.",
+        "Default TIME_SENSITIVE_VIEW. AGGREGATED_TIME_VIEW needs the workspace's Original time view, else 400.",
     );
 
 /** Clockify refuses a plain date where it takes a timestamp, so a day is sent as one of its times. */
@@ -42,7 +42,7 @@ export const dayBound = (value: string, time = "T00:00:00Z") => (/^\d{4}-\d{2}-\
 
 /** live-rates-on-entries.json rows 48 to 90: which entries a new rate changes, with and without `since`. */
 export const RATE_SINCE =
-    "Date or timestamp from which the rate holds, not in the future. Existing entries from then on are repriced, invoiced ones too. Without it only entries from today (UTC) on are.";
+    "Start of the rate, not in the future. Entries from then on are repriced, invoiced ones too. Without it only entries from today (UTC) on.";
 
 /** Input of the set-rate tools: a rate in major units, stored by Clockify as integer minor units. */
 export const rateInput = {

@@ -208,7 +208,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
         {
             title: "Update project memberships",
             description:
-                "Replace project memberships with verified users and groups. Omitted users and groups lose access: to add one person, send the present members too. The preview names who is removed. Use integer minor units for rates.",
+                "Replace project memberships with verified users and groups. Omitted users and groups lose access, so send the present members too. The preview names who is removed. Use integer minor units for rates.",
             inputSchema: {
                 projectId: z.string().min(1),
                 memberships: z.array(PROJECT_MEMBERSHIP_SCHEMA).min(1),

@@ -809,7 +809,9 @@ test("the exact tier preserves the legacy lean and full tool listings byte for b
         // duration_seconds to give, clockify_record_expense that an amount counts units in a category with a unit price, and
         // clockify_schedule_work that start and end need a time and a zone. clockify_request_time_off and clockify_review_day
         // have shorter texts. Nothing else differs.
-        lean: "02da7df13313825c770516bf1aac009378a2b58a73f5a6ece9396d566bc73f46",
+        // 2026-12-23: clockify_schedule_work says that it makes a draft and takes days, and clockify_fix_entry that tag
+        // joins the present ones and tag_ids replaces them. Nothing else differs.
+        lean: "7ec02e4f4557d607161f863e94e77f4ff95b4f37c72218270baef1eb76ab8537",
         // b62b9509d: clockify_reports_attendance.pageSize maximum 1000 became the measured 201.
         // 2026-12-21: clockify_entries_list describes start and end as instants and says a windowed page can hold
         // fewer rows than pageSize. Nothing else differs.
@@ -835,7 +837,11 @@ test("the exact tier preserves the legacy lean and full tool listings byte for b
         // else differs.
         // 2026-12-23: clockify_approvals_submit says that it submits the time only while the expenses have another approval period,
         // and end of clockify_entries_log that it is now only with durationSeconds alone. Nothing else differs.
-        full: "7f9d079de2299ec886a50c0ab823320730967077382150507b3c5bfac51ccb21",
+        // 2026-12-23: the same texts as in lean. Inputs: clockify_shared_reports_create takes projects and users in filter,
+        // clockify_shared_reports_update any filter, to compare it with the stored one, and clockify_projects_update hourlyRate.
+        // The three rate tools say that since is not in the future. Shorter texts: since, timeViewMode, rounding, amount of an
+        // expense, itemType, the memberships, and userId and projectId of clockify_scheduling_assignments_update. Nothing else differs.
+        full: "63cbcc1d70f81620371233d45e044787553f11a21eca5031656e7c733bfcf981",
     };
     for (const [selector, digest] of Object.entries(snapshots)) {
         const entry = fileURLToPath(new URL("../src/index.ts", import.meta.url));

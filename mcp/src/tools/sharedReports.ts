@@ -21,15 +21,7 @@ const sharedUsersFilterSchema = z
         status: z.enum(["ALL", "ACTIVE", "INACTIVE"]).optional(),
     })
     .strict();
-/** Clockify stores a list of IDs that came with `contains` and `status`, so both have a value here. */
-const sharedScopeSchema = z
-    .object({
-        contains: containsSchema.default("CONTAINS"),
-        ids: z.array(z.string()).min(1),
-        status: z.enum(["ALL", "ACTIVE", "ARCHIVED"]).default("ALL"),
-    })
-    .strict();
-const sharedPeopleSchema = sharedScopeSchema.extend({ status: z.enum(["ALL", "ACTIVE", "INACTIVE"]).default("ALL") });
+const sharedScopeSchema = z.object({ ids: z.array(z.string()).min(1) }).strict();
 const sharedAttendanceFilterSchema = z
     .object({
         page: zNumberLike(z.number().int().min(1)).optional(),
@@ -82,7 +74,7 @@ const sharedReportFilterSchema = z
         detailedFilter: sharedDetailedFilterSchema.optional(),
         exportType: z.enum(["JSON_V1", "JSON", "CSV", "XLSX", "PDF"]),
         projects: sharedScopeSchema.optional(),
-        users: sharedPeopleSchema.optional(),
+        users: sharedScopeSchema.optional(),
         summaryFilter: sharedSummaryFilterSchema.optional(),
         weeklyFilter: sharedWeeklyFilterSchema.optional(),
     })
@@ -148,15 +140,19 @@ export function registerSharedReportsTools(server: McpServer, ctx: Context): voi
                 name: z.string().min(1),
                 type: z.enum(SHARED_REPORT_TYPES),
                 filter: sharedReportFilterSchema.describe(
-                    "Without projects or users the report shows all time that you see. For one client, give the IDs of its projects.",
+                    "Without projects or users it shows all time that you see. For one client: the IDs of its projects.",
                 ),
                 public: z.boolean().optional(),
             },
         },
         {
             preview: (args) => {
-                const { public: isPublic, ...fields } = args;
-                const body: ClockifyRequestBody<ClockifyApi.SharedReportCreate> = defined({ ...fields, isPublic });
+                const { public: isPublic, filter: { projects, users, ...filter }, ...fields } = args;
+                // Clockify stores a list of IDs that came with `contains` and `status`.
+                const only = <Ids extends object>(scope: Ids | undefined) => scope && { contains: "CONTAINS" as const, status: "ALL" as const, ...scope };
+                const body: ClockifyRequestBody<ClockifyApi.SharedReportCreate> = defined({
+                    ...fields, isPublic, filter: defined({ ...filter, projects: only(projects), users: only(users) }),
+                });
                 return {
                     action: "create",
                     entity: "shared_report",
@@ -198,7 +194,8 @@ export function registerSharedReportsTools(server: McpServer, ctx: Context): voi
                 visible_to_user_groups: z.array(z.string().min(1)).optional()
                     .describe("IDs of the user groups that see a private report; [] for none."),
                 type: z.enum(SHARED_REPORT_TYPES).optional().describe("The stored type. Another one is refused."),
-                filter: sharedReportFilterSchema.optional().describe("The stored filter. Another one is refused."),
+                // It is only compared with the stored one, which can have keys that a create does not take.
+                filter: z.record(z.string(), z.unknown()).optional().describe("The stored filter. Another one is refused."),
             },
             idempotent: true,
         },

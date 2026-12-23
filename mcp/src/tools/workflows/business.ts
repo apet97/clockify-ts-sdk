@@ -1,3 +1,4 @@
+import { resolveRelativeDay } from "@apet97/clockify115-sdk/dates";
 import { type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
 import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "@apet97/clockify115-sdk/webhook-events";
 import { assertSafeWebhookUrl } from "@apet97/clockify115-sdk/webhooks";
@@ -5,7 +6,7 @@ import type { CallToolResult } from "@modelcontextprotocol/server";
 
 import { dayBound } from "../../arg-shapes.js";
 import { dayIn, unknownZoneWarning, workspaceCalendar } from "../../calendar.js";
-import { dispatchedWrite, createdRefs, successResult, type Warning } from "../../result.js";
+import { dispatchedWrite, createdRefs, InvalidToolArguments, successResult, type Warning } from "../../result.js";
 import { totalUnitOf } from "../expenses.js";
 import { redactWebhook } from "../webhooks.js";
 
@@ -54,6 +55,17 @@ async function accountToday(ctx: Context): Promise<{ today: string; warnings: Wa
         today,
         warnings: calendar.unknownZone ? [unknownZoneWarning(`The default date counts from ${today}, today in UTC. Pass the date to be sure.`)] : [],
     };
+}
+
+/** The day of an expense: `given`, or the day in the account's zone that a word such as "yesterday" means, or today. */
+async function expenseDay(ctx: Context, given: string): Promise<{ day: string; warnings: Warning[] }> {
+    if (/^\d{4}-\d{2}-\d{2}/.test(given)) return { day: given, warnings: [] };
+    const { today, warnings } = await accountToday(ctx);
+    const day = resolveRelativeDay(new Date(`${today}T00:00:00Z`), { date: given });
+    if (day === undefined) {
+        throw new InvalidToolArguments(`invalid date ${JSON.stringify(given)}; use YYYY-MM-DD or a relative day like "yesterday" or "last monday"`);
+    }
+    return { day, warnings };
 }
 
 function webhookEvent(value: string): ClockifyApi.WebhookEventType {
@@ -136,12 +148,12 @@ export async function recordExpense(ctx: Context, args: AnyRecord) {
         str(args.project_id) ||
         (str(args.project) ? await resolveProjectId(ctx, str(args.project)) : "");
     const userId = str(args.user_id) || (await selfId(ctx));
-    const { today, warnings } = str(args.date) ? { today: str(args.date), warnings: [] } : await accountToday(ctx);
+    const { day, warnings } = await expenseDay(ctx, str(args.date));
     return {
         workspaceId: ctx.workspaceId,
         amount,
         categoryId,
-        date: normalizeDate(today),
+        date: normalizeDate(day),
         userId,
         ...(projectId ? { projectId } : {}),
         ...(str(args.task_id) ? { taskId: str(args.task_id) } : {}),

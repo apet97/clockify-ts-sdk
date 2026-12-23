@@ -90,7 +90,7 @@ const customFieldFilterSchema = z
 const wallClockZone = z
     .string()
     .optional()
-    .describe("IANA zone for bounds and results. Defaults to account zone. Use UTC for Z.");
+    .describe("IANA zone for bounds and results. Default: account zone. Use UTC for Z.");
 
 const commonReportExtraSchema = z
     .object({
@@ -106,7 +106,7 @@ const commonReportExtraSchema = z
         description: z.string().optional(),
         invoicingState: z.enum(["INVOICED", "UNINVOICED", "ALL"]).optional(),
         projects: archivedFilterSchema.optional(),
-        rounding: z.boolean().optional().describe("Round each entry by the rounding setting of the workspace. Default exact time, which can differ from a rounded report in Clockify."),
+        rounding: z.boolean().optional().describe("Round each entry by the workspace's setting. Default exact time, unlike a rounded report."),
         sortOrder: z.enum(["ASCENDING", "DESCENDING"]).optional(),
         tags: tagFilterSchema.optional(),
         tasks: archivedFilterSchema.optional(),

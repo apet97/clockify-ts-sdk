@@ -301,7 +301,7 @@ describe("arg-shapes — end-to-end coercion through the MCP server", () => {
             expect((expense?.inputSchema.properties as Record<string, unknown>).amount, name).toEqual({
                 type: "number",
                 description:
-                    "MAJOR currency units (19.99 = $19.99), not cents. In a category with a unit price, amount is the number of units and Clockify computes the total.",
+                    "MAJOR currency units (19.99 = $19.99), not cents. In a category with a unit price: the number of units.",
             });
         }
         const sched = tools.find((t) => t.name === "clockify_scheduling_assignments_list");
@@ -344,7 +344,7 @@ describe("zTimeViewMode", () => {
 
         expect(zTimeViewMode.options).toEqual(["TIME_SENSITIVE_VIEW", "AGGREGATED_TIME_VIEW"]);
         expect(zTimeViewMode.description).toBe(
-            "Default TIME_SENSITIVE_VIEW. AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace, else 400.",
+            "Default TIME_SENSITIVE_VIEW. AGGREGATED_TIME_VIEW needs the workspace's Original time view, else 400.",
         );
     });
 });
