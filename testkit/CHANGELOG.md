@@ -214,6 +214,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- An entry whose start or end has milliseconds no longer spoils its approval request, its webhook and the change lists. The durations of an approval request are whole seconds (`PT48M59S`, not `PT48M59.998999999999796S`), and the reply says `inferred` for such an entry. `offsetStart` and `offsetEnd` are the offset of the zone, where they were up to one second off.
 - An entry that was created, changed or stopped before the lock date is unlocked again when the lock date is lifted or moved to before it. It kept `isLocked: true` for good, and each time report over it answered 501. The twin works `isLocked` out from the lock date for each reply and each webhook, as Clockify does (`live-settings-lock.json` rows 12 and 41), so `local.state` no longer holds it.
 - `asRole` with the emulator's own role throws "Conflicting primary caller." when `settings`, `scope` or `recordedSettings` differ from those of the emulator. It ignored them without a word, so a test of a restriction passed. `asUser` already threw. Migration: give them to `createClockifyEmulator`.
 - A project manager that `asRole("project_manager")` adds manages the projects that this manager makes: an update of such a project answers 200, where it answered 403 "Access Denied". A seeded project manager without `entities` gets 501 with the parameter `seed.users` for such an update, where a model decision answered 403.

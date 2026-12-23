@@ -7,7 +7,7 @@ import { administers } from "./emulator-controls.mjs";
 import { entryLocked, expenseRow } from "./emulator-expenses.mjs";
 import { denied, manages, onlyQuery, outOfSet, refusal, success, workspaceMember } from "./emulator-people-rules.mjs";
 import { explained, find, outside } from "./emulator-values.mjs";
-import { formatDuration, zonedWallClock } from "./entry-shapes.mjs";
+import { formatDuration, zonedInterval } from "./entry-shapes.mjs";
 
 const live = "live-approval-requests.json#/rows/", details = "live-approval-details.json#/rows/", records = "live-pending-records.json#/rows/";
 export const requestTypes = ["TIMESHEET_AND_EXPENSE", "TIMESHEET", "EXPENSE"];
@@ -96,7 +96,8 @@ const seconds = ({ timeInterval: { start, end } }) => (Date.parse(end) - Date.pa
 /** The rate times the hours, in this order: a sum of the recorded items differs in its last digit otherwise (live-pending-changes.json row 30). */
 const earned = (entry, rate) => rate.amount * (seconds(entry) / 3600);
 const sum = numbers => numbers.reduce((total, number) => total + number, 0);
-const duration = entries => formatDuration(sum(entries.map(seconds)));
+/** Clockify cuts the duration of an entry to whole seconds (live-update-part-of-a-second.json). */
+const duration = entries => formatDuration(sum(entries.map(entry => Math.floor(seconds(entry)))));
 
 /** An entry as the item of a request shows it, or undefined for one that no recording shows. Without a project it has null for the project and the task (live-settings-no-project.json row 17). */
 function entryView(entry, row, ctx) {
@@ -124,14 +125,13 @@ function entryView(entry, row, ctx) {
     const decided = row.status.state !== "PENDING", amounts = [billable ? entry.hourlyRate?.amount ?? 0 : 0, entry.costRate?.amount ?? 0];
     const [hourlyRate, costRate] = amounts.map(amount => ({ amount, ...(decided && amounts.some(Boolean) && { currency: home }) })), amount = earned(entry, hourlyRate);
     // Clockify keeps the zone of an entry with the entry: the one of the person who made it.
-    const timeZone = entry.timeInterval.timeZone ?? row.owner?.timeZone ?? "UTC", [zonedStart, zonedEnd] = [start, end].map(time => zonedWallClock(time, timeZone));
-    const offset = (local, time) => (Date.parse(local + "Z") - Date.parse(time)) / 1000;
+    const timeZone = entry.timeInterval.timeZone ?? row.owner?.timeZone ?? "UTC";
     // An entry that is older than the lock shows as locked, also one from before the lock was set (live-settings-lock.json row 218).
     const isLocked = entryLocked(entry, workspace.workspaceSettings);
     return { id: entry.id, description: entry.description ?? "", billable, type, isLocked, approvalRequestId: decided ? row.id : null,
         tags: tags.map(({ id, name, workspaceId = ctx.workspaceId, archived = false }) => ({ id, name, workspaceId, archived })), task: task && { id: task.id, name: task.name },
         project: project && { id: project.id, name: project.name, color: project.color, clientId: project.clientId ?? "", clientName: find(state.clients, project.clientId)?.name ?? "" },
-        timeInterval: { start, end, duration: duration([entry]), timeZone, offsetStart: offset(zonedStart, start), offsetEnd: offset(zonedEnd, end), zonedStart, zonedEnd },
+        timeInterval: { start, end, duration: duration([entry]), ...zonedInterval(start, end, timeZone) },
         customFieldValues: customFieldValues.map(item => ({ customFieldId: item.customFieldId, timeEntryId: entry.id, value: item.value ?? null,
             sourceType: sourceOf(item) })),
         // 2666.67 shows as 2667 (live-approval-details.json row 19), and 1137.5 as 1138 (live-pending-changes.json row 19).
@@ -187,7 +187,8 @@ function approvalItem(row, ctx) {
 export function approvalList({ query = {} }, page, ctx) {
     const rows = listedRows(filled(query), ctx), items = rows && page(rows)?.map(row => approvalItem(row, ctx));
     if (items?.includes(undefined)) return undefined;
-    // Every recorded break of a request has a project.
-    if (items?.some(({ entries }) => entries.some(({ type, project }) => type === "BREAK" && !project))) ctx.headers["X-Clockify-Emulator-Evidence"] = "inferred";
+    // Every recorded break of a request has a project, and every recorded entry starts and ends on a whole second.
+    if (items?.some(({ entries }) => entries.some(({ type, project, timeInterval: { start, end } }) => (type === "BREAK" && !project) ||
+        [start, end].some(time => Date.parse(time) % 1000)))) ctx.headers["X-Clockify-Emulator-Evidence"] = "inferred";
     return items;
 }

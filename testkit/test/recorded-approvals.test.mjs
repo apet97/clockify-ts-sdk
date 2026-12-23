@@ -637,3 +637,26 @@ test("the twin answers 501 for a write whose effect on an approval request no re
     // The owner's update of an approved entry is refused (role-access-matrix.json row 163).
     assert.deepEqual(await send("PUT", "/time-entries/" + id(22), { start: timeInterval.start, end: timeInterval.end, projectId: project.id, description, billable, tagIds: [] }), [403, "Can't edit approved time entry."]);
 });
+
+test("a start with milliseconds changes neither the whole seconds nor the zone offset of an entry", async () => {
+    // Clockify cuts the duration of such an entry to whole seconds (live-update-part-of-a-second.json), and its detailed report keeps the offset
+    // of the zone (live-same-second.json row 72).
+    const twin = createClockifyEmulator({ rateLimit: false, timeZone: "America/New_York" }), root = "/workspaces/" + twin.workspaceId;
+    const send = async (method, path, body) => {
+        const reply = await twin.fetch(root + path, { method, ...(body && { body: JSON.stringify(body) }) }), data = await reply.json();
+        assert.ok(reply.ok, JSON.stringify(data));
+        return { data, evidence: reply.headers.get("X-Clockify-Emulator-Evidence") };
+    };
+    const end = "2026-12-08T17:49:00Z", { data: { id } } = await send("POST", "/time-entries", { description: "a", start: "2026-12-08T17:00:00Z", end });
+    await send("PUT", "/time-entries/" + id, { description: "a", start: "2026-12-08T17:00:00.750Z", end });
+    const [change] = (await send("GET", "/entities/created?type=TIME_ENTRY&start=2026-12-01T00:00:00Z&end=2026-12-17T00:00:00Z")).data;
+    assert.equal(change.timeInterval.offsetStart, -18000);
+    await send("POST", "/approval-requests", { periodStart: "2026-12-07T00:00:00Z", period: "WEEKLY" });
+    const { data, evidence } = await send("GET", "/approval-requests?status=PENDING");
+    const { entries, trackedTime, pendingTime } = data.find(item => item.entries.some(entry => entry.id === id));
+    const { duration, offsetStart, offsetEnd } = entries.find(entry => entry.id === id).timeInterval;
+    assert.deepEqual({ duration, offsetStart, offsetEnd }, { duration: "PT48M59S", offsetStart: -18000, offsetEnd: -18000 });
+    // No recording has the sum of such entries.
+    for (const total of [trackedTime, pendingTime]) assert.match(total, /^PT(\d+H)?(\d+M)?(\d+S)?$/);
+    assert.equal(evidence, "inferred");
+});
