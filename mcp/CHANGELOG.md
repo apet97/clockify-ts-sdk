@@ -40,6 +40,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 - The HTTP server in OAuth mode checks the token before it reads the body, as in API-key mode. Before, 64 connections without a valid token that announced a body and never sent it kept everybody out with 503.
 - The HTTP server closes a connection whose client reads nothing of its answer for 30 to 60 seconds, and an answer counts against the limit of its caller until it is written. Before, one client that left large answers unread held all places of the service without an end.
 - Up to 28 callers wait for a key check, each for at most five seconds, while the four checks of the HTTP server run. Before, most of twenty colleagues who opened their assistant at the same moment got 503.
+- The API-key Compose file gives the container 1 GiB (before: 512 MiB). With 64 answers of 1 MB at the same time the process ended for lack of memory.
 - The README's install from a checkout works in a fresh clone: `make sdk-codegen` comes before the build. Without it, the build ended with TS2307 for `./src/core/index.js`.
 - The README shows how to use the server without a Clockify account: `node examples/serve.mjs` serves the testkit's local Clockify.
 - `clockify_entries_log` refuses a `start` without an `end` or `durationSeconds`, and sends nothing. It booked the time from the start up to now, so a start of yesterday became an entry of a day. `clockify_log_work` refused this already. `durationSeconds` alone still ends now.
