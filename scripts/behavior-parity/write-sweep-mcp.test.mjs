@@ -185,7 +185,7 @@ const rows = {
             "a time without a zone": { description: "EL", start: `${day(-1)}T09:00:00`, end: `${day(-1)}T10:30:00` },
         },
         but: {
-            required: { refused: /provide `start` or `durationSeconds`/ },
+            required: { refused: /give two of start, end and durationSeconds/ },
             "a duration": { stored: lastHalfHour },
             "a duration and an end": { stored: () => ({ "timeInterval.start": yesterday("13:00:00") }) },
             "a start and a duration": { stored: () => ({ "timeInterval.end": yesterday("14:30:00") }) },
