@@ -118,6 +118,7 @@ const rows = {
             "a decimal duration": { duration: "1.5h", description: "words" },
             "an end with an offset": { duration: "1h30m", description: "words", end: `${day(-1)}T15:00:00+02:00` },
             "an end without a zone": { duration: "1h30m", description: "words", end: `${day(-1)}T15:00:00` },
+            "not billable": { duration: "1h30m", description: "words", project: project.id, billable: false },
         },
         but: { "an end without a zone": { refused: /not a valid RFC3339 timestamp/ } },
     },
@@ -165,6 +166,7 @@ const rows = {
     start: {
         table: "entries", as: entryInputs, says: entryAnswer, otherwise: { "timeInterval.start": now, "timeInterval.end": null },
         all: { description: "words", project: project.name, task: task.name, tag: [tag.name], billable: true },
+        more: { "not billable": { description: "words", project: project.name, billable: false } },
     },
     stop: {
         given: runningTimer, table: "entries", id: (sent, { id }) => id, as: entryInputs, says: entryAnswer, otherwise: { "timeInterval.end": now },

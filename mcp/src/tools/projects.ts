@@ -208,7 +208,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
         {
             title: "Update project memberships",
             description:
-                "Replace project memberships with verified users and groups. Omitted users and groups lose access: to add one person, send the present members too. The preview names who is removed. Use integer minor units for rates.",
+                "Replace project memberships with verified users and groups. Omitted users and groups lose access, so send the present members too. The preview names who is removed. Use integer minor units for rates.",
             inputSchema: {
                 projectId: z.string().min(1),
                 memberships: z.array(PROJECT_MEMBERSHIP_SCHEMA).min(1),
@@ -336,7 +336,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
         {
             title: "Update a project",
             description:
-                "Update project metadata such as name, client, hourly rate, visibility, color, or archive state.",
+                "Update a project. hourlyRate 75 = $75.", // each word counts twice in the budget of the search (its other words: discovery.ts)
             inputSchema: {
                 projectId: z.string().min(1),
                 name: PROJECT_NAME_SCHEMA.optional(),
@@ -346,7 +346,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 isPublic: z.boolean().optional(),
                 archived: z.boolean().optional(),
                 note: PROJECT_NOTE_SCHEMA.optional(),
-                hourlyRate: zNumberLike(z.number().min(0)).optional().describe("Billable rate of the project in major units, e.g. 75 for $75/hr."),
+                hourlyRate: zNumberLike(z.number().refine((rate) => rate >= 0, "not negative")).optional(),
             },
             idempotent: true,
         },
@@ -450,7 +450,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 userId: z.string().min(1),
                 ...rateInput,
                 // live-rates-on-entries.json rows 48 to 90. The same is not measured for a task or a member of the workspace.
-                since: rateInput.since.describe("Date or timestamp. Existing entries from then on change too, also invoiced ones. Default: today (UTC)."),
+                since: rateInput.since.describe("Date or timestamp, not in the future. Existing entries from then on change too, also invoiced ones. Default: today (UTC)."),
             },
             idempotent: true,
         },

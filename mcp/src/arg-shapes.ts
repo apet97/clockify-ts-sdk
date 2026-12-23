@@ -34,7 +34,7 @@ export const zPageSize = zNumberLike(z.number().int().min(1).max(MAX_PAGE_SIZE).
 export const zTimeViewMode = z
     .enum(["TIME_SENSITIVE_VIEW", "AGGREGATED_TIME_VIEW"])
     .describe(
-        "Default TIME_SENSITIVE_VIEW. AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace, else 400.",
+        "Default TIME_SENSITIVE_VIEW. AGGREGATED_TIME_VIEW needs the workspace's Original time view, else 400.",
     );
 
 /** Clockify refuses a plain date where it takes a timestamp, so a day is sent as one of its times. */
@@ -44,7 +44,7 @@ export const dayBound = (value: string, time = "T00:00:00Z") => (/^\d{4}-\d{2}-\
 export const rateInput = {
     rateKind: z.enum(["HOURLY", "COST"]).describe("HOURLY = billable rate; COST = internal cost rate."),
     amount: zNumberLike(z.number()).describe("Rate in major units, e.g. 75 for $75/hr."),
-    since: z.string().optional().describe("Effective-from date or timestamp."),
+    since: z.string().optional().describe("Effective-from date or timestamp, not in the future."),
 };
 
 /**

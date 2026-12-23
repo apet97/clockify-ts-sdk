@@ -178,10 +178,9 @@ const VOCABULARY: Readonly<Record<string, string>> = {
     clockify_schedule_work: "assign schedule work project staffed worker",
     clockify_invoice_client_work: "bill client tracked time",
     clockify_projects_list: "find project by part of name",
+    clockify_projects_update: "metadata name client visibility color archive state",
     clockify_projects_memberships_update: "add user to project give access member",
     clockify_users_list: "find user people person colleague by name email",
-    clockify_reports_expense: "how much did we spend spending costs",
-    clockify_shared_reports_create: "share report link public",
 };
 const entityTerms = [...new Set(TOOL_TAXONOMY.map(([, group]) => group))]
     .map((group) => group.replaceAll("_", " ").replace(/ies$/, "y").replace(/s$/, ""));
@@ -200,6 +199,12 @@ const ACTIONS: ReadonlyArray<[RegExp, string]> = [
 const PHRASES: ReadonlyArray<[RegExp, string]> = [
     [/\bwho ?am ?i\b|\bmy (own )?(user|account|user id|profile)$/, "clockify_status"],
     [/\b(move|split|reassign)\b.* (entry|entries)\b/, "clockify_entries_update"],
+    [/^(?!.*\bbalance\b).*\b(move|shift|reschedule|postpone)\b.* assignments?\b/, "clockify_scheduling_assignments_update"],
+    [/^(?!.*\bshared\b).*\bshare\b.* reports?\b/, "clockify_shared_reports_create"],
+    [/\bhow much\b.*\b(spend|spent)\b|\bspending\b/, "clockify_reports_expense"],
+    [/\b(over ?booked|overloaded|over capacity|double booked)\b/, "clockify_scheduling_capacity"],
+    [/^(?!.*\b(entry|entries)\b).*\b(mark|set)\b.* invoices?\b.* (as )?(un)?sent\b/, "clockify_invoices_update_status"],
+    [/\b(add|create|new|want|need)\b.* field\b.* entr(y|ies)\b/, "clockify_custom_fields_create"],
     [/\b(approve|reject|decline|deny)\b.*\b(vacation|leave|time off|pto|day off|days off|absence|holiday)\b/, "clockify_time_off_requests_update_status"],
     [/^(?!.*\b(member|user|person|people|cost|task)\b).*\b(rate (of|for) (a|the|my|this) ([\w-]+ )*project|project'?s? (hourly |billable )?rate)\b/, "clockify_projects_update"],
     [/^(?!.*\b(approve|reject|submit|resubmit|withdraw)\b).*\bapproval requests?\b/, "clockify_approvals_list"],

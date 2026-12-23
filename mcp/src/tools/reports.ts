@@ -90,7 +90,7 @@ const customFieldFilterSchema = z
 const wallClockZone = z
     .string()
     .optional()
-    .describe("IANA zone for bounds and results. Defaults to account zone. Use UTC for Z.");
+    .describe("IANA zone for bounds and results. Default: account zone. Use UTC for Z.");
 
 const commonReportExtraSchema = z
     .object({

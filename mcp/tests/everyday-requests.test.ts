@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { emulatorSettings } from "../../testkit/emulator.mjs";
+import { dayIn } from "../src/calendar.js";
 
 import { session, type Json } from "./twin-session.js";
 
@@ -156,10 +157,12 @@ describe("a rate from a coming day", () => {
 });
 
 describe("planned work", () => {
-    it("takes plain dates and says that the assignment is a draft", async () => {
+    it.each([
+        ["2027-01-04", "2027-01-08"], ["2027-01-04", "2027-01-08T23:59:59Z"], ["2027-01-04T00:00:00Z", "2027-01-08"], ["2027-01-04", "2027-01-04"],
+    ])("takes the days %s and %s and says that the assignment is a draft", async (start, end) => {
         const { client, workspaceId, twin, confirmed, warnings, write } = await session();
         await client.projects.create({ workspaceId, name: "Website" });
-        const planned = await confirmed("clockify_schedule_work", { user_id: twin.userId, project: "Website", start: "2027-01-04", end: "2027-01-08", hours_per_day: 4 });
+        const planned = await confirmed("clockify_schedule_work", { user_id: twin.userId, project: "Website", start, end, hours_per_day: 4 });
         expect(planned.isError, planned.text).toBe(false);
         expect(warnings).toContain("assignment_draft");
         const [publish] = planned.next;
@@ -185,6 +188,13 @@ describe("a preview that a person confirms", () => {
         expect(data.preview).toMatchObject({ about: {
             person: twin.state.users.find((user) => user.id === twin.userId)?.name, description: "Call", start: "2026-12-16T08:00:00Z", duration: "PT1H", project: "Website",
         } });
+    });
+
+    it("still gives the token, with a warning, for an entry that cannot be read", async () => {
+        const { call } = await session();
+        const { data, isError } = await call("clockify_entries_delete", { timeEntryId: "f".repeat(24), dry_run: true });
+        expect(isError).toBe(false);
+        expect(data).toMatchObject({ confirm_token: expect.any(String) as string, preview: { warning: expect.stringContaining("could not be read") as string } });
     });
 
     it("says whose timesheet is approved", async () => {
@@ -217,4 +227,36 @@ it("sets the hourly rate of a project in major units and keeps the rest", async 
     const { id } = await client.projects.create({ workspaceId, name: "Intranet", billable: true, note: "Phase one" });
     await write("clockify_projects_update", { projectId: id, hourlyRate: 120 });
     expect(twin.state.projects.find((project) => project.id === id)).toMatchObject({ hourlyRate: { amount: 12000 }, name: "Intranet", billable: true, note: "Phase one" });
+});
+
+describe("an expense on a day in words", () => {
+    async function meals() {
+        const run = await session({ timeZone: "Europe/Berlin" });
+        const { id } = await run.client.expenseCategories.create({ workspaceId: run.workspaceId, body: { name: "Lunch" } });
+        return { ...run, category_id: id! };
+    }
+
+    it("is saved for that day", async () => {
+        const { twin, write, category_id } = await meals();
+        const today = dayIn(new Date(), "Europe/Berlin");
+        await write("clockify_record_expense", { amount: 62.3, category_id, date: "yesterday" });
+        const [saved] = twin.state.expenses.filter((expense) => expense.categoryId === category_id);
+        expect(saved).toMatchObject({ date: new Date(Date.parse(today) - 86_400_000).toISOString().slice(0, 10) + "T00:00:00Z", total: 6230 });
+    });
+
+    it("is refused before anybody confirms a day that does not exist", async () => {
+        const { call, category_id } = await meals();
+        const answer = await call("clockify_record_expense", { amount: 62.3, category_id, date: "the other day", dry_run: true });
+        expect(answer).toMatchObject({ isError: true });
+        expect(answer.text).toContain("YYYY-MM-DD");
+    });
+});
+
+it("moves an assignment to a week that does not touch its present one", async () => {
+    const { client, workspaceId, twin, write } = await session();
+    const { id: projectId } = await client.projects.create({ workspaceId, name: "Website" });
+    const [made] = await client.scheduling.createRecurring({ workspaceId, body: { userId: twin.userId, projectId: projectId!, start: "2027-01-18T00:00:00Z", end: "2027-01-22T23:59:59Z", hoursPerDay: 4, note: "Beta test" } });
+    await write("clockify_scheduling_assignments_update", { assignmentId: made!.id, start: "2027-01-25T00:00:00Z", end: "2027-01-29T23:59:59Z" });
+    const listed = await client.scheduling.list({ workspaceId, start: "2027-01-01T00:00:00Z", end: "2027-02-28T00:00:00Z" });
+    expect(listed).toMatchObject([{ id: made!.id, period: { start: "2027-01-25T00:00:00Z" }, hoursPerDay: 4, note: "Beta test" }]);
 });

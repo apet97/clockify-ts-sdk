@@ -79,7 +79,7 @@
       "description": "Copy agent skills into a directory an agent reads."
     },
     {
-      "command": "clk115 start [description] [-p project] [-t task] [--tag tag…] [--billable]",
+      "command": "clk115 start [description] [-p project] [-t task] [--tag tag…] [--billable | --no-billable]",
       "description": "Start a timer. Resolves project, task, and tag names to IDs."
     },
     {
@@ -87,7 +87,7 @@
       "description": "Stop the running timer for the current user. `--id` stops it only if it is that entry; the other options set fields the workspace requires before the stop."
     },
     {
-      "command": "clk115 log <duration> <description> [-p project] [-t task] [--tag tag…] [--billable] [--end iso]",
+      "command": "clk115 log <duration> <description> [-p project] [-t task] [--tag tag…] [--billable | --no-billable] [--end iso]",
       "description": "Log a finished entry. Resolves project, task, and tag names to IDs. Duration accepts `1h30m`, `90m`, or `PT1H30M`. A plain number is minutes: `8` is 8 minutes, `8h` is 8 hours."
     },
     {

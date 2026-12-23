@@ -25,6 +25,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Changed
 
+- Some parameter texts are shorter: `timeViewMode`, the type of an invoice item, and those of the tools that update a project or archive a category or a policy. The filter of `clockify_shared_reports_update` takes any stored filter.
 - An error for a name that exists has the code `name_reserved_after_delete`. In 0.2.0 it was `invalid_request`.
 - The previews of `clockify_entries_delete` and `clockify_approvals_update_state` say in `about` which entry goes (person, time, duration, project and description) and whose period is decided. They had only IDs, which a person who confirms cannot judge.
 - The tests of the server run on Vitest 5.1.2. The server itself is unchanged.
@@ -41,6 +42,8 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- `clockify_scheduling_assignments_update` moves an assignment to dates that do not touch its present ones. It refused that and asked for steps.
+- `clockify_record_expense` takes a day in words, such as `yesterday`. Its preview showed the word and Clockify refused it after the confirmation.
 - The invoice tools name the unit of their numbers in `meta`: `amountUnit: "minor"`, `percentUnit` (a `tax` or `discount` of 1000 is 10 %) and, for items, `quantityUnit`. Before, an assistant could report an invoice of 607.86 as 60,786 and a discount of 5 % as 500.
 - `clockify_invoices_get`, `_update`, `_import_time` and `_items_add` return the warning `tax_not_charged` when the invoice has a tax and Clockify's tax amount is 0. The amount then looks final and lacks the tax.
 - Each answer with an hourly or cost rate (projects, members, tasks, entries, approval requests) has `amountUnit` and `rateUnit` in `meta`.
@@ -61,7 +64,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 - A time without a zone comes back from the work tools in the zone of the account, such as `2026-12-16T09:00+01:00`. The refusal only asked for "Z or an offset", and a caller who adds the Z books other hours than the person said.
 - The three rate tools refuse a `since` in the future before the preview. Clockify refused it after the confirmation. The invoice lists, an invoice and its payments say in `meta.amountUnit` that amounts are in minor units. `clockify_schedule_work` takes plain dates, says that the assignment is a draft and names the call that publishes it.
 - The preview of `clockify_projects_memberships_update` names the members that the list leaves out, because they lose the project, and its text says to send the present members too.
-- `clockify_tools_search` finds the right tool first for twelve everyday requests that led elsewhere, such as "who am I", "share a report", "add a user to a project", "approve a vacation request" and "how many hours did a team member log last week".
+- `clockify_tools_search` finds the right tool first for sixteen everyday requests that led elsewhere, such as "who am I", "share a report", "add a user to a project", "approve a vacation request" and "how many hours did a team member log last week".
 - A tool that takes a name answers a missing one with up to five near names and their IDs, for a part of the name ("website"), a typing mistake or another word order. It only said "not found". A missing person points to `clockify_users_list`.
 - `clockify_fix_entry` warns when an entry moves to a project with another billable flag, because the entry keeps its own. Time without a project that gets one takes the flag of that project, also in `clockify_stop_work`.
 - `clockify_fix_entry` and `clockify_stop_work` add the tag of `tag` to the present tags. It replaced all of them. `tag_ids` still gives the whole list.
@@ -78,7 +81,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 - `clockify_time_off_policies_create` says that it needs `userIds` or `userGroupIds`. Clockify refuses a policy for nobody.
 - `clockify_custom_fields_update` and its exact tool find a custom field of users. Before, they answered that the field was not found.
 - `clockify_demo_seed` without a date no longer makes an entry in the future. The entry is 09:00 to 09:15 UTC, and before 09:15 UTC it now goes on the day before.
-- `clockify_scheduling_assignments_create`, `clockify_schedule_work`, `clockify_scheduling_publish` and `clockify_scheduling_capacity` say that `start` and `end` need a time and a zone. Clockify refuses a plain date.
+- `clockify_scheduling_assignments_create`, `clockify_scheduling_publish` and `clockify_scheduling_capacity` say that `start` and `end` need a time and a zone. Clockify refuses a plain date.
 - `clockify_api_time_entries_start_timer` warns with `value_not_kept` when Clockify's answer has lost a field that the tool carried, by the ID of the entry. For a member or a team manager, Clockify drops a task that is done and answers 200. The tool also reads at most four entries at a time.
 - `clockify_time_off_policies_update` warns with `value_not_kept` when the policy in Clockify's answer applies to other people or groups than the update names. Clockify answers 200 also when it leaves out a user that it does not know.
 - `clockify_approvals_resubmit` reports the approval request in `changed.updated`. It reported it in `changed.created`, but a resubmit adds to the request that exists.

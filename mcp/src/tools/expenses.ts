@@ -460,7 +460,7 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
         "clockify_expenses_categories_archive",
         {
             title: "Archive or reactivate an expense category",
-            description: "Toggle the archived state on an expense category.",
+            description: "Archive or restore an expense category.",
             inputSchema: {
                 categoryId: z.string().min(1),
                 archived: z.boolean(),

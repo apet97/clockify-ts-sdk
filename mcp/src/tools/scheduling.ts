@@ -436,13 +436,13 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                     .string()
                     .optional()
                     .describe(
-                        "Not supported by this route — reassigning the user is rejected. Recreate the assignment to move it.",
+                        "Refused: recreate the assignment.",
                     ),
                 projectId: z
                     .string()
                     .optional()
                     .describe(
-                        "Not supported by this route — reassigning the project is rejected. Recreate the assignment to move it.",
+                        "Refused: recreate the assignment.",
                     ),
             },
             idempotent: true,
@@ -463,18 +463,24 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                         },
                     );
                 }
-                // Clockify has no read by ID: the assignment is found among those in the new start-end window.
-                const target = { workspaceId: ctx.workspaceId, assignmentId: args.assignmentId, start: args.start, end: args.end };
-                const current = await findAssignment(ctx.client, target);
+                // Clockify has no read by ID: the assignment is found in the list of a window. One that moves away from its
+                // present dates is not in the new window, so the year on each side is searched too. Clockify answers a
+                // window of four years (reads-role-admin-paging.json).
+                let target = { workspaceId: ctx.workspaceId, assignmentId: args.assignmentId, start: args.start, end: args.end };
+                let current = await findAssignment(ctx.client, target);
+                if (current === undefined && Number.isFinite(Date.parse(args.start)) && Number.isFinite(Date.parse(args.end))) {
+                    const yearFrom = (instant: string, years: number) => new Date(Date.parse(instant) + years * 366 * 86_400_000).toISOString();
+                    target = { ...target, start: yearFrom(args.start, -1), end: yearFrom(args.end, 1) };
+                    current = await findAssignment(ctx.client, target);
+                }
                 if (current === undefined) {
                     return errorResult(
                         "clockify_scheduling_assignments_update",
                         new Error(
-                            `Scheduling assignment ${args.assignmentId} was not found between ${args.start} and ${args.end}. ` +
-                                "Clockify has no read by ID, so the new start-end window must overlap the assignment's current dates.",
+                            `Scheduling assignment ${args.assignmentId} was not found between ${target.start} and ${target.end}.`,
                         ),
                         {
-                            hint: "To move it to dates that do not overlap, update it in steps whose windows overlap its current dates.",
+                            hint: "List the assignments of its present dates to check the ID.",
                             tool: "clockify_scheduling_assignments_list",
                             retryable: false,
                         },

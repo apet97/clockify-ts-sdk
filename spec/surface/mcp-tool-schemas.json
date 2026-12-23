@@ -1027,7 +1027,7 @@
               "TIME_SENSITIVE_VIEW",
               "AGGREGATED_TIME_VIEW"
             ],
-            "description": "Default TIME_SENSITIVE_VIEW. AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace, else 400."
+            "description": "Default TIME_SENSITIVE_VIEW. AGGREGATED_TIME_VIEW needs the workspace's Original time view, else 400."
           }
         },
         "additionalProperties": false
@@ -1597,9 +1597,11 @@
             "type": "boolean"
           },
           "tag": {
+            "description": "Joins the others.",
             "type": "string"
           },
           "tag_ids": {
+            "description": "Replace all.",
             "type": "array",
             "items": {
               "type": "string"
@@ -2407,7 +2409,7 @@
           "itemType": {
             "type": "string",
             "minLength": 1,
-            "description": "Name of an EXISTING workspace invoice item type. Item types are created in the Clockify UI and there is no API route that lists them; the API rejects an unknown name with 404 \"Invoice item type with name X not found\". Read an existing invoice with clockify_invoices_items_list to see the names this workspace uses."
+            "description": "An item type that the workspace has in the Clockify UI; another name is a 404. clockify_invoices_items_list of an existing invoice shows names in use."
           },
           "quantity": {
             "description": "Units or hours, greater than 0; decimals allowed (1.5).",
@@ -3397,7 +3399,7 @@
             "type": "number"
           },
           "since": {
-            "description": "Date or timestamp. Existing entries from then on change too, also invoiced ones. Default: today (UTC).",
+            "description": "Date or timestamp, not in the future. Existing entries from then on change too, also invoiced ones. Default: today (UTC).",
             "type": "string"
           },
           "dry_run": {
@@ -3479,7 +3481,7 @@
     },
     {
       "name": "clockify_projects_update",
-      "paramCount": 8,
+      "paramCount": 9,
       "required": [
         "projectId"
       ],
@@ -3515,6 +3517,9 @@
           "note": {
             "type": "string",
             "maxLength": 16384
+          },
+          "hourlyRate": {
+            "type": "number"
           }
         },
         "required": [
@@ -3889,7 +3894,7 @@
                 "type": "string"
               },
               "timeZone": {
-                "description": "IANA zone for bounds and results. Defaults to account zone. Use UTC for Z.",
+                "description": "IANA zone for bounds and results. Default: account zone. Use UTC for Z.",
                 "type": "string"
               },
               "userGroups": {
@@ -4163,7 +4168,7 @@
               "TIME_SENSITIVE_VIEW",
               "AGGREGATED_TIME_VIEW"
             ],
-            "description": "Default TIME_SENSITIVE_VIEW. AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace, else 400."
+            "description": "Default TIME_SENSITIVE_VIEW. AGGREGATED_TIME_VIEW needs the workspace's Original time view, else 400."
           }
         },
         "required": [
@@ -4486,7 +4491,7 @@
                 "type": "string"
               },
               "timeZone": {
-                "description": "IANA zone for bounds and results. Defaults to account zone. Use UTC for Z.",
+                "description": "IANA zone for bounds and results. Default: account zone. Use UTC for Z.",
                 "type": "string"
               },
               "userCustomFields": {
@@ -4700,7 +4705,7 @@
               "TIME_SENSITIVE_VIEW",
               "AGGREGATED_TIME_VIEW"
             ],
-            "description": "Default TIME_SENSITIVE_VIEW. AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace, else 400."
+            "description": "Default TIME_SENSITIVE_VIEW. AGGREGATED_TIME_VIEW needs the workspace's Original time view, else 400."
           }
         },
         "required": [
@@ -4944,7 +4949,7 @@
                 "additionalProperties": false
               },
               "timeZone": {
-                "description": "IANA zone for bounds and results. Defaults to account zone. Use UTC for Z.",
+                "description": "IANA zone for bounds and results. Default: account zone. Use UTC for Z.",
                 "type": "string"
               },
               "userGroups": {
@@ -5356,7 +5361,7 @@
                 "type": "string"
               },
               "timeZone": {
-                "description": "IANA zone for bounds and results. Defaults to account zone. Use UTC for Z.",
+                "description": "IANA zone for bounds and results. Default: account zone. Use UTC for Z.",
                 "type": "string"
               },
               "userCustomFields": {
@@ -5555,7 +5560,7 @@
               "TIME_SENSITIVE_VIEW",
               "AGGREGATED_TIME_VIEW"
             ],
-            "description": "Default TIME_SENSITIVE_VIEW. AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace, else 400."
+            "description": "Default TIME_SENSITIVE_VIEW. AGGREGATED_TIME_VIEW needs the workspace's Original time view, else 400."
           }
         },
         "required": [
@@ -5878,7 +5883,7 @@
                 "type": "string"
               },
               "timeZone": {
-                "description": "IANA zone for bounds and results. Defaults to account zone. Use UTC for Z.",
+                "description": "IANA zone for bounds and results. Default: account zone. Use UTC for Z.",
                 "type": "string"
               },
               "userCustomFields": {
@@ -6055,7 +6060,7 @@
               "TIME_SENSITIVE_VIEW",
               "AGGREGATED_TIME_VIEW"
             ],
-            "description": "Default TIME_SENSITIVE_VIEW. AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace, else 400."
+            "description": "Default TIME_SENSITIVE_VIEW. AGGREGATED_TIME_VIEW needs the workspace's Original time view, else 400."
           }
         },
         "required": [
@@ -6205,7 +6210,7 @@
           "start": {
             "type": "string",
             "minLength": 1,
-            "description": "start and end need a time and zone."
+            "description": "start and end: a day, or time and zone."
           },
           "end": {
             "type": "string",
@@ -6481,11 +6486,11 @@
             ]
           },
           "userId": {
-            "description": "Not supported by this route — reassigning the user is rejected. Recreate the assignment to move it.",
+            "description": "Refused: recreate the assignment.",
             "type": "string"
           },
           "projectId": {
-            "description": "Not supported by this route — reassigning the project is rejected. Recreate the assignment to move it.",
+            "description": "Refused: recreate the assignment.",
             "type": "string"
           },
           "dry_run": {
@@ -7130,6 +7135,38 @@
                   "PDF"
                 ]
               },
+              "projects": {
+                "type": "object",
+                "properties": {
+                  "ids": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "ids"
+                ],
+                "additionalProperties": false
+              },
+              "users": {
+                "type": "object",
+                "properties": {
+                  "ids": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "ids"
+                ],
+                "additionalProperties": false
+              },
               "summaryFilter": {
                 "type": "object",
                 "properties": {
@@ -7191,7 +7228,7 @@
               "exportType"
             ],
             "additionalProperties": false,
-            "description": "The report filter object (shape mirrors the reports API filter)."
+            "description": "Without projects or users it shows all time that you see. For one client: the IDs of its projects."
           },
           "public": {
             "type": "boolean"
@@ -7317,158 +7354,7 @@
           "filter": {
             "description": "The stored filter. Another one is refused.",
             "type": "object",
-            "properties": {
-              "attendanceFilter": {
-                "type": "object",
-                "properties": {
-                  "page": {
-                    "type": "integer",
-                    "minimum": 1
-                  },
-                  "pageSize": {
-                    "type": "integer",
-                    "minimum": 1
-                  },
-                  "users": {
-                    "type": "object",
-                    "properties": {
-                      "contains": {
-                        "type": "string",
-                        "enum": [
-                          "CONTAINS",
-                          "DOES_NOT_CONTAIN",
-                          "CONTAINS_ONLY"
-                        ]
-                      },
-                      "ids": {
-                        "type": "array",
-                        "items": {
-                          "type": "string"
-                        }
-                      },
-                      "status": {
-                        "type": "string",
-                        "enum": [
-                          "ALL",
-                          "ACTIVE",
-                          "INACTIVE"
-                        ]
-                      }
-                    },
-                    "additionalProperties": false
-                  }
-                },
-                "additionalProperties": false
-              },
-              "dateRangeEnd": {
-                "type": "string"
-              },
-              "dateRangeStart": {
-                "type": "string"
-              },
-              "detailedFilter": {
-                "type": "object",
-                "properties": {
-                  "auditFilter": {
-                    "type": "object",
-                    "properties": {}
-                  },
-                  "options": {
-                    "type": "object",
-                    "properties": {}
-                  },
-                  "page": {
-                    "type": "integer",
-                    "minimum": 1
-                  },
-                  "pageSize": {
-                    "type": "integer",
-                    "minimum": 1
-                  },
-                  "sortColumn": {
-                    "type": "string"
-                  },
-                  "sortOrder": {
-                    "type": "string",
-                    "enum": [
-                      "ASCENDING",
-                      "DESCENDING"
-                    ]
-                  }
-                },
-                "additionalProperties": false
-              },
-              "exportType": {
-                "type": "string",
-                "enum": [
-                  "JSON_V1",
-                  "JSON",
-                  "CSV",
-                  "XLSX",
-                  "PDF"
-                ]
-              },
-              "summaryFilter": {
-                "type": "object",
-                "properties": {
-                  "groups": {
-                    "minItems": 1,
-                    "maxItems": 3,
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "enum": [
-                        "CLIENT",
-                        "PROJECT",
-                        "TASK",
-                        "DATE",
-                        "WEEK",
-                        "MONTH",
-                        "TIMEENTRY",
-                        "USER",
-                        "TAG"
-                      ]
-                    }
-                  },
-                  "sortColumn": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "groups"
-                ],
-                "additionalProperties": false
-              },
-              "weeklyFilter": {
-                "type": "object",
-                "properties": {
-                  "group": {
-                    "type": "string",
-                    "enum": [
-                      "PROJECT",
-                      "USER"
-                    ]
-                  },
-                  "subgroup": {
-                    "type": "string",
-                    "enum": [
-                      "TIME"
-                    ]
-                  }
-                },
-                "required": [
-                  "group",
-                  "subgroup"
-                ],
-                "additionalProperties": false
-              }
-            },
-            "required": [
-              "dateRangeEnd",
-              "dateRangeStart",
-              "exportType"
-            ],
-            "additionalProperties": false
+            "properties": {}
           },
           "dry_run": {
             "type": "boolean"
@@ -7511,7 +7397,7 @@
               "TIME_SENSITIVE_VIEW",
               "AGGREGATED_TIME_VIEW"
             ],
-            "description": "Default TIME_SENSITIVE_VIEW. AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace, else 400."
+            "description": "Default TIME_SENSITIVE_VIEW. AGGREGATED_TIME_VIEW needs the workspace's Original time view, else 400."
           }
         },
         "required": [
@@ -7921,7 +7807,7 @@
             "type": "number"
           },
           "since": {
-            "description": "Effective-from date or timestamp.",
+            "description": "Effective-from date or timestamp, not in the future.",
             "type": "string"
           },
           "dry_run": {
@@ -9052,7 +8938,7 @@
             "type": "number"
           },
           "since": {
-            "description": "Effective-from date or timestamp.",
+            "description": "Effective-from date or timestamp, not in the future.",
             "type": "string"
           },
           "dry_run": {

@@ -70,5 +70,6 @@ export async function refuseLocalTimes(ctx: Context, args: Readonly<Record<strin
         const before = Date.parse(value + offsetIn(timeZone, clock));
         return `${name}: ${JSON.stringify(value + offsetIn(timeZone, before))}`;
     });
-    throw new InvalidToolArguments(`Send ${local.join(" and ")} with Z or an offset. The account's zone is ${timeZone}. If you mean the clock there, send ${meant.join(", ")}.`);
+    const given = local.map((name) => `${name} ${JSON.stringify(args[name])}`).join(" and ");
+    throw new InvalidToolArguments(`invalid ${given}: send a time with Z or an offset. The account's zone is ${timeZone}. If you mean the clock there, send ${meant.join(", ")}.`);
 }
