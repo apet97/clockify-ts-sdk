@@ -2,9 +2,11 @@ import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { zNumberLike, zStringList } from "../arg-shapes.js";
+import { DEFAULT_PAGE_SIZE, zNumberLike, zStringList } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import { defineTool, successResult } from "../result.js";
+
+import { pageWithMeta } from "./paging.js";
 
 const ENTITY_CHANGE_TYPES = [
     "CLIENTS",
@@ -22,6 +24,12 @@ const EXPERIMENTAL_WARNING = {
     message: "Entity-change endpoints are experimental; response shape and behavior may change.",
 };
 
+// Asked for until 4 minutes after two deletes: every answer was empty (live-entity-changes.json rows 63, 64, 89 and 90).
+const DELETED_ENTRIES_WARNING = {
+    code: "deleted_entries_not_listed",
+    message: "Clockify did not list deleted time entries here when it was measured. An answer without them does not show that none was deleted.",
+};
+
 export function registerEntityChangesTools(server: McpServer, ctx: Context): void {
     defineTool(
         server,
@@ -29,14 +37,14 @@ export function registerEntityChangesTools(server: McpServer, ctx: Context): voi
         {
             title: "List experimental entity changes",
             description:
-                "Admins only. Experimental API. Select created, updated or deleted via changeType. Omit a bound for a 30-day window, or both to use the current date. Shape and behavior may change.",
+                "Admins only. Experimental API. Select created, updated or deleted via changeType. Deleted time entries were not listed when measured. Omit a bound for a 30-day window, or both to use the current date. Shape and behavior may change.",
             inputSchema: {
                 changeType: z.enum(["created", "updated", "deleted"]),
                 types: zStringList(z.array(z.enum(ENTITY_CHANGE_TYPES)).min(1)),
                 start: z.string().min(1).optional(),
                 end: z.string().min(1).optional(),
                 page: zNumberLike(z.number().int().min(1)).optional().describe("1-based page number. Default 1."),
-                limit: zNumberLike(z.number().int().min(1)).optional().describe("Records per page."),
+                limit: zNumberLike(z.number().int().min(1)).optional().describe(`Records per page. Default ${DEFAULT_PAGE_SIZE}, at most 5000. Follow meta.hasMore.`),
             },
             idempotent: true,
         },
@@ -46,42 +54,36 @@ export function registerEntityChangesTools(server: McpServer, ctx: Context): voi
                 type: args.types,
                 ...(args.start !== undefined ? { start: args.start } : {}),
                 ...(args.end !== undefined ? { end: args.end } : {}),
-                ...(args.page !== undefined ? { page: args.page } : {}),
-                ...(args.limit !== undefined ? { limit: args.limit } : {}),
+                page: args.page ?? 1,
+                limit: args.limit ?? DEFAULT_PAGE_SIZE,
             };
-            let data: ClockifyApi.EntityChangeDocument[];
+            let request: PromiseLike<ClockifyApi.EntityChangeDocument[]>;
             switch (args.changeType) {
                 case "created":
-                    data = await ctx.client.entityChangesExperimental.listCreated(
+                    request = ctx.client.entityChangesExperimental.listCreated(
                         common satisfies ClockifyApi.ListCreatedEntityChangesExperimentalRequest,
                     );
                     break;
                 case "updated":
-                    data = await ctx.client.entityChangesExperimental.listUpdated(
+                    request = ctx.client.entityChangesExperimental.listUpdated(
                         common satisfies ClockifyApi.ListUpdatedEntityChangesExperimentalRequest,
                     );
                     break;
                 case "deleted":
-                    data = await ctx.client.entityChangesExperimental.listDeleted(
+                    request = ctx.client.entityChangesExperimental.listDeleted(
                         common satisfies ClockifyApi.ListDeletedEntityChangesExperimentalRequest,
                     );
                     break;
                 default:
                     throw new TypeError("unsupported changeType");
             }
-            const count = data.length;
+            const { items, meta } = await pageWithMeta(request, { workspaceId: ctx.workspaceId, page: common.page, pageSize: common.limit });
+            const missing = args.changeType === "deleted" && args.types.includes("TIME_ENTRY");
             return successResult(
                 "clockify_entity_changes_list",
-                data,
-                {
-                    workspaceId: ctx.workspaceId,
-                    changeType: args.changeType,
-                    types: args.types,
-                    ...(args.page !== undefined ? { page: args.page } : {}),
-                    ...(args.limit !== undefined ? { limit: args.limit } : {}),
-                    count,
-                },
-                { warnings: [EXPERIMENTAL_WARNING] },
+                items,
+                { ...meta, changeType: args.changeType, types: args.types },
+                { warnings: [EXPERIMENTAL_WARNING, ...(missing ? [DELETED_ENTRIES_WARNING] : [])] },
             );
         },
     );
