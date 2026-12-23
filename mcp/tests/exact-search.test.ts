@@ -21,6 +21,10 @@ describe("every exact operation is discoverable", () => {
     it.each(operations)("$operationId by operationId, route and raw intent", (op) => {
         expect(rankTools(catalog, op.operationId)[0]).toBe(op.name);
         expect(rankTools(catalog, `${op.method} ${op.path}`)[0]).toBe(op.name);
+        // Clockify's documentation writes /v1 and other parameter names, and a receipt shows /api/v1 and the IDs.
+        const [documented, shown] = ["{id}", "64a687e29ae1f428e7ebe303"].map((value) => op.path.replace(/\{\w+\}/g, value));
+        expect(rankTools(catalog, `${op.method} /v1${documented}`)[0]).toBe(op.name);
+        expect(rankTools(catalog, `${op.method} https://api.clockify.me/api/v1${shown}?page=1`)[0]).toBe(op.name);
         if (op.summary) expect(rankTools(catalog, `raw API ${op.summary}`).slice(0, 3)).toContain(op.name);
     });
 
