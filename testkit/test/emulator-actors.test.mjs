@@ -320,3 +320,35 @@ test("a caller that is bound twice writes to the one workspace and sees each swi
         assert.equal(workspace.featureSubscriptionType, "PRO");
     }
 });
+
+test("a project manager from asRole manages the project that the manager made, and no other one", async () => {
+    const e = createClockifyEmulator();
+    const manager = e.asRole("project_manager");
+    const make = async ({ fetch }, name) => (await (await fetch(url(e) + "/projects", { method: "POST", body: JSON.stringify({ name }) })).json()).id;
+    const edit = id => manager.fetch(url(e) + "/projects/" + id, { method: "PUT", body: JSON.stringify({ name: "Edited", color: "#03A9F4" }) });
+    const own = await make(manager, "Own"), foreign = await make(e, "Foreign");
+    // repeats-project-manager-r13.json row 55
+    assert.equal((await edit(own)).status, 200);
+    assert.equal(e.state.projects.find(row => row.id === own).name, "Edited");
+    assert.equal((await edit(foreign)).status, 403);
+});
+
+test("no model decision refuses a project manager whose seeded role does not list the projects", async () => {
+    const users = [{ id: "manager", name: "Manager", status: "ACTIVE", roles: [{ role: "PROJECT_MANAGER" }] }];
+    const e = createClockifyEmulator({ seed: { users } });
+    const manager = e.asUser("manager", { settings: e.settings });
+    const reply = await manager.fetch(url(e) + "/projects/" + e.fixtures.projects.public.id, { method: "PUT", body: JSON.stringify({ name: "Edited", color: "#03A9F4" }) });
+    assert.equal(reply.status, 501);
+    assert.equal((await reply.json()).parameter, "seed.users");
+});
+
+test("asRole refuses settings or a scope that differ from those of the emulator's own caller", async () => {
+    const e = createClockifyEmulator({ role: "member" });
+    assert.throws(() => e.asRole("member", { settings: { ...e.settings, timeTrackingMode: "STOPWATCH_ONLY" } }), /Conflicting primary caller/);
+    assert.throws(() => e.asRole("member", { scope: { kiosk: true } }), /Conflicting primary caller/);
+    for (const options of [undefined, {}, { settings: structuredClone(e.settings) }, { settings: undefined }]) {
+        assert.equal(e.asRole("member", options).userId, e.userId);
+    }
+    const kiosk = createClockifyEmulator({ role: "member", scope: { kiosk: true } });
+    assert.equal(kiosk.asRole("member", { settings: kiosk.settings }).userId, kiosk.userId);
+});

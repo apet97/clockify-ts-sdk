@@ -783,7 +783,8 @@ export function createClockifyEmulator(options = {}, addon) {
         const previous = users.get(key);
         if (id === identity.userId) {
             if (!valid(primary, current) || recordedSettings !== identity.recordedSettings || !isDeepStrictEqual(settings, identity.settings) ||
-                !isDeepStrictEqual(scope, identity.scope)) throw new TypeError("Conflicting primary caller.");
+                !isDeepStrictEqual(scope, identity.scope)) throw new TypeError("Conflicting primary caller. " +
+                "The emulator's own user has the settings and the scope that createClockifyEmulator got. Give them there.");
             return primary;
         }
         if (previous && valid(previous, current) && previous.identity.recordedSettings === recordedSettings &&
@@ -1127,7 +1128,8 @@ export function createClockifyEmulator(options = {}, addon) {
         // custom fields, project, tags). Recorded decisions fall back to the model for them instead of abstaining,
         // outside timer-only tracking, whose edit refusals the model does not hold. A time-entry request that the measured
         // entry rules admit is answered too, on the two plans that they were measured on.
-        const modelUpdate = environment.decisions !== "model" && prediction.http === null &&
+        // An open question about the roster is none about these fields: a seeded project manager without a list of projects may manage this one.
+        const modelUpdate = environment.decisions !== "model" && prediction.http === null && prediction.parameter !== "seed.users" &&
             ((fullUpdates.has(route.action) && recordedTimes(request.body) && [undefined, "DEFAULT"].includes(settings.timeTrackingMode)) ||
                 (["TRIAL", "ENTERPRISE"].includes(identity.plan) && entryAdmission(route, request, entryRules)));
         const refusedQuery = sent.refusal ? json(400, { code: sent.refusal.code, message: sent.refusal.message }, {}, "observed") :
@@ -1335,9 +1337,9 @@ export function createClockifyEmulator(options = {}, addon) {
 
     /** Bind a local roster member that holds one role, adding one when the roster has none. */
     function asRole(wanted, options = {}) {
-        if (wanted === identity.role) return { role: wanted, userId, fetch: (input, init) => localFetch(input, init) };
-        const id = holder(wanted);
-        const { settings: current = settings, scope: localScope, recordedSettings: recorded = recordedSettings } = options;
+        const id = holder(wanted), own = id === userId;
+        if (own && Object.values(options).every(value => value === undefined)) return { role: wanted, userId, fetch: (input, init) => localFetch(input, init) };
+        const { settings: current = settings, scope: localScope = own ? scope : undefined, recordedSettings: recorded = recordedSettings } = options;
         return asUser(id, { settings: current, ...(localScope && { scope: localScope }), ...(recorded && { recordedSettings: recorded }) });
     }
 

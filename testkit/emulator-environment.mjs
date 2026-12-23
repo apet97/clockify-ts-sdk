@@ -79,15 +79,15 @@ export function environmentPatch(patch) {
     return out;
 }
 
-/** Workspace role bindings for a local roster user that holds one emulator role. */
+/** Workspace role bindings for a local roster user that holds one emulator role. A new project manager manages no project yet. */
 export function roleBindings(role) {
     switch (role) {
         case "owner": return [{ role: "WORKSPACE_OWN" }, { role: "WORKSPACE_ADMIN" }];
         case "admin": return [{ role: "WORKSPACE_ADMIN" }];
         case "member": return [];
         case "team_manager": return [{ role: "TEAM_MANAGER" }];
-        case "project_manager": return [{ role: "PROJECT_MANAGER" }];
-        case "team_manager+project_manager": return [{ role: "TEAM_MANAGER" }, { role: "PROJECT_MANAGER" }];
+        case "project_manager": return [{ role: "PROJECT_MANAGER", entities: [] }];
+        case "team_manager+project_manager": return [{ role: "TEAM_MANAGER" }, { role: "PROJECT_MANAGER", entities: [] }];
         default: throw new TypeError("Unknown emulator role " + JSON.stringify(role) + ".");
     }
 }
