@@ -29,7 +29,7 @@ export function unrecordedField(body, written = {}, numbers = numbered(body)) {
     // A description of spaces alone filters nothing (live-empty-texts.json rows 185 and 186).
     const edged = phrases.find((key) => body[key] != null && body[key] !== body[key].trim() && (key === "note" || body[key].trim()));
     if (edged) return refused("No recording filters a report by a " + edged + " that starts or ends with a space.", "body." + edged);
-    if (!["JSON", "JSON_V1", undefined, null].includes(body.exportType)) return refused("Recorded reports have exportType JSON.", "body.exportType");
+    if (!["JSON", "JSON_V1", undefined, null].includes(body.exportType)) return refused("Recorded reports have exportType JSON. The twin makes no CSV, XLSX, PDF or ZIP file. Ask for JSON, or give this request a reply of your own in the test.", "body.exportType");
     if (body.dateRangeType != null && body.dateRangeType !== "ABSOLUTE") return refused("Recorded reports give their own range.", "body.dateRangeType");
 }
 

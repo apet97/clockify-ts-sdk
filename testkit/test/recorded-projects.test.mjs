@@ -192,15 +192,15 @@ test("without model decisions too, a request about a task with assignees is answ
         // An empty list is recorded for the first three roles, and a zero for an owner and an admin, for a task that has it already.
         [["PUT", one, { name, assigneeIds: [] }], none, [200, 200, 200, 501, 501], 0],
         [["PUT", one, { name, assigneeIds: [], userGroupIds: [] }], mine, [200, 200, 501, 501, 501], 0],
-        [["PUT", one, { name, estimate: "PT0S", budgetEstimate: 0 }], none, [200, 200, 200, 501, 501], 0],
-        [["PUT", one, { name, budgetEstimate: 0 }], { budgetEstimate: 900 }, [200, 501, 200, 501, 501], 0],
-        [["PUT", one, { name, budgetEstimate: 900 }], { budgetEstimate: 900 }, [200, 501, 200, 501, 501], 0],
+        [["PUT", one, { name, estimate: "PT0S", budgetEstimate: 0 }], none, [200, 200, 200, 200, 200], 0],
+        [["PUT", one, { name, budgetEstimate: 0 }], { budgetEstimate: 900 }, [200, 501, 200, 200, 200], 0],
+        [["PUT", one, { name, budgetEstimate: 900 }], { budgetEstimate: 900 }, [200, 501, 200, 200, 200], 0],
         [["PUT", one, { name, userGroupIds: [] }], { userGroupIds: [group] }, [501, 501, 501, 501, 501]],
         [["POST", tasks, { name, assigneeIds: [], userGroupIds: [] }], none, [201, 501, 501, 501, 501], 0],
         [["PUT", one, { name, assigneeIds: [other] }], none, [400, 400, 501, 501, 501]],
-        [["POST", tasks, { name, ...mine }], none, [201, 501, 201, 501, 501], 1],
-        [["POST", tasks, { name, estimate: "PT90M", budgetEstimate: 700 }], none, [201, 501, 501, 501, 501], 0],
-        [["POST", tasks, { name, userGroupIds: [group] }], none, [201, 501, 501, 501, 501], 0],
+        [["POST", tasks, { name, ...mine }], none, [201, 501, 201, 201, 201], 1],
+        [["POST", tasks, { name, estimate: "PT90M", budgetEstimate: 700 }], none, [201, 501, 501, 201, 201], 0],
+        [["POST", tasks, { name, userGroupIds: [group] }], none, [201, 501, 501, 201, 201], 0],
         [["GET", one], { userGroupIds: [group] }, [200, 501, 200, 501, 501], 0],
         [["PUT", one, { name }], { userGroupIds: [group] }, [200, 501, 501, 501, 501], 0],
         [["DELETE", one], { ...mine, status: "DONE" }, [200, 200, 501, 403, 403], 1],
@@ -514,7 +514,7 @@ test("in a project of the owner, a team manager and a member rename a task witho
         }), []);
         assert.deepEqual(seen, statuses, name);
     }
-    // Whether they belong to the project changes nothing, so a user group of the project does not either (no recording has one). The estimate that the task has
+    // Whether they belong to the project changes nothing, also through a user group (live-everyday-gaps.json rows 65 and 67). The estimate that the task has
     // already stays accepted. An archived project, a finished task and a caller with a second role as manager of the project have no recording.
     const project = { id: "c".repeat(24), name: "zz project", public: true }, task = { id: "d".repeat(24), projectId: project.id, name: "zz task", status: "ACTIVE" }, person = "6".repeat(24);
     const inside = { memberships: [{ userId: person, membershipType: "PROJECT", membershipStatus: "ACTIVE" }] }, grouped = { userGroups: [{ id: "f".repeat(24) }] };
@@ -528,7 +528,7 @@ test("in a project of the owner, a team manager and a member rename a task witho
             const reply = await twin.asUser(person, { settings: twin.settings }).fetch(`/workspaces/${twin.workspaceId}/projects/${project.id}/tasks/${task.id}`,
                 { method: "PUT", body: JSON.stringify({ name: "zz new", ...change }) });
             assert.equal(reply.status, statuses[index], JSON.stringify([own, roles, state, change, await reply.json()]));
-            if (reply.status === 403) assert.equal(reply.headers.get("X-Clockify-Emulator-Evidence") === "inferred", own === grouped, JSON.stringify([own, roles, change]));
+            if (reply.status === 403) assert.equal(reply.headers.get("X-Clockify-Emulator-Evidence"), null, JSON.stringify([own, roles, change]));
             await twin.close();
         }
     }
@@ -554,4 +554,23 @@ test("a project manager changes the people, the groups and the time estimate of 
     assert.deepEqual(await change({ budgetEstimate: 5000 }), [200, null, [], [], "PT2H", 900]);
     assert.deepEqual(await change({ userGroupIds: [group.id] }), [200, null, [], [group.id], "PT2H", 900]);
     await twin.close();
+});
+
+test("a session of everyday requests gets its recorded replies: tasks of lower roles, a hydrated project, people of a group and each part of a shared report's filter", async () => {
+    // The recorder keeps only the IDs of the people, and only the workspace itself knows the ID of its currency.
+    const ids = (people) => people.map(({ id }) => id).toSorted().join();
+    const equal = (row, reply) => /^people\./.test(row.case) ? same(row, reply) && ids(reply.body) === ids(row.response) : /^hydrated\./.test(row.case) ? right(row, reply) : sameReply(row, reply);
+    assert.deepEqual(await differences("live-everyday-gaps", () => true, equal), []);
+});
+
+test("a new shared report with a value that no recording has is marked as inferred, or gets a 501 that names the form", async () => {
+    const twin = createClockifyEmulator({ decisions: "model" }), create = async (filter, type = "SUMMARY") => {
+        const reply = await twin.fetch(`/workspaces/${twin.workspaceId}/shared-reports`, { method: "POST", body: JSON.stringify({ name: "Report " + twin.state.sharedReports.length, isPublic: true, type,
+            filter: { dateRangeStart: "2026-12-01T00:00:00Z", dateRangeEnd: "2026-12-02T00:00:00Z", ...(type === "SUMMARY" && { summaryFilter: { groups: ["PROJECT"] } }), ...filter } }) });
+        return [reply.status, reply.headers.get("X-Clockify-Emulator-Evidence"), (await reply.json()).parameter];
+    };
+    for (const filter of [{ billable: true }, { archived: false }, { approvalState: "UNAPPROVED" }, { sortOrder: "ASCENDING" }]) assert.deepEqual(await create(filter), [200, null, undefined]);
+    for (const filter of [{ billable: false }, { approvalState: "APPROVED" }]) assert.deepEqual(await create(filter), [200, "inferred", undefined]);
+    assert.deepEqual(await create({ billable: true, detailedFilter: { page: 1, pageSize: 50 } }, "DETAILED"), [200, "inferred", undefined]);
+    for (const [key, value] of Object.entries({ weekStart: "SUNDAY", dateRangeType: "LAST_WEEK", amounts: ["COST"], customFields: [] })) assert.deepEqual(await create({ [key]: value }), [501, null, "body.filter." + key]);
 });

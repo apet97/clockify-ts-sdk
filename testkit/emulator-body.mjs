@@ -164,7 +164,7 @@ function readText(java, text) {
 }
 
 function refusal(action, java, sent, row) {
-    const source = recording + "#/rows/" + row;
+    const source = typeof row === "string" ? "spec/evidence/recordings/" + row : recording + "#/rows/" + row;
     if (/^(reports|expenseReport|sharedReports)\./.test(action)) return { status: 400, code: 400, message: "Could not parse JSON", source };
     const problem = Array.isArray(sent) ? `Cannot deserialize value of type \`${java}\` from Array value (token \`JsonToken.START_ARRAY\`)` :
         expected[java] ? `Cannot deserialize value of type \`${java}\` from String "${sent}": ${expected[java]}` :
@@ -181,6 +181,14 @@ const typeOf = (table, action, key) => Object.entries(table[action] ?? {}).filte
  * null and an empty text themselves (live-null-fields.json, live-empty-texts.json).
  */
 function readValue(action, key, value) {
+    // The update of many entries is not in the recording of the table.
+    if (key === "customFields" && action === "timeEntries.startTimer" && typeof value === "string" && value.trim()) {
+        return { answer: refusal(action, "java.util.ArrayList<UpdateCustomFieldRequest>", value, "live-everyday-gaps.json#/rows/84") };
+    }
+    // Without this answer, the operation takes the value for a list and fails inside the twin.
+    if (key === "customFields" && action.startsWith("timeEntries.") && value != null && !Array.isArray(value) && !(value && typeof value === "string" && typeOf(types, action, key))) {
+        return { answer: unseen(`No recording sends ${key} as ${jsonType(value)}. Send a list such as [{ customFieldId, value }].`, "body." + key) };
+    }
     if (value === undefined || value === null || value === "" || (key === "billable" && /^reports\./.test(action) && reportFlags.includes(value))) return undefined;
     const missing = { answer: unseen(`No recording sends ${key} as ${jsonType(value)}.`, "body." + key) };
     const other = () => ({ answer: unseen(`No recording sends ${typeof value === "string" ? "the text " : ""}${JSON.stringify(value)} for ${key}.`, "body." + key) });

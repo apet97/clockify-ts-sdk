@@ -821,6 +821,13 @@
       "notScored": 2,
       "wrong": []
     },
+    "live-everyday-gaps.json": {
+      "equal": 147,
+      "unanswered": 0,
+      "different": 19,
+      "notScored": 2,
+      "wrong": [93, 99, 101, 107, 109, 115, 117, 123, 125, 131, 133, 139, 141, 147, 149, 155, 157, 163, 165]
+    },
     "live-expense-receipts.json": {
       "equal": 39,
       "unanswered": 0,
@@ -3569,7 +3576,7 @@
         "kind": "order",
         "field": ".filters.exportVisibleElements[]"
       },
-      "count": 48,
+      "count": 67,
       "evidence": "spec/evidence/recordings/live-inactive-field-link.json#rows/19",
       "reason": "A link keeps the order that this set got at its creation, and the request does not decide it. Rows 14 and 18 create two links with the same request, apart from the name. The first link shows KIOSK after DECIMAL_DURATION in rows 15, 19, 23 and 27, and the second one before it in rows 20, 24 and 28. Only elements with the same hash place differ. The twin has the order of the second link, which is also the one of live-shared-reports.json row 33."
     },

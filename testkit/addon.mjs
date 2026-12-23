@@ -856,13 +856,15 @@ export function emulateAddon(options) {
                     bearer.role + " then.", parameter: "header.X-Addon-Token" };
             }
             if (bearer.role === "member" && action === "invoices.list") return denied;
-        } else if (message && kind === "viewer") {
-            if (action !== "webhooks.list" || !(elevated(bearer.role) || plain(bearer.role))) {
+        } else if (message && permissions.get(action).status === "unreachable") {
+            if (kind === "viewer" && (action === "workspaces.create" || !(elevated(bearer.role) || plain(bearer.role)))) {
                 return { reason: "Clockify closes this operation to add-ons. The twin has no rule for its answer to the user token of the role " +
                     bearer.role + ".", parameter: "role" };
             }
-            // A person without the right is refused before the add-on (addon-user-tokens-closed.json, `comparisons`).
-            if (!elevated(bearer.role)) return denied;
+            // Clockify checks the body and the right of the person before the add-on (addon-user-tokens-closed.json, `comparisons`), and the body also for the
+            // installation token (addon-scopes-partial.json, `answers` 21, 24 to 26, 61, 104, 115, 118, 157 and 159). These operations need no right.
+            const open = ["workspaces.list", "templateDeprecated.getTemplates", "templateDeprecated.getTemplate"].includes(action);
+            return { ...answer(401, 401, message), closed: !open };
         }
         if (message) return answer(401, 401, message);
         // Without a user, an add-on token asks for everybody's expenses, and that needs an administrator.
