@@ -9,6 +9,7 @@ import { dispatchedWrite } from "../write-outcome.js";
 import {
     clampPageSize,
     DEFAULT_PAGE_LIMIT,
+    MAX_PAGE_SIZE,
     PAGE_LIMIT_HELP,
     parseIntArg,
     parseTimeViewMode,
@@ -65,9 +66,20 @@ export const registerEntriesCommand: Registrar = (program, services) => {
             if (end !== undefined) req.end = instants.end ? entryListBounds({ start: end, end }).end : end;
             if (opts.description) req.description = opts.description;
             if (timeViewMode !== undefined) req.timeViewMode = timeViewMode;
-            const listed = await client.timeEntries.listForUser(req);
             const windowed = instants.start !== undefined || instants.end !== undefined;
-            const items = windowed ? listed.filter((entry) => entryStartsIn(entry, instants)) : listed;
+            let items: ClockifyApi.TimeEntry[] = [];
+            if (windowed) {
+                // Page through the entries inside the instants, not through the wider window: only the last page is short.
+                const last = page * pageSize;
+                for (let from = 1, more = true; more && items.length < last; from += 1) {
+                    const listed = await client.timeEntries.listForUser({ ...req, page: from, "page-size": MAX_PAGE_SIZE });
+                    items.push(...listed.filter((entry) => entryStartsIn(entry, instants)));
+                    more = listed.length >= MAX_PAGE_SIZE;
+                }
+                items = items.slice(last - pageSize, last);
+            } else {
+                items = await client.timeEntries.listForUser(req);
+            }
             const rows = items.map(({ id, description, projectId, taskId, billable, timeInterval }: Partial<ClockifyApi.TimeEntry>) => ({
                 id: id ?? "",
                 description: description ?? "",
@@ -79,10 +91,8 @@ export const registerEntriesCommand: Registrar = (program, services) => {
                 duration: timeInterval?.duration ?? "",
             }));
             printRecords(rows, output);
-            // The page that Clockify returned was full, so a later page can hold more, however few entries are in the window.
-            if (listed.length >= pageSize) {
-                const counted = windowed ? `${listed.length} entries, ${items.length} in the given window` : `${listed.length} entries`;
-                printWarning(`Page ${page} is full (${counted}). Read on with --page ${page + 1}.`, output);
+            if (items.length >= pageSize) {
+                printWarning(`Page ${page} is full (${items.length} entries). Read on with --page ${page + 1}.`, output);
             }
         });
 
