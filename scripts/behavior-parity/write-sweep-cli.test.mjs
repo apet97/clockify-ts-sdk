@@ -224,7 +224,7 @@ const rows = {
     },
     "users invite": {
         table: "users", all: { email: "new@example.com", sendEmail: false },
-        but: { required: { refused: /no recorded case/ }, all: { refused: /no recorded case/ } },
+        but: { required: { refused: /No recording invites a person/ }, all: { refused: /No recording invites a person/ } },
     },
     "users update-profile": {
         table: "memberProfiles", as: { userId: false }, says: { userId: "id", message: false }, otherwise: { id: me },

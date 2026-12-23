@@ -732,7 +732,7 @@ const rows = {
     },
     clockify_users_invite: {
         table: "users", all: { email: "new@example.com", sendEmail: false },
-        but: { required: { refused: /no recorded case/ }, all: { refused: /no recorded case/ } },
+        but: { required: { refused: /No recording invites a person/ }, all: { refused: /No recording invites a person/ } },
     },
     clockify_users_revoke_role: {
         given: ({ api }) => api("POST", `/users/${colleague}/roles`, { role: "TEAM_MANAGER", entityId: group.id, sourceType: "USER_GROUP" }),
