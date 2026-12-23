@@ -18840,7 +18840,7 @@ components:
           nullable: true
         from:
           default: "##default"
-          description: Represents date and time in the yyyy-MM-ddThh:mm:ssZ format.
+          description: The first moment to import, by the start of an entry. Clockify ignores the Z and reads the date and time on the clock of the calling user, so an instant from another time zone bills the wrong hours. For all of November write 2026-11-01T00:00:00Z.
           example: 2025-06-01T00:00:00Z
           type: string
         importExpenses:
@@ -18871,7 +18871,7 @@ components:
           nullable: true
         to:
           default: "##default"
-          description: Represents date and time in the yyyy-MM-ddThh:mm:ssZ format.
+          description: The end of the time to import, which is left out itself. Clockify reads it as it reads from. For all of November write 2026-12-01T00:00:00Z.
           example: 2025-06-07T00:00:00Z
           type: string
       required:

@@ -33,7 +33,7 @@ A request type with body fields also accepts them nested: the path and query fie
 - `expenseFieldsForDetailedGroup` (`ClockifyApi.ExpenseFieldsForDetailedGroup[] | null`, optional) — A set of expense fields to include when using the DETAILED expense grouping type.
 - `expensesGroupBy` (`ClockifyApi.ExpensesGroupBy | null`, optional) — Represents a group field when using the GROUPED expense group type.
 - `expensesGroupType` (`ClockifyApi.ExpensesGroupType | null`, optional) — Represents an expense group type.
-- `from` (`string`, required) — Represents date and time in the yyyy-MM-ddThh:mm:ssZ format.
+- `from` (`string`, required) — The first moment to import, by the start of an entry. Clockify ignores the Z and reads the date and time on the clock of the calling user, so an instant from another time zone bills the wrong hours. For all of November write 2026-11-01T00:00:00Z.
 - `importExpenses` (`boolean`, required) — Indicates if billable expenses should be imported alongside time entries.
 - `projectFilter` (`ClockifyApi.ContainsArchivedFilterRequest`, required)
 - `roundTimeEntryDuration` (`boolean | null`, optional) — Indicates if imported time entry durations should be rounded to the nearest 15 minute interval.
@@ -41,4 +41,4 @@ A request type with body fields also accepts them nested: the path and query fie
 - `timeEntryGroupType` (`ClockifyApi.TimeEntryGroupType`, required)
 - `timeEntryPrimaryGroupBy` (`ClockifyApi.TimeEntryPrimaryGroupBy | null`, optional)
 - `timeEntrySecondaryGroupBy` (`ClockifyApi.TimeEntrySecondaryGroupBy | null`, optional)
-- `to` (`string`, required) — Represents date and time in the yyyy-MM-ddThh:mm:ssZ format.
+- `to` (`string`, required) — The end of the time to import, which is left out itself. Clockify reads it as it reads from. For all of November write 2026-12-01T00:00:00Z.

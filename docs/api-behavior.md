@@ -649,6 +649,8 @@ A project total can disagree with its entries. Check the entries and the total b
   `visibleToUsers` and the present members of its `visibleToUserGroups`; the workspace owner gets 403 too.
 - When the only group of a report is deleted, `visibleToUsers` names all administrators, and they open it
   ([a report for a group](../spec/evidence/recordings/live-group-shared-report.json)).
+- A new report stores each part of the filter as it was sent, and its own default for `null`. A currency code in
+  `currency.ids` selects nothing ([each part](../spec/evidence/recordings/live-everyday-gaps.json)).
 - A report keeps its `type` and `filter` for life. An update with others answers 200 and changes neither
   ([the type and 26 parts of the filter](../spec/evidence/recordings/live-link-parts.json)). `sharedReportConflicts`
   names the parts that an update would not change. For another filter, create a new report.
@@ -716,6 +718,10 @@ rate of a task, and the rate of a member of the workspace.
   `defaults.defaultImportTimeItemTypeId`, which the `PUT` schema does not have; the recordings show it only without a
   changed value in these fields. To change the label of the total amount, send `labels.totalAmountDue`. No SDK, CLI
   or MCP path rewrites the settings.
+- An import reads `from` and `to` as clock times of the calling user: it ignores the `Z`, takes an entry by its start and
+  leaves out the moment `to` (`money-import-ranges.json`, callers in Europe/Belgrade and UTC). For all of November send
+  `2026-11-01T00:00:00Z` and `2026-12-01T00:00:00Z`, whatever the time zone. The `start` and `end` of `localPeriod` are
+  instants for time entry lists: outside UTC an import with them takes hours of the next month and misses some of this one.
 - An import rounds the hours of each line to hundredths, and then multiplies. So an invoice differs from a report over the
   same time by some cents, and the grouping can change the amount. 90, 20, 40 and 50 minutes at 50.00, 50.00, 41.00 and
   33.00 earn 146.50, and the invoice had 1.50, 0.33, 0.67 and 0.83 hours and the amount 146.36 (`money-imports.json` row

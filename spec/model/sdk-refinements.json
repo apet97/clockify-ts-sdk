@@ -56234,6 +56234,12 @@
    "value": "##default"
   },
   {
+   "op": "replace",
+   "path": "/components/schemas/ImportInvoiceItemsRequest/properties/from/description",
+   "was": "8538eae0c5831a78",
+   "value": "The first moment to import, by the start of an entry. Clockify ignores the Z and reads the date and time on the clock of the calling user, so an instant from another time zone bills the wrong hours. For all of November write 2026-11-01T00:00:00Z."
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ImportInvoiceItemsRequest/properties/from",
    "keys": [
@@ -56434,6 +56440,12 @@
    "path": "/components/schemas/ImportInvoiceItemsRequest/properties/to/default",
    "was": "12ae32cb1ec02d01",
    "value": "##default"
+  },
+  {
+   "op": "replace",
+   "path": "/components/schemas/ImportInvoiceItemsRequest/properties/to/description",
+   "was": "8538eae0c5831a78",
+   "value": "The end of the time to import, which is left out itself. Clockify reads it as it reads from. For all of November write 2026-12-01T00:00:00Z."
   },
   {
    "op": "order",
@@ -62269,6 +62281,11 @@
       "minimum": 0,
       "type": "integer"
      },
+     "includeApproved": {
+      "default": false,
+      "description": "Represents if approved time entries' rates should be updated.",
+      "type": "boolean"
+     },
      "since": {
       "description": "Represents a date and time in yyyy-MM-ddThh:mm:ssZ format.",
       "format": "date-time",
@@ -62281,11 +62298,6 @@
     "type": "object"
    }
   },
-     "includeApproved": {
-      "default": false,
-      "description": "Represents if approved time entries' rates should be updated.",
-      "type": "boolean"
-     },
   {
    "op": "add",
    "path": "/components/schemas/RateUpdateRequest",
@@ -62301,6 +62313,11 @@
       "minimum": 0,
       "type": "integer"
      },
+     "includeApproved": {
+      "default": false,
+      "description": "Represents if approved time entries' rates should be updated.",
+      "type": "boolean"
+     },
      "since": {
       "description": "Represents a date and time in yyyy-MM-ddThh:mm:ssZ format.",
       "format": "date-time",
@@ -62313,11 +62330,6 @@
     "type": "object"
    }
   },
-     "includeApproved": {
-      "default": false,
-      "description": "Represents if approved time entries' rates should be updated.",
-      "type": "boolean"
-     },
   {
    "op": "remove",
    "path": "/components/schemas/RecurringAssignmentDto/required",
@@ -70064,6 +70076,11 @@
       "minimum": 0,
       "type": "integer"
      },
+     "includeApproved": {
+      "default": false,
+      "description": "Represents if approved time entries' rates should be updated.",
+      "type": "boolean"
+     },
      "since": {
       "description": "Represents a date and time in yyyy-MM-ddThh:mm:ssZ format.",
       "example": "2020-01-01T00:00:00Z",
@@ -70076,11 +70093,6 @@
     "type": "object"
    }
   },
-     "includeApproved": {
-      "default": false,
-      "description": "Represents if approved time entries' rates should be updated.",
-      "type": "boolean"
-     },
   {
    "op": "remove",
    "path": "/components/schemas/UpdateCustomFieldRequest/description",
@@ -71519,6 +71531,11 @@
       "minimum": 0,
       "type": "integer"
      },
+     "includeApproved": {
+      "default": false,
+      "description": "Represents if approved time entries' rates should be updated.",
+      "type": "boolean"
+     },
      "since": {
       "description": "Represents a date and time in yyyy-MM-ddThh:mm:ssZ format.",
       "example": "2020-01-01T00:00:00Z",
@@ -71531,11 +71548,6 @@
     "type": "object"
    }
   },
-     "includeApproved": {
-      "default": false,
-      "description": "Represents if approved time entries' rates should be updated.",
-      "type": "boolean"
-     },
   {
    "op": "remove",
    "path": "/components/schemas/UpdateUserStatusRequest/default",
@@ -71612,6 +71624,15 @@
    ]
   },
   {
+   "op": "order",
+   "path": "/components/schemas/UpdateWorkspaceBillableRateRequest/properties/includeApproved",
+   "keys": [
+    "default",
+    "description",
+    "type"
+   ]
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/UpdateWorkspaceBillableRateRequest/properties/since/default",
    "was": "12ae32cb1ec02d01"
@@ -71623,15 +71644,6 @@
     "description",
     "example",
     "type"
-  {
-   "op": "order",
-   "path": "/components/schemas/UpdateWorkspaceBillableRateRequest/properties/includeApproved",
-   "keys": [
-    "default",
-    "description",
-    "type"
-   ]
-  },
    ]
   },
   {
