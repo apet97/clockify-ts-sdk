@@ -40,11 +40,15 @@ export const zTimeViewMode = z
 /** Clockify refuses a plain date where it takes a timestamp, so a day is sent as one of its times. */
 export const dayBound = (value: string, time = "T00:00:00Z") => (/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}${time}` : value);
 
+/** live-rates-on-entries.json rows 48 to 90: which entries a new rate changes, with and without `since`. */
+export const RATE_SINCE =
+    "Date or timestamp from which the rate holds. Existing entries from then on are repriced, invoiced ones too. Without it only entries from today (UTC) on are.";
+
 /** Input of the set-rate tools: a rate in major units, stored by Clockify as integer minor units. */
 export const rateInput = {
     rateKind: z.enum(["HOURLY", "COST"]).describe("HOURLY = billable rate; COST = internal cost rate."),
     amount: zNumberLike(z.number()).describe("Rate in major units, e.g. 75 for $75/hr."),
-    since: z.string().optional().describe("Effective-from date or timestamp."),
+    since: z.string().optional().describe(RATE_SINCE),
 };
 
 /**

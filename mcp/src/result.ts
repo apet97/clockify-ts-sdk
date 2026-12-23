@@ -164,6 +164,15 @@ export interface SuccessOptions {
     next?: NextAction[];
 }
 
+const RATE_UNITS = { amountUnit: "minor", rateUnit: "minor units (cents) per hour" };
+
+/** True when the data has an hourly or cost rate in a record, in a list of records, or one list below such a record. */
+function holdsRate(data: unknown, depth = 4): boolean {
+    if (depth === 0 || typeof data !== "object" || data === null) return false;
+    const { hourlyRate, costRate } = data as { hourlyRate?: { amount?: unknown } | null; costRate?: { amount?: unknown } | null };
+    return typeof (hourlyRate?.amount ?? costRate?.amount) === "number" || Object.values(data).some((value) => holdsRate(value, depth - 1));
+}
+
 export function successResult(
     action: string,
     data: unknown,
@@ -174,7 +183,8 @@ export function successResult(
     if (options.entity) envelope.entity = options.entity;
     const ids = cleanIds(options.ids);
     if (ids) envelope.ids = ids;
-    if (meta && Object.keys(meta).length > 0) envelope.meta = meta;
+    const facts = meta?.amountUnit === undefined && holdsRate(data) ? { ...meta, ...RATE_UNITS } : meta;
+    if (facts && Object.keys(facts).length > 0) envelope.meta = facts;
     const changed = cleanChangeSet(options.changed);
     if (changed) envelope.changed = changed;
     const given = options.warnings ?? [];

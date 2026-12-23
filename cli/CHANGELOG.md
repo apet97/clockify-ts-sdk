@@ -40,6 +40,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 
 ### Fixed
 
+- The tables of `invoices list` and `expenses list` show an amount in major units, `607.86`. They showed `60786` beside the currency. JSON, NDJSON and CSV keep Clockify's minor units, and the help of both commands says so.
 - The README's install from a checkout works in a fresh clone: `make sdk-codegen` comes before the build. Without it, the build ended with TS2307 for `./src/core/index.js`.
 - The README shows how to use the CLI without a Clockify account: `node examples/serve.mjs` serves the testkit's local Clockify.
 - `clk115 operations list "add a tag to an entry"` gives `timeEntries.update` first, no longer `workspaces.addUser`. Many other plain requests to show, change or add something find the right operation too. The SDK changelog has the numbers.
