@@ -55,5 +55,5 @@ export async function session(world: { timeZone?: string; decisions?: "model"; s
         expect(done.isError, done.text).toBe(false);
         return done.data;
     };
-    return { twin, client: ctx.client, workspaceId: twin.workspaceId, sent, warnings, call, confirmed, write };
+    return { twin, client: ctx.client, listTools: () => client.listTools(), workspaceId: twin.workspaceId, sent, warnings, call, confirmed, write };
 }

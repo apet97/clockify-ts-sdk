@@ -229,7 +229,6 @@ describe("expense create/update tools", () => {
                 categoryId: CATEGORY_ID,
                 date: "2026-06-01T00:00:00Z",
                 billable: true,
-                file: "receipt-ref",
             },
         });
         expect(res.isError).toBeFalsy();
@@ -238,7 +237,6 @@ describe("expense create/update tools", () => {
         };
         expect(update).toMatchObject({ workspaceId: "ws-1", expenseId: "exp-1" });
         expect(update.body).toMatchObject({
-            file: "receipt-ref",
             userId: "user-1",
             amount: 10,
             categoryId: CATEGORY_ID,
@@ -246,7 +244,7 @@ describe("expense create/update tools", () => {
             billable: true,
         });
         expect(new Set(update.body.changeFields)).toEqual(
-            new Set(["AMOUNT", "DATE", "CATEGORY", "BILLABLE", "FILE"]),
+            new Set(["AMOUNT", "DATE", "CATEGORY", "BILLABLE"]),
         );
         const json = envelope(res);
         expect(json.ok).toBe(true);
@@ -263,7 +261,6 @@ describe("expense create/update tools", () => {
                 amount: 10,
                 categoryId: "Travel",
                 date: "2026-06-01T00:00:00Z",
-                file: "receipt-ref",
             },
         });
         expect(res.isError).toBeFalsy();
@@ -274,7 +271,7 @@ describe("expense create/update tools", () => {
         expect(update.body.changeFields).toContain("CATEGORY");
     });
 
-    it("dispatches a validated no-file update through the corrected optional file type", async () => {
+    it("sends exactly the validated fields of an update", async () => {
         const captured: Record<string, unknown> = {};
         const client = await connect(expensesContext(captured));
         const res = await callGuarded(client, {
@@ -310,7 +307,6 @@ describe("expense create/update tools", () => {
                 amount: 10,
                 categoryId: CATEGORY_ID,
                 date: "2026-06-01T00:00:00Z",
-                file: "receipt-ref",
                 extra: { injected: true, workspaceId: "evil", amount: 999, file: "evil-file" },
             },
         });

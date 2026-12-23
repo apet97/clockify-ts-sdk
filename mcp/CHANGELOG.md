@@ -7,6 +7,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Breaking changes
 
+- `clockify_expenses_create` and `clockify_expenses_update` no longer take `file`. They sent the text of the input, a path or base64, and never the receipt. Migration: `clockify_api_expenses_create` and `clockify_api_expenses_update` with the file as base64 in `body.file`.
 - The report tools no longer take `dateRangeType`. A relative type such as `LAST_WEEK` replaced the dates of the call without a word ([`report-surface-edges.json`](../spec/evidence/recordings/report-surface-edges.json), row 66). Migration: send the dates alone.
 - `clockify_reports_attendance` refuses `projects` and `billable` in `extra`. Clockify ignores both in this report and answers for all time ([`live-attendance-more.json`](../spec/evidence/recordings/live-attendance-more.json), rows 40 to 45). Migration: use `clockify_reports_summary` for the time of one project or for billable time.
 - `clockify_fix_entry` (`start_after`, `start_before`), `clockify_demo_cleanup` (`start`, `end`) and a `start` or `end` with a time in `clockify_review_day` and `clockify_review_week` refuse a value without `Z` or an offset before they read the entries. A time without a zone meant the zone of the server's machine. The review tools still take plain dates, as days of your Clockify time zone. Migration: `2026-06-01T09:00:00Z` or `2026-06-01T09:00:00+02:00`.
@@ -44,6 +45,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- `clockify_expenses_list` says that it lists your own expenses, and takes `userId` for another person. It promised the expenses of the workspace and returned none of the others. `clockify_reports_expense` has everybody's.
 - `clockify_invoices_import_time` with `DETAILED` puts the description of each entry on its line. Without `timeEntryFieldsForDetailedGroup` the lines had an empty text ([`money-imports.json`](../spec/evidence/recordings/money-imports.json), row 32).
 - `clockify_holidays_update` refuses a move that would end the holiday before it starts and asks for both dates. With only a new `startDate` the tool kept the old end, and Clockify stored the reversed period with 200.
 - `clockify_holidays_list` returns all holidays of a workspace with 200 or more. It read the list by pages, and Clockify sends it whole each time ([`live-holidays.json`](../spec/evidence/recordings/live-holidays.json), rows 45 and 46), so the tool always failed there.

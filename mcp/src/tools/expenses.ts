@@ -3,6 +3,7 @@ import { listExpensesFiltered } from "@apet97/clockify115-sdk/expense-list";
 import { mapPage } from "@apet97/clockify115-sdk/iter";
 import { expenseCategoriesOf, findExpenseCategory } from "@apet97/clockify115-sdk/lookup";
 import { defined, type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
+import { resolveUserFilter } from "@apet97/clockify115-sdk/resolve";
 import { expenseCategoryUpdate, expenseChangeFields } from "@apet97/clockify115-sdk/updates";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
@@ -12,6 +13,7 @@ import type { Context } from "../client.js";
 import { checkedWrite, deleteAfterUpdateError, dispatchedWrite, defineGuardedTool, defineTool, entityId, replacedFields, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
 
 import { pageWithMeta } from "./paging.js";
+import { clarifyResult } from "./resolve-clarify.js";
 import { UnresolvedCurrentUserError, userRefHelpers } from "./user-refs.js";
 import { resolveExpenseCategoryId, validateDatePrefix } from "./workflows/resolve.js";
 
@@ -57,8 +59,9 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
         "clockify_expenses_list",
         {
             title: "List expenses",
-            description: "List workspace expenses with optional date range and pagination.",
+            description: "List your own expenses, or those of the person in userId. For everybody's, use clockify_reports_expense.",
             inputSchema: {
+                userId: z.string().trim().min(1).optional().describe("Workspace user ID, exact name, or `me`. Default: yours."),
                 page: zNumberLike(z.number().int().min(1).max(MAX_EXPENSE_PAGE).default(1)).optional(),
                 pageSize: zPageSize,
                 offset: zNumberLike(z.number().int().min(0).max(MAX_PAGE_SIZE - 1).default(0)).optional(),
@@ -69,9 +72,15 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
             },
         },
         async (args) => {
+            const { listUsers, meUserId } = userRefHelpers(ctx);
+            const person = await resolveUserFilter(args.userId, {
+                verb: "list expenses for", meUserId: await meUserId(args.userId ?? ""), listUsers,
+            });
+            if (!person.ok) return clarifyResult("clockify_expenses_list", "userId", "user", person.clarify);
+            const { userId } = person;
             const result = await listExpensesFiltered(
                 ctx.client.expenses.list.bind(ctx.client.expenses),
-                { workspaceId: ctx.workspaceId },
+                { workspaceId: ctx.workspaceId, ...(userId && { "user-id": userId }) },
                 {
                     page: args.page ?? 1,
                     pageSize: args.pageSize ?? DEFAULT_PAGE_SIZE,
@@ -87,6 +96,7 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
                 result.items,
                 {
                     workspaceId: ctx.workspaceId,
+                    ...(userId && { userId }),
                     count: result.items.length,
                     ...totalUnitOf(result.items),
                     ...result.meta,
@@ -103,6 +113,7 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
                                   {
                                       tool: "clockify_expenses_list",
                                       args: {
+                                          ...(userId && { userId }),
                                           page: result.meta.nextPage,
                                           ...(result.meta.nextOffset === undefined
                                               ? {}
@@ -181,7 +192,7 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
         {
             title: "Create an expense",
             description:
-                "Create an expense by category, project and date. Amount in MAJOR units, or in units of a priced category. Defaults to the caller.",
+                "Create an expense by category, project and date. Amount in MAJOR units, or in units of a priced category. Defaults to the caller. For a receipt use clockify_api_expenses_create with the file as base64 in body.file.",
             inputSchema: {
                 ...expenseAmountAndCategory,
                 projectId: z.string().min(1),
@@ -190,7 +201,6 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
                 notes: z.string().optional(),
                 billable: z.boolean().optional(),
                 userId: z.string().optional(),
-                file: z.string().optional().describe("Optional receipt file reference."),
             },
         },
         {
@@ -223,7 +233,7 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
         {
             title: "Update an expense",
             description:
-                "Update an expense by ID (full replace of amount, category, date, plus any optional fields supplied). Amount in MAJOR units, or in units of a priced category.",
+                "Update an expense by ID (full replace of amount, category, date, plus any optional fields supplied). Amount in MAJOR units, or in units of a priced category. For a receipt use clockify_api_expenses_update with the file as base64 in body.file.",
             inputSchema: {
                 expenseId: z.string().min(1),
                 ...expenseAmountAndCategory,
@@ -233,7 +243,6 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
                 notes: z.string().optional(),
                 billable: z.boolean().optional(),
                 userId: z.string().optional(),
-                file: z.string().min(1).optional(),
             },
             idempotent: true,
         },

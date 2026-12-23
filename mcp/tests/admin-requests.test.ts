@@ -130,3 +130,30 @@ describe("the holidays", () => {
         expect(sent.length).toBe(before);
     });
 });
+
+describe("the expenses of a workspace", () => {
+    // money-expense-lists.json rows 13 to 20: without user-id the list has the caller's own expenses only.
+    it("are listed for the person that the caller names", async () => {
+        const { client, workspaceId, twin, write, call } = await session({ decisions: "model" });
+        const project = await client.projects.create({ workspaceId, name: "Trip" });
+        const category = await client.expenseCategories.create({ workspaceId, name: "Travel" });
+        const other = twin.state.users.find(({ id }) => id !== twin.userId)!;
+        await write("clockify_expenses_create", { userId: other.id, projectId: project.id, categoryId: category.id, amount: 20, date: "2026-12-14" });
+
+        expect((await call("clockify_expenses_list", {})).data).toEqual([]);
+        expect((await call("clockify_expenses_list", { userId: other.id })).data).toMatchObject([{ userId: other.id }]);
+        expect((await call("clockify_expenses_list", { userId: other.name })).data).toMatchObject([{ userId: other.id }]);
+    });
+});
+
+describe("a receipt", () => {
+    it.each(["clockify_expenses_create", "clockify_expenses_update"])("is not taken as text by %s, which names the tool that attaches it", async (name) => {
+        const { call, listTools } = await session();
+        const refused = await call(name, { file: "/tmp/receipt.png" });
+        expect(refused.text).toMatch(/Unrecognized key: \\"file\\"/);
+        const { tools } = await listTools();
+        const exact = name.replace("clockify_", "clockify_api_");
+        expect(tools.find((tool) => tool.name === name)!.description).toContain(exact);
+        expect(tools.map((tool) => tool.name)).toContain(exact);
+    });
+});
