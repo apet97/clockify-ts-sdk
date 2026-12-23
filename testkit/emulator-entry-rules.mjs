@@ -172,8 +172,11 @@ const sealed = (entry, { role, settings }) => !administers(role) && (settings.lo
     !(Date.parse(entry.start ?? entry.timeInterval?.start) >= Date.parse(settings.lockTimeEntries)));
 
 // The recorded writes in an approved week, with their rows in role-access-matrix.json: a member can neither change nor delete an own approved entry, the owner
-// cannot change one (also capabilities-approved-entry-20261213052620101.json row 15), and a member adds a finished entry, which is judged like any other.
-const approvedRows = { member: { update: 347, delete: 348, create: 349 }, owner: { update: 163 } };
+// cannot change one (also capabilities-approved-entry-20261213052620101.json row 15) and cannot delete one, and a member adds a finished entry, which is judged
+// like any other.
+const approvedMatrix = "spec/evidence/role-access-matrix.json#/rows/", approvedRows = {
+    member: { update: approvedMatrix + 347, delete: approvedMatrix + 348, create: approvedMatrix + 349 },
+    owner: { update: approvedMatrix + 163, delete: "spec/evidence/recordings/live-open-approved-week.json#/rows/55" } };
 
 /** The answer to a write of these records when one of them is approved or lies in an approved week, and undefined otherwise. */
 function approvedWrite(verb, records, ctx) {
@@ -181,10 +184,10 @@ function approvedWrite(verb, records, ctx) {
     if (!record || (row && verb === "create" && given(record.end))) return undefined;
     // The refusals are recorded for an approved entry, and not for one that a write brings into the week.
     return row && verb !== "create" && record === records[0] && isApproved(record, state) && !sealed(record, ctx) ?
-        // The owner's update is recorded for an entry of the member.
-        { ...refusal("Can't edit approved time entry.", 403, 4005), source: "spec/evidence/role-access-matrix.json#/rows/" + row, assumed: role === "owner" && record.userId === userId } :
-        unseen("No recording shows this write in an approved week. Recorded are, without a lock, a member's update and delete of an approved entry, the owner's update of " +
-            "one, and a member's new finished entry. More cannot be measured: it needs an approval, and Clockify keeps an approved request for good.", "seed.approvals");
+        // The owner's update and delete are recorded for an entry of the member.
+        { ...refusal("Can't edit approved time entry.", 403, 4005), source: row, assumed: role === "owner" && record.userId === userId } :
+        unseen("No recording shows this write in an approved week. Recorded are, without a lock, a member's and the owner's update and delete of an approved " +
+            "entry, and a member's new finished entry. More cannot be measured: it needs an approval, and Clockify keeps an approved request for good.", "seed.approvals");
 }
 
 /** The start of the timer that a stop ends. */

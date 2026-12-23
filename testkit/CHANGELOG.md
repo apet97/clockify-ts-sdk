@@ -226,6 +226,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- After an approval the twin gives the recorded answers of `spec/evidence/recordings/live-open-approved-week.json`, where it gave a 501. The owner cannot delete an approved entry (403), a withdrawn approval keeps its note and cannot be approved again (400), and a member cannot submit the time of an approved week again (400).
 - An active estimate of a project without an amount, or with `null`, gets the recorded 200, where it was a 501. A budget becomes 0. A time estimate keeps the one that the project has and takes the new reset (`spec/evidence/recordings/live-open-estimate-without-amount.json`).
 - A webhook of `seed.webhooks` delivers without `workspaceId`, `deliveryEnabled` and `planEnabled`, and a group of `seed.groups` joins a project without `workspaceId`. Before, the webhook never delivered and the group got a 501, and nothing named the missing field.
 - With `decisions: "model"`, a new project of a team manager who is also a project manager has the mark of a model decision when the request leaves out `billable`. Before, its reply was `observed`.
