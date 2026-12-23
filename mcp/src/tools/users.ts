@@ -169,19 +169,13 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
         },
         {
             preview: async (args) => {
-                const userQuery = args.userId.trim().toLowerCase();
                 const currentUserId = args.status === "INACTIVE" ? await selfUserId() : await meUserId(args.userId);
                 const user = await resolveUserRef(
                     { id: args.userId },
                     {
                         verb: "set the status of",
                         meUserId: currentUserId,
-                        listUsers: async () =>
-                            (await listUsers()).map((candidate) =>
-                                candidate.email?.trim().toLowerCase() === userQuery
-                                    ? { ...candidate, name: candidate.email }
-                                    : candidate,
-                            ),
+                        listUsers,
                         trustIds: false,
                     },
                 );

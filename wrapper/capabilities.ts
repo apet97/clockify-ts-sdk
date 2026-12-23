@@ -33,7 +33,7 @@ import {
     UNLOCKED_SETTINGS,
 } from "./internal/capability-data.js";
 import {
-    derivedCapability, emptyMatch, expandedSettings, includesPlan, outsideControls, ownerForAdmin, planDetails, roleRefusal,
+    derivedCapability, emptyMatch, expandedSettings, expenseWithoutProject, includesPlan, outsideControls, ownerForAdmin, planDetails, roleRefusal,
     transportConflict, unionCapability, unknownCapability, type DerivedRule, type LookupContext, type UnknownCapability,
 } from "./internal/capability-result.js";
 import { invalidSettings } from "./internal/capability-settings.js";
@@ -331,6 +331,7 @@ const restrictions = {
         "Check project access and try an active public project with no completed task."],
     "visible-field": ["Clockify refused to remove this workspace-visible field from the project.",
         "Review its workspace status and project override."],
+    "expense-project": expenseWithoutProject,
     role: roleRefusal,
 } as const;
 
@@ -340,7 +341,10 @@ function result(supported: boolean, source: string, match: ObservedMatch, cause:
     return { status: "restricted", evidence: "observed", reason, recovery, source, match };
 }
 
-function refusalCause(action: Action, [, , , , reason]: Case): keyof typeof restrictions {
+function refusalCause(action: Action, [profile, , , , reason]: Case, state: CapabilityEntity): keyof typeof restrictions {
+    // While expenses are off, Clockify refuses them for that reason, with a project too.
+    if (action === "expenses.create" && state.subject === "self" && state.project === false && !reason &&
+        settingValue(CAPABILITY_PROFILES[profile]!.settings, "expensesEnabled") !== false) return "expense-project";
     return action === "timeEntries.startTimer" && reason === "required-tag" ? "bulk-required-tag" : reason ?? "role";
 }
 
@@ -694,7 +698,7 @@ function observedResult(
         ...match, recordedCase: source, plan: recordedPlan(plan, CAPABILITY_PROFILES[nearest[0]]!.plan),
         ...(nearest[5] !== undefined && { callerSettingsSource: CAPABILITY_SOURCES[nearest[2]]! + "#rows/" + String(nearest[5]) }),
         ...(nearest[6] !== undefined && { ownerCreationPolicy: nearest[6] }),
-    }, refusalCause(action, nearest));
+    }, refusalCause(action, nearest, state));
 }
 
 function creationDecision(action: Action, role: WorkspaceRole, state: CapabilityEntity, plan: PlanDetails,
@@ -742,11 +746,14 @@ function carriedRefusal(action: Action, role: WorkspaceRole, state: CapabilityEn
     });
     const source = (anchor: Case) => [CAPABILITY_SOURCES[anchor[2]]! + "#rows/" + String(anchor[3])] as const;
     const policy = anchorIn(indexes().policies);
-    if (policy) return derivedCapability(source(policy), match, "entry-policy", ...restrictions[refusalCause(action, policy)]);
+    if (policy) return derivedCapability(source(policy), match, "entry-policy", ...restrictions[refusalCause(action, policy, state)]);
     const incomplete = anchorIn(indexes().incomplete);
-    if (incomplete) return derivedCapability(source(incomplete), match, "required-field", ...restrictions[refusalCause(action, incomplete)]);
+    if (incomplete) return derivedCapability(source(incomplete), match, "required-field", ...restrictions[refusalCause(action, incomplete, state)]);
     const refused = anchorIn(indexes().refused);
-    return refused && derivedCapability(source(refused), match, "refused-role");
+    if (!refused) return;
+    return refusalCause(action, refused, state) === "expense-project"
+        ? derivedCapability(source(refused), match, "refused-role", ...expenseWithoutProject)
+        : derivedCapability(source(refused), match, "refused-role");
 }
 
 function adminException(action: Action, { targetRole, assignedRole }: CapabilityEntity, plan: PlanDetails): Capability | undefined {

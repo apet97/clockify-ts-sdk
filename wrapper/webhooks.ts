@@ -281,6 +281,10 @@ export interface UndeliveredWebhookEvent {
 export interface UndeliveredWebhookEventsOptions {
     workspaceId: string;
     webhookId: string;
+    /**
+     * Defaults to FAILED. A delivery that Clockify still repeats is RETRYING and is not in the default list
+     * (webhook-redelivery.json rows 2, 5, 8 and 11), so read RETRYING too after a recent outage.
+     */
     status?: UndeliveredStatus;
     pageSize?: number;
     maxPages?: number;
@@ -294,6 +298,7 @@ type WebhookReader = Pick<
     "get" | "getWebhookEventStatusesWithLatestLog"
 >;
 
+/** The deliveries of one webhook in the last seven days that have `status`. */
 export async function* undeliveredWebhookEvents(
     client: { readonly webhooks: WebhookReader },
     options: UndeliveredWebhookEventsOptions,

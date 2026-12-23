@@ -301,7 +301,7 @@ export function registerWebhookDeliveryCommands(webhooks: Command, services: Ser
 
     leafCommand(webhooks, "recover <id>", "local")
         .description("List the deliveries of a webhook that Clockify could not complete, and optionally hand them to a local handler.")
-        .option("--status <status>", "Delivery state to list: FAILED or RETRYING.", parseDeliveryStatus, "FAILED")
+        .option("--status <status>", "Delivery state to list: FAILED, or RETRYING for those that Clockify still repeats after a recent outage.", parseDeliveryStatus, "FAILED")
         .addOption(new Option("--forward <url>", "Send each recorded body, signed, to this loopback URL.").argParser(parseLoopbackUrl))
         .option("--limit <n>", "List at most this many deliveries.", parseIntArg, DEFAULT_RECOVER_LIMIT)
         .addHelpText(

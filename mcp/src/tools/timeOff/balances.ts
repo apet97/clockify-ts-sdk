@@ -99,18 +99,10 @@ export function registerTimeOffBalancesTools(server: McpServer, ctx: Context): v
         {
             preview: async (args) => {
                 const policyId = await resolvePolicyId(ctx, args.policyId);
-                const requestedEmails = new Set(
-                    args.userIds.map((value) => value.trim().toLowerCase()),
-                );
                 const users = await resolveUserRefs(args.userIds, {
                     verb: "adjust time-off balances for",
                     meUserId: await meUserId(args.userIds),
-                    listUsers: async () =>
-                        (await listUsers()).map((user) =>
-                            user.email && requestedEmails.has(user.email.trim().toLowerCase())
-                                ? { ...user, name: user.email }
-                                : user,
-                        ),
+                    listUsers,
                     verifyIds: true,
                 });
                 if (!users.ok) {

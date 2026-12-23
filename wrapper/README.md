@@ -561,8 +561,11 @@ if (result.status === "refused" && result.reason.kind === "rate-limited") {
 ```
 
 The result is `created`, `refused` or `possibly-committed`. A typed create must return a nonblank string `id`. For a
-custom promise, give `extractId`, or `extractId: false` for a write without an ID. `resendRefusedWrite(send, options)`
-is the loop alone: it resolves with the value or rejects with the last error. Plan `apply` and `reconcile`,
+custom promise, give `extractId`, or `extractId: false` for a write without an ID. Give `extractId: false` with `readBack`
+also for a typed method that returns no record, such as `timeEntries.markInvoiced`. The `Response` of a raw
+`client.fetch` is `created` when it is ok, and you read the ID in its body. `resendRefusedWrite(send, options)`
+is the loop alone: it resolves with the value or rejects with the last error. A raw `Response` that is still refused
+after the last send is its value, so check `ok`. Plan `apply` and `reconcile`,
 `stopRunningEntry`, the CLI batch command, the MCP write tools and the add-on SDK use it.
 `isClockifyRateLimitRefusal(error)` from `/errors` tells Clockify's refusal from another 429.
 
@@ -573,7 +576,7 @@ is the loop alone: it resolves with the value or rejects with the last error. Pl
 | Result | When |
 | --- | --- |
 | `possibly-committed` | Any answered write (429, another 4xx, 3xx, 5xx), a timeout or abort after dispatch, a lost connection, an oversized or unreadable answer. Read the record back. |
-| `definitely-failed` | Proof that the call never went out: `ECONNREFUSED`, `ENOTFOUND`, `EAI_AGAIN`, `UND_ERR_CONNECT_TIMEOUT`, a refused certificate, a timeout before dispatch. An answered write is never in this class. |
+| `definitely-failed` | Proof that the call never went out: `ECONNREFUSED`, `ENOTFOUND`, `EAI_AGAIN`, `UND_ERR_CONNECT_TIMEOUT`, a refused certificate, a timeout before dispatch, a missing path parameter or another input or option that the SDK rejects, a credential that could not be supplied, a full pacer queue. An answered write is never in this class. |
 | `unknown` | The SDK cannot classify the error. Investigate before another write. |
 
 A reset or an unknown or missing connection code leaves the write uncertain. `isClockifyRateLimitBody` tells a Clockify
@@ -630,9 +633,9 @@ so more adds only queue time.
 - Each attempt takes a slot, the SDK's retries included. The pacer retries nothing.
 - After a 429 it halves its rate for `cooldownMs` (default 30000).
 - A waiting request rejects as soon as its signal aborts.
-- Queue time counts against `timeoutInSeconds`. A timeout before dispatch is `definitely-failed` when the client sees
-  the unsent mark of the pacer. With `retryPolicy`, or on a frozen request, it cannot, and the result stays
-  `possibly-committed`.
+- Queue time counts against `timeoutInSeconds`. A timeout before dispatch and a full queue are `definitely-failed` when
+  the client sees the unsent mark of the pacer. With `retryPolicy`, or on a frozen request, it cannot, and the result
+  stays `possibly-committed`.
 - `onWait` gets the queue time of each request. `stats()` returns `started`, `waiting`, `waitedMs`, `maxWaitMs`,
   `rateLimited` and `requestsPerSecond`. The `durationMs` of hooks includes the queue time.
 - It uses only timers and `AbortSignal`, so it also runs in Bun, Deno and Workers.
@@ -959,8 +962,10 @@ if (!verifyClockifyWebhook({ headers: req.headers, expectedToken: secret })) {
   take the older header `Clockify-Signature-Token`.
 - The scheme is a shared secret, not an HMAC of the body. Treat it as a credential and use HTTPS.
 - Delivery is at least once. A retry has the same body and another `Idempotency-Key`, so deduplicate by the record.
-- `undeliveredWebhookEvents(client, { workspaceId, webhookId })` from `/webhooks` yields the deliveries that your
-  endpoint missed in the last seven days. It reads each page and throws if `maxPages` stops it first.
+- `undeliveredWebhookEvents(client, { workspaceId, webhookId })` from `/webhooks` yields the deliveries of the
+  last seven days that have the status `FAILED`. It reads each page and throws if `maxPages` stops it first. A delivery
+  that Clockify still repeats has the status `RETRYING`, for up to 24 hours (stated, not measured). So after a recent
+  outage, pass `status: "RETRYING"` too: the default then yields nothing, although events were missed.
 
 `webhooks.create` and `webhooks.update` send the callback URL as you give it. For a URL from a user, call
 `assertSafeWebhookUrl(url)` from `/webhooks` first: it throws for a URL without HTTPS, with credentials or with a private

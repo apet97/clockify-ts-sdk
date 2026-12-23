@@ -329,6 +329,8 @@ function windowBound(window: { readonly start?: string; readonly end?: string },
             `${name}: ${JSON.stringify(value)} is not an instant with Z or an offset. Pass instants, such as localPeriod(day, { timeZone, period })`,
         );
     }
+    // Date.parse turns 2026-04-31 into 1 May.
+    if (!isRealDay(value!.slice(0, 10))) throw new RangeError(`${name}: ${JSON.stringify(value)} names a day that is not in the calendar`);
     return instant;
 }
 

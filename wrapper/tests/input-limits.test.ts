@@ -199,9 +199,16 @@ describe("measured input limits", () => {
         expect(inputLimitRefusal("clients.update", { name: "a", email: "not-an-email" }))
             .toEqual({ status: 400, code: 501, message: "Please enter valid value for email", at: "body.email" });
         expect(inputLimitRefusal("clients.create", { name: "a", email: "not-an-email" })).toMatchObject({ at: "body.email" });
-        // Only a malformed address was recorded refused; an empty one is unmeasured and is sent.
-        expect(inputLimitRefusal("clients.update", { name: "a", email: "" })).toBeUndefined();
-        expect(inputLimitRefusal("clients.create", { name: "a", email: "" })).toBeUndefined();
+        // live-empty-texts.json, client.create.email.empty and client.update.email.empty.
+        for (const action of ["clients.create", "clients.update"]) {
+            expect(inputLimitRefusal(action, { name: "a", email: "" }))
+                .toEqual({ status: 400, code: 1045, message: "Provided email address is not valid", at: "body.email" });
+            expect(inputLimitRefusal(action, { name: "a", email: null })).toBeUndefined();
+        }
+        // money-invoices.json, update.discount-101.
+        expect(inputLimitRefusal("invoices.update", { discountPercent: 101 }))
+            .toEqual({ status: 400, code: 501, message: "Discount must be a value between -100 and 100.", at: "body.discountPercent" });
+        expect(inputLimitRefusal("invoices.update", { discountPercent: 100 })).toBeUndefined();
         expect(inputLimitRefusal("clients.update", { name: "a", email: "billing@example.com" })).toBeUndefined();
         expect(inputLimitProblems("clients.update", { name: "a", ccEmails: ["a@x.io", "b@x.io", "c@x.io", "d@x.io"] }))
             .toEqual(["body.ccEmails: Number of additional emails must be less than 3 (Clockify 400, code 501)"]);

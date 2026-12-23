@@ -237,13 +237,22 @@ export type WritePolicy = (write: WriteRequest) => void | Promise<void>;
 async function admitWrite(clientOptions: any, write: WriteRequest, signal: AbortSignal | null | undefined): Promise<void> {
     const policy: WritePolicy | undefined = clientOptions.writePolicy;
     if (!policy) return;
+    await abortable(signal, () => policy(write));
+    assertNotAborted(signal);
+}
+
+/**
+ * Runs what a call does before its first attempt: its checks, its write policy and its suppliers of headers and
+ * credentials. An error from there proves that the call was not sent, so it carries NOT_SENT. The caller's abort
+ * reason gets no mark: one reason can also abort a call that was sent.
+ */
+async function beforeFirstAttempt<T>(signal: AbortSignal | null | undefined, prepare: () => Promise<T>): Promise<T> {
     try {
-        await policy(write);
+        return await prepare();
     } catch (error) {
-        latch(error, NOT_SENT, true);
+        if (!signal?.aborted || error !== abortReason(signal)) latch(error, NOT_SENT, true);
         throw error;
     }
-    assertNotAborted(signal);
 }
 
 export interface RepeatEvidence {
@@ -301,7 +310,12 @@ export interface RequestOptionsShape {
 
 const DEFAULT_MAX_RETRIES = retry.transport;
 
-export async function request<T>(clientOptions: any, operation: OperationSpec, requestOptions?: RequestOptionsShape): Promise<WithRawResponse<T>> {
+interface PreparedCall {
+    readonly template: Request;
+    readonly options: ExecuteRequestOptions;
+}
+
+async function prepareRequest(clientOptions: any, operation: OperationSpec, requestOptions: RequestOptionsShape | undefined): Promise<PreparedCall> {
     const maxRetries = validateMaxRetries(requestOptions?.maxRetries ?? clientOptions.maxRetries ?? DEFAULT_MAX_RETRIES);
     const timeoutInSeconds = validateTimeout(requestOptions?.timeoutInSeconds ?? clientOptions.timeoutInSeconds);
     const retryMutationMethods = requestOptions?.retryMutationMethods ?? clientOptions.retryMutationMethods ?? retry.mutationDefault;
@@ -361,18 +375,26 @@ export async function request<T>(clientOptions: any, operation: OperationSpec, r
     const template = new Request(requestUrl, init);
     assertNotAborted(requestOptions?.abortSignal);
     const readsWholeBody = operation.responseType !== "binary" && operation.responseType !== "mixed" && operation.responseType !== "void";
+    return {
+        template,
+        options: {
+            maxRetries,
+            explicitRetries: requestOptions?.maxRetries !== undefined,
+            timeoutInSeconds,
+            retryMutationMethods,
+            readsWholeBody,
+            repeat,
+        },
+    };
+}
+
+export async function request<T>(clientOptions: any, operation: OperationSpec, requestOptions?: RequestOptionsShape): Promise<WithRawResponse<T>> {
+    const { template, options } = await beforeFirstAttempt(requestOptions?.abortSignal, () => prepareRequest(clientOptions, operation, requestOptions));
     try {
         return await executeRequest(
             clientOptions.fetch ?? fetch,
             template,
-            {
-                maxRetries,
-                explicitRetries: requestOptions?.maxRetries !== undefined,
-                timeoutInSeconds,
-                retryMutationMethods,
-                readsWholeBody,
-                repeat,
-            },
+            options,
             async (response, signal) => {
                 const rawResponse = toRawResponse(response);
                 if (!response.ok) {
@@ -409,6 +431,7 @@ export async function request<T>(clientOptions: any, operation: OperationSpec, r
         if (isBlockedRedirectError(cause) || cause instanceof ResponseTooLargeError) throw cause;
         if (requestOptions?.abortSignal?.aborted) throw abortReason(requestOptions.abortSignal);
         const error = new ClockifyApiError({ message: cause instanceof Error ? cause.message : "Request failed", cause });
+        if (latched(cause, NOT_SENT) === true) latch(error, NOT_SENT, true);
         if (latched(cause, AMBIGUOUS_WRITE) === true) latch(error, AMBIGUOUS_WRITE, true);
         throw error;
     }
@@ -698,8 +721,8 @@ function latch(target: unknown, key: symbol, value: unknown): void {
 }
 
 /**
- * A write policy's refusal carries NOT_SENT. A policy may throw an object that the caller also uses as an abort
- * reason, so a call that began a dispatch withdraws the mark from what it rejects with. The withdrawal stays:
+ * What stops a call before its first attempt carries NOT_SENT. A policy or a supplier may throw an object that the
+ * caller also uses as an abort reason, so a call that began a dispatch withdraws the mark from what it rejects with. The withdrawal stays:
  * latch() cannot set the mark again, and the object then proves nothing about any call.
  */
 function withdrawNotSent(error: unknown): void {
@@ -949,8 +972,10 @@ async function dispatchTemplate<T>(
     } catch (cause) {
         const blocked = latched(timedAttempt, BLOCKED_REDIRECT);
         if (blocked !== undefined && winner?.kind !== "caller") throw blocked;
-        // The timeout error is made here and carries its own NOT_SENT. Every other rejection may be the caller's object.
-        if (timedAttempt !== undefined && winner?.kind !== "timeout") withdrawNotSent(winner?.kind === "caller" ? winner.reason : cause);
+        // The timeout error is made here and carries its own NOT_SENT. A pacer with a full queue marks the attempt and its
+        // error. Every other rejection may be the caller's object.
+        const queueFull = winner === undefined && latched(timedAttempt, NOT_SENT) === true && latched(cause, NOT_SENT) === true;
+        if (timedAttempt !== undefined && winner?.kind !== "timeout" && !queueFull) withdrawNotSent(winner?.kind === "caller" ? winner.reason : cause);
         throwWinner();
         throw cause;
     } finally {
@@ -1157,11 +1182,12 @@ async function retargetRequest(request: Request, target: URL, source: RequestIni
     return new Request(target, init);
 }
 
-export async function makePassthroughRequest(input: Request | string | URL, init: RequestInit = {}, clientOptions: any, requestOptions?: RequestOptionsShape): Promise<Response> {
+async function preparePassthrough(
+    input: Request | string | URL, init: RequestInit, clientOptions: any, requestOptions: RequestOptionsShape | undefined, effectiveSignal: AbortSignal | undefined,
+): Promise<PreparedCall & { readonly propertyRequest: Request }> {
     const maxRetries = validateMaxRetries(requestOptions?.maxRetries ?? clientOptions.maxRetries ?? DEFAULT_MAX_RETRIES);
     const timeoutInSeconds = validateTimeout(requestOptions?.timeoutInSeconds ?? clientOptions.timeoutInSeconds);
     const retryMutationMethods = requestOptions?.retryMutationMethods ?? clientOptions.retryMutationMethods ?? retry.mutationDefault;
-    const effectiveSignal = requestOptions?.abortSignal ?? init.signal ?? (input instanceof Request ? input.signal : undefined);
     assertNotAborted(effectiveSignal);
     const baseUrl = await resolveBaseUrl(clientOptions, undefined, "regular", effectiveSignal);
     assertNotAborted(effectiveSignal);
@@ -1224,10 +1250,10 @@ export async function makePassthroughRequest(input: Request | string | URL, init
     const propertyRequest = new Request(input instanceof Request ? input : target, propertyInit);
     const template = await abortable(effectiveSignal, () => retargetRequest(propertyRequest, target, init));
     assertNotAborted(effectiveSignal);
-    return await executeRequest(
-        clientOptions.fetch ?? fetch,
+    return {
         template,
-        {
+        propertyRequest,
+        options: {
             maxRetries,
             explicitRetries: requestOptions?.maxRetries !== undefined,
             timeoutInSeconds,
@@ -1235,6 +1261,17 @@ export async function makePassthroughRequest(input: Request | string | URL, init
             readsWholeBody: false,
             repeat,
         },
+    };
+}
+
+export async function makePassthroughRequest(input: Request | string | URL, init: RequestInit = {}, clientOptions: any, requestOptions?: RequestOptionsShape): Promise<Response> {
+    const effectiveSignal = requestOptions?.abortSignal ?? init.signal ?? (input instanceof Request ? input.signal : undefined);
+    const { template, propertyRequest, options } = await beforeFirstAttempt(effectiveSignal,
+        () => preparePassthrough(input, init, clientOptions, requestOptions, effectiveSignal));
+    return await executeRequest(
+        clientOptions.fetch ?? fetch,
+        template,
+        options,
         (response) => keepAbortable(response, propertyRequest, ...(input instanceof Request ? [input] : [])),
     );
 }

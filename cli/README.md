@@ -432,7 +432,7 @@ Each row gets one result line with `index`, `id`, `operation`, `outcome` and `da
 - A delivery that cannot be printed or forwarded gets a 500, so Clockify sends it again. `--max` counts printed
   deliveries. An interrupt finishes the deliveries that arrived in full and drops the others.
 - `webhooks trigger` sends a signed delivery to a local handler. `webhooks recover` reads what Clockify could not deliver
-  in the last 7 days.
+  in the last 7 days. It lists `FAILED` deliveries. After a recent outage, use `--status RETRYING`: Clockify still repeats them.
 - The signing secret comes from Clockify (`--webhook`) or from stdin (`--secret-stdin`). Deliveries go only to loopback
   addresses.
 

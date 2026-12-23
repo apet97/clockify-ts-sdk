@@ -8,8 +8,11 @@ import { classifyWriteOutcome, ClockifyResponseDecodeError, RateLimitError } fro
 import { RedirectNotAllowedError } from "../internal/redirect-not-allowed-error.js";
 import { createClockifyLag } from "../lag.js";
 import { toOperationErrorReceipt } from "../operation-receipt.js";
+import { callOperation } from "../operations.js";
+import { planGuard } from "../plan-guard.js";
+import { createRequestPacer } from "../rate-limit.js";
 import { ClockifyApiError, ClockifyApiTimeoutError } from "../src/errors/index.js";
-import { resolveUncertainWrite, runWrite, type ReadbackOutcome, type WriteOutcome } from "../write-outcome.js";
+import { resendRefusedWrite, resolveUncertainWrite, runWrite, type ReadbackOutcome, type WriteOutcome } from "../write-outcome.js";
 
 const tag = { id: "tag-1", name: "marker" };
 const request = { workspaceId: "workspace", name: tag.name };
@@ -176,7 +179,6 @@ describe("runWrite", () => {
     });
 
     it("resendRefusedWrite is the same loop for any writer: it resolves, or rejects with the last error", async () => {
-        const { resendRefusedWrite } = await import("../write-outcome.js");
         vi.useFakeTimers();
         try {
             const refusal = new ClockifyApiError({ statusCode: 429, body: { message: "Too many requests" } });
@@ -296,6 +298,146 @@ describe("runWrite", () => {
         expect(classifyWriteOutcome(result.error)).toBe("possibly-committed");
         expect(toOperationErrorReceipt("tags.update", result.error, [], { write: true }).replaySafe).toBe(false);
         expect(upstream).toHaveBeenCalledOnce();
+    });
+});
+
+type Client = ReturnType<typeof createClockifyClient>;
+
+describe("a write that the SDK rejects before it sends anything", () => {
+    const outcomeOf = async (write: (client: Client) => PromiseLike<unknown>, options: Parameters<typeof createClockifyClient>[0]) => {
+        const { waits, lag, readBack } = markerSearch();
+        const fetch = vi.fn<typeof globalThis.fetch>(async () => Response.json(tag, { status: 201 }));
+        const client = createClockifyClient({ fetch, ...options } as Parameters<typeof createClockifyClient>[0]);
+        const outcome = await runWrite(async () => await write(client) as typeof tag, { readBack, lag });
+        expect(fetch).not.toHaveBeenCalled();
+        expect(readBack).not.toHaveBeenCalled();
+        expect(waits).toEqual([]);
+        expect(outcome).toMatchObject({ status: "refused", reason: { kind: "not-sent" }, statusCode: 0 });
+        const { error } = outcome as { error: unknown };
+        expect(classifyWriteOutcome(error)).toBe("definitely-failed");
+        expect(toOperationErrorReceipt("write", error, [], { write: true })).toMatchObject({ replaySafe: true });
+        return error;
+    };
+    const raw = { method: "POST", body: "{}" };
+
+    it.each<[string, (client: Client) => PromiseLike<unknown>, string]>([
+        ["a missing path parameter", (c) => c.tags.create({ workspaceId: undefined as never, name: "a" }), "workspaceId"],
+        ["an empty path parameter", (c) => c.tasks.create({ workspaceId: "w", projectId: "", name: "a" }), "projectId"],
+        ["a bad timeout", (c) => c.tags.create(request, { timeoutInSeconds: NaN }), "timeoutInSeconds"],
+        ["a bad retry count", (c) => c.tags.create(request, { maxRetries: -1 }), "maxRetries"],
+        ["a header that HTTP does not allow", (c) => c.tags.create(request, { headers: { "X-A": "a\nb" } }), "X-A"],
+        ["a body that is not JSON", (c) => c.tags.create({ ...request, name: 1n as never }), "BigInt"],
+        ["a raw write to another host", (c) => c.fetch("https://example.com/x", raw), "cross-origin"],
+        ["a raw write with a bad timeout", (c) => c.fetch("/workspaces/w/tags", raw, { timeoutInSeconds: 0 }), "timeoutInSeconds"],
+    ])("is refused at once for %s", async (_name, write, text) => {
+        expect(String(await outcomeOf(write, { apiKey: "k" }))).toContain(text);
+    });
+
+    it("is refused at once when the add-on token cannot be supplied", async () => {
+        const down = new Error("token store is down");
+        const addonToken = () => Promise.reject(down);
+        expect(await outcomeOf((c) => c.tags.create(request), { addonToken })).toBe(down);
+    });
+
+    it.each<[string, (client: Client) => PromiseLike<unknown>]>([
+        ["callOperation", async (c) => callOperation(c, "tags.create", { workspaceId: "w", body: { nam: "a" } })],
+        ["callOperation with an unknown name", async (c) => callOperation(c, "tags.creat" as never, { workspaceId: "w" })],
+    ])("is refused at once by %s", async (_name, write) => {
+        await outcomeOf(write, { apiKey: "k" });
+    });
+
+    it("is refused by planGuard.call for a body that does not fit the operation", async () => {
+        const sent: string[] = [];
+        const client = createClockifyClient({ apiKey: "k", fetch: async (input, init) => {
+            sent.push(new Request(input, init).method);
+            return Response.json({ id: "w", featureSubscriptionType: "ENTERPRISE_2026", features: [], workspaceSettings: {} });
+        } });
+        const outcome = await runWrite(async () => planGuard(client, "w").call("tags.create", { body: { nam: "a" } }));
+        expect(outcome).toMatchObject({ status: "refused", reason: { kind: "not-sent" }, statusCode: 0 });
+        expect(sent).toEqual(["GET"]);
+    });
+
+    it.each<[string, (client: Client) => PromiseLike<unknown>]>([
+        ["a typed write", (c) => c.tags.create(request)],
+        ["a raw write", (c) => c.fetch("/workspaces/w/tags", raw)],
+    ])("is refused when the queue of the pacer is full (%s)", async (_name, write) => {
+        const sent = vi.fn<typeof fetch>(() => new Promise(() => undefined));
+        const pacer = createRequestPacer({ requestsPerSecond: 0.001, fetch: sent });
+        for (let i = 0; i <= policy.retry.queue; i++) void pacer.fetch("https://example.com/").catch(() => undefined);
+        expect(pacer.stats().waiting).toBe(policy.retry.queue);
+        const outcome = await runWrite(async () => await write(createClockifyClient({ apiKey: "k", maxRetries: 0, fetch: pacer.fetch })));
+        expect(outcome).toMatchObject({ status: "refused", reason: { kind: "not-sent" }, statusCode: 0 });
+        expect(String((outcome as { error: unknown }).error)).toContain("Pacer queue full");
+        expect(sent).toHaveBeenCalledOnce();
+    });
+
+    it("stays uncertain when the queue is full only for the repeat of a write that got a 503", async () => {
+        const pacer = createRequestPacer({ requestsPerSecond: 0.001, fetch: () => new Promise(() => undefined) });
+        for (let i = 0; i <= policy.retry.queue; i++) void pacer.fetch("https://example.com/").catch(() => undefined);
+        const answers = [new Response(null, { status: 503, headers: { "Retry-After": "0" } })];
+        const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => answers.shift() ?? await pacer.fetch(input, init));
+        const client = createClockifyClient({ apiKey: "k", maxRetries: 1, retryMutationMethods: true, fetch });
+        const outcome = await runWrite(async () => await client.tags.delete({ workspaceId: "w", tagId: "t" }), { extractId: false });
+        expect(outcome).toMatchObject({ status: "possibly-committed" });
+        expect(String((outcome as { error: unknown }).error)).toContain("Pacer queue full");
+        expect(fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it("stays uncertain when a transport sends the write itself after the pacer refused it", async () => {
+        const pacer = createRequestPacer({ requestsPerSecond: 0.001, fetch: () => new Promise(() => undefined) });
+        for (let i = 0; i <= policy.retry.queue; i++) void pacer.fetch("https://example.com/").catch(() => undefined);
+        const client = createClockifyClient({ apiKey: "k", maxRetries: 0, fetch: async (input, init) => {
+            await pacer.fetch(input, init).catch(() => undefined);
+            throw lost;
+        } });
+        await expect(runWrite(() => client.tags.create(request))).resolves.toMatchObject({ status: "possibly-committed" });
+    });
+
+    it("does not take an abort as proof, because one reason can belong to a call that was sent", async () => {
+        const client = createClockifyClient({ apiKey: "k", fetch: async () => Response.json(tag) });
+        const abortSignal = AbortSignal.abort(new Error("stop everything"));
+        const outcome = await runWrite(() => client.tags.create(request, { abortSignal }));
+        expect(outcome).toMatchObject({ status: "possibly-committed" });
+    });
+});
+
+describe("a raw write with client.fetch", () => {
+    const post = { method: "POST", body: "{}" };
+    const refusal = () => Response.json({ message: "Too many requests!" }, { status: 429, headers: { "Retry-After": "0" } });
+    const rawClient = (...answers: Response[]) => {
+        const fetch = vi.fn<typeof globalThis.fetch>(async () => answers.shift()!);
+        return { fetch, send: () => createClockifyClient({ apiKey: "k", fetch }).fetch("/workspaces/w/tags", post) };
+    };
+
+    it("is created when the answer is ok, and the caller reads the body", async () => {
+        const { send } = rawClient(Response.json(tag, { status: 201 }));
+        const outcome = await runWrite(send);
+        expect(outcome.status).toBe("created");
+        await expect((outcome as { value: Response }).value.json()).resolves.toEqual(tag);
+    });
+
+    it("is found by a search that answers with a raw response, and still checks one that failed", async () => {
+        const { lag } = markerSearch();
+        const readBack = async () => ({ status: "found", value: Response.json(tag) }) as const;
+        await expect(runWrite(rawClient(new Response(null, { status: 503 })).send, { readBack, lag })).resolves.toMatchObject({ status: "found" });
+        const failed = async () => ({ status: "found", value: new Response(null, { status: 503 }) }) as const;
+        await expect(runWrite(rawClient(new Response(null, { status: 503 })).send, { readBack: failed, lag })).resolves.toMatchObject({ status: "unreadable" });
+    });
+
+    it("is sent again by resendRefusedWrite while Clockify refuses it for its rate limit", async () => {
+        const { fetch, send } = rawClient(refusal(), Response.json(tag, { status: 201 }));
+        await expect(resendRefusedWrite(send)).resolves.toMatchObject({ status: 201 });
+        expect(fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it("resolves with the last refusal, still readable, and does not resend another 429", async () => {
+        const refused = rawClient(refusal(), refusal());
+        const last = await resendRefusedWrite(refused.send, { rateLimitRetries: 1 });
+        expect(refused.fetch).toHaveBeenCalledTimes(2);
+        await expect(last.json()).resolves.toEqual({ message: "Too many requests!" });
+        const other = rawClient(Response.json({ message: "slow down" }, { status: 429 }));
+        await expect(resendRefusedWrite(other.send)).resolves.toMatchObject({ status: 429 });
+        expect(other.fetch).toHaveBeenCalledOnce();
     });
 });
 

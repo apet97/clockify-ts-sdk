@@ -199,7 +199,9 @@ export function entityAnswer({ action, params }, { query, body }, ctx, recorded)
     if (wrongType) return wrongType;
     if (verb.endsWith("Member") || verb.endsWith("Members")) return memberRefusal(verb, params, body, ctx, record) ?? success;
     if (writes) {
-        const limit = inputLimitRefusal(action, body);
+        const refusedInput = inputLimitRefusal(action, body);
+        // The refusal of an empty email address (1045) is recorded for the owner only, so it comes after the role below.
+        const limit = refusedInput?.code === 1045 ? undefined : refusedInput;
         // The missing name of a group comes before the role (write-refusals-repeat-people.json). A name of a wrong length is recorded for the owner
         // only (directory-user-groups.json rows 5 to 7).
         if (limit && table === "groups" && typeof body.name === "string" && !administers(role)) {

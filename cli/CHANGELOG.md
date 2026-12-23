@@ -43,6 +43,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 ### Fixed
 
 - `clk115 apply` names the change that stopped the plan and the reason, such as `Change "k1" was not applied (entry_approved).`, and says how to go on without it, also after a creation whose outcome stays uncertain. For a refused change it said only that it may have applied.
+- The help of `webhooks recover` says that the deliveries of a recent outage, which Clockify still repeats, need `--status RETRYING`.
 - The tables of `invoices list` and `expenses list` show an amount in major units, `607.86`. They showed `60786` beside the currency. JSON, NDJSON and CSV keep Clockify's minor units, and the help of both commands says so.
 - The agent skills say what they left out or had wrong: how to read every page of a list, that a report in JSON is one document, that a resubmission works only for a pending approval request, and which other roles create a private shared report, decide time off or plan their own work. The SDK and MCP skills name the versions on npm.
 - A name of a project, client, task or tag that is not found gets a "Did you mean" with the near names and their IDs.

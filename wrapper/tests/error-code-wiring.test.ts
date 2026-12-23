@@ -324,6 +324,20 @@ describe("error-code wiring: reachable codes are actually emitted", () => {
     });
 
     it.each([
+        "You don't have permission to create billable time entry.",
+        "You don't have permission to update time entry billability.",
+    ])("names the setting behind a member's refused billable flag, which no plan changes (%s)", (message) => {
+        const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/live-settings-billable.json", import.meta.url), "utf8")) as {
+            rows: { role: string; status: number; response: { code?: number; message?: string } }[];
+        };
+        const refused = rows.filter(({ response }) => response.message === message);
+        expect(new Set(refused.map(({ role }) => role))).toEqual(new Set(["member"]));
+        const { code, recovery } = classifyClockifyError(new ClockifyApiError({ statusCode: refused[0]!.status, body: refused[0]!.response }))!;
+        expect(code).toBe("feature_unavailable");
+        expect(recovery).toMatch(/billable flag, leave `billable` out, or ask a manager or an admin/);
+    });
+
+    it.each([
         [403, 501, "Action not allowed. Enable rates in your workspace settings."],
         [400, 501, "Export type: CSV is not supported on current plan. Please upgrade your subscription plan."],
         [400, 4000, "You’re trying to add more users than your subscription allows."],

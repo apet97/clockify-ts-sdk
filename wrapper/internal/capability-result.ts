@@ -41,20 +41,28 @@ export function unknownCapability(reason: string, match: CapabilityMatch): Unkno
 
 export const roleRefusal = ["Clockify refused this request for this role and settings.", "Check the workspace permissions for this action."] as const;
 
+/**
+ * A role that sees no expense without a project is told to name one: with a project the same roles create it. Without one
+ * Clockify's answer is "User assigned to expense does not have permissions to view the expense's project"
+ * (live-expense-writes.json rows 102 and 122; with a project rows 59 and 60, live-project-manager.json row 62).
+ */
+export const expenseWithoutProject = ["Clockify refused this expense without a project for this role.", "Supply a project that this user can see."] as const;
+
 function refusesRole(answer: Capability): boolean {
     if (answer.evidence === "derived") return answer.rule === "refused-role";
-    return answer.status === "restricted" && (answer.reason === roleRefusal[0] || answer.reason === "role_permission_unavailable");
+    return answer.status === "restricted" && (answer.reason === roleRefusal[0] ||
+        answer.reason === expenseWithoutProject[0] || answer.reason === "role_permission_unavailable");
 }
 
 export function derivedCapability(
     anchors: readonly [string, ...string[]], match: CapabilityMatch,
-    ...[rule, cause, hint]: ["disabled-module", string] | ["refused-role"] | ["required-field" | "entry-policy", string, string]
+    ...[rule, cause, hint]: ["disabled-module", string] | ["refused-role"] | ["refused-role" | "required-field" | "entry-policy", string, string]
 ): Extract<Capability, { evidence: "derived" }> {
     const refused = "Clockify refused this request under settings that are no stricter than these.";
     const [reason, recovery] = rule === "disabled-module"
         ? ["Clockify refused this action even for the workspace owner while " + cause + ".",
             "Ask a workspace owner or administrator to change this workspace setting."]
-        : rule === "required-field" || rule === "entry-policy" ? [refused + " " + cause, hint]
+        : cause !== undefined && hint !== undefined ? [refused + " " + cause, hint]
             : ["Clockify refused this role under settings that are no stricter than these.", roleRefusal[1]];
     const derivedFrom = [...anchors];
     return {
@@ -103,7 +111,7 @@ export function unionCapability(entries: readonly (readonly [role: string, answe
         return { ...first, derivedFrom, match: { ...combined, derivedRule: first.rule, derivedFrom } };
     }
     return { status: "restricted", evidence: "inferred", source: permissionSource,
-        reason: other?.reason ?? "role_permission_unavailable", recovery: cause.recovery ?? roleRefusal[1],
+        reason: other?.reason ?? (first.reason === expenseWithoutProject[0] ? first.reason : "role_permission_unavailable"), recovery: cause.recovery ?? roleRefusal[1],
         match: { ...combined, corroboratingCase: citation(cause) } };
 }
 

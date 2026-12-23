@@ -1086,8 +1086,8 @@ The last two events of a split came 2 to 19 ms apart, so do not rely on their or
   early gaps above are measured.
 - Each attempt has a new `Idempotency-Key`, so the header identifies the attempt, not the event. Deduplicate on the
   record and the event type.
-- The log has one row per event, with the sent body, and keeps seven days. `undeliveredWebhookEvents` reads what
-  never arrived.
+- The log has one row per event, with the sent body, and keeps seven days. `undeliveredWebhookEvents` lists
+  the rows with the status `FAILED`. Those that Clockify still redelivers are `RETRYING`: pass `status: "RETRYING"`.
 
 ## Routes that do not work
 

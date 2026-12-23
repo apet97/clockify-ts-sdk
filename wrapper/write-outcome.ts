@@ -75,7 +75,11 @@ type ReadBack<T> = () => Promise<ReadbackOutcome<T>>;
 
 /** Also the {@link RefusedWriteOptions} of a write Clockify refuses for its own rate limit. */
 export interface WriteOptions<T> extends RefusedWriteOptions {
-    /** Defaults to the string id field. Use false for a write that has no response ID. */
+    /**
+     * Defaults to the string id field. Use false for a write that has no response ID. A typed method that returns no
+     * record needs false only with `readBack`: when its answer is lost, the found record is checked for an ID. The
+     * `Response` of a raw `client.fetch` is not read, so it counts as created without an ID when it is ok.
+     */
     readonly extractId?: ((value: T) => string | null | undefined) | false;
     /** Search by the original marker. Return absent only after a complete search. */
     readonly readBack?: ReadBack<T>;
@@ -130,7 +134,9 @@ function checkAnswer<T>(
     extractId: WriteOptions<T>["extractId"] = entityId,
     statusCode?: number,
 ): Created<T> | Uncertain {
-    if (extractId !== false) {
+    // A synchronous check cannot read the ID in the body of a raw answer. Its status says that Clockify applied the write.
+    const raw = extractId === entityId && value instanceof Response && value.ok;
+    if (extractId !== false && !raw) {
         try {
             if (extractId === entityId && (value == null || typeof value !== "object")) {
                 return uncertain("unreadable-response", new Error("The response did not contain a record."), statusCode);
@@ -302,6 +308,7 @@ async function sendWhileRefused<R>(
  * Sends a write, and sends it again while Clockify refuses it for its own rate limit (a 429 whose body `message` is
  * "Too many requests!" or "Too many requests", which Clockify answers before applying the write). Resolves with the
  * write's value, or rejects with the last error: a refusal on every send, or any other failure, which is never resent.
+ * A raw `client.fetch` does not reject for a 429: it is sent again too, and the last `Response` is the result.
  * `refusal` tells such a refusal from a failure; it defaults to {@link clockifyRefusal} for SDK errors.
  */
 export async function resendRefusedWrite<T>(
@@ -310,14 +317,15 @@ export async function resendRefusedWrite<T>(
 ): Promise<T> {
     const refusal = options.refusal ?? clockifyRefusal;
     const { result } = await sendWhileRefused(
-        async (): Promise<{ readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: unknown }> => {
+        async (): Promise<{ readonly ok: true; readonly value: T; readonly error?: unknown } | { readonly ok: false; readonly error: unknown }> => {
             try {
-                return { ok: true, value: await send() };
+                const value = await send();
+                return { ok: true, value, ...(value instanceof Response && value.status === 429 && { error: (await rawFailure(value)).error }) };
             } catch (error) {
                 return { ok: false, error };
             }
         },
-        (answer) => answer.ok ? undefined : refusal(answer.error),
+        (answer) => answer.ok && answer.error === undefined ? undefined : refusal(answer.error),
         options,
     );
     if (!result.ok) throw result.error;

@@ -27,6 +27,29 @@ const others = ["admin", "owner", "team_manager", "project_manager", "member"] a
 const ask = (action: Action, context: CapabilityContext) =>
     canPerform(action, { plan: "PRO", tokenType: "apiKey", settings: baseline, ...context });
 
+describe("an own expense without a project", () => {
+    const own = { subject: "self", project: false, billable: false } as const;
+    const projectNamed = { status: "restricted", reason: expect.stringContaining("expense without a project"), recovery: "Supply a project that this user can see." };
+
+    // live-expense-writes.json rows 102 and 122: 403 "User assigned to expense does not have permissions to view the expense's project".
+    it.each([["member"], ["team_manager"], ["project_manager"], ["team_manager", "project_manager"]] as const)("is refused for its missing project (%s %s)", (...roles) => {
+        expect(ask("expenses.create", { roles, entity: own })).toMatchObject(projectNamed);
+    });
+
+    it("is not refused for a manager who is also an admin", () => {
+        expect(ask("expenses.create", { roles: ["admin", "team_manager"], entity: own }).status).toBe("supported");
+        expect(ask("expenses.create", { role: "admin", entity: own }).status).toBe("supported");
+    });
+
+    it("is refused for the switched-off expenses, and not for its project, while they are off", () => {
+        for (const role of ["owner", "member", "team_manager"] as const) {
+            const answer = ask("expenses.create", { role, entity: own, settings: { ...baseline, expensesEnabled: false } });
+            expect(answer.status).toBe("restricted");
+            expect(answer).not.toMatchObject(projectNamed);
+        }
+    });
+});
+
 describe("disabled workspace features", () => {
     it("does not infer a scheduling refusal from conflicting module switches", () => {
         for (const enabled of [true, false]) {
