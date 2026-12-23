@@ -367,20 +367,43 @@ test("every recorded add-on read of a missing ID answers 400 with code 501 once 
     }
 });
 
+test("the installation token gets the recorded answer on each operation that is closed to add-ons: a wrong body first, then the add-on", async () => {
+    const { answers } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/addon-scopes-partial.json", import.meta.url)));
+    const status = new Map(scopeMap.operations.map(({ operation, addonScope }) => [operation, addonScope.status]));
+    const rows = answers.filter(({ operation }) => status.get(operation) === "unreachable");
+    assert.deepEqual([rows.length, rows.filter(({ partial }) => partial.status === 400).length], [22, 11]);
+    // Two wrong fields have two sentences, and Clockify names either of them to one role (live-settings-time-off.json row 130, write-errors-timeoff.json rows 38 and 39).
+    const either = ["balanceAssignment.createBalanceAssignment", "webhooks.update"];
+    for (const decisions of ["model", "recorded"]) {
+        const local = emulateAddon({ manifest: { key }, plan: "ENTERPRISE", rateLimit: false, decisions }), before = structuredClone(local.state);
+        for (const { operation, method, path, partial } of rows) {
+            const url = local.backendUrl + path.replace("{workspaceId}", local.workspaceId).replace(/\{\w+\}/g, "64b7f0c0000000000000dead");
+            const response = await local.fetch(url, { method, headers: auth(local.authToken), body: ["POST", "PUT", "PATCH"].includes(method) ? "{}" : undefined });
+            const { code, message } = await response.json();
+            assert.deepEqual([response.status, code], [partial.status, partial.code], operation);
+            if (!either.includes(operation)) assert.equal(message, partial.message, operation);
+        }
+        assert.deepEqual(local.state, before);
+    }
+});
+
 test("all catalog operations enforce their recorded scope status before body decoding or mutation", async () => {
     const local = emulateAddon({ manifest: { key }, rateLimit: false });
     const before = structuredClone(local.state);
     for (const { operation, method, path, service, addonScope } of scopeMap.operations) {
         const route = path.replace("{workspaceId}", local.workspaceId).replace(/\{\w+\}/g, "local-id");
         const result = await local.fetch(route, { method, headers: auth(local.authToken) });
-        if (addonScope.status === "unverified") {
+        if (addonScope.status === "unreachable") {
+            // The test above has the answers to a body. No recording shows most of these writes without one.
+            assert.ok([400, 401, 501].includes(result.status), operation);
+        } else if (addonScope.status === "unverified") {
             assert.notEqual(result.status, 401, operation);
             assert.equal(result.status, (await local.fetch(route, { method })).status, operation);
         } else {
             assert.equal(result.status, 401, operation);
             // The recorded sentence is in quotation marks, except on the reports service (addon-scopes.json).
             const sentence = `Addon with id ${local.addonId} does not have permission ${addonScope.scope}.`;
-            const message = addonScope.status === "unreachable" ? "API is not accessible." : service === "reports" ? sentence : JSON.stringify(sentence);
+            const message = service === "reports" ? sentence : JSON.stringify(sentence);
             assert.deepEqual(await result.json(), { code: 401, message }, operation);
         }
     }

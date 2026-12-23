@@ -219,7 +219,9 @@ const webhook = ({ params, seed, entity }) => !find(seed.webhooks, params.webhoo
 const changeTypes = ["APPROVAL_REQUESTS", "BALANCE", "CLIENTS", "CUSTOM_FIELDS", "HOLIDAYS", "INVOICES", "PROJECTS", "PTO_POLICY",
     "SCHEDULED_ASSIGNMENT", "TAGS", "TASKS", "TIME_ENTRY", "TIME_ENTRY_CUSTOM_FIELD_VALUE", "TIME_ENTRY_RATE", "TIME_OFF_REQUEST",
     "USER", "USER_GROUPS"];
-const changes = source => ({ http: 200, source, state: ({ query }) => query.type === undefined ? missingParameter("type", "List") :
+// Without `type`, Clockify refuses before it looks at the credential (addon-scopes-partial.json, `answers` 24 to 26). Every other value comes after the role
+// (admin-domain-reads.json row 33).
+const changes = source => ({ http: 200, source, fields: ({ query }) => query.type === undefined ? missingParameter("type", "List") : undefined, state: ({ query }) =>
     [query.type].flat().some(type => !changeTypes.includes(type)) ? invalid(fromSet("type", changeTypes)) : pageSize(query.limit, "query.limit") ?? noChangeDate({ query }) });
 
 const wrongHours = refusal(400, "Hours per day must contain a value between 0.01 and 24", 400);

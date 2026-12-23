@@ -279,6 +279,14 @@ const bodiless = {
  * `modeled` is true with decisions "model".
  */
 export function bodyAnswer(action, body, caller, modeled) {
+    if (action === "workspaces.create" && caller === "installation" && !body?.name) {
+        return { status: 400, code: 501, message: "The name must contain 1-50 characters. Links or special formatting is not allowed.",
+            source: "spec/evidence/recordings/addon-scopes-partial.json#/answers/3" };
+    }
+    if (action === "templateDeprecated.createMany" && plain(body)) {
+        return { status: 400, code: 3002, message: "JSON parse error: Cannot deserialize value of type `java.util.ArrayList<TemplateRequest>` from Object value (token `JsonToken.START_OBJECT`)",
+            assumed: caller !== "installation", source: "spec/evidence/recordings/addon-scopes-partial.json#/answers/104" };
+    }
     if (plain(body)) return;
     if (action === "templateDeprecated.createMany" && Array.isArray(body) && !body.length) {
         return { status: 400, code: 501, message: "Request body is incorrect", assumed: caller === "project_manager",

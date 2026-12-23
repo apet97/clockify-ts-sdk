@@ -878,7 +878,7 @@ export function createClockifyEmulator(options = {}, addon) {
         // All tokens of one add-on share one request budget.
         const budget = token === null ? actor.budget : primary.budget;
         const local = token === null ? actor.local : { ...actor.local, addonToken: true, role: identity.role };
-        const { role, userId, settings } = identity;
+        const { role, userId, settings } = identity, asOwner = !closed && addon?.installation(token);
         const finish = (answered, evidence) => {
             const reply = closed && answered.status === 403 && administers(actor.identity.role) ? closed : answered;
             // A plan gate names its evidence itself.
@@ -939,11 +939,12 @@ export function createClockifyEmulator(options = {}, addon) {
         const otherRead = self && ownReadRefusal(route.action, request, bytes.length > 0, token);
         if (otherRead) return finish(refuse(...otherRead));
         const link = route.action === "sharedReports.view";
-        if (!self && !link && route.params.workspaceId === undefined) {
+        const fresh = closed && route.action === "workspaces.create";
+        if (!self && !link && !fresh && route.params.workspaceId === undefined) {
             return finish(refuse(unmeasuredReplies[route.action] ??
                 "The twin answers only the operations that name its workspace in the path, the link of a shared report, the caller and the list of workspaces."));
         }
-        if (!self && !link && route.params.workspaceId !== workspaceId) {
+        if (!self && !link && !fresh && route.params.workspaceId !== workspaceId) {
             return finish(refuse("The path names another workspace. This twin holds workspace " + workspaceId + ".", "path.workspaceId"));
         }
         const quota = (retryAfter, kind) => json(429, quotaBody(identity.plan, credential), {
@@ -996,8 +997,8 @@ export function createClockifyEmulator(options = {}, addon) {
             const headers = assumed ? { "X-Clockify-Emulator-Evidence": "inferred" } : {};
             return planReply({ status, body, label: "inferred" }) ?? rule(json(status, body, headers, "observed"), source);
         }
-        // Everybody may make a template, so only the check of the body comes before the add-on check.
-        if (closed && route.action === "templateDeprecated.createMany") return finish(closed);
+        // Everybody may make a template or a workspace, so only the check of the body comes before the add-on check.
+        if (fresh || (closed && route.action === "templateDeprecated.createMany")) return finish(closed);
         if (closed && planRefusal(route.action, identity.plan, { ...request, path: route.params, state, userId, role, tokenType: "addonToken" })) {
             return finish(refuse("Clockify closes this operation to add-ons, and the " + identity.plan + " plan does not have it. No recording shows which refusal comes first.", "plan"));
         }
@@ -1020,7 +1021,7 @@ export function createClockifyEmulator(options = {}, addon) {
             actor.receiptSettings = undefined;
         }
         const entryRules = { ...local, state: seed, settings, now: clock.now(), deletedEntries: removedIds,
-            role: role === "owner" || addon?.installation(token) ? "owner" : role, installed };
+            role: role === "owner" || asOwner ? "owner" : role, installed };
         const stated = statedBody(route.action, request.body, role, ({ id }) => {
             const { taskId, projectId, timeEntryId = id } = route.params;
             return taskId ? find(seed.tasks, taskId) : projectId ? find(seed.projects, projectId) : find(seed.entries, timeEntryId);
@@ -1035,7 +1036,7 @@ export function createClockifyEmulator(options = {}, addon) {
         let prediction = self || rated ? { status: "supported", http: 200, ...(ownSource && { source: ownSource }) } :
             predictClockifyRequest(request, { ...identity, seed, entryReceipt, now: new Date(clock.now()).toISOString(),
                 decisions: environment.decisions, madeProject: makers.get(route.params.projectId) === userId, twinAsks: true });
-        const owner = role === "owner" || addon?.installation(token);
+        const owner = role === "owner" || asOwner;
         // User, workspace, webhook, scheduling and change-list requests follow their recorded rules. A plan gate still
         // comes first.
         const administration = !prediction.requiredPlan ? administrationDecision(route, request,
