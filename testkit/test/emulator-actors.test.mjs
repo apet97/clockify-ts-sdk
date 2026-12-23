@@ -303,3 +303,20 @@ test("a team manager with a role for a user group: the twin gives no answer abou
     assert.deepEqual((await requests["the managers"](direct)).data.map(({ id }) => id), [manager]);
     assert.deepEqual((await requests["the managers"](stranger)).data, []);
 });
+
+test("a caller that is bound twice writes to the one workspace and sees each switch of it", async () => {
+    const e = createClockifyEmulator();
+    const first = e.asRole("admin"), again = e.asRole("admin");
+    const seen = async ({ fetch }) => (await fetch(url(e))).json();
+    for (const [kind, amount, caller] of [["hourly-rate", 7700, again], ["cost-rate", 3300, first], ["hourly-rate", 8800, e]]) {
+        const field = kind === "hourly-rate" ? "hourlyRate" : "costRate";
+        assert.equal((await caller.fetch(url(e) + "/" + kind, { method: "PUT", body: JSON.stringify({ amount }) })).status, 200);
+        for (const reader of [e, first, again]) assert.equal((await seen(reader))[field].amount, amount);
+    }
+    e.configure({ currencies: [{ code: "EUR", isDefault: true }], plan: "PRO" });
+    for (const reader of [e, first, again]) {
+        const workspace = await seen(reader);
+        assert.deepEqual(workspace.currencies.map(row => row.code), ["EUR"]);
+        assert.equal(workspace.featureSubscriptionType, "PRO");
+    }
+});

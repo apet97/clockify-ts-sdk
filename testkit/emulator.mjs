@@ -788,11 +788,7 @@ export function createClockifyEmulator(options = {}, addon) {
         }
         if (previous && valid(previous, current) && previous.identity.recordedSettings === recordedSettings &&
             isDeepStrictEqual(previous.identity.settings, settings) &&
-            isDeepStrictEqual(previous.identity.scope, scope)) {
-            // configure() replaces the currencies and features of the workspace that this copy was made from.
-            previous.local.workspace = { ...workspace, workspaceSettings: previous.identity.settings };
-            return previous;
-        }
+            isDeepStrictEqual(previous.identity.scope, scope)) return previous;
         const context = { ...identity, settings, recordedSettings, scope: structuredClone(scope), userId: id, role };
         const actor = {
             key, identity: context, roles: structuredClone(current.roles), entryReceipts: new Map(),

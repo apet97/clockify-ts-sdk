@@ -745,3 +745,13 @@ test("the act() calls that a 501 about the people of a workspace names do what i
     await local.act("workspaces.removeMember", { userId: local.fixtures.otherUserId });
     assert.equal(local.state.users.some(({ id }) => id === local.fixtures.otherUserId), false);
 });
+
+test("a rate that an admin writes with a user token is stored for everybody, on each request", async () => {
+    const { local, page, call } = twin();
+    const token = await page({ role: "admin" });
+    for (const amount of [111, 222]) {
+        assert.equal((await call(token, root(local) + "/hourly-rate", { method: "PUT", body: JSON.stringify({ amount }) })).status, 200);
+        assert.equal((await call(token, root(local))).data.hourlyRate.amount, amount);
+        assert.equal((await answered(await local.fetch(root(local)))).data.hourlyRate.amount, amount);
+    }
+});
