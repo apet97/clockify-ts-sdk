@@ -323,6 +323,11 @@ const dayMs = 86_400_000;
 const weekdays = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
 const dayOf = time => Math.floor(time / dayMs) * dayMs;
 const dayText = time => new Date(time).toISOString().slice(0, 10);
+/** The place of a day among the 16 of a Java HashMap, which decides the order of the weeks in the list (live-open-expense-days.json rows 27 and 28). */
+const placeOf = time => {
+    const [year, month, day] = dayText(time).split("-").map(Number), hash = (year & 0xFFFFF800) ^ ((year << 11) + (month << 6) + day);
+    return (hash ^ (hash >>> 16)) & 15;
+};
 
 /**
  * The list of one user's expenses, the newest date first. The totals cover each week of the caller's calendar that the page touches.
@@ -345,9 +350,12 @@ function listed({ query, page }, ctx) {
         for (const { row, time } of rows) if (weeks.has(weekOf(time))) totals.set(key(time), (totals.get(key(time)) ?? 0) + row.total);
         return [...totals].sort(([a], [b]) => a - b);
     };
+    const weekly = sums(weekOf);
+    // A larger map has more places, and no recording shows a page with so many weeks.
+    if (weekly.length <= 12) weekly.sort(([a], [b]) => placeOf(a) - placeOf(b));
     return {
         expenses: { expenses: shown.map(({ row }) => expenseRow(row, ctx)).map(seenBy(ctx)), count: rows.length },
-        weeklyTotals: sums(weekOf).map(([time, total]) => ({ date: dayText(time), total })),
+        weeklyTotals: weekly.map(([time, total]) => ({ date: dayText(time), total })),
         dailyTotals: sums(dayOf).map(([time, total]) => ({ date: dayText(time), total, dateAsInstant: stamp(time) })),
     };
 }
