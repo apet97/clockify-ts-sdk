@@ -358,7 +358,7 @@ export const CORPUS: Intent[] = [
         surfaces: ["lean", "full"],
         plan: [
             { call: "clockify_reports_summary", args: { ...LAST_WEEK, summaryFilter: { groups: ["PROJECT"] } } },
-            { call: "clockify_reports_summary", args: { ...LAST_WEEK, summaryFilter: { groups: ["TASK"] } } },
+            { call: "clockify_reports_summary", args: { ...LAST_WEEK, summaryFilter: { groups: ["USER"] } } },
         ],
         expected: "alternative",
         checks: [{ name: "only the first report request is refused", holds: (_run, metrics) => metrics.requests.refused === 1 && metrics.calls[1]!.requests === 1 }, lastWeekByProject],
