@@ -95,6 +95,10 @@ describe("approval text", () => {
         expect(text.headline).toBe("This will create 40 projects and change 3 rates.");
         expect(text.lines[0]).toBe('Create project "Project 0"');
         expect(text.lines[40]).toBe(`Update project "Joined Project" (${local.state.projects[0]!.id}): hourlyRate none → {"amount":9000}`);
+        const both = await ws.plan(local.state.projects.map((project, i) => ({
+            action: "projects.update", key: `both-${i}`, path: { projectId: String(project.id) }, patch: { hourlyRate: { amount: 9000 }, costRate: { amount: 5000 } },
+        })));
+        expect(describePlan(both).headline).toBe("This will change 6 rates.");
         expect(describePlan({ items: [] }).headline).toBe("This will change nothing.");
         expect(writes()).toEqual([]);
     });

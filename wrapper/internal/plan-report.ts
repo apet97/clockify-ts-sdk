@@ -26,8 +26,8 @@ function list(parts: readonly string[]): string {
     return parts.slice(0, -1).join(", ") + " and " + parts.at(-1)!;
 }
 
-function touchesRates(item: PlannedChange): boolean {
-    return item.kind === "update" && item.changed.some((key) => rateFields.includes(key.split(".")[0]!));
+function changedRates(item: PlannedChange): number {
+    return item.kind === "update" ? item.changed.filter((key) => rateFields.includes(key)).length : 0;
 }
 
 function label(item: PlannedChange): string {
@@ -67,10 +67,9 @@ export function planHeadline(items: readonly PlannedChange[]): string {
     let rates = 0;
     for (const item of items) {
         if (item.kind === "unchanged") continue;
-        if (touchesRates(item)) {
-            rates++;
-            if (item.changed.every((key) => rateFields.includes(key.split(".")[0]!))) continue;
-        }
+        const changed = changedRates(item);
+        rates += changed;
+        if (changed > 0 && changed === item.changed.length) continue;
         bump(`${item.kind}:${resourceOf(item.change)}`);
     }
     const verbs = { create: "create", update: "update", delete: "delete" } as const;
