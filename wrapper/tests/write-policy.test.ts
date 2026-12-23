@@ -154,6 +154,30 @@ describe("the write-policy stage", () => {
         }
     });
 
+    it.each([
+        ["a client call", (client: ReturnType<typeof spied>["client"], abortSignal: AbortSignal) =>
+            client.tags.create({ workspaceId: "w1", name: "x" }, { abortSignal })],
+        ["a raw write", (client: ReturnType<typeof spied>["client"], signal: AbortSignal) =>
+            client.fetch("/workspaces/w1/tags", { method: "POST", body: "{}", signal })],
+    ])("ends %s as soon as its signal aborts, while the policy still reads", async (_name, write) => {
+        let finish = () => {};
+        const { client, sent } = spied(() => new Promise<void>((resolve) => { finish = resolve; }));
+        const controller = new AbortController();
+        const reason = new Error("deadline of the whole operation");
+        let ended: unknown;
+        const call = Promise.resolve(write(client, controller.signal)).catch((error: unknown) => { ended = error; });
+        await new Promise((resolve) => setTimeout(resolve));
+        controller.abort(reason);
+        await new Promise((resolve) => setTimeout(resolve));
+        expect(ended).toBe(reason);
+        finish();
+        await call;
+        await new Promise((resolve) => setTimeout(resolve));
+        expect(sent).toEqual([]);
+        // The reason belongs to the caller and can also abort a call that was sent.
+        expect(classifyWriteOutcome(reason)).not.toBe("definitely-failed");
+    });
+
     it("runs after the call's own path check, so a call the client refuses never reaches the policy", async () => {
         const { client, seen, sent } = spied();
         await expect(client.tags.delete({ workspaceId: "w1", tagId: "" })).rejects.toBeInstanceOf(TypeError);

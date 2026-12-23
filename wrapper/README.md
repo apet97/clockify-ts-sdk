@@ -551,7 +551,7 @@ is the loop alone: it resolves with the value or rejects with the last error. Pl
 | Result | When |
 | --- | --- |
 | `possibly-committed` | Any answered write (429, another 4xx, 3xx, 5xx), a timeout or abort after dispatch, a lost connection, an oversized or unreadable answer. Read the record back. |
-| `definitely-failed` | Proof that the call never went out: `ECONNREFUSED`, `ENOTFOUND`, `EAI_AGAIN`, `UND_ERR_CONNECT_TIMEOUT`, a refused certificate, a timeout before dispatch. An answered write is never in this class. |
+| `definitely-failed` | Proof that the call never went out: `ECONNREFUSED`, `ENOTFOUND`, `EAI_AGAIN`, `UND_ERR_CONNECT_TIMEOUT`, a refused certificate, a timeout before dispatch, a missing path parameter or another input or option that the SDK rejects, a credential that could not be supplied, a full pacer queue. An answered write is never in this class. |
 | `unknown` | The SDK cannot classify the error. Investigate before another write. |
 
 A reset or an unknown or missing connection code leaves the write uncertain. `isClockifyRateLimitBody` tells a Clockify

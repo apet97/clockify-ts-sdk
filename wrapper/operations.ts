@@ -92,6 +92,12 @@ type Member<Name extends OperationName> = Name extends `${infer Group}.${infer M
 export type OperationCall<Name extends OperationName> =
     Member<Name> extends (...args: never[]) => infer Call ? Call : never;
 
+/** The mark that classifyWriteOutcome and runWrite read: the call was refused before anything was sent. */
+function notSent<E extends Error>(error: E): E {
+    return Object.defineProperty(error, Symbol.for("@apet97/clockify115-sdk.notSent"), { value: true, configurable: true });
+}
+
+/** An operation input that does not fit its schema or a measured limit. It is thrown before anything is sent. */
 export class OperationInputError extends TypeError {
     constructor(
         readonly operation: OperationName,
@@ -99,6 +105,7 @@ export class OperationInputError extends TypeError {
     ) {
         super(`${operation}: ${problems.join("; ")}`);
         this.name = "OperationInputError";
+        notSent(this);
     }
 }
 brandErrorClass(OperationInputError, "OperationInputError");
@@ -536,7 +543,7 @@ export function callOperation<Name extends OperationName>(
     options?: ClockifyRequestOptions,
 ): OperationCall<Name> {
     const operation = operations().get(name);
-    if (operation === undefined) throw new TypeError(`There is no operation named ${JSON.stringify(name)}.`);
+    if (operation === undefined) throw notSent(new TypeError(`There is no operation named ${JSON.stringify(name)}.`));
     const problems = operationInputProblems(operation, input);
     if (problems.length > 0) throw new OperationInputError(name, problems);
     const [group, method] = name.split(".") as [Exclude<keyof ClockifyApiClient, "fetch">, string];

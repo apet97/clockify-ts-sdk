@@ -171,7 +171,9 @@ export function createRequestPacer(options: RequestPacerOptions): RequestPacer {
             }
             if (queue.length >= MAX_PACED_QUEUE) {
                 markSent(input, false);
-                throw new RangeError("Pacer queue full");
+                const full = new RangeError("Pacer queue full");
+                Object.defineProperty(full, NOT_SENT, { value: true, configurable: true });
+                throw full;
             }
             const start = (now: number): void => {
                 signal?.removeEventListener("abort", abort);
