@@ -3,7 +3,6 @@ import type { ClockifyApi, ClockifyRequestBody } from "@apet97/clockify115-sdk/r
 import type { Command } from "commander";
 
 import { UsageError } from "../failure.js";
-import { printRecords } from "../output.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
 import { registerBalanceAssignmentCommands } from "./balanceAssignment.js";
@@ -12,6 +11,7 @@ import {
     clampPageSize,
     MAX_PAGE_SIZE,
     parseIntArg,
+    printPage,
     printWrote,
     requireDateOrRfc3339,
     requireRfc3339Timestamp,
@@ -29,7 +29,7 @@ interface TimeOffListRequest {
     pageSize: number;
     start?: string;
     end?: string;
-    statuses?: ClockifyApi.RequestStatusType[];
+    statuses: ClockifyApi.RequestStatusType[];
     users?: string[];
 }
 
@@ -39,7 +39,7 @@ export const registerTimeOffCommand: Registrar = (program, services) => {
     registerBalanceAssignmentCommands(timeoff, services);
 
     leafCommand(timeoff, "list", "read")
-        .description("List time-off requests in the workspace.")
+        .description("List time-off requests in the workspace, whatever their status.")
         .addHelpText(
             "after",
             "\nExamples:\n" +
@@ -48,32 +48,32 @@ export const registerTimeOffCommand: Registrar = (program, services) => {
         )
         .option("--page <n>", "Page number.", parseIntArg, 1)
         .option("--limit <n>", `Items per page (default ${DEFAULT_TIME_OFF_LIMIT}, max ${MAX_PAGE_SIZE}).`, parseIntArg, DEFAULT_TIME_OFF_LIMIT)
-        .option("--start <date>", "Window start: a calendar date (YYYY-MM-DD) in your Clockify time zone, or an RFC3339 instant.")
+        .option("--start <date>", "Window start: a calendar date (YYYY-MM-DD) in your Clockify time zone, or an RFC3339 instant. Needs --end.")
         .option("--end <date>", "Window end: a calendar date (YYYY-MM-DD) in your Clockify time zone, inclusive, or an RFC3339 instant.")
         .option(
             "--status <statuses>",
             "Comma-separated statuses (PENDING, APPROVED, REJECTED, ALL).",
+            "ALL",
         )
         .option("--user <ids>", "Comma-separated user IDs to scope the search.")
         .action(async function (this: Command, opts) {
             const start = opts.start ? requireDateOrRfc3339(opts.start, "start") : undefined;
             const end = opts.end ? requireDateOrRfc3339(opts.end, "end") : undefined;
-            const statuses = opts.status
-                ? splitList(opts.status).map((s) => s.toUpperCase())
-                : undefined;
-            if (statuses !== undefined) {
-                const known = new Set(["PENDING", "APPROVED", "REJECTED", "ALL"]);
-                const invalid = statuses.filter((status) => !known.has(status));
-                if (invalid.length > 0) throw new UsageError(`Unknown time-off status: ${invalid.join(", ")}; provide PENDING, APPROVED, REJECTED, or ALL`);
-            }
+            // Clockify answers a start without an end with 400 (live-time-off.json row 90). An end alone works.
+            if (start !== undefined && end === undefined) throw new UsageError("--start needs --end, the last day of the window.");
+            const statuses = splitList(opts.status).map((s) => s.toUpperCase());
+            const known = new Set(["PENDING", "APPROVED", "REJECTED", "ALL"]);
+            const invalid = statuses.filter((status) => !known.has(status));
+            if (invalid.length > 0 || statuses.length === 0) throw new UsageError(`Unknown time-off status: ${invalid.join(", ") || opts.status}; provide PENDING, APPROVED, REJECTED, or ALL`);
             const { client, workspaceId, output } = await resolveContext(this, services);
             const req: TimeOffListRequest = {
                 ...(await accountWindow({ ...(start && { start }), ...(end && { end }) }, client, output)),
                 workspaceId,
                 page: opts.page,
                 pageSize: clampPageSize(opts.limit),
+                // Without statuses Clockify lists the pending requests only (live-time-off-days-with-time.json rows 10 and 11).
+                statuses: statuses as ClockifyApi.RequestStatusType[],
             };
-            if (statuses !== undefined) req.statuses = statuses as ClockifyApi.RequestStatusType[];
             if (opts.user) req.users = splitList(opts.user);
             const response = await client.timeOff.list(req);
             const items = response.requests ?? [];
@@ -101,7 +101,7 @@ export const registerTimeOffCommand: Registrar = (program, services) => {
                     note: note ?? "",
                 };
             });
-            printRecords(rows, output);
+            printPage(rows, { page: opts.page, size: clampPageSize(opts.limit), noun: "requests" }, output);
         });
 
     leafCommand(timeoff, "submit", "write")

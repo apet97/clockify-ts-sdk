@@ -177,7 +177,14 @@ function firstPresent(...values: Array<string | undefined>): string | undefined 
     return values.find((value) => typeof value === "string" && value.trim().length > 0);
 }
 
-export function missingApiKey({ profile }: CliConfig): Error {
+export function missingApiKey({ profile, ...route }: CliConfig): Error {
+    const own = profile === undefined ? undefined : loadProfiles().profiles[profile];
+    if (own !== undefined && (["baseUrl", "region", "subdomain"] as const).some((key) => own[key] !== route[key])) {
+        return new Error(
+            `Clockify API key not set: profile "${profile}" has no stored key for this host. The key of a profile works only with the route it was saved with. ` +
+                "Leave out --base-url, --region and --subdomain and their variables, or set CLOCKIFY_API_KEY and leave out the profile.",
+        );
+    }
     return new Error(
         profile === undefined
             ? "Clockify API key not set. Set CLOCKIFY_API_KEY in the process environment, or run `clk115 auth login`."

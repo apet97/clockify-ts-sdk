@@ -69,6 +69,16 @@ const file = (name: string, text: string) => {
 };
 
 describe("operations list", () => {
+    it("says how many it left out, unless the caller chose the number", async () => {
+        const left = await run("--json", "operations", "list", "--effect", "destructive");
+        out.length = 0;
+        const all = JSON.parse((await run("--json", "operations", "list", "--effect", "destructive", "--all")).out) as unknown[];
+        expect(all.length).toBeGreaterThan(25);
+        expect(left.err).toBe(`WARN 25 of ${all.length} operations. Print every match with --all.`);
+        err.length = 0;
+        expect((await run("operations", "list", "--effect", "destructive", "--limit", "3")).err).toBe("");
+    });
+
     it("lists every operation as data", async () => {
         const { out: text } = await run("--json", "operations", "list", "--all");
         const rows = JSON.parse(text) as Array<{ name: string; tool: string }>;

@@ -2,11 +2,11 @@ import { DAYS_OF_WEEK, type ClockifyApi, type ClockifyRequestBody } from "@apet9
 import type { Command } from "commander";
 
 import { UsageError } from "../failure.js";
-import { printObject, printRecords } from "../output.js";
+import { printObject } from "../output.js";
 import { printReceipt } from "../receipt.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
-import { clampPageSize, DEFAULT_PAGE_LIMIT, PAGE_LIMIT_HELP, parseIntArg, printWrote, resolveBaseContext, resolveContext } from "./helpers.js";
+import { clampPageSize, DEFAULT_PAGE_LIMIT, PAGE_LIMIT_HELP, parseIntArg, printPage, printWrote, resolveBaseContext, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
@@ -34,11 +34,12 @@ export const registerUsersCommand: Registrar = (program, services) => {
         .description("List members of the workspace.")
         .addHelpText(
             "after",
-            "\nExamples:\n" + "  $ clk115 users list\n" + "  $ clk115 users list --name jane\n",
+            "\nExamples:\n" + "  $ clk115 users list\n" + "  $ clk115 users list --email jane@example.com\n",
         )
         .option("--limit <n>", PAGE_LIMIT_HELP, parseIntArg, DEFAULT_PAGE_LIMIT)
         .option("--page <n>", "Page number.", parseIntArg, 1)
-        .option("--name <text>", "Filter by name/email substring.")
+        .option("--name <text>", "Filter by name substring.")
+        .option("--email <text>", "Filter by email substring.")
         .action(async function (this: Command, opts) {
             const { client, workspaceId, output } = await resolveContext(this, services);
             const req: ClockifyApi.ListUsersRequest = {
@@ -48,6 +49,7 @@ export const registerUsersCommand: Registrar = (program, services) => {
                 "include-roles": false,
             };
             if (opts.name) req.name = opts.name;
+            if (opts.email) req.email = opts.email;
             const items = await client.users.list(req);
             const rows = items.map(({ id, name, email, status }: { id?: string; name?: string; email?: string; status?: string }) => ({
                 id: id ?? "",
@@ -55,7 +57,7 @@ export const registerUsersCommand: Registrar = (program, services) => {
                 email: email ?? "",
                 status: status ?? "",
             }));
-            printRecords(rows, output);
+            printPage(rows, { page: opts.page, size: clampPageSize(opts.limit), noun: "users" }, output);
         });
 
     leafCommand(users, "invite", "write")
@@ -96,9 +98,9 @@ export const registerUsersCommand: Registrar = (program, services) => {
 
     leafCommand(users, "update-profile", "write")
         .argument("<userId>", "User ID whose member profile to update.")
-        .option("--name <text>", "Display name.")
-        .option("--image-url <url>", "Profile image URL.")
-        .option("--remove-image", "Remove the profile image.")
+        .option("--name <text>", "Display name. Clockify's API document allows it for limited users only.")
+        .option("--image-url <url>", "Profile image URL (limited users only, as the name).")
+        .option("--remove-image", "Remove the profile image (limited users only, as the name).")
         .option("--week-start <day>", "Week start day: MONDAY, TUESDAY, ... SUNDAY.")
         .option("--work-capacity <iso>", "Daily work capacity, ISO-8601 duration (e.g. PT8H).")
         .option(
@@ -111,7 +113,6 @@ export const registerUsersCommand: Registrar = (program, services) => {
         .addHelpText(
             "after",
             "\nExamples:\n" +
-                "  $ clk115 users update-profile user_123 --name \"Jane Doe\"\n" +
                 "  $ clk115 users update-profile user_123 --week-start MONDAY --work-capacity PT8H\n",
         )
         .action(async function (this: Command, userId: string, opts) {

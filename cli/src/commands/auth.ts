@@ -80,6 +80,17 @@ async function runChild(command: string, args: readonly string[], env: NodeJS.Pr
     }
 }
 
+/**
+ * The next command follows these variables and not the profile, so a write can go to another workspace. A
+ * CLOCKIFY_PROFILE with this name changes nothing.
+ */
+function overrides(profile: string): string[] {
+    const set = ["CLOCKIFY_API_KEY", "CLOCKIFY_PROFILE", "CLOCKIFY_WORKSPACE_ID", "CLOCKIFY_BASE_URL", "CLOCKIFY_REGION", "CLOCKIFY_SUBDOMAIN"]
+        .filter((name) => process.env[name]?.trim() && !(name === "CLOCKIFY_PROFILE" && process.env[name] === profile));
+    if (set.length === 0) return [];
+    return [`${set.join(", ")} ${set.length > 1 ? "are set and win" : "is set and wins"} unless you pass --profile.`];
+}
+
 export const registerAuthCommand: Registrar = (program, services) => {
     const auth = program.command("auth").description("Keep API keys in the OS keychain, one per named profile.");
 
@@ -126,7 +137,7 @@ export const registerAuthCommand: Registrar = (program, services) => {
             }
             const { current, previous } = saved;
             const replaced = previous && credentialAccount({ ...previous, profile: name });
-            const warnings = process.env.CLOCKIFY_API_KEY?.trim() ? ["CLOCKIFY_API_KEY is set and wins unless you pass --profile."] : [];
+            const warnings = overrides(name);
             if (replaced !== undefined && replaced !== account) {
                 await credentials.delete(replaced).catch((err: unknown) => {
                     const reason = err instanceof Error ? err.message : String(err);
@@ -211,6 +222,8 @@ export const registerAuthCommand: Registrar = (program, services) => {
             const { profiles } = loadProfiles();
             const { workspaceId } = requireProfile(profiles, name);
             saveProfiles({ current: name, profiles });
+            const warnings = overrides(name);
+            for (const warning of warnings) printWarning(warning, output);
             printReceipt(
                 {
                     ok: true,
@@ -218,6 +231,7 @@ export const registerAuthCommand: Registrar = (program, services) => {
                     entity: "profile",
                     ids: { profile: name },
                     data: { profile: name, current: true, workspaceId: workspaceId ?? "" },
+                    warnings,
                 },
                 output,
             );

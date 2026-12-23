@@ -53,6 +53,30 @@ function lastLine(): string {
 }
 
 describe("audit-log search command", () => {
+    const row = {
+        action: "UPDATE_PROJECT", timestamp: "2026-11-02T09:00:00Z", userId: "u-1", userName: "Jane",
+        content: '{"name":"Apollo 2"}', previousContent: '{"name":"Apollo"}',
+    };
+
+    it.each([
+        ["the array of the SDK's type", [row]],
+        ["the object of Clockify's document", { response: [row] }],
+    ])("says what changed, in %s", async (_, answer) => {
+        const { client } = makeClient(answer);
+        const program = makeProgram(client).option("--json");
+        await program.parseAsync(["node", "clk115", "--json", "audit-log", "search", ...WINDOW, "--actions", "UPDATE_PROJECT"]);
+        expect(JSON.parse(lastLine())).toMatchObject([
+            { action: "UPDATE_PROJECT", author: "Jane", userId: "u-1", content: row.content, previousContent: row.previousContent },
+        ]);
+    });
+
+    it("says that a full page can have more rows after it", async () => {
+        const warned = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        await run(makeClient([row, row]).client, [...WINDOW, "--actions", "UPDATE_PROJECT", "--limit", "2"]);
+        expect(warned.mock.calls).toEqual([["WARN Page 1 is full (2 rows). Read on with --page 2."]]);
+        warned.mockRestore();
+    });
+
     it("rejects a missing required --actions flag", async () => {
         const { client } = makeClient();
         await expect(run(client, [...WINDOW])).rejects.toThrow(/required option.*actions/i);

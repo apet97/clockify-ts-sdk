@@ -2,7 +2,7 @@ import { type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-
 import type { Command } from "commander";
 
 import type { ClockifyClient } from "../client.js";
-import { AlreadyReportedError, printRecords, printWarning } from "../output.js";
+import { AlreadyReportedError, printWarning } from "../output.js";
 import { followUpCommand, printReceipt } from "../receipt.js";
 import { dispatchedWrite, writeFailure } from "../write-outcome.js";
 
@@ -12,6 +12,7 @@ import {
     PAGE_LIMIT_HELP,
     parseFloatArg,
     parseIntArg,
+    printPage,
     promoteDateBoundary,
     requireRfc3339Timestamp,
     resolveContext,
@@ -118,7 +119,7 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
                 billable: billable === true,
                 note: note ?? "",
             }));
-            printRecords(rows, output);
+            printPage(rows, { page: opts.page, size: clampPageSize(opts.limit), noun: "assignments" }, output);
         });
 
     leafCommand(scheduling, "create", "write")

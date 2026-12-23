@@ -537,7 +537,7 @@ describe("typed webhook create requests", () => {
 
         await run(
             registerWebhooksCommand, client, "webhooks", "create", "--name", "Hook", "--url",
-            "https://example.com/hook", "--event", "NEW_PROJECT", "--trigger-source", "other-workspace",
+            "https://example.com/hook", "--event", "NEW_PROJECT",
         );
 
         expect(calls[0]).toMatchObject({
@@ -563,6 +563,13 @@ describe("typed webhook create requests", () => {
             "missing non-workspace source",
             ["--event", "NEW_PROJECT", "--trigger-source-type", "PROJECT_ID"],
             /triggerSource is required/,
+        ],
+        // Without the refusal the webhook would send the events of every project to this URL.
+        ["source without its type", ["--event", "NEW_PROJECT", "--trigger-source", "p-1"], /needs --trigger-source-type/],
+        [
+            "another workspace",
+            ["--event", "NEW_PROJECT", "--trigger-source-type", "WORKSPACE_ID", "--trigger-source", "other-workspace"],
+            /foreign workspace ID/,
         ],
     ])("rejects %s before create", async (_label, extra, message) => {
         let creates = 0;

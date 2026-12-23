@@ -167,7 +167,7 @@ export async function resolveIntentRef(
     let found: Row | undefined;
     const archived = new Map<string, { id: string; name: string }>();
     function select(rows: Row[], source?: "project") {
-        if (!includeArchived && input.name !== undefined) {
+        if (!includeArchived) {
             for (const row of rows) {
                 if (row.archived && matches(kind, [row], wanted, { includeArchived: true }).length) {
                     archived.set(row.id, { id: row.id, name: row.name });

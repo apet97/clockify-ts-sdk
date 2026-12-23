@@ -80,7 +80,7 @@
     },
     {
       "command": "clk115 start [description] [-p project] [-t task] [--tag tag…] [--billable | --no-billable]",
-      "description": "Start a timer. Resolves project, task, and tag names to IDs."
+      "description": "Start a timer, which ends the one that runs. Resolves project, task, and tag names to IDs. Without a flag it is billable when its project is, and its task if it has one."
     },
     {
       "command": "clk115 stop [--id entryId] [-p project] [-t task] [--tag tag…] [-d description]",
@@ -88,7 +88,7 @@
     },
     {
       "command": "clk115 log <duration> <description> [-p project] [-t task] [--tag tag…] [--billable | --no-billable] [--end iso]",
-      "description": "Log a finished entry. Resolves project, task, and tag names to IDs. Duration accepts `1h30m`, `90m`, or `PT1H30M`. A plain number is minutes: `8` is 8 minutes, `8h` is 8 hours."
+      "description": "Log a finished entry. Resolves project, task, and tag names to IDs. Without a flag it is billable when its project is, and its task if it has one. Duration accepts `1h30m`, `90m`, or `PT1H30M`. A plain number is minutes: `8` is 8 minutes, `8h` is 8 hours."
     },
     {
       "command": "clk115 entries list [--limit N] [--page N] [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--description text] [--time-view-mode mode]",
@@ -115,7 +115,7 @@
       "description": "Get one project by ID."
     },
     {
-      "command": "clk115 projects update <id> [--name text] [--client id] [--color hex] [--note text] [--billable|--no-billable] [--archived|--no-archived]",
+      "command": "clk115 projects update <id> [--name text] [--client id] [--color hex] [--note text] [--billable | --no-billable] [--archived|--no-archived]",
       "description": "Update a project."
     },
     {
@@ -155,7 +155,7 @@
       "description": "Get one task by project ID and task ID."
     },
     {
-      "command": "clk115 tasks update <projectId> <id> [--name text] [--status ACTIVE|DONE] [--estimate iso] [--billable|--no-billable] [--assignee id…]",
+      "command": "clk115 tasks update <projectId> <id> [--name text] [--status ACTIVE|DONE] [--estimate iso] [--billable | --no-billable] [--assignee id…]",
       "description": "Update a task."
     },
     {
@@ -219,19 +219,19 @@
       "description": "Create an invoice draft."
     },
     {
-      "command": "clk115 expenses list [--limit N] [--page-size N] [--max-pages N] [--page N] [--offset N] [--with-meta] [--require-complete] [--start date] [--end date]",
-      "description": "List workspace expenses; date bounds are applied client-side across bounded pages."
+      "command": "clk115 expenses list [--limit N] [--page-size N] [--max-pages N] [--page N] [--offset N] [--with-meta] [--require-complete] [--user id] [--start date] [--end date]",
+      "description": "List your own expenses, or those of one person with `--user`; date bounds are applied client-side across bounded pages."
     },
     {
       "command": "clk115 expenses get <id>",
       "description": "Get one expense by ID."
     },
     {
-      "command": "clk115 expenses create --amount N --category id --date YYYY-MM-DD [--user id] [--project id] [--task id] [--notes text] [--billable|--no-billable]",
+      "command": "clk115 expenses create --amount N --category id --date YYYY-MM-DD [--user id] [--project id] [--task id] [--notes text] [--billable | --no-billable]",
       "description": "Create an expense (scalar body; --user defaults to the API-key owner)."
     },
     {
-      "command": "clk115 expenses update <id> --amount N --category id --date YYYY-MM-DD --user id [--project id] [--task id] [--notes text] [--billable|--no-billable]",
+      "command": "clk115 expenses update <id> --amount N --category id --date YYYY-MM-DD --user id [--project id] [--task id] [--notes text] [--billable | --no-billable]",
       "description": "Update an expense (full replace of amount, category, date)."
     },
     {
@@ -239,8 +239,8 @@
       "description": "Delete an expense."
     },
     {
-      "command": "clk115 timeoff list [--page N] [--limit N] [--start date] [--end date] [--status APPROVED,PENDING,…] [--user ids]",
-      "description": "List time-off requests."
+      "command": "clk115 timeoff list [--page N] [--limit N] [[--start date] --end date] [--status APPROVED,PENDING,…] [--user ids]",
+      "description": "List time-off requests of every status, or of the ones in `--status`. `--start` needs `--end`."
     },
     {
       "command": "clk115 timeoff submit --policy id --start date (--end date | --days N) [--note text] [--half-day --half-day-period FIRST_HALF|SECOND_HALF]",
@@ -287,15 +287,15 @@
       "description": "Weekly report over exactly one seven-calendar-day window. Read-only."
     },
     {
-      "command": "clk115 reports attendance [--period p] [--from date] [--to date] [--time-view-mode mode]",
+      "command": "clk115 reports attendance [--period p] [--from date] [--to date] [--page N] [--page-size N] [--time-view-mode mode]",
       "description": "Attendance report of clock-in/out activity over a date range. Read-only."
     },
     {
-      "command": "clk115 shared-reports list",
+      "command": "clk115 shared-reports list [--limit N] [--page N]",
       "description": "List the workspace's shared (public-link) reports. Read-only."
     },
     {
-      "command": "clk115 shared-reports view <id> [--export-type JSON_V1|JSON|CSV] [--time-view-mode mode]",
+      "command": "clk115 shared-reports view <id> [--export-type JSON_V1|JSON|CSV] [--page N] [--page-size N] [--time-view-mode mode]",
       "description": "View a shared report's text-safe rendered data by ID (not workspace-scoped). XLSX/PDF are rejected before the request until output-file streaming exists. Read-only."
     },
     {
@@ -315,7 +315,7 @@
       "description": "Show the current authenticated user (the API-key owner). Read-only."
     },
     {
-      "command": "clk115 users list [--limit N] [--page N] [--name text]",
+      "command": "clk115 users list [--limit N] [--page N] [--name text] [--email text]",
       "description": "List members of the workspace. Read-only."
     },
     {

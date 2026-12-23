@@ -1,7 +1,6 @@
 import { type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
 import type { Command } from "commander";
 
-import { printRecords } from "../output.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
 import {
@@ -12,6 +11,7 @@ import {
     PAGE_LIMIT_HELP,
     parseIntArg,
     parseTimeViewMode,
+    printPage,
     printWrote,
     promoteDateBoundary,
     resolveContext,
@@ -50,7 +50,7 @@ export const registerInvoicesCommand: Registrar = (program, services) => {
                 issued: issuedDate ?? "",
                 due: dueDate ?? "",
             }));
-            printRecords(rows, output);
+            printPage(rows, { page: opts.page, size: clampPageSize(opts.limit), noun: "invoices" }, output);
         });
 
     leafCommand(invoices, "create", "write")

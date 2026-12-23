@@ -39,6 +39,12 @@ describe("intent references from a command or assistant", () => {
         await expect(lookup({ name: "Build", clientId: "blue" })).rejects.toMatchObject({ kind: "incomplete" });
     });
 
+    it("names the archived records that a value matches", async () => {
+        const list = async () => [{ id: "a", name: "Old Website", archived: true }];
+        await expect(resolveIntentRef(client({ projects: { list } }), workspace, { kind: "project", value: "old website" }))
+            .rejects.toMatchObject({ kind: "not-found", candidates: [{ id: "a", name: "Old Website" }] });
+    });
+
     it("normalizes spelling, skips archived names by default and can include each returned archive", async () => {
         const list = async () => [{ id: "a", name: "Café", archived: true }, { id: "b", name: "Cafe\u0301" }];
         const api = client({ clients: { list } });

@@ -57,6 +57,8 @@ clk115 auth exec -- clockify115-mcp                 # run a program with the cre
 A higher item in this list wins:
 
 1. **Flags:** `--workspace`, `--base-url`, `--region`, `--subdomain`, `--profile`. No flag takes a credential.
+   A flag with an empty value, as from an unset shell variable, is a usage error. So is every other option with an
+   empty value, except `--note`, `--notes`, `--description`, `--address` and the `--visible-to-…` lists.
 2. **Environment variables:** `CLOCKIFY_API_KEY`, `CLOCKIFY_WORKSPACE_ID`, `CLOCKIFY_PROFILE`, `CLOCKIFY_BASE_URL`,
    `CLOCKIFY_REGION`, `CLOCKIFY_SUBDOMAIN`.
 3. **Rc file:** `clockifyrc.json`, then `.clockifyrc.json`, in `$CLOCKIFY_HOME` when it is set, otherwise in your home
@@ -110,11 +112,12 @@ Do not set `baseUrl` for normal Clockify use. It is for tests against a mock or 
 - `clk115 reports` prints a table or CSV with one row for each entry or group, and a table has the total below it. The
   columns are names, `hours` as a decimal number and one amount for each currency, such as `amount USD` with `150.50`.
   With several `--groups`, each has a column and a row is one group of the last level. `reports weekly` has the hours of
-  each day. `reports attendance` prints Clockify's rows, with durations in seconds. `reports detailed` reads one page and
-  warns when the page is full. Other commands print Clockify's answer, one line per record.
+  each day. `reports attendance` prints Clockify's rows, with durations in seconds. Other commands print Clockify's answer, one line per record.
 - With `--output json` or `ndjson`, a report is Clockify's answer as it is: a duration is in seconds and money is in minor
   units, so 5 hours is `18000` and 500.00 is `50000`. `reports detailed` has the duration inside `timeInterval`.
   For one line per row, add `--select timeentries`, or `--select groupOne` for `reports summary`.
+- A list command, `reports detailed`, `reports attendance` and `shared-reports view` read one page. When it is full, a
+  line on stderr says so and names the next `--page`. `clk115 api GET <path> --all` reads every page.
 - Color is off when a stream is not a terminal, when `NO_COLOR` is set or `TERM` is `dumb`. `FORCE_COLOR` turns it on.
 - When the output cannot be written, the command exits 1 with `fatal: the output could not be written`. When the reader
   closes the pipe (`| head -1`), the command ends quietly. `batch` and `webhooks listen` stop and exit 1.
@@ -156,7 +159,8 @@ and projects, `archiveAction` is `archived_by_call` or `already_archived`. Your 
 
 ### Expense lists
 
-`expenses list` prints a JSON array, NDJSON lines or a table. When `--limit` is reached, you have the first matching
+`expenses list` has the expenses of the key's owner, or of the person in `--user`. Clockify has no list of everybody's
+expenses. The command prints a JSON array, NDJSON lines or a table. When `--limit` is reached, you have the first matching
 rows. When `--max-pages` is reached first, matching expenses can stay unread. In both cases the command warns on stderr
 and exits 0, or exits 1 with `--require-complete`. To continue, keep the filters and the page size and add the printed
 `--page N --offset M --max-pages K`. At the last supported page the warning says that there is no next cursor.
@@ -215,16 +219,16 @@ also for zero rows. `--select` then applies to the NDJSON rows. A complete scan 
 | `clk115 skill list` | List the agent skills that come with this command line. |
 | `clk115 skill show <name>` | Print an agent skill. |
 | `clk115 skill install [names…] [--dir path] [--personal] [--force]` | Copy agent skills into a directory an agent reads. |
-| `clk115 start [description] [-p project] [-t task] [--tag tag…] [--billable \| --no-billable]` | Start a timer. Resolves project, task, and tag names to IDs. |
+| `clk115 start [description] [-p project] [-t task] [--tag tag…] [--billable \| --no-billable]` | Start a timer, which ends the one that runs. Resolves project, task, and tag names to IDs. Without a flag it is billable when its project is, and its task if it has one. |
 | `clk115 stop [--id entryId] [-p project] [-t task] [--tag tag…] [-d description]` | Stop the running timer for the current user. `--id` stops it only if it is that entry; the other options set fields the workspace requires before the stop. |
-| `clk115 log <duration> <description> [-p project] [-t task] [--tag tag…] [--billable \| --no-billable] [--end iso]` | Log a finished entry. Resolves project, task, and tag names to IDs. Duration accepts `1h30m`, `90m`, or `PT1H30M`. A plain number is minutes: `8` is 8 minutes, `8h` is 8 hours. |
+| `clk115 log <duration> <description> [-p project] [-t task] [--tag tag…] [--billable \| --no-billable] [--end iso]` | Log a finished entry. Resolves project, task, and tag names to IDs. Without a flag it is billable when its project is, and its task if it has one. Duration accepts `1h30m`, `90m`, or `PT1H30M`. A plain number is minutes: `8` is 8 minutes, `8h` is 8 hours. |
 | `clk115 entries list [--limit N] [--page N] [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--description text] [--time-view-mode mode]` | List time entries for the current user. |
 | `clk115 entries get-many --ids id1,id2 [--hydrated]` | Look up several time entries by ID. Hydrated rows include project, task and tag detail. |
 | `clk115 entries delete <id>` | Delete a time entry. |
 | `clk115 projects list [--limit N] [--page N] [--name text] [--archived] [--client id]` | List projects. |
 | `clk115 projects create <name> [--client id] [--color hex] [--billable]` | Create a project. |
 | `clk115 projects get <id>` | Get one project by ID. |
-| `clk115 projects update <id> [--name text] [--client id] [--color hex] [--note text] [--billable\|--no-billable] [--archived\|--no-archived]` | Update a project. |
+| `clk115 projects update <id> [--name text] [--client id] [--color hex] [--note text] [--billable \| --no-billable] [--archived\|--no-archived]` | Update a project. |
 | `clk115 projects delete <id>` | Delete a project (archives first; an active project cannot be deleted). |
 | `clk115 clients list [--limit N] [--page N] [--name text] [--archived]` | List clients. |
 | `clk115 clients create <name> [--note text]` | Create a client. |
@@ -234,7 +238,7 @@ also for zero rows. `--select` then applies to the NDJSON rows. A complete scan 
 | `clk115 tasks list <projectId> [--limit N] [--page N] [--name text]` | List tasks for a project. |
 | `clk115 tasks create <projectId> <name> [--billable] [--estimate iso] [--assignee id…]` | Create a task under a project. |
 | `clk115 tasks get <projectId> <id>` | Get one task by project ID and task ID. |
-| `clk115 tasks update <projectId> <id> [--name text] [--status ACTIVE\|DONE] [--estimate iso] [--billable\|--no-billable] [--assignee id…]` | Update a task. |
+| `clk115 tasks update <projectId> <id> [--name text] [--status ACTIVE\|DONE] [--estimate iso] [--billable \| --no-billable] [--assignee id…]` | Update a task. |
 | `clk115 tasks delete <projectId> <id>` | Delete a task (marks DONE first; an active task cannot be deleted). |
 | `clk115 tags list [--limit N] [--page N] [--name text] [--archived]` | List tags. |
 | `clk115 tags create <name>` | Create a tag. |
@@ -250,12 +254,12 @@ also for zero rows. `--select` then applies to the NDJSON rows. A complete scan 
 | `clk115 webhooks recover <id> [--status FAILED\|RETRYING] [--forward url] [--limit N]` | List the deliveries of a webhook that Clockify could not complete, and optionally hand them to a local handler. |
 | `clk115 invoices list [--limit N] [--page N]` | List invoices in the workspace. |
 | `clk115 invoices create --client id --number N --currency USD --issued YYYY-MM-DD --due YYYY-MM-DD [--time-view-mode mode]` | Create an invoice draft. |
-| `clk115 expenses list [--limit N] [--page-size N] [--max-pages N] [--page N] [--offset N] [--with-meta] [--require-complete] [--start date] [--end date]` | List workspace expenses; date bounds are applied client-side across bounded pages. |
+| `clk115 expenses list [--limit N] [--page-size N] [--max-pages N] [--page N] [--offset N] [--with-meta] [--require-complete] [--user id] [--start date] [--end date]` | List your own expenses, or those of one person with `--user`; date bounds are applied client-side across bounded pages. |
 | `clk115 expenses get <id>` | Get one expense by ID. |
-| `clk115 expenses create --amount N --category id --date YYYY-MM-DD [--user id] [--project id] [--task id] [--notes text] [--billable\|--no-billable]` | Create an expense (scalar body; --user defaults to the API-key owner). |
-| `clk115 expenses update <id> --amount N --category id --date YYYY-MM-DD --user id [--project id] [--task id] [--notes text] [--billable\|--no-billable]` | Update an expense (full replace of amount, category, date). |
+| `clk115 expenses create --amount N --category id --date YYYY-MM-DD [--user id] [--project id] [--task id] [--notes text] [--billable \| --no-billable]` | Create an expense (scalar body; --user defaults to the API-key owner). |
+| `clk115 expenses update <id> --amount N --category id --date YYYY-MM-DD --user id [--project id] [--task id] [--notes text] [--billable \| --no-billable]` | Update an expense (full replace of amount, category, date). |
 | `clk115 expenses delete <id>` | Delete an expense. |
-| `clk115 timeoff list [--page N] [--limit N] [--start date] [--end date] [--status APPROVED,PENDING,…] [--user ids]` | List time-off requests. |
+| `clk115 timeoff list [--page N] [--limit N] [[--start date] --end date] [--status APPROVED,PENDING,…] [--user ids]` | List time-off requests of every status, or of the ones in `--status`. `--start` needs `--end`. |
 | `clk115 timeoff submit --policy id --start date (--end date \| --days N) [--note text] [--half-day --half-day-period FIRST_HALF\|SECOND_HALF]` | Submit a time-off request against a policy. Provide --end (HOURS-unit policies) or --days (DAYS-unit policies). |
 | `clk115 timeoff balance-assignment list --user id --policy id` | List a user's balance assignments for one policy. |
 | `clk115 timeoff balance-assignment create --policy id --user ids --balance amount [--note text] [--start YYYY-MM-DD] [--end YYYY-MM-DD]` | Add balance for one or more users on a policy. The API adds to an existing assignment and creates one when absent. |
@@ -267,14 +271,14 @@ also for zero rows. `--select` then applies to the NDJSON rows. A complete scan 
 | `clk115 reports summary [--period p] [--from date] [--to date] [--groups PROJECT,TASK] [--billable] [--project name\|id…] [--client name\|id…] [--time-view-mode mode]` | Summary report totals over a date range, grouped per --groups. Read-only. |
 | `clk115 reports detailed [--period p] [--from date] [--to date] [--page N] [--page-size N] [--time-view-mode mode]` | Detailed report listing individual time entries over a date range. Read-only. |
 | `clk115 reports weekly [--period p] [--from date] [--to date] [--group USER\|PROJECT] [--subgroup TIME] [--time-view-mode mode]` | Weekly report over exactly one seven-calendar-day window. Read-only. |
-| `clk115 reports attendance [--period p] [--from date] [--to date] [--time-view-mode mode]` | Attendance report of clock-in/out activity over a date range. Read-only. |
-| `clk115 shared-reports list` | List the workspace's shared (public-link) reports. Read-only. |
-| `clk115 shared-reports view <id> [--export-type JSON_V1\|JSON\|CSV] [--time-view-mode mode]` | View a shared report's text-safe rendered data by ID (not workspace-scoped). XLSX/PDF are rejected before the request until output-file streaming exists. Read-only. |
+| `clk115 reports attendance [--period p] [--from date] [--to date] [--page N] [--page-size N] [--time-view-mode mode]` | Attendance report of clock-in/out activity over a date range. Read-only. |
+| `clk115 shared-reports list [--limit N] [--page N]` | List the workspace's shared (public-link) reports. Read-only. |
+| `clk115 shared-reports view <id> [--export-type JSON_V1\|JSON\|CSV] [--page N] [--page-size N] [--time-view-mode mode]` | View a shared report's text-safe rendered data by ID (not workspace-scoped). XLSX/PDF are rejected before the request until output-file streaming exists. Read-only. |
 | `clk115 shared-reports create --name X --type T --filter json [--public\|--no-public]` | Create a shared (public-link) report. |
 | `clk115 shared-reports update <id> [--name X] [--public\|--no-public] [--fixed-date\|--no-fixed-date] [--visible-to-users ids] [--visible-to-user-groups ids] [--type T] [--filter json]` | Change the name of a shared report, its visibility, its locked dates or who sees it. The rest stays. Another type or filter than the stored one is refused, because Clockify cannot change them. |
 | `clk115 shared-reports delete <id>` | Delete a shared report. |
 | `clk115 users me` | Show the current authenticated user (the API-key owner). Read-only. |
-| `clk115 users list [--limit N] [--page N] [--name text]` | List members of the workspace. Read-only. |
+| `clk115 users list [--limit N] [--page N] [--name text] [--email text]` | List members of the workspace. Read-only. |
 | `clk115 users invite <email> [--no-send-email]` | Invite (add) a user to the workspace by email. |
 | `clk115 users update-profile <userId> [--name text] [--image-url url] [--remove-image] [--week-start day] [--work-capacity iso] [--working-days days…]` | Update one user's member profile. |
 | `clk115 api <method> <path> [-q key=value…] [-H key=value…] [--body json\|@file\|-] [--all] [--page-size N] [--max-pages N] [--require-complete] [--include-headers]` | Call a Clockify API path directly through the SDK client. Fills {workspaceId} from --workspace or CLOCKIFY_WORKSPACE_ID. |

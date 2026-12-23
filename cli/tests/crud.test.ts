@@ -286,7 +286,7 @@ describe("expenses CRUD", () => {
         const client = {
             users: { getCurrentUser: async () => ({ id: "u-owner" }) },
             expenses: {
-                get: async () => ({ id: "ex-1" }),
+                get: async () => ({ id: "ex-1", userId: "u-1" }),
                 create: async (body: Record<string, unknown>) => {
                     calls.creates.push(body);
                     return { id: "ex-new" };

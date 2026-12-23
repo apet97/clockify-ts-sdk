@@ -108,16 +108,21 @@ export const registerWebhooksCommand: Registrar = (program, services) => {
             "--event <event>",
             "Webhook event (e.g. NEW_PROJECT, NEW_TIME_ENTRY, NEW_INVOICE).",
         )
-        .option("--trigger-source-type <type>", "Trigger source type (e.g. PROJECT_ID, USER_ID).")
+        .option("--trigger-source-type <type>", "What the trigger source IDs name (e.g. PROJECT_ID, USER_ID). Without it the webhook covers the whole workspace.")
         .option(
             "--trigger-source <ids>",
-            "Comma-separated trigger source IDs (required when --trigger-source-type is set).",
+            "Comma-separated IDs of the --trigger-source-type. Every type except WORKSPACE_ID needs them.",
         )
         .action(async function (this: Command, opts) {
             const name = nonEmptyString(opts.name, "name");
             const url = nonEmptyString(opts.url, "url");
             usage(() => assertSafeWebhookUrl(url));
             const event = webhookEvent(opts.event);
+            if (opts.triggerSource !== undefined && opts.triggerSourceType === undefined) {
+                throw new UsageError(
+                    "--trigger-source needs --trigger-source-type, such as PROJECT_ID. Without a type the webhook sends the events of the whole workspace.",
+                );
+            }
             const triggerSourceType = webhookTriggerSourceType(opts.triggerSourceType);
             const { client, workspaceId, output } = await resolveContext(this, services);
             const triggerSource = usage(() =>
@@ -125,10 +130,7 @@ export const registerWebhooksCommand: Registrar = (program, services) => {
                     workspaceId,
                     webhookEvent: event,
                     triggerSourceType,
-                    triggerSource:
-                        triggerSourceType !== "WORKSPACE_ID" && opts.triggerSource
-                            ? splitList(String(opts.triggerSource))
-                            : [],
+                    triggerSource: splitList(opts.triggerSource ?? ""),
                 }),
             );
             const body: ClockifyRequestBody<ClockifyApi.WebhookRequest> = {
