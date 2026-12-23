@@ -539,8 +539,11 @@ if (result.status === "refused" && result.reason.kind === "rate-limited") {
 ```
 
 The result is `created`, `refused` or `possibly-committed`. A typed create must return a nonblank string `id`. For a
-custom promise, give `extractId`, or `extractId: false` for a write without an ID. `resendRefusedWrite(send, options)`
-is the loop alone: it resolves with the value or rejects with the last error. Plan `apply` and `reconcile`,
+custom promise, give `extractId`, or `extractId: false` for a write without an ID. Give `extractId: false` with `readBack`
+also for a typed method that returns no record, such as `timeEntries.markInvoiced`. The `Response` of a raw
+`client.fetch` is `created` when it is ok, and you read the ID in its body. `resendRefusedWrite(send, options)`
+is the loop alone: it resolves with the value or rejects with the last error. A raw `Response` that is still refused
+after the last send is its value, so check `ok`. Plan `apply` and `reconcile`,
 `stopRunningEntry`, the CLI batch command, the MCP write tools and the add-on SDK use it.
 `isClockifyRateLimitRefusal(error)` from `/errors` tells Clockify's refusal from another 429.
 

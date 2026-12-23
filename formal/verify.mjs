@@ -1015,7 +1015,7 @@ const ANCHORS = [
     ]),
     a("wrapper/write-outcome.ts", "GMissingId includes absent or blank IDs when the write requires an ID", [
         'extractId: WriteOptions<T>["extractId"] = entityId,',
-        "if (extractId !== false) {",
+        "const raw = extractId === entityId && value instanceof Response && value.ok;\n    if (extractId !== false && !raw) {",
         'if (extractId === entityId && (value == null || typeof value !== "object")) {',
         'return uncertain("unreadable-response", new Error("The response did not contain a record."), statusCode);',
         "const id = extractId(value);",
@@ -1074,7 +1074,7 @@ const ANCHORS = [
         "await options.beforeResend?.();",
         "if (options.signal?.aborted || (options.deadline !== undefined && Date.now() >= options.deadline)) return { result, sends, refusal };",
         "const refusal = options.refusal ?? clockifyRefusal;",
-        "(answer) => answer.ok ? undefined : refusal(answer.error),",
+        "(answer) => answer.ok && answer.error === undefined ? undefined : refusal(answer.error),",
         "if (!result.ok) throw result.error;",
         "() => sendOnce(write, options),",
         '(answer) => answer.status === "possibly-committed" && answer.cause === "rate-limited" ? clockifyRefusal(answer.error) : undefined,',
