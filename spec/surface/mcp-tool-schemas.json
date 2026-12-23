@@ -22,7 +22,7 @@
               "type": "object",
               "properties": {}
             },
-            "description": "Each change has key, action and optional path, body or patch. A key names one change for the whole session: use a new key for each new change."
+            "description": "Each change has a key not used before in the session, action and optional path, body or patch."
           },
           "plan_id": {
             "type": "string",
@@ -770,7 +770,7 @@
             "type": "string"
           },
           "prefix": {
-            "description": "Every object whose name starts with it, of all runs.",
+            "description": "All runs whose names start with it.",
             "type": "string"
           },
           "start": {
@@ -2970,7 +2970,7 @@
               "type": "object",
               "properties": {}
             },
-            "description": "Each change has key, action and optional path, body or patch. A key names one change for the whole session: use a new key for each new change."
+            "description": "Each change has a key not used before in the session, action and optional path, body or patch."
           }
         },
         "additionalProperties": false
@@ -6115,7 +6115,7 @@
             "type": "boolean"
           },
           "half_day_period": {
-            "description": "FIRST_HALF (morning, default) or SECOND_HALF (afternoon). It asks for half a day, also without half_day.",
+            "description": "FIRST_HALF (morning, default) or SECOND_HALF (afternoon). Asks for half a day by itself.",
             "type": "string",
             "enum": [
               "FIRST_HALF",
@@ -6148,11 +6148,11 @@
             "type": "string"
           },
           "start": {
-            "description": "First day of another range, or its first instant with Z or an offset. Give end too.",
+            "description": "First day or instant of a range; needs end.",
             "type": "string"
           },
           "end": {
-            "description": "Last day of the range, YYYY-MM-DD (that day is included), or the instant at which it ends.",
+            "description": "Last day (included), or the instant it ends.",
             "type": "string"
           },
           "include_entries": {
@@ -6178,11 +6178,11 @@
             "type": "string"
           },
           "start": {
-            "description": "First day of another range, or its first instant with Z or an offset. Give end too.",
+            "description": "First day or instant of a range; needs end.",
             "type": "string"
           },
           "end": {
-            "description": "Last day of the range, YYYY-MM-DD (that day is included), or the instant at which it ends.",
+            "description": "Last day (included), or the instant it ends.",
             "type": "string"
           },
           "include_entries": {

@@ -355,7 +355,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
                     .enum(["FIRST_HALF", "SECOND_HALF"])
                     .optional()
                     .describe(
-                        "FIRST_HALF (morning, default) or SECOND_HALF (afternoon). It asks for half a day, also without half_day.",
+                        "FIRST_HALF (morning, default) or SECOND_HALF (afternoon). Asks for half a day by itself.",
                     ),
             },
         },
@@ -472,7 +472,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
                 "Delete deterministic demo objects by run or prefix, continuing through partial failures.",
             inputSchema: {
                 run_id: z.string().optional().describe("Only the objects of this run."),
-                prefix: z.string().optional().describe("Every object whose name starts with it, of all runs."),
+                prefix: z.string().optional().describe("All runs whose names start with it."),
                 start: z.string().optional(),
                 end: z.string().optional(),
             },

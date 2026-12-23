@@ -99,7 +99,7 @@ function parseInput<T>(read: () => T): T {
 }
 
 const changes = z.array(z.looseObject({})).min(1)
-    .describe("Each change has key, action and optional path, body or patch. A key names one change for the whole session: use a new key for each new change.");
+    .describe("Each change has a key not used before in the session, action and optional path, body or patch.");
 const replan = "Run clockify_plan_change with the same changes and review the new diff.";
 type Review = { changes: unknown; plan_id: string; budget: number };
 
