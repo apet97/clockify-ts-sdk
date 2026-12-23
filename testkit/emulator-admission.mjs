@@ -302,7 +302,7 @@ const neverMeasured = {
     "workspaces.addUser": "No recording invites a person, because Clockify sends an email. Put the person into seed.users. In a twin with an add-on, act(\"workspaces.addUser\") adds one later.",
     "workspaces.addLimitedUsersWithInfo": "No recording adds limited users to a workspace. Put them into seed.users. In a twin with an add-on, act(\"workspaces.addLimitedUsers\") adds them later.",
     "workspaceDeprecated.removeMember": "No recording removes a person from a workspace. Leave the person out of seed.users. In a twin with an add-on, act(\"workspaces.removeMember\") removes one later.",
-    "auditLogReport.search": "The developer workspace of Clockify has no audit log, so no recording shows an answer. Give this request a reply of your own in the test.",
+    "auditLogReport.search": "Clockify refuses the audit log of the developer workspace, so no recording shows an entry of it. Give this request a reply of your own in the test.",
 };
 
 const nonempty = (text) => typeof text === "string" && text.trim().length > 0;

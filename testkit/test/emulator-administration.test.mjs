@@ -1224,6 +1224,9 @@ test("a request that nobody may record gets a 501 that says what to do instead",
         ["DELETE", root + "/users/" + person, undefined, /seed\.users/],
         ["POST", `${root}/users/${person}/roles`, { role: "WORKSPACE_ADMIN", entityId: twin.workspaceId }, /seed\.users/],
         ["POST", "/workspaces", { name: "New" }, /second twin/],
+        ["POST", root + "/projects", { name: "New", isPublic: true, hourlyRate: { amount: 100, currency: "USD" } }, /without a currency/],
+        ["POST", root + "/shared-reports", { name: "New", isPublic: true, type: "SUMMARY", filter: { dateRangeStart: "2026-12-01T00:00:00Z",
+            dateRangeEnd: "2026-12-02T00:00:00Z", summaryFilter: { groups: ["PROJECT"] }, billable: true } }, /by projects and users only/],
     ]) {
         const [status, reason] = await ask(method, path, body);
         assert.equal(status, 501, path);

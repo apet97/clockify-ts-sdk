@@ -340,7 +340,7 @@ export function hydrationUnseen(rows, { role, workspace }) {
     if (administers(role)) return false;
     const hides = role === "member" && workspace.workspaceSettings.onlyAdminsSeeProjectStatus !== false;
     if (!rows.some(row => row.expenses.length || (hides && row.tasks.some(task => task.duration)))) return false;
-    outside("No recording shows this role a hydrated project with expenses or a hidden task total.", "query.hydrated");
+    outside("No recording shows this role a hydrated project with expenses or a hidden task total. Leave hydrated out and read the tasks by themselves.", "query.hydrated");
     return true;
 }
 

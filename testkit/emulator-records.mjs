@@ -350,7 +350,7 @@ function namedRecord({ table, verb, params, body, query, page, headers, source, 
     const rate = (value) => value === undefined || (value === null && current) || (only(value, ["amount", "since"]) &&
         Number.isFinite(value.amount) && value.amount >= 0 && (value.since === undefined || Number.isFinite(Date.parse(value.since))));
     if (projects && !(rate(body.hourlyRate) && rate(body.costRate))) {
-        return wants(rate(body.hourlyRate) ? "costRate" : "hourlyRate", "an object with an amount from 0 and an optional since date");
+        return wants(rate(body.hourlyRate) ? "costRate" : "hourlyRate", "an object with an amount from 0 and an optional since date, without a currency");
     }
     if (projects && body.costRate && costRatesOff(ctx.workspace)) return outside(...costRatesOff(ctx.workspace));
     // A project PUT without billable or isPublic sets them to false, and keeps every other field it leaves out. A client

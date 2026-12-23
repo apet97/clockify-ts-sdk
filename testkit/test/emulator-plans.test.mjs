@@ -222,7 +222,7 @@ test("a search of the audit log on TRIAL is refused for each role as recorded, a
         for (const decisions of ["recorded", "model"]) {
             const [status, text] = await search("ENTERPRISE", decisions);
             assert.equal(status, 501, role + " " + decisions);
-            assert.match(text, /no recording shows an answer/);
+            assert.match(text, /no recording shows an entry of it/);
         }
     }
     // On FREE, a search with an empty `authors` got 400, and the report holds no text. That may be about the body.

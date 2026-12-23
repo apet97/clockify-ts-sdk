@@ -51,7 +51,7 @@ function writeProblem(body, creating) {
     const known = { summaryFilter: ["groups"], detailedFilter: ["page", "pageSize"], weeklyFilter: ["group", "subgroup"] };
     const accepted = [...bounds, "timeZone", "exportType", "amountShown", ...lists, ...(own ? [own] : ["page", "pageSize"])];
     const other = Object.keys(filter).find((key) => !accepted.includes(key)) ?? (own && Object.keys(filter[own]).find((key) => !known[own].includes(key)));
-    if (other) return ["No recording shows how Clockify stores " + other + " of a shared report.", "body.filter." + other];
+    if (other) return ["No recording shows how Clockify stores " + other + " of a shared report. Filter by projects and users only, or give this request a reply of your own in the test.", "body.filter." + other];
     const short = lists.find((key) => filter[key] != null && !(Object.keys(filter[key]).toSorted().join() === "contains,ids,status" && Array.isArray(filter[key].ids) && filter[key].ids.every(text)));
     if (short) return ["A shared report is recorded with " + short + " only as a list of ids together with contains and status.", "body.filter." + short];
 }
