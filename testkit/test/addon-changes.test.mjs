@@ -69,3 +69,14 @@ test("the lists of changed records show both parts of an entry that a person spl
     await local.advance(500);
     assert.equal((await rest("GET", "/time-entries/" + id)).id, id);
 });
+
+test("a person who was invited on the page is a pending member in the lists of users", async () => {
+    const { local, rest } = twin(["USERS_INVITED_TO_WORKSPACE"]);
+    const people = async query => (await rest("GET", "/users?" + query)).map(({ id }) => id), before = await people("status=ACTIVE");
+    const { record: [{ id }] } = await local.act("workspaces.addUser", { emails: ["new@example.com"] });
+    assert.deepEqual(await people("status=PENDING"), [id]);
+    assert.deepEqual(await people("status=ACTIVE"), before);
+    assert.ok((await people("memberships=WORKSPACE")).includes(id));
+    await local.act("workspaces.joinUser", { userId: id });
+    assert.deepEqual((await people("status=ACTIVE")).toSorted(), [...before, id].toSorted());
+});

@@ -214,6 +214,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- A person whom `act("workspaces.addUser")` invites is a pending member (`membershipStatus: "PENDING"`) until `workspaces.joinUser`. Every list of users with `status` answered 501 after an invitation and blamed the seed.
 - After `act("timeEntries.split")` the lists of changed records show the first part as updated and the second one as created, at the time of the split. Both lists were empty, and without a period the second part had a random date. With a read lag, reads now follow a split and a restore. Whether the lists name a restored entry is not recorded, so a period with a restore gets a 501.
 - A publication raises `ASSIGNMENT_PUBLISHED` only for the drafts that it published. It raised one for every published assignment of the period, also for people that `userFilter`, `userGroupFilter` or `search` left out, and noted the caller as their publisher. No recording publishes an assignment twice: `unrecorded()` names that case.
 - The twin answers 501 to an operation at a host of Clockify that does not have it, such as a report at `https://api.clockify.me/api/v1`, and names the base URL that has it. It answered 200, so code with the wrong base URL passed its tests. An address that is not Clockify's, such as the one of `listen()`, still takes every operation.

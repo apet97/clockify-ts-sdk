@@ -14,7 +14,7 @@ import { levelAmount, membershipState, rateLevels, setMembershipStatus, workspac
 import { explained, malformedId, operationPath } from "./emulator-values.mjs";
 import { releaseDelivery } from "./emulator-webhooks.mjs";
 import { amountOf, clientDocument, money, projectDocument, taskDocument } from "./emulator-changes.mjs";
-import { assertNever, isoDuration, personSettings, projectDuration, zonedInterval, zonedWallClock } from "./entry-shapes.mjs";
+import { activeMembership, assertNever, isoDuration, personSettings, projectDuration, zonedInterval, zonedWallClock } from "./entry-shapes.mjs";
 
 const permissions = new Map(scopeMap.operations.map(({ operation, addonScope, service }) => [operation, { ...addonScope, service }]));
 /**
@@ -1112,7 +1112,8 @@ export function emulateAddon(options) {
                 row = values.map(value => {
                     const id = newId();
                     return { id, name: limited ? String(value) : String(value).split("@")[0], email: limited ? "" : String(value),
-                        status: limited ? "LIMITED" : "PENDING_EMAIL_VERIFICATION", roles: [], settings: { timeZone: "UTC" } };
+                        status: limited ? "LIMITED" : "PENDING_EMAIL_VERIFICATION", roles: [], settings: { timeZone: "UTC" },
+                        ...(!limited && { memberships: [{ ...activeMembership(local.workspaceId, id, "WORKSPACE"), membershipStatus: "PENDING" }] }) };
                 });
                 state.users.push(...row);
                 break;
