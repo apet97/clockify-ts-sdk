@@ -160,7 +160,7 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
                     },
                 } satisfies ClockifyApi.UpdateStatusApprovalsRequest;
                 const about = await requestInWords(ctx, args.approvalRequestId);
-                return about ? { ...request, about } : request;
+                return { ...request, ...(about ? { about } : { warning: "The request is not among the newest 200 that you can list, so this preview cannot say whose period it is." }) };
             },
             execute: async ({ workspaceId, approvalRequestId, body }) => {
                 const request = { workspaceId, approvalRequestId, body };

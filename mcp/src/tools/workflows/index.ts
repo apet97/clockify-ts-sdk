@@ -380,7 +380,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
                 user_id: z.string().optional(),
                 project: z.string().optional(),
                 project_id: z.string().optional(),
-                start: z.string().min(1).describe("First day, YYYY-MM-DD, or a timestamp."),
+                start: z.string().min(1).describe("start and end: a day (YYYY-MM-DD), or a time and zone."),
                 end: z.string().min(1),
                 hours_per_day: zNumberLike(z.number().min(0.5).max(24)),
                 billable: z.boolean().optional(),

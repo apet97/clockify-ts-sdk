@@ -156,10 +156,12 @@ describe("a rate from a coming day", () => {
 });
 
 describe("planned work", () => {
-    it("takes plain dates and says that the assignment is a draft", async () => {
+    it.each([
+        ["2027-01-04", "2027-01-08"], ["2027-01-04", "2027-01-08T23:59:59Z"], ["2027-01-04T00:00:00Z", "2027-01-08"], ["2027-01-04", "2027-01-04"],
+    ])("takes the days %s and %s and says that the assignment is a draft", async (start, end) => {
         const { client, workspaceId, twin, confirmed, warnings, write } = await session();
         await client.projects.create({ workspaceId, name: "Website" });
-        const planned = await confirmed("clockify_schedule_work", { user_id: twin.userId, project: "Website", start: "2027-01-04", end: "2027-01-08", hours_per_day: 4 });
+        const planned = await confirmed("clockify_schedule_work", { user_id: twin.userId, project: "Website", start, end, hours_per_day: 4 });
         expect(planned.isError, planned.text).toBe(false);
         expect(warnings).toContain("assignment_draft");
         const [publish] = planned.next;
@@ -185,6 +187,13 @@ describe("a preview that a person confirms", () => {
         expect(data.preview).toMatchObject({ about: {
             person: twin.state.users.find((user) => user.id === twin.userId)?.name, description: "Call", start: "2026-12-16T08:00:00Z", duration: "PT1H", project: "Website",
         } });
+    });
+
+    it("still gives the token, with a warning, for an entry that cannot be read", async () => {
+        const { call } = await session();
+        const { data, isError } = await call("clockify_entries_delete", { timeEntryId: "f".repeat(24), dry_run: true });
+        expect(isError).toBe(false);
+        expect(data).toMatchObject({ confirm_token: expect.any(String) as string, preview: { warning: expect.stringContaining("could not be read") as string } });
     });
 
     it("says whose timesheet is approved", async () => {

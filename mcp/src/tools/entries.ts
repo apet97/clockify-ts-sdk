@@ -20,6 +20,25 @@ import {
 import { pageWithMeta } from "./paging.js";
 import { checkBounds, instantMs, workedInterval } from "./worked-interval.js";
 
+/** What a person who confirms a deletion has to see: an ID says nothing to them. A caller may delete an entry that they cannot read. */
+async function entryInWords(ctx: Context, timeEntryId: string) {
+    const { client, workspaceId } = ctx;
+    try {
+        const entry = await client.timeEntries.get({ workspaceId, timeEntryId });
+        const { projectId, userId, timeInterval } = entry;
+        const [me, project] = await Promise.all([
+            client.users.getCurrentUser().catch(() => undefined),
+            projectId ? client.projects.get({ workspaceId, projectId }).catch(() => undefined) : undefined,
+        ]);
+        return {
+            person: (me?.id === userId ? me?.name : undefined) ?? userId, description: entry.description,
+            start: timeInterval?.start, end: timeInterval?.end, duration: timeInterval?.duration, project: project?.name ?? projectId,
+        };
+    } catch {
+        return undefined;
+    }
+}
+
 export function registerEntriesTools(server: McpServer, ctx: Context): void {
     defineTool(
         server,
@@ -155,17 +174,11 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
         {
             preview: async (args) => {
                 const request = { workspaceId: ctx.workspaceId, timeEntryId: args.timeEntryId };
-                // For the person who confirms: an ID says nothing to them. The delete itself reports an entry that is not there.
-                const entry = await ctx.client.timeEntries.get(request).catch(() => undefined);
-                const [person, project] = entry ? await Promise.all([
-                    ctx.client.users.getCurrentUser().then((me) => me.id === entry.userId ? me.name : undefined, () => undefined),
-                    entry.projectId ? ctx.client.projects.get({ workspaceId: ctx.workspaceId, projectId: entry.projectId }).then(({ name }) => name, () => undefined) : undefined,
-                ]) : [];
-                const about = entry && {
-                    person: person ?? entry.userId, description: entry.description, start: entry.timeInterval?.start, end: entry.timeInterval?.end,
-                    duration: entry.timeInterval?.duration, project: project ?? entry.projectId,
+                const about = await entryInWords(ctx, args.timeEntryId);
+                return {
+                    action: "delete", entity: "time_entry", id: args.timeEntryId, request,
+                    ...(about ? { about } : { warning: "The entry could not be read, so this preview cannot say which one goes." }),
                 };
-                return { action: "delete", entity: "time_entry", id: args.timeEntryId, request, ...(about && { about }) };
             },
             execute: async (preview) => {
                 await dispatchedWrite(() => ctx.client.timeEntries.delete(preview.request));

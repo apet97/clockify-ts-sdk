@@ -105,12 +105,12 @@ function categoryItems(data: unknown): readonly unknown[] {
 }
 
 function request(
-    client: ClockifyApiClient, workspaceId: string, input: IntentLookup, name: string, page: number,
+    client: ClockifyApiClient, workspaceId: string, input: IntentLookup, name: string, page: number, byName = true,
 ): PromiseLike<readonly unknown[]> {
     const base = { workspaceId, page, "page-size": paging.lookupSize };
     const trimmed = name.trim();
     // Clockify compares the filter with the stored name, in which two spaces are one. The match by name knows both forms.
-    const filter = trimmed !== "" && /^(?!.* {2})[ -~]*$/.test(trimmed) ? { name: trimmed } : {};
+    const filter = byName && /^(?!.* {2})[ -~]*$/.test(trimmed) ? { name: trimmed } : {};
     switch (input.kind) {
         case "user": return client.users.list({ ...base, ...(!name.includes("@") && filter), "include-roles": false });
         case "client": return client.clients.list({ ...base, ...filter });
@@ -272,9 +272,9 @@ export async function similarRecords(
 ): Promise<{ id: string; name: string }[]> {
     const { kind } = input;
     const name = input.name ?? input.value;
-    if (kind === "task" && input.projectId === undefined) return [];
     const wanted = nameKey(name);
-    const like = async (filter: string) => (await request(client, workspaceId, input, filter, 1))
+    if (wanted === "" || (kind === "task" && input.projectId === undefined)) return [];
+    const like = async (byName: boolean) => (await request(client, workspaceId, input, name, 1, byName))
         .flatMap((item) => (isRecord(item) ? named(kind, item) : undefined) ?? [])
         .filter((row) => row.archived !== true && row.status !== "DONE")
         .flatMap(({ id, name: full }) => {
@@ -285,8 +285,8 @@ export async function similarRecords(
         .slice(0, 5)
         .map(({ id, name: full }) => ({ id, name: full }));
     try {
-        const part = await like(name);
-        return part.length > 0 ? part : await like("");
+        const part = await like(true);
+        return part.length > 0 ? part : await like(false);
     } catch {
         return [];
     }
