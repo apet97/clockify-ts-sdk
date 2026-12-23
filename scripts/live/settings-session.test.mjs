@@ -35,7 +35,7 @@ test("every state says what a person changes, and records what it is about", () 
     }
 });
 
-const periodStates = ["monthly-more", "monthly-both", "monthly-no-expenses"], people = { owner: "owner-id", admin: "admin-id", team_manager: "manager-id", member: "member-id" };
+const periodStates = ["monthly-more", "monthly-both"], people = { owner: "owner-id", admin: "admin-id", team_manager: "manager-id", member: "member-id" };
 
 /** A run against a stand-in that knows approval requests only. `accepts` says which submissions it takes, and `foreign` are the requests of other people. */
 function standIn(accepts, foreign = []) {
@@ -76,12 +76,12 @@ test("the states of the approval periods stop while a request waits, because a c
 });
 
 test("the states of the approval periods wait for exactly their settings", () => {
-    const settings = (time, expenses, approvalEnabled = true) => ({ approvalSettings: { approvalPeriod: time }, expenseApprovalSettings: { approvalEnabled, approvalPeriod: expenses } });
-    const reached = (time, expenses, enabled) => periodStates.filter((name) => {
-        const { missing, other } = compare(states[name], changesOf(settings("WEEKLY", "WEEKLY"), settings(time, expenses, enabled)));
+    const settings = (time, expenses) => ({ approvalSettings: { approvalPeriod: time }, expenseApprovalSettings: { approvalPeriod: expenses } });
+    const reached = (time, expenses) => periodStates.filter((name) => {
+        const { missing, other } = compare(states[name], changesOf(settings("WEEKLY", "WEEKLY"), settings(time, expenses)));
         return !missing.length && !other.length;
     });
-    assert.deepEqual([reached("MONTHLY", "WEEKLY"), reached("MONTHLY", "MONTHLY"), reached("MONTHLY", "WEEKLY", false), reached("WEEKLY", "MONTHLY")], [["monthly-more"], ["monthly-both"], ["monthly-no-expenses"], []]);
+    assert.deepEqual([reached("MONTHLY", "WEEKLY"), reached("MONTHLY", "MONTHLY"), reached("WEEKLY", "MONTHLY")], [["monthly-more"], ["monthly-both"], []]);
 });
 
 test("the names of weeks stay readable in an attendance report, and no name of a person", () => {

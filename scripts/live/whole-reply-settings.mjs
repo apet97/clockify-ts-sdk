@@ -571,8 +571,9 @@ const semiMonthly = approvalsBy("SEMI_MONTHLY", "half months", { inside: "2016-1
 // Without `types` the list leaves out the requests for expenses.
 const EVERY_PENDING = { ...PAGE, status: "PENDING", types: "TIMESHEET,EXPENSE,TIMESHEET_AND_EXPENSE" };
 /**
- * More of the approval by the month, each state with other settings for the expenses. A change of a period withdraws the pending requests of everybody, so
- * a state stops while one waits. The entries and the expense are of the member: October 2016 has both, November an entry, and September nothing.
+ * More of the approval by the month, each state with other settings for the expenses. A change of a period withdraws the pending requests of everybody,
+ * so a state stops while one waits. No state switches the approval of expenses off: that could change what people have approved already. The entries and
+ * the expense are of the member: October 2016 has both, November an entry, and September nothing.
  */
 const monthsWith = (settings, cases) => ({
     ...settings,
@@ -639,11 +640,6 @@ const monthlyBoth = monthsWith({
     change: "set the approval period of the time and the one of the expenses to the month",
     wants: { "approvalSettings.approvalPeriod": "MONTHLY", "expenseApprovalSettings.approvalPeriod": "MONTHLY" },
     description: "Approval requests while the time and the expenses are both approved by the month: each form of a request, the same with a week, and an empty month. Each request was withdrawn.",
-}, everyForm);
-const monthlyNoExpenses = monthsWith({
-    change: "set the approval period of the time to the month, and switch the approval of expenses off",
-    wants: { "approvalSettings.approvalPeriod": "MONTHLY", "expenseApprovalSettings.approvalEnabled": false }, follows: ["expenseApprovalSettings.approvalPeriod", "expenseApprovalSettings.approvalRoles"],
-    description: "Approval requests while the time is approved by the month and the expenses are not approved: each form of a request, the same with a week, and an empty month. Each request was withdrawn.",
 }, everyForm);
 
 const allAssignments = {
@@ -956,4 +952,4 @@ export const managerExpenses = {
     },
 };
 
-export const states = { "manager-expenses": managerExpenses, "who-plans": whoPlans, "everyone-plans": everyonePlans, "no-project": noProject, rates, lock, "time-off": timeOff, entries, monthly, billable, "billable-expense": billableExpense, "billable-changes": billableChanges, costs, "semi-monthly": semiMonthly, "monthly-more": monthlyMore, "monthly-both": monthlyBoth, "monthly-no-expenses": monthlyNoExpenses, "all-assignments": allAssignments, overtime, "overtime-groups": overtimeGroups, "task-rates": taskRates, hours, "entry-reports": entryReports };
+export const states = { "manager-expenses": managerExpenses, "who-plans": whoPlans, "everyone-plans": everyonePlans, "no-project": noProject, rates, lock, "time-off": timeOff, entries, monthly, billable, "billable-expense": billableExpense, "billable-changes": billableChanges, costs, "semi-monthly": semiMonthly, "monthly-more": monthlyMore, "monthly-both": monthlyBoth, "all-assignments": allAssignments, overtime, "overtime-groups": overtimeGroups, "task-rates": taskRates, hours, "entry-reports": entryReports };
