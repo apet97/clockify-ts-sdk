@@ -47,6 +47,8 @@ export function matchByName<T extends { name: string; archived?: boolean }>(
 }
 
 const MAX_SUGGESTIONS = 12;
+/** A person goes by an email as well as by a name. Rows of other kinds have no email. */
+const PERSON_KEYS = { matchKeys: ["name", "email"] };
 
 function optionLabel(item: { name: string; archived?: boolean }): string {
     return item.archived ? `${item.name} (archived)` : item.name;
@@ -235,7 +237,7 @@ export async function resolveUserRef(
         };
     }
     if (!user && query) {
-        const match = matchByName(users, query);
+        const match = matchByName(users, query, PERSON_KEYS);
         if (match.kind === "many") {
             return {
                 ok: false,
@@ -298,7 +300,7 @@ async function resolveRefList(
             push(byId.id, byId.name);
             continue;
         }
-        const match = looksLikeClockifyId(ref) ? { kind: "none" } as const : matchByName(items, ref);
+        const match = looksLikeClockifyId(ref) ? { kind: "none" } as const : matchByName(items, ref, PERSON_KEYS);
         if (match.kind === "one") {
             push(match.entity.id, match.entity.name);
             continue;
