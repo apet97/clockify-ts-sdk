@@ -904,7 +904,7 @@
             "minimum": 1
           },
           "limit": {
-            "description": "Records per page.",
+            "description": "Records per page. Default 50, at most 5000. Follow meta.hasMore.",
             "type": "integer",
             "minimum": 1
           }
@@ -1597,9 +1597,11 @@
             "type": "boolean"
           },
           "tag": {
+            "description": "Joins the present tags.",
             "type": "string"
           },
           "tag_ids": {
+            "description": "Replaces all tags.",
             "type": "array",
             "items": {
               "type": "string"
@@ -3063,7 +3065,27 @@
             ]
           },
           "defaultValue": {
-            "type": "string"
+            "description": "In the form of the field's type: a number for NUMBER, true or false for CHECKBOX, a list for DROPDOWN_MULTIPLE, else text. null clears it.",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -3285,7 +3307,7 @@
                       "type": "integer"
                     },
                     "since": {
-                      "description": "Date or timestamp from which the rate holds. Existing entries from then on are repriced, invoiced ones too. Without it only entries from today (UTC) on are.",
+                      "description": "Date or timestamp from which the rate holds, not in the future. Existing entries from then on are repriced, invoiced ones too. Without it only entries from today (UTC) on are.",
                       "type": "string",
                       "minLength": 1
                     }
@@ -3303,7 +3325,7 @@
                       "type": "integer"
                     },
                     "since": {
-                      "description": "Date or timestamp from which the rate holds. Existing entries from then on are repriced, invoiced ones too. Without it only entries from today (UTC) on are.",
+                      "description": "Date or timestamp from which the rate holds, not in the future. Existing entries from then on are repriced, invoiced ones too. Without it only entries from today (UTC) on are.",
                       "type": "string",
                       "minLength": 1
                     }
@@ -3397,7 +3419,7 @@
             "type": "number"
           },
           "since": {
-            "description": "Date or timestamp from which the rate holds. Existing entries from then on are repriced, invoiced ones too. Without it only entries from today (UTC) on are.",
+            "description": "Date or timestamp from which the rate holds, not in the future. Existing entries from then on are repriced, invoiced ones too. Without it only entries from today (UTC) on are.",
             "type": "string"
           },
           "dry_run": {
@@ -3479,7 +3501,7 @@
     },
     {
       "name": "clockify_projects_update",
-      "paramCount": 8,
+      "paramCount": 9,
       "required": [
         "projectId"
       ],
@@ -3515,6 +3537,11 @@
           "note": {
             "type": "string",
             "maxLength": 16384
+          },
+          "hourlyRate": {
+            "description": "Billable rate of the project in major units, e.g. 75 for $75/hr.",
+            "type": "number",
+            "minimum": 0
           }
         },
         "required": [
@@ -6209,7 +6236,7 @@
           "start": {
             "type": "string",
             "minLength": 1,
-            "description": "start and end need a time and zone."
+            "description": "First day, YYYY-MM-DD, or a timestamp."
           },
           "end": {
             "type": "string",
@@ -7134,6 +7161,74 @@
                   "PDF"
                 ]
               },
+              "projects": {
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "default": "CONTAINS",
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "default": "ALL",
+                    "type": "string",
+                    "enum": [
+                      "ALL",
+                      "ACTIVE",
+                      "ARCHIVED"
+                    ]
+                  }
+                },
+                "required": [
+                  "ids"
+                ],
+                "additionalProperties": false
+              },
+              "users": {
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "default": "CONTAINS",
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "default": "ALL",
+                    "type": "string",
+                    "enum": [
+                      "ALL",
+                      "ACTIVE",
+                      "INACTIVE"
+                    ]
+                  }
+                },
+                "required": [
+                  "ids"
+                ],
+                "additionalProperties": false
+              },
               "summaryFilter": {
                 "type": "object",
                 "properties": {
@@ -7195,7 +7290,7 @@
               "exportType"
             ],
             "additionalProperties": false,
-            "description": "The report filter object (shape mirrors the reports API filter)."
+            "description": "Without projects or users the report shows all time that you see. For one client, give the IDs of its projects."
           },
           "public": {
             "type": "boolean"
@@ -7412,6 +7507,74 @@
                   "PDF"
                 ]
               },
+              "projects": {
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "default": "CONTAINS",
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "default": "ALL",
+                    "type": "string",
+                    "enum": [
+                      "ALL",
+                      "ACTIVE",
+                      "ARCHIVED"
+                    ]
+                  }
+                },
+                "required": [
+                  "ids"
+                ],
+                "additionalProperties": false
+              },
+              "users": {
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "default": "CONTAINS",
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "default": "ALL",
+                    "type": "string",
+                    "enum": [
+                      "ALL",
+                      "ACTIVE",
+                      "INACTIVE"
+                    ]
+                  }
+                },
+                "required": [
+                  "ids"
+                ],
+                "additionalProperties": false
+              },
               "summaryFilter": {
                 "type": "object",
                 "properties": {
@@ -7592,6 +7755,7 @@
             "type": "string"
           },
           "tag": {
+            "description": "Joins the present tags.",
             "type": "string"
           },
           "description": {
@@ -7925,7 +8089,7 @@
             "type": "number"
           },
           "since": {
-            "description": "Date or timestamp from which the rate holds. Existing entries from then on are repriced, invoiced ones too. Without it only entries from today (UTC) on are.",
+            "description": "Date or timestamp from which the rate holds, not in the future. Existing entries from then on are repriced, invoiced ones too. Without it only entries from today (UTC) on are.",
             "type": "string"
           },
           "dry_run": {
@@ -9056,7 +9220,7 @@
             "type": "number"
           },
           "since": {
-            "description": "Date or timestamp from which the rate holds. Existing entries from then on are repriced, invoiced ones too. Without it only entries from today (UTC) on are.",
+            "description": "Date or timestamp from which the rate holds, not in the future. Existing entries from then on are repriced, invoiced ones too. Without it only entries from today (UTC) on are.",
             "type": "string"
           },
           "dry_run": {
