@@ -21,6 +21,12 @@ import type { ClockifyMcpHttpHandler } from "./http.js";
  */
 const RESPONSE_STALL_MS = 30_000;
 
+/**
+ * How long the rest of a refused body may still arrive. A socket that is destroyed at once resets the connection, and a client
+ * that still sends then loses the answer that says why.
+ */
+const REFUSED_BODY_MS = 1_000;
+
 export function toClockifyMcpNodeHandler(
     handler: ClockifyMcpHttpHandler,
     onerror?: (error: Error) => void,
@@ -48,7 +54,7 @@ export function toClockifyMcpNodeHandler(
                   : undefined);
         if (refused !== undefined) {
             await safelyEndNodeFetchResponse(response, refused);
-            safelyDestroyNodeRequest(request);
+            endRefusedRequest(request);
             return;
         }
         activeMcpRequests += 1;
@@ -62,7 +68,6 @@ export function toClockifyMcpNodeHandler(
                     const deferred = new Request(headersOnly, { body: body.stream, duplex: "half" });
                     const result = await handler.fetchMcpPostBeforeBody(deferred, bodyLimit, written);
                     outcome.rejected = result.status >= 400;
-                    if (outcome.rejected) forceConnectionClose(response);
                     endStalledResponse(response, responseStallMs);
                     return result;
                 },
@@ -70,10 +75,7 @@ export function toClockifyMcpNodeHandler(
         } finally {
             activeMcpRequests -= 1;
             answered();
-            if (outcome.rejected) {
-                body.close();
-                safelyDestroyNodeRequest(request);
-            }
+            if (outcome.rejected) endRefusedRequest(request, body);
         }
     };
 }
@@ -142,6 +144,16 @@ function isDestroyableNodeRequest(
     request: NodeIncomingMessageLike,
 ): request is DestroyableNodeRequest {
     return "destroy" in request && typeof request.destroy === "function";
+}
+
+/** Node reads the rest of a body that nobody asked for and drops it. What has not arrived in time ends with its socket. */
+function endRefusedRequest(request: NodeIncomingMessageLike, body?: { close(): void }): void {
+    setTimeout(() => {
+        // A complete request has left the socket, which can carry the next one.
+        if ("complete" in request && request.complete === true) return;
+        body?.close();
+        safelyDestroyNodeRequest(request);
+    }, REFUSED_BODY_MS).unref();
 }
 
 function safelyDestroyNodeRequest(request: NodeIncomingMessageLike): void {

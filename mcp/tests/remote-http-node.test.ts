@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { EventEmitter, once } from "node:events";
-import { createServer } from "node:http";
+import { Agent, createServer, request } from "node:http";
 import { connect, type AddressInfo, type Socket } from "node:net";
 
 import type { NodeServerResponseLike } from "@modelcontextprotocol/node";
@@ -155,7 +155,7 @@ describe("Clockify MCP Node HTTP adapter", () => {
         expect(outgoing.status).toBe(413);
         expect(reads).toBe(2);
         expect(pause).toHaveBeenCalledOnce();
-        expect(destroy).toHaveBeenCalledOnce();
+        await vi.waitFor(() => expect(destroy).toHaveBeenCalledOnce(), { timeout: 3_000 });
         await vi.waitFor(() => expect(finalized).toBe(true));
         expect(outgoing.headers["x-request-id"]).toMatch(/^[0-9a-f-]{36}$/u);
         expect(logs.at(-1)).toMatchObject({ failure: "request_too_large" });
@@ -188,7 +188,7 @@ describe("Clockify MCP Node HTTP adapter", () => {
         expect(outgoing.status).toBe(413);
         expect(outgoing.headers["x-request-id"]).toBe("declared-size-test");
         expect(reads).toBe(0);
-        expect(destroy).toHaveBeenCalledOnce();
+        await vi.waitFor(() => expect(destroy).toHaveBeenCalledOnce(), { timeout: 3_000 });
         expect(logs.at(-1)).toMatchObject({ failure: "request_too_large" });
         await service.close();
     });
@@ -298,7 +298,7 @@ describe("Clockify MCP Node HTTP adapter", () => {
             await nodeHandler(incoming, outgoing);
             expect(outgoing.status).toBe(403);
             expect(reads).toBe(0);
-            expect(destroy).toHaveBeenCalledOnce();
+            await vi.waitFor(() => expect(destroy).toHaveBeenCalledOnce(), { timeout: 3_000 });
             expect(logs.at(-1)).toMatchObject({ failure: expectedFailure });
         }
         await service.close();
@@ -349,7 +349,7 @@ describe("Clockify MCP Node HTTP adapter", () => {
         expect(overloaded.headers["retry-after"]).toBe("1");
         expect(overloaded.headers["x-request-id"]).toMatch(/^[0-9a-f-]{36}$/u);
         expect(reads).toBe(0);
-        expect(destroy).toHaveBeenCalledOnce();
+        await vi.waitFor(() => expect(destroy).toHaveBeenCalledOnce(), { timeout: 3_000 });
         expect(logs.at(-1)).toMatchObject({
             route: "mcp",
             status: 503,
@@ -390,7 +390,7 @@ describe("Clockify MCP Node HTTP adapter", () => {
         expect(outgoing.headers["cache-control"]).toBe("no-store");
         expect(outgoing.headers["x-request-id"]).toBe("abort-test");
         expect(onerror).not.toHaveBeenCalled();
-        expect(destroy).toHaveBeenCalledOnce();
+        await vi.waitFor(() => expect(destroy).toHaveBeenCalledOnce(), { timeout: 3_000 });
         expect(logs.at(-1)).toMatchObject({
             requestId: "abort-test",
             status: 400,
@@ -427,9 +427,42 @@ describe("Clockify MCP Node HTTP adapter", () => {
         await expect(nodeHandler(incoming, outgoing)).resolves.toBeUndefined();
 
         expect(outgoing.status).toBe(400);
-        expect(destroy).toHaveBeenCalledOnce();
+        await vi.waitFor(() => expect(destroy).toHaveBeenCalledOnce(), { timeout: 3_000 });
         await vi.waitFor(() => expect(finalized).toBe(true));
         await service.close();
+    });
+
+    it("lets a client that still sends a refused body read why", async () => {
+        const service = makeService();
+        const nodeHandler = toClockifyMcpNodeHandler(service);
+        const server = createServer((incoming, outgoing) => { void nodeHandler(incoming as Parameters<typeof nodeHandler>[0], outgoing); });
+        try {
+            await once(server.listen(0, "127.0.0.1"), "listening");
+            const { port } = server.address() as AddressInfo;
+            const agent = new Agent({ keepAlive: true });
+            const post = (authorization: string, bytes: number) => new Promise<number | string>((resolve) => {
+                const headers = { host: "mcp.example", authorization, "content-type": "application/json", accept: "application/json, text/event-stream", "content-length": bytes };
+                const sending = request({ agent, host: "127.0.0.1", port, path: "/mcp", method: "POST", headers }, (answer) => {
+                    answer.resume().once("end", () => { resolve(sending.reusedSocket ? `${answer.statusCode} on the old socket` : answer.statusCode ?? 0); });
+                });
+                sending.once("error", (error) => { resolve(String(error)); });
+                sending.end(Buffer.alloc(bytes, 32));
+            });
+            const answers = async (authorization: string, bytes: number) => new Set(await Promise.all(Array.from({ length: 20 }, () => post(authorization, bytes))));
+            expect(await answers(AUTHORIZATION, 4_096_000)).toEqual(new Set([413]));
+            agent.destroy();
+            expect(await answers("Bearer invented-token", 1_000_000)).toEqual(new Set([401]));
+            agent.destroy();
+            // A refused request that has arrived whole leaves its connection open for the next one.
+            expect(await post("Bearer invented-token", 10)).toBe(401);
+            await new Promise((resolve) => { setTimeout(resolve, 1_300); });
+            expect(await post("Bearer invented-token", 10)).toBe("401 on the old socket");
+            agent.destroy();
+        } finally {
+            server.closeAllConnections();
+            server.close();
+            await service.close();
+        }
     });
 
     describe("a caller that stops reading a large answer", () => {
