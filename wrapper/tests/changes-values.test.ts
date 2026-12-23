@@ -241,7 +241,7 @@ it("preserves nested creation rules and extensions, refusing partial settings ch
         await expect(feed.reconcile()).rejects.toThrow(/workspace/);
     }
     workspace.workspaceSettings = settings;
-    workspace.features = ["invalid"];
+    Object.assign(workspace, { features: [1] });
     await expect(feed.reconcile()).rejects.toThrow(/workspace/);
     workspace.features = ["CUSTOM_FIELDS"];
     Object.assign(workspace.hourlyRate, { currency: 123 });
@@ -249,6 +249,19 @@ it("preserves nested creation rules and extensions, refusing partial settings ch
     expect(await feed.snapshot()).toEqual(original);
     workspace.hourlyRate.currency = "USD";
     expect(await feed.reconcile()).toMatchObject({ changes: 0, cursor: first.cursor });
+    await feed.close();
+});
+
+it("follows a workspace that gets names which Clockify added after this SDK", async () => {
+    const { ws, rows } = fixture({ features: ["CUSTOM_FIELDS", "A_LATER_FEATURE"], workspaceSettings: { durationFormat: "A_LATER_FORMAT" } });
+    rows.users = [{ ...rows.users![0] as object, settings: { dateFormat: "MM/DD/YYYY", timeFormat: "HOUR24", timeZone: "UTC", theme: "A_LATER_THEME" } }];
+    const feed = ws.changes({ intervalMs: false });
+    await feed.reconcile();
+    const { records } = await feed.snapshot();
+    expect(records.find((row) => row.kind === "workspace")?.data).toMatchObject({
+        features: ["A_LATER_FEATURE", "CUSTOM_FIELDS"], workspaceSettings: { durationFormat: "A_LATER_FORMAT" },
+    });
+    expect(records.find((row) => row.kind === "users")?.data).toMatchObject({ settings: { theme: "A_LATER_THEME" } });
     await feed.close();
 });
 

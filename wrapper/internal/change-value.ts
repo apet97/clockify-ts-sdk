@@ -28,17 +28,14 @@ function fields<T>(checks: Checks<T>): Check {
     return value => isRecord(value) && entries.every(([key, check]) => check(value[key]));
 }
 
+/**
+ * A state that a reader of the feed decides by. Every other name that Clockify chooses from a list (a feature, a format, a day) only has
+ * to be text: Clockify adds such names, and one new name must not stop the feed.
+ */
 function oneOf<T extends string>(values: Record<T, true>): Check {
     return value => text(value) && Object.hasOwn(values, value);
 }
 
-const day = oneOf<ClockifyApi.UsersDayOfWeek>({
-    MONDAY: true, TUESDAY: true, WEDNESDAY: true, THURSDAY: true, FRIDAY: true, SATURDAY: true, SUNDAY: true,
-});
-const fieldType = oneOf<ClockifyApi.CustomFieldType>({
-    TXT: true, NUMBER: true, DROPDOWN_SINGLE: true, DROPDOWN_MULTIPLE: true, CHECKBOX: true, LINK: true,
-});
-const fieldStatus = oneOf<ClockifyApi.CustomFieldStatus>({ VISIBLE: true, INVISIBLE: true, INACTIVE: true });
 const fieldValue: Check = value => value == null || text(value) || numeric(value) || flag(value) || strings(value) || isRecord(value);
 const rate = fields<ClockifyApi.OpenapiRateDto>({ amount: optional(numeric), currency: optionalText });
 const nullableRate = nullable(rate);
@@ -46,91 +43,58 @@ const nullableRate = nullable(rate);
 function memberships(rateField: Check): Check {
     return optional(list(fields<ClockifyApi.MembershipDtoV1>({
         costRate: rateField, hourlyRate: rateField, targetId: optionalText, userId: optionalText,
-        membershipStatus: optional(oneOf({ PENDING: true, ACTIVE: true, DECLINED: true, INACTIVE: true, ALL: true })),
-        membershipType: optional(oneOf({ WORKSPACE: true, PROJECT: true, USERGROUP: true })),
+        membershipStatus: optionalText,
+        membershipType: optionalText,
     })));
 }
 
-const feature = oneOf<ClockifyApi.WorkspacesFeature>({
-    ADD_TIME_FOR_OTHERS: true, ADMIN_PANEL: true, ALERTS: true, APPROVAL: true, AUDIT_LOG: true,
-    AUTOMATIC_LOCK: true, BRANDED_REPORTS: true, BULK_EDIT: true, CUSTOM_FIELDS: true, CUSTOM_REPORTING: true,
-    CUSTOM_SUBDOMAIN: true, CREATION_PERMISSIONS: true, DECIMAL_FORMAT: true, DISABLE_MANUAL_MODE: true,
-    EDIT_MEMBER_PROFILE: true, EXCLUDE_NON_BILLABLE_FROM_ESTIMATE: true, EXPENSES: true, FILE_IMPORT: true,
-    TIMESHEET_IMPORT: true, USER_IMPORT: true, HIDE_PAGES: true, HISTORIC_RATES: true, INVOICING: true,
-    INVOICE_EMAILS: true, INVOICE_REMINDERS: true, LABOR_COST: true, LOCATIONS: true, MANAGER_ROLE: true,
-    MULTI_FACTOR_AUTHENTICATION: true, PROJECT_BUDGET: true, PROJECT_TEMPLATES: true,
-    GRANT_PROJECT_MANAGER_ROLE: true, PRIVATE_PROJECT_ACCESS: true, QUICKBOOKS_INTEGRATION: true,
-    RECURRING_ESTIMATES: true, RECURRING_INVOICES: true, REQUIRED_FIELDS: true, SCHEDULED_REPORTS: true,
-    SCHEDULING: true, SCREENSHOTS: true, SSO: true, SUMMARY_ESTIMATE: true, TARGETS_AND_REMINDERS: true,
-    TASK_RATES: true, TIME_OFF: true, UNLIMITED_REPORTS: true, USER_CUSTOM_FIELDS: true,
-    WHO_CAN_CHANGE_TIMEENTRY_BILLABILITY: true, BREAKS: true, KIOSK_SESSION_DURATION: true, KIOSK_PIN_REQUIRED: true,
-    WHO_CAN_SEE_ALL_TIME_ENTRIES: true, WHO_CAN_SEE_PROJECT_STATUS: true, WHO_CAN_SEE_PUBLIC_PROJECTS_ENTRIES: true,
-    WHO_CAN_SEE_TEAMS_DASHBOARD: true, WORKSPACE_LOCK_TIMEENTRIES: true, WORKSPACE_TIME_AUDIT: true,
-    WORKSPACE_TIME_ROUNDING: true, KIOSK: true, KIOSK_SIX_DIGIT_PIN: true, KIOSK_QR_CODE: true, LIMITED_USERS: true,
-    FORECASTING: true, TIME_TRACKING: true, ATTENDANCE_REPORT: true, WORKSPACE_TRANSFER: true,
-    FAVORITE_ENTRIES: true, SPLIT_TIME_ENTRY: true, CLIENT_CURRENCY: true, SCHEDULING_FORECASTING: true, SCIM: true,
-    UNLIMITED_USER_SEATS: true, BILLABLE_HOURS: true, PROJECT_ESTIMATE: true, CSV_EXPORT: true, XLSX_EXPORT: true,
-    ONE_MONTH_RANGE_REPORTS: true, ONE_YEAR_RANGE_REPORTS: true, SHARED_REPORTS: true,
-    ACTIVITY_MONITORING: true, CUSTOM_ROLES: true, DEFAULT_BILLABLE_PROJECT: true, SCHEDULING_BILLABLE_AND_COST_AMOUNT: true,
-    TASK_COST_RATES: true, TASK_HOURLY_RATES: true, TOIL: true, KIOSK_PHOTO_CAPTURE: true,
-    WEEKLY_OVERTIME_CALCULATION_PERIOD: true, MONTHLY_OVERTIME_CALCULATION_PERIOD: true, TIME_ENTRY_ROUNDING: true,
-});
-type CreationName = "ADMINS" | "ADMINS_AND_PROJECT_MANAGERS" | "EVERYONE";
-const creationName = oneOf<CreationName>({ ADMINS: true, ADMINS_AND_PROJECT_MANAGERS: true, EVERYONE: true });
-const creationDetails = fields<{ value?: CreationName; creators?: string[] }>({ value: optional(creationName), creators: optional(strings) });
-const creationRule = optional(value => creationName(value) || creationDetails(value));
+const creationDetails = fields<{ value?: string; creators?: string[] }>({ value: optionalText, creators: optional(strings) });
+const creationRule = optional(value => text(value) || creationDetails(value));
 const settings = fields<NonNullable<Listed<"workspace">["workspaceSettings"]>>({
-    activeBillableHours: optionalFlag, adminOnlyPages: optional(list(oneOf({ PROJECT: true, TEAM: true, REPORTS: true }))),
+    activeBillableHours: optionalFlag, adminOnlyPages: optional(strings),
     automaticLock: nullable(fields<ClockifyApi.AutomaticLockDtoV1>({
-        changeDay: optional(day), firstDay: optional(day), dayOfMonth: optional(numeric), olderThanValue: optional(numeric),
-        olderThanPeriod: optional(oneOf({ DAYS: true, WEEKS: true, MONTHS: true })),
-        type: optional(oneOf({ WEEKLY: true, MONTHLY: true, OLDER_THAN: true })),
+        changeDay: optionalText, firstDay: optionalText, dayOfMonth: optional(numeric), olderThanValue: optional(numeric),
+        olderThanPeriod: optionalText,
+        type: optionalText,
     })),
     canSeeTimeSheet: optionalFlag, canSeeTracker: optionalFlag,
-    currencyFormat: optional(oneOf({
-        CURRENCY_SPACE_VALUE: true, VALUE_SPACE_CURRENCY: true, CURRENCY_VALUE: true, VALUE_CURRENCY: true,
-    })),
+    currencyFormat: optionalText,
     defaultBillableProjects: optionalFlag,
-    durationFormat: optional(oneOf({ FULL: true, COMPACT: true, DECIMAL: true })),
+    durationFormat: optionalText,
     entityCreationPermissions: optional(fields<ClockifyApi.EntityCreationPermissionsDtoV1>({
         whoCanCreateProjectsAndClients: creationRule, whoCanCreateTags: creationRule, whoCanCreateTasks: creationRule,
     })),
     forceDescription: optionalFlag, forceProjects: optionalFlag, forceTags: optionalFlag, forceTasks: optionalFlag,
     isProjectPublicByDefault: optionalFlag, lockTimeEntries: nullableText, lockTimeZone: nullableText,
     multiFactorEnabled: optionalFlag,
-    numberFormat: optional(oneOf({ COMMA_PERIOD: true, PERIOD_COMMA: true, QUOTATION_MARK_PERIOD: true, SPACE_COMMA: true })),
+    numberFormat: optionalText,
     onlyAdminsCanChangeBillableStatus: optionalFlag, onlyAdminsCreateProject: optionalFlag,
     onlyAdminsCreateTag: optionalFlag, onlyAdminsCreateTask: optionalFlag, onlyAdminsSeeAllTimeEntries: optionalFlag,
     onlyAdminsSeeBillableRates: optionalFlag, onlyAdminsSeeDashboard: optionalFlag, onlyAdminsSeePublicProjectsEntries: optionalFlag,
     projectFavorites: optionalFlag, projectGroupingLabel: optionalText, projectLabel: optionalText, projectPickerSpecialFilter: optionalFlag,
     round: optional(fields<ClockifyApi.RoundDto>({ minutes: optionalText, round: optionalText })),
     taskLabel: optionalText, timeRoundingInReports: optionalFlag,
-    timeTrackingMode: optional(oneOf({ DEFAULT: true, STOPWATCH_ONLY: true })),
-    trackTimeDownToSecond: optionalFlag, workingDays: optional(list(day)),
+    timeTrackingMode: optionalText,
+    trackTimeDownToSecond: optionalFlag, workingDays: optional(strings),
 });
 
 const userSettings = fields<ClockifyApi.UserSettingsDtoV1>({
     alerts: optionalFlag, approval: optionalFlag, collapseAllProjectLists: optionalFlag, dashboardPinToTop: optionalFlag,
-    dashboardSelection: optional(oneOf({ ME: true, TEAM: true })),
-    dashboardViewType: optional(oneOf({ PROJECT: true, BILLABILITY: true })),
+    dashboardSelection: optionalText,
+    dashboardViewType: optionalText,
     dateFormat: text, groupSimilarEntriesDisabled: optionalFlag, invoiceReminders: optionalFlag, isCompactViewOn: optionalFlag,
     lang: optionalText, longRunning: optionalFlag, multiFactorEnabled: optionalFlag, myStartOfDay: optionalText,
     onboarding: optionalFlag, projectListCollapse: optional(numeric), projectPickerTaskFilter: optionalFlag, pto: optionalFlag,
     reminders: optionalFlag, scheduledReports: optionalFlag, scheduling: optionalFlag, sendNewsletter: optionalFlag,
     showOnlyWorkingDays: optionalFlag,
     summaryReportSettings: optional(fields<ClockifyApi.SummaryReportSettingsDtoV1>({ group: text, subgroup: text })),
-    theme: optional(oneOf({ DARK: true, DEFAULT: true })), timeFormat: oneOf({ HOUR12: true, HOUR24: true }),
-    timeTrackingManual: optionalFlag, timeZone: text, weekStart: optional(day), weeklyUpdates: optionalFlag,
+    theme: optionalText, timeFormat: text,
+    timeTrackingManual: optionalFlag, timeZone: text, weekStart: optionalText, weeklyUpdates: optionalFlag,
 });
 
-const estimateType = optional(oneOf({ AUTO: true, MANUAL: true }));
-const reset = oneOf<NonNullable<ClockifyApi.TimeEstimateDto["resetOption"]>>({ WEEKLY: true, MONTHLY: true, YEARLY: true });
 const resetDate = fields<ClockifyApi.EstimateResetDto>({
-    dayOfMonth: optional(numeric), dayOfWeek: optional(day), hour: optional(numeric), interval: optional(reset),
-    month: optional(oneOf({
-        JANUARY: true, FEBRUARY: true, MARCH: true, APRIL: true, MAY: true, JUNE: true, JULY: true, AUGUST: true,
-        SEPTEMBER: true, OCTOBER: true, NOVEMBER: true, DECEMBER: true,
-    })),
+    dayOfMonth: optional(numeric), dayOfWeek: optionalText, hour: optional(numeric), interval: optionalText,
+    month: optionalText,
 });
 const interval = fields<ClockifyApi.DateTimeInterval>({
     start: optionalText, end: nullableText, duration: nullableText, timeZone: nullableText,
@@ -145,7 +109,7 @@ const checks = {
         currencies: optional(list(fields<ClockifyApi.CurrencyWithDefaultInfoDtoV1>({
             code: optionalText, id: optionalText, isDefault: optionalFlag,
         }))),
-        featureSubscriptionType: optionalText, features: optional(list(feature)),
+        featureSubscriptionType: optionalText, features: optional(strings),
         subdomain: optional(fields<ClockifyApi.WorkspaceSubdomainDtoV1>({ enabled: optionalFlag, name: nullableText })),
         workspaceSettings: optional(settings),
     },
@@ -153,7 +117,7 @@ const checks = {
         id, name: text, email: optionalText, profilePicture: optionalText, roles: records,
         settings: optional(userSettings), memberships: memberships(optional(rate)),
         customFields: optional(list(fields<ClockifyApi.UserCustomFieldValueDtoV1>({
-            customFieldId: optionalText, customFieldName: optionalText, customFieldType: optional(fieldType),
+            customFieldId: optionalText, customFieldName: optionalText, customFieldType: optionalText,
             userId: optionalText, value: () => true,
         }))),
         status: oneOf<ClockifyApi.AccountStatus>({
@@ -166,15 +130,15 @@ const checks = {
         client: nullableObject, clientId: optionalText, clientName: optionalText, note: optionalText, currency: nullableText,
         duration: nullableText, costRate: nullableRate, hourlyRate: nullableRate, memberships: memberships(nullableRate),
         customFields: records, tasks: records, expenses: records,
-        estimate: optional(fields<ClockifyApi.EstimateDtoV1>({ estimate: optionalText, type: estimateType })),
+        estimate: optional(fields<ClockifyApi.EstimateDtoV1>({ estimate: optionalText, type: optionalText })),
         estimateReset: nullable(resetDate),
         budgetEstimate: nullable(fields<ClockifyApi.EstimateWithOptionsDto>({
             active: optionalFlag, estimate: nullable(numeric), includeExpenses: optionalFlag,
-            type: estimateType, resetOption: nullable(reset),
+            type: optionalText, resetOption: nullableText,
         })),
         timeEstimate: optional(fields<ClockifyApi.TimeEstimateDto>({
             active: optionalFlag, estimate: optionalText, includeNonBillable: optionalFlag,
-            type: estimateType, resetOption: nullable(reset),
+            type: optionalText, resetOption: nullableText,
         })),
     },
     clients: {
@@ -200,10 +164,10 @@ const checks = {
     customFields: {
         id, name: optionalText, description: nullableText, workspaceId: optionalText, placeholder: nullableText,
         onlyAdminCanEdit: optionalFlag, required: optionalFlag, allowedValues: optional(strings),
-        entityType: optional(oneOf<ClockifyApi.CustomFieldEntityType>({ TIMEENTRY: true, USER: true })),
-        status: optional(fieldStatus), type: optional(fieldType), workspaceDefaultValue: fieldValue,
+        entityType: optionalText,
+        status: optionalText, type: optionalText, workspaceDefaultValue: fieldValue,
         projectDefaultValues: optional(list(fields<ClockifyApi.CustomFieldDefaultValue>({
-            projectId: optionalText, status: optional(fieldStatus), value: fieldValue,
+            projectId: optionalText, status: optionalText, value: fieldValue,
         }))),
     },
 } satisfies { [K in SyncKind]: Checks<Listed<K>> };

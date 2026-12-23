@@ -150,6 +150,7 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
 
 ### Fixed
 
+- `ws.changes()` does not stop when Clockify adds a name to one of its lists, such as a workspace feature, a number format or a theme. The feed refused each name that this version of the SDK did not know (`Invalid workspace change data.`), so one new feature in Clockify ended the feed of the whole workspace until an update of the SDK. The states of a record stay checked: the status of a task and of a user, and the type of an entry.
 - The README says that a loop over `iterAll` or `ws.iterTags` that deletes or archives what it reads leaves records behind, and shows the safe order.
 - `dayOf`, `feedRow` and the grouping by `day` of `@apet97/clockify115-sdk/semantic` keep one time zone formatter for all entries. They made a new one for each entry: 20,000 entries stopped the process for 2 seconds.
 - `createRequestPacer` and `writeGuard` do not depend on the clock of the computer. When that clock was set back by an hour, as a time service or a restored virtual machine does, the pacer sent nothing for an hour, and the guard kept an old plan, setting or role for an hour and a minute.
