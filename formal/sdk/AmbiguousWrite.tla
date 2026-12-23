@@ -210,7 +210,8 @@ Absent ==
     IF client = "plan" /\ ~resent
     THEN pc' = "send" /\ resent' = TRUE /\ absentProof' = TRUE /\ UNCHANGED outcome
     ELSE IF client = "plan"
-    THEN Finish("flagged") /\ UNCHANGED <<resent, absentProof>>
+    THEN \* an update or a delete ends failed, a create stays reconcile
+         (Finish("absent") \/ Finish("flagged")) /\ UNCHANGED <<resent, absentProof>>
     ELSE Finish("absent") /\ UNCHANGED <<resent, absentProof>>
 
 Search(first) ==
