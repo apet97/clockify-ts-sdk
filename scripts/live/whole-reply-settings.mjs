@@ -550,8 +550,9 @@ const approvalsBy = (period, words, { inside, next, others }) => ({
         await once("member", "over-the-week", "", body(first));
         await withdraw("member", "the-week", week);
         await once("member", "period-missing", "", { periodStart: first });
-        await once("member", "start-inside", "", body(inside + "T00:00:00Z"));
-        await once("member", "next", "", body(next + "T00:00:00Z"));
+        // Without a type, a request also needs the expenses to be approved by the same period.
+        for (const day of [inside, "2016-10-15", next, "2016-10-31"]) await once("member", "timesheet." + day.slice(5), "/TIMESHEET", body(day + "T00:00:00Z"));
+        await once("member", "timesheet.period-missing", "/TIMESHEET", { periodStart: first });
         const id = await post("member", "submit", "", body(first));
         await post("member", "submit.again", "", body(first));
         for (const type of ["TIMESHEET", "EXPENSE"]) await post("member", "submit." + type, "/" + type, body(first));
@@ -559,7 +560,7 @@ const approvalsBy = (period, words, { inside, next, others }) => ({
         for (const role of LOWER_FIRST) await list(role, "pending", pending);
         await withdraw("member", "own", id);
         await once("admin", "for-the-member", "/users/" + users.member, body(first), "member");
-        for (const start of [first, "2016-09-30T21:59:59Z", "2016-09-30T22:00:00Z", "2016-10-31T22:59:59Z", "2016-10-31T23:00:00Z"]) await once("owner", "owner-" + start.slice(5, 19).replaceAll(":", "-"), "", body(start));
+        for (const start of [first, "2016-09-30T21:59:59Z", "2016-09-30T22:00:00Z", "2016-10-15T21:59:59Z", "2016-10-15T22:00:00Z", "2016-10-16T00:00:00Z", "2016-10-31T22:59:59Z", "2016-10-31T23:00:00Z"]) await once("owner", "owner-" + start.slice(5, 19).replaceAll(":", "-"), "/TIMESHEET", body(start));
         await once("admin", "for-the-owner", "/users/" + users.owner, body(first), "owner");
         await list("owner", "at-the-end", pending);
     },
