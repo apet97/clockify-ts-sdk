@@ -122,7 +122,8 @@ export function entriesOfRejection(request, policy, ctx) {
  */
 export function entriesOfHoliday(holiday, create, ctx) {
     const { state, now } = ctx, entries = [], later = [], shift = (date, days) => new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10);
-    if (!holiday.automaticTimeEntryCreation) return () => undefined;
+    // An update that switches the entries off also ends the wait for a later one.
+    if (!holiday.automaticTimeEntryCreation) return writes([], [], ctx);
     for (const user of state.users.filter(({ id }) => holidaysOf(id, { ...state, holidays: [holiday] }).length)) {
         const today = localDate(now, zoneOf(user)), [period] = datesBetween(today, today, holiday), tomorrow = shift(today, 1), [coming] = datesBetween(tomorrow, shift(today, 366), holiday);
         if (coming) {
