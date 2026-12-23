@@ -3,7 +3,7 @@ import type { ClockifyApiClient } from "../src/index.js";
 import { clientUpdate, projectUpdate, tagUpdate, taskUpdate, timeEntryUpdate } from "../updates.js";
 
 import { inspectMutation, type PlanJournal } from "./plan-journal.js";
-import { differences, locate, notShown, resourceOf, unechoed } from "./plan-readback.js";
+import { differences, entryOwner, locate, notShown, resourceOf, unechoed } from "./plan-readback.js";
 
 type Json = Record<string, unknown>;
 
@@ -97,6 +97,7 @@ export async function reconcilePlan(
     const items: ReconciliationItem[] = [];
     const records = [];
     for (const item of plan.items) records.push(await inspectMutation(journal, item.journalKey, item.fingerprint));
+    const entryOwnerId = entryOwner(client, userId);
     const owners = new Map<string, number>();
     for (const [index, item] of plan.items.entries()) {
         const id = item.kind === "create" ? records[index]?.entityId : undefined;
@@ -110,7 +111,7 @@ export async function reconcilePlan(
         const path = item.kind === "create"
             ? record?.entityId && { ...(item.request.path ?? {}), [idField[resource]]: record.entityId }
             : item.request.path;
-        const read = path ? await locate(client, workspaceId, userId, resource, path, item.before ?? null)
+        const read = path ? await locate(client, workspaceId, entryOwnerId, resource, path, item.before ?? null)
             : undefined;
         const observed: ReconciliationItem["observed"] = !read ? { status: "unidentified" }
             : read.status === "found" ? { status: "present", value: read.value }

@@ -190,12 +190,26 @@ async function listAll(
     return rows;
 }
 
+/** Gives the ID of the user whose time entries a search lists. */
+export type EntryOwner = () => Promise<string | undefined>;
+
+/**
+ * A create makes the entry for the owner of the credential. Without a bound user the ID is read from
+ * Clockify at the first search, once. Undefined when that read fails.
+ */
+export function entryOwner(client: ClockifyApiClient, boundUserId: string | undefined): EntryOwner {
+    let read: Promise<string | undefined> | undefined;
+    return () => read ??= boundUserId === undefined
+        ? client.users.getCurrentUser().then(({ id }) => id, () => undefined)
+        : Promise.resolve(boundUserId);
+}
+
 /**
  * Read one record by ID. When the direct read cannot say (for example an unrecorded status for a
  * missing record), fall back to a complete list search near the record's last known name or interval.
  */
 export async function locate(
-    client: ClockifyApiClient, workspaceId: string, userId: string | undefined, resource: Resource,
+    client: ClockifyApiClient, workspaceId: string, entryOwnerId: EntryOwner, resource: Resource,
     path: Record<string, string>, hint: Json | null,
 ): Promise<ReadbackOutcome<Json>> {
     const direct = await readTarget(client, workspaceId, resource, path);
@@ -205,7 +219,7 @@ export async function locate(
     try {
         if (resource === "timeEntries") {
             const interval = isRecord(hint.timeInterval) ? hint.timeInterval : {};
-            const owner = typeof hint.userId === "string" ? hint.userId : userId;
+            const owner = typeof hint.userId === "string" ? hint.userId : await entryOwnerId();
             if (!owner || typeof interval.start !== "string") return direct;
             const end = typeof interval.end === "string" ? interval.end : interval.start;
             rows = await listAll(client, "timeEntries.listForUser", workspaceId, { userId: owner },
@@ -228,7 +242,7 @@ type Search = { status: "done"; rows: Json[] } | { status: "unreadable"; reason:
 
 /** Every record that matches a create's identity. Clockify allows identical records, so this can be several. */
 async function searchMatching(
-    client: ClockifyApiClient, workspaceId: string, userId: string | undefined, change: WorkspaceChange,
+    client: ClockifyApiClient, workspaceId: string, entryOwnerId: EntryOwner, change: WorkspaceChange,
 ): Promise<Search> {
     const body: Json = isRecord(change.body) ? change.body : {};
     // The search counts the space around a name (directory-clients.json row 43), and no stored name has any.
@@ -237,7 +251,10 @@ async function searchMatching(
     let rows: Json[];
     try {
         if (resource === "timeEntries") {
-            if (!userId) return { status: "unreadable", reason: "A time entry search needs the bound user.", error: undefined };
+            const userId = await entryOwnerId();
+            if (!userId) {
+                return { status: "unreadable", reason: "The search for a time entry could not read the user's ID. Bind it with withContext({ userId }).", error: undefined };
+            }
             rows = await listAll(client, "timeEntries.listForUser", workspaceId, { userId },
                 entryListBounds({ start: String(body.start), end: String(body.end) }));
         } else {
@@ -260,13 +277,13 @@ async function searchMatching(
 
 /**
  * The IDs of records that already match a create's identity, taken before it is sent. Read-back
- * never takes one of these as the create's result. Undefined when the search cannot run (no bound
- * user for a time entry); a failed search throws, because the create could not be attributed later.
+ * never takes one of these as the create's result. Undefined when the search cannot run (the user
+ * of a time entry is not known); a failed search throws, because the create could not be attributed later.
  */
 export async function existingMatches(
-    client: ClockifyApiClient, workspaceId: string, userId: string | undefined, change: WorkspaceChange,
+    client: ClockifyApiClient, workspaceId: string, entryOwnerId: EntryOwner, change: WorkspaceChange,
 ): Promise<string[] | undefined> {
-    const found = await searchMatching(client, workspaceId, userId, change);
+    const found = await searchMatching(client, workspaceId, entryOwnerId, change);
     if (found.status === "done") return found.rows.map((row) => String(row.id)).sort();
     if (found.error === undefined) return undefined;
     throw found.error instanceof Error ? found.error : new Error(found.reason, { cause: found.error });
@@ -278,10 +295,10 @@ export async function existingMatches(
  * complete search finds no such record.
  */
 async function searchCreated(
-    client: ClockifyApiClient, workspaceId: string, userId: string | undefined, change: WorkspaceChange,
+    client: ClockifyApiClient, workspaceId: string, entryOwnerId: EntryOwner, change: WorkspaceChange,
     excluded: ReadonlySet<string> | undefined,
 ): Promise<ReadbackOutcome<Json>> {
-    const found = await searchMatching(client, workspaceId, userId, change);
+    const found = await searchMatching(client, workspaceId, entryOwnerId, change);
     if (found.status === "unreadable") return found;
     if (!excluded) {
         return found.rows.length
@@ -306,14 +323,14 @@ const CANDIDATE_REASON = "One new record matches this create, but nothing shows 
  * identical record: it is returned as a candidate. `claimed` holds entity IDs other items of the same plan already own.
  */
 export async function readBackChange(
-    client: ClockifyApiClient, workspaceId: string, userId: string | undefined, item: ReadBackItem, lag: ClockifyLag,
+    client: ClockifyApiClient, workspaceId: string, entryOwnerId: EntryOwner, item: ReadBackItem, lag: ClockifyLag,
     claimed: ReadonlySet<string> = new Set(),
 ): Promise<ReadBackResult> {
     const { change } = item;
     const resource = resourceOf(change);
     if (item.kind === "create") {
         const excluded = item.existing && new Set([...item.existing, ...claimed]);
-        const found = await resolveUncertainWrite(() => searchCreated(client, workspaceId, userId, change, excluded), { lag });
+        const found = await resolveUncertainWrite(() => searchCreated(client, workspaceId, entryOwnerId, change, excluded), { lag });
         const { name, description }: Json = isRecord(change.body) ? change.body : {};
         if (found.status === "absent" && [name, description].some((text) => typeof text === "string" && unrecorded.test(text))) {
             return { outcome: "unknown", reason: UNRECORDED_REASON };
@@ -329,7 +346,7 @@ export async function readBackChange(
     const path = item.request.path as Record<string, string>;
     const read = () => readTarget(client, workspaceId, resource, path);
     if (item.kind === "delete") {
-        const find = () => locate(client, workspaceId, userId, resource, path, item.before);
+        const find = () => locate(client, workspaceId, entryOwnerId, resource, path, item.before);
         const result = await lag.readAgainUnless(await find(), (r) => r.status !== "found", find);
         if (result.status === "absent") return { outcome: "applied" };
         return result.status === "found" ? { outcome: "not-applied" } : { outcome: "unknown", reason: result.reason };

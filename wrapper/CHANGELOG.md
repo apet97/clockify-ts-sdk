@@ -150,6 +150,7 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
 
 ### Fixed
 
+- `ws.apply` settles a refused or lost `timeEntries.create` in a workspace without a bound user, such as `client.workspace(id).withSettings("owner")` from the README of 0.14.0. The search for the entry needs the user's ID, so each such create stayed `reconcile` and no later apply sent it. `ws.plan` and `ws.apply` now read the ID of the credential's owner once. The plan and its journal keys do not change.
 - The README's install from a checkout works in a fresh clone: `make sdk-codegen` comes before the build. Without it, the build ended with TS2307 for `./src/core/index.js`.
 - `searchOperations` reads a request as an action on a record. "Add a tag to an entry" finds `timeEntries.update` first (it gave `workspaces.addUser`), and "add a task to a project" still finds `tasks.create`, because Clockify keeps tasks under a project. "Show a tag" finds `tags.get`, and "show all tags" `tags.list`. Of 374 plain requests that no earlier test held, 208 had a wrong first hit; now 33 have one. [`plain-requests.json`](./tests/fixtures/plain-requests.json) holds the ones that are right.
 - `timeEntryUpdate` lets go of the task when only the project of a time entry changes, and `changed` names `taskId` too. It sent the task of the old project, and Clockify refused the update (400, "Task doesn't belong to Project"). A plan with `timeEntries.update` shows the same change. Give `taskId` to set a task of the new project.

@@ -19,7 +19,7 @@ import {
     type PlanJournal,
 } from "./plan-journal.js";
 import { planDependencies, preflight } from "./plan-preflight.js";
-import { existingMatches, readBackChange } from "./plan-readback.js";
+import { entryOwner, existingMatches, readBackChange, type EntryOwner } from "./plan-readback.js";
 import { reconcilePlan } from "./plan-report.js";
 
 function counts(items: readonly PlannedChange[]): PlanCounts {
@@ -59,13 +59,14 @@ export async function buildPlan(
     const changes: readonly WorkspaceChange[] = input;
     const ids = await identities(ws, context, changes);
     const check = preflight(ws, changes.length ? await entryContext(ws, context) : context);
+    const owner = entryOwner(client, context.userId);
     const items: PlannedChange[] = [];
     for (const [index, change] of changes.entries()) {
         const diff = await changeDiff(client, ws.workspaceId, change, { plan: context.plan });
         const permission = await check(change, diff);
         // A restricted plan is never applied, so only an applicable create needs its snapshot.
         const existing = diff.kind === "create" && permission.restriction === undefined
-            ? await existingMatches(client, ws.workspaceId, context.userId, change)
+            ? await existingMatches(client, ws.workspaceId, owner, change)
             : undefined;
         items.push({ change, ...diff, ...(existing && { existing }), ...permission, ...ids[index]! });
     }
@@ -126,11 +127,11 @@ async function claimedBy(journal: PlanJournal, items: readonly PlannedChange[], 
  * records other items of this plan made. Otherwise an uncertain outcome could not be attributed.
  */
 async function confirmMatches(
-    client: ClockifyApiClient, workspaceId: string, userId: string | undefined, journal: PlanJournal,
+    client: ClockifyApiClient, workspaceId: string, owner: EntryOwner, journal: PlanJournal,
     items: readonly PlannedChange[], item: PlannedChange,
 ): Promise<void> {
     if (item.existing === undefined) return;
-    const current = await existingMatches(client, workspaceId, userId, item.change);
+    const current = await existingMatches(client, workspaceId, owner, item.change);
     if (current === undefined) return;
     const claimed = await claimedBy(journal, items, item);
     const seen = new Set(item.existing);
@@ -231,7 +232,7 @@ async function dispatch(
 interface Settle {
     client: ClockifyApiClient;
     workspaceId: string;
-    userId: string | undefined;
+    owner: EntryOwner;
     journal: PlanJournal;
     lag: ClockifyLag;
     recoverPending: boolean;
@@ -287,7 +288,7 @@ async function settleOutcome(env: Settle, items: readonly PlannedChange[], item:
         const claimed = item.kind === "create" ? await claimedBy(journal, items, item) : undefined;
         // Compare with the records that matched when this create was reserved, not with a later plan's.
         const sent = record.baseline ? { ...item, existing: record.baseline } : item;
-        const result = await readBackChange(client, workspaceId, env.userId, sent, env.lag, claimed);
+        const result = await readBackChange(client, workspaceId, env.owner, sent, env.lag, claimed);
         if (result.outcome === "applied") {
             const entityId = result.entityId ?? record.entityId;
             const settled = await settleShared(journal, item,
@@ -320,10 +321,11 @@ export async function applyPlan(
     ws: Workspace, client: ClockifyApiClient, context: WorkspaceContext, plan: WorkspacePlan, options: ApplyOptions,
 ): Promise<ApplyResult> {
     const { budget, onProgress, journal = ws.planJournal, readBack = true, recoverPending = false, report = false } = options;
+    const owner = entryOwner(client, context.userId);
     // For a change that builds on an earlier edit of this plan: whether Clockify still shows that edit.
     const parents = new Map<PlannedChange, () => Promise<boolean>>();
     const confirm = async (item: PlannedChange) => {
-        if (item.kind === "create") await confirmMatches(client, ws.workspaceId, context.userId, journal, plan.items, item);
+        if (item.kind === "create") await confirmMatches(client, ws.workspaceId, owner, journal, plan.items, item);
         else await confirmFresh(client, ws.workspaceId, item, context.plan);
         const parentMatches = parents.get(item);
         if (parentMatches && !await parentMatches()) {
@@ -331,7 +333,7 @@ export async function applyPlan(
         }
     };
     const env: Settle = {
-        client, workspaceId: ws.workspaceId, userId: context.userId, journal, recoverPending, confirm,
+        client, workspaceId: ws.workspaceId, owner, journal, recoverPending, confirm,
         lag: options.lag ?? createClockifyLag(),
     };
     await validatePlan(ws, context, plan, budget);
