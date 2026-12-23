@@ -7,8 +7,13 @@ import { isOfferedText, offeredTools } from "../read-only.js";
 import { defineTool, errorResult, successResult } from "../result.js";
 import { registeredToolsFor } from "../tool-registry.js";
 
+import { rankTools, SEARCH_TOOL_NAME } from "./discovery.js";
+
 const MAX_DOC_RESULTS = 10;
 const SUGGESTED_DOC_RESULTS = 3;
+const RECOMMENDED_TOOLS = 3;
+/** The exact operations come from their own catalogue, and the guide recommends a tool for the task, not the way to call one. */
+const NOT_RECOMMENDED = /^clockify_(?:api_|tools_|operation_guide$|docs_search$|sdk_snippet$)/;
 const SNIPPETS = {
     status: {
         sdk: "const clockify = createClockifyClient(); const health = await clockify.health();",
@@ -41,6 +46,12 @@ type SnippetTopic = keyof typeof SNIPPETS;
 type SnippetSurface = keyof (typeof SNIPPETS)[SnippetTopic];
 
 export function registerAgentDocsTools(server: McpServer): void {
+    let tools: ReturnType<typeof registeredToolsFor> | undefined;
+    const recommended = (query: string): string[] => {
+        tools ??= new Map([...registeredToolsFor(server)].filter(([name]) => !NOT_RECOMMENDED.test(name)));
+        return offeredTools(rankTools(tools, query)).slice(0, RECOMMENDED_TOOLS);
+    };
+
     defineTool(
         server,
         "clockify_docs_search",
@@ -87,7 +98,7 @@ export function registerAgentDocsTools(server: McpServer): void {
         {
             title: "Clockify operation guide",
             description:
-                "Map a user task, operation, or tool name to the recommended SDK, CLI, and MCP paths. Read-only.",
+                "Map a user task, operation, or tool name to the recommended MCP tools, with general notes for the SDK, CLI, and MCP. Read-only.",
             inputSchema: {
                 task: z.string().min(1).max(MAX_SEARCH_QUERY_LENGTH).optional(),
                 operation: z.string().min(1).max(MAX_SEARCH_QUERY_LENGTH).optional(),
@@ -108,22 +119,18 @@ export function registerAgentDocsTools(server: McpServer): void {
                 id: result.chunk.id,
                 title: result.chunk.title,
                 surface: result.chunk.surface,
-                recommended_tools: offeredTools(result.chunk.tools),
+                example_tools: offeredTools(result.chunk.tools),
                 sdk_imports: result.chunk.sdkImports,
                 cli_examples: result.chunk.cliExamples,
                 next: result.chunk.next,
             }));
-            return successResult("clockify_operation_guide", { query, matches }, undefined, {
+            const search = args.tool ?? args.operation ?? args.task ?? query;
+            const recommended_tools = recommended(search);
+            return successResult("clockify_operation_guide", { query, recommended_tools, matches }, undefined, {
                 entity: "agent-docs",
-                next:
-                    matches.length > 0
-                        ? [{ tool: "clockify_status", reason: "Confirm workspace and auth before live actions." }]
-                        : [
-                              {
-                                  tool: "clockify_docs_search",
-                                  reason: "Search with broader terms before choosing a write tool.",
-                              },
-                          ],
+                next: [recommended_tools.length > 0
+                    ? { tool: SEARCH_TOOL_NAME, args: { query: recommended_tools[0] }, reason: "Get the input schema of the tool before you call it." }
+                    : { tool: SEARCH_TOOL_NAME, reason: "No tool fits these words. Search with other words for the task." }],
             });
         },
     );
