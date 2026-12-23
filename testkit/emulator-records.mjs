@@ -553,7 +553,7 @@ const entryZone = ({ timeInterval, userId }, state) => timeInterval.timeZone ?? 
 function stoppedTimer(timer, end, state) {
     const start = stamp(timer.timeInterval.start), timeZone = entryZone(timer, state);
     // Recorded stops (1,399 of 1,399 successful replies) answer a string description, also for a timer started without one.
-    return { ...timer, description: timer.description ?? "",
+    return { ...timer, description: timer.description ?? "", isLocked: timer.isLocked === true,
         timeInterval: { start, end, duration: isoDuration(start, end), ...(timeZone && { timeZone }) } };
 }
 
