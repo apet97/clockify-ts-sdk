@@ -27,7 +27,7 @@ Keep the database open while you use the engine, then `db.close()`. The adapter 
 The eight collections are `workspace`, `users`, `projects`, `clients`, `tags`, `tasks`, `timeEntries` and `customFields`. The scanner reads:
 
 - the workspace;
-- the users, with role details and all statuses;
+- the users, with role details, active and inactive. The scan does not ask for limited users (`account-statuses: LIMITED`). Clockify's documentation says that the list then leaves them out, so expect no limited user and none of their entries in the mirror. No recording has one;
 - projects, clients and tags, both archived and not;
 - the active and inactive tasks of each project;
 - the entries of each visible user, without date bounds;
@@ -76,7 +76,7 @@ The engine runs local work in series and scans again after contention, for at mo
 
 ```ts
 const receiver = sync.webhooks({
-    expectedToken: webhookSecret,
+    expectedToken: webhookSecrets, // the authToken of each webhook
     onResult(result) {
         console.log(result.revision, result.created.length, result.updated.length, result.removed.length);
     },
@@ -88,7 +88,7 @@ const receiver = sync.webhooks({
 // For a Node server, call receiver.node(request, response).
 ```
 
-Use one endpoint and token for each workspace. The receiver is the SDK's [webhook receiver](../wrapper/webhooks.ts): `fetch`, `node` and `receive` check the token. Some [event shapes](../wrapper/webhook-events.ts) have no workspace ID; a conflicting one is rejected. An event only tells the engine to read a collection again: **payload fields are never applied**. A first delivery can initialize the mirror.
+Use one endpoint for each workspace. Clockify gives each webhook its own token (`authToken`), also in one workspace, so keep them all and pass them as a list. The receiver is the SDK's [webhook receiver](../wrapper/webhooks.ts): `fetch`, `node` and `receive` check the token. Some [event shapes](../wrapper/webhook-events.ts) have no workspace ID; a conflicting one is rejected. An event only tells the engine to read a collection again: **payload fields are never applied**. A first delivery can initialize the mirror.
 
 | Event | What is read again |
 | --- | --- |
