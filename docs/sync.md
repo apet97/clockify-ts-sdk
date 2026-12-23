@@ -28,8 +28,8 @@ The eight collections are `workspace`, `users`, `projects`, `clients`, `tags`, `
 
 - the workspace;
 - the users, with role details, active and inactive. The scan does not ask for limited users (`account-statuses: LIMITED`). Clockify's documentation says that the list then leaves them out, so expect no limited user and none of their entries in the mirror. No recording has one;
-- projects, clients and tags, both archived and not;
-- the active and inactive tasks of each project;
+- projects, clients and tags, both archived and not, in one list of each kind;
+- the tasks of each project, both active and done, in one list;
 - the entries of each visible user, without date bounds;
 - the workspace custom fields. They need the PRO plan or a higher one: on another plan the scan stops with 403 `Access Denied`.
 
@@ -101,7 +101,7 @@ Use one endpoint for each workspace. Clockify gives each webhook its own token (
 
 An unknown or changed parent gives a broader scan. If a task or entry leaves one list, the engine checks all visible parents for a move; a refresh of one parent cannot find a second copy elsewhere. If one scan has the same ID under two parents, it fails and keeps the earlier mirror.
 
-Deliveries for the same list (the entries of one user, the tasks of one project, or one collection) that wait for a read share it: `onResult` runs one time, and each of them gets the status of that read. A duplicate or out-of-order delivery can cause more reads. There is no exactly-once guarantee. A late deletion event cannot delete a newer local record: a record leaves the snapshot only after a complete read of its scope, and that does not prove a physical deletion.
+Deliveries for the same list (the entries of one user, the tasks of one project, or one collection) that wait for a read share it: `onResult` runs one time, and each of them gets the status of that read. When one of them needs the broader scan, such as a deletion, that scan also answers every waiting delivery for the same collections. A duplicate or out-of-order delivery can cause more reads. There is no exactly-once guarantee. A late deletion event cannot delete a newer local record: a record leaves the snapshot only after a complete read of its scope, and that does not prove a physical deletion.
 
 ## Repair drift
 

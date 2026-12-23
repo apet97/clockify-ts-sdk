@@ -26,7 +26,7 @@ function retained(name: string, index: number) {
     return capture.rows[index]!.response;
 }
 
-function fixture(workspace: Record<string, unknown> = {}, tasksInBothLists = false) {
+function fixture(workspace: Record<string, unknown> = {}) {
     const rows: Record<string, unknown[]> = {
         tags: [tag],
         users: [{
@@ -48,8 +48,7 @@ function fixture(workspace: Record<string, unknown> = {}, tasksInBothLists = fal
         fetch: (input, init) => {
             const url = new URL(new Request(input, init).url);
             const collection = url.pathname.split("/").at(-1)!;
-            const excluded = url.searchParams.get("archived") === "true" || (url.searchParams.get("is-active") === "false" && !tasksInBothLists);
-            const data = collection === workspaceId ? { ...workspace, id: workspaceId } : excluded ? [] : rows[collection] ?? [];
+            const data = collection === workspaceId ? { ...workspace, id: workspaceId } : rows[collection] ?? [];
             return Promise.resolve(Response.json(data, { headers: { "Last-Page": "true" } }));
         },
     });
@@ -253,9 +252,9 @@ it("preserves nested creation rules and extensions, refusing partial settings ch
     await feed.close();
 });
 
-describe.each([["one list", false], ["both lists", true]])("a state that Clockify added after this SDK, with the task in %s", (_, both) => {
+describe("a state that Clockify added after this SDK", () => {
     function later() {
-        const world = fixture({}, both), user = world.rows.users![0] as object, task = world.rows.tasks![0] as object;
+        const world = fixture(), user = world.rows.users![0] as object, task = world.rows.tasks![0] as object;
         world.rows.users = [{ ...user, status: "A_LATER_STATUS" }];
         world.rows.tasks = [{ ...task, status: "A_LATER_STATUS" }];
         world.rows["time-entries"] = [{ ...entry, type: "A_LATER_TYPE" }];
@@ -288,13 +287,6 @@ describe.each([["one list", false], ["both lists", true]])("a state that Clockif
         expect(await receiver.receive(message("TASK_UPDATED", task))).toMatchObject({ status: 200 });
         expect(await sync.reconcile()).toMatchObject({ created: [], updated: [], removed: [] });
     });
-});
-
-it("still refuses a task list that ignores the filter for a status that the SDK knows", async () => {
-    const { ws } = fixture({}, true);
-    const feed = ws.changes();
-    await expect(feed.reconcile()).rejects.toThrow(/Inconsistent tasks/);
-    await feed.close();
 });
 
 it("follows a workspace that gets names which Clockify added after this SDK", async () => {

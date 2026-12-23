@@ -1,3 +1,4 @@
+import { isClockifyApiError } from "../errors.js";
 import { paging } from "../generated/behavior-policy.js";
 import { iterAll, type PaginatedRequest } from "../iter.js";
 import { looksLikeClockifyId } from "../resolve.js";
@@ -19,9 +20,42 @@ export interface RefreshScope {
     readonly ids: Set<string>;
 }
 
-/** Deliveries with the same key read the same list, so those that wait share one read. */
-export function scopeKey({ kind, parent }: RefreshScope): string {
-    return kind + "/" + (parent ?? "");
+/** The tasks are read by project and the time entries by user, so the broad reads of the two kinds are the same. */
+const broadRead = ({ kind }: RefreshScope): string => kind === "tasks" ? "projects" : kind === "timeEntries" ? "users" : kind;
+
+/**
+ * Makes the deliveries that wait share a read: those for the same list always, and all that need the same broad read once one
+ * of them starts it. A delivery that comes after the start needs a new read. `answer` runs outside the queue, once for a read.
+ */
+export function shareReads<Result, Answer>(
+    enqueue: <T>(run: () => T | Promise<T>) => Promise<T>,
+    read: (scope: RefreshScope, onBroadRead: () => void) => Promise<Result>,
+    answer: (result: Result) => Answer | Promise<Answer>,
+): (scope: RefreshScope) => Promise<Answer> {
+    interface Job { scope: RefreshScope; done?: Promise<Answer>; sharedWith?: Job }
+    const waiting = new Map<string, Job>();
+    return (scope) => {
+        const key = scope.kind + "/" + (scope.parent ?? "");
+        const pending = waiting.get(key);
+        if (pending?.done) {
+            for (const id of scope.ids) pending.scope.ids.add(id);
+            return pending.done;
+        }
+        const job: Job = { scope };
+        waiting.set(key, job);
+        const result = enqueue(async () => {
+            if (job.sharedWith) return undefined;
+            waiting.delete(key);
+            return { value: await read(scope, () => {
+                for (const [other, waits] of waiting) {
+                    if (broadRead(waits.scope) !== broadRead(scope)) continue;
+                    waits.sharedWith = job;
+                    waiting.delete(other);
+                }
+            }) };
+        });
+        return job.done = result.then((own) => own ? answer(own.value) : job.sharedWith!.done!);
+    };
 }
 
 const groups = new Map<string, RefreshScope["kind"]>();
@@ -51,19 +85,6 @@ export function scopeForDelivery(workspaceId: string, { event, payload }: Webhoo
 
 /** How often a list is read when its rows move from page to page during the walk. */
 const MAX_WALKS = 3;
-
-type ListFilter = readonly ["archived", boolean] | readonly ["status", "ACTIVE" | "DONE"];
-/**
- * Whether a row can belong to a list with this filter. A task status that this SDK does not know can be in the list of the active tasks,
- * in the list of the done ones or in both. Any other mismatch says that Clockify ignored the filter.
- */
-function fits({ data }: SyncRecord, [field, value]: ListFilter): boolean {
-    return data[field] === value || (field === "status" && laterStatus(data));
-}
-
-function laterStatus({ status }: SyncRecord["data"]): boolean {
-    return typeof status === "string" && status !== "ACTIVE" && status !== "DONE";
-}
 
 type List = (request: PaginatedRequest) => HttpResponsePromise<readonly unknown[]>;
 
@@ -174,7 +195,7 @@ export function scanLimits(options: SyncOptions): SyncOptions {
 
 export async function refreshScope(
     ws: Workspace, previous: readonly SyncRecord[], scope: RefreshScope | undefined, options: SyncOptions,
-    signal?: AbortSignal,
+    signal?: AbortSignal, onBroadRead?: () => void,
 ): Promise<Map<string, SyncRecord>> {
     signal?.throwIfAborted();
     const requestOptions = signal && { abortSignal: signal };
@@ -184,7 +205,7 @@ export async function refreshScope(
         for (const [key, row] of next) if (row.kind === kind) next.delete(key);
     };
     /** One walk through a list. A new record moves a row that was read already to the next page, so the list is read again. */
-    async function walk(kind: SyncKind, list: List, parent?: string, filter?: ListFilter, attempt = 1): Promise<{ rows: Map<string, SyncRecord>; pages: number }> {
+    async function walk(kind: SyncKind, list: List, parent?: string, attempt = 1): Promise<{ rows: Map<string, SyncRecord>; pages: number }> {
         const rows = new Map<string, SyncRecord>();
         let pages = 0;
         const iterator = iterAll<PaginatedRequest, unknown>((page) => {
@@ -197,43 +218,37 @@ export async function refreshScope(
         for await (const item of iterator) {
             const row = rowFor(ws.workspaceId, kind, item, parent);
             const key = recordKey(row);
-            if (filter && !fits(row, filter)) {
-                throw new Error("Inconsistent " + kind + " response for the " + filter[0] + " filter.");
-            }
             if (rows.has(key)) {
-                if (pages > 1 && attempt < MAX_WALKS) return walk(kind, list, parent, filter, attempt + 1);
-                throw new Error("Inconsistent " + kind + " result across pages or filters.");
+                if (pages > 1 && attempt < MAX_WALKS) return walk(kind, list, parent, attempt + 1);
+                throw new Error("Inconsistent " + kind + " result across pages.");
             }
             rows.set(key, row);
         }
         return { rows, pages };
     }
-    async function collect(kind: SyncKind, list: List, parent?: string, into = next, filter?: ListFilter) {
-        const { rows, pages } = await walk(kind, list, parent, filter);
+    async function collect(kind: SyncKind, list: List, parent?: string, into = next) {
+        const { rows, pages } = await walk(kind, list, parent);
         if (pages > 1 && into === next) {
             // A record that is deleted during the walk moves each later row up by one, so a row can slip to a page that was
             // read already. A known row counts as gone only when a second walk does not find it either.
-            const known = previous.filter((row) => row.kind === kind && (!parent || parentOf(row) === parent) &&
-                (!filter || fits(row, filter))).map(recordKey);
+            const known = previous.filter((row) => row.kind === kind && (!parent || parentOf(row) === parent)).map(recordKey);
             for (let missing = known.filter((key) => !rows.has(key)); missing.length > 0;) {
-                for (const [key, row] of (await walk(kind, list, parent, filter)).rows) rows.set(key, row);
+                for (const [key, row] of (await walk(kind, list, parent)).rows) rows.set(key, row);
                 const still = missing.filter((key) => !rows.has(key));
                 if (still.length === missing.length) break;
                 missing = still;
             }
         }
         for (const [key, row] of rows) {
-            const twice = into.get(key);
-            const inBothLists = filter && twice && parentOf(twice) === parent && laterStatus(twice.data) && laterStatus(row.data);
-            if (twice && !inBothLists) throw new Error("Inconsistent " + kind + " result across pages or filters.");
+            if (into.has(key)) throw new Error("Inconsistent " + kind + " result: one record has two parents.");
             into.set(key, row);
         }
     }
+    // Without a filter a list has the archived records and the done tasks too (directory-clients.json row 7, directory-tags.json
+    // row 9, live-project-amounts.json row 32, live-project-writes.json row 228). With one read for each state, a record that
+    // changes its state between the two reads would be in none of them, or in both.
     async function tasks(projectId: string, into = next) {
-        for (const active of [true, false]) {
-            await collect("tasks", (page) => ws.tasks.list({ ...page, projectId, "is-active": active }, requestOptions),
-                projectId, into, ["status", active ? "ACTIVE" : "DONE"]);
-        }
+        await collect("tasks", (page) => ws.tasks.list({ ...page, projectId }, requestOptions), projectId, into);
     }
     async function entries(userId: string, into = next) {
         await collect("timeEntries", (page) => ws.timeEntries.listForUser({ ...page, userId }, requestOptions), userId, into);
@@ -246,9 +261,13 @@ export async function refreshScope(
         const moved = keys.some((key) => next.has(key) && parentOf(next.get(key)!) !== scope.parent);
         if (parent && !moved) {
             const fresh = new Map<string, SyncRecord>();
-            if (task) await tasks(parent.id, fresh);
-            else await entries(parent.id, fresh);
-            const changedParent = previous.some((row) => row.kind === scope.kind &&
+            // The tasks of a deleted project answer 400 or 404 (live-absent-projects.json rows 2 to 28), and its deletion sends
+            // TASK_DELETED for each of them. The broad read then finds out that the project is gone.
+            const found = await (task ? tasks(parent.id, fresh) : entries(parent.id, fresh)).then(() => true, (error: unknown) => {
+                if (isClockifyApiError(error) && (error.statusCode === 400 || error.statusCode === 404)) return false;
+                throw error;
+            });
+            const changedParent = !found || previous.some((row) => row.kind === scope.kind &&
                 (parentOf(row) === parent.id) !== fresh.has(recordKey(row)));
             if (!changedParent && keys.every((key) => fresh.has(key))) {
                 for (const [key, row] of fresh) next.set(key, row);
@@ -256,6 +275,7 @@ export async function refreshScope(
             }
         }
     }
+    onBroadRead?.();
     if (full) {
         const { data, rawResponse } = await ws.workspaces.get({}, requestOptions).withRawResponse();
         checkComplete("workspace", rawResponse);
@@ -275,10 +295,7 @@ export async function refreshScope(
     for (const kind of ["clients", "tags", "projects"] as const) {
         if (!full && scope.kind !== kind && !(kind === "projects" && scope.kind === "tasks")) continue;
         clear(kind);
-        for (const archived of [false, true]) {
-            await collect(kind, (page) => ws[kind].list({ ...page, archived }, requestOptions), undefined, next,
-                ["archived", archived]);
-        }
+        await collect(kind, (page) => ws[kind].list(page, requestOptions));
     }
     if (full || scope.kind === "projects" || scope.kind === "tasks") {
         clear("tasks");
