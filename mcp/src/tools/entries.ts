@@ -1,4 +1,5 @@
 import { entryListBounds, entryStartsIn } from "@apet97/clockify115-sdk/dates";
+import { clockifyErrorDetail } from "@apet97/clockify115-sdk/errors";
 import type { ClockifyApi, ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
 import { isBillableWork } from "@apet97/clockify115-sdk/timer";
 import type { McpServer } from "@modelcontextprotocol/server";
@@ -13,6 +14,7 @@ import {
     entityId,
     errorResult,
     InvalidToolArguments,
+    isCallToolResult,
     successResult,
     writeReceipt,
 } from "../result.js";
@@ -206,7 +208,7 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
         {
             title: "Get several time entries",
             description:
-                "Fetch entries by ID. Unresolved IDs are silently omitted. Compare `count` with the number of IDs sent.",
+                "Fetch entries by ID. One unknown or deleted ID refuses the whole call, and the error names it: take it out and send the rest again.",
             inputSchema: {
                 timeEntryIds: zStringList(z.array(z.string().min(1)).min(1).max(200)),
                 hydrated: z
@@ -223,7 +225,15 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
                     timeEntryIds: args.timeEntryIds,
                     ...(args.hydrated !== undefined ? { hydrated: args.hydrated } : {}),
                 },
+            }).catch((err: unknown) => {
+                // live-timers.json row 125.
+                const unknown = /^Time entry with ID (\S+) doesn't belong to Workspace/.exec(clockifyErrorDetail(err))?.[1];
+                if (unknown === undefined) throw err;
+                return errorResult("clockify_entries_get_many", err, {
+                    hint: `The entry ${unknown} was deleted or is in another workspace. One such ID refuses the whole call. Take it out and send the other IDs again.`,
+                });
             });
+            if (isCallToolResult(entries)) return entries;
             return successResult("clockify_entries_get_many", entries, {
                 workspaceId: ctx.workspaceId,
                 requestedCount: args.timeEntryIds.length,
