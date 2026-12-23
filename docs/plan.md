@@ -26,7 +26,7 @@ To try it without a key, pass `fetch: local.fetch` of the [twin](./testkit.md) t
 
 ## Changes
 
-Give each source row a stable `key`. Each item of a plan has the earlier record, the proposed request and the changed field names.
+Give each source row a stable `key`. A key stands for one change that is made one time: with the same journal, a later plan with the same key and content is `skipped` and the result is `complete`, also when a person changed the record back since then. A job that repairs a workspace each night therefore needs a new key for each run, such as `rename-3/2026-12-23`; `report: true` shows the difference as `drift`. Each item of a plan has the earlier record, the proposed request and the changed field names.
 
 - Actions are `timeEntries`, `projects`, `clients`, `tags` or `tasks` with `.create`, `.update` or `.delete`.
 - A create takes the generated body; give the parent project of a task in `path`. An entry create needs start and end.

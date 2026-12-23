@@ -514,12 +514,16 @@ describe("recovering uncertain writes in the twin", () => {
 
     it("reports drift when Clockify no longer shows a committed value", async () => {
         const { local, ws } = twin();
-        const plan = await ws.plan([{ action: "tags.update", key: "rename", path: { tagId: local.fixtures.tag.id }, patch: { name: "Ours" } }]);
+        const rename = (key: string) => ws.plan([{ action: "tags.update", key, path: { tagId: local.fixtures.tag.id }, patch: { name: "Ours" } }]);
+        const plan = await rename("rename");
         await ws.apply(plan, { budget: 1 });
         await ws.tags.update({ tagId: local.fixtures.tag.id, name: "Theirs", archived: false });
         const report = await ws.reconcile(plan);
         expect(report).toMatchObject({ converged: false, counts: { drift: 1 } });
         expect(report.items[0]).toMatchObject({ verdict: "drift", differences: ["name"], desired: { name: "Ours" } });
+        // A key works one time for each journal, so a repeating job needs a new key for each run (docs/plan.md).
+        expect(await ws.apply(await rename("rename"), { budget: 1 })).toMatchObject({ complete: true, applied: 0, skipped: 1 });
+        expect(await ws.apply(await rename("rename/2"), { budget: 1 })).toMatchObject({ complete: true, applied: 1, skipped: 0 });
     });
 });
 
