@@ -214,6 +214,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- `whoCanCreateTags` and `whoCanCreateProjectsAndClients` in `entityCreationPermissions` keep a new tag or client from a member also while `onlyAdminsCreateTag` or `onlyAdminsCreateProject` is false, as they did for a project and a task. Only the flag counted for a tag and a client.
 - The list of created records answers 501 for a type that the twin does not follow, such as `INVOICES`, when a record of the seed was created in the period by its ID. It answered an empty list.
 - After an update that switches off the automatic time entries of a coming holiday, the lists of entries and the time reports answer when its day has passed. They answered 501 and named the time-off requests.
 - An assignment of more than 366 days counts on each of its days in the schedule totals. From its 367th day on, the totals of the person and of the project had no hours.

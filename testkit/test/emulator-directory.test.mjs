@@ -289,3 +289,17 @@ test("an empty text and null in a field of a client or a group get the recorded 
         for (const { status, parameter } of await ask(state, method, path, body)) assert.deepEqual([status, parameter], [501, "body." + field], method + " " + field);
     }
 });
+
+test("a policy that keeps a creation from a member counts also while the older flag is false", async () => {
+    // capabilities-creation-20261213063218389.json rows 31, 32, 37 and 39 have the refusals of a member while both say so.
+    for (const who of ["ADMINS", "ADMINS_AND_PROJECT_MANAGERS"]) {
+        const settings = { ...emulatorSettings(), entityCreationPermissions: { whoCanCreateTasks: who, whoCanCreateProjectsAndClients: who, whoCanCreateTags: who } };
+        assert.deepEqual([settings.onlyAdminsCreateProject, settings.onlyAdminsCreateTag, settings.onlyAdminsCreateTask], [false, false, false]);
+        const e = createClockifyEmulator({ rateLimit: false, role: "member", settings }), root = "/workspaces/" + e.workspaceId, before = structuredClone(e.state);
+        for (const path of ["/projects", "/clients", "/tags", `/projects/${e.fixtures.projects.public.id}/tasks`]) {
+            const { status } = await e.fetch(root + path, { method: "POST", body: JSON.stringify({ name: "New" }) });
+            assert.equal(status, 403, who + " " + path);
+        }
+        assert.deepEqual([e.state.clients, e.state.tags], [before.clients, before.tags]);
+    }
+});
