@@ -214,6 +214,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- The list of created records answers 501 for a type that the twin does not follow, such as `INVOICES`, when a record of the seed was created in the period by its ID. It answered an empty list.
 - After an update that switches off the automatic time entries of a coming holiday, the lists of entries and the time reports answer when its day has passed. They answered 501 and named the time-off requests.
 - An assignment of more than 366 days counts on each of its days in the schedule totals. From its 367th day on, the totals of the person and of the project had no hours.
 - A submission or a resubmission of expenses answers 501 when an expense lies in one approval period by its day in UTC and in another by its instant in the time zone of the person. West of UTC, that is a Monday at midnight UTC. No recording shows which one counts, and the twin put it into the week before with the label `observed`.

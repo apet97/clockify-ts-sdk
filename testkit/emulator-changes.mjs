@@ -14,6 +14,9 @@ import { projectDuration, zonedInterval } from "./entry-shapes.mjs";
 /** The types that the twin follows, with the table of each. */
 const tables = { CLIENTS: "clients", CUSTOM_FIELDS: "customFields", HOLIDAYS: "holidays", PROJECTS: "projects", TAGS: "tags", TASKS: "tasks",
     TIME_ENTRY: "entries", USER_GROUPS: "groups", SCHEDULED_ASSIGNMENT: "assignments" };
+/** The table of the seed for each of the other types. */
+const seedTables = { APPROVAL_REQUESTS: "approvals", BALANCE: "balanceAssignments", INVOICES: "invoices", PTO_POLICY: "policies", TIME_ENTRY_CUSTOM_FIELD_VALUE: "entries",
+    TIME_ENTRY_RATE: "entries", TIME_OFF_REQUEST: "timeOffRequests", USER: "users" };
 /**
  * The order of the types in one list. The types of one place stand in the order of the request, and the others do not follow it
  * (live-change-types.json rows 8, 9 and 25, live-change-order.json rows 16 to 21 and 40 to 44). Only these two held-out recordings show it.
@@ -122,10 +125,6 @@ export function changes(kind, query, ctx) {
     // admin-domain-reads.json rows 30 and 31.
     const open = kind === "created" ? undefined : ["start", "end"].find(key => query[key] === undefined);
     if (open) return outside("Only the list of created records is recorded without a start or an end.", "query." + open);
-    if (types.some(type => !tables[type]) && !(to < journal.since)) {
-        return outside("The twin follows the changes of the types " + Object.keys(tables).join(", ") + " only. For another documented type " +
-            "it answers only a period that ends before the twin started.", "query.type");
-    }
     if (types.length > 1 && types.includes("SCHEDULED_ASSIGNMENT")) return outside("The type SCHEDULED_ASSIGNMENT is recorded only by itself.", "query.type");
     const lone = rows => types[0] !== "SCHEDULED_ASSIGNMENT" || rows.length < 2 ? rows : outside("No recording shows the order of several assignments in this list.", "seed.assignments");
     const inside = time => time >= from && time <= to;
@@ -134,7 +133,13 @@ export function changes(kind, query, ctx) {
         return outside("No recording shows whether these lists name a time entry that a person restored in the period.", "query.type");
     }
     // The ID of a seeded record holds the time of its creation, as each ID of Clockify's database does.
-    const createdAt = (table, id) => written(table, id, "created") ?? (Number.parseInt(id.slice(0, 8), 16) * 1000 || 0);
+    const idTime = id => Number.parseInt(id.slice(0, 8), 16) * 1000 || 0, createdAt = (table, id) => written(table, id, "created") ?? idTime(id);
+    // Of another type the twin knows only that nothing happened before it started, except the creation of the records in the seed.
+    const others = types.filter(type => !tables[type]), seeded = kind === "created" && others.flatMap(type => state[seedTables[type]] ?? []).some(({ id }) => inside(idTime(id)));
+    if (others.length && (seeded || !(to < journal.since))) {
+        return outside("The twin follows the changes of the types " + Object.keys(tables).join(", ") + " only. For another documented type " +
+            "it answers only a period that ends before the twin started and in which no record of the seed was created.", "query.type");
+    }
     const second = time => time === undefined ? null : new Date(time).toISOString().replace(/\.\d{3}Z$/, "Z");
     const audited = (table, id) => ({ auditMetadata: { updatedAt: second(written(table, id, "updated")), createdAt: second(createdAt(table, id)) } });
     // Page 0 and a page below it are the first page.

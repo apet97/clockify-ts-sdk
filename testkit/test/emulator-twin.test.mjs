@@ -292,6 +292,21 @@ test("change lists answer an untracked type only for a window that ends before t
     assert.notEqual(unknown.status, 200);
 });
 
+test("the list of created records does not deny a seeded record of a type that the twin does not follow", async () => {
+    // The ID says 2023-07-19.
+    const invoice = { id: "64b7f0c00000000000000002", number: "INV-1", currency: "USD", amount: 0, status: "UNSENT" }, tag = { id: "64b7f0c00000000000000001", name: "July" };
+    const e = createClockifyEmulator({ rateLimit: false, seed: { invoices: [invoice], tags: [tag] } });
+    const created = async (types, month) => {
+        const reply = await call(e, `/entities/created?${types}&start=2023-0${month}-01T00:00:00Z&end=2023-0${month + 1}-01T00:00:00Z`), body = await reply.json();
+        return reply.status === 200 ? body.map(({ id }) => id) : [reply.status, body.parameter];
+    };
+    assert.deepEqual(await created("type=TAGS", 7), [tag.id]);
+    assert.deepEqual(await created("type=INVOICES", 7), [501, "query.type"]);
+    assert.deepEqual(await created("type=TAGS&type=INVOICES", 7), [501, "query.type"]);
+    assert.deepEqual(await created("type=TAGS&type=USER", 7), [tag.id]);
+    assert.deepEqual(await created("type=INVOICES", 6), []);
+});
+
 test("an administrator's rate writes update the workspace or one member and reply with the workspace", async () => {
     const e = createClockifyEmulator({ rateLimit: false, decisions: "model" });
     const member = { userId: e.userId, hourlyRate: null, costRate: null, membershipStatus: "ACTIVE" };
