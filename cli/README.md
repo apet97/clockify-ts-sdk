@@ -277,7 +277,7 @@ also for zero rows. `--select` then applies to the NDJSON rows. A complete scan 
 | `clk115 shared-reports update <id> [--name X] [--public\|--no-public] [--fixed-date\|--no-fixed-date] [--visible-to-users ids] [--visible-to-user-groups ids] [--type T] [--filter json]` | Change the name of a shared report, its visibility, its locked dates or who sees it. The rest stays. Another type or filter than the stored one is refused, because Clockify cannot change them. |
 | `clk115 shared-reports delete <id>` | Delete a shared report. |
 | `clk115 users me` | Show the current authenticated user (the API-key owner). Read-only. |
-| `clk115 users list [--limit N] [--page N] [--name text]` | List members of the workspace. Read-only. |
+| `clk115 users list [--limit N] [--page N] [--name text] [--email text]` | List members of the workspace. Read-only. |
 | `clk115 users invite <email> [--no-send-email]` | Invite (add) a user to the workspace by email. |
 | `clk115 users update-profile <userId> [--name text] [--image-url url] [--remove-image] [--week-start day] [--work-capacity iso] [--working-days days…]` | Update one user's member profile. |
 | `clk115 api <method> <path> [-q key=value…] [-H key=value…] [--body json\|@file\|-] [--all] [--page-size N] [--max-pages N] [--require-complete] [--include-headers]` | Call a Clockify API path directly through the SDK client. Fills {workspaceId} from --workspace or CLOCKIFY_WORKSPACE_ID. |

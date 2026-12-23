@@ -4,6 +4,8 @@ import { twinCli } from "./twin-cli.js";
 
 // Commands that gave a person the wrong rows or a false sentence with exit 0, each run as that person ran it.
 
+const json = ({ out }: { out: string }) => JSON.parse(out) as Record<string, unknown>[];
+
 describe("expenses", () => {
     it("lists the expenses of one person, and says whose it lists without a name", async () => {
         const { twin, client, cli } = twinCli();
@@ -36,6 +38,15 @@ describe("expenses", () => {
 
         expect(code).toBe(0);
         expect([...(sent[0]?.changeFields ?? [])].sort()).toEqual([...fields].sort());
+    });
+});
+
+describe("users list", () => {
+    it("finds a person by the email address", async () => {
+        const { client, cli, twin } = twinCli();
+        const [person] = (await client.users.list({ workspaceId: twin.workspaceId, "include-roles": false })).filter(({ id }) => id === twin.userId);
+        const email = person?.email ?? "";
+        expect(json(await cli("users", "list", "--email", email, "--json"))).toMatchObject([{ email }]);
     });
 });
 

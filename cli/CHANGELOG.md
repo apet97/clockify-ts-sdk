@@ -26,6 +26,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 - `entries list` says on stderr when the page was full, as `reports detailed` does: `Page 1 is full (25 entries). Read on with --page 2.`
 - `reports attendance` and `shared-reports view` take `--page` and `--page-size`, and `shared-reports list` takes `--limit` and `--page`.
 - `expenses list --user <id>` lists the expenses of another person. Without it the list has your own expenses only, and the help and the README now say so. They promised the expenses of the workspace.
+- `users list --email <text>` finds a person by the email address.
 
 ### Changed
 
@@ -93,6 +94,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 - A name that only an archived project, client or tag has gives `project "Old Website" in workspace is archived` with its ID. It said that the record was not found in the workspace, the same as for a name that never existed.
 - `timeoff list --start` without `--end` is a usage error that asks for `--end`. Clockify answers it with a 400 that did not help.
 - `expenses update --user <id>` moves the expense when it belongs to another person. It reported success and kept the owner. The command reads the expense once before the write.
+- The help of `users list --name` says that it filters by name. It promised the email address too, for which Clockify finds nobody. The help of `users update-profile` says that Clockify's API document allows a new name and image for limited users only.
 
 ## [0.3.0] — 2026-12-14
 
