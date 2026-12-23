@@ -15,6 +15,7 @@ import {
     setOnEntryHint,
     type RequiredField,
 } from "../../workspace-diagnostics.js";
+import { newEntryBillable } from "../billable.js";
 import { droppedFromEntry } from "../kept-flags.js";
 import { confirmNoneRuns, confirmRunning, findRunningEntry, stopObservedTimer, stopRunningTimer, type StopOutcome } from "../timer-stop.js";
 import { checkBounds, instantMs, refuseLocalTimes, workedInterval } from "../worked-interval.js";
@@ -39,6 +40,7 @@ import type { AnyRecord, Warning } from "./types.js";
 import type { WorkflowContext as Context } from "./types.js";
 
 type CreateTimeEntryRequest = Exclude<ClockifyApi.CreateTimeEntryRequest, { body: unknown }> & { start: string };
+type PreparedEntry = { body: CreateTimeEntryRequest } & Pick<Awaited<ReturnType<typeof newEntryBillable>>, "warningsFor">;
 
 export function timeEntryInputSchema({ finished }: { finished: boolean }) {
     const schema: Record<string, z.ZodType> = {
@@ -87,7 +89,7 @@ async function createEntry(ctx: Context, body: CreateTimeEntryRequest, beforeRes
 }
 
 export async function logWork(ctx: Context, args: AnyRecord) {
-    const body = await prepareEntryBody(ctx, args, true);
+    const { body, warningsFor } = await prepareEntryBody(ctx, args, true);
     await refuseMissingRequiredFields(ctx, body);
     const entry = await createEntry(ctx, body);
     const ids = entryIds(ctx, entry, { ...body });
@@ -100,6 +102,7 @@ export async function logWork(ctx: Context, args: AnyRecord) {
             entity: "entry",
             ids,
             changed: { created: [ref("entry", entry, str(body.description))] },
+            warnings: warningsFor(entry),
             next: [
                 {
                     tool: "clockify_review_day",
@@ -117,15 +120,14 @@ export async function logWork(ctx: Context, args: AnyRecord) {
 }
 
 export async function startWork(ctx: Context, args: AnyRecord) {
-    const body = await prepareTimer(ctx, args);
-    return startPreparedTimer(ctx, body, !str(args.start));
+    return startPreparedTimer(ctx, await prepareTimer(ctx, args), !str(args.start));
 }
 
 function prepareTimer(ctx: Context, args: AnyRecord) {
     return prepareEntryBody(ctx, { ...args, start: str(args.start) || new Date().toISOString() }, false);
 }
 
-async function startPreparedTimer(ctx: Context, body: CreateTimeEntryRequest, startWasDefaulted: boolean) {
+async function startPreparedTimer(ctx: Context, { body, warningsFor }: PreparedEntry, startWasDefaulted: boolean) {
     const entry = await createEntry(ctx, body, () => confirmNoneRuns(ctx));
     const ids = entryIds(ctx, entry, { ...body });
     const missing = timerNotes().flatMap((note) => note.missing).filter(isRequiredField);
@@ -140,6 +142,7 @@ async function startPreparedTimer(ctx: Context, body: CreateTimeEntryRequest, st
             entity: "entry",
             ids,
             changed: { created: [ref("entry", entry, str(body.description))] },
+            warnings: warningsFor(entry),
             next: [
                 ...(missing.length > 0
                     ? [
@@ -274,7 +277,7 @@ type SwitchStopPhaseState =
     | { readonly kind: "timer_stopped"; readonly envelope: SuccessEnvelope };
 
 export async function switchWork(ctx: Context, args: AnyRecord) {
-    const body = await prepareTimer(ctx, args);
+    const prepared = await prepareTimer(ctx, args), { body } = prepared;
     const userId = await selfId(ctx);
     const running = str(args.start) ? await findRunningEntry(ctx, userId) : undefined;
     const startMs = Date.parse(body.start);
@@ -305,7 +308,7 @@ export async function switchWork(ctx: Context, args: AnyRecord) {
     }
     let started: SuccessEnvelope;
     try {
-        started = (await startPreparedTimer(ctx, body, !str(args.start))).structuredContent;
+        started = (await startPreparedTimer(ctx, prepared, !str(args.start))).structuredContent;
     } catch (err) {
         const stopNote =
             stopPhase.kind === "stop_failed"
@@ -428,7 +431,12 @@ async function updateEntry(ctx: Context, entry: ClockifyApi.TimeEntry, args: Any
     warnings.push(...droppedFromEntry(body, ["taskId", "tagIds"], updated));
     if (moved && body.projectId && requestedBillable === undefined) {
         const billable = await isBillableWork(ctx.client, { workspaceId: ctx.workspaceId, projectId: body.projectId, taskId: body.taskId ?? undefined });
-        if (billable !== (updated.billable === true)) {
+        if (billable === undefined) {
+            warnings.push({
+                code: "billable_unknown",
+                message: `The new project or its task could not be read, so it is not known whether the time is billable. The entry stays ${updated.billable === true ? "" : "not "}billable.`,
+            });
+        } else if (billable !== (updated.billable === true)) {
             warnings.push({
                 code: "billable_kept",
                 message: billable
@@ -444,7 +452,7 @@ async function prepareEntryBody(
     ctx: Context,
     args: AnyRecord,
     requireEnd: boolean,
-): Promise<CreateTimeEntryRequest> {
+): Promise<PreparedEntry> {
     await refuseLocalTimes(ctx, args);
     const asked = strictOptionalBoolean(args.billable, "billable");
     let start = str(args.start);
@@ -468,7 +476,7 @@ async function prepareEntryBody(
             "end or duration_seconds is required for clockify_log_work; use clockify_start_work for a running timer",
         );
     const { projectId, taskId, tagIds } = await resolveWorkRefs(ctx, args);
-    const billable = asked ?? (projectId !== "" && await isBillableWork(ctx.client, { workspaceId: ctx.workspaceId, projectId, taskId }) ? true : undefined);
+    const { fields, warningsFor } = await newEntryBillable(ctx, asked, { projectId, taskId });
     const request: CreateTimeEntryRequest = {
         workspaceId: ctx.workspaceId,
         start,
@@ -477,7 +485,7 @@ async function prepareEntryBody(
         ...(projectId ? { projectId } : {}),
         ...(taskId ? { taskId } : {}),
         ...(tagIds.length ? { tagIds } : {}),
-        ...(billable !== undefined ? { billable } : {}),
+        ...fields,
     };
-    return request;
+    return { body: request, warningsFor };
 }

@@ -62,6 +62,51 @@ describe("time on a billable project", () => {
         expect(warnings).toEqual(["billable_kept"]);
     });
 
+    // Where administrators alone change the flag, a member's `billable: false` is answered 201 with `billable: true` (live-settings-billable.json row 30).
+    const adminsOnly = { settings: { ...emulatorSettings(), onlyAdminsCanChangeBillableStatus: true } };
+    it.each([
+        ["clockify_log_work", { project: "Website", ...worked }], ["clockify_entries_log", worked],
+    ] as const)("warns a member with %s that the time is billable although it was asked not to be", async (tool, args) => {
+        const { twin, client, workspaceId, call } = await session({ ...adminsOnly, role: "member" });
+        const project = twin.state.projects.find(({ id }) => id === twin.fixtures.projects.joined.id)!;
+        Object.assign(project, { name: "Website", billable: true });
+        const done = await call(tool, { ...args, ...(tool === "clockify_entries_log" && { projectId: project.id }), description: "Call", billable: false });
+        expect(done.isError, done.text).toBe(false);
+        expect(done.data).toMatchObject({ billable: true });
+        expect(done.text).toMatch(/value_not_kept.*billable: true/);
+        expect(await client.timeEntries.get({ workspaceId, timeEntryId: String(done.data.id) })).toMatchObject({ billable: true });
+    });
+
+    // The read of the project fails, and the write after it works.
+    async function unreadable() {
+        const run = await office(), answer = run.twin.fetch;
+        Object.assign(run.twin, { fetch: async (request: Request) => request.method === "GET" && new URL(request.url).pathname.endsWith(`/projects/${run.paid}`)
+            ? Response.json({ message: "Not here", code: 501 }, { status: 404 }) : answer(request) });
+        return run;
+    }
+
+    it.each([
+        ["clockify_log_work", (id: string) => ({ project_id: id, ...worked })],
+        ["clockify_start_work", (id: string) => ({ project_id: id })],
+        ["clockify_switch_work", (id: string) => ({ project_id: id })],
+        ["clockify_entries_log", (id: string) => ({ projectId: id, ...worked })],
+        ["clockify_timer_start", (id: string) => ({ projectId: id })],
+    ] as const)("says with %s that the flag of a project that could not be read is not known", async (tool, args) => {
+        const { write, warnings, flags, paid } = await unreadable();
+        await write(tool, { ...args(paid), description: "Copy" });
+        expect(flags()).toEqual([false]);
+        expect(warnings).toEqual(["billable_unknown"]);
+    });
+
+    it("claims nothing about a new project that could not be read", async () => {
+        const { client, workspaceId, call, paid, project } = await unreadable();
+        const { id } = await client.timeEntries.create({ workspaceId, ...worked, projectId: await project("Old", true), billable: true });
+        const moved = await call("clockify_fix_entry", { entry_id: id, project_id: paid });
+        expect(moved.data).toMatchObject({ projectId: paid, billable: true });
+        expect(moved.text).toContain("billable_unknown");
+        expect(moved.text).not.toContain("is not billable");
+    });
+
     it("is not billable on a project that is not", async () => {
         const { write, flags, sent } = await office();
         await write("clockify_log_work", { project: "Internal", description: "Copy", ...worked });

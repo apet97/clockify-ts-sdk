@@ -1,7 +1,6 @@
 import { entryListBounds, entryStartsIn } from "@apet97/clockify115-sdk/dates";
 import { clockifyErrorDetail } from "@apet97/clockify115-sdk/errors";
 import type { ClockifyApi, ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
-import { isBillableWork } from "@apet97/clockify115-sdk/timer";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
@@ -19,6 +18,7 @@ import {
     writeReceipt,
 } from "../result.js";
 
+import { newEntryBillable } from "./billable.js";
 import { droppedFromEntry } from "./kept-flags.js";
 import { pageWithMeta } from "./paging.js";
 import { checkBounds, instantMs, workedInterval } from "./worked-interval.js";
@@ -148,8 +148,8 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
             if (args.projectId) body.projectId = args.projectId;
             if (args.taskId) body.taskId = args.taskId;
             if (args.tagIds && args.tagIds.length > 0) body.tagIds = args.tagIds;
-            if (args.billable !== undefined) body.billable = args.billable;
-            else if (args.projectId && await isBillableWork(ctx.client, { workspaceId: ctx.workspaceId, projectId: args.projectId, taskId: args.taskId })) body.billable = true;
+            const { fields, warningsFor } = await newEntryBillable(ctx, args.billable, args);
+            Object.assign(body, fields);
             const req: ClockifyApi.CreateTimeEntryRequest = { workspaceId: ctx.workspaceId, body };
             const entry = await dispatchedWrite(() => ctx.client.timeEntries.create(req));
             return successResult(
@@ -159,7 +159,7 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
                 writeReceipt("created", "time_entry", {
                     id: entityId(entry),
                     name: args.description,
-                }),
+                }, { warnings: warningsFor(entry) }),
             );
         },
     );

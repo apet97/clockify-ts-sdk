@@ -1,5 +1,4 @@
 import { type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
-import { isBillableWork } from "@apet97/clockify115-sdk/timer";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
@@ -7,6 +6,7 @@ import { zStringList } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import { dispatchedWrite, defineTool, entityId, errorResult, successResult, writeReceipt } from "../result.js";
 
+import { newEntryBillable } from "./billable.js";
 import { confirmNoneRuns, stopRunningTimer } from "./timer-stop.js";
 
 export function registerTimerTools(server: McpServer, ctx: Context): void {
@@ -34,15 +34,15 @@ export function registerTimerTools(server: McpServer, ctx: Context): void {
             if (args.projectId) body.projectId = args.projectId;
             if (args.taskId) body.taskId = args.taskId;
             if (Array.isArray(args.tagIds) && args.tagIds.length > 0) body.tagIds = args.tagIds;
-            if (args.billable !== undefined) body.billable = args.billable;
-            else if (args.projectId && await isBillableWork(ctx.client, { workspaceId: ctx.workspaceId, projectId: args.projectId, taskId: args.taskId })) body.billable = true;
+            const { fields, warningsFor } = await newEntryBillable(ctx, args.billable, args);
+            Object.assign(body, fields);
             const req: ClockifyApi.CreateTimeEntryRequest = { workspaceId: ctx.workspaceId, body };
             const entry = await dispatchedWrite(() => ctx.client.timeEntries.create(req), () => confirmNoneRuns(ctx));
             return successResult(
                 "clockify_timer_start",
                 entry,
                 undefined,
-                writeReceipt("created", "time_entry", { id: entityId(entry), name: args.description }),
+                writeReceipt("created", "time_entry", { id: entityId(entry), name: args.description }, { warnings: warningsFor(entry) }),
             );
         },
     );
