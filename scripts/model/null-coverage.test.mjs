@@ -1,10 +1,12 @@
 // Every null inside a 2xx answer body of the reads-* recordings has its observed nullability claim, and every such
-// claim has its recorded null, per (operation, role, field). The *-paging recordings keep only {count, firstId} per
+// claim has its recorded null, per (operation, role, field). A claim about a project manager can cite another recording
+// (lacked-roles.mjs): then the row that it cites has the null. The *-paging recordings keep only {count, firstId} per
 // page and are not answer bodies. The operations left without a claim are pinned by reason, so a lost claim, a lost
 // row or a new answer shows up here (mission/runs/R12/null-gap.md has the full audit, raw worker rows included).
 import assert from "node:assert/strict";
 import {readFileSync,readdirSync} from "node:fs";
 import test from "node:test";
+import {lackedRole} from "./lacked-roles.mjs";
 
 const root=new URL("../../",import.meta.url);
 const read=path=>JSON.parse(readFileSync(new URL(path,root),"utf8"));
@@ -25,12 +27,22 @@ function nullFields(value,path="response",out=new Set()) {
 }
 const key=(operationId,role,field)=>operationId+" "+role+" "+field;
 
+const isRead=row=>row.startsWith(RECORDINGS+"reads-");
+/** Whether the row that a claim cites, of another recording than the reads-* ones, has the null. */
+function citedNull({operationId,claim}) {
+    const [source]=claim.evidence[0].rows;
+    if(isRead(source))return false;
+    const [file,index]=source.split("#rows/"),row=read(file).rows[Number(index)];
+    return row.operationId===operationId && (row.role ?? claim.context.role)===claim.context.role && ok(row) && nullFields(row.response).has(claim.field);
+}
+
 export function coverageGaps(recordings,claims) {
     const seen=new Set();
-    for(const rec of recordings)for(const row of rec.rows)if(ok(row))
+    // A key without the role of its recording shows nothing about that role.
+    for(const rec of recordings)if(!lackedRole(RECORDINGS+rec.file,rec.context.role))for(const row of rec.rows)if(ok(row))
         for(const field of nullFields(row.response))seen.add(key(row.operationId,rec.context.role,field));
-    const claimed=new Set(claims.map(({operationId,claim})=>key(operationId,claim.context.role,claim.field)));
-    return {unclaimed:[...seen].filter(k=>!claimed.has(k)).sort(),unbacked:[...claimed].filter(k=>!seen.has(k)).sort()};
+    const keyOf=({operationId,claim})=>key(operationId,claim.context.role,claim.field),claimed=new Set(claims.map(keyOf));
+    return {unclaimed:[...seen].filter(k=>!claimed.has(k)).sort(),unbacked:[...new Set(claims.filter(c=>!seen.has(keyOf(c)) && !citedNull(c)).map(keyOf))].sort()};
 }
 
 export function reasons(operations,recordings,claims) {

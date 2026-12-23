@@ -216,14 +216,14 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/80",
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/81",
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/82",
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/83",
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/84",
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/85",
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/86",
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/87"
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/8",
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/9",
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/10",
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/11",
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/12",
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/13",
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/14",
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/15"
             ]
           }
         ]

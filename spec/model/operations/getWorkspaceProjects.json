@@ -307,14 +307,14 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/120",
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/121",
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/122",
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/123",
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/124",
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/125",
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/126",
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/127"
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/48",
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/49",
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/50",
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/51",
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/52",
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/53",
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/54",
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/55"
             ]
           }
         ]
@@ -1000,7 +1000,7 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/2"
+              "spec/evidence/recordings/live-project-manager.json#rows/28"
             ]
           }
         ]
@@ -1026,7 +1026,7 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/2"
+              "spec/evidence/recordings/live-project-manager.json#rows/28"
             ]
           }
         ]
@@ -1052,7 +1052,7 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/2"
+              "spec/evidence/recordings/live-project-manager.json#rows/28"
             ]
           }
         ]
@@ -1078,7 +1078,7 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/2"
+              "spec/evidence/recordings/live-project-manager.json#rows/28"
             ]
           }
         ]
@@ -1104,7 +1104,7 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/2"
+              "spec/evidence/recordings/live-project-manager.json#rows/28"
             ]
           }
         ]
@@ -1130,7 +1130,7 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/2"
+              "spec/evidence/recordings/live-project-manager.json#rows/28"
             ]
           }
         ]
@@ -1156,59 +1156,7 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/2"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "getWorkspaceProjects.measured-null-project-manager.:item.budgetEstimate.estimate",
-        "family": "nullability",
-        "subject": "nullable",
-        "field": "response[].budgetEstimate.estimate",
-        "statement": "response[].budgetEstimate.estimate was null in the measured answer.",
-        "context": {
-          "role": "project_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "field": "response[].budgetEstimate.estimate",
-          "nullable": "yes"
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/2"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "getWorkspaceProjects.measured-null-project-manager.:item.budgetEstimate.resetOption",
-        "family": "nullability",
-        "subject": "nullable",
-        "field": "response[].budgetEstimate.resetOption",
-        "statement": "response[].budgetEstimate.resetOption was null in the measured answer.",
-        "context": {
-          "role": "project_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "field": "response[].budgetEstimate.resetOption",
-          "nullable": "yes"
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/2"
+              "spec/evidence/recordings/live-project-manager.json#rows/28"
             ]
           }
         ]

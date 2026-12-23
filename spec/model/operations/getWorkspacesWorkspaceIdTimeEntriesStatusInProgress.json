@@ -171,7 +171,7 @@
       {
         "id": "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.pageSize.project_manager",
         "family": "pageSize",
-        "statement": "Measured paging: page-size 201 was accepted.",
+        "statement": "Measured paging: page-size 201 was accepted; page 1 is the first page; the Last-Page header was false on a full page and true on an empty page past the end.",
         "context": {
           "role": "project_manager",
           "plan": "ENTERPRISE",
@@ -182,20 +182,22 @@
         "value": {
           "pageParam": "page",
           "sizeParam": "page-size",
-          "largestAccepted": 201
+          "firstPage": 1,
+          "largestAccepted": 201,
+          "lastPageHeader": "Last-Page"
         },
         "evidence": [
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/168",
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/169",
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/170",
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/171",
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/172",
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/173",
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/174",
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/175"
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/80",
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/81",
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/82",
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/83",
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/84",
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/85",
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/86",
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/87"
             ]
           }
         ]
@@ -1183,59 +1185,7 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/15"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.measured-null-project-manager.:item.taskId",
-        "family": "nullability",
-        "subject": "nullable",
-        "field": "response[].taskId",
-        "statement": "response[].taskId was null in the measured answer.",
-        "context": {
-          "role": "project_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "field": "response[].taskId",
-          "nullable": "yes"
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/15"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress.measured-null-project-manager.:item.projectId",
-        "family": "nullability",
-        "subject": "nullable",
-        "field": "response[].projectId",
-        "statement": "response[].projectId was null in the measured answer.",
-        "context": {
-          "role": "project_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "field": "response[].projectId",
-          "nullable": "yes"
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/15"
+              "spec/evidence/recordings/live-project-manager.json#rows/60"
             ]
           }
         ]
@@ -1261,7 +1211,7 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/15"
+              "spec/evidence/recordings/live-project-manager.json#rows/60"
             ]
           }
         ]
@@ -1287,7 +1237,7 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/15"
+              "spec/evidence/recordings/live-project-manager.json#rows/60"
             ]
           }
         ]
@@ -1313,7 +1263,7 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/15"
+              "spec/evidence/recordings/live-project-manager.json#rows/60"
             ]
           }
         ]
@@ -1339,7 +1289,7 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/15"
+              "spec/evidence/recordings/live-project-manager.json#rows/60"
             ]
           }
         ]
@@ -1365,7 +1315,7 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/15"
+              "spec/evidence/recordings/live-project-manager.json#rows/60"
             ]
           }
         ]
@@ -1391,7 +1341,7 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/15"
+              "spec/evidence/recordings/live-project-manager.json#rows/60"
             ]
           }
         ]
@@ -1417,7 +1367,7 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/15"
+              "spec/evidence/recordings/live-project-manager.json#rows/60"
             ]
           }
         ]
@@ -1443,7 +1393,7 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/15"
+              "spec/evidence/recordings/live-project-manager.json#rows/60"
             ]
           }
         ]
@@ -1469,7 +1419,7 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/15"
+              "spec/evidence/recordings/live-project-manager.json#rows/60"
             ]
           }
         ]
@@ -1495,7 +1445,7 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/15"
+              "spec/evidence/recordings/live-project-manager.json#rows/60"
             ]
           }
         ]
