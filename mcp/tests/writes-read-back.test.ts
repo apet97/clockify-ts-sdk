@@ -428,3 +428,14 @@ describe("a publication of scheduled assignments", () => {
         expect([world.published(), world.sent]).toEqual([[], []]);
     });
 });
+
+describe("an expense receipt", () => {
+    const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+    it.each([["PNG", png], ["PDF", Buffer.from("%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n").toString("base64")]])("is stored when the exact tool sends a %s", async (_type, file) => {
+        const { client, workspaceId, write } = await session();
+        const { id: categoryId } = await client.expenseCategories.create({ workspaceId, name: "Travel" });
+        const { id: userId } = await client.users.getCurrentUser();
+        const made = await write("clockify_api_expenses_create", { body: { amount: 10, categoryId, date: "2026-12-01T00:00:00Z", userId, file } });
+        expect(await client.expenses.get({ workspaceId, expenseId: String(made.id) })).toMatchObject({ fileId: expect.stringMatching(/\S/) });
+    });
+});

@@ -41,6 +41,20 @@ function fileBytes(value: unknown): Uint8Array<ArrayBuffer> {
     return new Uint8Array(bytes);
 }
 
+const FILE_TYPES: readonly (readonly [start: string, type: string, extension: string])[] = [
+    ["\x89PNG\r\n\x1a\n", "image/png", "png"],
+    ["%PDF-", "application/pdf", "pdf"],
+    ["\xff\xd8\xff", "image/jpeg", "jpg"],
+];
+
+/** Clockify refuses a PNG or a PDF that is declared as application/octet-stream: 400 with the code 4015 (measured 2026-12-23). */
+function receipt(value: unknown): { blob: Blob; filename: string } {
+    const bytes = fileBytes(value);
+    const start = Buffer.from(bytes.subarray(0, 8)).toString("latin1");
+    const [, type, extension] = FILE_TYPES.find(([magic]) => start.startsWith(magic)) ?? ["", "application/octet-stream", "bin"];
+    return { blob: new Blob([bytes], { type }), filename: `receipt.${extension}` };
+}
+
 function imageData(value: unknown) {
     const { filename, contentType, dataBase64 } = fields(value);
     if (typeof filename !== "string" || !filename || typeof contentType !== "string" || !contentType) {
@@ -139,9 +153,10 @@ function multipart(op: ExactOperation, body: unknown) {
     } else {
         for (const [name, value] of Object.entries(fields(body))) {
             for (const item of Array.isArray(value) ? value : [value]) {
-                if (name === "file")
-                    form.append(name, new Blob([fileBytes(item)], { type: "application/octet-stream" }));
-                else form.append(name, String(item));
+                if (name === "file") {
+                    const { blob, filename } = receipt(item);
+                    form.append(name, blob, filename);
+                } else form.append(name, String(item));
             }
         }
     }
