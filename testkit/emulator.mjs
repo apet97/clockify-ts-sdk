@@ -179,6 +179,9 @@ export function settingRefusal(route, { body, query }, settings, { role, userId,
             return unseen("No recording sends this request with a since that lies in the future.", "body.since");
         }
     }
+    // The rate would count from its date on, and the twin gives a new rate at once.
+    const later = /^projects\.(?:create|update)$/.test(action) && administers(role) && ["hourlyRate", "costRate"].find(key => Date.parse(body?.[key]?.since) > now);
+    if (later) return unseen("No recording gives a project a rate whose since lies in the future. The same since for a member's rate is refused.", "body." + later + ".since");
     if (moduleOff[action]?.(settings)) return { status: 403, code: 501, message: "Access Denied" };
     const manual = body && typeof body === "object" && !Array.isArray(body) && body.end != null;
     if (settings.timeTrackingMode === "STOPWATCH_ONLY" && manual && typeof workspaceName === "string") {

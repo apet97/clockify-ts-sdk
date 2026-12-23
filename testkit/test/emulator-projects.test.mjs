@@ -1117,3 +1117,14 @@ test("projects by client stand without regard to capital letters, first those wi
     const rising = ["zz alone", "zz a", "zz b", "zz C", "zz D"];
     assert.deepEqual([await names("ASCENDING"), await names("DESCENDING")], [rising, rising.toReversed()]);
 });
+
+test("a rate of a project that starts in the future has no recorded answer and stores nothing", async () => {
+    const local = twin({ decisions: "recorded", seed: { projects: [project(20, "one", { hourlyRate: usd(1000) })] } }), before = structuredClone(local.state.projects);
+    const later = new Date(local.now() + 86_400_000).toISOString().replace(/\.\d+Z/, "Z"), now = new Date(local.now()).toISOString().replace(/\.\d+Z/, "Z");
+    for (const key of ["hourlyRate", "costRate"]) for (const [method, path, name] of [["PUT", "/projects/" + id(20), "one"], ["POST", "/projects", "new"]]) {
+        const { status, data } = await send(local, method, path, { name, [key]: { amount: 5000, since: later } });
+        assert.deepEqual([status, data.parameter], [501, `body.${key}.since`], method + " " + key);
+    }
+    assert.deepEqual(local.state.projects, before);
+    assert.equal((await send(local, "PUT", "/projects/" + id(20), { name: "one", hourlyRate: { amount: 5000, since: now } })).data.hourlyRate.amount, 5000);
+});

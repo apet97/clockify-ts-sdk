@@ -166,3 +166,4 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | A test that expects 403 from `timeOffPolicies.get` or `balances.listForPolicy` for a team manager, on a policy that holds a person that the manager manages and not the manager <!-- A policy that holds a person whom a team manager --> | Expect 501: no recording shows the answer of Clockify. |
 | A test that expects 400 when a project update names its own archived client <!-- An update of a project takes the archived client --> | Expect 200. Another archived client is still refused. |
 | Projects by `CLIENT_NAME` with the capital letters first <!-- Projects with `sort-column=CLIENT_NAME` come wit --> | Expect a, b, C, D, after the projects without a client. |
+| A project rate with a `since` in the future <!-- A new or an updated project with a rate whose `s --> | Expect 501, or send a `since` that has passed. |
