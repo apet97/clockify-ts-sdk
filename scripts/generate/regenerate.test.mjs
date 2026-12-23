@@ -35,8 +35,12 @@ test("a step that fails stops the run, and the message names it and the way on",
     assert.deepEqual(ran, ["table"]);
 });
 
-test("each pass starts with the build that the twin reads, so an old build cannot answer that nothing changed", () => {
-    assert.equal(STEPS[0], "make -s sdk-wrapper-build");
+test("each pass builds the SDK after the model, which the build checks, and before the steps that read the build", () => {
+    const build = STEPS.indexOf("make -s sdk-wrapper-build");
+    assert.deepEqual(STEPS.slice(0, build).map(step => step.split(" ").at(-1)), ["model:refusals", "model:roles", "model:generate"]);
+});
+
+test("the first pass always builds, so an old build cannot answer that nothing changed", () => {
     const passes = [];
     regenerate({ steps: ["build"], print: () => {}, state: () => new Map([["table", Math.min(passes.length, 1)]]), run: (_step, pass) => passes.push(pass) });
     assert.deepEqual(passes, [1, 2]);

@@ -860,9 +860,29 @@ The period depends on the policy's unit (`live-time-off.json` rows 7 to 34).
   can be the day before in UTC. `approvalPeriod(day, { timeZone, weekStart }, period)` from
   `@apet97/clockify115-sdk/dates` gives this `periodStart` and the two instants between which the request covers the
   entries. For SEMI_MONTHLY and MONTHLY it takes the days 1 to 15, 16 to the last, and the whole month.
-- These two periods are inferred: no recording has them, and Clockify's settings page contradicts them for one day.
-  It says that the semi-monthly period repeats "on the 1st and 15th day of every month", which puts the second period
-  from the 15th. Compare a semi-monthly request with your workspace before you rely on the period of the 15th.
+- Both are recorded, for a person in UTC and one in Belgrade (`live-approval-months.json`,
+  `live-approval-half-months.json` rows 44 to 95). The date of `periodStart` in UTC decides, and the period runs from
+  midnight to midnight in the person's time zone. The 15th belongs to the first half (row 47 of the second recording),
+  although Clockify's settings page says that the period repeats "on the 1st and 15th day of every month".
+- Time and expenses have a period each: `approvalSettings.approvalPeriod` and
+  `expenseApprovalSettings.approvalPeriod`. A request with another period than its own gets 400, code 501,
+  `Approval period has changed, please update your app version.`, and a request without a period counts as WEEKLY.
+- With the time by the month or the half month and the expenses by the week:
+  - `approvals.submit` got this 400 for each of the three periods and for none (rows 39 to 41 and 43 of both
+    recordings). So a person submits the time and the expenses apart.
+  - `approvals.submitWithType` with `TIMESHEET` took the period of the time (row 44), and with `EXPENSE` the week
+    (`live-approval-months-more.json` rows 15 and 18, recorded beside a month). `EXPENSE` with the period of the time
+    was refused (row 60).
+  - An admin's `approvals.submitForUser` with the period of the time was accepted. It made a request of the type
+    `TIMESHEET_AND_EXPENSE` (row 93). A pending request for the time kept its type (row 66).
+  - An empty month got `No time or expenses in this period.`, a second request for the time `Period already
+    submitted.`, and a resubmission added a new entry to the pending month (`live-approval-months-more.json` rows 20,
+    22, 24 and 26). After the withdrawal a resubmission was refused with `Cannot resubmit entries` (row 30).
+- With both by the month, each form was accepted with MONTHLY, also `approvals.submit`, and those sent with WEEKLY were
+  refused (`live-approval-months-both.json` rows 15 to 31). No recording has expenses without approval beside a month:
+  to switch their approval off could change what people have approved already.
+- When somebody changes the period of the time in the web app, Clockify first withdraws the pending requests, after a
+  typed confirmation (seen on 2026-12-23). A pending request for a week was withdrawn after the change (rows 37, 38 and 42).
 - Read a person's week start from `GET /user` or `GET /workspaces/{workspaceId}/member-profile/{userId}`. The lists
   `GET /workspaces/{workspaceId}/users` and `POST /workspaces/{workspaceId}/users/info` showed MONDAY for a person
   whose week starts on WEDNESDAY, to every role and credential (`live-addon-week-starts.json` rows 0 to 44). Owners,

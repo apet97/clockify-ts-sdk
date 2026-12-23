@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Writes every committed file that follows from the recordings and the behaviour model again, until a pass changes nothing.
 //   npm run regenerate
-// Run it after `npm run evidence:register` and after an edit of spec/model/. It builds the SDK first, because the twin reads the
-// built SDK: with an old build, the generators would find that nothing changes. It asks Clockify nothing and commits nothing. A generator that needs a decision stops the run and says
-// which: a reason for a new difference, for example, or `--accept` for the counts of a new recording.
+// Run it after `npm run evidence:register` and after an edit of spec/model/. It writes the model, then builds the SDK, because the
+// twin reads the built SDK: with an old build, the generators would find that nothing changes. It asks Clockify nothing and commits
+// nothing. A generator that needs a decision stops the run and says which: a reason for a new difference, for example, or
+// `--accept` for the counts of a new recording.
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
@@ -13,12 +14,15 @@ import { isDirectInvocation } from "../lib/script-files.mjs";
 const root = new URL("../../", import.meta.url);
 const PASSES = 4;
 
-/** In this order, because each step reads what the steps before it wrote. The last one counts the documents. */
+/**
+ * In this order, because each step reads what the steps before it wrote. The build refuses a model that names an older registry of
+ * recordings, so the model comes first; the steps that write it read no build. The last step counts the documents.
+ */
 export const STEPS = [
-    "make -s sdk-wrapper-build",
     "npm run --silent model:refusals",
     "npm run --silent model:roles",
     "npm run --silent model:generate",
+    "make -s sdk-wrapper-build",
     "make -s readme-tables error-docs troubleshooting",
     "node scripts/emulator-agreement.mjs --write",
     "node scripts/twin/coverage.mjs --write",

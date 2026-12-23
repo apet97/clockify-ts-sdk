@@ -453,10 +453,9 @@ const APPROVAL_PERIODS: readonly string[] = ["WEEKLY", "SEMI_MONTHLY", "MONTHLY"
 /**
  * The approval period that holds `day` (YYYY-MM-DD, in the person's time zone): send its `periodStart`. WEEKLY is a week
  * from the person's `weekStart`, SEMI_MONTHLY the days 1 to 15 or 16 to the end of the month, MONTHLY the month.
- * Only WEEKLY is recorded (live-approval-weeks.json and live-approval-week-edges.json); the other two are inferred. The
- * 15th is in doubt: Clockify's settings page says that the semi-monthly period repeats "on the 1st and 15th day of every
- * month", which speaks for a second period from the 15th. Compare a semi-monthly request with your workspace before you
- * rely on that day.
+ * All three are recorded (live-approval-weeks.json, live-approval-week-edges.json, live-approval-half-months.json and
+ * live-approval-months.json). The 15th belongs to the first half of the month, although Clockify's settings page says
+ * that the semi-monthly period repeats "on the 1st and 15th day of every month".
  * Throws a RangeError for a day, a time zone, a period or a week start that does not exist.
  */
 export function approvalPeriod(day: string, person: ApprovalPerson, period: ClockifyApi.ApprovalPeriod = "WEEKLY"): ApprovalWindow {
@@ -479,8 +478,8 @@ export function approvalPeriod(day: string, person: ApprovalPerson, period: Cloc
  * What Clockify covers for a `periodStart` on the UTC date `startDay` (YYYY-MM-DD). For WEEKLY this is not always the
  * week that holds the date: Clockify takes the Sunday on or before it, and from there the next day that is the person's
  * `weekStart`. So for a week from WEDNESDAY, a Sunday, a Monday and a Tuesday name the week that begins after them. All
- * 60 recorded weeks fit. A week from SUNDAY is not recorded: here it begins on that Sunday. For the other periods and
- * the errors, see {@link approvalPeriod}, which gives the `periodStart` of the period you want.
+ * 60 recorded weeks fit. A week from SUNDAY is not recorded: here it begins on that Sunday. A month or a half month is
+ * the one that holds the date (32 recorded requests). For the errors, see {@link approvalPeriod}, which gives the `periodStart` of the period you want.
  */
 export function coveredApprovalPeriod(startDay: string, person: ApprovalPerson, period: ClockifyApi.ApprovalPeriod = "WEEKLY"): ApprovalWindow {
     if (period !== "WEEKLY") return approvalPeriod(startDay, person, period);

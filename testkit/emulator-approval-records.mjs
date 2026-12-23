@@ -80,6 +80,20 @@ export function keepSubmissions(state) {
     }
 }
 
+/** The approval period of the time, which the settings of the workspace give. */
+export const timePeriodOf = ({ workspaceSettings }) => workspaceSettings?.approvalSettings?.approvalPeriod ?? "WEEKLY";
+
+const lastPeriods = new WeakMap();
+/**
+ * Clockify withdraws the pending requests when somebody changes the approval period (live-approval-months.json and live-approval-half-months.json rows
+ * 37, 38 and 42). Call it before each request, because the settings of a twin change without one.
+ */
+export function followPeriod(state, workspace) {
+    const period = timePeriodOf(workspace), last = lastPeriods.get(state) ?? period;
+    lastPeriods.set(state, period);
+    if (period !== last) for (const request of state.approvals) if (isIn(request, "PENDING")) request.status = { ...request.status, state: "WITHDRAWN_SUBMISSION" };
+}
+
 /** Whether the request holds the record. For a new record, which has no ID yet, its week decides. */
 const holds = (request, record) => record.id !== undefined && taken.has(request) ?
     inWeek(request, record) && taken.get(request)[kindOf(record)].some(({ id }) => id === record.id) : covers(request, record);

@@ -365,6 +365,7 @@ describe("error-code wiring: reachable codes are actually emitted", () => {
         expect(classified?.code).toBe("invalid_request");
         expect(classified?.recovery).toMatch(/approvalSettings\.approvalPeriod/);
         expect(classified?.recovery).toMatch(/expenseApprovalSettings\.approvalPeriod/);
+        expect(classified?.recovery).toMatch(/periods differ.*type TIMESHEET/);
     });
 
     it("invalid_request: a refused PAID status carries the add-a-payment recovery", () => {

@@ -18,10 +18,12 @@ type Action = { tool: string; args?: Record<string, unknown>; reason?: string };
 const wednesdays = async () => ({ settings: { timeZone: "Europe/Belgrade", weekStart: "WEDNESDAY" } });
 
 /** A person in Belgrade whose week starts on WEDNESDAY, in a workspace whose week starts on MONDAY. */
-async function connect(approvalPeriod = "WEEKLY", readUser: () => Promise<unknown> = wednesdays) {
+async function connect(approvalPeriod = "WEEKLY", readUser: () => Promise<unknown> = wednesdays, expensePeriod?: string) {
+    const submitted: unknown[] = [];
     const queried: Array<{ start?: string; end?: string }> = [];
     const workspaceAccess = async () => readWorkspaceAccess({
-        workspaceSettings: { approvalSettings: { approvalEnabled: true, approvalPeriod, approvalRoles: ["ADMIN"] }, weekStart: "MONDAY" },
+        workspaceSettings: { approvalSettings: { approvalEnabled: true, approvalPeriod, approvalRoles: ["ADMIN"] },
+            ...(expensePeriod && { expenseApprovalSettings: { approvalEnabled: true, approvalPeriod: expensePeriod, approvalRoles: ["ADMIN"] } }), weekStart: "MONDAY" },
     });
     app = await connectServer({
         workspaceId: id(1),
@@ -29,6 +31,10 @@ async function connect(approvalPeriod = "WEEKLY", readUser: () => Promise<unknow
         workspaceAccess,
         calendar: createCalendarMemo(readUser, workspaceAccess),
         client: {
+            approvals: Object.fromEntries(["submit", "submitWithType"].map((method) => [method, async (request: unknown) => {
+                submitted.push([method, request]);
+                return { id: id(3) };
+            }])),
             timeEntries: {
                 listForUser: (request: { start?: string; end?: string }) => {
                     queried.push(request);
@@ -42,7 +48,7 @@ async function connect(approvalPeriod = "WEEKLY", readUser: () => Promise<unknow
     const call = async (name: string, args: Record<string, unknown>) => envelope(await app!.client.callTool({ name, arguments: args }));
     const preview = async (args: Record<string, unknown>) =>
         ((await call("clockify_approvals_submit", { ...args, dry_run: true })).data as { preview: { body: Record<string, string> } }).preview.body;
-    return { call, preview };
+    return { call, preview, submitted };
 }
 
 describe("the approval week of a person whose week starts on another day than the workspace's", () => {
@@ -76,6 +82,31 @@ describe("the approval week of a person whose week starts on another day than th
         expect(offer.reason).toBe("Submit the timesheet for approval. The approval period is semi-monthly: the submission covers the period that " +
             "starts 2026-03-01; the reviewed days (2026-03-11 to 2026-03-17) run on into the period that starts 2026-03-16.");
         expect(await preview(offer.args!)).toEqual({ period: "SEMI_MONTHLY", periodStart: "2026-03-01T00:00:00Z" });
+    });
+
+    // live-approval-months.json and live-approval-half-months.json: row 41 refuses the request without a type, and row 44 takes the one for the time.
+    it.each([
+        ["MONTHLY", "WEEKLY", "2026-03-01"],
+        ["SEMI_MONTHLY", "WEEKLY", "2026-03-16"],
+    ])("submits the time alone when time is approved %s and expenses %s", async (period, expenses, first) => {
+        const body = { period, periodStart: `${first}T00:00:00Z` };
+        for (const args of [{ date: "2026-03-20" }, body]) {
+            const { call, submitted } = await connect(period, wednesdays, expenses);
+            const { data } = await call("clockify_approvals_submit", { ...args, dry_run: true });
+            const { preview, confirm_token } = data as { preview: unknown; confirm_token: string };
+            expect(preview).toEqual({ workspaceId: id(1), approvalRequestId: "TIMESHEET", body });
+            expect(await call("clockify_approvals_submit", { ...args, confirm_token })).toMatchObject({ ok: true, meta: { type: "TIMESHEET" } });
+            expect(submitted).toEqual([["submitWithType", { workspaceId: id(1), approvalRequestId: "TIMESHEET", body }]]);
+            await app!.close();
+        }
+    });
+
+    // live-approval-months-both.json row 15.
+    it("submits time and expenses together when both have one period", async () => {
+        const { call, submitted } = await connect("MONTHLY", wednesdays, "MONTHLY");
+        const { data } = await call("clockify_approvals_submit", { date: "2026-03-20", dry_run: true });
+        await call("clockify_approvals_submit", { date: "2026-03-20", confirm_token: (data as { confirm_token: string }).confirm_token });
+        expect(submitted).toEqual([["submit", { workspaceId: id(1), body: { period: "MONTHLY", periodStart: "2026-03-01T00:00:00Z" } }]]);
     });
 
     it("does not guess the week when the account's settings cannot be read", async () => {

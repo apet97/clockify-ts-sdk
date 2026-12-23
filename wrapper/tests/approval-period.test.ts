@@ -8,10 +8,12 @@ import { DAYS_OF_WEEK, type ClockifyApi } from "../requests.js";
 interface Row {
     role: string;
     status: number;
-    request: { path: string; body?: { periodStart?: string; start?: string } };
+    request: { path: string; body?: { period?: string; periodStart?: string; start?: string } };
     response: {
         id?: string;
         message?: string;
+        userId?: string;
+        owner?: { userId: string };
         dateRange?: { start: string; end: string };
         settings?: { timeZone: string; weekStart: ClockifyApi.DayOfWeek };
     };
@@ -98,6 +100,22 @@ describe("approval periods", () => {
         const period = approvalPeriod("2026-03-11", person);
         expect(period).toMatchObject({ from: "2026-03-08", start: "2026-03-07T23:00:00.000Z", periodStart: "2026-03-08T00:00:00Z" });
         expect(coveredApprovalPeriod(period.start.slice(0, 10), person).from).toBe("2026-03-01");
+    });
+
+    it.each([
+        ["MONTHLY", "live-approval-months.json"],
+        ["SEMI_MONTHLY", "live-approval-half-months.json"],
+    ] as const)("covers the period that Clockify named in every recorded %s submission", (period, file) => {
+        const rows = rowsOf(file);
+        // The two people of the weeks: the member in UTC and the owner in Belgrade. The IDs of each recording are its own.
+        const people = new Map(["member", "owner"].map((role) => [rows.find((row) => row.role === role && row.response?.userId)!.response.userId, callers.get(role)!]));
+        const sent = rows.filter(({ request, response }) => request.body?.period === period && response?.dateRange);
+        expect(sent).toHaveLength(16);
+        for (const { request, response } of sent) {
+            const { periodStart } = request.body!, person = people.get(response.owner!.userId)!;
+            const { start, end } = response.dateRange!;
+            expect({ periodStart, ...written(coveredApprovalPeriod(periodStart!.slice(0, 10), person, period)) }).toEqual({ periodStart, start, end });
+        }
     });
 
     it("splits a month after its 15th day, and takes a month whole", () => {
