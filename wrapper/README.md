@@ -291,8 +291,12 @@ rows can have reached you already. Import the error classes and `PageIntegrityRe
 import { createClockifyClient, paginatedList } from "@apet97/clockify115-sdk";
 
 async function main(): Promise<void> {
+    const workspaceId = process.env.CLOCKIFY_WORKSPACE_ID;
+    if (!process.env.CLOCKIFY_API_KEY || !workspaceId) {
+        console.error("Set CLOCKIFY_API_KEY and CLOCKIFY_WORKSPACE_ID to run this example.");
+        process.exit(1);
+    }
     const client = createClockifyClient();
-    const workspaceId = process.env.CLOCKIFY_WORKSPACE_ID!;
 
     const allProjects = paginatedList(
         client.projects.list.bind(client.projects),
