@@ -59,6 +59,8 @@ interface Entity {
     present?: readonly string[];
     optional?: readonly string[];
     needs?: Json;
+    /** What a change asks for besides the fields it names. */
+    implies?: (current: Json, changes: Json) => Json;
 }
 
 const partial = (fields: Record<string, fc.Arbitrary<unknown>>): fc.Arbitrary<Json> =>
@@ -211,6 +213,8 @@ const ENTITIES: readonly Entity[] = [
             timeInterval: { start, end },
             customFieldValues: customFields,
         }),
+        implies: (current, { projectId }) =>
+            projectId !== undefined && projectId !== current.projectId && current.taskId !== null ? { taskId: null } : {},
         required: ["start", "billable"],
         present: ["end", "description", "projectId", "taskId", "tagIds", "customFields", "type"],
     },
@@ -422,13 +426,14 @@ const READ_PATHS: Record<string, string> = {
     tax2Percent: "tax2",
 };
 
-describe.each(ENTITIES)("$entity update", ({ entity, update, record, patch, reads = {}, replace, required, present = [], optional = [], needs = {} }) => {
+describe.each(ENTITIES)("$entity update", ({ entity, update, record, patch, reads = {}, replace, required, present = [], optional = [], needs = {}, implies = () => ({}) }) => {
     const body = (current: Json, changes: Json) => update.body(current, changes as never) as Json;
 
     it("keeps every field the patch does not mention, and applies those it does", () => {
         fc.assert(
-            fc.property(record, patch, (current, changes) => {
-                const next = replace(body(current, changes));
+            fc.property(record, patch, (current, given) => {
+                const changes = { ...given, ...implies(current, given) };
+                const next = replace(body(current, given));
                 const touched = new Set(Object.keys(changes).map((key) => reads[key] ?? key));
                 for (const path of leaves(current, ["timeInterval", "datePeriod"])) {
                     if (!touched.has(path)) expect([path, at(next, path)]).toEqual([path, at(current, path)]);
@@ -443,14 +448,15 @@ describe.each(ENTITIES)("$entity update", ({ entity, update, record, patch, read
 
     it("reports a field as changed exactly when its value differs", () => {
         fc.assert(
-            fc.property(record, patch, (current, changes) => {
+            fc.property(record, patch, (current, given) => {
+                const changes = { ...given, ...implies(current, given) };
                 const different = Object.entries(changes)
                     .filter(([key, value]) => {
                         const was = at(current, reads[key] ?? key);
                         return was === null || was === undefined || JSON.stringify(was) !== JSON.stringify(value);
                     })
                     .map(([key]) => key);
-                expect(update.changed(current, changes as never)).toEqual(different);
+                expect(update.changed(current, given as never)).toEqual(different);
             }),
             { seed: 20261201, numRuns: 100 },
         );
@@ -1556,5 +1562,40 @@ describe("bulk time-entry PUT keeps what the caller leaves out", () => {
         expect(() => timeEntriesBulkUpdate.body([], [entry("e1")])).toThrow(UnsafeUpdateError);
         expect(() => timeEntriesBulkUpdate.body([], [entry("e1", { ...stored, taskId: undefined })])).toThrow(UnsafeUpdateError);
         expect(timeEntriesBulkUpdate.body([], [entry("e1", stored)])).toEqual([entry("e1", stored)]);
+    });
+});
+
+// A task belongs to one project. Clockify answers 400, "Task doesn't belong to Project", to an entry whose task is not one of
+// its project (spec/evidence/recordings/write-errors.json, case entry.update.task-missing).
+describe("a time entry that moves to another project", () => {
+    const entry = { ...ENTRY, projectId: "p1", taskId: "t1" };
+
+    it("leaves the task of its old project behind, and names it as a change", () => {
+        expect(timeEntryUpdate.body(entry, { projectId: "p2" })).toMatchObject({ projectId: "p2", taskId: null });
+        expect(timeEntryUpdate.changed(entry, { projectId: "p2" })).toEqual(["projectId", "taskId"]);
+        expect(timeEntryUpdate.body(entry, { projectId: null })).toMatchObject({ projectId: null, taskId: null });
+    });
+
+    it("keeps its task when the project stays, and takes the task that the caller gives", () => {
+        expect(timeEntryUpdate.body(entry, { projectId: "p1" })).toMatchObject({ projectId: "p1", taskId: "t1" });
+        expect(timeEntryUpdate.body(entry, { projectId: "p2", taskId: "t2" })).toMatchObject({ projectId: "p2", taskId: "t2" });
+        expect(timeEntryUpdate.changed({ ...entry, taskId: null }, { projectId: "p2" })).toEqual(["projectId"]);
+    });
+
+    it("moves in the twin, which refuses the old task as Clockify does", async () => {
+        const twin = createClockifyEmulator({ rateLimit: false });
+        const { workspaceId } = twin;
+        const [task] = twin.state.tasks;
+        const client = createClockifyClient({ apiKey: "offline", fetch: twin.fetch, retryPolicy: false });
+        const project = await client.projects.create({ workspaceId, name: "Moved here" });
+        const { id = "" } = await client.timeEntries.create({
+            workspaceId, start: "2026-03-02T09:00:00Z", end: "2026-03-02T10:00:00Z",
+            projectId: String(task!.projectId), taskId: String(task!.id),
+        });
+
+        const moved = await timeEntryUpdate.apply(client, { workspaceId, timeEntryId: id }, { projectId: project.id });
+
+        expect(moved.changed).toEqual(["projectId", "taskId"]);
+        expect(await client.timeEntries.get({ workspaceId, timeEntryId: id })).toMatchObject({ projectId: project.id, taskId: null });
     });
 });

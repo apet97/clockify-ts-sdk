@@ -38,6 +38,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 
 ### Fixed
 
+- `clk115 stop --project` takes the rule that an entry leaves the task of its old project behind from the SDK. The result is the same.
 - The help of `clk115 log` says that a plain number is minutes: `clk115 log 8 "note"` books 8 minutes, and `8h` is 8 hours.
 - `clk115 operations list delete an invoice line` answers `invoiceItems.delete` first, no longer `invoices.delete`, and tested requests for other parts the same way. The SDK changelog names them.
 - `invoices create` leaves out `status` and `amount` when Clockify's answer has none, which is so in every recording. It printed `"status": ""` and `"amount": 0`. Run `invoices list` to see them.

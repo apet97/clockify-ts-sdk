@@ -94,11 +94,8 @@ export const registerStopCommand: Registrar = (program, services) => {
                 }
                 const taskId = opts.task === undefined || !taskProject ? undefined : await resolveTaskId(client, workspaceId, taskProject, opts.task);
                 const tagIds = opts.tag === undefined ? undefined : await resolveTagIds(client, workspaceId, opts.tag);
-                const build = (current: typeof running) => {
-                    const body = timeEntryUpdate.body(current, { projectId, taskId, tagIds, description: opts.description });
-                    if (projectId !== undefined && projectId !== current.projectId && taskId === undefined) delete body.taskId;
-                    return body;
-                };
+                const build = (current: typeof running) =>
+                    timeEntryUpdate.body(current, { projectId, taskId, tagIds, description: opts.description });
                 let latest = build(running);
                 const repaired = await replacingWrite(
                     this,
