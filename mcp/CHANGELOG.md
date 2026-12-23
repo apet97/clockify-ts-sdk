@@ -24,6 +24,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Changed
 
+- The previews of `clockify_entries_delete` and `clockify_approvals_update_state` say in `about` which entry goes and whose period is decided. They had only IDs, which a person who confirms cannot judge.
 - The refusal of an unknown input names the input that begins with it: `duration` for `clockify_log_work` answers `Unrecognized key: "duration". Did you mean duration_seconds or durationSeconds?`.
 - `error.message` of a refused call is Clockify's sentence alone, such as `Can't edit locked time entry.`, without the error class and the status line. The status stays in `error.status`.
 - Some parameter texts are shorter. They no longer repeat that a field is required, which the input schema says, or that the other kind of time off policy takes another field. The report tools no longer mention that a bound can have a fraction of a second; they still accept one.

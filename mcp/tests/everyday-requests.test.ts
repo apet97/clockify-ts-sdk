@@ -165,3 +165,36 @@ describe("invoices", () => {
         expect(JSON.parse((await call(tool, {})).text)).toMatchObject({ meta: { amountUnit: "minor" } });
     });
 });
+
+describe("a preview that a person confirms", () => {
+    it("says which entry goes", async () => {
+        const { client, workspaceId, call } = await session();
+        const { id } = await client.timeEntries.create({ workspaceId, start: "2026-12-16T08:00:00Z", end: "2026-12-16T09:00:00Z", description: "Call" });
+        const { data } = await call("clockify_entries_delete", { timeEntryId: id, dry_run: true });
+        expect(data.preview).toMatchObject({ about: { description: "Call", start: "2026-12-16T08:00:00Z" } });
+    });
+
+    it("says whose timesheet is approved", async () => {
+        const { client, workspaceId, call, write, twin } = await session();
+        await client.timeEntries.create({ workspaceId, start: "2026-12-16T08:00:00Z", end: "2026-12-16T09:00:00Z", description: "Call" });
+        const { id } = await client.approvals.submit({ workspaceId, body: { period: "WEEKLY", periodStart: "2026-12-14T00:00:00Z" } });
+        const args = { approvalRequestId: id, state: "APPROVED" };
+        const { data } = await call("clockify_approvals_update_state", { ...args, dry_run: true });
+        expect(data.preview).toMatchObject({ about: { person: twin.state.users.find((user) => user.id === twin.userId)?.name, status: "PENDING", start: expect.stringContaining("2026-12-1") as string } });
+        await write("clockify_approvals_update_state", args);
+    });
+});
+
+describe("a time without a zone", () => {
+    it.each([["2026-12-16T09:00", "2026-12-16T09:00+01:00"], ["2026-07-16T09:00:00", "2026-07-16T09:00:00+02:00"], ["2026-03-29T03:30", "2026-03-29T03:30+02:00"]])(
+        "%s comes back in the zone of the account", async (start, meant) => {
+            const { call, twin } = await session({ timeZone: "Europe/Berlin" });
+            for (const [tool, args] of [["clockify_log_work", { duration_seconds: 3600, description: "Copy" }], ["clockify_fix_entry", { exact_description: "Copy" }]] as const) {
+                const answer = await call(tool, { ...args, start });
+                expect(answer).toMatchObject({ isError: true });
+                expect(answer.text).toContain("Europe/Berlin");
+                expect(answer.text).toContain(meant);
+            }
+            expect(twin.state.entries.filter((entry) => entry.description === "Copy")).toEqual([]);
+        });
+});
