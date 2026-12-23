@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiKeyStrategy, type ApiKeyOptions } from "../src/http-auth.js";
-import { createClockifyMcpHttpHandler } from "../src/http.js";
+import { createClockifyMcpHttpHandler, type RemoteLogger } from "../src/http.js";
 
 export const key = () => randomBytes(32).toString("hex");
 export const workspace = () => randomBytes(12).toString("hex");
@@ -38,7 +38,7 @@ export function request(credential: string, ws: string, method = "tools/list", p
     });
 }
 
-export function service(options: Partial<ApiKeyOptions> = {}, logger = vi.fn()) {
+export function service(options: Partial<ApiKeyOptions> = {}, logger: RemoteLogger = vi.fn()) {
     const handler = createClockifyMcpHttpHandler({
         mode: "api-key", hostAllowlist: ["localhost"], logger, ...options,
     });
