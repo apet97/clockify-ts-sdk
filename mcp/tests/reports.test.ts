@@ -604,11 +604,13 @@ describe("reports tools", () => {
         });
     });
 
-    it("clockify_reports_attendance forwards every optional attendanceFilter branch and drops userCustomFields", async () => {
+    it("clockify_reports_attendance forwards every optional attendanceFilter branch", async () => {
         const captured: Record<string, unknown> = {};
         const client = await connect(reportsContext(captured));
         const compare = [{ filtrationType: "LARGER_THAN", value: "PT1H" }];
-        const { userCustomFields: _omitted, projects: _projects, billable: _billable, ...attendanceExtra } = fullCommonExtra;
+        // The filters that Clockify ignores in this report are refused (report-limits.test.ts).
+        const ignored = ["approvalState", "billable", "clients", "customFields", "description", "invoicingState", "projects", "tags", "tasks", "userCustomFields", "withoutDescription"];
+        const attendanceExtra = Object.fromEntries(Object.entries(fullCommonExtra).filter(([field]) => !ignored.includes(field)));
         const res = await client.callTool({
             name: "clockify_reports_attendance",
             arguments: {
@@ -647,7 +649,7 @@ describe("reports tools", () => {
             workFilters: compare,
         });
         expect(body.weekStart).toBe("MONDAY");
-        expect(body.tags).toEqual({ ...archived, containedInTimeentry: "CONTAINS_ONLY" });
+        expect(body).toMatchObject({ users: usersF, userGroups: usersF });
         expect(body.exportType).toBe("JSON_V1");
     });
 
