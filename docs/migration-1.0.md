@@ -92,6 +92,7 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 
 | What you had | What to write now |
 |---|---|
+| A test that expects a late expense on the next day of the `timeZone` <!-- The expense report counts an expense on its day in --> | Expect it on its day in UTC. |
 | `taxAmount: 0` for an invoice whose `visibleZeroFields` names a tax <!-- An invoice charges its taxes (`spec/evidence/recor --> | Expect the tax in `taxAmount` and `amount`, or leave it out of `visibleZeroFields`. |
 | `amounts: ["HIDE_AMOUNT"]` in the filter of a shared report <!-- A shared report without amounts (`amountShown: "HI --> | Expect `["EARNED"]` after the create and `[]` in the link. |
 | 401 or 403 for a wrong body on an operation that is closed to add-ons <!-- A closed operation checks the body before the add- --> | Send a complete body, on a plan that has the operation. |

@@ -19,7 +19,7 @@ const switches = ["archived", "withoutDescription", "withoutNote", "rounding"], 
 /**
  * The first field of a request that no recording covers, as a reason, or undefined. Clockify ignores a field that it
  * does not know, and weekStart, zoomLevel and the filter of another report changed no recorded reply. `written` holds the formats that a
- * recording of this report shows, and userCustomFields where its filter is recorded. `numbers` are the keys that are recorded with a number.
+ * recording of this report shows, userCustomFields where its filter is recorded, and dateRangeType where a preset changes nothing. `numbers` are the keys that are recorded with a number.
  */
 export function unrecordedField(body, written = {}, numbers = numbered(body)) {
     const field = [...unmeasured.filter((key) => !written[key]), ...formats.filter((key) => !written[key]?.includes(body[key]))].find((key) => body[key] != null && !numbers.includes(key));
@@ -30,7 +30,10 @@ export function unrecordedField(body, written = {}, numbers = numbered(body)) {
     const edged = phrases.find((key) => body[key] != null && body[key] !== body[key].trim() && (key === "note" || body[key].trim()));
     if (edged) return refused("No recording filters a report by a " + edged + " that starts or ends with a space.", "body." + edged);
     if (!["JSON", "JSON_V1", undefined, null].includes(body.exportType)) return refused("Recorded reports have exportType JSON. The twin makes no CSV, XLSX, PDF or ZIP file. Ask for JSON, or give this request a reply of your own in the test.", "body.exportType");
-    if (body.dateRangeType != null && body.dateRangeType !== "ABSOLUTE") return refused("Recorded reports give their own range.", "body.dateRangeType");
+    // A preset puts dates of its own in place of the range in these three reports. The recorded replies hold only counts (live-open-existing-reports.json rows 11 to 20).
+    if (body.dateRangeType != null && body.dateRangeType !== "ABSOLUTE" && !written.dateRangeType) {
+        return refused("In this report a preset replaces dateRangeStart and dateRangeEnd, and no recording shows the exact range of one. Send the two dates and leave dateRangeType out, or send ABSOLUTE.", "body.dateRangeType");
+    }
 }
 
 const billables = new Map([[true, true], ["true", true], ["TRUE", true], [1, true], [false, false], ["false", false]]);

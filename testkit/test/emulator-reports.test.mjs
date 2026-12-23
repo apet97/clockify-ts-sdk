@@ -158,7 +158,7 @@ test("a report outside the recordings names the fact that is missing", async () 
     const cases = [
         [{ userLocale: "en" }, [], /report field userLocale/],
         [{ exportType: "CSV" }, [], /exportType JSON/],
-        [{ dateRangeType: "LAST_WEEK" }, [], /range/],
+        [{ dateRangeType: "LAST_WEEK" }, [], /a preset replaces dateRangeStart and dateRangeEnd/],
         [{ projects: { ids: [project], contains: "CONTAINS", "": 1 } }, [], /"" key of the projects filter/],
         [{ customFields: [{ id: tag, type: "DROPDOWN", value: "A" }] }, [], /custom field filter/],
         [{ amountShown: "EARNED" }, [copy(unpaid, { hourlyRate: null })], /hourlyRate/],
