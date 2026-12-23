@@ -6,6 +6,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `uploadImage`
 
+Add a photo
+
 `UploadImageFilesRequest`:
 
 - `file` (`Blob | File | Buffer | Uint8Array | string`, required) — Image to be uploaded

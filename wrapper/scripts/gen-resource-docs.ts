@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const WRAPPER_ROOT = resolve(__dirname, "..");
 const RESOURCES_DIR = join(WRAPPER_ROOT, "src/api/resources");
+const TYPES_DIR = join(WRAPPER_ROOT, "src/api/types");
 const REQUEST_LOOKAHEAD_LINES = 5;
 const LONG_DESCRIPTION = 150;
 // Descriptions that only repeat the field name.
@@ -64,22 +65,15 @@ for (const resource of resources) {
     const common = [...seen].filter(([, count]) => count > 1).map(([key]) => key);
 
     for (const [i, m] of methods.entries()) {
-        body.push(`## \`${m.name}\``, "");
+        body.push(`## \`${m.name}\``, "", ...methodText(m.jsDoc).flatMap((paragraph) => [paragraph, ""]));
         const example = extractExample(m.jsDoc);
         if (example) body.push("```typescript", example, "```", "");
 
         const { fields } = requests[i]!;
         if (fields.length === 0) continue;
         body.push(`\`${m.requestType}\`:`, "");
-        for (const f of fields) {
-            const req = f.required ? "required" : "optional";
-            const desc = !f.description
-                ? ""
-                : common.includes(`${f.name}\0${f.description}`)
-                  ? " — see [Common fields](#common-fields)"
-                  : ` — ${f.description}`;
-            body.push(`- \`${f.name}\` (\`${f.type}\`, ${req})${desc}`);
-        }
+        for (const f of fields)
+            body.push(fieldLine(f, common.includes(`${f.name}\0${f.description}`) ? "see [Common fields](#common-fields)" : f.description));
         body.push("");
     }
 
@@ -90,6 +84,12 @@ for (const resource of resources) {
             body.push(`- \`${name}\`: ${description}`);
         }
         body.push("");
+    }
+
+    const types = nestedTypes(requests.flatMap((r) => r.fields));
+    if (types.size > 0) {
+        body.push("## Types", "");
+        for (const [name, fields] of types) body.push(`### \`${name}\``, "", ...fields.map((f) => fieldLine(f, f.description)), "");
     }
 
     const count = `${methods.length} ${methods.length === 1 ? "method" : "methods"}`;
@@ -109,6 +109,23 @@ writeFileSync(join(OUT_DIR, "README.md"), indexLines.join("\n") + "\n");
 console.log(
     `Generated docs for ${resources.length} resources (${totalMethods} methods total) into ${OUT_DIR}`,
 );
+
+function fieldLine(field: FieldEntry, description: string | undefined): string {
+    return `- \`${field.name}\` (\`${field.type}\`, ${field.required ? "required" : "optional"})${description ? ` — ${description}` : ""}`;
+}
+
+/** The object types that the fields name, and those that these name. */
+function nestedTypes(fields: FieldEntry[], found = new Map<string, FieldEntry[]>()): Map<string, FieldEntry[]> {
+    for (const [, name] of fields.flatMap((f) => [...f.type.matchAll(/ClockifyApi\.(\w+)/g)])) {
+        const file = join(TYPES_DIR, `${name}.ts`);
+        if (found.has(name!) || !existsSync(file)) continue;
+        const text = readFileSync(file, "utf8");
+        if (!text.includes(`export interface ${name} {`)) continue;
+        found.set(name!, parseFields(text, name!));
+        nestedTypes(found.get(name!)!, found);
+    }
+    return found;
+}
 
 /** The fields of a method's request type. A union type is documented by its flat form. */
 function readRequest(resource: string, requestType: string | undefined): { fields: FieldEntry[]; envelope: boolean } {
@@ -200,6 +217,19 @@ function describe(comment: string): string | undefined {
         .filter((sentence) => !/GOCLMCP|ensure_path_parameters/.test(sentence))
         .join(" ");
     return text === "" || NO_INFORMATION.test(text) ? undefined : text;
+}
+
+/** The paragraphs of a method comment before its tags. */
+function methodText(jsDoc: string): string[] {
+    const text = jsDoc
+        .split("\n")
+        .map((line) => line.replace(/^\s*(\/\*\*|\*\/|\*)\s?/, "").trimEnd())
+        .join("\n");
+    return text
+        .split(/^@/m)[0]!
+        .split(/\n\s*\n/)
+        .map((paragraph) => paragraph.trim())
+        .filter(Boolean);
 }
 
 function extractExample(jsDoc: string): string | null {

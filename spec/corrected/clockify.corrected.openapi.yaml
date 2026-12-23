@@ -1755,7 +1755,7 @@ paths:
         - $ref: "#/components/parameters/CustomFieldNameQuery"
         - $ref: "#/components/parameters/CustomFieldStatusQuery"
         - $ref: "#/components/parameters/CustomFieldEntityTypeQuery"
-        - description: 1-based page index. Default 1.
+        - description: "Ignored: Clockify returns the whole list in one answer."
           in: query
           name: page
           required: false
@@ -1764,7 +1764,7 @@ paths:
             format: int32
             minimum: 1
             type: integer
-        - description: Page size (number of items per page). Default 50; maximum 200.
+        - description: "Ignored: Clockify returns the whole list in one answer."
           in: query
           name: page-size
           required: false
@@ -2886,7 +2886,7 @@ paths:
           required: false
           schema:
             type: string
-        - description: 1-based page index. Default 1.
+        - description: "Ignored: Clockify returns the whole list in one answer."
           in: query
           name: page
           required: false
@@ -2895,7 +2895,7 @@ paths:
             format: int32
             minimum: 1
             type: integer
-        - description: Page size (number of items per page). Default 50; maximum 200.
+        - description: "Ignored: Clockify returns the whole list in one answer."
           in: query
           name: page-size
           required: false
@@ -4797,7 +4797,7 @@ paths:
             format: int32
             minimum: 1
             type: integer
-        - description: If provided, returns projects that match the provided access.
+        - description: Clockify ignores it (measured). Filter the rows by `public`.
           example: PUBLIC
           in: query
           name: access
@@ -5634,7 +5634,7 @@ paths:
         - $ref: "#/components/parameters/ProjectIdPath"
         - $ref: "#/components/parameters/CustomFieldStatusQuery"
         - $ref: "#/components/parameters/CustomFieldEntityTypeQuery"
-        - description: 1-based page index. Default 1.
+        - description: "Ignored: Clockify returns the whole list in one answer."
           in: query
           name: page
           required: false
@@ -5643,7 +5643,7 @@ paths:
             format: int32
             minimum: 1
             type: integer
-        - description: Page size (number of items per page). Default 50; maximum 200.
+        - description: "Ignored: Clockify returns the whole list in one answer."
           in: query
           name: page-size
           required: false
@@ -10614,7 +10614,6 @@ paths:
       tags:
         - Time Off Policies
       summary: Update a policy
-      description: Updates a time off policy using the request and response schemas documented in the source Markdown.
       operationId: updateTimeOffPolicy
       security:
         - ApiKeyAuth: []
@@ -13941,7 +13940,7 @@ components:
         minimum: 1
         type: integer
     PageQuery:
-      description: 1-based page number for shared report pagination (integer, default 1).
+      description: 1-based page number (integer, default 1).
       in: query
       name: page
       schema:
@@ -14769,7 +14768,7 @@ components:
         paymentDate: 2021-01-01T12:00:00Z
       properties:
         amount:
-          description: Represents an invoice payment amount as long.
+          description: Minor units (5000 = 50.00).
           format: int64
           minimum: 1
           type: integer
@@ -15270,7 +15269,7 @@ components:
           minLength: 1
           type: string
         dateRangeType:
-          description: Date range preset.
+          description: A preset such as LAST_WEEK replaces `dateRangeStart` and `dateRangeEnd` (measured for the detailed report). Both are still required. Leave the preset out, or send ABSOLUTE, to use the two dates.
           enum:
             - ABSOLUTE
             - TODAY
@@ -15920,6 +15919,7 @@ components:
         address:
           nullable: true
           type: string
+          description: Left out, it is cleared.
         archived:
           default: false
           description: Indicates if client will be archived or not.
@@ -15940,11 +15940,13 @@ components:
           format: email
           type: string
           nullable: true
+          description: Left out, it is cleared.
         name:
           type: string
         note:
           type: string
           nullable: true
+          description: Left out, it is cleared.
       required:
         - name
       type: object
@@ -17265,7 +17267,7 @@ components:
           minLength: 1
           type: string
         dateRangeType:
-          description: Date range preset.
+          description: A preset such as LAST_WEEK replaces `dateRangeStart` and `dateRangeEnd`. Both are still required. Leave the preset out, or send ABSOLUTE, to use the two dates.
           enum:
             - ABSOLUTE
             - TODAY
@@ -18279,7 +18281,7 @@ components:
           minLength: 1
           type: string
         dateRangeType:
-          description: Represents date range type of expense report
+          description: A preset such as LAST_WEEK replaces `dateRangeStart` and `dateRangeEnd` (measured for the detailed report). Both are still required. Leave the preset out, or send ABSOLUTE, to use the two dates.
           enum:
             - ABSOLUTE
             - TODAY
@@ -18464,7 +18466,7 @@ components:
           description: Represents a category identifier across the system.
           type: string
         changeFields:
-          description: Represents a list of expense change fields.
+          description: Only the fields named here change. Without it, Clockify answers 200 and changes nothing. `expenseChangeFields` from `@apet97/clockify115-sdk/updates` derives it from the fields that you change.
           items:
             enum:
               - USER
@@ -18794,7 +18796,7 @@ components:
       nullable: true
       properties:
         amount:
-          description: Represents an amount as integer.
+          description: Minor units (5000 = 50.00).
           format: int32
           type: integer
         currency:
@@ -19044,11 +19046,11 @@ components:
           - DISCOUNT
       properties:
         amount:
-          description: Represents an invoice amount as long.
+          description: Minor units (5000 = 50.00).
           format: int64
           type: integer
         balance:
-          description: Represents an invoice balance amount as long.
+          description: Minor units (5000 = 50.00).
           format: int64
           type: integer
         billFrom:
@@ -19091,11 +19093,11 @@ components:
           description: Represents the currency used by the invoice.
           type: string
         discount:
-          description: Represents an invoice discount amount as double.
+          description: "Percent × 100: 10 % reads as 1000."
           format: double
           type: number
         discountAmount:
-          description: Represents an invoice discount amount as long.
+          description: Minor units (5000 = 50.00).
           format: int64
           type: integer
         dueDate:
@@ -19142,19 +19144,19 @@ components:
           format: int64
           type: integer
         tax:
-          description: Represents an invoice tax amount as double.
+          description: "Percent × 100: 10 % reads as 1000."
           format: double
           type: number
         tax2:
-          description: Represents an invoice tax amount as double.
+          description: "Percent × 100: 10 % reads as 1000."
           format: double
           type: number
         tax2Amount:
-          description: Represents an invoice tax amount as long.
+          description: Minor units (5000 = 50.00).
           format: int64
           type: integer
         taxAmount:
-          description: Represents an invoice tax amount as long.
+          description: Minor units (5000 = 50.00).
           format: int64
           type: integer
         taxType:
@@ -19173,11 +19175,11 @@ components:
       description: Represents an invoice summary.
       properties:
         amount:
-          description: Represents an invoice amount as long.
+          description: Minor units (5000 = 50.00).
           format: int64
           type: integer
         balance:
-          description: Represents an invoice balance amount as long.
+          description: Minor units (5000 = 50.00).
           format: int64
           type: integer
         clientId:
@@ -19282,22 +19284,22 @@ components:
           $ref: "#/components/schemas/BaseFilterRequest"
           nullable: true
         exactAmount:
-          description: If provided, filters invoices with the exact amount.
+          description: If provided, filters invoices with the exact amount, in minor units (5000 = 50.00).
           format: int64
           type: integer
           nullable: true
         exactBalance:
-          description: If provided, filters invoices with the exact balance.
+          description: If provided, filters invoices with the exact balance, in minor units (5000 = 50.00).
           format: int64
           type: integer
           nullable: true
         greaterThanAmount:
-          description: If provided, filters invoices with amount greater than specified.
+          description: If provided, filters invoices with amount greater than specified, in minor units (5000 = 50.00).
           format: int64
           type: integer
           nullable: true
         greaterThanBalance:
-          description: If provided, filters invoices with balance greater than specified.
+          description: If provided, filters invoices with balance greater than specified, in minor units (5000 = 50.00).
           format: int64
           type: integer
           nullable: true
@@ -19310,12 +19312,12 @@ components:
           $ref: "#/components/schemas/TimeRangeRequestDtoV1"
           nullable: true
         lessThanAmount:
-          description: If provided, filters invoices with amount less than specified.
+          description: If provided, filters invoices with amount less than specified, in minor units (5000 = 50.00).
           format: int64
           type: integer
           nullable: true
         lessThanBalance:
-          description: If provided, filters invoices with balance less than specified.
+          description: If provided, filters invoices with balance less than specified, in minor units (5000 = 50.00).
           format: int64
           type: integer
           nullable: true
@@ -19373,11 +19375,11 @@ components:
       description: Represents invoice info returned by filtered invoice search.
       properties:
         amount:
-          description: Represents an invoice amount as long.
+          description: Minor units (5000 = 50.00).
           format: int64
           type: integer
         balance:
-          description: Represents an invoice balance amount as long.
+          description: Minor units (5000 = 50.00).
           format: int64
           type: integer
         billFrom:
@@ -19489,7 +19491,7 @@ components:
       description: Represents an invoice payment.
       properties:
         amount:
-          description: Represents an invoice payment amount as long.
+          description: Minor units (5000 = 50.00).
           format: int64
           nullable: true
           type: integer
@@ -20177,7 +20179,7 @@ components:
       nullable: true
       properties:
         amount:
-          description: Represents an amount as integer.
+          description: Minor units (5000 = 50.00).
           example: 10500
           format: int32
           type: integer
@@ -20721,7 +20723,7 @@ components:
       nullable: true
       properties:
         amount:
-          description: Represents an amount as integer.
+          description: Minor units (5000 = 50.00).
           format: int32
           type: integer
         currency:
@@ -20734,7 +20736,7 @@ components:
       nullable: true
       properties:
         amount:
-          description: Represents an amount as integer.
+          description: Minor units (5000 = 50.00).
           format: int32
           type: integer
         currency:
@@ -20747,7 +20749,7 @@ components:
       nullable: true
       properties:
         amount:
-          description: Represents an amount as integer.
+          description: Minor units (5000 = 50.00).
           format: int32
           type: integer
         currency:
@@ -20758,7 +20760,7 @@ components:
       additionalProperties: false
       properties:
         amount:
-          description: Represents an amount as integer.
+          description: Minor units (5000 = 50.00).
           format: int32
           minimum: 0
           type: integer
@@ -20775,7 +20777,7 @@ components:
         since: 2020-01-01T00:00:00Z
       properties:
         amount:
-          description: Represents an amount as integer.
+          description: Minor units (5000 = 50.00).
           format: int32
           minimum: 0
           type: integer
@@ -21431,7 +21433,7 @@ components:
           minLength: 1
           type: string
         dateRangeType:
-          description: Date range preset.
+          description: A preset such as LAST_WEEK replaces `dateRangeStart` and `dateRangeEnd` (measured for the detailed report). Both are still required. Leave the preset out, or send ABSOLUTE, to use the two dates.
           enum:
             - ABSOLUTE
             - TODAY
@@ -21922,7 +21924,7 @@ components:
       nullable: true
       properties:
         amount:
-          description: Represents an amount as integer.
+          description: Minor units (5000 = 50.00).
           format: int32
           type: integer
         currency:
@@ -22988,7 +22990,7 @@ components:
           - b715612b079875110791234
       properties:
         end:
-          description: Return time off requests created before the specified time in requester's time zone. Provide end in format YYYY-MM-DDTHH:MM:SS.ssssssZ
+          description: The end of the range that the time off overlaps. Format YYYY-MM-DDTHH:MM:SS.ssssssZ.
           format: date-time
           type: string
         page:
@@ -23007,12 +23009,12 @@ components:
           type: integer
           nullable: true
         start:
-          description: Return time off requests created after the specified time in requester's time zone. Provide start in format YYYY-MM-DDTHH:MM:SS.ssssssZ
+          description: The list holds the requests whose time off overlaps `start` to `end`. A `start` without an `end` answers 400. Format YYYY-MM-DDTHH:MM:SS.ssssssZ.
           format: date-time
           type: string
           nullable: true
         statuses:
-          description: Filters time off requests by status.
+          description: Left out, the list holds only PENDING requests. ALL gives every status.
           items:
             $ref: "#/components/schemas/RequestStatusType"
           type: array
@@ -23166,7 +23168,7 @@ components:
       additionalProperties: false
       properties:
         amount:
-          description: Represents an amount as integer.
+          description: Minor units (5000 = 50.00).
           format: int32
           minimum: 0
           type: integer
@@ -23223,6 +23225,7 @@ components:
           type: boolean
         status:
           $ref: "#/components/schemas/CustomFieldStatus"
+          description: Left out, the field becomes INACTIVE.
         type:
           $ref: "#/components/schemas/CustomFieldType"
         workspaceDefaultValue:
@@ -23309,7 +23312,7 @@ components:
           minLength: 1
           type: string
         discountPercent:
-          description: Represents an invoice discount percent as double. Optional on the wire (omission is accepted); an invoice PUT replaces the stored invoice, so send the current value to keep it.
+          description: "In percent. Left out, it becomes 0. To keep it, divide the `discount` of the read by 100: the read has percent × 100."
           format: double
           type: number
         dueDate:
@@ -23322,7 +23325,7 @@ components:
           type: string
         note:
           default: "##default"
-          description: Represents an invoice note.
+          description: Represents an invoice note. Left out, it is cleared.
           type: string
           nullable: true
         number:
@@ -23332,15 +23335,15 @@ components:
           type: string
         subject:
           default: "##default"
-          description: Represents an invoice subject.
+          description: Represents an invoice subject. Left out, it is cleared.
           type: string
           nullable: true
         tax2Percent:
-          description: Represents an invoice tax 2 percent as double. Optional on the wire (omission is accepted); an invoice PUT replaces the stored invoice, so send the current value to keep it.
+          description: "In percent. Left out, it becomes 0. To keep it, divide the `tax2` of the read by 100: the read has percent × 100."
           format: double
           type: number
         taxPercent:
-          description: Represents an invoice tax percent as double. Optional on the wire (omission is accepted); an invoice PUT replaces the stored invoice, so send the current value to keep it.
+          description: "In percent. Left out, it becomes 0. To keep it, divide the `tax` of the read by 100: the read has percent × 100."
           format: double
           type: number
         taxType:
@@ -23399,7 +23402,7 @@ components:
           type: boolean
         billable:
           default: false
-          description: Indicates whether project is billable or not.
+          description: Indicates whether project is billable or not. Left out, it becomes false.
           type: boolean
         clientId:
           description: Represents client identifier across the system. null removes the client from the project.
@@ -23417,7 +23420,7 @@ components:
           nullable: true
         isPublic:
           default: false
-          description: Indicates whether project is public or not.
+          description: Indicates whether project is public or not. Left out, it becomes false.
           type: boolean
         name:
           description: Represents a project name.
@@ -23574,7 +23577,7 @@ components:
       additionalProperties: false
       properties:
         amount:
-          description: Represents an hourly rate amount as integer.
+          description: Minor units (5000 = 50.00).
           format: int32
           minimum: 0
           type: integer
@@ -23601,7 +23604,7 @@ components:
       additionalProperties: false
       properties:
         amount:
-          description: Represents an amount as integer.
+          description: Minor units (5000 = 50.00).
           format: int32
           minimum: 0
           type: integer
@@ -24734,7 +24737,7 @@ components:
           minLength: 1
           type: string
         dateRangeType:
-          description: Date range preset.
+          description: A preset such as LAST_WEEK replaces `dateRangeStart` and `dateRangeEnd` (measured for the detailed report). Both are still required. Leave the preset out, or send ABSOLUTE, to use the two dates.
           enum:
             - ABSOLUTE
             - TODAY
@@ -25277,7 +25280,7 @@ components:
       nullable: true
       properties:
         amount:
-          description: Represents an amount as integer.
+          description: Minor units (5000 = 50.00).
           format: int32
           type: integer
         currency:
@@ -25493,6 +25496,7 @@ components:
         filter:
           $ref: "#/components/schemas/SharedReportFilter"
           nullable: true
+          description: "Ignored: it cannot change after the creation."
         fixedDate:
           description: Whether the dates are locked for the people who open the report. Left out, it becomes false.
           type: boolean
@@ -25504,6 +25508,7 @@ components:
         type:
           $ref: "#/components/schemas/SharedReportCreate/properties/type"
           nullable: true
+          description: "Ignored: it cannot change after the creation."
         visibleToUserGroups:
           description: IDs of the user groups that see a private report. Left out, the list is cleared.
           items:

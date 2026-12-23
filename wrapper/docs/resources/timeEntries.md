@@ -6,10 +6,13 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `create`
 
+Add a new time entry
+
 `CreateTimeEntryRequest`:
 
 - `workspaceId` (`string`, required)
 - `billable` (`boolean | null`, optional)
+- `customFields` (`{ customFieldId?: string; sourceType?: "WORKSPACE" | "PROJECT"; value?: unknown }[] | null`, optional)
 - `description` (`string | null`, optional)
 - `end` (`string | null`, optional)
 - `projectId` (`string | null`, optional)
@@ -20,6 +23,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `get`
 
+Get time entry
+
 `GetTimeEntriesRequest`:
 
 - `workspaceId` (`string`, required)
@@ -28,6 +33,12 @@ A request type with body fields also accepts them nested: the path and query fie
 - `consider-duration-format` (`boolean`, optional)
 
 ## `update`
+
+Update time entry
+
+Send the `end` of a finished entry: without it, Clockify starts its timer again.
+
+Clockify can clear or reset what the request leaves out. `timeEntryUpdate` from `@apet97/clockify115-sdk/updates` keeps it.
 
 `UpdateTimeEntriesRequest`:
 
@@ -45,12 +56,16 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `delete`
 
+Delete time entry
+
 `DeleteTimeEntriesRequest`:
 
 - `workspaceId` (`string`, required)
 - `timeEntryId` (`string`, required)
 
 ## `getMultipleTimeEntries`
+
+Get multiple time entries on a workspace
 
 `GetMultipleTimeEntriesTimeEntriesRequest`:
 
@@ -60,6 +75,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `markInvoiced`
 
+Mark time entries as invoiced
+
 `MarkInvoicedTimeEntriesRequest`:
 
 - `workspaceId` (`string`, required)
@@ -68,6 +85,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `listInProgress`
 
+Get all in progress time entries
+
 `ListInProgressTimeEntriesRequest`:
 
 - `workspaceId` (`string`, required) — 24-character hex identifier of the Clockify workspace.
@@ -75,6 +94,8 @@ A request type with body fields also accepts them nested: the path and query fie
 - `page-size` (`number`, optional) — Number of in-progress time entries per page (integer, default 50, max 5000).
 
 ## `listForUser`
+
+List time entries for a user
 
 `ListForUserTimeEntriesRequest`:
 
@@ -91,11 +112,13 @@ A request type with body fields also accepts them nested: the path and query fie
 - `hydrated` (`boolean`, optional) — Flag to set whether to include additional information on time entries or not.
 - `in-progress` (`boolean`, optional) — Flag to set whether to filter only in progress time entries.
 - `get-week-before` (`string`, optional) — Valid yyyy-MM-ddThh:mm:ssZ format date. If provided, filters results within the week before the datetime provided and only those entries with assigned project or task.
-- `page` (`number`, optional) — 1-based page number for shared report pagination (integer, default 1).
+- `page` (`number`, optional) — 1-based page number (integer, default 1).
 - `page-size` (`number`, optional) — Hyphenated `page-size` is the documented spelling for v1 listing endpoints. Note: shared-reports uses `pageSize` (camelCase); the hyphenated form is silently ignored there.
 - `timeViewMode` (`ClockifyApi.TimeViewMode`, optional) — see [Common fields](#common-fields)
 
 ## `createForUser`
+
+Create time entry for a user
 
 `CreateForUserTimeEntriesRequest`:
 
@@ -115,6 +138,10 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `startTimer`
 
+Bulk replace time entries, no timer
+
+Clockify can clear or reset what the request leaves out. `timeEntriesBulkUpdate` from `@apet97/clockify115-sdk/updates` keeps it.
+
 `StartTimerTimeEntriesRequest`:
 
 - `workspaceId` (`string`, required)
@@ -125,6 +152,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `updateForUser`
 
+Stop running timer
+
 `UpdateForUserTimeEntriesRequest`:
 
 - `workspaceId` (`string`, required)
@@ -133,6 +162,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `deleteMany`
 
+Delete all time entries for a user on a workspace
+
 `DeleteManyTimeEntriesRequest`:
 
 - `workspaceId` (`string`, required)
@@ -140,6 +171,8 @@ A request type with body fields also accepts them nested: the path and query fie
 - `time-entry-ids` (`string[]`, required) — Represents a list of time entry ids to delete.
 
 ## `duplicate`
+
+Duplicate time entry
 
 `DuplicateTimeEntriesRequest`:
 
@@ -152,3 +185,18 @@ A request type with body fields also accepts them nested: the path and query fie
 
 - `start`: Start timestamp in yyyy-MM-ddThh:mm:ssZ format. Optional: omit it (or send {}) to start a running timer at the current server time (201 Created). An empty string is rejected with 400.
 - `timeViewMode`: Time view mode used to compute and display time entries and dates: TIME_SENSITIVE_VIEW (the server default when omitted) or AGGREGATED_TIME_VIEW. AGGREGATED_TIME_VIEW returns 400 code 501 "Action cannot be performed because Original time view is disabled on workspace." unless the workspace enables Original time view; any other value returns 400.
+
+## Types
+
+### `BulkEditTimeEntryRequest`
+
+- `billable` (`boolean`, optional)
+- `customFields` (`{ customFieldId?: string; sourceType?: "WORKSPACE" | "PROJECT"; value?: unknown }[]`, optional)
+- `description` (`string | null`, optional) — Clockify clears the description of an entry that is sent without one.
+- `end` (`string`, required)
+- `id` (`string`, required)
+- `projectId` (`string`, optional)
+- `start` (`string`, required)
+- `tagIds` (`string[]`, optional) — Clockify removes the tags of an entry that is sent without this field.
+- `taskId` (`string | null`, optional) — Clockify clears the task of an entry that is sent without this field.
+- `type` (`"REGULAR" | "BREAK"`, optional)

@@ -6,6 +6,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `list`
 
+Find all groups on a workspace
+
 `ListUserGroupsRequest`:
 
 - `workspaceId` (`string`, required)
@@ -19,12 +21,16 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `create`
 
+Add a new group
+
 `UserGroupRequest`:
 
 - `workspaceId` (`string`, required)
 - `name` (`string`, required) — Represents a user group name.
 
 ## `update`
+
+Update a group
 
 `UpdateUserGroupsRequest`:
 
@@ -34,12 +40,16 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `delete`
 
+Delete a group
+
 `DeleteUserGroupsRequest`:
 
 - `workspaceId` (`string`, required)
 - `groupId` (`string`, required)
 
 ## `addMembers`
+
+Add users to a group
 
 `AddMembersUserGroupsRequest`:
 
@@ -48,6 +58,8 @@ A request type with body fields also accepts them nested: the path and query fie
 - `userId` (`string`, required)
 
 ## `removeMember`
+
+Remove a user from a group
 
 `RemoveMemberUserGroupsRequest`:
 

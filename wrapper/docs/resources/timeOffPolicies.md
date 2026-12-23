@@ -6,6 +6,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `list`
 
+Get policies on a workspace
+
 `ListTimeOffPoliciesRequest`:
 
 - `workspaceId` (`string`, required)
@@ -17,6 +19,8 @@ A request type with body fields also accepts them nested: the path and query fie
 - `sort-order` (`"ASCENDING" | "DESCENDING"`, optional) — Sort order.
 
 ## `create`
+
+Create a time off policy
 
 `CreateTimeOffPolicyRequest`:
 
@@ -39,12 +43,18 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `get`
 
+Get a time off policy
+
 `GetTimeOffPoliciesRequest`:
 
 - `workspaceId` (`string`, required)
 - `policyId` (`string`, required)
 
 ## `update`
+
+Update a policy
+
+Clockify can clear or reset what the request leaves out. `timeOffPolicyUpdate` from `@apet97/clockify115-sdk/updates` keeps it.
 
 `UpdateTimeOffPoliciesRequest`:
 
@@ -68,6 +78,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `updateStatus`
 
+Change a policy status
+
 `UpdateStatusTimeOffPoliciesRequest`:
 
 - `workspaceId` (`string`, required)
@@ -76,7 +88,54 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `delete`
 
+Delete a policy
+
 `DeleteTimeOffPoliciesRequest`:
 
 - `workspaceId` (`string`, required)
 - `policyId` (`string`, required)
+
+## Types
+
+### `PolicyApprovalDto`
+
+- `requiresApproval` (`boolean`, optional) — Indicates whether approval is required.
+- `specificMembers` (`boolean`, optional) — Indicates whether specific members are required to approve.
+- `teamManagers` (`boolean`, optional) — Indicates whether team manager's approval is required.
+- `userIds` (`string[]`, optional) — Set of user identifiers across the system.
+
+### `AutomaticAccrualRequest`
+
+- `amount` (`number`, required) — Represents amount of automatic accrual.
+- `period` (`"MONTH" | "YEAR"`, optional) — Represents automatic accrual period.
+- `timeUnit` (`"DAYS" | "HOURS"`, optional) — Represents automatic accrual time unit.
+
+### `AutomaticTimeEntryCreationRequest`
+
+- `defaultEntities` (`ClockifyApi.PoliciesDefaultEntitiesRequest`, required)
+- `enabled` (`boolean`, optional) — Indicates that automatic time entry creation is enabled.
+
+### `PoliciesDefaultEntitiesRequest`
+
+- `projectId` (`string | null`, optional) — Default project for automatically created time entries.
+- `taskId` (`string | null`, optional) — Default task for automatically created time entries.
+
+### `NegativeBalanceRequest`
+
+- `amount` (`number`, optional) — Represents negative balance amount.
+- `amountValidForTimeUnit` (`boolean`, optional)
+- `period` (`"MONTH" | "YEAR"`, optional) — Represents negative balance period.
+- `shouldReset` (`boolean`, optional) — Indicates whether negative balance should reset at the end of the period.
+- `timeUnit` (`"DAYS" | "HOURS"`, optional) — Represents negative balance time unit.
+
+### `PoliciesUserGroupIdsSchema`
+
+- `contains` (`"CONTAINS" | "DOES_NOT_CONTAIN"`, optional)
+- `ids` (`string[]`, optional) — Identifiers used for filtering.
+- `status` (`"ALL" | "ACTIVE" | "INACTIVE"`, optional) — Represents user status.
+
+### `PoliciesUserIdsSchema`
+
+- `contains` (`"CONTAINS" | "DOES_NOT_CONTAIN"`, optional)
+- `ids` (`string[]`, optional) — Identifiers used for filtering.
+- `status` (`"ALL" | "ACTIVE" | "INACTIVE"`, optional) — Represents user status.

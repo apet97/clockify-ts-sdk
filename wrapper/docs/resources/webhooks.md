@@ -6,6 +6,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `listForAddon`
 
+Get all webhooks for addon on a workspace
+
 `ListForAddonWebhooksRequest`:
 
 - `workspaceId` (`string`, required)
@@ -13,12 +15,16 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `list`
 
+Get all webhooks on a workspace
+
 `ListWebhooksRequest`:
 
 - `workspaceId` (`string`, required)
 - `type` (`ClockifyApi.WebhookType`, optional) — Represents a webhook type.
 
 ## `create`
+
+Create a webhook
 
 `WebhookRequest`:
 
@@ -31,12 +37,18 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `get`
 
+Get a specific webhook by ID
+
 `GetWebhooksRequest`:
 
 - `workspaceId` (`string`, required)
 - `webhookId` (`string`, required)
 
 ## `update`
+
+Update a webhook
+
+Clockify can clear or reset what the request leaves out. `webhookUpdate` from `@apet97/clockify115-sdk/updates` keeps it.
 
 `UpdateWebhooksRequest`:
 
@@ -50,12 +62,16 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `delete`
 
+Delete a webhook
+
 `DeleteWebhooksRequest`:
 
 - `workspaceId` (`string`, required)
 - `webhookId` (`string`, required)
 
 ## `searchLogs`
+
+Get logs for a webhook
 
 `SearchLogsWebhooksRequest`:
 
@@ -70,6 +86,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `getWebhookEventStatusesWithLatestLog`
 
+Get webhook event statuses for a webhook
+
 `GetWebhookEventStatusesWithLatestLogWebhooksRequest`:
 
 - `workspaceId` (`string`, required)
@@ -79,6 +97,8 @@ A request type with body fields also accepts them nested: the path and query fie
 - `statuses` (`"SUCCEEDED" | "RETRYING" | "FAILED"`, optional) — Represents a filter for webhook event status.
 
 ## `updateToken`
+
+Generate a new webhook token
 
 `UpdateTokenWebhooksRequest`:
 

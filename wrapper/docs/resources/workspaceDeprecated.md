@@ -4,6 +4,8 @@
 
 ## `removeMember`
 
+Remove user from a workspace
+
 `RemoveMemberWorkspaceDeprecatedRequest`:
 
 - `workspaceId` (`string`, required)

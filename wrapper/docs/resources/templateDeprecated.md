@@ -6,6 +6,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `getTemplates`
 
+Get all templates on a workspace
+
 `GetTemplatesTemplateDeprecatedRequest`:
 
 - `workspaceId` (`string`, required)
@@ -17,12 +19,16 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `createMany`
 
+Create templates on a workspace
+
 `CreateManyTemplateDeprecatedRequest`:
 
 - `workspaceId` (`string`, required)
 - `body` (`ClockifyApi.TemplateRequest[]`, required)
 
 ## `getTemplate`
+
+Get template by ID on a workspace
 
 `GetTemplateTemplateDeprecatedRequest`:
 
@@ -33,6 +39,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `update`
 
+Update a template
+
 `UpdateTemplateDeprecatedRequest`:
 
 - `workspaceId` (`string`, required)
@@ -41,7 +49,25 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `delete1`
 
+Delete a template
+
 `Delete1TemplateDeprecatedRequest`:
 
 - `workspaceId` (`string`, required)
 - `templateId` (`string`, required)
+
+## Types
+
+### `TemplateRequest`
+
+- `name` (`string`, required) — Represents a template name.
+- `projectsAndTasks` (`ClockifyApi.ProjectTaskTupleRequest[]`, required) — Represents a list of template's projects and tasks.
+- `timeEntryIds` (`string[]`, optional) — Represents a set of template time entry ids.
+- `timeViewMode` (`string`, optional)
+- `weekStart` (`string`, optional) — Represents a date of the starting day of the week in the yyyy-MM-dd format.
+
+### `ProjectTaskTupleRequest`
+
+- `projectId` (`string`, required)
+- `taskId` (`string`, optional)
+- `type` (`string`, optional)

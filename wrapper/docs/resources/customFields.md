@@ -6,16 +6,20 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `listForWorkspace`
 
+Get custom fields on a workspace
+
 `ListForWorkspaceCustomFieldsRequest`:
 
 - `workspaceId` (`string`, required)
 - `name` (`string`, optional) — Filters custom fields by a string contained in the custom field name.
 - `status` (`ClockifyApi.CustomFieldStatus`, optional) — Filters custom fields by custom field status.
 - `entity-type` (`ClockifyApi.CustomFieldEntityType[]`, optional) — see [Common fields](#common-fields)
-- `page` (`number`, optional) — 1-based page index. Default 1.
-- `page-size` (`number`, optional) — Page size (number of items per page). Default 50; maximum 200.
+- `page` (`number`, optional) — Ignored: Clockify returns the whole list in one answer.
+- `page-size` (`number`, optional) — Ignored: Clockify returns the whole list in one answer.
 
 ## `createForWorkspace`
+
+Create custom field on a workspace
 
 `CreateForWorkspaceCustomFieldsRequest`:
 
@@ -33,6 +37,12 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `updateForWorkspace`
 
+Update custom field on workspace
+
+Updates a custom field on a workspace.
+
+Clockify can clear or reset what the request leaves out. `customFieldUpdate` from `@apet97/clockify115-sdk/updates` keeps it.
+
 `UpdateForWorkspaceCustomFieldsRequest`:
 
 - `workspaceId` (`string`, required)
@@ -43,11 +53,13 @@ A request type with body fields also accepts them nested: the path and query fie
 - `onlyAdminCanEdit` (`boolean`, optional) — Flag to set whether custom field is modifiable only by admin users.
 - `placeholder` (`string | null`, optional) — Represents a custom field placeholder value.
 - `required` (`boolean`, optional) — Flag to set whether custom field is mandatory or not.
-- `status` (`ClockifyApi.CustomFieldStatus`, optional)
+- `status` (`ClockifyApi.CustomFieldStatus`, optional) — Left out, the field becomes INACTIVE.
 - `type` (`ClockifyApi.CustomFieldType`, required)
 - `workspaceDefaultValue` (`ClockifyApi.CustomFieldValue | null`, optional)
 
 ## `deleteForWorkspace`
+
+Delete a custom field
 
 `DeleteForWorkspaceCustomFieldsRequest`:
 
@@ -56,16 +68,24 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `listForProject`
 
+Get custom fields on a project
+
 `ListForProjectCustomFieldsRequest`:
 
 - `workspaceId` (`string`, required)
 - `projectId` (`string`, required)
 - `status` (`ClockifyApi.CustomFieldStatus`, optional) — Filters custom fields by custom field status.
 - `entity-type` (`ClockifyApi.CustomFieldEntityType[]`, optional) — see [Common fields](#common-fields)
-- `page` (`number`, optional) — 1-based page index. Default 1.
-- `page-size` (`number`, optional) — Page size (number of items per page). Default 50; maximum 200.
+- `page` (`number`, optional) — Ignored: Clockify returns the whole list in one answer.
+- `page-size` (`number`, optional) — Ignored: Clockify returns the whole list in one answer.
 
 ## `updateForProject`
+
+Update custom field on a project
+
+Updates a custom field's default value and/or status on a project.
+
+Clockify can clear or reset what the request leaves out. `projectCustomFieldUpdate` from `@apet97/clockify115-sdk/updates` keeps it.
 
 `UpdateForProjectCustomFieldsRequest`:
 
@@ -76,6 +96,8 @@ A request type with body fields also accepts them nested: the path and query fie
 - `status` (`ClockifyApi.CustomFieldStatus`, optional)
 
 ## `removeFromProject`
+
+Remove custom field from a project
 
 `RemoveFromProjectCustomFieldsRequest`:
 

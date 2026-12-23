@@ -6,12 +6,16 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `get`
 
+Get a member's profile
+
 `GetMemberProfilesRequest`:
 
 - `workspaceId` (`string`, required)
 - `userId` (`string`, required)
 
 ## `update`
+
+Update a member's profile
 
 `UpdateMemberProfilesRequest`:
 
@@ -24,3 +28,10 @@ A request type with body fields also accepts them nested: the path and query fie
 - `weekStart` (`ClockifyApi.UsersDayOfWeek`, optional)
 - `workCapacity` (`string`, optional) — Represents work capacity as a time duration in ISO-8601 format. For example, PT7H.
 - `workingDays` (`("MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY")[]`, optional) — Live Clockify serializes working days as an array of day enum strings; JSON-encoded strings are rejected.
+
+## Types
+
+### `UpsertUserCustomFieldRequest`
+
+- `customFieldId` (`string`, required)
+- `value` (`unknown | null`, optional) — Represents custom field value.

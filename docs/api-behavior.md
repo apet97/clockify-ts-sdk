@@ -392,10 +392,13 @@ rate or a failed request.
   loop that waits for an empty page never ends.
 - Without `archived`, a list returns archived and active rows. Only `archived=false` leaves the archived ones out.
 - Some lists come in an envelope: time-off requests `{count, requests}`, webhooks `{workspaceWebhookCount, webhooks}`,
-  expenses `{expenses: {expenses, count}}`. The three entity-change lists are plain arrays.
+  expenses `{expenses: {expenses, count}}`, invoices `{total, invoices}`, expense categories `{count, categories}`,
+  shared reports `{count, reports}`, time-off balances `{count, balances}`. The three entity-change lists are plain
+  arrays.
 - In an unrecorded live run on 2026-12-18, `GET /entities/updated?type=APPROVAL_REQUESTS` answered 500 for six windows
   with approvals, withdrawn approvals or a withdrawn submission, and 200 with no rows for the two windows around a
   rejection. It listed no rejected request and no withdrawn submission.
+- The project list ignores `access` (`probe-project-lists.json` rows 15, 27 and 28): filter the rows by `public`.
 - The approval list ignores a user and a date window. The expense list ignores `start` and `end`;
   `listExpensesFiltered` filters the rows and says when it could not read them all.
 - A row can hold `null` where you expect a value: an expense's `category`, a time-off request's `status`, a member's
@@ -450,7 +453,7 @@ the PUT accepts, and applies only your change. It refuses a record without a fie
 | --- | --- |
 | Time entry | Clears task, tags and description. A member's PUT also sets each custom field back to its default; the owner's kept the values; no recording shows another role. Where the workspace requires a project, a PUT without `projectId` answers 400; that it clears the project elsewhere was not measured. |
 | Tag | Resets `archived` to false, so a rename restores an archived tag |
-| Client | Clears `ccEmails`. Two observations of the currency contradict each other, so it is carried. |
+| Client | Clears email, address, note and `ccEmails`. Two observations of the currency contradict each other, so it is carried. |
 | Project | Resets `isPublic` and `billable` to false and keeps the rates. Color, note, client and archived flag are unconfirmed, so they are carried. |
 | Task | Clears the assignees and keeps the estimate. While `taskBillableEnabled` is false in the workspace, no update changes `billable`, also not one that sends it ([recording](../spec/evidence/recordings/live-other-types.json), row 101). |
 | Custom field | Makes the field `INACTIVE` without a `status`, resets `required` and `onlyAdminCanEdit` to false, clears description, placeholder and default value, keeps the type. Refuses a missing name, and missing `allowedValues` of a dropdown. `null` does the same. That is not recorded for a `required` or `onlyAdminCanEdit` that is true, nor for the options of a dropdown. |
@@ -649,6 +652,8 @@ A project total can disagree with its entries. Check the entries and the total b
   `visibleToUsers` and the present members of its `visibleToUserGroups`; the workspace owner gets 403 too.
 - When the only group of a report is deleted, `visibleToUsers` names all administrators, and they open it
   ([a report for a group](../spec/evidence/recordings/live-group-shared-report.json)).
+- A new report stores each part of the filter as it was sent, and its own default for `null`. A currency code in
+  `currency.ids` selects nothing ([each part](../spec/evidence/recordings/live-everyday-gaps.json)).
 - A report keeps its `type` and `filter` for life. An update with others answers 200 and changes neither
   ([the type and 26 parts of the filter](../spec/evidence/recordings/live-link-parts.json)). `sharedReportConflicts`
   names the parts that an update would not change. For another filter, create a new report.
@@ -1080,7 +1085,6 @@ These answer 404 or 405, so the SDK has no method for them.
 
 | Route | Instead |
 | --- | --- |
-| Stop the timer | `stopRunningEntry` |
 | Archive a project or client | `projectUpdate`, `clientUpdate` with `archived: true` |
 | Get one time-off request | `findTimeOffRequest` |
 | Get one holiday | `findHoliday` |

@@ -6,6 +6,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `list`
 
+Get all invoices on a workspace
+
 `ListInvoicesRequest`:
 
 - `workspaceId` (`string`, required)
@@ -16,6 +18,8 @@ A request type with body fields also accepts them nested: the path and query fie
 - `sort-order` (`ClockifyApi.InvoicesSortOrder`, optional) — Sort order. Default: ASCENDING.
 
 ## `create`
+
+Add an invoice
 
 `InvoiceCreateRequest`:
 
@@ -29,12 +33,18 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `get`
 
+Get an invoice by ID
+
 `GetInvoicesRequest`:
 
 - `workspaceId` (`string`, required)
 - `invoiceId` (`string`, required)
 
 ## `update`
+
+Update an invoice
+
+Clockify can clear or reset what the request leaves out. `invoiceUpdate` from `@apet97/clockify115-sdk/updates` keeps it.
 
 `UpdateInvoicesRequest`:
 
@@ -45,18 +55,20 @@ A request type with body fields also accepts them nested: the path and query fie
 - `clientId` (`string`, optional)
 - `companyId` (`string | null`, optional)
 - `currency` (`string`, required) — Represents the currency used by the invoice.
-- `discountPercent` (`number`, optional) — Represents an invoice discount percent as double. Optional on the wire (omission is accepted); an invoice PUT replaces the stored invoice, so send the current value to keep it.
+- `discountPercent` (`number`, optional) — In percent. Left out, it becomes 0. To keep it, divide the `discount` of the read by 100: the read has percent × 100.
 - `dueDate` (`string`, required) — Represents an invoice due date in yyyy-MM-ddThh:mm:ssZ format.
 - `issuedDate` (`string`, required) — Represents an invoice issued date in yyyy-MM-ddThh:mm:ssZ format.
-- `note` (`string | null`, optional) — Represents an invoice note.
+- `note` (`string | null`, optional) — Represents an invoice note. Left out, it is cleared.
 - `number` (`string`, required) — Represents an invoice number.
-- `subject` (`string | null`, optional) — Represents an invoice subject.
-- `tax2Percent` (`number`, optional) — Represents an invoice tax 2 percent as double. Optional on the wire (omission is accepted); an invoice PUT replaces the stored invoice, so send the current value to keep it.
-- `taxPercent` (`number`, optional) — Represents an invoice tax percent as double. Optional on the wire (omission is accepted); an invoice PUT replaces the stored invoice, so send the current value to keep it.
+- `subject` (`string | null`, optional) — Represents an invoice subject. Left out, it is cleared.
+- `tax2Percent` (`number`, optional) — In percent. Left out, it becomes 0. To keep it, divide the `tax2` of the read by 100: the read has percent × 100.
+- `taxPercent` (`number`, optional) — In percent. Left out, it becomes 0. To keep it, divide the `tax` of the read by 100: the read has percent × 100.
 - `taxType` (`ClockifyApi.TaxType`, optional)
 - `visibleZeroFields` (`ClockifyApi.VisibleZeroFieldsInvoice | ClockifyApi.VisibleZeroFieldsInvoice[]`, optional) — Represents one or more zero value invoice fields that will be visible.
 
 ## `delete`
+
+Delete an invoice
 
 `DeleteInvoicesRequest`:
 
@@ -65,12 +77,16 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `duplicate`
 
+Duplicate an invoice
+
 `DuplicateInvoicesRequest`:
 
 - `workspaceId` (`string`, required)
 - `invoiceId` (`string`, required)
 
 ## `export`
+
+Export an invoice
 
 `ExportInvoicesRequest`:
 
@@ -80,6 +96,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `updateStatus`
 
+Change an invoice status
+
 `UpdateStatusInvoicesRequest`:
 
 - `workspaceId` (`string`, required)
@@ -88,22 +106,42 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `filter`
 
+Filter out invoices
+
 `FilterInvoicesRequest`:
 
 - `workspaceId` (`string`, required)
 - `clients` (`ClockifyApi.ContainsArchivedFilterRequest`, optional)
 - `companies` (`ClockifyApi.BaseFilterRequest | null`, optional)
-- `exactAmount` (`number | null`, optional) — If provided, filters invoices with the exact amount.
-- `exactBalance` (`number | null`, optional) — If provided, filters invoices with the exact balance.
-- `greaterThanAmount` (`number | null`, optional) — If provided, filters invoices with amount greater than specified.
-- `greaterThanBalance` (`number | null`, optional) — If provided, filters invoices with balance greater than specified.
+- `exactAmount` (`number | null`, optional) — If provided, filters invoices with the exact amount, in minor units (5000 = 50.00).
+- `exactBalance` (`number | null`, optional) — If provided, filters invoices with the exact balance, in minor units (5000 = 50.00).
+- `greaterThanAmount` (`number | null`, optional) — If provided, filters invoices with amount greater than specified, in minor units (5000 = 50.00).
+- `greaterThanBalance` (`number | null`, optional) — If provided, filters invoices with balance greater than specified, in minor units (5000 = 50.00).
 - `invoiceNumber` (`string | null`, optional) — If provided, filters invoices that contain the provided string in their invoice number.
 - `issueDate` (`ClockifyApi.TimeRangeRequestDtoV1 | null`, optional)
-- `lessThanAmount` (`number | null`, optional) — If provided, filters invoices with amount less than specified.
-- `lessThanBalance` (`number | null`, optional) — If provided, filters invoices with balance less than specified.
+- `lessThanAmount` (`number | null`, optional) — If provided, filters invoices with amount less than specified, in minor units (5000 = 50.00).
+- `lessThanBalance` (`number | null`, optional) — If provided, filters invoices with balance less than specified, in minor units (5000 = 50.00).
 - `page` (`number | null`, optional)
 - `pageSize` (`number | null`, optional)
 - `sortColumn` (`ClockifyApi.InvoiceSortColumn | null`, optional)
 - `sortOrder` (`ClockifyApi.InvoicesSortOrder | null`, optional)
 - `statuses` (`ClockifyApi.InvoiceStatus[] | null`, optional) — Represents a list of invoice statuses.
 - `strictSearch` (`boolean | null`, optional) — When true, search by invoice number only returns invoices whose number exactly matches the provided string.
+
+## Types
+
+### `ContainsArchivedFilterRequest`
+
+- `contains` (`ClockifyApi.ContainsOperator`, optional)
+- `ids` (`string[]`, optional) — Represents a list of filter identifiers.
+- `status` (`ClockifyApi.EntityStatus`, optional)
+
+### `BaseFilterRequest`
+
+- `contains` (`ClockifyApi.ContainsOperator`, optional)
+- `ids` (`string[]`, optional) — Represents a list of filter identifiers.
+
+### `TimeRangeRequestDtoV1`
+
+- `issue-date-end` (`string`, optional) — Represents a date in yyyy-MM-dd format.
+- `issue-date-start` (`string`, optional) — Represents a date in yyyy-MM-dd format.

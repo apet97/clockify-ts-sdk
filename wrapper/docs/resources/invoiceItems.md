@@ -6,6 +6,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `create`
 
+Add item to an invoice
+
 `AddInvoiceItemRequest`:
 
 - `workspaceId` (`string`, required)
@@ -18,6 +20,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `delete`
 
+Delete item from an invoice
+
 `DeleteInvoiceItemsRequest`:
 
 - `workspaceId` (`string`, required)
@@ -25,6 +29,8 @@ A request type with body fields also accepts them nested: the path and query fie
 - `order` (`number`, required) — Represents an invoice item order.
 
 ## `import`
+
+Import time entries and expenses to an invoice
 
 `ImportInvoiceItemsRequest`:
 
@@ -42,3 +48,11 @@ A request type with body fields also accepts them nested: the path and query fie
 - `timeEntryPrimaryGroupBy` (`ClockifyApi.TimeEntryPrimaryGroupBy | null`, optional)
 - `timeEntrySecondaryGroupBy` (`ClockifyApi.TimeEntrySecondaryGroupBy | null`, optional)
 - `to` (`string`, required) — Represents date and time in the yyyy-MM-ddThh:mm:ssZ format.
+
+## Types
+
+### `ContainsArchivedFilterRequest`
+
+- `contains` (`ClockifyApi.ContainsOperator`, optional)
+- `ids` (`string[]`, optional) — Represents a list of filter identifiers.
+- `status` (`ClockifyApi.EntityStatus`, optional)

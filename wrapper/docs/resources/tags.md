@@ -6,6 +6,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `list`
 
+List tags
+
 `ListTagsRequest`:
 
 - `workspaceId` (`string`, required)
@@ -15,10 +17,12 @@ A request type with body fields also accepts them nested: the path and query fie
 - `archived` (`boolean`, optional) — Filters the result whether tags are archived or not.
 - `sort-column` (`"ID" | "NAME"`, optional) — Represents a column to be used as sorting criteria.
 - `sort-order` (`"ASCENDING" | "DESCENDING"`, optional) — Represents a sorting mode.
-- `page` (`number`, optional) — 1-based page number for shared report pagination (integer, default 1).
+- `page` (`number`, optional) — 1-based page number (integer, default 1).
 - `page-size` (`number`, optional) — Hyphenated `page-size` is the documented spelling for v1 listing endpoints. Note: shared-reports uses `pageSize` (camelCase); the hyphenated form is silently ignored there.
 
 ## `create`
+
+Create tag
 
 `TagCreate`:
 
@@ -27,12 +31,18 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `get`
 
+Get tag
+
 `GetTagsRequest`:
 
 - `workspaceId` (`string`, required)
 - `tagId` (`string`, required)
 
 ## `update`
+
+Update tag
+
+Clockify can clear or reset what the request leaves out. `tagUpdate` from `@apet97/clockify115-sdk/updates` keeps it.
 
 `UpdateTagsRequest`:
 
@@ -42,6 +52,8 @@ A request type with body fields also accepts them nested: the path and query fie
 - `name` (`string`, required) — Tag name. The live API returns 400 when it is omitted or empty, so always send the current name (a PUT replaces the tag).
 
 ## `delete`
+
+Delete tag
 
 `DeleteTagsRequest`:
 

@@ -6,6 +6,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `listForPolicy`
 
+Get balances for a policy
+
 `ListForPolicyBalancesRequest`:
 
 - `workspaceId` (`string`, required)
@@ -17,6 +19,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `update`
 
+Update a balance
+
 `UpdateBalancesRequest`:
 
 - `workspaceId` (`string`, required)
@@ -26,6 +30,8 @@ A request type with body fields also accepts them nested: the path and query fie
 - `value` (`number`, optional) — Represents the change in balance value.
 
 ## `getForUser`
+
+Get balance for a user
 
 `GetForUserBalancesRequest`:
 

@@ -6,6 +6,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `list`
 
+Get all expense categories
+
 `ListExpenseCategoriesRequest`:
 
 - `workspaceId` (`string`, required)
@@ -18,6 +20,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `create`
 
+Add an expense category
+
 `ExpenseCategoryRequest`:
 
 - `workspaceId` (`string`, required)
@@ -27,6 +31,10 @@ A request type with body fields also accepts them nested: the path and query fie
 - `unit` (`string`, optional) — Represents a valid expense category unit.
 
 ## `update`
+
+Update an expense category
+
+Clockify can clear or reset what the request leaves out. `expenseCategoryUpdate` from `@apet97/clockify115-sdk/updates` keeps it.
 
 `UpdateExpenseCategoriesRequest`:
 
@@ -39,12 +47,16 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `delete`
 
+Delete an expense category
+
 `DeleteExpenseCategoriesRequest`:
 
 - `workspaceId` (`string`, required)
 - `categoryId` (`string`, required)
 
 ## `archive`
+
+Archive an expense category
 
 `ArchiveExpenseCategoriesRequest`:
 

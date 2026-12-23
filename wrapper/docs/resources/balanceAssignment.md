@@ -6,6 +6,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `createBalanceAssignment`
 
+Creates a new balance assignment for a user in policy
+
 `CreateBalanceAssignmentBalanceAssignmentRequest`:
 
 - `workspaceId` (`string`, required)
@@ -16,6 +18,8 @@ A request type with body fields also accepts them nested: the path and query fie
 - `userIds` (`string[]`, required) — Represents list of users' identifiers whose balance is to be updated.
 
 ## `updateBalanceAssignment`
+
+Updates a specific balance assignment
 
 `UpdateBalanceAssignmentBalanceAssignmentRequest`:
 
@@ -29,6 +33,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `deleteBalanceAssignment`
 
+Deletes a specific balance assignment
+
 `DeleteBalanceAssignmentBalanceAssignmentRequest`:
 
 - `workspaceId` (`string`, required)
@@ -39,8 +45,17 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `getBalanceAssignmentsForUserAndPolicy`
 
+Get all balance assignments of a user in policy
+
 `GetBalanceAssignmentsForUserAndPolicyBalanceAssignmentRequest`:
 
 - `workspaceId` (`string`, required)
 - `userId` (`string`, required)
 - `policyId` (`string`, required)
+
+## Types
+
+### `DateRangeV1Request`
+
+- `end` (`string`, optional) — Provide end date in YYYY-MM-DD format.
+- `start` (`string`, optional) — Provide start date in YYYY-MM-DD format.
