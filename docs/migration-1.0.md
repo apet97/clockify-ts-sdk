@@ -59,6 +59,9 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | `status` or `amount` of `invoices create --json` as `""` or `0` | The fields are missing when Clockify sends none. `invoices list` has them. |
 | An option with an empty value, such as `--workspace ""` or `projects list --client ""` <!-- An option with an empty or blank value is a usag --> | Leave the option out. In a shell: `${CLIENT:+--client "$CLIENT"}`. |
 | `webhooks create --trigger-source` without `--trigger-source-type` <!-- `webhooks create` refuses `--trigger-source` wit --> | Add the type, such as `PROJECT_ID`. A webhook that you created without it covers the whole workspace: look for `WORKSPACE_ID` in `clk115 webhooks list`, delete it and create it again. |
+| `clk115 log` or `start` without a flag on a billable project <!-- `log` and `start` make time on a billable project --> | The time is now billable. Pass `--no-billable` for time that stays off an invoice. |
+| The CSV or `--fields` columns of `reports summary`, `detailed` or `weekly`, such as `_id` or `duration` <!-- `reports summary`, `detailed` and `weekly` print a --> | One row for each group or entry, with names, `hours` and one amount for each currency, such as `amount USD`. An old name in `--fields` gives empty cells and a warning. Read IDs, seconds and minor units from `--json`. |
+| An amount in cents in the table of `invoices list` or `expenses list`, which a pipe gets too <!-- The tables of `invoices list` and `expenses list` --> | It is in major units: `607.86`, not `60786`. In a script read `totalMinor` of `--json`. |
 | `timeoff list` without `--status` <!-- `timeoff list` without `--status` lists the requ --> | Add `--status PENDING`. Without it the list has every status. |
 
 ## MCP server
@@ -70,6 +73,7 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | A plain `end` date of `clockify_review_day` or `clockify_review_week` <!-- `clockify_review_day` and `clockify_review_week` ta --> | Pass the last day of the range. It counts now: for 1 to 5 December, `"end": "2026-12-05"`, not the 6th. |
 | `client` beside a `project_id` in `clockify_create_work_package`, to create the client <!-- `clockify_create_work_package` warns (`project_not --> | `clockify_clients_create`, then `clockify_projects_update` with its `clientId`. |
 | `half_day: false` with a `half_day_period`, or `isHalfDay: false` with a `halfDayPeriod` <!-- `clockify_request_time_off` with `half_day_period --> | Leave the half out for a full day. A half alone asks for half a day. |
+| Time without `billable` on a billable project, from `clockify_log_work`, `clockify_start_work`, `clockify_switch_work`, `clockify_entries_log` or `clockify_timer_start` <!-- `clockify_log_work`, `clockify_start_work`, `clock --> | The time is now billable. Pass `billable: false` for time that stays off an invoice. |
 | `clockify_time_off_policies_create` without `timeUnit` <!-- `clockify_time_off_policies_create` needs `timeU --> | `DAYS` or `HOURS`. |
 | Your own resend after "Too many requests" <!-- Write tools send a write again when Clockify ref --> | Remove it: the server resends what Clockify's own rate limit refused. |
 | A retry of a write after a 4xx or 429 reply <!-- A write answered with any Clockify error reply ( --> | Read back first. The recovery is `retryable: false`. |

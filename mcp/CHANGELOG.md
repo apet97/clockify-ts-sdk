@@ -17,6 +17,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 - Write tools send a write again when Clockify refuses it for its own rate limit (a 429 whose `message` is "Too many requests!" or "Too many requests"), which Clockify answers before applying it, through the SDK's `resendRefusedWrite`; the request's cancellation ends the pause. A write refused every time needs no read-back. A write answered with any other 429 still asks for one.
 - A write answered with any Clockify error reply (4xx or 429) may have been applied (AM-4). Its recovery is `retryable: false`, starts with the read-back advice and keeps the reply's own advice after it; a write tool is no longer named as the recovery `tool`. Before, a 4xx counted as a refusal and kept its specific hint and tool. Report tools repeat a failed report POST within the read budget, as a read. Migration: read back before repeating the write.
 - An exact operation tool refuses an empty, blank or partly blank required ID list (`time-entry-ids`, entity-change `type`) before the preview, so no confirm token is issued and nothing is sent.
+- `clockify_log_work`, `clockify_start_work`, `clockify_switch_work`, `clockify_entries_log` and `clockify_timer_start` make time on a billable project billable (with a task, when the task is billable too) when `billable` is left out. Clockify saves such an entry as not billable, so the time was on no invoice. Migration: pass `billable: false` for time that stays off.
 
 ### Added
 
@@ -110,7 +111,6 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 - A tool that takes a name answers a missing one with up to five near names and their IDs, for a part of the name ("website"), a typing mistake or another word order. It only said "not found". A missing person points to `clockify_users_list`.
 - `clockify_fix_entry` warns when an entry moves to a project with another billable flag, because the entry keeps its own. Time without a project that gets one takes the flag of that project, also in `clockify_stop_work`.
 - `clockify_fix_entry` and `clockify_stop_work` add the tag of `tag` to the present tags. It replaced all of them. `tag_ids` still gives the whole list.
-- `clockify_log_work`, `clockify_start_work`, `clockify_switch_work`, `clockify_entries_log` and `clockify_timer_start` make time on a billable project billable (with a task, when the task is billable too) when `billable` is left out. Clockify saves such an entry as not billable, so the time was on no invoice. `billable: false` still keeps it off.
 - The README's install from a checkout works in a fresh clone: `make sdk-codegen` comes before the build. Without it, the build ended with TS2307 for `./src/core/index.js`.
 - The README shows how to use the server without a Clockify account: `node examples/serve.mjs` serves the testkit's local Clockify.
 - `clockify_entries_log` refuses a `start` without an `end` or `durationSeconds`, and sends nothing. It booked the time from the start up to now, so a start of yesterday became an entry of a day. `clockify_log_work` refused this already. `durationSeconds` alone still ends now.
