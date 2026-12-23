@@ -452,12 +452,17 @@ export function summarizeEntries(
     const sorted = [...entries].sort((a, b) => startMs(a) - startMs(b) || (idOf(a) < idOf(b) ? -1 : idOf(a) > idOf(b) ? 1 : 0));
     const issues: Array<{ code: string; entry_id?: string }> = [];
     let totalSeconds = 0;
+    const included = { breakSecondsIncluded: 0, runningSecondsIncluded: 0 };
     for (const entry of sorted) {
         const startMs = Date.parse(entry.timeInterval.start);
         const endValue = entry.timeInterval.end ?? "";
         const endMs = endValue ? Date.parse(endValue) : Date.now();
-        if (!Number.isNaN(startMs) && !Number.isNaN(endMs) && endMs > startMs)
-            totalSeconds += Math.round((endMs - startMs) / 1000);
+        if (!Number.isNaN(startMs) && !Number.isNaN(endMs) && endMs > startMs) {
+            const seconds = Math.round((endMs - startMs) / 1000);
+            totalSeconds += seconds;
+            if (entry.type === "BREAK") included.breakSecondsIncluded += seconds;
+            if (!endValue) included.runningSecondsIncluded += seconds;
+        }
         const lacks: Record<(typeof ISSUE_CODES)[number], boolean> = {
             missing_description: !str(entry.description),
             missing_project: !str(entry.projectId),
@@ -491,6 +496,8 @@ export function summarizeEntries(
             entries: entries.length,
             seconds: totalSeconds,
             hours: Math.round((totalSeconds / 3600) * 100) / 100,
+            // Clockify's reports count breaks as time too (live-break-reports.json), so the total keeps them and says so.
+            ...Object.fromEntries(Object.entries(included).filter(([, seconds]) => seconds > 0)),
             runningEntries: issues.filter((issue) => issue.code === "running_entry").length,
         },
         issueCounts: { totalIssues: issues.length, returnedIssues: returnedIssues.length, rowLimit: maxRows },
