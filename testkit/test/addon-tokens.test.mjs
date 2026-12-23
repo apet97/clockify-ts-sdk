@@ -305,22 +305,51 @@ test("the installation token gets a reason when the roster has an owner who cann
     }
 });
 
-test("a user token gets no guessed answer for a missing scope or for an operation that is closed to add-ons", async () => {
+/** The recorded request with the records of the twin. An ID that names nobody in the recording names nobody here either. */
+function closedRequest({ method, path, query, body, note }, local, hook) {
+    const known = note === "a complete body";
+    const target = path.replace("/workspaces/000000000000000000000001", root(local)).replace("{workspaceId}", local.workspaceId)
+        .replace("{addonId}", local.addonId).replace(/(webhooks\/)\d{24}/, "$1" + hook).replace(/\d{24}/g, id => id === local.workspaceId || id === hook ? id : absentId);
+    // The redaction of the recording leaves out the address and the source of a webhook, and the number of days of a balance.
+    const whole = known && target.includes("/webhooks") ? { ...body, url: "https://example.invalid/hook", triggerSource: [local.workspaceId] } :
+        body?.policyId ? { ...body, balance: 1, note: "Example" } : target.includes("/balance/assignment/") ? { balance: 1, note: "Example" } : body;
+    return [target + (query ? "?" + new URLSearchParams(query) : ""), whole ? write(method, whole) : { method }];
+}
+
+test("an operation that is closed to add-ons gives a user token the recorded answer: the body first, then the right of the person, then the add-on", async () => {
+    const wrong = [];
+    for (const [index, row] of closed.comparisons.entries()) {
+        const { local, page, call } = twin();
+        const created = await answered(await local.fetch(root(local) + "/webhooks", write("POST", { name: "Example", url: "https://example.invalid/hook",
+            webhookEvent: "NEW_TAG", triggerSourceType: "WORKSPACE_ID", triggerSource: [local.workspaceId] })));
+        const [path, init] = closedRequest(row, local, created.data.id);
+        const token = await page({ role: row.role }), before = structuredClone(local.state);
+        const reply = await call(token, path, { ...init, headers: auth(token) });
+        const { status, code, message, response } = row.userToken;
+        // Of several faults in one body, Clockify names one at random.
+        const same = reply.status === status && (status === 200 ? assert.deepEqual(reply.data, response) === undefined :
+            reply.data.code === code && (row.differs?.includes("message") && status === 400 || JSON.stringify(row.body) === "{}" || reply.data.message === message));
+        if (!same) wrong.push([index, row.role, row.operation, reply.status, reply.data?.message, "recorded", status, message]);
+        assert.deepEqual(local.state, before, row.operation);
+        assert.equal(local.requests.at(-1).role, row.role);
+    }
+    assert.deepEqual(wrong, []);
+});
+
+test("a user token gets no guessed answer for a missing scope or for a closed operation of a project manager", async () => {
     // Recorded with a user token, for the four roles that the workspace of the recording has.
     const all = twin(), none = twin({ manifest: { key: "example.tokens", scopes: [], components: [{ path: "/page" }] } });
-    const list = root(all.local) + "/webhooks";
-    for (const role of ["owner", "admin", "team_manager", "member"]) {
-        const { status, code, message } = closed.comparisons.find(row => row.role === role && row.operation === "webhooks.list").userToken;
-        assert.deepEqual(await all.call(await all.page({ role }), list), { status, data: { code, message } }, role);
-    }
-    const manager = await all.call(await all.page({ role: "project_manager" }), list);
+    const manager = await all.call(await all.page({ role: "project_manager" }), root(all.local) + "/webhooks");
     assert.deepEqual([manager.status, manager.data.parameter], [501, "role"]);
     for (const role of ["owner", "member"]) {
-        assert.equal((await all.call(await all.page({ role }), list + "/" + absentId)).status, 501, role);
         const reply = await none.call(await none.page({ role }), root(none.local) + "/user-groups");
         assert.equal(reply.status, 501, role);
         assert.match(reply.data.reason, /GROUP_READ/);
     }
+    // No recording shows whether Clockify checks the plan or the add-on first.
+    const free = twin({ plan: "FREE" });
+    const field = await free.call(await free.page({ role: "owner" }), root(free.local) + "/custom-fields", { ...write("POST", { name: "Example", type: "TXT", entityType: "TIMEENTRY" }) });
+    assert.deepEqual([field.status, field.data.parameter], [501, "plan"]);
     assert.equal((await none.call(none.local.authToken, root(none.local) + "/invoices")).status, 401);
 });
 

@@ -101,7 +101,7 @@ These requests also return the unknown result:
 - Each request with a user token whose person lost the role of the token (the exchange included), and each after the roster gives the emulator's own user another role. Also each request but `GET /user` with the user token of the add-on's own user.
 - The exchange with an add-on token and an API key together, or for a 24-character ID that is not lower-case hexadecimal.
 - A user token when the manifest lacks the scope of the operation, except for the owner and a member on nine list reads; the message names the scope. The installation token gets the recorded 401.
-- With a user token, an operation that Clockify closes to add-ons, except `webhooks.list` for an owner, an admin, a team manager and a member.
+- With the user token of a project manager, an operation that Clockify closes to add-ons. With every other user token, such an operation on a plan that does not have it, and `POST /workspaces`. The other answers are [recorded](../spec/evidence/recordings/addon-user-tokens-closed.json): a wrong body gets its 400, a person without the right gets 403, and an owner or admin gets 401 "API is not accessible."
 - Each request with a user token of an add-on that is inactive or has not answered `INSTALLED` yet. The installation token gets 401 with code 4017.
 
 ### Filter local lists

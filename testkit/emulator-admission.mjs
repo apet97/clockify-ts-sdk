@@ -280,6 +280,10 @@ const bodiless = {
  */
 export function bodyAnswer(action, body, caller, modeled) {
     if (plain(body)) return;
+    if (action === "templateDeprecated.createMany" && Array.isArray(body) && !body.length) {
+        return { status: 400, code: 501, message: "Request body is incorrect", assumed: caller === "project_manager",
+            source: "spec/evidence/recordings/addon-user-tokens-closed.json#/comparisons/22" };
+    }
     const { properties, required = [] } = catalogued(action)?.input ?? {}, type = properties?.body?.type;
     if (!type || (Array.isArray(body) ? type === "array" : body === undefined && !required.includes("body"))) return;
     // The behaviour model reads a missing list of templates as an empty one, and its refusal is marked as synthetic.
