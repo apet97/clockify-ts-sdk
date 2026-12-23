@@ -214,6 +214,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- An entry that was created, changed or stopped before the lock date is unlocked again when the lock date is lifted or moved to before it. It kept `isLocked: true` for good, and each time report over it answered 501. The twin works `isLocked` out from the lock date for each reply and each webhook, as Clockify does (`live-settings-lock.json` rows 12 and 41), so `local.state` no longer holds it.
 - `asRole` with the emulator's own role throws "Conflicting primary caller." when `settings`, `scope` or `recordedSettings` differ from those of the emulator. It ignored them without a word, so a test of a restriction passed. `asUser` already threw. Migration: give them to `createClockifyEmulator`.
 - A project manager that `asRole("project_manager")` adds manages the projects that this manager makes: an update of such a project answers 200, where it answered 403 "Access Denied". A seeded project manager without `entities` gets 501 with the parameter `seed.users` for such an update, where a model decision answered 403.
 - A caller that is bound a second time (`asRole` or `asUser` twice for one person, or each request with a user token of an add-on) works on the one workspace. A write of the workspace's hourly or cost rate answered 200 and was lost, and after `configure()` such a caller still saw the old currencies and plan.

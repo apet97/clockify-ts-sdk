@@ -4,7 +4,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { heldRecords, valueSources } from "./emulator-approval-records.mjs";
 import { administers } from "./emulator-controls.mjs";
-import { expenseRow, lockedOn } from "./emulator-expenses.mjs";
+import { entryLocked, expenseRow } from "./emulator-expenses.mjs";
 import { denied, manages, onlyQuery, outOfSet, refusal, success, workspaceMember } from "./emulator-people-rules.mjs";
 import { explained, find, outside } from "./emulator-values.mjs";
 import { formatDuration, zonedWallClock } from "./entry-shapes.mjs";
@@ -127,7 +127,7 @@ function entryView(entry, row, ctx) {
     const timeZone = entry.timeInterval.timeZone ?? row.owner?.timeZone ?? "UTC", [zonedStart, zonedEnd] = [start, end].map(time => zonedWallClock(time, timeZone));
     const offset = (local, time) => (Date.parse(local + "Z") - Date.parse(time)) / 1000;
     // An entry that is older than the lock shows as locked, also one from before the lock was set (live-settings-lock.json row 218).
-    const isLocked = entry.isLocked === true || lockedOn(start, workspace.workspaceSettings) === true;
+    const isLocked = entryLocked(entry, workspace.workspaceSettings);
     return { id: entry.id, description: entry.description ?? "", billable, type, isLocked, approvalRequestId: decided ? row.id : null,
         tags: tags.map(({ id, name, workspaceId = ctx.workspaceId, archived = false }) => ({ id, name, workspaceId, archived })), task: task && { id: task.id, name: task.name },
         project: project && { id: project.id, name: project.name, color: project.color, clientId: project.clientId ?? "", clientName: find(state.clients, project.clientId)?.name ?? "" },

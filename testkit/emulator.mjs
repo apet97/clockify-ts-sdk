@@ -563,11 +563,9 @@ function dataTables(mock, seed, scenarios) {
     if (!scenarios.includes("required-custom-fields")) {
         state.customFields = state.customFields.filter((f) => f.id !== fixtures.customField.id);
     }
-    const cutoff = Date.parse(mock.workspace.workspaceSettings.lockTimeEntries);
     for (const entry of state.entries) {
-        if (Number.isFinite(cutoff) || scenarios.includes("locked")) {
-            entry.isLocked = entry.timeInterval.end !== null && Date.parse(entry.timeInterval.start) < cutoff;
-        }
+        // Each reply works the lock out from the lock date, which can move.
+        if (mock.workspace.workspaceSettings.lockTimeEntries != null || scenarios.includes("locked")) entry.isLocked = false;
         if ([fixtures.entries.own.id, fixtures.entries.other.id].includes(entry.id)) {
             entry.taskId = null;
             entry.projectId = null;

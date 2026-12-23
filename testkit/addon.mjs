@@ -8,6 +8,7 @@ import { requestView } from "./emulator-approval-list.mjs";
 import { followPeriod, heldRecords, inSubmittedWeek, keepSubmissions } from "./emulator-approval-records.mjs";
 import { approvalPerson, approvalPeriods, approvals } from "./emulator-approvals.mjs";
 import { emulatorRoles, rosterAssignment } from "./emulator-controls.mjs";
+import { entryLocked } from "./emulator-expenses.mjs";
 import { fromTasks, projectFields } from "./emulator-project-controls.mjs";
 import { levelAmount, membershipState, rateLevels, setMembershipStatus, workspaceMember } from "./emulator-people-rules.mjs";
 import { explained, malformedId, operationPath } from "./emulator-values.mjs";
@@ -450,7 +451,7 @@ function entryPayload(local, event, row) {
         id: row.id, description: row.description ?? null,
         ...(event === "TIME_ENTRY_SPLIT" && { taskId: row.taskId || null, tagIds: row.tagIds?.length ? row.tagIds : null }),
         userId: row.userId, billable: row.billable ?? false, projectId: row.projectId || null,
-        timeInterval: { start, end, duration, ...zonedInterval(start, end, zoneOf(user)) }, workspaceId, isLocked: row.isLocked ?? false,
+        timeInterval: { start, end, duration, ...zonedInterval(start, end, zoneOf(user)) }, workspaceId, isLocked: entryLocked(row, local.workspace.workspaceSettings),
         hourlyRate: rate("hourlyRate"), costRate: rate("costRate"),
         customFieldValues: fieldValues(local, event, row),
         type: row.type ?? "REGULAR", kioskId: row.kioskId ?? null, approvalStatus: stored.approvalStatus ?? null,

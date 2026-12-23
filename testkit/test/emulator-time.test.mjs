@@ -134,18 +134,43 @@ test("unsupported requests stay unknown on both sides of a quota boundary", asyn
 
 test("a lock schedule covers the original and supplied fixtures at their actual start times", async () => {
     const entries = [
-        { id: "before", timeInterval: { start: "2026-12-07T07:59:00Z" } },
-        { id: "at", timeInterval: { start: "2026-12-07T08:00:00Z" } },
+        { id: "before", timeInterval: { start: "2026-12-07T07:59:00Z", end: "2026-12-07T08:30:00Z" } },
+        { id: "at", timeInterval: { start: "2026-12-07T08:00:00Z", end: "2026-12-07T08:30:00Z" } },
     ];
     const e = createClockifyEmulator({ now: "2025-01-01", scenarios: ["locked"], lockSchedule: "weekly", seed: { entries } });
-    const locked = (id) => e.state.entries.find((row) => row.id === id).isLocked;
-    assert.equal(locked(e.fixtures.entries.own.id), true);
-    assert.equal(locked(e.fixtures.entries.other.id), true);
-    assert.equal(locked("before"), true);
-    assert.equal(locked("at"), false);
+    const locked = async (id) => (await sample(e, "/time-entries/" + id)).isLocked;
+    assert.equal(await locked(e.fixtures.entries.own.id), true);
+    assert.equal(await locked(e.fixtures.entries.other.id), true);
+    assert.equal(await locked("before"), true);
+    assert.equal(await locked("at"), false);
     assert.equal(entries[0].isLocked, undefined);
     await e.advance(2 * 365 * 86400000);
-    assert.equal(locked("at"), false);
+    assert.equal(await locked("at"), false);
+});
+
+test("an entry is locked only while the lock date of the workspace is after its start", async () => {
+    // live-settings-lock.json rows 12 and 41: the same entry reads false, and true once the lock is set.
+    const time = { start: "2026-12-02T09:00:00Z", end: "2026-12-02T10:00:00Z", billable: false, description: "work" };
+    const range = { dateRangeStart: "2026-12-01T00:00:00Z", dateRangeEnd: "2026-12-16T00:00:00Z", detailedFilter: {} };
+    const lock = "2026-12-12T08:00:00Z";
+    for (const role of ["owner", "admin"]) {
+        const e = createClockifyEmulator({ role, scenarios: ["locked"], rateLimit: false });
+        const create = () => sample(e, "/time-entries", "POST", time);
+        const seeded = e.state.entries.map(row => row.id);
+        const created = await create();
+        e.configure({ settings: { lockTimeEntries: null } });
+        const edited = await create(), timer = await sample(e, "/time-entries", "POST", { start: "2026-12-02T11:00:00Z", billable: false });
+        e.configure({ settings: { lockTimeEntries: lock } });
+        const replies = [created, await sample(e, "/time-entries/" + edited.id, "PUT", { ...time, description: "edited" }),
+            await sample(e, "/user/" + e.userId + "/time-entries", "PATCH", { end: "2026-12-02T12:00:00Z" })];
+        for (const reply of replies) assert.equal(reply.isLocked, true);
+        assert.equal((await sample(e, "/time-entries/" + created.id)).isLocked, true);
+        for (const lockTimeEntries of ["2026-01-01T00:00:00Z", null]) {
+            e.configure({ settings: { lockTimeEntries } });
+            for (const id of [...seeded, created.id, edited.id, timer.id]) assert.equal((await sample(e, "/time-entries/" + id)).isLocked, false, id);
+            assert.equal((await sample(e, "/reports/detailed", "POST", range)).timeentries.length > 2, true);
+        }
+    }
 });
 
 test("webhook logs apply exclusive time bounds and status before sorting and paging", async () => {
