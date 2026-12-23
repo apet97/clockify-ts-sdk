@@ -157,10 +157,10 @@ None.
 | `list` | yes | 2,450 of 2,623 | 2 of 2 | all | [row 10](../spec/evidence/recordings/probe-project-records.json) |
 | `create` | yes | 4,022 of 4,031 | 4 of 4 | all | [row 279](../spec/evidence/recordings/live-more-time-forms.json) |
 | `createFromTemplate` | yes | 268 of 276 | 4 of 4 | all | [row 157](../spec/evidence/recordings/live-project-writes.json) |
-| `get` | yes | 9,687 of 9,789 | 2 of 3, not 404 | all | [row 34](../spec/evidence/recordings/probe-project-records.json) |
+| `get` | yes | 9,693 of 9,789 | 2 of 3, not 404 | all | [row 34](../spec/evidence/recordings/probe-project-records.json) |
 | `update` | yes | 4,181 of 4,211 | 3 of 3 | owner, admin, project manager | [row 122](../spec/evidence/recordings/live-rates-on-entries.json) |
 | `delete` | yes | 3,924 of 3,953 | 2 of 2 | owner, admin | [row 59](../spec/evidence/recordings/reads-writes-admin.json) |
-| `updateEstimate` | yes | 197 of 207 | 3 of 3 | owner, admin; not project manager | [row 21](../spec/evidence/recordings/live-project-writes.json) |
+| `updateEstimate` | yes | 199 of 207 | 3 of 3 | owner, admin; not project manager | [row 21](../spec/evidence/recordings/live-project-writes.json) |
 | `setMembers` | yes | 148 of 150 | 3 of 3 | owner, admin; not project manager | [row 181](../spec/evidence/recordings/live-project-writes.json) |
 | `updateMemberships` | yes | 107 of 115 | 3 of 4, not 500/500 | owner, admin | [row 73](../spec/evidence/recordings/live-project-writes.json) |
 | `updateTemplate` | yes | 630 of 634 | 3 of 3 | all | [row 149](../spec/evidence/recordings/live-project-writes.json) |
@@ -339,7 +339,7 @@ None.
 | `changeRecurringPeriod` | yes | 102 of 105 | 2 of 2 | owner, team manager, member; not admin | [row 33](../spec/evidence/recordings/admin-domain-scheduling.json) |
 | `getUsersCapacityFiltered` | yes | 296 of 303 | 3 of 3 | all | [row 17](../spec/evidence/recordings/live-capacity.json) |
 | `getUserCapacity` | yes | 585 of 594 | 3 of 3 | owner, admin, project manager, member; not team manager | [row 23](../spec/evidence/recordings/admin-domain-scheduling.json) |
-| `copy` | yes | 86 of 86 | 4 of 5, not 400 | owner; not admin | [row 161](../spec/evidence/recordings/live-plan-forms.json) |
+| `copy` | yes | 86 of 86 | 4 of 4 | owner; not admin | [row 161](../spec/evidence/recordings/live-plan-forms.json) |
 
 ### `schedulingDeprecated`
 
