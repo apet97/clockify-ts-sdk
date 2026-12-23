@@ -27,7 +27,7 @@ describe("clockify_invoice_client_work", () => {
 
     it("refuses an issue date that it cannot read, when it has to count the due date from it", async () => {
         const { confirmed } = await start();
-        expect((await confirmed("clockify_invoice_client_work", { client: "Acme", currency: "USD", issued_date: "next monday" })).text).toContain("YYYY-MM-DD");
+        expect((await confirmed("clockify_invoice_client_work", { client: "Acme", currency: "USD", issued_date: "some day" })).text).toContain("YYYY-MM-DD");
     });
 
     it("gives each invoice of one client and day its own default number", async () => {
