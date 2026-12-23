@@ -158,12 +158,13 @@ export function checkChange(route, path, body) {
 /**
  * Sends as one role. Requests start at most every `spacingMs`. A write waits while another agent changes the settings, unless
  * the change is made for this run (`ownChange`). An abort of `signal` ends the request, and no later try follows it.
+ * `approves` is for a topic that needs an approved week: its request stays in the list of withdrawn approvals for good.
  */
-export function sender(keys, { spacing = spacingMs, clock = Date.now, ownChange = false } = {}) {
+export function sender(keys, { spacing = spacingMs, clock = Date.now, ownChange = false, approves = false } = {}) {
     let next = 0;
     return async function send(role, method, path, { query, body, holdsLock = false, token, signal } = {}) {
         const url = addressOf(method, path, query), route = routeOf(method, path);
-        checkChange(route, path, body);
+        if (!approves) checkChange(route, path, body);
         for (let said = false; method !== "GET" && !holdsLock && !ownChange && existsSync(LOCK); said = true) {
             if (!said) console.error("waiting: somebody changes a setting (" + LOCK + ")");
             await wait(1_000);
