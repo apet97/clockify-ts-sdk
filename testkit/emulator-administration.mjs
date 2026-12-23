@@ -226,7 +226,7 @@ const hoursPerDay = input => numeric(input) ?? (input.body.hoursPerDay <= 0 ? in
     input.body.hoursPerDay < 0.01 || input.body.hoursPerDay > 24 ? wrongHours : undefined);
 const required = ({ body }, field, message) => body?.[field] == null ? invalid(message) : undefined;
 
-/** A choice that is not in its set (live-plan-lists.json rows 31, 32, 146, 151 and 153, live-assignment-filters.json row 17). A query says that it may be empty. */
+/** A choice that is not in its set (live-plan-lists.json rows 31, 32, 146, 151 and 153). A query says that it may be empty. */
 const choice = (value, field, values, at) => value == null || values.includes(value) ? undefined :
     text(value) ? invalid(fromSet(field, values, at === "query" ? "can be empty and can be null" : "can't be empty and can be null")) :
         unseen("The " + field + " is recorded only as absent or as text.", at + "." + field);

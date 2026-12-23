@@ -440,7 +440,7 @@ function submit({ params, body }, ctx) {
     }, ending && policy.approve?.requiresApproval === true));
 }
 
-// The replies to a withdrawal and to a status change leave these fields out (reads-r13-admin.json row 31, reads-effect-e2-admin.json row 130).
+// The replies to a withdrawal and to a status change leave these fields out (reads-r13-admin.json row 31, live-balances.json row 172).
 const createdOnly = ["policyName", "timeUnit", "userName", "userEmail", "userTimeZone", "balance", "requesterUserId", "requesterUserName"];
 const changedReply = record => Object.fromEntries(Object.entries(record).filter(([key]) => !createdOnly.includes(key)));
 

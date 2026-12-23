@@ -132,7 +132,7 @@ export const alphabetical = new Intl.Collator("en", { sensitivity: "base" }).com
 
 /**
  * The people that the filters of a publication and of the totals of people reach, as a test of a user ID, or undefined for a form without a
- * recording (live-assignment-filters.json rows 85 to 174, live-plan-lists.json rows 53 to 138). A person counts who is in the userFilter or
+ * recording (live-assignment-filters.json rows 85 to 174, held out, and live-plan-lists.json rows 53 to 138). A person counts who is in the userFilter or
  * in a group of the userGroupFilter. A filter counts as left out when it is null or names nobody who is there: an empty list, an unknown ID, a group
  * without members (live-plan-forms.json rows 68 to 109). CONTAINS_ONLY reaches everyone, and so does DOES_NOT_CONTAIN for groups. The status of a
  * filter has no effect on an active person.

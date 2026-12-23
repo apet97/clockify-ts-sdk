@@ -68,7 +68,8 @@ const maxId = Number.MAX_SAFE_INTEGER;
 const heldTables = { timeEntryId: "entries", expenseId: "expenses", clientId: "clients", tagId: "tags",
     projectId: "projects", taskId: "tasks", invoiceId: "invoices" };
 // Measured with the owner's API key: a well-formed or malformed ID that names no record answers 400, code 501,
-// "<Record> doesn't belong to Workspace" (spec/evidence/recordings/unknown-ids.json, malformed-ids.json).
+// "<Record> doesn't belong to Workspace" (spec/evidence/recordings/entry-rules-2026-12-22.json row 87, admin-domain-scheduling.json
+// row 54, live-invoice-parts.json row 60, malformed-ids.json).
 const absentNames = { timeEntryId: "Time entry", projectId: "Project", invoiceId: "Invoice" };
 const heldReads = new Set(["timeEntries.get", "expenses.get", "projects.get", "tasks.get",
     "tasks.list", "scheduling.listOnProject", "invoices.get", "invoices.export",
@@ -76,8 +77,8 @@ const heldReads = new Set(["timeEntries.get", "expenses.get", "projects.get", "t
 
 // The task list of a missing project was answered this way 14 times in 32, and 404 "PROJECT with ID '…' not found" otherwise.
 // Clockify changes between the two from one request to the next, also for a deleted project and for an ID that is no ID. The
-// read of one task there changes between the two sentences below (live-absent-projects.json). Add-on tokens saw both answers
-// for the list, too (addon-scopes.json, addon-scopes-partial.json).
+// read of one task there changes between the two sentences below (live-absent-projects.json, held out: no
+// readable recording shows it). Add-on tokens saw both answers for the list, too (addon-scopes-partial.json).
 function absentAnswer(missing) {
     const message = missing[0] === "taskId" ? "Task doesn't belong to Project" :
         (absentNames[missing[0]] ?? "Record") + " doesn't belong to Workspace";
@@ -170,8 +171,8 @@ export function settingRefusal(route, { body, query }, settings, { role, userId,
     if (/^(?:tasks|workspaces)\.update\w*Rate$/.test(action) && typeof body?.since === "string" && !/T\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(body.since)) {
         return unseen("No recording sends this request with a since without a time, seconds or a zone.", "body.since");
     }
-    // A user rate whose since lies in the future is refused whatever the settings, as recorded (settings-variation.json row 86,
-    // live-project-writes.json rows 106 and 130).
+    // A user rate whose since lies in the future is refused whatever the settings, as recorded (live-project-writes.json rows
+    // 106 and 130).
     if (typeof body?.since === "string" && Date.parse(body.since) > now) {
         if (action === "workspaces.updateUserHourlyRate" || (memberRates.has(action) && administers(role))) return { status: 400, code: 501, message: futureSince };
         if (memberRates.has(action) || /^tasks\.update(Billable|Cost)Rate$/.test(action)) {
@@ -221,10 +222,11 @@ const foreignProject = id => malformed(id, "path.projectId") ?? denied();
 const taskStates = ["ACTIVE", "DONE", "ALL"], projectColumns = ["ID", "NAME", "CLIENT_NAME", "DURATION", "BUDGET", "PROGRESS"];
 const named = value => typeof value === "string" && value !== "";
 // Templates are refused alike for every role (spec/evidence/recordings/write-errors-*.json rows 76 to 81, repeats-*-misc.json,
-// omissions-gap2-*.json, effects-w-e1.json row 173, probe-project-lists.json rows 73 to 75). A missing template also answered "Template doesn't belong to Workspace".
+// omissions-gap2-*.json, probe-project-lists.json rows 73 to 75). A missing template also answered "Template doesn't belong to Workspace".
 /**
  * The refusal of a request for templates (write-errors-*.json, live-templates.json rows 20 to 25, 39 to 62 and 64 to 77). For a template that
- * does not exist Clockify names the user or the workspace at random (rows 18 and 20 of repeats-member-misc.json); the twin names the user.
+ * does not exist Clockify names the user or the workspace at random (rows 18 and 20 of repeats-member-misc.json, held out).
+ * live-templates.json rows 51 and 52 have both texts for a template of another person. The twin names the user.
  */
 function templateRefusal(verb, body, { templates, projects }, id, userId, role) {
     const own = templates?.filter(row => row.userId === userId);
@@ -307,7 +309,7 @@ function projectRefusal(verb, input, seed, { projectId: id, userId }, role, rese
     const required = input && (!named(input.templateProjectId) ? "Template project id is required." : !named(input.name) && "Project name is required");
     if (required) return Object.assign(refused(required), { [measuredFirst]: true });
     const template = input && projects.find(row => row.id === input.templateProjectId);
-    if (input && template && reserved) return denied(); // effects-w-e1.json rows 78, 90 and 95, live-project-writes.json rows 160 and 161
+    if (input && template && reserved) return denied(); // live-project-writes.json rows 160 and 161, write-errors-project-manager.json row 26
     if (!input || (template && !elevated)) return undefined;
     if (!template) return elevated ? refused("Project doesn't belong to Workspace") : denied();
     if (template.template !== true) return json(403, { code: 403, message: "You don't have permission to perform this action." }, {}, "observed");
