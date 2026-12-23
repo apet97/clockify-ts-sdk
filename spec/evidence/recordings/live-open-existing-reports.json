@@ -1,0 +1,251 @@
+{
+ "description": "Reports over the records that the workspace had: a preset beside dates, the number of rows without a page size, and the CSV of a shared report. Only sizes and days are kept. Recorded by scripts/live/open-questions-probe.mjs with one API key for each role; the roster of the same run confirmed the roles. Replies are whole. IDs, people and foreign text are replaced, and a list leaves out the records that the run did not make (dropped, foreignFields). The answers show records that the workspace already had (existing).",
+ "environment": "developer",
+ "recordedAt": "2026-12-23T21:58:14.007Z",
+ "producer": "scripts/live/open-questions-probe.mjs existing-reports",
+ "context": {
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "workspaceSettings": {
+   "timeRoundingInReports": false,
+   "onlyAdminsSeeBillableRates": true,
+   "activeBillableHours": true,
+   "onlyAdminsCanChangeBillableStatus": false,
+   "onlyAdminsCreateProject": true,
+   "onlyAdminsSeeDashboard": false,
+   "defaultBillableProjects": true,
+   "lockTimeEntries": null,
+   "lockTimeZone": "Europe/Belgrade",
+   "round": {
+    "round": "Round to nearest",
+    "minutes": "15"
+   },
+   "projectFavorites": true,
+   "canSeeTimeSheet": true,
+   "canSeeTracker": true,
+   "projectPickerSpecialFilter": false,
+   "forceProjects": true,
+   "forceTasks": false,
+   "forceTags": false,
+   "forceDescription": false,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeePublicProjectsEntries": false,
+   "onlyAdminsSeeProjectStatus": false,
+   "trackTimeDownToSecond": true,
+   "projectGroupingLabel": "CLIENT",
+   "adminOnlyPages": [],
+   "automaticLock": null,
+   "onlyAdminsCreateTag": false,
+   "timeApprovalEnabled": true,
+   "approvalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "TEAM_MANAGER",
+     "ADMIN"
+    ]
+   },
+   "screenshotsEnabled": false,
+   "highResolutionScreenshots": false,
+   "locationsEnabled": true,
+   "onlyAdminsCreateTask": false,
+   "timeTrackingMode": "DEFAULT",
+   "taskBillableEnabled": false,
+   "taskRateEnabled": false,
+   "invoicingEnabled": true,
+   "expensesEnabled": true,
+   "schedulingEnabled": true,
+   "companyAddress": "",
+   "canManagerEditUsersTime": false,
+   "timeOff": {
+    "active": true,
+    "regularUserCanSeeOtherUsersTimeOff": false,
+    "showDefaultPoliciesMessageToUsers": []
+   },
+   "auditLogSettings": {
+    "timeEntryStartedRecording": null,
+    "projectStartedRecording": null,
+    "clientStartedRecording": null,
+    "tagStartedRecording": null,
+    "expensesStartedRecording": null,
+    "auditEnabled": false,
+    "timeEntryAuditing": false,
+    "projectAuditing": false,
+    "clientAuditing": false,
+    "tagAuditing": false,
+    "expensesAuditing": false
+   },
+   "schedulingSettings": {
+    "enabled": true,
+    "everyoneCanSeeAllAssignments": false,
+    "whoCanCreateAssignments": "ADMINS",
+    "canSeeBillableAndCostAmount": false
+   },
+   "kioskEnabled": false,
+   "kioskAuthType": null,
+   "kioskProjectsAndTasksEnabled": false,
+   "kioskAutologinEnabled": false,
+   "canManagerLaunchKiosk": false,
+   "kioskPhotoCaptureEnabled": false,
+   "multiFactorEnabled": false,
+   "numberFormat": "PERIOD_COMMA",
+   "currencyFormat": "VALUE_SPACE_CURRENCY",
+   "favoriteEntriesEnabled": false,
+   "breakSettings": {
+    "breaksEnabled": true,
+    "defaultBreakEntities": {
+     "projectId": null,
+     "taskId": null
+    }
+   },
+   "weekStart": "MONDAY",
+   "timeViewMode": "TIME_SENSITIVE_VIEW",
+   "whitelistedForAggregateView": false,
+   "workCapacity": "PT8H",
+   "overtimeCalculationPeriod": "DAILY",
+   "decimalFormat": false,
+   "durationFormat": "FULL",
+   "entityCreationPermissions": {
+    "whoCanCreateTasks": "EVERYONE",
+    "whoCanCreateProjectsAndClients": "ADMINS",
+    "whoCanCreateTags": "EVERYONE"
+   },
+   "projectLabel": "redacted",
+   "taskLabel": "redacted",
+   "customLabels": {
+    "projectGroupingLabel": "redacted",
+    "projectLabel": "redacted",
+    "taskLabel": "redacted"
+   },
+   "workingDays": [
+    "WEDNESDAY",
+    "FRIDAY",
+    "MONDAY",
+    "TUESDAY",
+    "THURSDAY"
+   ],
+   "isCostRateActive": true,
+   "expenseApprovalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "TEAM_MANAGER",
+     "ADMIN"
+    ]
+   },
+   "isProjectPublicByDefault": true
+  },
+  "callers": {
+   "owner": "000000000000000000000002",
+   "admin": "000000000000000000000003",
+   "team_manager": "000000000000000000000004",
+   "member": "000000000000000000000005"
+  },
+  "timeZones": {
+   "owner": "Europe/Belgrade",
+   "admin": "Etc/UTC",
+   "team_manager": "Etc/UTC",
+   "member": "Etc/UTC"
+  },
+  "idBuckets": {
+   "000000000000000000000006": 2,
+   "000000000000000000000003": 4,
+   "000000000000000000000007": 4,
+   "000000000000000000000008": 15,
+   "000000000000000000000005": 0,
+   "000000000000000000000004": 0,
+   "000000000000000000000009": 0,
+   "000000000000000000000010": 6,
+   "000000000000000000000002": 8,
+   "000000000000000000000011": 2
+  },
+  "rates": {
+   "workspace": {
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   },
+   "owner": {
+    "hourlyRate": {
+     "amount": 1200,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   },
+   "admin": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": null
+   },
+   "team_manager": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": null
+   },
+   "member": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   }
+  }
+ },
+ "rows": [
+  {"case":"managers.of-owner","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1,"receivedMs":164},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000002/managers","query":{"page-size":"200"}},"response":[],"existing":true},
+  {"case":"managers.of-admin","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":165,"receivedMs":327},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000003/managers","query":{"page-size":"200"}},"response":[],"existing":true},
+  {"case":"managers.of-team_manager","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":327,"receivedMs":492},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000004/managers","query":{"page-size":"200"}},"response":[],"existing":true},
+  {"case":"managers.of-member","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":492,"receivedMs":655},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000005/managers","query":{"page-size":"200"}},"response":[],"existing":true},
+  {"case":"managers.of-person-1","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":655,"receivedMs":816},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000006/managers","query":{"page-size":"200"}},"response":[],"existing":true},
+  {"case":"managers.of-person-2","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":816,"receivedMs":984},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000007/managers","query":{"page-size":"200"}},"response":[{"id":"000000000000000000000004","email":"person-05@example.invalid","name":"Person 05","memberships":[],"profilePicture":"https://example.invalid/image.png","activeWorkspace":"000000000000000000000001","defaultWorkspace":"000000000000000000000001","settings":{"weekStart":"MONDAY","timeZone":"Etc/UTC","timeFormat":"HOUR24","dateFormat":"DD/MM/YYYY","sendNewsletter":false,"weeklyUpdates":false,"longRunning":false,"scheduledReports":false,"approval":false,"pto":false,"alerts":false,"reminders":false,"timeTrackingManual":false,"summaryReportSettings":{"group":"Project","subgroup":"Time Entry"},"isCompactViewOn":false,"dashboardSelection":"ME","dashboardViewType":"PROJECT","dashboardPinToTop":false,"projectListCollapse":50,"collapseAllProjectLists":false,"groupSimilarEntriesDisabled":false,"myStartOfDay":"09:00","projectPickerTaskFilter":false,"lang":"EN","multiFactorEnabled":false,"theme":"DEFAULT","scheduling":false,"onboarding":false,"invoiceReminders":false,"showOnlyWorkingDays":false},"status":"ACTIVE","customFields":[]}],"existing":true},
+  {"case":"managers.of-person-3","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":985,"receivedMs":1154},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000008/managers","query":{"page-size":"200"}},"response":[{"id":"000000000000000000000004","email":"person-05@example.invalid","name":"Person 05","memberships":[],"profilePicture":"https://example.invalid/image.png","activeWorkspace":"000000000000000000000001","defaultWorkspace":"000000000000000000000001","settings":{"weekStart":"MONDAY","timeZone":"Etc/UTC","timeFormat":"HOUR24","dateFormat":"DD/MM/YYYY","sendNewsletter":false,"weeklyUpdates":false,"longRunning":false,"scheduledReports":false,"approval":false,"pto":false,"alerts":false,"reminders":false,"timeTrackingManual":false,"summaryReportSettings":{"group":"Project","subgroup":"Time Entry"},"isCompactViewOn":false,"dashboardSelection":"ME","dashboardViewType":"PROJECT","dashboardPinToTop":false,"projectListCollapse":50,"collapseAllProjectLists":false,"groupSimilarEntriesDisabled":false,"myStartOfDay":"09:00","projectPickerTaskFilter":false,"lang":"EN","multiFactorEnabled":false,"theme":"DEFAULT","scheduling":false,"onboarding":false,"invoiceReminders":false,"showOnlyWorkingDays":false},"status":"ACTIVE","customFields":[]}],"existing":true},
+  {"case":"managers.of-person-4","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1154,"receivedMs":1317},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000009/managers","query":{"page-size":"200"}},"response":[],"existing":true},
+  {"case":"managers.of-person-5","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1318,"receivedMs":1481},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000010/managers","query":{"page-size":"200"}},"response":[],"existing":true},
+  {"case":"managers.of-person-6","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1481,"receivedMs":1643},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000011/managers","query":{"page-size":"200"}},"response":[],"existing":true},
+  {"case":"preset.detailed.no-preset","role":"owner","operationId":"generateDetailedReport","method":"POST","path":"/workspaces/{workspaceId}/reports/detailed","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1643,"receivedMs":1841},"request":{"path":"/workspaces/000000000000000000000001/reports/detailed","body":{"dateRangeStart":"2019-04-15T00:00:00.000Z","dateRangeEnd":"2019-04-21T23:59:59.999Z","timeZone":"UTC","detailedFilter":{"page":1,"pageSize":50}}},"response":{"rows":0,"totals":null},"existing":true},
+  {"case":"preset.detailed.last-week","role":"owner","operationId":"generateDetailedReport","method":"POST","path":"/workspaces/{workspaceId}/reports/detailed","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1842,"receivedMs":2060},"request":{"path":"/workspaces/000000000000000000000001/reports/detailed","body":{"dateRangeStart":"2019-04-15T00:00:00.000Z","dateRangeEnd":"2019-04-21T23:59:59.999Z","timeZone":"UTC","dateRangeType":"LAST_WEEK","detailedFilter":{"page":1,"pageSize":50}}},"response":{"rows":1,"totals":{"entriesCount":1,"totalTime":7200},"firstDay":"2026-12-19","lastDay":"2026-12-19"},"foreignFields":7,"existing":true},
+  {"case":"preset.detailed.this-year","role":"owner","operationId":"generateDetailedReport","method":"POST","path":"/workspaces/{workspaceId}/reports/detailed","status":200,"headers":{"last-page":"false"},"observed":{"sentMs":2061,"receivedMs":2367},"request":{"path":"/workspaces/000000000000000000000001/reports/detailed","body":{"dateRangeStart":"2019-04-15T00:00:00.000Z","dateRangeEnd":"2019-04-21T23:59:59.999Z","timeZone":"UTC","dateRangeType":"THIS_YEAR","detailedFilter":{"page":1,"pageSize":50}}},"response":{"rows":50,"totals":{"entriesCount":918,"totalTime":14431740},"firstDay":"2026-12-03","lastDay":"2026-12-19"},"foreignFields":350,"existing":true},
+  {"case":"preset.detailed.absolute","role":"owner","operationId":"generateDetailedReport","method":"POST","path":"/workspaces/{workspaceId}/reports/detailed","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":2369,"receivedMs":2572},"request":{"path":"/workspaces/000000000000000000000001/reports/detailed","body":{"dateRangeStart":"2019-04-15T00:00:00.000Z","dateRangeEnd":"2019-04-21T23:59:59.999Z","timeZone":"UTC","dateRangeType":"ABSOLUTE","detailedFilter":{"page":1,"pageSize":50}}},"response":{"rows":0,"totals":null},"existing":true},
+  {"case":"preset.summary.no-preset","role":"owner","operationId":"generateSummaryReport","method":"POST","path":"/workspaces/{workspaceId}/reports/summary","status":200,"observed":{"sentMs":2572,"receivedMs":2751},"request":{"path":"/workspaces/000000000000000000000001/reports/summary","body":{"dateRangeStart":"2019-04-15T00:00:00.000Z","dateRangeEnd":"2019-04-21T23:59:59.999Z","timeZone":"UTC","summaryFilter":{"groups":["DATE"]}}},"response":{"rows":0},"existing":true},
+  {"case":"preset.summary.last-week","role":"owner","operationId":"generateSummaryReport","method":"POST","path":"/workspaces/{workspaceId}/reports/summary","status":200,"observed":{"sentMs":2751,"receivedMs":2928},"request":{"path":"/workspaces/000000000000000000000001/reports/summary","body":{"dateRangeStart":"2019-04-15T00:00:00.000Z","dateRangeEnd":"2019-04-21T23:59:59.999Z","timeZone":"UTC","dateRangeType":"LAST_WEEK","summaryFilter":{"groups":["DATE"]}}},"response":{"rows":1,"totals":{"entriesCount":1,"totalTime":7200}},"existing":true},
+  {"case":"preset.summary.this-year","role":"owner","operationId":"generateSummaryReport","method":"POST","path":"/workspaces/{workspaceId}/reports/summary","status":200,"observed":{"sentMs":2929,"receivedMs":3207},"request":{"path":"/workspaces/000000000000000000000001/reports/summary","body":{"dateRangeStart":"2019-04-15T00:00:00.000Z","dateRangeEnd":"2019-04-21T23:59:59.999Z","timeZone":"UTC","dateRangeType":"THIS_YEAR","summaryFilter":{"groups":["DATE"]}}},"response":{"rows":235,"totals":{"entriesCount":918,"totalTime":14431740}},"existing":true},
+  {"case":"preset.summary.absolute","role":"owner","operationId":"generateSummaryReport","method":"POST","path":"/workspaces/{workspaceId}/reports/summary","status":200,"observed":{"sentMs":3209,"receivedMs":3387},"request":{"path":"/workspaces/000000000000000000000001/reports/summary","body":{"dateRangeStart":"2019-04-15T00:00:00.000Z","dateRangeEnd":"2019-04-21T23:59:59.999Z","timeZone":"UTC","dateRangeType":"ABSOLUTE","summaryFilter":{"groups":["DATE"]}}},"response":{"rows":0},"existing":true},
+  {"case":"preset.weekly.no-preset","role":"owner","operationId":"generateWeeklyReport","method":"POST","path":"/workspaces/{workspaceId}/reports/weekly","status":200,"observed":{"sentMs":3388,"receivedMs":3568},"request":{"path":"/workspaces/000000000000000000000001/reports/weekly","body":{"dateRangeStart":"2019-04-15T00:00:00.000Z","dateRangeEnd":"2019-04-21T23:59:59.999Z","timeZone":"UTC","weeklyFilter":{"group":"USER","subgroup":"TIME"}}},"response":{"rows":0,"totals":null,"firstDay":"2019-04-15","lastDay":"2019-04-21"},"existing":true},
+  {"case":"preset.weekly.last-week","role":"owner","operationId":"generateWeeklyReport","method":"POST","path":"/workspaces/{workspaceId}/reports/weekly","status":200,"observed":{"sentMs":3568,"receivedMs":3749},"request":{"path":"/workspaces/000000000000000000000001/reports/weekly","body":{"dateRangeStart":"2019-04-15T00:00:00.000Z","dateRangeEnd":"2019-04-21T23:59:59.999Z","timeZone":"UTC","dateRangeType":"LAST_WEEK","weeklyFilter":{"group":"USER","subgroup":"TIME"}}},"response":{"rows":1,"totals":{"entriesCount":1,"totalTime":7200},"firstDay":"2026-12-16","lastDay":"2026-12-22"},"existing":true},
+  {"case":"preset.weekly.this-year","role":"owner","operationId":"generateWeeklyReport","method":"POST","path":"/workspaces/{workspaceId}/reports/weekly","status":200,"observed":{"sentMs":3749,"receivedMs":4112},"request":{"path":"/workspaces/000000000000000000000001/reports/weekly","body":{"dateRangeStart":"2019-04-15T00:00:00.000Z","dateRangeEnd":"2019-04-21T23:59:59.999Z","timeZone":"UTC","dateRangeType":"THIS_YEAR","weeklyFilter":{"group":"USER","subgroup":"TIME"}}},"response":{"rows":10,"totals":{"entriesCount":918,"totalTime":14431740},"firstDay":"2026-01-01","lastDay":"2026-12-19"},"existing":true},
+  {"case":"preset.weekly.absolute","role":"owner","operationId":"generateWeeklyReport","method":"POST","path":"/workspaces/{workspaceId}/reports/weekly","status":200,"observed":{"sentMs":4114,"receivedMs":4295},"request":{"path":"/workspaces/000000000000000000000001/reports/weekly","body":{"dateRangeStart":"2019-04-15T00:00:00.000Z","dateRangeEnd":"2019-04-21T23:59:59.999Z","timeZone":"UTC","dateRangeType":"ABSOLUTE","weeklyFilter":{"group":"USER","subgroup":"TIME"}}},"response":{"rows":0,"totals":null,"firstDay":"2019-04-15","lastDay":"2019-04-21"},"existing":true},
+  {"case":"preset.attendance.no-preset","role":"owner","operationId":"generateAttendanceReport","method":"POST","path":"/workspaces/{workspaceId}/reports/attendance","status":200,"headers":{"last-page":"false"},"observed":{"sentMs":4296,"receivedMs":4505},"request":{"path":"/workspaces/000000000000000000000001/reports/attendance","body":{"dateRangeStart":"2019-04-15T00:00:00.000Z","dateRangeEnd":"2019-04-21T23:59:59.999Z","timeZone":"UTC","attendanceFilter":{"page":1,"pageSize":50}}},"response":{"rows":50,"totals":{"entriesCount":56,"totalTime":0},"firstDay":"2019-04-15","lastDay":"2019-04-21"},"existing":true},
+  {"case":"preset.attendance.last-week","role":"owner","operationId":"generateAttendanceReport","method":"POST","path":"/workspaces/{workspaceId}/reports/attendance","status":200,"headers":{"last-page":"false"},"observed":{"sentMs":4505,"receivedMs":4711},"request":{"path":"/workspaces/000000000000000000000001/reports/attendance","body":{"dateRangeStart":"2019-04-15T00:00:00.000Z","dateRangeEnd":"2019-04-21T23:59:59.999Z","timeZone":"UTC","dateRangeType":"LAST_WEEK","attendanceFilter":{"page":1,"pageSize":50}}},"response":{"rows":50,"totals":{"entriesCount":56,"totalTime":0},"firstDay":"2019-04-15","lastDay":"2019-04-21"},"existing":true},
+  {"case":"preset.attendance.this-year","role":"owner","operationId":"generateAttendanceReport","method":"POST","path":"/workspaces/{workspaceId}/reports/attendance","status":200,"headers":{"last-page":"false"},"observed":{"sentMs":4711,"receivedMs":4918},"request":{"path":"/workspaces/000000000000000000000001/reports/attendance","body":{"dateRangeStart":"2019-04-15T00:00:00.000Z","dateRangeEnd":"2019-04-21T23:59:59.999Z","timeZone":"UTC","dateRangeType":"THIS_YEAR","attendanceFilter":{"page":1,"pageSize":50}}},"response":{"rows":50,"totals":{"entriesCount":56,"totalTime":0},"firstDay":"2019-04-15","lastDay":"2019-04-21"},"existing":true},
+  {"case":"preset.attendance.absolute","role":"owner","operationId":"generateAttendanceReport","method":"POST","path":"/workspaces/{workspaceId}/reports/attendance","status":200,"headers":{"last-page":"false"},"observed":{"sentMs":4919,"receivedMs":5122},"request":{"path":"/workspaces/000000000000000000000001/reports/attendance","body":{"dateRangeStart":"2019-04-15T00:00:00.000Z","dateRangeEnd":"2019-04-21T23:59:59.999Z","timeZone":"UTC","dateRangeType":"ABSOLUTE","attendanceFilter":{"page":1,"pageSize":50}}},"response":{"rows":50,"totals":{"entriesCount":56,"totalTime":0},"firstDay":"2019-04-15","lastDay":"2019-04-21"},"existing":true},
+  {"case":"preset.expenses/detailed.no-preset","role":"owner","operationId":"generateDetailedReportV1","method":"POST","path":"/workspaces/{workspaceId}/reports/expenses/detailed","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":5122,"receivedMs":5290},"request":{"path":"/workspaces/000000000000000000000001/reports/expenses/detailed","body":{"dateRangeStart":"2019-04-15T00:00:00.000Z","dateRangeEnd":"2019-04-21T23:59:59.999Z","timeZone":"UTC","page":1,"pageSize":50}},"response":{"rows":0,"totals":{}},"existing":true},
+  {"case":"preset.expenses/detailed.last-week","role":"owner","operationId":"generateDetailedReportV1","method":"POST","path":"/workspaces/{workspaceId}/reports/expenses/detailed","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":5290,"receivedMs":5652},"request":{"path":"/workspaces/000000000000000000000001/reports/expenses/detailed","body":{"dateRangeStart":"2019-04-15T00:00:00.000Z","dateRangeEnd":"2019-04-21T23:59:59.999Z","timeZone":"UTC","dateRangeType":"LAST_WEEK","page":1,"pageSize":50}},"response":{"rows":0,"totals":{}},"existing":true},
+  {"case":"preset.expenses/detailed.this-year","role":"owner","operationId":"generateDetailedReportV1","method":"POST","path":"/workspaces/{workspaceId}/reports/expenses/detailed","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":5652,"receivedMs":5826},"request":{"path":"/workspaces/000000000000000000000001/reports/expenses/detailed","body":{"dateRangeStart":"2019-04-15T00:00:00.000Z","dateRangeEnd":"2019-04-21T23:59:59.999Z","timeZone":"UTC","dateRangeType":"THIS_YEAR","page":1,"pageSize":50}},"response":{"rows":0,"totals":{}},"existing":true},
+  {"case":"preset.expenses/detailed.absolute","role":"owner","operationId":"generateDetailedReportV1","method":"POST","path":"/workspaces/{workspaceId}/reports/expenses/detailed","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":5826,"receivedMs":5998},"request":{"path":"/workspaces/000000000000000000000001/reports/expenses/detailed","body":{"dateRangeStart":"2019-04-15T00:00:00.000Z","dateRangeEnd":"2019-04-21T23:59:59.999Z","timeZone":"UTC","dateRangeType":"ABSOLUTE","page":1,"pageSize":50}},"response":{"rows":0,"totals":{}},"existing":true},
+  {"case":"page-size.detailed.no-filter","role":"owner","operationId":"generateDetailedReport","method":"POST","path":"/workspaces/{workspaceId}/reports/detailed","status":400,"observed":{"sentMs":5998,"receivedMs":6163},"request":{"path":"/workspaces/000000000000000000000001/reports/detailed","body":{"dateRangeStart":"2010-01-01T00:00:00.000Z","dateRangeEnd":"2099-12-31T23:59:59.999Z","timeZone":"UTC"}},"response":{"code":501,"message":"Please provide detailed filter."}},
+  {"case":"page-size.detailed.empty-filter","role":"owner","operationId":"generateDetailedReport","method":"POST","path":"/workspaces/{workspaceId}/reports/detailed","status":200,"headers":{"last-page":"false"},"observed":{"sentMs":6163,"receivedMs":6425},"request":{"path":"/workspaces/000000000000000000000001/reports/detailed","body":{"dateRangeStart":"2010-01-01T00:00:00.000Z","dateRangeEnd":"2099-12-31T23:59:59.999Z","timeZone":"UTC","detailedFilter":{}}},"response":{"rows":50,"totals":{"entriesCount":922,"totalTime":14446140}},"foreignFields":350,"existing":true},
+  {"case":"page-size.detailed.200","role":"owner","operationId":"generateDetailedReport","method":"POST","path":"/workspaces/{workspaceId}/reports/detailed","status":200,"headers":{"last-page":"false"},"observed":{"sentMs":6426,"receivedMs":6917},"request":{"path":"/workspaces/000000000000000000000001/reports/detailed","body":{"dateRangeStart":"2010-01-01T00:00:00.000Z","dateRangeEnd":"2099-12-31T23:59:59.999Z","timeZone":"UTC","detailedFilter":{"page":1,"pageSize":200}}},"response":{"rows":200,"totals":{"entriesCount":922,"totalTime":14446140}},"foreignFields":1391,"existing":true},
+  {"case":"page-size.expenses.no-page","role":"owner","operationId":"generateDetailedReportV1","method":"POST","path":"/workspaces/{workspaceId}/reports/expenses/detailed","status":200,"headers":{"last-page":"false"},"observed":{"sentMs":6920,"receivedMs":7134},"request":{"path":"/workspaces/000000000000000000000001/reports/expenses/detailed","body":{"dateRangeStart":"2010-01-01T00:00:00.000Z","dateRangeEnd":"2099-12-31T23:59:59.999Z","timeZone":"UTC"}},"response":{"rows":50,"totals":{"expensesCount":54}},"existing":true},
+  {"case":"page-size.expenses.200","role":"owner","operationId":"generateDetailedReportV1","method":"POST","path":"/workspaces/{workspaceId}/reports/expenses/detailed","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":7134,"receivedMs":7355},"request":{"path":"/workspaces/000000000000000000000001/reports/expenses/detailed","body":{"dateRangeStart":"2010-01-01T00:00:00.000Z","dateRangeEnd":"2099-12-31T23:59:59.999Z","timeZone":"UTC","page":1,"pageSize":200}},"response":{"rows":54,"totals":{"expensesCount":54}},"existing":true},
+  {"case":"shared.create","role":"owner","operationId":"postWorkspacesWorkspaceIdSharedReports","method":"POST","path":"/workspaces/{workspaceId}/shared-reports","status":200,"observed":{"sentMs":7356,"receivedMs":7531},"request":{"path":"/workspaces/000000000000000000000001/shared-reports","body":{"name":"zz-live-my0ocanr-shared","type":"DETAILED","isPublic":false,"filter":{"dateRangeStart":"2010-01-01T00:00:00.000Z","dateRangeEnd":"2099-12-31T23:59:59.999Z","timeZone":"UTC","exportType":"JSON","amountShown":"HIDE_AMOUNT","detailedFilter":{"page":1,"pageSize":50}}}},"response":{"id":"000000000000000000000012","workspaceId":"000000000000000000000001","userId":"000000000000000000000002","name":"zz-live-my0ocanr-shared","isPublic":false,"visibleToUserGroups":null,"visibleToUsers":null,"fixedDate":false,"type":"DETAILED","filter":{"dateRangeStart":"2010-01-01T00:00:00.000Z","dateRangeEnd":"2099-12-31T23:59:59.999Z","dateRangeType":null,"users":null,"userGroups":null,"clients":null,"projects":null,"currency":null,"tasks":null,"tags":null,"billable":null,"archived":null,"description":null,"withoutDescription":false,"detailedFilter":{"sortColumn":"DATE","page":1,"pageSize":50,"auditFilter":null,"options":{"totals":"CALCULATE"}},"summaryFilter":null,"weeklyFilter":null,"attendanceFilter":null,"sortOrder":"DESCENDING","exportType":"JSON_V1","zoomLevel":"WEEK","rounding":false,"amounts":["EARNED"],"amountShown":"HIDE_AMOUNT","customFields":null,"approvalState":"ALL","invoicingState":"ALL","userLocale":null,"timeZone":"UTC","timeFormat":"HOUR24","dateFormat":"DD/MM/YYYY","weekStart":"MONDAY"}},"existing":true},
+  {"case":"shared.json","role":"owner","operationId":"getSharedReportsSharedReportId","method":"GET","path":"/shared-reports/{sharedReportId}","status":200,"headers":{"last-page":"false"},"observed":{"sentMs":7532,"receivedMs":7835},"request":{"path":"/shared-reports/000000000000000000000012"},"response":{"rows":50,"totals":{"entriesCount":922,"totalTime":14446140}},"foreignFields":350,"existing":true},
+  {"case":"shared.csv","role":"owner","operationId":"getSharedReportsSharedReportId","method":"GET","path":"/shared-reports/{sharedReportId}","status":200,"headers":{"last-page":"false"},"observed":{"sentMs":7835,"receivedMs":8821},"request":{"path":"/shared-reports/000000000000000000000012","query":{"exportType":"CSV"}},"response":null,"existing":true,"csv":{"contentType":"text/csv","linesWithHeader":923}},
+  {"case":"shared.csv.page-2","role":"owner","operationId":"getSharedReportsSharedReportId","method":"GET","path":"/shared-reports/{sharedReportId}","status":200,"headers":{"last-page":"false"},"observed":{"sentMs":8823,"receivedMs":9614},"request":{"path":"/shared-reports/000000000000000000000012","query":{"exportType":"CSV","page":"2"}},"response":null,"existing":true,"csv":{"contentType":"text/csv","linesWithHeader":923}},
+  {"case":"shared.csv.page-size-200","role":"owner","operationId":"getSharedReportsSharedReportId","method":"GET","path":"/shared-reports/{sharedReportId}","status":200,"headers":{"last-page":"false"},"observed":{"sentMs":9617,"receivedMs":10404},"request":{"path":"/shared-reports/000000000000000000000012","query":{"exportType":"CSV","pageSize":"200"}},"response":null,"existing":true,"csv":{"contentType":"text/csv","linesWithHeader":923}}
+ ]
+}
