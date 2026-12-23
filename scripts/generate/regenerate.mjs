@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Writes every committed file that follows from the recordings and the behaviour model again, until a pass changes nothing.
 //   npm run regenerate
-// Run it after `npm run evidence:register` and after an edit of spec/model/. It needs the built packages (`make sdk-codegen`,
-// then `npm run build`), asks Clockify nothing and commits nothing. A generator that needs a decision stops the run and says
+// Run it after `npm run evidence:register` and after an edit of spec/model/. It builds the SDK first, because the twin reads the
+// built SDK: with an old build, the generators would find that nothing changes. It asks Clockify nothing and commits nothing. A generator that needs a decision stops the run and says
 // which: a reason for a new difference, for example, or `--accept` for the counts of a new recording.
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -15,6 +15,7 @@ const PASSES = 4;
 
 /** In this order, because each step reads what the steps before it wrote. The last one counts the documents. */
 export const STEPS = [
+    "make -s sdk-wrapper-build",
     "npm run --silent model:refusals",
     "npm run --silent model:roles",
     "npm run --silent model:generate",
@@ -34,7 +35,7 @@ export function regenerate({ steps = STEPS, run = runStep, state = checkoutState
     for (let pass = 1, before = start; pass <= PASSES; pass++) {
         for (const step of steps) {
             print("pass " + pass + ": " + step);
-            if (!run(step)) throw new Error("Stopped at `" + step + "`. Do what it says, then run `npm run regenerate` again.");
+            if (!run(step, pass)) throw new Error("Stopped at `" + step + "`. Do what it says, then run `npm run regenerate` again.");
         }
         const after = state(), files = changed(before, after);
         if (!files.length) return changed(start, after);
@@ -44,11 +45,18 @@ export function regenerate({ steps = STEPS, run = runStep, state = checkoutState
     }
 }
 
-function runStep(step) {
-    // No key and no workspace of the caller reaches a generator.
-    const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("CLOCKIFY_")));
+/**
+ * No key and no workspace of the caller reaches a generator. The first pass always builds, whoever made the build that is there. A
+ * later pass builds again only when a pass before it changed what the build reads (scripts/cached-build.mjs).
+ */
+export const stepEnvironment = (pass, env = process.env) => ({
+    ...Object.fromEntries(Object.entries(env).filter(([name]) => !name.startsWith("CLOCKIFY_") && !name.startsWith("VERIFY_"))),
+    ...(pass > 1 && { VERIFY_BUILD_CACHE: "1" }),
+});
+
+function runStep(step, pass) {
     const [command, ...args] = step.split(" ");
-    return spawnSync(command, args, { cwd: fileURLToPath(root), env, stdio: "inherit" }).status === 0;
+    return spawnSync(command, args, { cwd: fileURLToPath(root), env: stepEnvironment(pass), stdio: "inherit" }).status === 0;
 }
 
 function checkoutState() {

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { STEPS, regenerate } from "./regenerate.mjs";
+import { STEPS, regenerate, stepEnvironment } from "./regenerate.mjs";
 
 /** A checkout of files with one version each. A step is a function that changes them. */
 function checkout(steps) {
@@ -33,6 +33,17 @@ test("a step that fails stops the run, and the message names it and the way on",
     const { regenerate: run, ran } = checkout({ table: () => false, document: () => true });
     assert.throws(run, /Stopped at `table`\. .*npm run regenerate/);
     assert.deepEqual(ran, ["table"]);
+});
+
+test("each pass starts with the build that the twin reads, so an old build cannot answer that nothing changed", () => {
+    assert.equal(STEPS[0], "make -s sdk-wrapper-build");
+    const passes = [];
+    regenerate({ steps: ["build"], print: () => {}, state: () => new Map([["table", Math.min(passes.length, 1)]]), run: (_step, pass) => passes.push(pass) });
+    assert.deepEqual(passes, [1, 2]);
+    // The cache of the build is for the passes that follow: it does not know a build that somebody made by hand.
+    const caller = { PATH: "/bin", CLOCKIFY_API_KEY: "secret", VERIFY_BUILD_CACHE: "1", VERIFY_CODEGEN_DONE: "1" };
+    assert.deepEqual(stepEnvironment(1, caller), { PATH: "/bin" });
+    assert.deepEqual(stepEnvironment(2, caller), { PATH: "/bin", VERIFY_BUILD_CACHE: "1" });
 });
 
 test("each step calls a script or a target that exists", () => {

@@ -81,7 +81,7 @@ Run them from the repository root. Use Node 22.13 or later.
 | `wrapper/docs/resources/**` | The synced SDK, `wrapper/scripts/gen-resource-docs.ts` | `make sdk-codegen` | none |
 | Tables between markers in the README files | `scripts/update-readme-tables.mjs` | `make readme-tables` | `make readme-tables-drift` |
 
-After a new, changed or deleted recording: `npm run evidence:register`, then `npm run regenerate`. It runs the generators in their order (refusals, roles, model, documents, agreement, coverage, live agreement, `llms.txt`) until nothing changes. `make help` names the other generated files.
+After a new, changed or deleted recording: `npm run evidence:register`, then `npm run regenerate`. It builds the SDK, which the twin reads, and runs the generators in their order (refusals, roles, model, documents, agreement, coverage, live agreement, `llms.txt`) until nothing changes. `make help` names the other generated files.
 
 ## Delivery
 
