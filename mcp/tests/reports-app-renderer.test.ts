@@ -294,22 +294,21 @@ describe("Reports ledger DOM renderer", () => {
 
     it("uses the named report zone across midnight and leaves offsetless clock times local", () => {
         const startTime = "2026-08-03T23:15:00Z";
-        const date = "2026-08-04T00:00:00+02:00";
-        view.render(normalizeAttendanceReport({ entities: [{ date, startTime, endTime: "09:05" }] },
+        view.render(normalizeAttendanceReport({ entities: [{ date: "2026-08-04T00:00:00.000Z", startTime, endTime: "09:05" }] },
             { ...RANGE, page: 1, pageSize: 50 }));
         const times = Array.from(document.querySelectorAll("tbody time"));
-        expect(times.map((el) => el.getAttribute("datetime"))).toEqual([date, startTime, "09:05"]);
-        expect(times.map((el) => el.textContent)).toEqual(["2026-08-04 00:00", "2026-08-04 01:15", "09:05"]);
+        expect(times.map((el) => el.getAttribute("datetime"))).toEqual(["2026-08-04", startTime, "09:05"]);
+        expect(times.map((el) => el.textContent)).toEqual(["2026-08-04", "2026-08-04 01:15", "09:05"]);
         expect(document.body.textContent?.match(/Europe\/Belgrade/gu)).toHaveLength(1);
     });
 
-    it("retains the supplied expense instant and offset when there is no requested zone", () => {
-        const date = "2026-08-03T23:15:00-04:00";
-        view.render(normalizeExpenseReport({ expenses: [{ date }] }, {
+    it("retains the supplied start and offset when there is no requested zone", () => {
+        const start = "2026-08-03T23:15:00-04:00";
+        view.render(normalizeDetailedReport({ timeEntries: [{ timeInterval: { start } }] }, {
             dateRangeStart: RANGE.dateRangeStart, dateRangeEnd: RANGE.dateRangeEnd, page: 1, pageSize: 50,
         }));
-        const time = required(document.querySelector("tbody time"), "expense date");
-        expect(time.getAttribute("datetime")).toBe(date);
+        const time = required(document.querySelector("tbody time"), "start");
+        expect(time.getAttribute("datetime")).toBe(start);
         expect(time.textContent).toBe("2026-08-03 23:15");
         expect(document.body.textContent?.match(/-04:00/gu)).toHaveLength(1);
     });
@@ -340,11 +339,12 @@ describe("Reports ledger DOM renderer", () => {
         expect(attendanceRow({ entities }, "2018-11-22", "Europe/Belgrade")?.[2]).toBe("08:00 – 2018-11-23 01:00");
     });
 
-    it.each(["America/New_York", "Europe/Belgrade", undefined])("shows an expense that is stored as a day as that day in zone %s", (timeZone) => {
-        view.render(normalizeExpenseReport({ expenses: [{ date: "2018-06-12T00:00:00Z" }] }, {
+    it.each(["America/New_York", "Europe/Belgrade", undefined])("shows an expense on its stored UTC day in zone %s", (timeZone) => {
+        // Clockify's report over 2098-03-18 has the expense of 23:30Z, and the report over 2098-03-19 does not, in Europe/Belgrade too.
+        view.render(normalizeExpenseReport({ expenses: [{ date: "2098-03-18T23:30:00Z" }, { date: "2018-06-12T00:00:00Z" }] }, {
             dateRangeStart: "2018-06-01T00:00:00Z", dateRangeEnd: "2018-06-30T23:59:59Z", page: 1, pageSize: 50, ...(timeZone && { timeZone }),
         }));
-        expect(document.querySelector("tbody td")?.textContent).toBe("2018-06-12");
+        expect(Array.from(document.querySelectorAll("tbody td:first-child"), (cell) => cell.textContent)).toEqual(["2098-03-18", "2018-06-12"]);
         expect(document.querySelector("caption")?.textContent).toBe("Report rows");
     });
 

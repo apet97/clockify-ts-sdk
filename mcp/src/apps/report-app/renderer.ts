@@ -784,9 +784,9 @@ function datePart(value: string): string {
     return value.length >= 10 ? value.slice(0, 10) : value;
 }
 
-/** Clockify stores the day of an attendance row or of an expense as midnight UTC. That is a day, not an instant to convert to the report's zone. */
+/** The day of an attendance row or of an expense is its UTC day, whatever the zone of the report is. */
 function dayOf(value: string | null): string | null {
-    return value !== null && /^\d{4}-\d{2}-\d{2}T00:00(?::00(?:\.0+)?)?Z$/u.test(value) ? datePart(value) : value;
+    return value && datePart(value);
 }
 
 /** A local time without its date when it falls on the day of its row. */
