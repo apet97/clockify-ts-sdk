@@ -85,9 +85,8 @@ async function runChild(command: string, args: readonly string[], env: NodeJS.Pr
  * CLOCKIFY_PROFILE with this name changes nothing.
  */
 function overrides(profile: string): string[] {
-    const set = ["API_KEY", "PROFILE", "WORKSPACE_ID", "BASE_URL", "REGION", "SUBDOMAIN"]
-        .map((name) => `CLOCKIFY_${name}`)
-        .filter((name) => (process.env[name]?.trim() || profile) !== profile);
+    const set = ["CLOCKIFY_API_KEY", "CLOCKIFY_PROFILE", "CLOCKIFY_WORKSPACE_ID", "CLOCKIFY_BASE_URL", "CLOCKIFY_REGION", "CLOCKIFY_SUBDOMAIN"]
+        .filter((name) => process.env[name]?.trim() && !(name === "CLOCKIFY_PROFILE" && process.env[name] === profile));
     if (set.length === 0) return [];
     return [`${set.join(", ")} ${set.length > 1 ? "are set and win" : "is set and wins"} unless you pass --profile.`];
 }

@@ -168,6 +168,7 @@ describe("auth login", () => {
         ["CLOCKIFY_WORKSPACE_ID", "ws-b", ["CLOCKIFY_WORKSPACE_ID is set and wins unless you pass --profile."]],
         ["CLOCKIFY_PROFILE", "work", ["CLOCKIFY_PROFILE is set and wins unless you pass --profile."]],
         ["CLOCKIFY_PROFILE", "sandbox", []],
+        ["CLOCKIFY_SUBDOMAIN", "sandbox", ["CLOCKIFY_SUBDOMAIN is set and wins unless you pass --profile."]],
     ])("auth use says that %s=%s wins over the new current profile", async (name, value, warnings) => {
         for (const profile of ["work", "sandbox"]) await run("auth", "login", "--profile", profile);
         vi.stubEnv(name, value);
