@@ -754,7 +754,7 @@ export function emulateAddon(options) {
         return { event, path };
     });
     let urls = services(options.serviceOrigin === undefined ? serviceOrigin(region, developer) : localServices(options));
-    let commit, holderOf;
+    let commit, holderOf, records;
     const trash = new Map(), changedAt = new Map(), unshown = new Map(), invented = new Map();
     /** Notes a delivery that depends on a state of the add-on that no recording shows, once for each event and change. */
     const note = (event, change, reason) => invented.set([event, change, reason].join(" "), { event, change, reason });
@@ -779,9 +779,10 @@ export function emulateAddon(options) {
             note(hook.event, removed ? "DELETED" : "STATUS_CHANGED",
                 `No recording shows what Clockify does with a delivery that is due ${removed ? removedAddon : unusual(installation)}. The twin cancelled it.`);
         },
-        connect(deliver, holder) {
+        connect(deliver, holder, stored) {
             commit = deliver;
             holderOf = holder;
+            records = stored;
         },
         /** The state that a write is about to change. A write replaces a stored record and never edits it. */
         snapshot({ action, params }) {
@@ -1043,7 +1044,7 @@ export function emulateAddon(options) {
     /** Make a change as the workspace user does in Clockify's app, then deliver the webhooks it causes. */
     async function act(change, input = {}) {
         if (!ADDON_EMULATOR_CHANGES.includes(change)) throw new TypeError(`Choose a change: ${ADDON_EMULATOR_CHANGES.join(", ")}.`);
-        const { state } = local;
+        const { state } = local, { view, journal, nextId: newId } = records;
         const at = new Date(local.now()).toISOString();
         const known = (row, what) => {
             if (!row) throw new TypeError(`Unknown ${what}.`);
@@ -1051,7 +1052,6 @@ export function emulateAddon(options) {
         };
         const member = id => known(state.users.find(user => user.id === id), "user");
         const caller = member(userId);
-        const newId = () => randomBytes(idBytes).toString("hex");
         followPeriod(state, local.workspace);
         keepSubmissions(state);
         const pending = pendingRequests(state);
@@ -1145,7 +1145,11 @@ export function emulateAddon(options) {
                 row = known(trash.get(id), "deleted record");
                 if (state[table].some(item => item.id === id)) throw new TypeError("The record is not deleted.");
                 trash.delete(id);
-                state[table].push(row);
+                if (table === "expenses") state.expenses.push(row);
+                else {
+                    view.writeUnlisted(table, id, row);
+                    journal.push({ table, id, at: local.now(), kind: "restored" });
+                }
                 break;
             }
             case "timeEntries.split": {
@@ -1157,10 +1161,8 @@ export function emulateAddon(options) {
                 if (!(cut > from && cut < to)) throw new TypeError("Split an entry inside its interval, or a running one before now.");
                 const iso = ms => new Date(ms).toISOString().replace(".000Z", "Z");
                 const part = (first, last) => ({ start: first, end: last ?? null, duration: last ? isoDuration(first, last) : null, ...(timeZone && { timeZone }) });
-                const second = { ...structuredClone(entry), id: newId(), timeInterval: part(iso(cut), end) };
-                entry.timeInterval = part(start, iso(cut));
-                state.entries.push(second);
-                row = [entry, second];
+                row = [{ ...entry, timeInterval: part(start, iso(cut)) }, { ...structuredClone(entry), id: newId(), timeInterval: part(iso(cut), end) }];
+                for (const half of row) view.write("entries", half.id, half);
                 break;
             }
             default: return assertNever(change);

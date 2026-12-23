@@ -46,3 +46,26 @@ test("a publication raises an event for each draft that it publishes, and for no
     assert.equal(again().length, 1);
     assert.deepEqual(await publish(), [other]);
 });
+
+test("the lists of changed records show both parts of an entry that a person split on the page", async () => {
+    const { local, answer, rest } = twin([], { visibilityDelayMs: { timeEntries: 500 } });
+    const { id } = await rest("POST", "/time-entries", entry("08:00", "10:00"));
+    await local.advance(3_600_000);
+    const time = shift => new Date(local.now() + shift).toISOString().replace(/\.\d+Z/, "Z"), window = `&start=${time(-60_000)}&end=${time(60_000)}`;
+    const { record: [first, second] } = await local.act("timeEntries.split", { timeEntryId: id });
+    const listed = async kind => (await rest("GET", `/entities/${kind}?type=TIME_ENTRY${window}`)).map(row => [row.id, row.timeInterval.start, row.timeInterval.end]);
+    assert.deepEqual(await listed("updated"), [[id, "2026-12-15T08:00:00Z", "2026-12-15T09:00:00Z"]]);
+    assert.deepEqual(await listed("created"), [[second.id, "2026-12-15T09:00:00Z", "2026-12-15T10:00:00Z"]]);
+    // The reads that lag behind follow the split as they follow a request.
+    await local.advance(500);
+    for (const part of [first, second]) assert.equal((await rest("GET", "/time-entries/" + part.id)).timeInterval.end, part.timeInterval.end);
+
+    await rest("DELETE", "/time-entries/" + id);
+    await local.act("timeEntries.restore", { timeEntryId: id });
+    const unknown = await answer("GET", `/entities/updated?type=TIME_ENTRY${window}`);
+    assert.equal(unknown.status, 501);
+    assert.match(unknown.body.reason, /restored/);
+    assert.equal((await answer("GET", `/entities/updated?type=TAGS${window}`)).status, 200);
+    await local.advance(500);
+    assert.equal((await rest("GET", "/time-entries/" + id)).id, id);
+});

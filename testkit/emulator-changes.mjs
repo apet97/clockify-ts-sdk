@@ -130,6 +130,9 @@ export function changes(kind, query, ctx) {
     const lone = rows => types[0] !== "SCHEDULED_ASSIGNMENT" || rows.length < 2 ? rows : outside("No recording shows the order of several assignments in this list.", "seed.assignments");
     const inside = time => time >= from && time <= to;
     const written = (table, id, how) => journal.findLast(row => row.table === table && row.id === id && row.kind === how)?.at;
+    if (kind !== "deleted" && types.includes("TIME_ENTRY") && journal.some(row => row.kind === "restored" && inside(row.at))) {
+        return outside("No recording shows whether these lists name a time entry that a person restored in the period.", "query.type");
+    }
     // The ID of a seeded record holds the time of its creation, as each ID of Clockify's database does.
     const createdAt = (table, id) => written(table, id, "created") ?? (Number.parseInt(id.slice(0, 8), 16) * 1000 || 0);
     const second = time => time === undefined ? null : new Date(time).toISOString().replace(/\.\d{3}Z$/, "Z");
