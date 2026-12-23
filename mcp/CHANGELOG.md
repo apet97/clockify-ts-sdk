@@ -41,6 +41,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- `clockify_apply_plan` says that an update or a delete that Clockify refused twice was not applied, and gives the refusal, for example of an entry in an approved period. It said that the mutation may have succeeded. The preview shows the old value of the named custom fields only.
 - The invoice tools name the unit of their numbers in `meta`: `amountUnit: "minor"`, `percentUnit` (a `tax` or `discount` of 1000 is 10 %) and, for items, `quantityUnit`. Before, an assistant could report an invoice of 607.86 as 60,786 and a discount of 5 % as 500.
 - `clockify_invoices_get`, `_update`, `_import_time` and `_items_add` return the warning `tax_not_charged` when the invoice has a tax and Clockify's tax amount is 0. The amount then looks final and lacks the tax.
 - Each answer with an hourly or cost rate (projects, members, tasks, entries, approval requests) has `amountUnit` and `rateUnit` in `meta`.
