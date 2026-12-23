@@ -66,6 +66,39 @@ test("a path that starts with no base URL of Clockify gets a 501 in both twins t
     }
 });
 
+test("a request to a host of Clockify that does not have the operation gets a 501 in both twins that names the right base URL", async () => {
+    const reports = "https://reports.api.clockify.me/v1, or /report/v1 on the host of a region or a subdomain";
+    const main = "https://api.clockify.me/api/v1, or /api/v1 on the host of a region or a subdomain";
+    const cases = [
+        ["https://api.clockify.me/api/v1", "/reports/summary", "POST", "reports.summary", reports],
+        ["https://api.clockify.me/v1", "/reports/summary", "POST", "reports.summary", reports],
+        ["https://api.clockify.me/report/v1", "/reports/detailed", "POST", "reports.detailed", reports],
+        ["https://reports.api.clockify.me/report/v1", "/shared-reports", "GET", "sharedReports.list", reports],
+        ["https://developer.clockify.me/api/v1", "/reports/summary", "POST", "reports.summary", reports],
+        ["https://euc1.clockify.me/v1", "/reports/weekly", "POST", "reports.weekly", reports],
+        ["https://api.clockify.me/api/v1", "/audit-log", "POST", "auditLogReport.search", "https://auditlog-api.api.clockify.me/v1"],
+        ["https://reports.api.clockify.me/api/v1", "/tags", "GET", "tags.list", main],
+    ];
+    for (const local of twins()) {
+        for (const [base, path, method, operation, right] of cases) {
+            const response = await local.fetch(`${base}/workspaces/${local.workspaceId}${path}`, { method, ...(method === "POST" && { body: "{}" }) });
+            assert.equal(response.status, 501, base + path);
+            assert.equal((await response.json()).message, `Clockify does not have ${operation} at ${base}. Its base URL is ${right}.`);
+        }
+    }
+});
+
+test("one local address takes every operation behind /api/v1", async () => {
+    const local = createClockifyEmulator({ rateLimit: false }), url = await local.listen();
+    try {
+        const response = await fetch(`${url}/workspaces/${local.workspaceId}/reports/summary`, { method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ dateRangeStart: "2026-03-10T00:00:00Z", dateRangeEnd: "2026-03-10T23:59:59Z", summaryFilter: { groups: ["PROJECT"] } }) });
+        assert.equal(response.status, 200);
+    } finally {
+        await local.close();
+    }
+});
+
 test("the token exchange answers only behind the two addresses that are recorded", async () => {
     // addon-user-tokens.json: a token behind /api/addon, a 404 behind /api/v1/addon. No recording shows /api/v1/api/addon.
     const local = emulateAddon({ manifest: { key: "base-urls" } }), headers = { "X-Addon-Token": local.authToken };

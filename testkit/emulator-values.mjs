@@ -59,6 +59,21 @@ export function operationPath(path) {
     return rest && !/^\/(?:api|v1|report\/v1)\//.test(rest) && (base === "/api/v1" || basePaths(rest).includes(base)) ? rest : path;
 }
 
+const ownHosts = new Map([["reports", "reports.api.clockify.me"], ["shared-reports", "reports.api.clockify.me"], ["audit-log", "auditlog-api.api.clockify.me"]]);
+/**
+ * Why a host of Clockify does not have the operation at this URL, or undefined. A region, a subdomain and the developer environment have the reports at
+ * /report/v1 of their one host, and no audit log. Any other host is an address of the twin itself, which takes each operation.
+ */
+export function misplaced(url, action) {
+    const [, base, rest] = /^(\/(?:(?:api|report)\/)?v1)(\/.+)$/.exec(url.pathname) ?? [];
+    if (!rest || !/(?:^|\.)clockify\.me$/.test(url.hostname)) return undefined;
+    const bases = basePaths(rest), own = ownHosts.get(rest.replace(/^\/workspaces\/[^/]+/, "").split("/")[1]) ?? "api.clockify.me";
+    const regional = bases.find(path => path !== "/v1"), global = /(?:^|\.)api\.clockify\.me$/.test(url.hostname);
+    if (url.hostname === own ? base === bases[0] : !global && base === regional) return undefined;
+    return `Clockify does not have ${action} at ${url.origin}${base}. Its base URL is https://${own}${bases[0]}` +
+        `${regional ? `, or ${regional} on the host of a region or a subdomain` : ""}.`;
+}
+
 let noted;
 /**
  * Says why the twin has no answer for the request in hand, and returns undefined, so that a decision that gives up

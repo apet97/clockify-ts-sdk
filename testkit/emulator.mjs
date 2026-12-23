@@ -25,7 +25,7 @@ import { prepareRequest } from "./emulator-records.mjs";
 import { assigneeRefusal, estimateRefusal, isManager, ownProjectAnswer, recordConflict } from "./emulator-projects.mjs";
 import { deletedAssignment } from "./emulator-timeoff.mjs";
 import { administers, creationRefused, namedOwner, rosterAssignment, tasksReserved } from "./emulator-controls.mjs";
-import { explained, find, malformedId, nameTaken, notInSet, unseen, weekStartOf } from "./emulator-values.mjs";
+import { explained, find, malformedId, misplaced, nameTaken, notInSet, unseen, weekStartOf } from "./emulator-values.mjs";
 import { createClock, limiter, measuredVisibilityMs, modeledQuota, quotaBody, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
@@ -39,7 +39,8 @@ export { emulatorEvidence, emulatorSettings, predictClockifyRequest, predictCloc
 export { parseReadAfterWrite } from "./emulator-timing.mjs";
 export { parseTotalVisibility } from "./emulator-totals.mjs";
 
-const origin = "https://api.clockify.me";
+/** The address of a request that names no host: the twin itself, and none of the hosts of Clockify. */
+const origin = "http://127.0.0.1";
 const marker = "X-Clockify-Emulator";
 /** Marks a reply that follows a rule recorded for another role or for a neighbouring request. */
 const inferred = Object.freeze({ "X-Clockify-Emulator-Evidence": "inferred" });
@@ -854,7 +855,8 @@ export function createClockifyEmulator(options = {}, addon) {
         const path = addon ? addon.operationPath(url) : url.pathname;
         const discovery = method === "GET" && addon?.discovery(path);
         if (discovery) return discovery;
-        const route = matchRoute({ method, path }), sent = readQuery(route?.action, queryObject(url.searchParams));
+        const named = matchRoute({ method, path }), elsewhere = named && misplaced(url, named.action);
+        const route = elsewhere ? undefined : named, sent = readQuery(route?.action, queryObject(url.searchParams));
         const request = { method, path, query: sent.query };
         // Clockify reads one value with commas as a list (input-limits.json row 97, whose refusal names one of 100 IDs).
         const joined = request.query["time-entry-ids"];
@@ -922,7 +924,7 @@ export function createClockifyEmulator(options = {}, addon) {
         }
         const refusal = addon?.refusal(token, route?.action, request);
         if (refusal) return finish(refusal.reason ? refuse(refusal.reason, refusal.parameter) : json(refusal.status, refusal.body, {}, "synthetic"));
-        if (!route) return finish(refuse(unmatched(request)));
+        if (!route) return finish(refuse(elsewhere ?? unmatched(request)));
         const self = Object.hasOwn(ownReads, route.action);
         const otherRead = self && ownReadRefusal(route.action, request, bytes.length > 0, token);
         if (otherRead) return finish(refuse(...otherRead));
