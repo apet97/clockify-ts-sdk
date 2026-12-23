@@ -214,7 +214,6 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
-- The twin still refuses an empty client email after the role, now that the SDK's input limits hold that refusal too.
 - The twin answers 501 to an operation at a host of Clockify that does not have it, such as a report at `https://api.clockify.me/api/v1`, and names the base URL that has it. It answered 200, so code with the wrong base URL passed its tests. An address that is not Clockify's, such as the one of `listen()`, still takes every operation.
 - The twin's role table no longer uses the refusals of three recordings whose key did not have the role project manager. It answers a project manager's `GET /scheduling/assignments/projects/totals` as Clockify answers one who has the role, where it refused some of these requests with 403. `predictClockifyResponse` says `unknown` for `entityChangesExperimental.listCreated` and a project manager when the call names no `entity`; the twin still refuses that request with 403.
 - A long name or a long time no longer blocks the process that runs the twin: a name with many spaces before its last letter, or a time with many zeros after the second. The answer took time that grew with the square of the run. The answers are the same.
