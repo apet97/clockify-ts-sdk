@@ -42,7 +42,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 ### Fixed
 
 - The invoice tools name the unit of their numbers in `meta`: `amountUnit: "minor"`, `percentUnit` (a `tax` or `discount` of 1000 is 10 %) and, for items, `quantityUnit`. Before, an assistant could report an invoice of 607.86 as 60,786 and a discount of 5 % as 500.
-- A `start` or `end` on a day that is not in the calendar, such as `2026-04-31T23:59:59Z`, is refused by every tool that takes one, and the message names the day. `clockify_entries_list` and `clockify_demo_cleanup` read it as 1 May, so the list and the deletion took in entries of the next month.
+- A `start` or `end` on a day that is not in the calendar, such as `2026-04-31T23:59:59Z`, is refused by the entry, timer and cleanup tools, and the message names the day. `clockify_entries_list` and `clockify_demo_cleanup` read it as 1 May, so the list and the deletion took in entries of the next month.
 - `clockify_invoices_get`, `_update`, `_import_time` and `_items_add` return the warning `tax_not_charged` when the invoice has a tax and Clockify's tax amount is 0. The amount then looks final and lacks the tax.
 - Each answer with an hourly or cost rate (projects, members, tasks, entries, approval requests) has `amountUnit` and `rateUnit` in `meta`.
 - The report app keeps currencies apart. In a report over several currencies a project, person or day has its own currency, or one amount for each, and there is no chart of amounts. Before, USD 210.00 and EUR 160.00 of one person showed as "37,000 cents".
