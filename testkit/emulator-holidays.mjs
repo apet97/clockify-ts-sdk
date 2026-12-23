@@ -40,9 +40,8 @@ export const dated = state => state.holidays.every(({ datePeriod }) => day(dateP
     outside("A seeded holiday has no datePeriod with a startDate and an endDate, which Clockify always returns.", "seed.holidays");
 
 // The rows that show a list and the holidays of a period to each role.
-const shownTo = { owner: [31, 47], admin: [34, 50], team_manager: [37, 53], member: [40, 56] };
-const seenBy = (role, which) => role === "project_manager" ? "reads-role-project-manager-nulls.json#/rows/" + [12, 18][which] :
-    "live-holidays.json#/rows/" + shownTo[role][which];
+const shownTo = { owner: [31, 47], admin: [34, 50], team_manager: [37, 53], member: [40, 56], project_manager: [15, 16] };
+const seenBy = (role, which) => (role === "project_manager" ? "live-project-manager" : "live-holidays") + ".json#/rows/" + shownTo[role][which];
 
 /** Clockify's refusals of the person in a query, one or none. Every role may name every person. */
 const personRefusals = (id, { state, workspaceId }) => [

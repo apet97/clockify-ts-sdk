@@ -235,14 +235,14 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/224",
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/225",
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/226",
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/227",
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/228",
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/229",
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/230",
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/231"
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/144",
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/145",
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/146",
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/147",
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/148",
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/149",
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/150",
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/151"
             ]
           }
         ]
@@ -450,32 +450,6 @@
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/reads-role-admin-nulls.json#rows/47"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "getUsersCapacityTotals.measured-null-project-manager.:item.capacityPerDay",
-        "family": "nullability",
-        "subject": "nullable",
-        "field": "response[].capacityPerDay",
-        "statement": "response[].capacityPerDay was null in the measured answer.",
-        "context": {
-          "role": "project_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "field": "response[].capacityPerDay",
-          "nullable": "yes"
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/44"
             ]
           }
         ]

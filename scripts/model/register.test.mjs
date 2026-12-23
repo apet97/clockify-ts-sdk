@@ -24,7 +24,7 @@ test("the committed ledger and pins are what the registrar writes, so nobody cou
 
 test("a recording without an entry gets the entry and the pin that the ledger has for it today", () => {
     // One file of each recorder that is in use, and the two files of a token.
-    const names = ["live-settings-billable", "probe-entry-list", "lag-core", "omissions-holiday-owner", "repeats-core", "effects-w-e1", "addon-scopes", "addon-token",
+    const names = ["live-settings-billable", "probe-entry-list", "lag-core", "omissions-holiday-owner", "repeats-core", "reads-paging", "reads-role-member-paging", "effects-w-e1", "addon-scopes", "addon-token",
         "addon-installation-token"].map(name => folder + name + ".json").concat("spec/evidence/samples/write-refusals-repeat-people.json");
     const without = { ...committed.ledger, additional: committed.ledger.additional.filter(({ cassette }) => !names.includes(cassette)) };
     const pins = Object.fromEntries(Object.entries(committed.pins).filter(([file]) => !names.includes(file)));

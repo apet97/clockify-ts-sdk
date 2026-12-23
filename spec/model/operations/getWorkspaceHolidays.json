@@ -268,7 +268,7 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/12"
+              "spec/evidence/recordings/live-project-manager.json#rows/15"
             ]
           }
         ]
@@ -294,7 +294,7 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/12"
+              "spec/evidence/recordings/live-project-manager.json#rows/15"
             ]
           }
         ]

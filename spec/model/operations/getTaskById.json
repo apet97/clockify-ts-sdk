@@ -510,7 +510,7 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/23"
+              "spec/evidence/recordings/live-project-manager.json#rows/23"
             ]
           }
         ]
@@ -536,7 +536,7 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/23"
+              "spec/evidence/recordings/live-project-manager.json#rows/23"
             ]
           }
         ]
@@ -562,7 +562,7 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/23"
+              "spec/evidence/recordings/live-project-manager.json#rows/23"
             ]
           }
         ]
@@ -588,7 +588,7 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/23"
+              "spec/evidence/recordings/live-project-manager.json#rows/23"
             ]
           }
         ]

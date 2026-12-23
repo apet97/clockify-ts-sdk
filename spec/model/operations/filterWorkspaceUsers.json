@@ -319,14 +319,14 @@
           {
             "kind": "recording",
             "rows": [
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/192",
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/193",
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/194",
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/195",
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/196",
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/197",
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/198",
-              "spec/evidence/recordings/reads-role-project-manager-paging.json#rows/199"
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/128",
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/129",
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/130",
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/131",
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/132",
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/133",
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/134",
+              "spec/evidence/recordings/reads-project-manager-paging.json#rows/135"
             ]
           }
         ]
@@ -562,32 +562,6 @@
             "kind": "recording",
             "rows": [
               "spec/evidence/recordings/reads-role-team-manager-nulls.json#rows/41"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "filterWorkspaceUsers.measured-null-project-manager.:item.customFields:item.value",
-        "family": "nullability",
-        "subject": "nullable",
-        "field": "response[].customFields[].value",
-        "statement": "response[].customFields[].value was null in the measured answer.",
-        "context": {
-          "role": "project_manager",
-          "plan": "ENTERPRISE",
-          "tokenType": "apiKey",
-          "environment": "developer"
-        },
-        "label": "observed",
-        "value": {
-          "field": "response[].customFields[].value",
-          "nullable": "yes"
-        },
-        "evidence": [
-          {
-            "kind": "recording",
-            "rows": [
-              "spec/evidence/recordings/reads-role-project-manager-nulls.json#rows/41"
             ]
           }
         ]

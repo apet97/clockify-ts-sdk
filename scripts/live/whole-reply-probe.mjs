@@ -157,11 +157,11 @@ export function checkChange(route, path, body) {
 
 /**
  * Sends as one role. Requests start at most every `spacingMs`. A write waits while another agent changes the settings, unless
- * the change is made for this run (`ownChange`).
+ * the change is made for this run (`ownChange`). An abort of `signal` ends the request, and no later try follows it.
  */
 export function sender(keys, { spacing = spacingMs, clock = Date.now, ownChange = false } = {}) {
     let next = 0;
-    return async function send(role, method, path, { query, body, holdsLock = false, token } = {}) {
+    return async function send(role, method, path, { query, body, holdsLock = false, token, signal } = {}) {
         const url = addressOf(method, path, query), route = routeOf(method, path);
         checkChange(route, path, body);
         for (let said = false; method !== "GET" && !holdsLock && !ownChange && existsSync(LOCK); said = true) {
@@ -174,11 +174,11 @@ export function sender(keys, { spacing = spacingMs, clock = Date.now, ownChange 
             if (start > clock()) await wait(start - clock());
             const form = forms.has(route?.operationId) ? formOf(body) : body instanceof FormData ? body : undefined;
             const sentMs = clock();
-            const response = await fetch(url, { method, redirect: "error", body: form ?? (body === undefined ? undefined : JSON.stringify(body)),
+            const response = await fetch(url, { method, redirect: "error", signal, body: form ?? (body === undefined ? undefined : JSON.stringify(body)),
                 headers: { ...(token ? { "X-Addon-Token": token } : { "X-Api-Key": keys[role] }), ...(!form && body !== undefined && { "Content-Type": "application/json" }) } });
             const bytes = Buffer.from(await response.arrayBuffer()), text = bytes.toString("utf8"), receivedMs = clock();
             if (response.status === 429) {
-                await wait(30_000);
+                await wait(30_000, undefined, { signal });
                 continue;
             }
             let data = null;
@@ -189,7 +189,7 @@ export function sender(keys, { spacing = spacingMs, clock = Date.now, ownChange 
 }
 
 /** The records that carry the prefix, as removals. It asks the lists of every kind. */
-async function leftovers(send) {
+export async function leftovers(send) {
     const get = async (tail, query, body, role = "owner") => {
         // A search changes nothing, so it does not wait for the settings lock.
         const { status, data } = await send(role, body ? "POST" : "GET", "/workspaces/" + ws + tail, { query, body, holdsLock: true });
@@ -220,7 +220,7 @@ async function leftovers(send) {
         ...named("group", groups), ...named("tag", tags), ...named("project", projects), ...named("client", clients)];
 }
 
-async function remove(send, records) {
+export async function remove(send, records) {
     for (const { kind, id, role = "owner", ...record } of records) {
         for (const [method, tail, body] of removal[kind](id, record)) {
             const [path, query] = ("/workspaces/" + ws + tail).split("?");
@@ -230,7 +230,7 @@ async function remove(send, records) {
 }
 
 /** What a topic works with. `rows` keep the raw replies until finish() masks them. */
-function session({ send, users, zones, stamp, journal, roster, existing = false, prefix = PREFIX, tokenOf }) {
+export function session({ send, users, zones, stamp, journal, roster, existing = false, prefix = PREFIX, tokenOf }) {
     const started = Date.now(), rows = [], others = [], made = [], undo = [], own = new Set(), sent = new Set();
     let always = {};
     const note = (value) => {
@@ -326,7 +326,7 @@ function session({ send, users, zones, stamp, journal, roster, existing = false,
     };
 }
 
-const ratesOf = ({ hourlyRate, costRate }) => ({ hourlyRate, costRate });
+export const ratesOf = ({ hourlyRate, costRate }) => ({ hourlyRate, costRate });
 
 /** The place of an ID in a Java HashSet of up to twelve texts. The people of a policy and of a holiday come back in this order. */
 export function bucketOf(id) {

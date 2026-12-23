@@ -170,13 +170,15 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
     const { state, workspaceId, userId, role, nextId, view, page } = ctx;
     if (action.startsWith("templateDeprecated.")) state.templates ??= [];
     /**
-     * The assignments on some days in the state that a statusFilter names (live-scheduling-publish.json rows 8 and 9). A member sees no draft, also not an own one (live-capacity.json rows 44 and 45).
+     * The assignments on some days in the state that a statusFilter names (live-scheduling-publish.json rows 8 and 9).
+     * A member and a project manager see no draft, also not an own one (live-capacity.json rows 44 and 45,
+     * live-project-manager.json rows 45 to 49).
      */
     const planned = (covers, { statusFilter: filter = "ALL" }) => state.assignments.filter(row => onDays(row, covers) &&
         (filter === "ALL" || row.published === (filter === "PUBLISHED")) && (administers(role) || row.published !== false));
-    /** Whether a draft of this person would decide the answer to a team manager or a project manager. No recording shows them one. */
-    const draftOf = (user, covers) => managesWork(role) && state.assignments.some(row => row.userId === user.id && row.published === false && onDays(row, covers));
-    const drafts = () => outside("No recording shows whether a team manager or a project manager sees a draft in the hours of a person.", "seed.assignments");
+    /** Whether a draft of this person would decide the answer to a team manager. No recording shows one. */
+    const draftOf = (user, covers) => holdsRole(role, "team_manager") && state.assignments.some(row => row.userId === user.id && row.published === false && onDays(row, covers));
+    const drafts = () => outside("No recording shows a team manager a draft in these hours.", "seed.assignments");
     switch (action) {
         case "entityChangesExperimental.listCreated": return changes("created", query, ctx);
         case "entityChangesExperimental.listUpdated": return changes("updated", query, ctx);
@@ -217,29 +219,26 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             if (typeof search !== "string") return outside("The search of this list is recorded only as text, null or left out.", "body.search");
             const reached = reachedPeople(body, ctx);
             if (!reached) return undefined;
-            // A project manager who manages a project reads the schedule of others, and gets no own row without an assigned day
-            // (capabilities-access-20261213044300889.json rows 71 and 74, with a roster that names no project; it is held out, and no
-            // other recording shows it). One who manages no
-            // project gets the own row, as a member does (reads-role-project-manager-nulls.json rows 34 and 44).
-            if (holdsRole(role, "project_manager") && managesProject({ role, users: state.users, userId }) !== false) {
-                return state.assignments.some(row => onDays(row, wholeDays(body))) ?
-                    outside("The hours of all people are recorded for a manager of a project only when nobody is assigned in the period.", "role") :
-                    page([], false, body);
+            // With the setting on, a member and a team manager get the published assignments of everybody (live-settings-all-assignments.json rows 19 and 25).
+            const shared = sharesSchedule(role, ctx.workspace.workspaceSettings);
+            // A project manager reads the plan of others and gets the own hours only, and no own row without an assigned day (live-project-manager.json rows
+            // 39, 46, 51 and 52).
+            const manages = holdsRole(role, "project_manager"), busy = planned(wholeDays(body), body).filter(row => reached(row.userId));
+            if (manages && (managesProject({ role, users: state.users, userId }) === false || (busy.length && (shared || !busy.some(row => row.userId === userId))))) {
+                return outside("No recording shows this list to a project manager without a project or own day, or while all see the plan.", "role");
             }
             // Administrators see each person who has an assigned day. Another role sees the own row, also without such a day, and a
             // team manager the rows of the people it manages.
             const managed = holdsRole(role, "team_manager") ? find(state.users, userId)?.roles?.filter(row => row?.role === "TEAM_MANAGER")
                 .flatMap(row => row.entities ?? []) ?? [] : [];
             const own = id => !administers(role) && id === userId;
-            // With the setting on, a member and a team manager get the published assignments of everybody (live-settings-all-assignments.json rows 19 and 25).
-            const shared = sharesSchedule(role, ctx.workspace.workspaceSettings);
             const sees = ({ id }) => administers(role) || shared || own(id) || coversPerson(managed, id, state.groups);
             const wanted = state.users.filter(user => reached(user.id) && contains(user.name, search));
             if (wanted.some(user => sees(user) === undefined)) return undefined;
             const people = wanted.filter(sees).sort((a, b) => alphabetical(a.name ?? "", b.name ?? ""));
             const covers = wholeDays(body), assignments = planned(covers, body), hoursOf = user => assignedHours(assignments.filter(row => row.userId === user.id), covers);
             if (!shared && people.some(user => draftOf(user, covers))) return drafts();
-            const rows = people.map(user => [user, hoursOf(user)]).filter(([user, hours]) => own(user.id) || hours.length)
+            const rows = people.map(user => [user, hoursOf(user)]).filter(([user, hours]) => hours.length || (own(user.id) && !manages))
                 .map(([user, hours]) => capacity(user, hours, ctx));
             return rows.every(Boolean) ? page(rows, false, body) : undefined;
         }
@@ -264,7 +263,7 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             if (!isTime(query.start) || !isTime(query.end)) return period(query, "query");
             const project = find(view.read("projects"), params.projectId);
             if (!project) return absent("projects");
-            const covers = wholeDays(query), assignments = state.assignments.filter(row => row.projectId === project.id && onDays(row, covers));
+            const covers = wholeDays(query), assignments = planned(covers, {}).filter(row => row.projectId === project.id);
             return assignments.length ? projectTotals(project, assignments, covers, state, workspaceId) : null;
         }
         case "templateDeprecated.getTemplates": {

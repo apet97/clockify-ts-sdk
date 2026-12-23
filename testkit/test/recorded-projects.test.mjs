@@ -189,19 +189,19 @@ test("without model decisions too, a request about a task with assignees is answ
         // A team manager and a member change neither in a project of the owner (live-manager-task-updates.json rows 14 and 15, live-member-task-updates.json rows 14 and 16).
         [["PUT", one, { name, ...mine }], none, [200, 200, 200, 403, 403], 1],
         [["PUT", one, { name, estimate: "PT3H" }], none, [200, 200, 200, 403, 403], 0],
-        // An empty list and a zero are recorded for an owner and an admin, the zeros for a task that has them already.
-        [["PUT", one, { name, assigneeIds: [] }], none, [200, 200, 501, 501, 501], 0],
+        // An empty list is recorded for the first three roles, and a zero for an owner and an admin, for a task that has it already.
+        [["PUT", one, { name, assigneeIds: [] }], none, [200, 200, 200, 501, 501], 0],
         [["PUT", one, { name, assigneeIds: [], userGroupIds: [] }], mine, [200, 200, 501, 501, 501], 0],
-        [["PUT", one, { name, estimate: "PT0S", budgetEstimate: 0 }], none, [200, 200, 501, 501, 501], 0],
-        [["PUT", one, { name, budgetEstimate: 0 }], { budgetEstimate: 900 }, [200, 501, 501, 501, 501], 0],
-        [["PUT", one, { name, budgetEstimate: 900 }], { budgetEstimate: 900 }, [200, 501, 501, 501, 501], 0],
+        [["PUT", one, { name, estimate: "PT0S", budgetEstimate: 0 }], none, [200, 200, 200, 501, 501], 0],
+        [["PUT", one, { name, budgetEstimate: 0 }], { budgetEstimate: 900 }, [200, 501, 200, 501, 501], 0],
+        [["PUT", one, { name, budgetEstimate: 900 }], { budgetEstimate: 900 }, [200, 501, 200, 501, 501], 0],
         [["PUT", one, { name, userGroupIds: [] }], { userGroupIds: [group] }, [501, 501, 501, 501, 501]],
         [["POST", tasks, { name, assigneeIds: [], userGroupIds: [] }], none, [201, 501, 501, 501, 501], 0],
         [["PUT", one, { name, assigneeIds: [other] }], none, [400, 400, 501, 501, 501]],
-        [["POST", tasks, { name, ...mine }], none, [201, 501, 501, 501, 501], 1],
+        [["POST", tasks, { name, ...mine }], none, [201, 501, 201, 501, 501], 1],
         [["POST", tasks, { name, estimate: "PT90M", budgetEstimate: 700 }], none, [201, 501, 501, 501, 501], 0],
         [["POST", tasks, { name, userGroupIds: [group] }], none, [201, 501, 501, 501, 501], 0],
-        [["GET", one], { userGroupIds: [group] }, [200, 501, 501, 501, 501], 0],
+        [["GET", one], { userGroupIds: [group] }, [200, 501, 200, 501, 501], 0],
         [["PUT", one, { name }], { userGroupIds: [group] }, [200, 501, 501, 501, 501], 0],
         [["DELETE", one], { ...mine, status: "DONE" }, [200, 200, 501, 403, 403], 1],
         [["DELETE", one], { userGroupIds: [group], status: "DONE" }, [501, 501, 501, 403, 403]],
@@ -222,13 +222,13 @@ test("without model decisions too, a request about a task with assignees is answ
         else if (request[0] === "GET") assert.ok([seen.response].flat().some((item) => item.assigneeIds.length || item.userGroupIds?.length), what + " " + source);
     }
     // A model decision also takes the empty lists that no recording of the role has, and only such a reply says that the model decided.
-    for (const [role, body, own, decided] of [...roles.map((role, index) => [role, { name, assigneeIds: [] }, none, index < 2 ? null : "model"]),
+    for (const [role, body, own, decided] of [...roles.map((role, index) => [role, { name, assigneeIds: [] }, none, index < 3 ? null : "model"]),
         ["owner", { name, userGroupIds: [] }, { userGroupIds: [group] }, "model"]]) {
         const { status, answer, decision } = await send(role, ["PUT", one, body], own, "model");
         assert.deepEqual([status, answer.assigneeIds, answer.userGroupIds, decision], [200, [], [], decided], role + " " + JSON.stringify(answer));
     }
     // A rule about the read of every entry answers the other roles.
-    for (const [role, row] of [["owner", "reads-nulls.json#/rows/24"], ["project_manager", "reads-role-project-manager-nulls.json#/rows/29"]]) {
+    for (const [role, row] of [["owner", "reads-nulls.json#/rows/24"], ["project_manager", "live-project-manager.json#/rows/57"]]) {
         assert.equal((await send(role, ["GET", "/time-entries/" + entry.id], mine)).source, "spec/evidence/recordings/" + row);
     }
 });
@@ -532,4 +532,26 @@ test("in a project of the owner, a team manager and a member rename a task witho
             await twin.close();
         }
     }
+});
+
+test("a project manager changes the people, the groups and the time estimate of a task, and the budget stays", async () => {
+    const twin = createClockifyEmulator({ plan: "ENTERPRISE", rateLimit: false }), [project] = twin.state.projects, group = { id: "f".repeat(24), name: "zz group", userIds: [] };
+    twin.state.groups.push(group);
+    project.public = true;
+    const { userId } = twin.asRole("project_manager"), task = { id: "d".repeat(24), projectId: project.id, name: "zz task", status: "ACTIVE", budgetEstimate: 900 };
+    twin.state.users.find(({ id }) => id === userId).roles[0].entities = [{ id: project.id }];
+    twin.state.tasks.push(task);
+    const manager = twin.asUser(userId, { settings: twin.settings });
+    const path = "/workspaces/" + twin.workspaceId + "/projects/" + project.id + "/tasks/" + task.id, people = [userId, twin.userId];
+    const change = async (body) => {
+        const reply = await manager.fetch(path, { method: "PUT", body: JSON.stringify({ name: task.name, ...body }) }), read = await (await twin.fetch(path)).json();
+        return [reply.status, (await reply.json()).budgetEstimate, read.assigneeIds, read.userGroupIds, read.estimate, read.budgetEstimate];
+    };
+    // live-project-manager.json rows 71 to 82: each row is the change, and the next one what the owner reads.
+    assert.deepEqual(await change({ assigneeIds: people }), [200, null, people, [], "PT0S", 900]);
+    assert.deepEqual(await change({ assigneeIds: [] }), [200, null, [], [], "PT0S", 900]);
+    assert.deepEqual(await change({ estimate: "PT2H", assigneeIds: people.slice(0, 1) }), [200, null, people.slice(0, 1), [], "PT2H", 900]);
+    assert.deepEqual(await change({ budgetEstimate: 5000 }), [200, null, [], [], "PT2H", 900]);
+    assert.deepEqual(await change({ userGroupIds: [group.id] }), [200, null, [], [group.id], "PT2H", 900]);
+    await twin.close();
 });

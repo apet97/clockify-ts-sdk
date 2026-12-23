@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {answers,clearsOutcome,deliveryGroups,fits,omittedFrom,pagingStatement,pagingValue,probeStatements,readValue,redeliveryStatement,redeliverySummary,repeatStatement,repeatValue,verifyMeasuredDefaultClears,verifyMeasuredOutcome,verifyMeasuredRepeat} from "./measured.mjs";
+import {answers,clearsOutcome,deliveryGroups,fits,omittedFrom,pagingStatement,pagingValue,probeStatements,readValue,redeliveryStatement,redeliverySummary,repeatStatement,repeatValue,verifyMeasuredDefaultClears,verifyMeasuredNull,verifyMeasuredOutcome,verifyMeasuredRepeat} from "./measured.mjs";
 
 const logs=(path,items)=>({row:{operationId:"getWebhookLogs",status:200,request:{path},response:items}});
 const item=(event,at,statusCode)=>({webhookEventStatusId:event,respondedAt:at,statusCode});
@@ -233,4 +233,18 @@ test("a message claim over repeated sends lists every answer and cites every sen
     assert.throws(()=>verifyMeasuredOutcome(corpus,{operationId:"createHoliday"},claim({oneOf:[...answers,{status:400,code:501,message:"must not be empty"}],samples:3})),/disagrees/);
     rows.push({...send("must not be null"),row:{...send("must not be null").row,request:{path:"/holidays",body:{name:"a"}}}});
     assert.throws(()=>verifyMeasuredOutcome(corpus,{operationId:"createHoliday"},claim({oneOf:answers,samples:4},4)),/not repeats/);
+});
+
+test("a null claim cites a nulls recording or one with whole replies, with the context of that row", () => {
+    const row={operationId:"getProjectById",status:200,response:{costRate:null,name:"x"}},role="project_manager";
+    const check=(file,{pool="measured",context={role},field="response.costRate"}={})=>{
+        const purposes=[],source={cite:(location,purpose)=>(purposes.push(purpose),{record:{pool,cassette:file},run:{},row:{...row,role}})};
+        verifyMeasuredNull(source,{operationId:"getProjectById"},{id:"x",family:"nullability",subject:"nullable",field,label:"observed",context,
+            value:{field,nullable:"yes"},statement:field+" was null in the measured answer.",evidence:[{kind:"recording",rows:["spec/evidence/recordings/"+file+"#rows/0"]}]});
+        return purposes;
+    };
+    assert.deepEqual([check("reads-nulls.json"),check("live-project-manager.json")],[["nulls"],["outcomes"]]);
+    assert.throws(()=>check("reads-nulls.json",{pool:"derive"}),/measured recording/);
+    assert.throws(()=>check("live-project-manager.json",{context:{role:"member"}}),/unverified context/);
+    assert.throws(()=>check("live-project-manager.json",{field:"response.name"}),/no null at/);
 });

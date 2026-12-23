@@ -333,6 +333,7 @@ function namedRecord({ table, verb, params, body, query, page, headers, source, 
         for (const key of ["assigneeIds", "userGroupIds"]) if (body[key] !== undefined && !Array.isArray(body[key])) return wants(key, "a list of IDs");
         if (body.estimate !== undefined && !isDuration(body.estimate)) return wants("estimate", durationForm);
         if (body.budgetEstimate !== undefined && !Number.isSafeInteger(body.budgetEstimate)) return wants("budgetEstimate", "a whole amount");
+        if (body.budgetEstimate !== undefined && !administers(role) && ctx.workspace.workspaceSettings.onlyAdminsSeeBillableRates === false) return wants("budgetEstimate", "left out while budgets show");
     }
     if (projects && !current && administers(role)) {
         const rows = (key, keys) => body[key] === undefined || (Array.isArray(body[key]) && body[key].every(row => only(row, keys)));
@@ -400,7 +401,7 @@ function namedRecord({ table, verb, params, body, query, page, headers, source, 
         if (current && ownBilling && administers(role)) record.billable = false;
         record.hourlyRate ??= null;
         record.costRate ??= null;
-        Object.assign(record, taskPlan(body, current));
+        Object.assign(record, taskPlan(body, current, role));
     } else {
         record.workspaceId = workspaceId;
         record.archived = body.archived ?? Boolean(current?.archived);

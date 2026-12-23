@@ -115,7 +115,7 @@ const policyFields = ["workspaceId", "name", "archived", "timeUnit", "userIds", 
 const isWhole = policy => policyFields.every(key => policy[key] !== undefined);
 // What a caller who does not administer reads as null, and a read of each of these roles.
 const administratorsOnly = ["approve", "color", "icon", "automaticAccrual", "automaticTimeEntryCreation", "userIds", "userGroupIds"];
-const readBy = { team_manager: "live-policy-readers.json#/rows/13", project_manager: "reads-role-project-manager-nulls.json#/rows/26",
+const readBy = { team_manager: "live-policy-readers.json#/rows/13", project_manager: "live-project-manager.json#/rows/18",
     member: "live-policy-readers.json#/rows/18" };
 
 /** The people whom the seeded role of a team manager lists. Not every seed has the list. */
@@ -182,7 +182,7 @@ export function inPolicyOrder(rows, state) {
 
 // A list that each role got.
 const policiesFor = { owner: "live-policies.json#/rows/2", admin: "live-policies.json#/rows/8", team_manager: "live-policies.json#/rows/14",
-    project_manager: "reads-role-project-manager-nulls.json#/rows/6", member: "live-policies.json#/rows/20" };
+    project_manager: "live-project-manager.json#/rows/17", member: "live-policies.json#/rows/20" };
 
 /** The answer to the query of a list: a success, whose rows emulator-records.mjs pages, or Clockify's refusal (live-policies.json rows 2 to 32). */
 function listPolicies({ query }, ctx) {
@@ -601,9 +601,8 @@ function updateBalances({ params, body }, ctx) {
 // What each sort of a balance list compares.
 const balanceSorts = { USER: "userName", POLICY: "policyName", USED: "used", BALANCE: "balance", TOTAL: "total" };
 // The rows that show a list of a policy and one of a person to each role.
-const balancesShown = { owner: [31, 33], admin: [36, 38], team_manager: [41, 43], member: [46, 48] };
-const balancesTo = (role, which) => role === "project_manager" ? "reads-role-project-manager-nulls.json#/rows/" + [38, 37][which] :
-    "live-balances.json#/rows/" + balancesShown[role][which];
+const balancesShown = { owner: [31, 33], admin: [36, 38], team_manager: [41, 43], member: [46, 48], project_manager: [20, 21] };
+const balancesTo = (role, which) => (role === "project_manager" ? "live-project-manager" : "live-balances") + ".json#/rows/" + balancesShown[role][which];
 /**
  * The answer to a team manager who reads the balances (row 67) or the assignments (row 409) of a managed person. The recording shows the
  * status and no balance, so what the reply says of the person is inferred from the reads of the own balance. That this manager manages the
@@ -814,7 +813,7 @@ export function timeOff(action, request, ctx) {
 const listStatuses = ["PENDING", "APPROVED", "REJECTED", "ALL"], listKeys = ["start", "end", "statuses", "users", "userGroups", "page", "pageSize"];
 // A list that each role got.
 const listedFor = { owner: "live-time-off.json#/rows/69", admin: "live-time-off.json#/rows/71", team_manager: "live-time-off.json#/rows/73",
-    project_manager: "reads-r13-project-manager.json#/rows/2", member: "live-time-off.json#/rows/75" };
+    project_manager: "reads-project-manager-paging.json#/rows/136", member: "live-time-off.json#/rows/75" };
 const listDates = "Dates must be in ISO date format [1996-03-15T23:59:59.999Z] and 'end' must be after 'start'";
 const noInstance = problem => refusal(400, 3002, "JSON parse error: Cannot construct instance of `GetTimeOffRequestsV1Request`, problem: " + problem);
 

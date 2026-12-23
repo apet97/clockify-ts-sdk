@@ -218,10 +218,10 @@ function prepared({ verb, params, query, body, page, headers }, { state, workspa
     const rows = state.assignments;
     if (fields[verb] && !only(body, fields[verb])) return unaccepted("body", body, fields[verb]);
     if (verb === "list") {
-        // A role that reads the list because everyone sees all assignments gets no draft (live-settings-all-assignments.json rows 16 and 22). While everyone
+        // Only an administrator gets the drafts (live-settings-all-assignments.json rows 16 and 22, live-project-manager.json row 45). While everyone
         // plans, a member and a team manager get only the own ones, also those in a project that they do not see (live-settings-everyone-plans.json rows 59 and 101).
         const shared = sharesSchedule(role, workspace.workspaceSettings), alone = !shared && planners.includes(role);
-        const all = assignmentList(query, state, row => !(shared || alone) || (row.published !== false && (shared || row.userId === userId)));
+        const all = assignmentList(query, state, row => administers(role) || (row.published !== false && (!alone || row.userId === userId)));
         if (alone && rows.some(row => row.published !== false && row.userId !== userId && overlaps(row, query) && mayManage(userId, row.userId, state))) {
             return outside("No recording shows whether a team manager gets the assignments of the own team while everyone plans.", "seed.users");
         }

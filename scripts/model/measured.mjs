@@ -302,9 +302,10 @@ export function verifyMeasuredPaging(corpus,op,c) {
     return scanned(c,rows);
 }
 
-// A field measured as null in one cited create, read, list or update answer.
+// A field measured as null in one cited create, read, list or update answer. The answer is of a nulls recording, or of a
+// recording with whole replies (live).
 export function verifyMeasuredNull(corpus,op,c) {
-    const {rows,fail}=cited(corpus,c,"nulls");
+    const {rows,fail}=cited(corpus,c,c.evidence[0]?.rows?.[0]?.startsWith("spec/evidence/recordings/live-")?"outcomes":"nulls");
     if(rows.length!==1)fail("expected one deciding row");
     const [obs]=rows;
     if(!op || obs.row.operationId!==op.operationId)fail("row of another operation");

@@ -32,11 +32,13 @@ test("a predicted refusal carries a text only when the row that it cites holds i
     assert.ok(texts.has("Can't edit locked time entry.") && texts.has("Access Denied"), [...texts].join(" | "));
 });
 
-test("no operation is predicted as refused to a role where a key without the role was accepted", () => {
+test("no operation is predicted as refused to a project manager where Clockify accepted a request of one, or of a key without the role", () => {
     const { rows } = read("spec/model/roles.json"), start = { ...context.settings, onlyAdminsCreateProject: true, onlyAdminsCreateTag: false, onlyAdminsCreateTask: false,
         onlyAdminsSeeBillableRates: true, timeTrackingMode: "DEFAULT", lockTimeEntries: null };
-    const accepted = rows.filter(({ without }) => without);
-    assert.deepEqual(accepted.map(({ action, role }) => action + " " + role), ["clients.get project_manager", "balances.listForPolicy project_manager", "timeOffPolicies.get project_manager"]);
+    // Many requests for these three were refused, for a record out of reach.
+    const accepted = rows.filter(({ action, role, when, answers, without }) => role === "project_manager" && !when?.roleProfile && (without ||
+        (["clients.get", "balances.listForPolicy", "timeOffPolicies.get"].includes(action) && answers?.some(({ status, source }) => status === 200 && source.includes("/live-project-manager.json#")))));
+    assert.deepEqual(accepted.map(({ action }) => action), ["clients.get", "balances.listForPolicy", "timeOffPolicies.get"]);
     const refused = operations.filter(({ action }) => predictClockifyResponse(action, { ...context, plan: "ENTERPRISE", role: "project_manager", settings: start }).http >= 400).map(({ action }) => action);
     assert.ok(refused.length > 40, String(refused.length));
     assert.deepEqual(accepted.filter(({ action }) => refused.includes(action)), []);
