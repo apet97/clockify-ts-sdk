@@ -23,7 +23,7 @@ This installs `clockify115-mcp`, `clockify115-mcp-http` and `clockify115-mcp-adm
 published under the personal `@apet97` scope.
 
 For Claude Desktop, you can use a bundle instead. Open the `clockify115-mcp-<version>.mcpb` asset of the
-[latest `mcp-v*` release](https://github.com/apet97/clockify-ts-sdk/releases), or run `make mcpb` in a clone. That writes
+[latest `mcp-v*` release](https://github.com/apet97/clockify-ts-sdk/releases), or run `npm ci && make sdk-codegen && make mcpb` in a clone. That writes
 `mcp/clockify115-mcp-<version>.mcpb`. The bundle has only local stdio and the Reports App: no HTTP, admin, OAuth,
 PostgreSQL or migrations. For remote mode, use the npm package or its source-built container image.
 

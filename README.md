@@ -176,7 +176,7 @@ reproduction without credentials or workspace data.
 
 ## Development
 
-You need Node 22.13 or newer and Make. You need no Docker and no Clockify credentials.
+You need Node 22.13 or newer and Make. `npm run verify:full` also needs Java 11 or newer and the TLC jar: `node formal/verify.mjs` prints the command that installs the jar. You need no Docker and no Clockify credentials.
 
 ```sh
 git clone https://github.com/apet97/clockify-ts-sdk.git

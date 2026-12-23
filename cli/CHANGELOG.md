@@ -43,6 +43,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 ### Fixed
 
 - The tables of `invoices list` and `expenses list` show an amount in major units, `607.86`. They showed `60786` beside the currency. JSON, NDJSON and CSV keep Clockify's minor units, and the help of both commands says so.
+- The agent skills say what they left out or had wrong: how to read every page of a list, that a report in JSON is one document, that a resubmission works only for a pending approval request, and which other roles create a private shared report, decide time off or plan their own work. The SDK and MCP skills name the versions on npm.
 - A name of a project, client, task or tag that is not found gets a "Did you mean" with the near names and their IDs.
 - `log` and `start` make time on a billable project billable (with a task, when the task is billable too) without a flag. Clockify saves such an entry as not billable, so the time was on no invoice. The new `--no-billable` keeps it off.
 - The README's install from a checkout works in a fresh clone: `make sdk-codegen` comes before the build. Without it, the build ended with TS2307 for `./src/core/index.js`.

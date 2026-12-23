@@ -40,8 +40,9 @@ const STAGES = [
         // make contract-gates, split in two lanes: the behaviour-model gates
         // (the longest) and every other prerequisite plus its recipe. Its
         // testkit-check runs the testkit tests, so they have no lane of their own.
+        // changelog-drift compares with origin/main: the push has the committed changes too.
         "model-gates": sh("make --no-print-directory model-gates"),
-        "contract-gates (rest)": sh(`make --no-print-directory ${contractGates().filter(t => t !== "model-gates").join(" ")} && npm run proofs:check && rm -rf output`),
+        "contract-gates (rest)": sh(`export CHANGELOG_BASE_REF="\${CHANGELOG_BASE_REF:-$(git rev-parse --quiet --verify origin/main)}"; make --no-print-directory ${contractGates().filter(t => t !== "model-gates").join(" ")} && npm run proofs:check && rm -rf output`),
         "formal-verify": sh("make --no-print-directory formal-verify"),
     },
 ];

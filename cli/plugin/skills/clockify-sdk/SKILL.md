@@ -9,6 +9,8 @@ description: Write TypeScript or JavaScript that calls the Clockify API with @ap
 npm install @apet97/clockify115-sdk
 ```
 
+Until 1.0.0 is released, npm has SDK 0.14.0, without some of the names below. For `main`, run `npm ci && make sdk-codegen && npm run build && npm pack -w wrapper -w testkit` in a checkout and install the `.tgz` files.
+
 Every API operation is a typed method on a resource, such as `client.projects.list({ workspaceId })`. The client retries
 reads, also after a rate limit, and waits as long as `Retry-After` or `X-RateLimit-Reset` asks, up to one minute. It never
 repeats a write by itself.
@@ -21,7 +23,7 @@ zone code or an import loop:
 - Log time by name: `ws.work.log({ project, task, duration, date, time, timeZone })`. Each call writes a new entry. See [intents](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/intents.md).
 - Review and resume an import: `ws.plan(changes)` writes nothing, and `ws.apply(plan, { budget, journal })` writes what you reviewed. See [plans](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/plan.md).
 - Entries of a period: `ws.entries.inPeriod({ users, period: localPeriod("2026-12-15", { timeZone, period: "month" }) })`. `localPeriod` is in `@apet97/clockify115-sdk/dates`. `end` is exclusive, and plain dates are refused. For sums, see [report queries](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/report-query.md).
-- Test offline: pass the `fetch` of the twin to the client. `createClockifyEmulator({ rateLimit: false })` from `@apet97/clockify115-testkit/emulator` makes one, without a key. See the [testkit](https://github.com/apet97/clockify-ts-sdk/blob/main/testkit/README.md).
+- Test offline: pass the `fetch` of the twin to the client. `createClockifyEmulator({ rateLimit: false })` from `@apet97/clockify115-testkit/emulator` makes one, without a key. The testkit is not on npm. See the [testkit](https://github.com/apet97/clockify-ts-sdk/blob/main/testkit/README.md).
 
 ## Find the operation
 

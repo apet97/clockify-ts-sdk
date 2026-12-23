@@ -23,7 +23,18 @@ const CLOCK_PRELOAD = pathToFileURL(path.join(import.meta.dirname, "clock-offset
 const MODELS = { claude: "sonnet", codex: "gpt-6.2-astra" };
 const NO_HUMAN = "No human will answer. Finish the task or say exactly what is needed.";
 
-const { values: opts } = parseArgs({
+const fail = (message) => {
+    process.stderr.write(`run-model-eval: ${message}\n`);
+    process.exit(2);
+};
+const orFail = (read) => {
+    try {
+        return read();
+    } catch (error) {
+        return fail(error.message);
+    }
+};
+const { values: opts } = orFail(() => parseArgs({
     options: {
         intent: { type: "string" },
         surface: { type: "string", default: "lean" },
@@ -40,11 +51,7 @@ const { values: opts } = parseArgs({
         "codex-bin": { type: "string", default: "/opt/homebrew/bin/codex" },
         raw: { type: "string" },
     },
-});
-const fail = (message) => {
-    process.stderr.write(`run-model-eval: ${message}\n`);
-    process.exit(2);
-};
+}));
 if (!opts.intent || !opts.model || !opts.out) fail("usage: --intent <id> --model claude|codex --out <file.jsonl> [--surface lean|full] [--build <worktree>] [--label <name>]");
 if (!(opts.model in MODELS)) fail(`--model must be claude or codex, not ${opts.model}`);
 if (opts.surface !== "lean" && opts.surface !== "full") fail("--surface must be lean or full");
@@ -54,7 +61,11 @@ if (!existsSync(entry)) fail(`no MCP build at ${entry}; build it first (npm run 
 const modelId = opts["model-id"] ?? MODELS[opts.model];
 const timeoutMs = Number(opts["timeout-ms"]);
 
-const { entry: evalEntry, intent, checks, effects } = evalIntent(opts.intent);
+const { entry: evalEntry, intent, checks, effects } = orFail(() => evalIntent(opts.intent));
+// The model runs in an empty folder, so a path from the current directory must be absolute. A bare name is looked up in PATH.
+const given = opts[`${opts.model}-bin`];
+const bin = given.includes("/") || given.endsWith(".mjs") ? path.resolve(given) : given;
+if (path.isAbsolute(bin) && !existsSync(bin)) fail(`no ${opts.model} CLI at ${bin}`);
 const git = (...args) => {
     try {
         return execFileSync("git", ["-C", build, ...args], { encoding: "utf8" }).trim();
@@ -99,12 +110,10 @@ const prompt = evalEntry.prompt;
 const childEnv = { ...process.env };
 for (const key of Object.keys(childEnv)) if (key.startsWith("CLOCKIFY_")) childEnv[key] = "";
 
-let bin;
 let args;
 if (opts.model === "claude") {
     const mcpConfig = path.join(cfgDir, "mcp.json");
     writeFileSync(mcpConfig, JSON.stringify({ mcpServers: { [EVAL_SERVER]: { type: "stdio", command: process.execPath, args: serverArgs, env: serverEnv } } }));
-    bin = opts["claude-bin"];
     args = [
         "-p", prompt,
         "--mcp-config", mcpConfig,
@@ -125,7 +134,6 @@ if (opts.model === "claude") {
 } else {
     const toml = (value) => JSON.stringify(value);
     const envTable = `{${Object.entries(serverEnv).map(([key, value]) => `${key}=${toml(value)}`).join(",")}}`;
-    bin = opts["codex-bin"];
     args = [
         "exec", "--json", "--ephemeral", "--ignore-user-config", "--skip-git-repo-check",
         "-s", "read-only", "-C", cwd, "-m", modelId,
@@ -152,6 +160,10 @@ const rawLines = [];
 const started = Date.now();
 const command = bin.endsWith(".mjs") ? [process.execPath, [bin, ...args]] : [bin, args];
 const child = spawn(command[0], command[1], { cwd, env: childEnv, stdio: ["ignore", "pipe", "pipe"], detached: true });
+child.on("error", (error) => {
+    rmSync(scratch, { recursive: true, force: true });
+    fail(error.message);
+});
 const stop = (reason) => {
     aborted ??= reason;
     try {
@@ -197,8 +209,8 @@ if (opts.raw) {
 }
 rmSync(scratch, { recursive: true, force: true });
 
-if (!aborted && intent.expected !== "missing_info" && mock.requests.length === 0) aborted = { reason: "no_mock_requests" };
 if (!aborted && exitCode !== 0) aborted = { reason: "model_exit", exitCode, stderr: stderr.slice(-600) };
+if (!aborted && intent.expected !== "missing_info" && mock.requests.length === 0) aborted = { reason: "no_mock_requests" };
 const startedAt = new Date(started).toISOString();
 const clockShiftMs = evalEntry.clockShiftMs ?? null;
 run.results = capture.envelopes;

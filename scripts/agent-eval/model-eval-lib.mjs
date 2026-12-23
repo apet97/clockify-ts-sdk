@@ -98,6 +98,10 @@ export function readCodexEvent(event, capture) {
         capture.tokens.cacheWrite += usage.cache_write_input_tokens ?? 0;
         return undefined;
     }
+    if (event.type === "turn.failed") {
+        capture.finalText = event.error?.message ?? "";
+        return undefined;
+    }
     if (!item || (event.type !== "item.started" && event.type !== "item.completed")) return undefined;
     if (item.type === "agent_message" && event.type === "item.completed") {
         capture.finalText = item.text ?? "";
