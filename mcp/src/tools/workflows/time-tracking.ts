@@ -15,6 +15,7 @@ import {
     setOnEntryHint,
     type RequiredField,
 } from "../../workspace-diagnostics.js";
+import { droppedFromEntry } from "../kept-flags.js";
 import { confirmNoneRuns, confirmRunning, findRunningEntry, stopObservedTimer, stopRunningTimer, type StopOutcome } from "../timer-stop.js";
 import { checkBounds, instantMs, refuseLocalTimes, workedInterval } from "../worked-interval.js";
 
@@ -424,6 +425,7 @@ async function updateEntry(ctx: Context, entry: ClockifyApi.TimeEntry, args: Any
         code: "task_removed",
         message: "The entry's task belonged to its old project, so it was removed. Pass task to set one in the new project.",
     }] : [];
+    warnings.push(...droppedFromEntry(body, ["taskId", "tagIds"], updated));
     if (moved && body.projectId && requestedBillable === undefined) {
         const billable = await isBillableWork(ctx.client, { workspaceId: ctx.workspaceId, projectId: body.projectId, taskId: body.taskId ?? undefined });
         if (billable !== (updated.billable === true)) {

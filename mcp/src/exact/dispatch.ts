@@ -12,11 +12,12 @@ import { isRecord } from "../is-record.js";
 import { refusedByBudget } from "../rate-limit-budget.js";
 import { currentRequestSignal, throwIfRequestAborted } from "../request-cancellation.js";
 import { AcknowledgedWriteError, checkedWrite, defineGuardedTool, defineTool, dispatchedWrite, successResult, unchangedSincePreview } from "../result.js";
+import { droppedFromEntries, droppedFromEntry } from "../tools/kept-flags.js";
 import { redactWebhook } from "../tools/webhooks.js";
 import { GuidedError } from "../workspace-diagnostics.js";
 
 import type { ExactOperation } from "./catalog.js";
-import { droppedFromEntries, exactBody } from "./replacing-updates.js";
+import { exactBody } from "./replacing-updates.js";
 
 const sdk = () => import("@apet97/clockify115-sdk");
 
@@ -269,7 +270,8 @@ async function responseResult(op: ExactOperation, preview: RequestPreview, respo
         const data: unknown = op.returnsSigningToken
             ? decodeWebhookResponse(bytes)
             : JSON.parse(bytes.toString("utf8"));
-        const warnings = op.replacedBy === "timeEntriesBulkUpdate" ? droppedFromEntries(preview.body, preview.carried ?? [], data) : [];
+        const dropped = op.replacedBy === "timeEntriesBulkUpdate" ? droppedFromEntries : op.replacedBy === "timeEntryUpdate" ? droppedFromEntry : undefined;
+        const warnings = dropped?.(preview.body, preview.carried ?? [], data) ?? [];
         return successResult(op.name, data, meta(data === null ? "json_null" : "json"), { warnings });
     }
     const mimeType = header ?? op.responseMedia?.find((media) => !media.includes("*")) ?? "application/octet-stream";

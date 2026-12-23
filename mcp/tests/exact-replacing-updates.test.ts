@@ -138,6 +138,20 @@ describe("exact tools for operations an update builder replaces", () => {
         ]);
     });
 
+    it("warns when the answer to the update of one entry has lost an archived tag that the tool carried", async () => {
+        const [start, end] = ["2026-06-01T09:00:00Z", "2026-06-01T10:00:00Z"];
+        const entry = { id: "e1", description: "Old", billable: true, projectId: "p1", taskId: null, tagIds: ["g1"], type: "REGULAR", customFieldValues: [], timeInterval: { start, end } };
+        // entry-rules-2026-12-22.json row 305: 200 with tagIds [] for a member.
+        const { call } = await session({ "/time-entries/e1": entry }, "PRO", (body) => ({ ...entry, ...(body as object), tagIds: [] }));
+        const change = async (body: object) => {
+            const args = { path: { timeEntryId: "e1" }, body: { start, description: "New", ...body } };
+            const { data } = await call("clockify_api_time_entries_update", { ...args, dry_run: true });
+            return (await call("clockify_api_time_entries_update", { ...args, confirm_token: data.confirm_token })).warnings;
+        };
+        expect(await change({})).toEqual([{ code: "value_not_kept", message: expect.stringMatching(/tagIds of the time entry e1\b.*archived tag/) }]);
+        expect(await change({ tagIds: [] })).toEqual([]);
+    });
+
     it("limits a holiday that is for everyone to the group that the body names, and does not call the rest carried", async () => {
         const holiday = {
             id: "h1", name: "Day", datePeriod: { startDate: "2026-06-01", endDate: "2026-06-01" }, occursAnnually: false,

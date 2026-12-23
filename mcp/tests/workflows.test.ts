@@ -2151,6 +2151,17 @@ describe("P0 correctness — pagination + validation", () => {
             });
         });
 
+        it("says that an archived tag of the entry is gone when the answer lacks it", async () => {
+            const ctx = taggedEntry();
+            // entry-rules-2026-12-22.json row 305: a member's PUT answers 200 and drops an archived tag.
+            (ctx.client.timeEntries as { update: unknown }).update = async ({ body }: { body: object }) => ({ ...body, id: "e1", tagIds: ["tg1"] });
+            const client = await connect(ctx);
+            const res = await client.callTool({ name: "clockify_fix_entry", arguments: { entry_id: "e1", new_description: "Updated" } });
+            expect(res.structuredContent).toMatchObject({
+                ok: true, warnings: [{ code: "value_not_kept", message: expect.stringMatching(/tagIds of the time entry e1\b/) }],
+            });
+        });
+
         it("keeps only the resolved tag when tag_ids is empty and tag is given", async () => {
             expect(await fix(taggedEntry(), { tag_ids: [], tag: "Deep Work" })).toMatchObject({
                 tagIds: ["tg9"],
