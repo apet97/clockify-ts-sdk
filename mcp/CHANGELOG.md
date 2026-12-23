@@ -42,6 +42,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- `clockify_approvals_submit` reads the approval settings again for each preview. Before, a session that had read them earlier refused to submit after an admin turned approval on, and sent the old period after an admin changed it.
 - When a required custom field stops `clockify_log_work` or `clockify_entries_log`, the hint names `clockify_api_time_entries_create_for_user`, which takes `customFields`. Before, it asked for `customFields` in a tool that has no such argument, and no answer led further.
 - `clockify_plan_change` suggests `clockify_create_work_package` only for a goal that makes a project, task, tag or client. "Create a shared report for client Acme" or "add Alice to project X" now lead to `clockify_tools_search`, "add 2 hours to project Website" to `clockify_log_work`, and "start a new project" no longer to a timer.
 - `clockify_create_work_package` warns (`project_not_changed`) when the project exists and keeps another billable state, visibility, color or client than the call gives. Before, it answered `ok: true` for a private, billable project while the existing one stayed public and not billable. With a `project_id` it creates no client any more: the new client was not connected to the project, although `ids` named both.

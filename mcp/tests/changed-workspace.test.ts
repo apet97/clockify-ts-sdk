@@ -32,4 +32,19 @@ describe("a workspace that changes while the MCP server runs", () => {
 
         expect(await write("clockify_projects_update", { projectId, name: "Restructuring" })).toMatchObject({ name: "Restructuring" });
     });
+
+    it("clockify_approvals_submit takes the approval period that an admin has just set", async () => {
+        const every = (approvalPeriod: string) => {
+            const approval = { approvalEnabled: true, approvalPeriod, approvalRoles: ["ADMIN"] };
+            return { approvalSettings: approval, expenseApprovalSettings: approval };
+        };
+        const { twin, call, sent, write } = await session({ plan: "PRO", decisions: "model", settings: every("WEEKLY") });
+        await call("clockify_status", {});
+        twin.configure({ settings: every("MONTHLY") });
+
+        await write("clockify_approvals_submit", { date: "2026-12-14" });
+
+        expect(JSON.stringify(sent.at(-1)?.body)).toContain('"period":"MONTHLY"');
+        expect(JSON.stringify(sent.at(-1)?.body)).toContain('"periodStart":"2026-12-01');
+    });
 });
