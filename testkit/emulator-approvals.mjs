@@ -8,6 +8,7 @@ import { addRecords, holdsOtherType, newRecords, resubmitRecords, timePeriodOf }
 import { actsFor, denied, inCalendar, manages, onlyQuery, outOfSet, refusal, success } from "./emulator-people-rules.mjs";
 import { weekdays } from "./emulator-report-rules.mjs";
 import { find, outside, text, weekStartOf } from "./emulator-values.mjs";
+import { wallClockInstant } from "./report-rows.mjs";
 
 const seconds = time => new Date(time).toISOString().replace(/\.\d+Z$/, "Z");
 const within = (time, start, end) => Date.parse(time) >= start && Date.parse(time) < end;
@@ -48,6 +49,18 @@ function range(periodStart, target, period, { state }) {
     if (!person) return;
     const { start, end } = coveredApprovalPeriod(new Date(periodStart).toISOString().slice(0, 10), person, period);
     return { person, start: Date.parse(start), end: Date.parse(end) };
+}
+
+/**
+ * Whether each expense lies in the same period by its day in UTC and by its instant, or undefined with the reason. West of UTC, midnight of a Monday is
+ * Sunday for the person, and every recorded expense in a request belongs to a person in UTC.
+ */
+function sameByDay(type, target, { person, start, end }, state) {
+    const inside = time => time >= start && time < end;
+    const other = type !== "TIMESHEET" && state.expenses.find(({ userId, date }) => userId === target &&
+        inside(Date.parse(date)) !== inside(wallClockInstant(date.slice(0, 10) + "T00:00:00", person.timeZone)));
+    return !other || outside("The expense " + other.id + " lies in one approval period by its day in UTC and in another by its instant in the time zone of the person. " +
+        "No recording shows which one counts.", "seed.expenses");
 }
 
 /** The time entries and expenses of the user in the range. */
@@ -278,7 +291,7 @@ function submit(action, { params, body }, ctx) {
         inOtherPeriod(action, type, word, approval, forUser && target === userId) : null;
     if (other !== null) return other;
     const period = range(body.periodStart, target, type === "EXPENSE" ? approval.expenses : approval.time, ctx);
-    if (!period) return;
+    if (!period || !sameByDay(type, target, period, state)) return;
     const { entries, expenses } = work(state, target, period.start, period.end), held = { TIMESHEET: entries, EXPENSE: expenses, [everything]: entries || expenses };
     // A week with one kind of record is empty for the other type (live-pending-changes.json rows 45 to 62).
     const empty = rows && !entries && !expenses && rows.empty?.[action]?.[type];
@@ -330,7 +343,7 @@ function resubmit(action, { params, body }, ctx) {
     const wrong = rows ? inOtherPeriod(action, type, word, approval, forUser) : null;
     if (wrong !== null) return wrong;
     const window = range(periodStart, target, type === "EXPENSE" ? approval.expenses : approval.time, ctx);
-    if (!window) return;
+    if (!window || !sameByDay(type, target, window, state)) return;
     const open = requests(state, target, window).filter(item => ["PENDING", "APPROVED"].includes(item.status?.state));
     if (!open.every(item => item.status.state === "PENDING" && sameWeek(item, window))) {
         return outside("A resubmission is recorded only for a week with a pending request, or without a pending or an approved one.", "seed.approvals");
