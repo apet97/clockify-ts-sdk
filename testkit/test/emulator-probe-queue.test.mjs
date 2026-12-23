@@ -102,3 +102,12 @@ test("a reason that quotes a value of the body loses it", () => {
         refusal: { operation: "tags.create", parameter: "body.note", reason: "No recording has Private Client Ltd or mauve here." } }));
     assert.equal(line.reason, "No recording has <value> or <value> here.");
 });
+
+test("a text with a quote, a backslash or a line break does not stand in the reason either", async (t) => {
+    const { ask, text, lines } = await queued(t);
+    for (const isPublic of ['Ann "Zebra" Smith', "Ann\\Zebra", "Ann\nZebra", "Ann Zebra"]) {
+        assert.equal(await ask("/projects", { method: "POST", body: JSON.stringify({ name: "New", isPublic }) }), 501);
+    }
+    assert.deepEqual(lines().map(({ reason }) => reason), ['No recording sends the text "<value>" for isPublic.']);
+    assert.ok(!text().includes("Zebra"));
+});

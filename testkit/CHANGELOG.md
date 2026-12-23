@@ -214,6 +214,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- The file that `CLOCKIFY_TWIN_PROBE_QUEUE` names no longer holds a text of the request that has a quotation mark, a backslash or a line break. The reason quoted such a text in its JSON form, which the mask did not know. Delete an older queue file before you share it.
 - The type comment of `planGates` names `refuse` as the default, as the README and the twin do. It named `abstain`.
 - The lines of a seeded invoice without `order` count by their place, in a read and in `DELETE /invoices/{id}/items/{order}`. The first deletion answered 200 and removed nothing.
 - With a read lag on time entries, the reads show after the delay what the deletion of a custom field or a new rate changed in existing entries. They showed the old value until the lag was switched off.
