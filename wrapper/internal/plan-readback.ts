@@ -11,6 +11,7 @@ import { isRecord } from "./is-record.js";
 import { storedName } from "./name-key.js";
 import type { ChangeDiff, PlanEntityId, WorkspaceChange } from "./plan-diff.js";
 import { canonical } from "./plan-digest.js";
+import { soleAssignee } from "./task-assignee.js";
 
 type Json = Record<string, unknown>;
 type Resource = "timeEntries" | "projects" | "clients" | "tags" | "tasks";
@@ -90,9 +91,7 @@ function held(record: Json, key: string): unknown {
         case "start":
         case "end": return isRecord(record.timeInterval) ? record.timeInterval[key] : record[key];
         case "isPublic": return record.public;
-        // The person is the only one of assigneeIds, and assigneeId is null (probe-project-writes.json row 18).
-        case "assigneeId": return record.assigneeId ??
-            (Array.isArray(record.assigneeIds) && record.assigneeIds.length === 1 ? record.assigneeIds[0] : null);
+        case "assigneeId": return soleAssignee(record);
         default: return record[key];
     }
 }

@@ -157,6 +157,7 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
 
 ### Fixed
 
+- `taskUpdate`, and with it a plan with `tasks.update`, gives the task to the person of `assigneeId` alone, and to nobody for `null`. It sent the present `assigneeIds` of the task beside it, so a task that had somebody kept that person. To keep several people, name them all in `assigneeIds`.
 - The requests that set a rate of a user, a project member, a task or the workspace have `includeApproved` again, and the client sends it. It dropped the field, which Clockify documents as "if approved time entries' rates should be updated".
 - `ws.apply` ends an update or a delete as `failed` when Clockify refused it twice and the record is unchanged, for example an entry in an approved period. It stayed `reconcile` with "A second attempt was also uncertain.", so each later apply stopped there. A create stays `reconcile`, because a third one could make a second record.
 - `createSQLiteAdapter`, `createSQLitePlanJournal` and `createSQLiteChangeStore` can open a new file while another worker writes to it. The first of two workers that started together held the file, and the other one ended with `database is locked`. The tables are now made at the first use, with the same retries as every other call.

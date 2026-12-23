@@ -5,6 +5,7 @@ import { parseDuration } from "./internal/domain-duration.js";
 import { entryTagIds, entryTaskId } from "./internal/entry-links.js";
 import { keepInvoiceTaxes } from "./internal/invoice-taxes.js";
 import { isRecord } from "./internal/is-record.js";
+import { soleAssignee } from "./internal/task-assignee.js";
 import { findAssignment, findCustomField, findExpenseCategory, findHoliday, findProjectCustomField, findSharedReport } from "./lookup.js";
 import type { ClockifyRequestOptions } from "./request-options.js";
 import type { ClockifyApi, ClockifyRequestBody } from "./requests.js";
@@ -343,11 +344,12 @@ export const taskUpdate = entityUpdate<
     "task",
     {
         name,
-        // Clockify shows the person as the only one of assigneeIds, and assigneeId as null (probe-project-writes.json rows 17 and 18).
+        // null asks for nobody, and several people are not one person.
         assigneeId: orNull({
             ...optional(text),
-            holds: (person, { assigneeId, assigneeIds }) => person === assigneeId ||
-                (person !== null && Array.isArray(assigneeIds) && assigneeIds.length === 1 && assigneeIds[0] === person),
+            from: soleAssignee,
+            holds: (person, record) => person === soleAssignee(record) &&
+                !(person === null && Array.isArray(record.assigneeIds) && record.assigneeIds.length > 0),
         }),
         assigneeIds: texts,
         userGroupIds: texts,
@@ -361,13 +363,17 @@ export const taskUpdate = entityUpdate<
         read: (client, ref, options) => client.tasks.get(ref, options),
         write: (client, ref, body, options) => client.tasks.update({ ...ref, body }, options),
         // Clockify clears a list that an update leaves out (omit-defaults.json row 33, omit-defaults-roles.json rows 55 and 96), so an
-        // empty one is not sent. A carried assigneeId beside it would assign that person again (probe-project-writes.json row 17).
-        finish: ({ assigneeId, assigneeIds, userGroupIds, ...body }, _current, patch) => ({
-            ...body,
-            ...(assigneeId !== undefined && (patch.assigneeId !== undefined || !patch.assigneeIds) && { assigneeId }),
-            ...(assigneeIds?.length && { assigneeIds }),
-            ...(userGroupIds?.length && { userGroupIds }),
-        }),
+        // empty one is not sent. assigneeId alone gives the task to that person (probe-project-writes.json row 17), so the record's
+        // own list is not sent beside it.
+        finish: ({ assigneeId, assigneeIds, userGroupIds, ...body }, _current, patch) => {
+            const single = patch.assigneeId !== undefined || (!patch.assigneeIds && !assigneeIds?.length);
+            return {
+                ...body,
+                ...(single && assigneeId !== undefined && { assigneeId }),
+                ...((!single || patch.assigneeIds) && assigneeIds?.length && { assigneeIds }),
+                ...(userGroupIds?.length && { userGroupIds }),
+            };
+        },
     },
 );
 
