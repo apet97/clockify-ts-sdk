@@ -42,6 +42,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 
 ### Fixed
 
+- The help of `webhooks recover` says that the deliveries of a recent outage, which Clockify still repeats, need `--status RETRYING`.
 - The tables of `invoices list` and `expenses list` show an amount in major units, `607.86`. They showed `60786` beside the currency. JSON, NDJSON and CSV keep Clockify's minor units, and the help of both commands says so.
 - A name of a project, client, task or tag that is not found gets a "Did you mean" with the near names and their IDs.
 - `log` and `start` make time on a billable project billable (with a task, when the task is billable too) without a flag. Clockify saves such an entry as not billable, so the time was on no invoice. The new `--no-billable` keeps it off.

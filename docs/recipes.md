@@ -39,6 +39,8 @@ clk115 webhooks recover 64c777ddd3fcab07cfbb210c --forward http://localhost:3000
 - Clockify sends a delivery again if the answer is not 2xx, with a different `Idempotency-Key`. The key names an
   attempt, so identify a repeated record by its ID.
 - Clockify keeps its delivery log for 7 days. `recover` reads it, so run it at least weekly.
+- `recover` lists the deliveries with the status `FAILED`. Deliveries of a recent outage that Clockify still repeats have
+  the status `RETRYING`: list them with `--status RETRYING`.
 
 ## Export every night
 

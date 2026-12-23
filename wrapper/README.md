@@ -940,8 +940,10 @@ if (!verifyClockifyWebhook({ headers: req.headers, expectedToken: secret })) {
   take the older header `Clockify-Signature-Token`.
 - The scheme is a shared secret, not an HMAC of the body. Treat it as a credential and use HTTPS.
 - Delivery is at least once. A retry has the same body and another `Idempotency-Key`, so deduplicate by the record.
-- `undeliveredWebhookEvents(client, { workspaceId, webhookId })` from `/webhooks` yields the deliveries that your
-  endpoint missed in the last seven days. It reads each page and throws if `maxPages` stops it first.
+- `undeliveredWebhookEvents(client, { workspaceId, webhookId })` from `/webhooks` yields the deliveries of the
+  last seven days that have the status `FAILED`. It reads each page and throws if `maxPages` stops it first. A delivery
+  that Clockify still repeats has the status `RETRYING`, for up to 24 hours (stated, not measured). So after a recent
+  outage, pass `status: "RETRYING"` too: the default then yields nothing, although events were missed.
 
 `decodeWebhookPayload(event, payload, { workspaceId })` from `/webhook-codecs` checks a payload after verification.
 It returns the payload and its evidence level, or `invalid-payload`, `event-mismatch` or `workspace-mismatch`.
