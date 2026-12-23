@@ -41,6 +41,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- `clockify_projects_update`, `clockify_api_projects_update`, `clockify_projects_delete` and the demo tools read the plan of the workspace again for each project update. Before, a server that had read the workspace on Free made a private project public with the first rename after an upgrade, and refused to make it private again.
 - The invoice tools name the unit of their numbers in `meta`: `amountUnit: "minor"`, `percentUnit` (a `tax` or `discount` of 1000 is 10 %) and, for items, `quantityUnit`. Before, an assistant could report an invoice of 607.86 as 60,786 and a discount of 5 % as 500.
 - `clockify_invoices_get`, `_update`, `_import_time` and `_items_add` return the warning `tax_not_charged` when the invoice has a tax and Clockify's tax amount is 0. The amount then looks final and lacks the tax.
 - Each answer with an hourly or cost rate (projects, members, tasks, entries, approval requests) has `amountUnit` and `rateUnit` in `meta`.
