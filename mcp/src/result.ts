@@ -766,7 +766,7 @@ export function defineGuardedTool<InputArgs extends ZodRawShape = ZodRawShape, P
                         } catch (err) {
                             result = errorResult(name, err, recovery);
                         }
-                        offerNewPreview(result, name, transition.businessArgs as JsonRecord);
+                        offerNewPreview(result, name, transition.businessArgs);
                         return result;
                     }
                     case "unconfirmed":
