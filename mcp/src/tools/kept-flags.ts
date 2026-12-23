@@ -19,7 +19,8 @@ export function keptFlags(sent: object, record: unknown, why: Readonly<Record<st
  */
 export function droppedFromEntries(sent: unknown, paths: readonly string[], answer: unknown): Warning[] {
     if (!Array.isArray(sent) || !Array.isArray(answer)) return [];
-    const plain = (value: unknown) => JSON.stringify(Array.isArray(value) ? [...(value as unknown[])].sort() : value);
+    // A member gets null for the tags of an entry without tags, where the owner gets [] (live-entry-replacements.json row 70).
+    const plain = (value: unknown) => JSON.stringify(Array.isArray(value) ? (value.length > 0 ? [...(value as unknown[])].sort() : null) : value);
     return paths.flatMap((path) => {
         const [, index, field = ""] = /^\[(\d+)\]\.(\w+)$/.exec(path) ?? [];
         const entry: unknown = sent[Number(index)];
@@ -27,7 +28,7 @@ export function droppedFromEntries(sent: unknown, paths: readonly string[], answ
         const stored: unknown = answer.find((item) => isRecord(item) && item.id === entry.id);
         if (!isRecord(stored) || stored[field] === undefined || plain(stored[field]) === plain(entry[field])) return [];
         const why = field === "tagIds" ? " For a member or a team manager it drops an archived tag." : "";
-        return [{ code: "value_not_kept", message: `Clockify did not keep the ${field} of the time entry ${String(entry.id)} that the update sent again from the record.${why} Read the entry again.` }];
+        return [{ code: "value_not_kept", message: `Clockify did not keep the ${field} of the time entry ${String(entry.id)} that the update sent.${why} Read the entry again.` }];
     });
 }
 

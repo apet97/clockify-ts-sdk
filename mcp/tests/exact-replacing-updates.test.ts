@@ -153,6 +153,17 @@ describe("exact tools for operations an update builder replaces", () => {
         expect(await change({ tagIds: [] })).toEqual([]);
     });
 
+    it("does not warn about the tags of an entry without tags, which a member gets back as null", async () => {
+        const [start, end] = ["2026-06-01T09:00:00Z", "2026-06-01T10:00:00Z"];
+        const entry = { id: "e1", description: "Old", billable: true, projectId: "p1", taskId: null, tagIds: [], type: "REGULAR", customFieldValues: [], timeInterval: { start, end } };
+        // live-entry-replacements.json row 70: the answer to a member has tagIds null where the owner gets [].
+        const { call } = await session({ "/time-entries/e1": entry }, "PRO", (body) => ({ ...entry, ...(body as object), tagIds: null }));
+        const args = { path: { timeEntryId: "e1" }, body: { start, billable: false } };
+        const { data } = await call("clockify_api_time_entries_update", { ...args, dry_run: true });
+        expect(data.preview.body).toMatchObject({ tagIds: [] });
+        expect((await call("clockify_api_time_entries_update", { ...args, confirm_token: data.confirm_token })).warnings ?? []).toEqual([]);
+    });
+
     it("does not call a task carried that an entry leaves behind in its old project", async () => {
         const [start, end] = ["2026-06-01T09:00:00Z", "2026-06-01T10:00:00Z"];
         const entry = { id: "e1", description: "Old", billable: true, projectId: "p1", taskId: "t1", tagIds: ["g1"], type: "REGULAR", customFieldValues: [], timeInterval: { start, end } };
