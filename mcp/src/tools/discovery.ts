@@ -156,7 +156,8 @@ function readRegistry(server: McpServer): ReadonlyMap<string, RegisteredTool> {
     return registered;
 }
 
-const WORKFLOW_VOCABULARY: Readonly<Record<string, string>> = {
+/** The words that people use for what a tool does, where its name and its description have others. */
+const VOCABULARY: Readonly<Record<string, string>> = {
     clockify_status: "connected identity signed in current workspace running timer",
     clockify_doctor: "diagnostic configuration health check troubleshooting credentials clock skew",
     clockify_tools_guide: "which workflows available capabilities tools inventory overview",
@@ -174,6 +175,12 @@ const WORKFLOW_VOCABULARY: Readonly<Record<string, string>> = {
     clockify_request_time_off: "request vacation leave day off PTO",
     clockify_record_expense: "record cost reimbursement receipt",
     clockify_schedule_work: "assign schedule work project staffed worker",
+    clockify_invoice_client_work: "bill client tracked time",
+    clockify_projects_list: "find project by part of name",
+    clockify_projects_memberships_update: "add user to project give access member",
+    clockify_users_list: "find user people person colleague by name email",
+    clockify_reports_expense: "how much did we spend spending costs",
+    clockify_shared_reports_create: "share report link public",
 };
 const entityTerms = [...new Set(TOOL_TAXONOMY.map(([, group]) => group))]
     .map((group) => group.replaceAll("_", " ").replace(/ies$/, "y").replace(/s$/, ""));
@@ -186,6 +193,15 @@ const ACTIONS: ReadonlyArray<[RegExp, string]> = [
     [/\b(add|create)\b/, "create"],
     [/\b(archive|unarchive|restore)\b/, "archive"],
     [/\b(update|rename|edit|modify|change)\b/, "update"],
+];
+
+/** Requests whose single words lead elsewhere: "log" in "how many hours did she log" is no write, "I" and "am" are no words to search for. */
+const PHRASES: ReadonlyArray<[RegExp, string]> = [
+    [/\bwho ?am ?i\b|\bmy (own )?(user|account|user id|profile)$/, "clockify_status"],
+    [/\b(move|split|reassign)\b.* (entry|entries)\b/, "clockify_entries_update"],
+    [/\b(approve|reject|decline|deny)\b.*\b(vacation|leave|time off|pto|day off|days off|absence|holiday)\b/, "clockify_time_off_requests_update_status"],
+    [/^(?!.*\b(approve|reject|submit|resubmit|withdraw)\b).*\bapproval requests?\b/, "clockify_approvals_list"],
+    [/^(?!.*\b(left|remaining|balance|capacity|per day|daily|every day|scheduled|planned|invoice|detailed)\b).*\b(how many hours|how much time|hours (per|by|of))\b/, "clockify_reports_summary"],
 ];
 
 function singularWords(text: string): string {
@@ -208,7 +224,7 @@ const MAX_SEARCH_RESULT_BYTES = 10_000;
 const MAX_CATEGORY_INPUT_CHARS = 256;
 const MAX_CATEGORY_PARTS = 24;
 
-const MUTATION_VERBS = "add|approve|archive|assign|change|correct|create|deactivate|delete|edit|erase|grant|invite|copy|draft|import|mark|modify|pay|publish|purge|record|reject|remove|rename|restore|resubmit|revoke|rotate|set|start|stop|submit|switch|unarchive|update";
+const MUTATION_VERBS = "add|approve|archive|assign|change|correct|create|deactivate|delete|edit|erase|grant|invite|copy|draft|import|mark|modify|move|split|reassign|pay|publish|purge|record|reject|remove|rename|restore|resubmit|revoke|rotate|set|start|stop|submit|switch|unarchive|update";
 const MUTATION_VERB = new RegExp(String.raw`\b(?:${MUTATION_VERBS})\b|(?<!audit )\blog\b`);
 const NAMES_A_WRITE = new RegExp(String.raw`\b(?:${MUTATION_VERBS})s?\b`, "i");
 
@@ -279,6 +295,7 @@ function rankCurated(targets: ReadonlyMap<string, RegisteredTool>, query: string
     const exact: string[] = [];
     for (const [name, handle] of targets) {
         const title = (handle.title ?? "").toLowerCase();
+        if (PHRASES.some(([pattern, tool]) => tool === name && pattern.test(normalized))) scores.set(name, 200);
         if (normalized === title || words(name.slice("clockify_".length)) === queryWords) exact.push(name);
         const entityName = singularWords(name.slice("clockify_".length));
         const namedEntities = entities.filter((term) => entityName.includes(" " + term + " "));
@@ -290,12 +307,12 @@ function rankCurated(targets: ReadonlyMap<string, RegisteredTool>, query: string
         if (!mutation && collection && handle.inputSchema && riskForTool(name) === "read") {
             const schema = handle.inputSchema["~standard"].jsonSchema.input({ target: "draft-2020-12" });
             const score = filterScore(readFilterTerms(schema), filters, action === "get" ? [] : namedEntities);
-            if (score > 0) scores.set(name, score);
+            if (score > 0) scores.set(name, (scores.get(name) ?? 0) + score);
         }
         documents.push({
             key: name,
             name,
-            text: `${name} ${title} ${handle.description ?? ""} ${WORKFLOW_VOCABULARY[name] ?? ""} ${updateCapabilities(name, handle)}`.toLowerCase(),
+            text: `${name} ${title} ${handle.description ?? ""} ${VOCABULARY[name] ?? ""} ${updateCapabilities(name, handle)}`.toLowerCase(),
         });
     }
     for (const { key, score } of rankDocuments(documents, query, true)) {
