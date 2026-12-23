@@ -104,4 +104,27 @@ describe("stop command", () => {
         expect(payload.ids.entryId).toBe("te-1");
         expect(payload.changed.updated[0].id).toBe("te-1");
     });
+
+    // live-open-entries-and-projects.json row 23: the project was archived after the timer started, and the timer keeps running.
+    it("says how to stop a timer whose project was archived after the start", async () => {
+        const { client } = makeClient({ inProgress: [{ id: "te-1", userId: "user-1", projectId: "p-1" }] });
+        Object.assign(client, { workspaces: { get: async () => ({ workspaceSettings: { forceProjects: true } }) } });
+        client.timeEntries.updateForUser = (() => Promise.reject(new ClockifyApiError({ statusCode: 400, body: {
+            message: "Time entry couldn't be created. Project is either required field or given project is archived. Please change your input or update your workspace settings.", code: 501,
+        } }))) as never;
+        await expect(run(client)).rejects.toMatchObject({
+            message: expect.stringMatching(/project of entry te-1 is archived.*still runs/),
+            recovery: expect.stringMatching(/ stop --id te-1 --project /),
+        });
+    });
+
+    // live-open-entries-and-projects.json row 29: the update of a member answers 200 without the archived tag that the entry had.
+    it("says that the update took an archived tag off the timer", async () => {
+        const running = { id: "te-1", userId: "user-1", description: "writing", tagIds: ["t-old"], billable: false, projectId: null, taskId: null, customFieldValues: [], type: "REGULAR", timeInterval: { start: "2026-12-01T09:00:00Z", end: null } };
+        const { client } = makeClient({ inProgress: [running] });
+        client.timeEntries.update = (async () => ({ ...running, description: "copy", tagIds: [] })) as never;
+        await makeProgram(client).parseAsync(["node", "clk115", "--json", "stop", "--description", "copy"]);
+        const receipt = JSON.parse(logSpy.mock.calls[0]?.[0] as string) as { warnings: string[] };
+        expect(receipt.warnings).toEqual([expect.stringContaining("t-old")]);
+    });
 });

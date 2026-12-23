@@ -3,6 +3,7 @@ import type { CallToolResult } from "@modelcontextprotocol/server";
 import { describe, expect, it } from "vitest";
 
 import type { Context } from "../src/client.js";
+import { stopRunningTimer } from "../src/tools/timer-stop.js";
 import { createWorkPackage, resolveUserId } from "../src/tools/workflows/resolve.js";
 import { reviewPeriod } from "../src/tools/workflows/review.js";
 import { runWorkflow } from "../src/tools/workflows/run.js";
@@ -329,6 +330,20 @@ describe("required fields", () => {
         expect(result.error?.message).toContain("requires a task");
         expect(result.recovery).toMatchObject({ tool: "clockify_fix_entry", args: { entry_id: "5f0000000000000000000501" } });
         expect(result.recovery?.hint).toContain('"Time entry required fields"');
+    });
+
+    // live-open-entries-and-projects.json row 23: the project was archived after the timer started, and the timer keeps running.
+    it("says how to stop a timer whose project was archived after the start", async () => {
+        const running = { id: "5f0000000000000000000501", userId: ME.id, projectId: PROJECT.id, timeInterval: { start: "2026-01-05T09:00:00Z", end: null } };
+        const message = "Time entry couldn't be created. Project is either required field or given project is archived. Please change your input or update your workspace settings.";
+        const { ctx } = roleContext({ required: ["project"], running, stop: () => new ClockifyApiError({ statusCode: 400, body: { message, code: 501 } }) });
+
+        const result = envelope(await runWorkflow("clockify_stop_work", {}, () => stopWork(ctx, {})));
+
+        expect(result.error?.message).toMatch(/project of entry 5f0000000000000000000501 is archived.*still runs/);
+        expect(result.recovery).toMatchObject({ tool: "clockify_fix_entry", args: { entry_id: "5f0000000000000000000501" }, retryable: false });
+        expect(result.recovery?.hint).toContain("another project");
+        await expect(stopRunningTimer(ctx, ME.id, "2026-01-05T10:00:00Z")).rejects.toThrow(/project of entry/);
     });
 
     it.each([
