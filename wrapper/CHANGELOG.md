@@ -155,6 +155,7 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
 
 ### Fixed
 
+- `reportQuery(...).reconcile()` leaves a running timer out of the comparison and names it with the warning `running-entry`. No report has a row for it, but the comparison counted it, so a period with a running timer was `different` with `unknown-cause`.
 - `reportRowFacts` (`/semantic`) takes the hourly rate from `earnedRate`. In a detailed report with `amountShown: "COST"` the field `rate` is the cost rate, so `earned` was the cost and `profit` was 0, both as complete values. A report with `PROFIT` now has a known hourly rate too.
 - `docs/plan.md` says that a change key works one time for each journal: a later plan with the same key and content is `skipped`, also when the record was changed back. A repeating job needs a new key for each run.
 - `ws.changes()` and `createSync` do not stop when Clockify adds a name to one of its lists. The feed refused each status, entry type, workspace feature, format or theme that this version of the SDK did not know (`Invalid workspace change data.`), and both refused a task with a new status, so one new name in Clockify ended the feed of the whole workspace until an update of the SDK. A task with a new status can also be in the lists of the active and of the done tasks at the same time.

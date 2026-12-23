@@ -105,10 +105,15 @@ async function compute(entries: AsyncIterable<ClockifyApi.TimeEntry>, warnings: 
     let timed = true, billableKnown = true, earningsKnown = true, costsKnown = true;
     let uniformRate: Rate | null | undefined;
     for await (const entry of entries) {
+        // No report has a row for a running entry (report-surface-edges.json rows 144 to 149).
+        if (!entry.timeInterval.end) {
+            warnings.add("running-entry");
+            continue;
+        }
         entriesCount++;
         const elapsed = duration(entry);
         if (elapsed === undefined) {
-            warnings.add(entry.timeInterval.end ? "unknown-duration" : "running-entry");
+            warnings.add("unknown-duration");
             timed = false;
         } else {
             seconds += elapsed;

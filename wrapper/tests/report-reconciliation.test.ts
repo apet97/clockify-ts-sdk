@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { createClockifyEmulator } from "../../testkit/emulator.mjs";
+import { createClockifyClient } from "../create-client.js";
 import { durationSeconds, reportedMinorUnits } from "../domain.js";
 import { compareReport } from "../internal/report-reconciliation.js";
 import { reportQuery } from "../report-query.js";
@@ -86,15 +88,21 @@ describe("report discrepancy explanations", () => {
         expect(result).toMatchObject({ time: "matched", money: "matched", computed: { earned: [{ currency: "EUR", amount: 1234 }] } });
     });
 
-    it("withholds inconclusive comparisons for running timers and malformed intervals", async () => {
-        const result = await reconcile([
-            { ...entry, timeInterval: { start, end: null } },
-            { ...entry, timeInterval: { start, end, duration: "broken" } },
-        ]);
-        expect(result).toMatchObject({
-            time: "unknown", money: "unknown", differences: [], warnings: ["running-entry", "unknown-duration"],
-        });
-        expect(result.computed).toEqual({ entriesCount: 2, earned: [] });
+    it("withholds inconclusive comparisons for malformed intervals", async () => {
+        const result = await reconcile([{ ...entry, timeInterval: { start, end, duration: "broken" } }]);
+        expect(result).toMatchObject({ time: "unknown", money: "unknown", differences: [], warnings: ["unknown-duration"] });
+        expect(result.computed).toEqual({ entriesCount: 1, earned: [] });
+    });
+
+    // report-surface-edges.json rows 144 to 149: detailed, summary and weekly reports have no row for a running entry.
+    it.each(["summary", "detailed", "weekly"] as const)("names a running timer and leaves it out of the comparison: %s", async (kind) => {
+        const local = createClockifyEmulator({ rateLimit: false });
+        const ws = createClockifyClient({ apiKey: "offline", fetch: local.fetch }).workspace(local.workspaceId);
+        await ws.timeEntries.create({ start: "2099-12-15T09:00:00Z", end: "2099-12-15T10:00:00Z", billable: true });
+        await ws.timeEntries.create({ start: "2099-12-16T11:00:00Z", billable: true });
+        const result = await reportQuery(ws, { from: "2099-12-14", through: "2099-12-20", timeZone: "UTC" }).reconcile(kind);
+        expect(result).toMatchObject({ time: "matched", money: "matched", differences: [], computed: { entriesCount: 1, seconds: 3600 } });
+        expect(result.warnings).toEqual(["running-entry"]);
     });
 
     it("does not report an unpriced entry as free or expose a partial sum", async () => {
