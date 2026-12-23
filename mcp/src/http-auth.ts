@@ -107,6 +107,7 @@ const BEARER_CHALLENGE = { "www-authenticate": 'Bearer realm="clockify-mcp"' };
 const DEFAULT_VERDICT_CACHE_ENTRIES = 4096;
 const MAX_VERIFICATIONS = 4;
 const NEGATIVE_TTL_MS = 30_000;
+const MAX_WAITING_VERIFICATIONS = 28;
 const VERIFICATION_GRACE_MS = 60_000;
 const MAX_RETRY_AFTER_SECONDS = policy.retry.mcpForwardMax;
 const KEY_PROBE_TIMEOUT_MS = policy.deadlines.mcpProbe;
@@ -155,6 +156,47 @@ function remember(cache: Map<string, number>, fingerprint: string, until: number
 }
 
 function keyVerifier(ttlSeconds: number, maxVerdicts: number) {
+/**
+ * Checks keys with at most MAX_VERIFICATIONS probes at once. Colleagues who start at the same moment wait for their turn,
+ * first come, first served. The wait ends after one probe deadline, and at most half of the default request slots wait
+ * or probe, so invented keys cannot take them all.
+ */
+function probeQueue(): { full(): boolean; probe(key: string): Promise<Verdict> } {
+    const waiting = new Set<() => void>();
+    let running = 0;
+    const full = () => running >= MAX_VERIFICATIONS;
+    async function turn(): Promise<boolean> {
+        if (!full()) {
+            running += 1;
+            return true;
+        }
+        if (waiting.size >= MAX_WAITING_VERIFICATIONS) return false;
+        return await new Promise(resolve => {
+            const start = () => {
+                clearTimeout(timer);
+                waiting.delete(start);
+                resolve(true);
+            };
+            const timer = setTimeout(() => {
+                waiting.delete(start);
+                resolve(false);
+            }, KEY_PROBE_TIMEOUT_MS);
+            waiting.add(start);
+        });
+    }
+    return {
+        full,
+        async probe(key) {
+            if (!(await turn())) return { status: 503, retryAfter: "1" };
+            const verdict = await probeKey(key);
+            const [next] = waiting;
+            if (next) next();
+            else running -= 1;
+            return verdict;
+        },
+    };
+}
+
     if (!Number.isSafeInteger(ttlSeconds) || ttlSeconds < 1 || ttlSeconds > MAX_VERIFICATION_TTL_SECONDS) {
         throw new TypeError(`verification TTL must be between 1 and ${MAX_VERIFICATION_TTL_SECONDS} seconds`);
     }
@@ -165,16 +207,15 @@ function keyVerifier(ttlSeconds: number, maxVerdicts: number) {
     const rejectedUntil = new Map<string, number>();
     const pending = new Map<string, Promise<Verdict>>();
     return async (fingerprint: string, key: string): Promise<Verdict> => {
+    const probes = probeQueue();
         const freshUntil = verifiedUntil.get(fingerprint);
         if (freshUntil !== undefined && freshUntil > performance.now()) return { status: 200 };
         if ((rejectedUntil.get(fingerprint) ?? 0) > performance.now()) return { status: 401 };
         const existing = pending.get(fingerprint);
         if (existing) return existing;
         const withinGrace = () => freshUntil !== undefined && performance.now() < freshUntil + VERIFICATION_GRACE_MS;
-        if (pending.size >= MAX_VERIFICATIONS) {
-            return withinGrace() ? { status: 200 } : { status: 503, retryAfter: "1" };
-        }
-        const verification = probeKey(key).then(verdict => {
+        if (probes.full() && withinGrace()) return { status: 200 };
+        const verification = probes.probe(key).then(verdict => {
             if (verdict.status === 200) {
                 rejectedUntil.delete(fingerprint);
                 remember(verifiedUntil, fingerprint, performance.now() + ttlSeconds * 1_000, maxVerdicts);
