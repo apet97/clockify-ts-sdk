@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { createClockifyEmulator } from "../../testkit/emulator.mjs";
 import { createClockifyClient } from "../create-client.js";
+import { differences, unshown } from "../internal/plan-readback.js";
 import { createClockifyLag } from "../lag.js";
 import { describePlan, MemoryPlanJournal, previousPlanValues, type WorkspaceChange } from "../plan.js";
 
@@ -269,6 +270,14 @@ describe("an update of a field that Clockify shows in another form than it takes
             // A date alone can be a real change, so a rate with one is sent again.
             expect((await world.ws.plan([change])).items[0]!.kind).toBe(unverified ? "update" : "unchanged");
         }
+    });
+
+    // The twin has no recording of includeApproved on a project, so this compares the values themselves.
+    it("does not take the reach of a rate for a difference, and reports it as not confirmed", () => {
+        const desired = { hourlyRate: { amount: 2000, since: "2026-01-01T00:00:00Z", includeApproved: true } };
+        expect(differences(desired, { hourlyRate: { amount: 2000, currency: "USD" } })).toEqual([]);
+        expect(differences(desired, { hourlyRate: { amount: 1000, currency: "USD" } })).toEqual(["hourlyRate.amount"]);
+        expect(unshown(desired, false)).toEqual(["hourlyRate.since", "hourlyRate.includeApproved"]);
     });
 
     it("still sees another value as a difference", async () => {

@@ -25,6 +25,7 @@ A request type with body fields also accepts them nested: the path and query fie
 
 - `workspaceId` (`string`, required)
 - `amount` (`number`, required) — Represents an amount as integer.
+- `includeApproved` (`boolean`, optional) — Represents if approved time entries' rates should be updated.
 - `since` (`string`, optional) — Represents a date and time in yyyy-MM-ddThh:mm:ssZ format.
 
 ## `updateBillableRate`
@@ -34,6 +35,7 @@ A request type with body fields also accepts them nested: the path and query fie
 - `workspaceId` (`string`, required)
 - `amount` (`number`, required) — Represents an amount as integer.
 - `currency` (`string`, optional) — Represents a currency.
+- `includeApproved` (`boolean`, optional) — Represents if approved time entries' rates should be updated.
 - `since` (`string`, optional) — Represents a date and time in yyyy-MM-ddThh:mm:ssZ format.
 
 ## `addLimitedUsersWithInfo`
@@ -66,6 +68,7 @@ A request type with body fields also accepts them nested: the path and query fie
 - `workspaceId` (`string`, required)
 - `userId` (`string`, required)
 - `amount` (`number`, required) — Represents an amount as integer.
+- `includeApproved` (`boolean`, optional) — Represents if approved time entries' rates should be updated.
 - `since` (`string`, optional) — Represents a date and time in yyyy-MM-ddThh:mm:ssZ format.
 
 ## `updateUserHourlyRate`
@@ -75,4 +78,5 @@ A request type with body fields also accepts them nested: the path and query fie
 - `workspaceId` (`string`, required)
 - `userId` (`string`, required)
 - `amount` (`number`, required) — Represents an hourly rate amount as integer.
+- `includeApproved` (`boolean`, optional) — Represents if approved time entries' rates should be updated.
 - `since` (`string`, optional) — Represents a date and time in yyyy-MM-ddThh:mm:ssZ format.

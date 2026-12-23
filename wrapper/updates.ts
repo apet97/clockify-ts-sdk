@@ -129,7 +129,7 @@ const flag: Field = { is: isBoolean };
 const requiredFlag: Field = { is: isBoolean, required: true };
 const number: Field = { is: isNumber };
 const rate: Field = {
-    fields: nested<ClockifyApi.RateRequest>({ amount: { is: isInteger, required: true }, since: kept(text) }),
+    fields: nested<ClockifyApi.RateRequest>({ amount: { is: isInteger, required: true }, includeApproved: kept(flag), since: kept(text) }),
 };
 const period: Field = { is: oneOf("MONTH", "YEAR") };
 const timeUnit: Field = { is: oneOf("DAYS", "HOURS") };

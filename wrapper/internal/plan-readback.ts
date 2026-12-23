@@ -66,14 +66,17 @@ function instant(value: unknown): number | undefined {
 /** Fields a create accepts but Clockify reports in another shape or not at all. */
 const unechoed: ReadonlySet<string> = new Set(["tasks", "memberships", "estimate", "customFields", "customAttributes", "type"]);
 
+/** The parts of a rate that say which entries it reaches. */
+const rateReach: readonly string[] = ["since", "includeApproved"];
+
 /**
- * What a read cannot confirm of the values that were sent. Clockify shows a rate without the date that it holds from
+ * What a read cannot confirm of the values that were sent. Clockify shows a rate without its reach
  * (live-rates-on-entries.json row 58, live-approval-details.json row 8).
  */
 export function unshown(desired: Json, created: boolean): string[] {
     return Object.entries(desired).flatMap(([key, value]) => {
         if (created && unechoed.has(key) && value !== undefined) return [key];
-        return isRecord(value) && value.since != null ? [key + ".since"] : [];
+        return isRecord(value) ? rateReach.filter((part) => value[part] != null).map((part) => key + "." + part) : [];
     });
 }
 
@@ -117,7 +120,7 @@ const stored = new Map<string, (value: unknown) => unknown>([
 export function differences(desired: Json, observed: Json, prefix = ""): string[] {
     const out: string[] = [];
     for (const [key, want] of Object.entries(desired)) {
-        if (want === undefined || key === "since" || (prefix === "" && unechoed.has(key))) continue;
+        if (want === undefined || rateReach.includes(key) || (prefix === "" && unechoed.has(key))) continue;
         const have = prefix === "" ? held(observed, key) : observed[key];
         const form = prefix === "" ? stored.get(key) : undefined;
         if (form ? form(want) !== form(have) : !same(want, have)) {
@@ -155,7 +158,7 @@ function untouched({ change, before, changed }: SentUpdate, observed: Json): boo
  * The fields of a patch that the record does not show, once the update was sent. What Clockify stores in another form:
  * - an instant with an offset in UTC (live-time-forms.json rows 28 to 31), a name trimmed (input-limits-more.json row 4), and tag
  *   IDs in their order (developer-walk-001-20261221210901542.json row 1389),
- * - a rate without its `since` (unshown),
+ * - a rate without its `since` and `includeApproved` (unshown),
  * - `end` without the part of a second, and `start` too when the `end` that was sent has one above zero (live-same-second.json
  *   rows 66 to 110). `start` keeps it beside no `end` and beside one with .000 (live-update-part-of-a-second.json rows 12 to 26).
  *

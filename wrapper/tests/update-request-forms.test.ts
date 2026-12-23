@@ -26,4 +26,21 @@ describe("update request forms", () => {
         await client.clients.update({ workspaceId: "w-1", clientId: "c-1", body: customer });
         expect(bodies).toEqual([project, project, customer, customer]);
     });
+
+    // reads-effect-e2-admin.json row 26: Clockify accepts the field on the hourly rate of a user.
+    it("sends includeApproved with each rate write", async () => {
+        const bodies: unknown[] = [];
+        const { workspaces, projects, tasks } = capturing(bodies);
+        const rate = { amount: 4321, since: "2026-12-01T00:00:00Z", includeApproved: true };
+        const user = { workspaceId: "w-1", userId: "u-1", ...rate };
+        await workspaces.updateUserHourlyRate(user);
+        await workspaces.updateUserCostRate(user);
+        await workspaces.updateBillableRate({ workspaceId: "w-1", ...rate });
+        await workspaces.updateCostRate({ workspaceId: "w-1", ...rate });
+        await projects.updateUserHourlyRate({ ...user, projectId: "p-1" });
+        await projects.updateUserCostRate({ ...user, projectId: "p-1" });
+        await tasks.updateBillableRate({ workspaceId: "w-1", projectId: "p-1", taskId: "t-1", ...rate });
+        await tasks.updateCostRate({ workspaceId: "w-1", projectId: "p-1", taskId: "t-1", ...rate });
+        expect(bodies).toEqual(Array.from({ length: 8 }, () => rate));
+    });
 });

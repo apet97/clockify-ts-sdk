@@ -62281,6 +62281,11 @@
     "type": "object"
    }
   },
+     "includeApproved": {
+      "default": false,
+      "description": "Represents if approved time entries' rates should be updated.",
+      "type": "boolean"
+     },
   {
    "op": "add",
    "path": "/components/schemas/RateUpdateRequest",
@@ -62308,6 +62313,11 @@
     "type": "object"
    }
   },
+     "includeApproved": {
+      "default": false,
+      "description": "Represents if approved time entries' rates should be updated.",
+      "type": "boolean"
+     },
   {
    "op": "remove",
    "path": "/components/schemas/RecurringAssignmentDto/required",
@@ -70066,6 +70076,11 @@
     "type": "object"
    }
   },
+     "includeApproved": {
+      "default": false,
+      "description": "Represents if approved time entries' rates should be updated.",
+      "type": "boolean"
+     },
   {
    "op": "remove",
    "path": "/components/schemas/UpdateCustomFieldRequest/description",
@@ -71516,6 +71531,11 @@
     "type": "object"
    }
   },
+     "includeApproved": {
+      "default": false,
+      "description": "Represents if approved time entries' rates should be updated.",
+      "type": "boolean"
+     },
   {
    "op": "remove",
    "path": "/components/schemas/UpdateUserStatusRequest/default",
@@ -71562,11 +71582,6 @@
   },
   {
    "op": "remove",
-   "path": "/components/schemas/UpdateWorkspaceBillableRateRequest/properties/includeApproved",
-   "was": "affb7c0e4d854dd9"
-  },
-  {
-   "op": "remove",
    "path": "/components/schemas/UpdateWorkspaceBillableRateRequest/properties/amount/example",
    "was": "81a83544cf93c245"
   },
@@ -71608,6 +71623,15 @@
     "description",
     "example",
     "type"
+  {
+   "op": "order",
+   "path": "/components/schemas/UpdateWorkspaceBillableRateRequest/properties/includeApproved",
+   "keys": [
+    "default",
+    "description",
+    "type"
+   ]
+  },
    ]
   },
   {
