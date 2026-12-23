@@ -64,7 +64,7 @@ Clockify can clear or reset what the request leaves out. `invoiceUpdate` from `@
 - `tax2Percent` (`number`, optional) — In percent. Left out, it becomes 0. To keep it, divide the `tax2` of the read by 100: the read has percent × 100.
 - `taxPercent` (`number`, optional) — In percent. Left out, it becomes 0. To keep it, divide the `tax` of the read by 100: the read has percent × 100.
 - `taxType` (`ClockifyApi.TaxType`, optional)
-- `visibleZeroFields` (`ClockifyApi.VisibleZeroFieldsInvoice | ClockifyApi.VisibleZeroFieldsInvoice[]`, optional) — Represents one or more zero value invoice fields that will be visible.
+- `visibleZeroFields` (`ClockifyApi.VisibleZeroFieldsInvoice | ClockifyApi.VisibleZeroFieldsInvoice[]`, optional) — Represents one or more zero value invoice fields that will be visible. Left out, it is cleared.
 
 ## `delete`
 

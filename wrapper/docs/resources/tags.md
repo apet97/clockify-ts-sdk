@@ -48,7 +48,7 @@ Clockify can clear or reset what the request leaves out. `tagUpdate` from `@apet
 
 - `workspaceId` (`string`, required)
 - `tagId` (`string`, required)
-- `archived` (`boolean | null`, optional)
+- `archived` (`boolean | null`, optional) — Left out, it becomes false: an archived tag is active again.
 - `name` (`string`, required) — Tag name. The live API returns 400 when it is omitted or empty, so always send the current name (a PUT replaces the tag).
 
 ## `delete`

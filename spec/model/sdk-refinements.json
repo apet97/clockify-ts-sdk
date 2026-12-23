@@ -27376,7 +27376,8 @@
    "value": {
     "archived": {
      "nullable": true,
-     "type": "boolean"
+     "type": "boolean",
+     "description": "Left out, it becomes false: an archived tag is active again."
     },
     "name": {
      "description": "Tag name. The live API returns 400 when it is omitted or empty, so always send the current name (a PUT replaces the tag).",
@@ -47165,6 +47166,12 @@
    ]
   },
   {
+   "op": "replace",
+   "path": "/components/schemas/ClientUpdate/properties/archived/description",
+   "was": "ee6947c201fc4b55",
+   "value": "Left out, it becomes false: an archived client is active again."
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ClientUpdate/properties/archived",
    "keys": [
@@ -57039,7 +57046,7 @@
       "type": "string"
      },
      "paid": {
-      "description": "Represents an invoice paid amount as long.",
+      "description": "Minor units (5000 = 50.00).",
       "format": "int64",
       "nullable": true,
       "type": "integer"
@@ -57054,7 +57061,7 @@
       "type": "string"
      },
      "subtotal": {
-      "description": "Represents an invoice subtotal as long.",
+      "description": "Minor units (5000 = 50.00).",
       "format": "int64",
       "type": "integer"
      },
@@ -57280,6 +57287,12 @@
    "op": "remove",
    "path": "/components/schemas/InvoiceDtoV1/properties/paid/example",
    "was": "1a6562590ef19d10"
+  },
+  {
+   "op": "replace",
+   "path": "/components/schemas/InvoiceDtoV1/properties/paid/description",
+   "was": "540b3ac39cd95bfe",
+   "value": "Minor units (5000 = 50.00)."
   },
   {
    "op": "add",
@@ -58106,6 +58119,12 @@
    "was": "1a6562590ef19d10"
   },
   {
+   "op": "replace",
+   "path": "/components/schemas/InvoiceInfoV1/properties/paid/description",
+   "was": "540b3ac39cd95bfe",
+   "value": "Minor units (5000 = 50.00)."
+  },
+  {
    "op": "add",
    "path": "/components/schemas/InvoiceInfoV1/properties/paid/nullable",
    "value": true
@@ -58196,6 +58215,12 @@
    "op": "remove",
    "path": "/components/schemas/InvoiceItemDto/properties/amount/example",
    "was": "0f8eb4b72b6e0c9e"
+  },
+  {
+   "op": "replace",
+   "path": "/components/schemas/InvoiceItemDto/properties/amount/description",
+   "was": "9e9616c4ddd16adc",
+   "value": "Minor units (5000 = 50.00)."
   },
   {
    "op": "order",
@@ -66049,6 +66074,12 @@
    "was": "74234e98afe7498f"
   },
   {
+   "op": "replace",
+   "path": "/components/schemas/TaskUpdateRequest/properties/assigneeIds/description",
+   "was": "fe377fc8a32ff19e",
+   "value": "Represents list of assignee ids for the task. Left out, the task loses its assignees."
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/TaskUpdateRequest/properties/assigneeIds/items/description",
    "was": "fe377fc8a32ff19e"
@@ -70754,7 +70785,7 @@
    "op": "replace",
    "path": "/components/schemas/UpdateInvoiceRequest/properties/visibleZeroFields/description",
    "was": "1a2db2a1d7d96425",
-   "value": "Represents one or more zero value invoice fields that will be visible."
+   "value": "Represents one or more zero value invoice fields that will be visible. Left out, it is cleared."
   },
   {
    "op": "add",

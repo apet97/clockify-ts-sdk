@@ -65,7 +65,7 @@ Clockify can clear or reset what the request leaves out. `taskUpdate` from `@ape
 - `contains-assignee` (`boolean`, optional) — Flag to set whether task will have assignee or none.
 - `membership-status` (`"PENDING" | "ACTIVE" | "DECLINED" | "INACTIVE" | "ALL"`, optional) — Represents a membership status.
 - `assigneeId` (`string | null`, optional) — Deprecated task assignee identifier.
-- `assigneeIds` (`string[]`, optional) — Represents list of assignee ids for the task.
+- `assigneeIds` (`string[]`, optional) — Represents list of assignee ids for the task. Left out, the task loses its assignees.
 - `billable` (`boolean`, optional) — Indicates whether a task is billable or not.
 - `budgetEstimate` (`number`, optional) — Represents a task budget estimate as integer.
 - `estimate` (`string`, optional) — Represents a task duration estimate.

@@ -453,7 +453,7 @@ the PUT accepts, and applies only your change. It refuses a record without a fie
 | --- | --- |
 | Time entry | Clears task, tags and description. A member's PUT also sets each custom field back to its default; the owner's kept the values; no recording shows another role. Where the workspace requires a project, a PUT without `projectId` answers 400; that it clears the project elsewhere was not measured. |
 | Tag | Resets `archived` to false, so a rename restores an archived tag |
-| Client | Clears email, address, note and `ccEmails`. Two observations of the currency contradict each other, so it is carried. |
+| Client | Resets `archived` to false, so a rename restores an archived client. Clears email, address, note and `ccEmails`. Two observations of the currency contradict each other, so it is carried. |
 | Project | Resets `isPublic` and `billable` to false and keeps the rates. Color, note, client and archived flag are unconfirmed, so they are carried. |
 | Task | Clears the assignees and keeps the estimate. While `taskBillableEnabled` is false in the workspace, no update changes `billable`, also not one that sends it ([recording](../spec/evidence/recordings/live-other-types.json), row 101). |
 | Custom field | Makes the field `INACTIVE` without a `status`, resets `required` and `onlyAdminCanEdit` to false, clears description, placeholder and default value, keeps the type. Refuses a missing name, and missing `allowedValues` of a dropdown. `null` does the same. That is not recorded for a `required` or `onlyAdminCanEdit` that is true, nor for the options of a dropdown. |

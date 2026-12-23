@@ -8998,6 +8998,7 @@ paths:
                 archived:
                   nullable: true
                   type: boolean
+                  description: "Left out, it becomes false: an archived tag is active again."
                 name:
                   description: Tag name. The live API returns 400 when it is omitted or empty, so always send the current name (a PUT replaces the tag).
                   type: string
@@ -15922,7 +15923,7 @@ components:
           description: Left out, it is cleared.
         archived:
           default: false
-          description: Indicates if client will be archived or not.
+          description: "Left out, it becomes false: an archived client is active again."
           type: boolean
         ccEmails:
           description: Additional invoice recipients. Honoured on PUT only; a create ignores it. At most three addresses — a fourth returns 400 `{"message":"Number of additional emails must be less than 3","code":501}`, whose wording is off by one. Omitting the field on an update clears the stored list.
@@ -19128,7 +19129,7 @@ components:
           description: Represents an invoice number.
           type: string
         paid:
-          description: Represents an invoice paid amount as long.
+          description: Minor units (5000 = 50.00).
           format: int64
           nullable: true
           type: integer
@@ -19140,7 +19141,7 @@ components:
           nullable: true
           type: string
         subtotal:
-          description: Represents an invoice subtotal as long.
+          description: Minor units (5000 = 50.00).
           format: int64
           type: integer
         tax:
@@ -19211,7 +19212,7 @@ components:
           description: Represents an invoice number.
           type: string
         paid:
-          description: Represents an invoice paid amount as long.
+          description: Minor units (5000 = 50.00).
           format: int64
           nullable: true
           type: integer
@@ -19420,7 +19421,7 @@ components:
           description: Represents an invoice number.
           type: string
         paid:
-          description: Represents an invoice paid amount as long.
+          description: Minor units (5000 = 50.00).
           format: int64
           nullable: true
           type: integer
@@ -19436,7 +19437,7 @@ components:
       description: Represents an invoice item data transfer object.
       properties:
         amount:
-          description: Represents item amount.
+          description: Minor units (5000 = 50.00).
           format: int64
           type: integer
         applyTaxes:
@@ -21886,7 +21887,7 @@ components:
           type: string
           nullable: true
         assigneeIds:
-          description: Represents list of assignee ids for the task.
+          description: Represents list of assignee ids for the task. Left out, the task loses its assignees.
           items:
             type: string
           type: array
@@ -23349,7 +23350,7 @@ components:
         taxType:
           $ref: "#/components/schemas/TaxType"
         visibleZeroFields:
-          description: Represents one or more zero value invoice fields that will be visible.
+          description: Represents one or more zero value invoice fields that will be visible. Left out, it is cleared.
           oneOf:
             - $ref: "#/components/schemas/VisibleZeroFieldsInvoice"
             - items:
