@@ -234,6 +234,20 @@ for await (const project of iterAll(listProjects, { workspaceId: "..." })) {
 | `maxPages` of 5,000 or less | Stops there and calls `onTruncated` when pages remain |
 | `Last-Page: false` with fewer rows than `pageSize` | The walk continues, but rows can be missing. It calls `onPartialPage`, and `paginatedList(...).collect()` sets `partial: true`. Throw in `onPartialPage` before you delete records that the list does not show. No recording shows such a page. |
 
+Clockify counts a page from the start of the list at the time of the request. So do not delete or archive the records of a
+list while you walk through it: each later row moves up, and the next page starts after rows that you never saw. A loop
+that deleted nine tags in pages of three left four. Read the whole list first, then change the records:
+
+```typescript
+import { createClockifyClient } from "@apet97/clockify115-sdk";
+
+const ws = createClockifyClient().workspace("...");
+const old: { id: string }[] = [];
+
+for await (const tag of ws.iterTags({})) if (tag.name.startsWith("tmp ")) old.push(tag);
+for (const tag of old) await ws.tags.delete({ tagId: tag.id });
+```
+
 `iterPages` yields `{ items, page, hasNextPage }` for each page:
 
 ```typescript
@@ -1155,6 +1169,8 @@ an array, iterable or async iterable such as `iterAll(...)` and yields one outco
 
 - `index` is the input position. `concurrency` defaults to 4, and a value that is not a positive integer throws
   `RangeError`.
+- When `fn` deletes or archives the records of the list, give it an array: a walk with `iterAll(...)` would
+  [miss rows](#pagination).
 - An item starts only while fewer than `concurrency` items run or wait to be read, so memory does not grow with the input.
 - Pass the `signal` that `fn(item, index, signal)` gets to the SDK call as `abortSignal`.
 - A rejection or throw in `fn` is a `rejected` outcome. Such a write can have been applied:

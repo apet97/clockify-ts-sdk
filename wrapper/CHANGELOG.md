@@ -150,6 +150,7 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
 
 ### Fixed
 
+- The README says that a loop over `iterAll` or `ws.iterTags` that deletes or archives what it reads leaves records behind, and shows the safe order.
 - `dayOf`, `feedRow` and the grouping by `day` of `@apet97/clockify115-sdk/semantic` keep one time zone formatter for all entries. They made a new one for each entry: 20,000 entries stopped the process for 2 seconds.
 - `createRequestPacer` and `writeGuard` do not depend on the clock of the computer. When that clock was set back by an hour, as a time service or a restored virtual machine does, the pacer sent nothing for an hour, and the guard kept an old plan, setting or role for an hour and a minute.
 - The webhook receivers of `createSync` and `ws.changes()` keep up with a burst of deliveries. `createSync` read the list again for each delivery, so 60 changes of one user gave 60 reads in a row, and the queue grew while the deliveries came faster than the reads. The feed read the entries of every user of the workspace as soon as two deliveries named different entries. Now the deliveries that wait for the same list share one read, and each user or project is read alone. `onResult` of `sync.webhooks` runs one time for a read, not one time for each delivery.
