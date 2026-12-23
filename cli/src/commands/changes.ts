@@ -118,7 +118,7 @@ async function stopped(output: OutputOptions, result: ApplyResult): Promise<neve
     printError(uncertain ? `${change} may already have applied.`
         : `${change} was not applied${cause ? ` (${cause})` : ""}.`, output, failureStatus(last?.error), {
         code: uncertain ? "reconcile" : "failed", retryable: false,
-        recovery: uncertain ? RECONCILE : `${cause ? recoveryForCode(cause) : last?.reason ?? "Review the failure."} ${RESUME}`,
+        recovery: uncertain ? RECONCILE : `${cause ? recoveryForCode(cause) : last.reason ?? "Review the failure."} ${RESUME}`,
     }, undefined, { stage, replaySafe: !prior && !uncertain });
     throw new AlreadyReportedError();
 }
