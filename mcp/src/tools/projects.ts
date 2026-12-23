@@ -173,7 +173,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
         {
             title: "List project memberships",
             description:
-                "Inspect the membership-facing fields returned by one project read before changing project access.",
+                "List the people (memberships) and the user groups that have access to one project. Read it before you change project access.",
             inputSchema: { projectId: z.string().min(1) },
             idempotent: true,
         },
@@ -183,20 +183,24 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 projectId: args.projectId,
             } satisfies ClockifyApi.GetProjectsRequest;
             const project = await ctx.client.projects.get(request);
-            const memberships = project.memberships ?? [];
-            const userGroups = "userGroups" in project ? project.userGroups : undefined;
+            const listed = project.memberships ?? [];
+            // Clockify lists a group among the people, with the ID of the group as userId (live-project-writes.json rows 79 and 80).
+            const groups = listed.length > 0 ? await listGroups().catch(() => undefined) : [];
+            const userGroups = (groups ?? []).filter(({ id }) => listed.some(({ userId }) => userId === id));
+            const memberships = listed.filter(({ userId }) => !userGroups.some(({ id }) => id === userId));
             return successResult(
                 "clockify_projects_memberships_list",
                 {
                     projectId: args.projectId,
                     memberships,
-                    ...(userGroups !== undefined ? { userGroups } : {}),
+                    userGroups,
                 },
                 {
                     workspaceId: ctx.workspaceId,
                     projectId: args.projectId,
                     count: memberships.length,
                 },
+                groups ? {} : { warnings: [{ code: "user_groups_unknown", message: "The user groups could not be read. A userId in memberships can be the ID of a user group." }] },
             );
         },
     );
@@ -220,6 +224,8 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 let listedUsers: Awaited<ReturnType<typeof listUsers>> | undefined;
                 const listUsersOnce = async (): ReturnType<typeof listUsers> =>
                     (listedUsers ??= await listUsers());
+                let listedGroups: ReturnType<typeof listGroups> | undefined;
+                const listGroupsOnce = () => (listedGroups ??= listGroups());
                 const currentUserId = await meUserId(args.memberships.map((membership) => membership.userId));
                 const seenUserIds = new Set<string>();
                 const started = async (rate: { amount: number; since?: string | undefined } | undefined) =>
@@ -236,6 +242,10 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                         },
                     );
                     if (!user.ok) {
+                        const group = (await listGroupsOnce().catch(() => [])).find(({ id }) => id === membership.userId.trim());
+                        if (group) {
+                            throw new InvalidToolArguments(`memberships.${index}.userId ${group.id} is the user group ${group.name}. Give it in userGroups.ids instead.`);
+                        }
                         return clarifyResult(
                             "clockify_projects_memberships_update",
                             `memberships.${index}.userId`,
@@ -263,7 +273,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                     if (groupIds !== undefined) {
                         const groups = await resolveGroupRefs(groupIds, {
                             verb: "update project memberships for",
-                            listGroups,
+                            listGroups: listGroupsOnce,
                         });
                         if (!groups.ok) {
                             return clarifyResult(
@@ -289,15 +299,22 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                         ? { userGroups: resolvedUserGroups }
                         : {}),
                 } satisfies ClockifyApi.UpdateMembershipsProjectsRequest;
-                const listed = new Set(request.memberships.map((membership) => membership.userId));
+                const keptGroups = resolvedUserGroups?.contains === "DOES_NOT_CONTAIN" ? [] : resolvedUserGroups?.ids ?? [];
+                const listed = new Set([...request.memberships.map((membership) => membership.userId), ...keptGroups]);
                 const left = projectMembershipsBody(current, { memberships: [] }).memberships.map(({ userId }) => userId).filter((userId) => !listed.has(userId));
                 const people = left.length > 0 ? await listUsersOnce().catch(() => []) : [];
-                const removed = left.map((userId) => ({ userId, name: people.find((person) => person.id === userId)?.name }));
+                const strangers = left.some((userId) => !people.some((person) => person.id === userId));
+                const groups = strangers ? await listGroupsOnce().catch(() => []) : [];
+                const removed = left.map((userId) => {
+                    const group = groups.find(({ id }) => id === userId);
+                    return group ? { groupId: userId, name: group.name } : { userId, name: people.find((person) => person.id === userId)?.name };
+                });
+                const names = removed.map((one) => "groupId" in one ? `the user group ${one.name}` : one.name ?? one.userId);
                 return {
                     action: "update_memberships", entity: "project", request, baseline: membersOf(current),
                     ...(removed.length > 0 && {
                         removed,
-                        warning: `The list replaces the members of the project. ${removed.map(({ userId, name }) => name ?? userId).join(", ")} will lose it.`,
+                        warning: `The list replaces the members of the project. ${names.join(", ")} will lose it.`,
                     }),
                 };
             },

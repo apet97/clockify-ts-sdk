@@ -56,3 +56,45 @@ describe("the status of an invoice with payments", () => {
         expect(warnings).toEqual([]);
     });
 });
+
+describe("a project that a user group can access", () => {
+    async function groupProject() {
+        const run = await session({ decisions: "model" });
+        const ws = { workspaceId: run.workspaceId };
+        const group = await run.client.userGroups.create({ ...ws, name: "Design" });
+        const project = await run.client.projects.create({ ...ws, name: "Relaunch", isPublic: false });
+        const args = { projectId: project.id!, memberships: [{ userId: run.twin.userId }] };
+        const userGroups = { contains: "CONTAINS", ids: [group.id!], status: "ALL" };
+        await run.write("clockify_projects_memberships_update", { ...args, userGroups });
+        const members = async () => (await run.client.projects.get({ ...ws, projectId: project.id! })).memberships!.map(({ userId }) => userId);
+        const preview = async (more: Json) => (await run.call("clockify_projects_memberships_update", { ...args, ...more, dry_run: true }));
+        return { ...run, args, userGroups, groupId: group.id!, members, preview };
+    }
+
+    // live-project-writes.json rows 79 and 80: Clockify lists the group among the people.
+    it("lists the group as a group, not as a person", async () => {
+        const { call, args, groupId, twin, members } = await groupProject();
+        expect(await members()).toContain(groupId);
+
+        const listed = await call("clockify_projects_memberships_list", { projectId: args.projectId });
+
+        expect(listed.data).toMatchObject({ memberships: [{ userId: twin.userId }], userGroups: [{ id: groupId, name: "Design" }] });
+        expect(listed.data.memberships).toHaveLength(1);
+    });
+
+    it("says before the write that the group loses the project, and only when it does", async () => {
+        const { preview, groupId, userGroups } = await groupProject();
+        expect((await preview({})).data.preview).toMatchObject({
+            removed: [{ groupId, name: "Design" }],
+            warning: expect.stringContaining("the user group Design will lose it"),
+        });
+        expect((await preview({ userGroups })).data.preview).not.toHaveProperty("warning");
+    });
+
+    it("tells who gives the ID of a group as a person where it belongs", async () => {
+        const { preview, args, groupId } = await groupProject();
+        const refused = await preview({ memberships: [...args.memberships, { userId: groupId }] });
+        expect(refused.isError).toBe(true);
+        expect(refused.text).toMatch(/is the user group Design.*userGroups\.ids/);
+    });
+});
