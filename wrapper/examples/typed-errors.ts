@@ -23,7 +23,7 @@ const client = createClockifyClient({ apiKey });
 try {
     await client.tags.get({ workspaceId, tagId: "deliberately-missing-tag-id" });
 } catch (raw) {
-    // Clockify answers 400, not 404, for a missing record. The code is not_found for both.
+    // Clockify answers 400, not 404, for a missing tag. The code is not_found for both.
     if (classifyClockifyError(raw)?.code !== "not_found") throw raw;
     console.log(`(1) the tag does not exist — request ${getRequestIdFromError(raw)}`);
 }
