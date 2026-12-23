@@ -57,6 +57,8 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | A `grep` for `Status code: 400` or `BadRequestError` in the text of `error` | Read `.status` and `.code` of the JSON: `jq -e '.status == 400'`. The text is Clockify's sentence alone. |
 | `--period` of a report, for a user outside UTC | Nothing to write, but totals can change: days, weeks and months are now those of your Clockify profile, and a week starts on your own first day. They were in UTC. |
 | `status` or `amount` of `invoices create --json` as `""` or `0` | The fields are missing when Clockify sends none. `invoices list` has them. |
+| An option with an empty value, such as `--workspace ""` or `projects list --client ""` <!-- An option with an empty or blank value is a usag --> | Leave the option out. In a shell: `${CLIENT:+--client "$CLIENT"}`. |
+| `webhooks create --trigger-source` without `--trigger-source-type` <!-- `webhooks create` refuses `--trigger-source` wit --> | Add the type, such as `PROJECT_ID`. A webhook that you created without it covers the whole workspace: look for `WORKSPACE_ID` in `clk115 webhooks list`, delete it and create it again. |
 
 ## MCP server
 

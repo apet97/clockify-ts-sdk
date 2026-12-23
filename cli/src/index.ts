@@ -38,7 +38,7 @@ import { registerWebhooksCommand } from "./commands/webhooks.js";
 import { COMPLETION_SHELLS, parseCompletionShell, renderCompletion } from "./completions.js";
 import { loadConfig, requireProfileName } from "./config.js";
 import { reportFailure } from "./failure.js";
-import { parseFields, parseOutputMode, resolveFlags, resolveFlagsSafe } from "./flags.js";
+import { askedOutput, parseFields, parseOutputMode, refuseEmptyValues, resolveFlags, resolveFlagsSafe } from "./flags.js";
 import { PACKAGE_VERSION } from "./generated/version.js";
 import { printData } from "./output.js";
 import { outputWasAbandoned, writeFilesInFull } from "./stdout.js";
@@ -136,6 +136,7 @@ export function buildProgram(services: Services = defaultServices): Command {
 export async function main(argv: string[], services: Services = defaultServices): Promise<number> {
     const program = buildProgram(services);
     let active: Command | undefined;
+    let output = () => askedOutput(argv);
     const prepare = (cmd: Command): void => {
         cmd.exitOverride();
         cmd.configureOutput({
@@ -148,12 +149,15 @@ export async function main(argv: string[], services: Services = defaultServices)
     prepare(program);
     program.hook("preAction", (_root, actionCommand) => {
         active = actionCommand;
+        output = () => resolveFlagsSafe(program);
+        refuseEmptyValues(program);
+        refuseEmptyValues(actionCommand);
     });
     try {
         await program.parseAsync(argv);
         return 0;
     } catch (err) {
-        return reportFailure(err, resolveFlagsSafe(program), active);
+        return reportFailure(err, output(), active);
     }
 }
 

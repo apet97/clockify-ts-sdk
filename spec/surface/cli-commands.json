@@ -79,16 +79,16 @@
       "description": "Copy agent skills into a directory an agent reads."
     },
     {
-      "command": "clk115 start [description] [-p project] [-t task] [--tag tag…] [--billable]",
-      "description": "Start a timer. Resolves project, task, and tag names to IDs."
+      "command": "clk115 start [description] [-p project] [-t task] [--tag tag…] [--billable|--no-billable]",
+      "description": "Start a timer. Resolves project, task, and tag names to IDs. Without a flag it is billable when its project is, and its task if it has one."
     },
     {
       "command": "clk115 stop [--id entryId] [-p project] [-t task] [--tag tag…] [-d description]",
       "description": "Stop the running timer for the current user. `--id` stops it only if it is that entry; the other options set fields the workspace requires before the stop."
     },
     {
-      "command": "clk115 log <duration> <description> [-p project] [-t task] [--tag tag…] [--billable] [--end iso]",
-      "description": "Log a finished entry. Resolves project, task, and tag names to IDs. Duration accepts `1h30m`, `90m`, or `PT1H30M`. A plain number is minutes: `8` is 8 minutes, `8h` is 8 hours."
+      "command": "clk115 log <duration> <description> [-p project] [-t task] [--tag tag…] [--billable|--no-billable] [--end iso]",
+      "description": "Log a finished entry. Resolves project, task, and tag names to IDs. Without a flag it is billable when its project is, and its task if it has one. Duration accepts `1h30m`, `90m`, or `PT1H30M`. A plain number is minutes: `8` is 8 minutes, `8h` is 8 hours."
     },
     {
       "command": "clk115 entries list [--limit N] [--page N] [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--description text] [--time-view-mode mode]",
