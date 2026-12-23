@@ -51,6 +51,8 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 - The report app shows no billable time for a report asked for with `extra.amounts` without `EARNED`, as for `amountShown`. It showed `Billable = 0:00`, which Clockify answers for `COST` and `PROFIT` whatever was tracked.
 - The report app keeps the loaded report when a page turn, a refresh or a new grouping fails. It shows the message of the error above it, and every button works for the next try. Before, the report disappeared, the notice was the JSON of the error, and only the assistant could load the report again.
 - The report app no longer says that data was omitted above each complete page that has a later page.
+- The report app indents the subgroups of a summary. They stood at the same edge as the groups above them.
+- The report app keeps the dark theme, the safe area and the full-screen button when the host reports only the fields of its context that changed.
 - The report app keeps currencies apart. In a report over several currencies a project, person or day has its own currency, or one amount for each, and there is no chart of amounts. Before, USD 210.00 and EUR 160.00 of one person showed as "37,000 cents".
 - The report app and `meta` of the report tools no longer call a report in one currency mixed when only the workspace has a second one. The warning is gone, and `currency` and `totalAmountMajor` are back.
 - The report app shows the seconds of a time (`0:59:59`, not `0:59`), so the rows add up to the total.

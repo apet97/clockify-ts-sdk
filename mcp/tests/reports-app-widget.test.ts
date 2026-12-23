@@ -18,7 +18,7 @@ const host = vi.hoisted(() => ({
     listeners: new Map<string, (params: unknown) => void>(),
     callServerTool: vi.fn<(request: unknown) => Promise<unknown>>(),
     connect: vi.fn<() => Promise<void>>(),
-    getHostContext: vi.fn<() => undefined>(),
+    getHostContext: vi.fn<() => object | undefined>(),
     requestDisplayMode: vi.fn<(request: unknown) => Promise<unknown>>(),
     sendMessage: vi.fn<(message: unknown) => Promise<unknown>>(),
     teardownHandler: undefined as (() => unknown) | undefined,
@@ -38,7 +38,7 @@ vi.mock("@modelcontextprotocol/ext-apps/app-with-deps", () => ({
             return host.connect();
         }
 
-        getHostContext(): undefined {
+        getHostContext(): object | undefined {
             return host.getHostContext();
         }
 
@@ -98,6 +98,21 @@ describe("Reports App widget event handling", () => {
         );
         expect(await Promise.resolve(teardown())).toEqual({});
         expect(document.querySelector("#app")?.getAttribute("aria-busy")).toBe("false");
+    });
+
+    it("keeps theme, safe area and the full-screen button when the host reports only a changed field", () => {
+        // The App of ext-apps merges each notification into its context before it calls the listener.
+        host.getHostContext.mockReturnValue({
+            theme: "dark",
+            availableDisplayModes: ["inline", "fullscreen"],
+            safeAreaInsets: { top: 40, right: 0, bottom: 0, left: 0 },
+            containerDimensions: { width: 300 },
+        });
+        emit("hostcontextchanged", { containerDimensions: { width: 300 } });
+        const root = document.documentElement;
+        expect(root.dataset.theme).toBe("dark");
+        expect(root.style.getPropertyValue("--safe-top")).toBe("40px");
+        expect(document.querySelector<HTMLButtonElement>("#expand")?.hidden).toBe(false);
     });
 
     it("renders a real toolresult event then clears stale DOM for malformed metadata", () => {

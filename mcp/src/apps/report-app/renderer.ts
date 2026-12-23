@@ -38,6 +38,8 @@ interface BarDatum {
 
 const SHOWN_UNLABELED_AMOUNTS = 3;
 const MAX_INDENT_DEPTH = 3;
+/** An em space: CSS removes ordinary spaces at the start of a cell. */
+const INDENT = "\u2003";
 const TITLES: Record<ReportsAppModelV1["kind"], string> = {
     summary: "Summary ledger",
     detailed: "Detailed time ledger",
@@ -339,7 +341,7 @@ export class ReportsLedgerView {
                 this.#document,
                 ["Group", "Client", "Time", "Amount"],
                 rows.map((row) => [
-                    { text: `${"  ".repeat(Math.min(row.depth, MAX_INDENT_DEPTH))}${row.label}` },
+                    { text: `${INDENT.repeat(Math.min(row.depth, MAX_INDENT_DEPTH))}${row.label}` },
                     { text: row.clientName ?? "—" },
                     numericCell(nullableDuration(row.durationSeconds)),
                     numericCell(rowAmount(row, model.currency)),

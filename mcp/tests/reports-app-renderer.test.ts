@@ -150,6 +150,17 @@ describe("Reports ledger DOM renderer", () => {
         });
     });
 
+    it("indents a subgroup with a space that a browser keeps at the start of a cell", () => {
+        view.render(normalizeSummaryReport(
+            { groupOne: [{ name: "Website", children: [{ name: "Ada", children: [{ name: "Design" }] }] }, { name: "Shop" }] },
+            { ...RANGE, groups: ["PROJECT", "USER", "TASK"] },
+        ));
+        // CSS removes ASCII white space at the start of a line and keeps every other space.
+        const levels = Array.from(document.querySelectorAll("tbody tr td:first-child"), (cell) =>
+            /^\s*/u.exec(cell.textContent.replace(/^[ \t\n\r\f]+/u, ""))?.[0].length);
+        expect(levels).toEqual([0, 1, 2, 0]);
+    });
+
     it("does not call a report in one currency mixed because the workspace has a second currency", () => {
         const { rows } = recording("spec/evidence/role-rows/settings-one.json");
         expect(rows[154]!.response).toMatchObject({ totals: [{ numOfCurrencies: 2, totalAmountByCurrency: [{ currency: "USD" }] }] });
