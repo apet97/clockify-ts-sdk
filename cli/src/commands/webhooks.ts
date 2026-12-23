@@ -111,7 +111,7 @@ export const registerWebhooksCommand: Registrar = (program, services) => {
         .option("--trigger-source-type <type>", "What the trigger source IDs name (e.g. PROJECT_ID, USER_ID). Without it the webhook covers the whole workspace.")
         .option(
             "--trigger-source <ids>",
-            "Comma-separated trigger source IDs. They need --trigger-source-type, and it needs them.",
+            "Comma-separated IDs of the --trigger-source-type. Every type except WORKSPACE_ID needs them.",
         )
         .action(async function (this: Command, opts) {
             const name = nonEmptyString(opts.name, "name");

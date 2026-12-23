@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { twinCli } from "./twin-cli.js";
 
@@ -23,21 +23,22 @@ describe("expenses", () => {
     });
 
     it.each([
-        ["another person", "u-2", ["USER", "AMOUNT", "CATEGORY", "DATE"]],
-        ["the same person", "u-1", ["AMOUNT", "CATEGORY", "DATE"]],
-    ])("names the user as a change only for %s", async (_, user, fields) => {
-        const { client, cli } = twinCli();
-        const sent: { changeFields?: string[] }[] = [];
-        client.expenses.get = (() => Promise.resolve({ id: "e-1", userId: "u-1" })) as unknown as typeof client.expenses.get;
-        client.expenses.update = ((request: { changeFields?: string[] }) => {
-            sent.push(request);
-            return Promise.resolve({ id: "e-1" });
-        }) as unknown as typeof client.expenses.update;
+        ["another person", false, ["USER", "AMOUNT", "CATEGORY", "DATE"]],
+        ["the same person", true, ["AMOUNT", "CATEGORY", "DATE"]],
+    ])("update gives the expense to %s, and names the user as a change only for a move", async (_, same, fields) => {
+        const { twin, client, cli } = twinCli();
+        const { workspaceId } = twin;
+        const people = await client.users.list({ workspaceId, "include-roles": false });
+        const user = people.find(({ id }) => (id === twin.userId) === same)?.id ?? "";
+        const { categories } = await client.expenseCategories.list({ workspaceId }) as { categories: { id: string }[] };
+        const values = ["--amount", "10", "--category", categories[0]?.id ?? "", "--date", "2026-06-01"];
+        const { id } = JSON.parse((await cli("expenses", "create", ...values, "--json")).out) as { id: string };
+        const update = vi.spyOn(client.expenses, "update");
 
-        const { code } = await cli("expenses", "update", "e-1", "--amount", "10", "--category", "cat-1", "--date", "2026-06-01", "--user", user);
+        expect(await cli("expenses", "update", id, ...values, "--user", user)).toMatchObject({ code: 0 });
 
-        expect(code).toBe(0);
-        expect([...(sent[0]?.changeFields ?? [])].sort()).toEqual([...fields].sort());
+        expect([...(update.mock.calls[0]?.[0].changeFields ?? [])].sort()).toEqual([...fields].sort());
+        expect((await client.expenses.get({ workspaceId, expenseId: id })).userId).toBe(user);
     });
 });
 
