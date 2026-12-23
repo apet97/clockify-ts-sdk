@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { session } from "./twin-session.js";
+import { session, type Json } from "./twin-session.js";
 
 // Requests as people say them ("share November with this client"), each checked against the record that the twin holds afterwards.
 
@@ -111,5 +111,19 @@ describe("a name that Clockify does not have", () => {
         const person = await call("clockify_schedule_work", { user: "Zebra", project: "Zebra", start: "2026-12-16", end: "2026-12-17", hours_per_day: 4, dry_run: true });
         expect(person.text).toContain("clockify_users_list");
         expect(person.text).not.toContain("clockify_projects_list");
+    });
+});
+
+describe("members of a project", () => {
+    it("shows in the preview who loses the project", async () => {
+        const { client, workspaceId, twin, call } = await session();
+        const project = await client.projects.create({ workspaceId, name: "Website", isPublic: false });
+        const other = twin.state.users.map(({ id }) => String(id)).find((id) => id !== twin.userId)!;
+        const send = (...ids: string[]) => call("clockify_projects_memberships_update", { projectId: project.id, memberships: ids.map((userId) => ({ userId })), dry_run: true });
+
+        const alone = (await send(other)).data.preview as Json;
+        expect(alone).toMatchObject({ removed: [{ userId: twin.userId }], warning: expect.stringContaining("will lose it") as string });
+        expect((alone.removed as { name?: string }[])[0]?.name).toEqual(expect.any(String));
+        expect((await send(other, twin.userId)).data.preview).not.toHaveProperty("removed");
     });
 });
