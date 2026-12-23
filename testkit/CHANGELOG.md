@@ -214,6 +214,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- The lines of a seeded invoice without `order` count by their place, in a read and in `DELETE /invoices/{id}/items/{order}`. The first deletion answered 200 and removed nothing.
 - With a read lag on time entries, the reads show after the delay what the deletion of a custom field or a new rate changed in existing entries. They showed the old value until the lag was switched off.
 - `GET /holidays/in-period` no longer takes a fault that waits for a write (`before-write`, `after-write`, `disconnect-after-write`, `timeout-after-write`). It was the only read that did, so the write under test was never disturbed.
 - `whoCanCreateTags` and `whoCanCreateProjectsAndClients` in `entityCreationPermissions` keep a new tag or client from a member also while `onlyAdminsCreateTag` or `onlyAdminsCreateProject` is false, as they did for a project and a task. Only the flag counted for a tag and a client.

@@ -193,7 +193,7 @@ function view(row, ctx) {
         subtotal, discount: row.discount ?? 0, tax: row.tax ?? 0, tax2: row.tax2 ?? 0, taxType: row.taxType ?? "SIMPLE", discountAmount: subtotal - amount,
         taxAmount: 0, tax2Amount: 0, amount, paid: row.paid ?? null, balance: balance(row), currency: row.currency,
         subject: row.subject === undefined ? "" : row.subject, note: row.note === undefined ? "" : row.note, clientId: row.clientId,
-        clientName: client?.name ?? row.clientName, clientAddress: client?.address ?? null, userId: row.userId, items: row.items ?? [],
+        clientName: client?.name ?? row.clientName, clientAddress: client?.address ?? null, userId: row.userId, items: numbered(row),
         visibleZeroFields: row.visibleZeroFields ?? [], companyId: row.companyId ?? null, containsImportedTimes: row.containsImportedTimes ?? false,
         containsImportedExpenses: row.containsImportedExpenses ?? false,
         // The company of the settings has the name of the workspace.
@@ -213,6 +213,9 @@ function totals({ discount = 0 }, amounts) {
     const subtotal = amounts.reduce((sum, amount) => sum + amount, 0);
     return { subtotal, amount: subtotal - cents(subtotal * discount / 10_000) };
 }
+
+/** The lines of an invoice with their numbers. A line of a seed invoice may have none, and counts by its place then. */
+const numbered = ({ items }) => (items ?? []).map((line, index) => ({ ...line, order: line.order ?? index + 1 }));
 
 /** Whether the amount of an invoice is what its lines give. A seed invoice can have an amount and no lines. */
 function counted(row) {
@@ -778,7 +781,7 @@ export function invoice({ table, verb, params, query, body, page }, ctx) {
         append(current, []);
     });
     if (verb === "delete") return () => {
-        current.items = (current.items ?? []).filter(line => line.order !== Number(params.order));
+        current.items = numbered(current).filter(line => line.order !== Number(params.order));
         recount(current);
         // Only this answer shows the gap of the deleted line. Later ones count the lines from 1 again (live-invoice-parts.json rows 114 to 117).
         const answer = view(current, ctx);
