@@ -35,6 +35,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- `clockify_log_work`, `clockify_start_work`, `clockify_switch_work`, `clockify_entries_log` and `clockify_timer_start` make time on a billable project, or on a billable task of it, billable when `billable` is left out. Clockify saves such an entry as not billable, so the time was on no invoice. `billable: false` still keeps it off.
 - `clockify_entries_log` refuses a `start` without an `end` or `durationSeconds`, and sends nothing. It booked the time from the start up to now, so a start of yesterday became an entry of a day. `clockify_log_work` refused this already. `durationSeconds` alone still ends now.
 - `clockify_review_day`, `clockify_review_week`, `clockify_record_expense` and `clockify_invoice_client_work` return the warning `time_zone_unknown` when the account's time zone cannot be read and a date depends on it. They took the day in UTC without a word. The two writes also show it in the preview.
 - The rate tools take a plain date in `since` for an account in UTC whose settings name no first day of the week. They said that the time zone could not be read.

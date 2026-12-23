@@ -22,12 +22,14 @@ function makeClient(stub: Stub = {}): {
     const listed: string[] = [];
     const client = {
         projects: {
+            get: () => Promise.resolve({}),
             list: async () => {
                 listed.push("projects");
                 return stub.projects ?? [];
             },
         },
         tasks: {
+            get: () => Promise.resolve({}),
             list: async () => {
                 listed.push("tasks");
                 return stub.tasks ?? [];

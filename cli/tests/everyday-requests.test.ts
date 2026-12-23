@@ -3,7 +3,9 @@ import { Command } from "commander";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createClockifyEmulator } from "../../testkit/emulator.mjs";
+import { registerLogCommand } from "../src/commands/log.js";
 import { registerSharedReportsCommand } from "../src/commands/sharedReports.js";
+import { registerStartCommand } from "../src/commands/start.js";
 import type { Registrar } from "../src/commands/types.js";
 
 // Requests as people say them ("share November with this client"), each checked against the record that the twin holds afterwards.
@@ -18,9 +20,11 @@ function world(register: Registrar) {
         const program = new Command().exitOverride().option("--json").option("--output <mode>").option("--select <path>");
         register(program, { loadConfig: () => ({ apiKey: "k", workspaceId: twin.workspaceId }), buildClient: () => client });
         await program.parseAsync(["node", "clk115", "--output", "json", ...args]);
-        return JSON.parse(out.mock.calls.map(([line]) => String(line)).join("\n")) as Record<string, unknown>;
+        const printed = out.mock.calls.map(([line]) => String(line)).join("\n");
+        out.mockClear();
+        return JSON.parse(printed) as Record<string, unknown>;
     };
-    return { twin, run };
+    return { twin, client, run };
 }
 
 describe("a shared report for one client", () => {
@@ -32,5 +36,20 @@ describe("a shared report for one client", () => {
         await run("shared-reports", "create", "--name", "For the client", "--type", "SUMMARY", "--public", "--filter", JSON.stringify(filter));
 
         expect(twin.state.sharedReports).toMatchObject([{ isPublic: true, filter: { projects, users } }]);
+    });
+});
+
+describe("time on a billable project", () => {
+    it.each([
+        ["log", registerLogCommand, ["log", "1h", "Copy"], [], true],
+        ["log", registerLogCommand, ["log", "1h", "Copy"], ["--no-billable"], false],
+        ["start", registerStartCommand, ["start", "Copy"], [], true],
+        ["start", registerStartCommand, ["start", "Copy"], ["--no-billable"], false],
+    ] as const)("%s sets the flag of the project, unless the caller says otherwise (case %#)", async (_, register, args, flags, billable) => {
+        const { twin, client, run } = world(register);
+        await client.projects.create({ workspaceId: twin.workspaceId, name: "Website", billable: true });
+        await run(...args, "--project", "Website", ...flags);
+
+        expect(twin.state.entries.filter((entry) => entry.description === "Copy").map((entry) => entry.billable)).toEqual([billable]);
     });
 });

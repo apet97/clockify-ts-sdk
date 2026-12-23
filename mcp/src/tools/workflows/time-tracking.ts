@@ -1,6 +1,6 @@
 import { clockifyErrorDetail, isClockifyRateLimitRefusal } from "@apet97/clockify115-sdk/errors";
 import { type ClockifyApi } from "@apet97/clockify115-sdk/requests";
-import { refusedEntryFields } from "@apet97/clockify115-sdk/timer";
+import { isBillableWork, refusedEntryFields } from "@apet97/clockify115-sdk/timer";
 import { timeEntryUpdate } from "@apet97/clockify115-sdk/updates";
 import { z } from "zod";
 
@@ -422,7 +422,7 @@ async function prepareEntryBody(
     args: AnyRecord,
     requireEnd: boolean,
 ): Promise<CreateTimeEntryRequest> {
-    const billable = strictOptionalBoolean(args.billable, "billable");
+    const asked = strictOptionalBoolean(args.billable, "billable");
     let start = str(args.start);
     let end = str(args.end);
     const { durationSeconds } = args;
@@ -444,6 +444,7 @@ async function prepareEntryBody(
             "end or duration_seconds is required for clockify_log_work; use clockify_start_work for a running timer",
         );
     const { projectId, taskId, tagIds } = await resolveWorkRefs(ctx, args);
+    const billable = asked ?? (projectId !== "" && await isBillableWork(ctx.client, { workspaceId: ctx.workspaceId, projectId, taskId }) ? true : undefined);
     const request: CreateTimeEntryRequest = {
         workspaceId: ctx.workspaceId,
         start,

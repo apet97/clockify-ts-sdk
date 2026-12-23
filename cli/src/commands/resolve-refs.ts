@@ -1,4 +1,5 @@
 import { IntentResolutionError, resolveIntentRef } from "@apet97/clockify115-sdk/intents";
+import { isBillableWork } from "@apet97/clockify115-sdk/timer";
 
 import type { ClockifyClient } from "../client.js";
 import { LookupError } from "../failure.js";
@@ -61,14 +62,15 @@ export async function entryRefs(
     client: ClockifyClient,
     workspaceId: string,
     opts: { project?: string; task?: string; tag?: string[]; billable?: boolean },
-): Promise<{ projectId?: string; taskId?: string; tagIds?: string[]; billable?: true }> {
+): Promise<{ projectId?: string; taskId?: string; tagIds?: string[]; billable?: boolean }> {
     const projectId = opts.project ? await resolveProjectId(client, workspaceId, opts.project) : undefined;
     const taskId = opts.task && projectId ? await resolveTaskId(client, workspaceId, projectId, opts.task) : undefined;
     const tagIds = opts.tag?.length ? await resolveTagIds(client, workspaceId, opts.tag) : [];
+    const billable = opts.billable ?? (projectId !== undefined && await isBillableWork(client, { workspaceId, projectId, taskId }));
     return {
         ...(projectId ? { projectId } : {}),
         ...(taskId ? { taskId } : {}),
         ...(tagIds.length > 0 ? { tagIds } : {}),
-        ...(opts.billable ? { billable: true as const } : {}),
+        ...(billable || opts.billable !== undefined ? { billable } : {}),
     };
 }

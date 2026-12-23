@@ -421,7 +421,8 @@
       "refusedEntryFields",
       "entryLacks",
       "stopRunningEntry",
-      "runningEntryOf"
+      "runningEntryOf",
+      "isBillableWork"
     ],
     "./updates": [
       "projectCustomFieldUpdate",

@@ -1,5 +1,6 @@
 import { entryListBounds, entryStartsIn } from "@apet97/clockify115-sdk/dates";
 import type { ClockifyApi, ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
+import { isBillableWork } from "@apet97/clockify115-sdk/timer";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
@@ -126,6 +127,7 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
             if (args.taskId) body.taskId = args.taskId;
             if (args.tagIds && args.tagIds.length > 0) body.tagIds = args.tagIds;
             if (args.billable !== undefined) body.billable = args.billable;
+            else if (args.projectId && await isBillableWork(ctx.client, { workspaceId: ctx.workspaceId, projectId: args.projectId, taskId: args.taskId })) body.billable = true;
             const req: ClockifyApi.CreateTimeEntryRequest = { workspaceId: ctx.workspaceId, body };
             const entry = await dispatchedWrite(() => ctx.client.timeEntries.create(req));
             return successResult(
