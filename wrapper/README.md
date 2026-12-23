@@ -194,8 +194,8 @@ The diagnostics receipt also has `checks` and `warnings`. The health check does 
 
 ## Pagination
 
-List endpoints take `page` (from 1, default 1) and `page-size` (default 50) and answer a bare JSON array. Most send a
-`Last-Page` header, which the SDK trusts.
+Most list endpoints take `page` (from 1, default 1) and `page-size` (default 50) and answer a bare JSON array. Most send
+a `Last-Page` header, which the SDK trusts.
 
 A scoped workspace has `iterProjects`, `iterTags` and `iterClients`:
 
@@ -220,6 +220,22 @@ const listProjects = client.projects.list.bind(client.projects);
 
 for await (const project of iterAll(listProjects, { workspaceId: "..." })) {
     console.log(project.name);
+}
+```
+
+The lists of invoices, expenses, expense categories, webhooks, time-off requests, time-off balances and shared reports
+answer an object that holds the rows. Take the rows out with `mapPage`:
+
+```typescript
+import { createClockifyClient } from "@apet97/clockify115-sdk";
+import { iterAll, mapPage } from "@apet97/clockify115-sdk/iter";
+
+const client = createClockifyClient();
+const listInvoices = (request: { workspaceId: string; page?: number; "page-size"?: number }) =>
+    mapPage(client.invoices.list(request), (data) => data.invoices ?? []);
+
+for await (const invoice of iterAll(listInvoices, { workspaceId: "..." })) {
+    console.log(invoice.number);
 }
 ```
 
@@ -339,9 +355,10 @@ const result = await listExpensesFiltered(
 console.log(result.items, result.warnings, result.meta.nextPage, result.meta.nextOffset, result.meta.nextMaxPages);
 ```
 
-`limit` caps the returned records and `pageSize` sets each request. Without `Last-Page`, the helper uses the page length
-and the required `maxPages`. To resume, pass `meta.nextPage`, `meta.nextOffset` and `meta.nextMaxPages`. The offset keeps
-the records when the limit stops inside a page.
+`limit` (default 50, at most 10,000) caps the returned records, `pageSize` sets each request, and `maxPages` (default
+100) caps the requests. When `meta.hasMore` is true, more records may match. To get them, call again with
+`meta.nextPage`, `meta.nextOffset` and `meta.nextMaxPages`. The offset keeps the records when the limit stops inside a
+page.
 
 ## Error handling
 
@@ -353,7 +370,7 @@ Each non-2xx answer throws a typed error:
 | `BadRequestError` | 400 | Malformed body or query |
 | `UnauthorizedError` | 401 | Missing or wrong `X-Api-Key` or `X-Addon-Token` |
 | `ForbiddenError` | 403 | Not permitted |
-| `NotFoundError` | 404 | No such record in this workspace |
+| `NotFoundError` | 404 | No such route or record. Most wrong or deleted IDs answer 400 instead, so match on the code `not_found`. |
 | `MethodNotAllowedError` | 405 | Wrong verb |
 | `ConflictError` | 409 | Conflict with the state of the record. A duplicate name answers 400. |
 | `RateLimitError` | 429 | Has `retryAfterMs` and `rateLimitResetAt` |
@@ -371,8 +388,8 @@ returns other values unchanged, so you can use it in each catch:
 ```typescript
 import {
     ClockifyApiError,
-    NotFoundError,
     RateLimitError,
+    classifyClockifyError,
     promoteApiError,
     getRequestIdFromError,
 } from "@apet97/clockify115-sdk";
@@ -381,7 +398,7 @@ try {
     await client.tags.get({ workspaceId: "...", tagId: "deleted-tag-id" });
 } catch (raw) {
     const err = promoteApiError(raw);
-    if (err instanceof NotFoundError) console.log("tag is gone");
+    if (classifyClockifyError(err)?.code === "not_found") console.log("tag is gone");
     else if (err instanceof RateLimitError) await sleep(err.retryAfterMs ?? 1000);
     else if (err instanceof ClockifyApiError) {
         console.error(`request ${getRequestIdFromError(err)} failed with ${err.statusCode}:`, err.body);
@@ -459,9 +476,10 @@ A write is not sent again (AM-4). A timeout, a lost connection, a 5xx or a 429 e
 
 - Clockify refused it for its own rate limit, and the caller is `runWrite`, `resendRefusedWrite` or a helper that uses
   them. See [After a write is answered 429](#after-a-write-is-answered-429).
-- You opted in for `PUT` or `DELETE`, with `retryMutationMethods: true` (client or request) or in
-  `retryPolicy.retryableMethods`, and the behavior model measured a repeat of that operation as harmless for your token
-  type. Such a write is retried like a read.
+- You opted in for `PUT` or `DELETE`, and the behavior model measured a repeat of that operation as harmless for your
+  token type. Such a write is retried like a read. Opt in with `retryMutationMethods: true` (client or request). On a
+  client with a `retryPolicy`, use `retryPolicy.retryableMethods` instead: there, `retryMutationMethods` works only on a
+  call that also sets `maxRetries`.
 
 Operations measured unsafe are never repeated by the transports: a time entry, expense or invoice create,
 `invoiceItems.delete`, `balanceAssignment.updateBalanceAssignment`. Neither layer retries another `POST` or `PATCH`,
@@ -956,8 +974,7 @@ It returns the payload and its evidence level, or `invalid-payload`, `event-mism
 `@apet97/clockify115-sdk/lookup` finds records that have no route of their own: `findCustomField`,
 `findExpenseCategory`, `findHoliday`, `findTimeOffRequest` and `findUserGroup`. `undefined` means that every page was
 read. `listGroupMembers` reads the members of a group. `@apet97/clockify115-sdk/timer` finds and stops the running timer
-of a user. The documented routes for group members and for stopping a timer do not work, so the client has no method for
-them.
+of a user. `timeEntries.updateForUser` with an `end` also stops it, but answers 404 when no timer runs.
 
 ```typescript
 import { stopRunningEntry } from "@apet97/clockify115-sdk/timer";
