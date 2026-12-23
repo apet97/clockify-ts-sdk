@@ -1117,7 +1117,7 @@ const ANCHORS = [
         'const status = reapply ? "failed" : "reconcile";',
         "for (let resent = false; ;) {",
         "return { ...outcome, reason: CANDIDATE_WAITS, candidate: record.candidate };",
-        "const result = await readBackChange(client, workspaceId, env.userId, sent, env.lag, claimed);",
+        "const result = await readBackChange(client, workspaceId, env.owner, sent, env.lag, claimed);",
         'if (result.outcome === "applied") {',
         'if (result.outcome === "unknown") {',
         "if (result.candidate === undefined) return { ...outcome, reason: result.reason };",
@@ -1129,7 +1129,7 @@ const ANCHORS = [
     ]),
     a("wrapper/internal/plan-readback.ts", "Search: a create is not applied only after resolveUncertainWrite's settled, twice-empty, complete search (AmbiguousWrite)", [
         'if (fresh.length > 1) return { status: "unreadable", reason: "More than one new record matches this create.", error: undefined };',
-        "const found = await resolveUncertainWrite(() => searchCreated(client, workspaceId, userId, change, excluded), { lag });",
+        "const found = await resolveUncertainWrite(() => searchCreated(client, workspaceId, entryOwnerId, change, excluded), { lag });",
         'case "found": return { outcome: "unknown", reason: CANDIDATE_REASON, candidate: String(found.value.id) };',
         'case "absent": return { outcome: "not-applied" };',
         'case "unreadable": return { outcome: "unknown", reason: found.reason };',

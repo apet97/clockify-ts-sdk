@@ -6,8 +6,8 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 
 | What you had | What to write now |
 |---|---|
-| A plain date or a time without a zone in `entries.inPeriod`, `entriesInPeriod`, `entriesStartingIn`, `entryListBounds` or `entryStartsIn`, or an `end` before `start` in the first three <!-- `entriesInPeriod`, `workspace.entries.inPeriod`, --> | `localPeriod("2026-12-15", { timeZone, period: "month" })`, or instants with `Z` or an offset. `end` is the first instant after the period. |
-| `localPeriod`, `startOfDayIn` or `dayIn` without `timeZone` <!-- `localPeriod`, `startOfDayIn` and `dayIn` throw --> | The user's zone, `settings.timeZone` of `users.getCurrentUser()`. |
+| A plain date or a time without a zone in `entryListBounds` or `entryStartsIn` <!-- `entriesInPeriod`, `workspace.entries.inPeriod`, --> | `localPeriod("2026-12-15", { timeZone, period: "month" })`, or instants with `Z` or an offset. `end` is the first instant after the period. |
+| `startOfDayIn` without `timeZone` <!-- `localPeriod`, `startOfDayIn` and `dayIn` throw --> | The user's zone, `settings.timeZone` of `users.getCurrentUser()`. |
 | `timeOffPolicies.create` without `timeUnit` <!-- `timeOffPolicies.create` needs `timeUnit` (`Crea --> | `timeUnit: "DAYS"` or `"HOURS"`. |
 | A branch for a timeout that is separate from `isConnectionError`, or `body` read after that guard <!-- `isConnectionError` is true for `ClockifyApiTime --> | Put the timeout branch first, repeat only reads, and check `isClockifyApiError` before `body` or `rawResponse`. |
 | `UserDtoV1.roles` untyped, `users.giveRole` with a string `role` <!-- The roles of a user have a type. `UserDtoV1.role --> | Read `role.role` (`WORKSPACE_OWN`, not `OWNER`). The role of an assignment is `{ id, name, source }`: read `assignment.role?.name`. |
@@ -16,11 +16,13 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | `tagIds` and `taskId` in a time-entry delivery payload <!-- The payload types of time-entry deliveries no lo --> | `entry.tags` and `entry.task`. Only `TIME_ENTRY_SPLIT` has the two IDs. |
 | `modifiedEntity.userId` of a rate delivery <!-- `modifiedEntity` of `BILLABLE_RATE_UPDATED` and --> | Check `"userId" in modifiedEntity` first: it can be a project. |
 | `timeEntryIds` on an invoice item of a delivery <!-- An invoice item of a delivery has an optional `e --> | The optional `entityIds`. |
-| Admin or other role rows of `behavior(operation)` <!-- `behavior(operation)` from `@apet97/clockify115- --> | `@apet97/clockify115-sdk/behavior-model.json`. The entry keeps only role verdicts. |
+| `assignmentId` of an assignment delivery, `expenseId` of `EXPENSE_UPDATED` or `EXPENSE_DELETED` | `id`. The old names still compile, as optional fields, but Clockify does not send them. |
+| `halfDay` on a time-off delivery | `timeOffPeriod.halfDay`. |
+| The rates, `isLocked` and `customFieldValues` of a new entry, or `owner` of an approval, as always present in a delivery | Test for `undefined`. The owner is `approval.owner?.userId ?? approval.ownerId`, and the time zone is `owner.timeZone`, not `timezone`. |
 | `tags.update` without `name`, `timeEntries.update` without `start` <!-- `tags.update` requires `body.name` and `timeEntr --> | Build the body with `tagUpdate.body` or `timeEntryUpdate.body` from `/updates`, or send the field. |
-| Timing constants from `/lag`, for example `UNCERTAIN_CREATE_SETTLE_MS` <!-- `@apet97/clockify115-sdk/lag` no longer exports --> | `policy.lag.uncertainCreate` from `/behavior`. The changelog maps all ten names. |
-| A resend after `definitely-failed` for a 4xx or 429, or `proxy-rate-limit` <!-- A write is never sent again after it was answere --> | Read the record back (or `runWrite` with `readBack`) first. Branch on `cause`. |
-| `retryMutationMethods` to replay a PUT or DELETE after a 429 <!-- `retryMutationMethods` now permits repeating a P --> | Remove it. A replay needs an observed `safe` claim; a 429 is never replayed by the transport. |
+| `timeEntries.startTimer` to change entries in bulk | `timeEntriesBulkUpdate` from `/updates`. The call removed the tags and the task of each entry sent without them, and gave no error: check the entries that you changed with it. |
+| A resend after `classifyWriteOutcome` gave `definitely-failed` for a 4xx or 429 <!-- A write is never sent again after it was answere --> | Such a write is now `possibly-committed`: read the record back (or use `runWrite` with `readBack`) before you send it again. A plan item is `reconcile` instead of `failed`; `ws.apply` reads it back itself. |
+| `retryMutationMethods` with `client.fetch`, an add-on token, or one of the operations that the changelog lists <!-- `retryMutationMethods` now permits repeating a P --> | Read the record back and send it again yourself: these are now sent once. Keep the option for other typed PUT and DELETE calls with an API key: they still repeat after a 429 or 503. |
 | Separate retry budgets for the typed client and a composed retry policy <!-- Reads repeat by the operation's declared effect, --> | One budget. Set `maxRetries` per call. |
 | An empty `time-entry-ids` or entity-change `type` list <!-- A required query list (`time-entry-ids` of `time --> | At least one non-blank value, or catch the `TypeError`. |
 | `description` of a time entry as `string` <!-- `TimeEntry.description` and `TimeEntriesTimeEntr --> | `string \| null`: handle `null`. |
@@ -31,13 +33,14 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | `HolidayDto.projectId`, `taskId` and project total `taskId` as `string` <!-- `HolidayDto` `projectId` and `taskId`, `ProjectA --> | `string \| null`, for example `holiday.projectId ?? undefined`. |
 | A destructuring default such as `{ taskName = "" }` for one of 92 response fields <!-- 92 more response fields declare the `null` that --> | `row.taskName ?? ""`: a default does not replace `null`. Do not send the `null` back in an update. |
 | A field of a webhook payload such as `hourlyRate` of a project, `projectId` of an expense or `clientId` of an invoice, or an item of `excludeDays` as a string only <!-- More fields of a webhook payload can be `null`, as --> | Test for `null` first, for example `expense.projectId ?? undefined`. For `excludeDays`: `typeof day === "string" ? day : day.date`. |
-| The literal types of `MAX_WALK_PAGES`, `LAST_PAGE` and the report page sizes <!-- `MAX_WALK_PAGES`, `LAST_PAGE`, `DEFAULT_REPORT_P --> | `number`: compare at run time. |
 | `clockifyErrorDetail` with the class name and status line <!-- `clockifyErrorDetail` returns Clockify's sentenc --> | `err.statusCode` and `err.name`. |
-| A PUT or DELETE that was repeated without an option | Opt in with `retryMutationMethods`. Only a verified Clockify 429 allows a repeat. |
-| Requests with no deadline, or your own | Defaults: 180 s for a read, 30 s for a write. |
+| Requests without `timeoutInSeconds` | They now stop after 180 s (a read) or 30 s (a write). Set `timeoutInSeconds` for a longer one: your own value still counts. |
 | Responses without a size limit | At most 32 MiB for a typed response and 64 KiB for a 429 body. |
 | A page walk that went on over repeated or skipped pages | The walk fails. A walk without a finite limit fails after 5,000 requests (`IncompletePagesError`). |
 | An exhaustive `switch` over `canPerform` evidence | Add `"derived"`, which is only a refusal. |
+| An exhaustive `switch` over `WorkspaceRole` | Add `"admin"`. |
+| `whoCanCreateTags` and the two like it as `{ creators, value }` | A string, such as `"EVERYONE"`. |
+| A test for the code `invalid_request` after a create with a name that exists | `name_reserved_after_delete`. The CLI and the MCP server give this code too. |
 | `ws.work.log`, `ws.work.start`, `ws.work.stop` or `resolveIntentRef` with a field that they do not know, such as `projectId` or `startTime` (they ignored it) <!-- `ws.work.log`, `ws.work.start`, `ws.work.stop` and `resolveIntentRef` refuse --> | Pass only their fields: `project: { id }`, `task: { id }`, `tags: [{ id }]`; in `log`, `date` with `time`, or `start`; in a reference, `id` or `name`. An unknown field throws a `TypeError` before any request: `Unknown field "projectId". Use project: { id }.` |
 
 ## CLI
@@ -50,6 +53,9 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | CLI 0.2.0 with SDK 0.3.0 <!-- This release requires SDK 0.14.x. Install the ne --> | Install the SDK that this CLI needs as its peer. |
 | A name that matched an archived or ambiguous record <!-- Names resolve through the SDK’s intent lookup. A --> | Give the ID or the exact active name. |
 | `shared-reports update` with another `--type` or `--filter` <!-- `shared-reports update` refuses a `--type` or a --> | Leave out both. For another filter, create a new shared report with `clk115 shared-reports create`. |
+| A `grep` for `Status code: 400` or `BadRequestError` in the text of `error` | Read `.status` and `.code` of the JSON: `jq -e '.status == 400'`. The text is Clockify's sentence alone. |
+| `--period` of a report, for a user outside UTC | Nothing to write, but totals can change: days, weeks and months are now those of your Clockify profile, and a week starts on your own first day. They were in UTC. |
+| `status` or `amount` of `invoices create --json` as `""` or `0` | The fields are missing when Clockify sends none. `invoices list` has them. |
 
 ## MCP server
 
@@ -65,6 +71,9 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | A name that selected an archived record or a namesake <!-- Name resolution uses SDK intents. Archived names --> | Give an active ID. An incomplete search selects no write target. |
 | `clockify_shared_reports_update` with another `type` or `filter` <!-- `clockify_shared_reports_update` refuses a `type` --> | Leave out both. For another filter, create a new shared report with `clockify_shared_reports_create`. |
 | `clockify_time_off_requests_create_for_user` with both `end` and `days` <!-- `clockify_time_off_requests_create_for_user` ref --> | Send `end` (HOURS policy) or `days` (DAYS policy), not both. |
+| `clockify_entries_log` with `start` and `durationSeconds` | Correct now. MCP 0.2.0 ignored the duration and ended the entry at the time of the call: look for entries that are too long. `start` alone is refused. |
+| `clockify_invoices_import_time` without `projectFilter.status` | Send `"ACTIVE"` to leave out archived projects. The default takes both. |
+| `clockify_entries_list` read until a page has fewer rows than `pageSize` | Read on while `meta.hasMore` is true. With `start` or `end`, an earlier page can be short. |
 
 ## Testkit
 

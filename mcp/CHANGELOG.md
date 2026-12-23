@@ -23,6 +23,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Changed
 
+- An error for a name that exists has the code `name_reserved_after_delete`. In 0.2.0 it was `invalid_request`.
 - The tests of the server run on Vitest 5.1.2. The server itself is unchanged.
 - The server is built with TypeScript 7.1.2 (before: 7.0.2). The compiler writes the same JavaScript.
 - The hosted server verifies OIDC tokens with `jose` 6.3.1 (before: 6.2.19). It copies the inputs that it gives to a key resolver, so a resolver cannot change what is verified. Accepted algorithms and refusals stay the same.
