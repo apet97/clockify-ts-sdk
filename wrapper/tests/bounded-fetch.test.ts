@@ -28,6 +28,33 @@ afterEach(() => {
     vi.useRealTimers();
 });
 
+describe("the deadline of an answer whose body nobody reads", () => {
+    it("does not keep the process alive, and still fires for a body that is being read", async () => {
+        const timers = vi.spyOn(globalThis, "setTimeout");
+        try {
+            const send = boundedFetch({ deadlineMs: 40, fetch: async () => new Response(new ReadableStream({}), { status: 401 }) });
+            const answer = await send(URL_UNDER_TEST, { method: "POST" });
+            const timer = timers.mock.results.find((_result, index) => timers.mock.calls[index]![1] === 40)!.value as NodeJS.Timeout;
+            expect(timer.hasRef()).toBe(false);
+            await expect(answer.text()).rejects.toBeInstanceOf(ClockifyApiTimeoutError);
+        } finally {
+            timers.mockRestore();
+        }
+    });
+
+    it("keeps the process alive while the answer is still awaited", async () => {
+        const timers = vi.spyOn(globalThis, "setTimeout");
+        try {
+            const pending = boundedFetch({ deadlineMs: 40, fetch: () => new Promise(() => undefined) })(URL_UNDER_TEST);
+            const timer = timers.mock.results.at(-1)!.value as NodeJS.Timeout;
+            expect(timer.hasRef()).toBe(true);
+            await expect(pending).rejects.toBeInstanceOf(ClockifyApiTimeoutError);
+        } finally {
+            timers.mockRestore();
+        }
+    });
+});
+
 describe("boundedFetch limits", () => {
     it.each([-1, 0, Infinity, NaN, 2 ** 31])("rejects a deadline of %s ms", (deadlineMs) => {
         expect(() => boundedFetch({ deadlineMs })).toThrow(/deadlineMs/);

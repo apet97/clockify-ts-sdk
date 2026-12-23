@@ -108,6 +108,9 @@ export function boundedFetch(options: BoundedFetchOptions = {}): typeof fetch {
                 },
             });
             bounded = new Response(body, response);
+            // A process ends although nobody read this body, as with the native fetch. A read keeps it alive through its
+            // socket, and the deadline still fires. Browsers and workers return a number, which has no unref.
+            (timer as { unref?: () => void }).unref?.();
             return Object.defineProperties(bounded, {
                 url: { value: response.url },
                 redirected: { value: response.redirected },
