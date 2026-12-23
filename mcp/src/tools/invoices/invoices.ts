@@ -433,7 +433,8 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                 roundTimeEntryDuration: z.boolean().optional().describe("Round each entry by the rounding setting first. Either way each line has its hours in hundredths, so the amount can differ from a report by some cents."),
                 timeEntryFieldsForDetailedGroup: z
                     .array(z.enum(["PROJECT", "TASK", "TAGS", "DESCRIPTION", "DATE", "USER"]))
-                    .optional(),
+                    .optional()
+                    .describe("DETAILED: what each line says. Default DESCRIPTION."),
                 timeEntryPrimaryGroupBy: z.enum(["USER", "PROJECT", "DATE"]).optional().describe("GROUPED: default PROJECT."),
                 timeEntrySecondaryGroupBy: z
                     .enum(["PROJECT", "USER", "TASK", "DATE", "DESCRIPTION", "NONE"])
@@ -445,6 +446,8 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                 const { invoiceId, projectFilter, importExpenses = false, timeEntryGroupType = "GROUPED", from, to, ...fields } = args;
                 const body: ClockifyRequestBody<ClockifyApi.ImportInvoiceItemsRequest> = defined({
                     ...(timeEntryGroupType === "GROUPED" && { timeEntryPrimaryGroupBy: "PROJECT" as const }),
+                    // Without fields, each line has an empty description (money-imports.json row 32).
+                    ...(timeEntryGroupType === "DETAILED" && { timeEntryFieldsForDetailedGroup: ["DESCRIPTION" as const] }),
                     ...defined(fields),
                     from: normaliseInvoiceDate(from),
                     to: normaliseInvoiceDate(to, "T23:59:59Z"),

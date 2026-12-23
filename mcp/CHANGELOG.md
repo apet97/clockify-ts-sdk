@@ -44,6 +44,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- `clockify_invoices_import_time` with `DETAILED` puts the description of each entry on its line. Without `timeEntryFieldsForDetailedGroup` the lines had an empty text ([`money-imports.json`](../spec/evidence/recordings/money-imports.json), row 32).
 - `clockify_holidays_update` refuses a move that would end the holiday before it starts and asks for both dates. With only a new `startDate` the tool kept the old end, and Clockify stored the reversed period with 200.
 - `clockify_holidays_list` returns all holidays of a workspace with 200 or more. It read the list by pages, and Clockify sends it whole each time ([`live-holidays.json`](../spec/evidence/recordings/live-holidays.json), rows 45 and 46), so the tool always failed there.
 - A list that holds one page says so: `meta.hasMore`, `page` and `pageSize` are in the answers of `clockify_scheduling_assignments_list`, `clockify_scheduling_assignments_list_per_project`, `clockify_scheduling_capacity`, `clockify_projects_templates_list`, `clockify_time_off_balances_list`, `clockify_time_off_balance_for_user`, `clockify_time_off_policies_list`, `clockify_time_off_requests_list`, `clockify_shared_reports_list`, `clockify_users_list` and `clockify_groups_list`. `clockify_time_off_balances_list` and `clockify_shared_reports_list` take `page` and `pageSize`. Before, they returned the first 50 rows and had no way to the others.
