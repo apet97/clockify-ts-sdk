@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 import { createServer, request as nodeRequest } from "node:http";
 import { setTimeout as delay } from "node:timers/promises";
 
-import { toClockifyMcpNodeHandler } from "../dist/http.js";
+import { createClockifyMcpHttpHandler, toClockifyMcpNodeHandler } from "../dist/http.js";
 
 const ABORT_AFTER_MS = 20;
 const ABORT_SETTLE_MS = 100;
@@ -12,6 +12,7 @@ const PARTIAL_BODY_SETTLE_MS = 50;
 const SOCKET_CLOSE_TIMEOUT_MS = 5_000;
 
 const BODY_LIMIT = 1024 * 1024;
+const CALLER = { "x-api-key": "k".repeat(32), "x-clockify-workspace-id": "a".repeat(24) };
 
 if (process.argv.includes("--server")) await serve();
 else await prove();
@@ -20,65 +21,23 @@ async function serve() {
     let bytesRead = 0;
     let chunksRead = 0;
     const logs = [];
-    const service = {
-        async fetch(request) {
-            const path = new URL(request.url).pathname;
-            if (path === "/reset") {
-                bytesRead = 0;
-                chunksRead = 0;
-                logs.length = 0;
-                return Response.json({ ok: true });
-            }
-            if (path === "/metrics") return Response.json({ bytesRead, chunksRead, logs });
-            const declared = Number(request.headers.get("content-length") ?? 0);
-            return declared > BODY_LIMIT
-                ? Response.json({ error: "request_too_large" }, { status: 413 })
-                : Response.json({ ok: true });
-        },
-    };
-    service.preflightIngress = (request, failure) => {
-        if (failure === undefined) return undefined;
-        const requestId = request.headers.get("x-request-id") ?? "generated-proof-id";
-        const overloaded = failure === "overloaded";
-        const tooLarge = failure === "request_too_large";
-        const status = overloaded ? 503 : tooLarge ? 413 : 400;
-        logs.push({
-            event: "http_request",
-            requestId,
-            method: request.method,
-            route: "mcp",
-            status,
-            auth: "not_applicable",
-            failure,
-        });
-        return Response.json(
-            {
-                error: overloaded
-                    ? "service_overloaded"
-                    : tooLarge
-                      ? "request_too_large"
-                      : "invalid_request",
-            },
-            {
-                status,
-                headers: {
-                    "cache-control": "no-store",
-                    ...(overloaded ? { "retry-after": "1" } : {}),
-                    "x-request-id": requestId,
-                },
-            },
-        );
-    };
-    const handler = toClockifyMcpNodeHandler(service, undefined, BODY_LIMIT, 1);
+    let handler;
+    // Clockify accepts each key of this proof.
+    globalThis.fetch = async () => Response.json({});
     const server = createServer((incoming, outgoing) => {
-        const method = incoming.method;
-        if (!method) {
-            outgoing.writeHead(400).end();
+        if (incoming.url === "/reset") {
+            bytesRead = 0;
+            chunksRead = 0;
+            logs.length = 0;
+        }
+        if (incoming.url === "/reset" || incoming.url === "/metrics") {
+            outgoing.writeHead(200, { "content-type": "application/json" });
+            outgoing.end(JSON.stringify({ bytesRead, chunksRead, logs }));
             return;
         }
         const bounded = {
-            method,
-            ...(incoming.url === undefined ? {} : { url: incoming.url }),
+            method: incoming.method,
+            url: incoming.url,
             headers: incoming.headers,
             pause: () => incoming.pause(),
             destroy: () => incoming.destroy(),
@@ -98,6 +57,15 @@ async function serve() {
     });
     const address = server.address();
     if (!address || typeof address === "string") throw new Error("fixture did not bind TCP");
+    const service = createClockifyMcpHttpHandler({
+        mode: "api-key",
+        hostAllowlist: [`127.0.0.1:${address.port}`],
+        logger: (entry) => {
+            if (entry.route === "mcp") logs.push(entry);
+        },
+    });
+    service.setReady(true);
+    handler = toClockifyMcpNodeHandler(service, undefined, BODY_LIMIT, 1);
     process.stdout.write(`${JSON.stringify({ port: address.port })}\n`);
     const close = () => {
         server.close(() => {
@@ -198,6 +166,7 @@ function chunkedPost(port, extraHeaders) {
         headers: {
             "content-type": "application/json",
             "transfer-encoding": "chunked",
+            ...CALLER,
             ...extraHeaders,
         },
     });

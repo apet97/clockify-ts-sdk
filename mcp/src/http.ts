@@ -86,7 +86,11 @@ export type CreateClockifyMcpHttpHandlerOptions = HttpOptions & (OAuthOptions | 
 
 export interface ClockifyMcpHttpHandler {
     fetch(request: Request): Promise<Response>;
-    fetchMcpPostBeforeBody?(request: Request, ingressBodyLimit: number): Promise<Response>;
+    /**
+     * Serves an MCP POST and reads its body only after the caller is authenticated. The answer counts against the limit
+     * of its caller until `written` settles.
+     */
+    fetchMcpPostBeforeBody(request: Request, ingressBodyLimit: number, written?: Promise<void>): Promise<Response>;
     preflightIngress(
         request: Request,
         failure?:
@@ -144,7 +148,11 @@ export function createClockifyMcpHttpHandler(
         return probed && isReady();
     }
 
-    async function handleFetch(request: Request, ingressBodyLimit?: number): Promise<Response> {
+    async function handleFetch(
+        request: Request,
+        ingressBodyLimit?: number,
+        written?: Promise<void>,
+    ): Promise<Response> {
         const scope = startHttpRequest(request, oauth !== undefined);
         let outcome: HttpRequestOutcome;
         try {
@@ -162,6 +170,7 @@ export function createClockifyMcpHttpHandler(
                     mcpPost,
                     ingressBodyLimit,
                 });
+                    written,
             }
         } catch {
             outcome = failedOutcome(
@@ -174,7 +183,7 @@ export function createClockifyMcpHttpHandler(
 
     return {
         fetch: request => handleFetch(request),
-        ...(options.mode === "api-key" ? { fetchMcpPostBeforeBody: handleFetch } : {}),
+        fetchMcpPostBeforeBody: handleFetch,
         preflightIngress(request, ingressFailure): Response | undefined {
             const scope = startHttpRequest(request, oauth !== undefined);
             const invalidHost = validateHost(request, allowedHosts);
@@ -243,6 +252,7 @@ interface HttpDispatchContext {
     mcpPost: ReturnType<typeof createMcpPostPipeline>;
     ingressBodyLimit: number | undefined;
 }
+    written: Promise<void> | undefined;
 
 function startHttpRequest(request: Request, oauth: boolean): HttpRequestScope {
     return {
@@ -308,6 +318,7 @@ async function dispatchHttpRequest(
         () => context.currentReadiness(),
         context.ingressBodyLimit,
     );
+        context.written,
 }
 
 function successfulOutcome(response: Response): HttpRequestOutcome {

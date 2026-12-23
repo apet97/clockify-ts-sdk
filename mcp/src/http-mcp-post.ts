@@ -90,6 +90,7 @@ interface McpPostPipeline {
         requestId: string,
         readiness: () => Promise<boolean>,
         ingressBodyLimit?: number,
+        written?: Promise<void>,
     ): Promise<McpPostOutcome>;
     close(): Promise<void>;
 }
@@ -170,7 +171,7 @@ export function createMcpPostPipeline(
     let activeRequests = 0;
 
     return {
-        async handle(request, requestId, readiness, ingressBodyLimit): Promise<McpPostOutcome> {
+        async handle(request, requestId, readiness, ingressBodyLimit, written): Promise<McpPostOutcome> {
             const unauthenticated: McpPostAuthOutcome = request.headers.has("authorization") ? "rejected" : "missing";
             try {
                 const admission = await options.strategy.prepare(request);
@@ -190,8 +191,11 @@ export function createMcpPostPipeline(
                         dispatch,
                     );
                 } finally {
-                    admission.release?.();
                     activeRequests -= 1;
+                    // A caller that leaves large answers unread holds its own slots, not those of the others.
+                    const release = () => admission.release?.();
+                    if (written) void written.then(release);
+                    else release();
                 }
             } catch {
                 return failedOutcome(
