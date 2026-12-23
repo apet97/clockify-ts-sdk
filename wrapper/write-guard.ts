@@ -207,6 +207,7 @@ const FACTS_MAX_AGE_MS = 60_000;
 const CHANGES_KEPT_FACTS = /^(?:customFields\.|users\.(?:giveRole|removeRole)$)/;
 
 interface WorkspaceRead {
+    /** On the clock that nobody can set back (performance.now), so an old role never outlives its minute. */
     readonly at: number;
     readonly workspace: Promise<WorkspaceWriteFacts>;
     fields: Promise<readonly RequiredFieldFacts[]> | undefined;
@@ -245,7 +246,7 @@ export function writeGuard(reader: () => ClockifyApiClient, options: WriteGuardO
     const warned = new Set<string>();
 
     const read = (workspaceId: string): WorkspaceRead => {
-        const entry: WorkspaceRead = { at: Date.now(), workspace: readWorkspace(reader(), workspaceId), fields: undefined };
+        const entry: WorkspaceRead = { at: performance.now(), workspace: readWorkspace(reader(), workspaceId), fields: undefined };
         kept.set(workspaceId, entry);
         return entry;
     };
@@ -269,7 +270,7 @@ export function writeGuard(reader: () => ClockifyApiClient, options: WriteGuardO
         if (!call || call.operation.effect === "read" || !call.workspaceId) return;
         const { workspaceId } = call;
         const last = kept.get(workspaceId);
-        const earlier = last && Date.now() - last.at < FACTS_MAX_AGE_MS ? last : undefined;
+        const earlier = last && performance.now() - last.at < FACTS_MAX_AGE_MS ? last : undefined;
         let verdict = await judge(earlier ?? read(workspaceId), workspaceId, call);
         if (verdict.kind === "refuse" && earlier) verdict = await judge(read(workspaceId), workspaceId, call);
         if (verdict.kind === "refuse") throw verdict.error;

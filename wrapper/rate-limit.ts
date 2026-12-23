@@ -126,16 +126,19 @@ export function createRequestPacer(options: RequestPacerOptions): RequestPacer {
     const totals = { started: 0, waitedMs: 0, maxWaitMs: 0, rateLimited: 0 };
     const rateAt = (now: number): number => (now < slowUntil ? requestsPerSecond / COOLDOWN_RATE_DIVISOR : requestsPerSecond);
 
+    // Not Date.now(): the queue would stop for an hour when the clock of the computer is set back by an hour.
+    const clock = (): number => performance.now();
+
     function release(): void {
-        const now = Date.now();
+        const now = clock();
         if (now >= lastStartAt + 1000 / rateAt(now)) {
             queue[0]!(now);
             queue.shift();
         }
         if (queue.length) {
-            const next = Date.now();
+            const next = clock();
             const dueAt = lastStartAt + 1000 / rateAt(next);
-            timer = setTimeout(release, Math.max(0, (next < slowUntil ? Math.min(dueAt, slowUntil) : dueAt) - next));
+            timer = setTimeout(release, Math.max(0, Math.ceil((next < slowUntil ? Math.min(dueAt, slowUntil) : dueAt) - next)));
         }
     }
 
@@ -149,18 +152,18 @@ export function createRequestPacer(options: RequestPacerOptions): RequestPacer {
         totals.started += 1;
         totals.waitedMs += waitedMs;
         totals.maxWaitMs = Math.max(totals.maxWaitMs, waitedMs);
-        lastStartAt = Date.now();
+        lastStartAt = clock();
         const response = await (upstream ?? fetch)(input, init);
         if (response.status === 429) {
             totals.rateLimited += 1;
-            slowUntil = Date.now() + cooldownMs;
+            slowUntil = clock() + cooldownMs;
         }
         return response;
     }
 
     const pacedFetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
         const signal = init?.signal ?? (input instanceof Request ? input.signal : undefined);
-        const enqueuedAt = Date.now();
+        const enqueuedAt = clock();
         return new Promise((resolve, reject) => {
             if (signal?.aborted) {
                 rejectUnsent(input, signal, reject);
@@ -172,7 +175,7 @@ export function createRequestPacer(options: RequestPacerOptions): RequestPacer {
             }
             const start = (now: number): void => {
                 signal?.removeEventListener("abort", abort);
-                resolve(send(input, init, signal, now, now - enqueuedAt));
+                resolve(send(input, init, signal, now, Math.round(now - enqueuedAt)));
             };
             const abort = (): void => {
                 queue.splice(queue.indexOf(start), 1);
@@ -186,6 +189,6 @@ export function createRequestPacer(options: RequestPacerOptions): RequestPacer {
 
     return {
         fetch: pacedFetch,
-        stats: () => ({ ...totals, waiting: queue.length, requestsPerSecond: rateAt(Date.now()) }),
+        stats: () => ({ ...totals, waiting: queue.length, requestsPerSecond: rateAt(clock()) }),
     };
 }

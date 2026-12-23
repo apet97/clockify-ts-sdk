@@ -387,14 +387,14 @@ describe("the write guard on a fact it does not know", () => {
     });
 
     it("keeps a failed read as any other: the next write costs no read, and the facts are read again after 60 seconds", async () => {
-        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.useFakeTimers({ toFake: ["Date", "performance"] });
         const { world, call, writes, count } = workspace({ failing: { "/user": 500 } });
         await call("invoices.create", { body: invoice });
         world.failing = {};
         await call("invoices.create", { body: invoice });
         expect(writes).toHaveLength(2);
         expect(count("/user")).toBe(1);
-        vi.setSystemTime(Date.now() + 61_000);
+        vi.advanceTimersByTime(61_000);
         await expect(call("invoices.create", { body: invoice })).rejects.toBeInstanceOf(RoleDeniedError);
         expect(count("/user")).toBe(2);
     });
@@ -409,13 +409,15 @@ describe("the facts the write guard keeps", () => {
     });
 
     it("reads them again for a write that comes more than 60 seconds later", async () => {
-        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.useFakeTimers({ toFake: ["Date", "performance"] });
         const { client, count } = workspace();
         await client.tags.create({ workspaceId, name: "one" });
-        vi.setSystemTime(Date.now() + 59_000);
+        vi.advanceTimersByTime(59_000);
         await client.tags.create({ workspaceId, name: "two" });
         expect(count("/user")).toBe(1);
-        vi.setSystemTime(Date.now() + 2_000);
+        // The clock of the computer goes back by an hour. The facts still get old.
+        vi.setSystemTime(Date.now() - 3_600_000);
+        vi.advanceTimersByTime(2_000);
         await client.tags.create({ workspaceId, name: "three" });
         expect(count("/user")).toBe(2);
     });
