@@ -24,13 +24,17 @@ describe("a workspace that changes while the MCP server runs", () => {
         expect(await write("clockify_projects_update", { projectId, isPublic: false })).toMatchObject({ public: false });
     });
 
-    it("clockify_projects_update renames a private project at the first try after the downgrade to Free", async () => {
-        const { twin, call, write } = await session({ plan: "PRO" });
+    it("clockify_projects_update renames a private project after the downgrade to Free, and says that it is public now", async () => {
+        const { twin, call, write, warnings } = await session({ plan: "PRO" });
         await call("clockify_status", {});
         const { id: projectId } = await write("clockify_projects_create", { name: "Layoffs", isPublic: false }) as { id: string };
         twin.configure({ plan: "FREE" });
 
-        expect(await write("clockify_projects_update", { projectId, name: "Restructuring" })).toMatchObject({ name: "Restructuring" });
+        expect(await write("clockify_projects_update", { projectId, name: "Restructuring" })).toMatchObject({ name: "Restructuring", public: true });
+        expect(warnings).toEqual(["project_made_public"]);
+
+        await write("clockify_projects_update", { projectId, name: "Reorganization" });
+        expect(warnings).toHaveLength(1);
     });
 
     it("clockify_approvals_submit takes the approval period that an admin has just set", async () => {
