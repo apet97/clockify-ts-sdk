@@ -738,6 +738,18 @@ test("a report that starts at a midnight that the clock change skips starts with
     }
 });
 
+test("a report that ends at a time that the clock change skips ends with the last instant of that day", async () => {
+    // Nuuk goes from 23:00 to 00:00 on this Saturday, so its last second is 22:59:59.
+    const timeZone = "America/Nuuk", at = (start) => ({ start, end: start.replace(":30:", ":40:"), duration: "PT600S", timeZone });
+    const caller = twin({ entries: ["2026-03-29T00:30:00Z", "2026-03-29T01:30:00Z"].map((start, index) => entry({ id: hex(64 + index), timeInterval: at(start) })) });
+    const range = (start) => ({ dateRangeStart: start + "T00:00:00.000Z", dateRangeEnd: "2026-03-28T23:59:59.999Z", timeZone });
+    const { body: { timeentries: rows } } = await ask(caller, "detailed", range("2026-03-28"));
+    assert.deepEqual(rows.map((row) => row._id), [hex(64)]);
+    const { body: { groupOne: [person], totalsByDay } } = await ask(caller, "weekly", range("2026-03-22"));
+    assert.equal(person.duration, 600);
+    assert.equal(totalsByDay.length, 7);
+});
+
 test("a link refuses a range that ends before it starts, and a weekly link one that is not a week", async () => {
     // Measured 2026-12-23 with a WEEKLY and a SUMMARY link; for a DETAILED one the refusal is inferred.
     const caller = twin(), backwards = "Invalid date range. dateRangeStart must be before dateRangeEnd.", noWeek = "Please select date range of exactly 7 days for weekly report";

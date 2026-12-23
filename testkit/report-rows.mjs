@@ -33,9 +33,11 @@ function wallClock(text, timeZone) {
     const wall = Date.parse(String(text).replace(/(?:Z|[+-]\d{2}:?\d{2})$/i, "") + "Z");
     let instant = wall;
     for (let pass = 0; pass < 2; pass += 1) instant = wall - zoneOffsetMs(instant, timeZone);
-    const skipped = instant + zoneOffsetMs(instant, timeZone) !== wall;
-    // With the offset before the change, as in utcDigitsIn: a midnight that is skipped is then the first instant of its day, not an hour of the day before.
-    return { instant: skipped ? wall - zoneOffsetMs(wall - 86_400_000, timeZone) : instant, skipped };
+    if (instant + zoneOffsetMs(instant, timeZone) === wall) return { instant, skipped: false };
+    // With the offset before the change, as in utcDigitsIn, unless that leaves the day: a skipped midnight is the first instant of its day, and a
+    // skipped last second (America/Nuuk) is not in the next one.
+    const day = 86_400_000, [before, after] = [-day, day].map(shift => wall - zoneOffsetMs(wall + shift, timeZone));
+    return { instant: Math.floor((before + zoneOffsetMs(before, timeZone)) / day) === Math.floor(wall / day) ? before : after, skipped: true };
 }
 
 /** Read a report range bound as wall-clock time in the request time zone. Clockify ignores its trailing Z. */
