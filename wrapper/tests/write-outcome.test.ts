@@ -371,6 +371,18 @@ describe("a write that the SDK rejects before it sends anything", () => {
         expect(sent).toHaveBeenCalledOnce();
     });
 
+    it("stays uncertain when the queue is full only for the repeat of a write that got a 503", async () => {
+        const pacer = createRequestPacer({ requestsPerSecond: 0.001, fetch: () => new Promise(() => undefined) });
+        for (let i = 0; i <= policy.retry.queue; i++) void pacer.fetch("https://example.com/").catch(() => undefined);
+        const answers = [new Response(null, { status: 503, headers: { "Retry-After": "0" } })];
+        const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => answers.shift() ?? await pacer.fetch(input, init));
+        const client = createClockifyClient({ apiKey: "k", maxRetries: 1, retryMutationMethods: true, fetch });
+        const outcome = await runWrite(async () => await client.tags.delete({ workspaceId: "w", tagId: "t" }), { extractId: false });
+        expect(outcome).toMatchObject({ status: "possibly-committed" });
+        expect(String((outcome as { error: unknown }).error)).toContain("Pacer queue full");
+        expect(fetch).toHaveBeenCalledTimes(2);
+    });
+
     it("stays uncertain when a transport sends the write itself after the pacer refused it", async () => {
         const pacer = createRequestPacer({ requestsPerSecond: 0.001, fetch: () => new Promise(() => undefined) });
         for (let i = 0; i <= policy.retry.queue; i++) void pacer.fetch("https://example.com/").catch(() => undefined);

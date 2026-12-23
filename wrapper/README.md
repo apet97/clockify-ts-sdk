@@ -611,9 +611,9 @@ so more adds only queue time.
 - Each attempt takes a slot, the SDK's retries included. The pacer retries nothing.
 - After a 429 it halves its rate for `cooldownMs` (default 30000).
 - A waiting request rejects as soon as its signal aborts.
-- Queue time counts against `timeoutInSeconds`. A timeout before dispatch is `definitely-failed` when the client sees
-  the unsent mark of the pacer. With `retryPolicy`, or on a frozen request, it cannot, and the result stays
-  `possibly-committed`.
+- Queue time counts against `timeoutInSeconds`. A timeout before dispatch and a full queue are `definitely-failed` when
+  the client sees the unsent mark of the pacer. With `retryPolicy`, or on a frozen request, it cannot, and the result
+  stays `possibly-committed`.
 - `onWait` gets the queue time of each request. `stats()` returns `started`, `waiting`, `waitedMs`, `maxWaitMs`,
   `rateLimited` and `requestsPerSecond`. The `durationMs` of hooks includes the queue time.
 - It uses only timers and `AbortSignal`, so it also runs in Bun, Deno and Workers.
