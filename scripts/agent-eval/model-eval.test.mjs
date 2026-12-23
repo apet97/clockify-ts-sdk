@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
@@ -79,6 +79,12 @@ describe("reading a codex stream", () => {
         assert.deepEqual(capture.tokens, { input: 90, output: 10, cacheRead: 60, cacheWrite: 0 });
         assert.equal(capture.turns, 2);
         assert.deepEqual(capture.selfReport, { outcome: "missing_info", summary: "Which project?" });
+    });
+
+    it("keeps the message of a turn that failed", () => {
+        const capture = newCapture();
+        for (const event of [{ type: "turn.started" }, { type: "turn.failed", error: { message: "usage limit reached" } }]) readCodexEvent(event, capture);
+        assert.equal(capture.finalText, "usage limit reached");
     });
 
     it("flags a shell command and another server as foreign", () => {
@@ -628,6 +634,62 @@ describe("an aborted trial", () => {
                 rmSync(dir, { recursive: true, force: true });
             }
         });
+});
+
+describe("the driver, when the model process cannot run", () => {
+    const driver = (args, env = {}) => {
+        const dir = mkdtempSync(path.join(tmpdir(), "c115-refused-"));
+        try {
+            const out = path.join(dir, "trials.jsonl"), temp = path.join(dir, "temp");
+            mkdirSync(temp);
+            const { status, stderr } = spawnSync(process.execPath, [path.join(import.meta.dirname, "run-model-eval.mjs"), "--model", "claude", "--out", out, ...args], {
+                env: { ...process.env, CLOCKIFY_API_KEY: "", CLOCKIFY_WORKSPACE_ID: "", ...env, TMPDIR: temp },
+                encoding: "utf8",
+                timeout: 120_000,
+                cwd: path.resolve(import.meta.dirname, "../.."),
+            });
+            const leftBehind = readdirSync(temp).filter((name) => name.startsWith("c115-eval-"));
+            return { status, stderr, leftBehind, row: existsSync(out) ? JSON.parse(readFileSync(out, "utf8").trim()) : undefined };
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    };
+
+    it("calls a nonzero exit before the first request model_exit, and keeps the words of the CLI", () => {
+        const { status, row } = driver(["--intent", "T1", "--claude-bin", SCRIPTED], { SCRIPTED_PLAN: "not JSON" });
+        assert.equal(status, 1);
+        assert.equal(row.aborted.reason, "model_exit");
+        assert.equal(row.aborted.exitCode, 1);
+        assert.match(row.aborted.stderr, /not JSON/);
+        assert.equal(row.mock.requests.length, 0);
+    });
+
+    it("calls a clean exit without a request no_mock_requests", () => {
+        const { status, row } = driver(["--intent", "T1", "--claude-bin", SCRIPTED]);
+        assert.equal(status, 1);
+        assert.deepEqual(row.aborted, { reason: "no_mock_requests" });
+    });
+
+    for (const [name, args, message] of [
+        ["an unknown intent", ["--intent", "ZZ"], /unknown eval intent ZZ/],
+        ["an unknown flag", ["--intent", "T1", "--bogus"], /--bogus/],
+        ["a CLI that does not exist", ["--intent", "T1", "--claude-bin", "/nope/claude"], /\/nope\/claude/],
+        ["a script that does not exist", ["--intent", "T1", "--claude-bin", "/nope/claude.mjs"], /\/nope\/claude\.mjs/],
+    ])
+        it(`exits 2 with one line for ${name}, and leaves no row and no folder`, () => {
+            const { status, stderr, row, leftBehind } = driver(args);
+            assert.equal(status, 2, stderr);
+            assert.match(stderr, message);
+            assert.equal(stderr.trim().split("\n").length, 1);
+            assert.equal(row, undefined);
+            assert.deepEqual(leftBehind, []);
+        });
+
+    it("finds a CLI by a path from the current directory", () => {
+        const plan = [{ call: "clockify_start_work", args: { project: FX.projects.joined.name, task: FX.tasks.joined.name } }];
+        const { status, stderr } = driver(["--intent", "T1", "--claude-bin", "scripts/agent-eval/fixtures/scripted-claude.mjs"], { SCRIPTED_PLAN: JSON.stringify(plan) });
+        assert.equal(status, 0, stderr);
+    });
 });
 
 describe("the driver, with an unrequested write", () => {

@@ -83,9 +83,9 @@ Measured on 2026-12-10:
   in the init event or a tool call, or a codex shell, file, web or other-server item. The row has `aborted.reason`
   `foreign_tool` and no grade.
 - After the run, a trial is marked `no_mock_requests` when its intent needs Clockify (every expected class but
-  `missing_info`) and the mock saw no request. A model process that exits nonzero is `model_exit`, and one killed at
-  `--timeout-ms` is `wall_clock`. These rows keep their grade and mock records, writes included, for diagnosis. The summary
-  never counts an aborted trial as a pass or in the medians of passing trials.
+  `missing_info`) and the mock saw no request. A model process that exits nonzero, also before its first request, is
+  `model_exit`, and one killed at `--timeout-ms` is `wall_clock`. These rows keep their grade and mock records, writes
+  included, for diagnosis. The summary never counts an aborted trial as a pass or in the medians of passing trials.
 
 ## Grading
 
