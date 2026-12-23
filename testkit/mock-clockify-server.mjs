@@ -1519,6 +1519,7 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
             if (start !== undefined) record.timeInterval.start = start;
             if (end !== undefined) record.timeInterval.end = end;
             record.timeInterval.duration = record.timeInterval.end ? isoDuration(record.timeInterval.start, record.timeInterval.end) : null;
+            if (state.scenarios?.includes("locked")) record.isLocked = Boolean(record.timeInterval.end) && Date.parse(record.timeInterval.start) < Date.parse(settings.lockTimeEntries);
             return record;
         };
         if (resource === "time-entries") {

@@ -264,3 +264,13 @@ test("below owner, a timer that started before the lock date cannot be stopped",
     assert.deepEqual([reply.status, reply.body.code], [403, 1003]);
     assert.equal(mock.state.entries.at(-1).timeInterval.end, null);
 });
+
+test("an entry that the owner moves over the lock date is locked by its new start", async (t) => {
+    // live-settings-lock.json rows 125 and 129: an entry that leaves the locked time is no longer locked.
+    const mock = seedWorkspace({ role: "owner", scenarios: ["locked"] }), { send } = await serve(t, mock);
+    const [locked, open] = ["Before cutoff", "After cutoff"].map((text) => mock.state.entries.find((row) => row.description === text));
+    const times = [locked, open].map(({ timeInterval: { start, end } }) => ({ start, end }));
+    assert.deepEqual([locked.isLocked, open.isLocked], [true, false]);
+    assert.equal((await send("/time-entries/" + locked.id, "PUT", times[1])).body.isLocked, false);
+    assert.equal((await send("/time-entries/" + open.id, "PUT", times[0])).body.isLocked, true);
+});
