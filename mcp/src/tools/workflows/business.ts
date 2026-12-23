@@ -4,8 +4,8 @@ import { assertSafeWebhookUrl } from "@apet97/clockify115-sdk/webhooks";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 
 import { dayBound } from "../../arg-shapes.js";
-import { dayIn, workspaceCalendar } from "../../calendar.js";
-import { dispatchedWrite, createdRefs, successResult } from "../../result.js";
+import { dayIn, unknownZoneWarning, workspaceCalendar } from "../../calendar.js";
+import { dispatchedWrite, createdRefs, successResult, type Warning } from "../../result.js";
 import { totalUnitOf } from "../expenses.js";
 import { redactWebhook } from "../webhooks.js";
 
@@ -43,10 +43,17 @@ function requiredFiniteNumber(value: unknown, name: string): number {
 const INVOICE_DUE_DAYS = 14;
 const INVOICE_NUMBER_CLIENT_CHARS = 6;
 
-/** Today in the account's time zone, or in UTC when that is not known. The preview shows the date before it is written. */
-async function accountToday(ctx: Context): Promise<string> {
+/**
+ * Today in the account's time zone, or in UTC when that is not known. The preview then shows the date with a warning before
+ * anything is written.
+ */
+async function accountToday(ctx: Context): Promise<{ today: string; warnings: Warning[] }> {
     const calendar = (await ctx.calendar?.()) ?? workspaceCalendar();
-    return dayIn(new Date(), calendar.timeZone);
+    const today = dayIn(new Date(), calendar.timeZone);
+    return {
+        today,
+        warnings: calendar.unknownZone ? [unknownZoneWarning(`The default date counts from ${today}, today in UTC. Pass the date to be sure.`)] : [],
+    };
 }
 
 function webhookEvent(value: string): ClockifyApi.WebhookEventType {
@@ -60,7 +67,7 @@ export async function invoiceClientWork(ctx: Context, args: AnyRecord) {
         str(args.client_id) ||
         (str(args.client) ? await resolveClientId(ctx, str(args.client)) : "");
     if (!clientId) throw new Error("client or client_id is required");
-    const today = await accountToday(ctx);
+    const { today, warnings } = await accountToday(ctx);
     const inTwoWeeks = new Date(Date.parse(today) + INVOICE_DUE_DAYS * 86_400_000).toISOString().slice(0, 10);
     return {
         workspaceId: ctx.workspaceId,
@@ -69,12 +76,13 @@ export async function invoiceClientWork(ctx: Context, args: AnyRecord) {
         currency: str(args.currency),
         issuedDate: normalizeDate(str(args.issued_date) || today),
         dueDate: normalizeDate(str(args.due_date) || inTwoWeeks),
-    } satisfies ClockifyApi.InvoiceCreateRequest;
+        ...(warnings.length > 0 && !(str(args.issued_date) && str(args.due_date)) ? { warnings } : {}),
+    } satisfies ClockifyApi.InvoiceCreateRequest & { warnings?: Warning[] };
 }
 
 export async function executeInvoiceClientWork(
     ctx: Context,
-    preview: Awaited<ReturnType<typeof invoiceClientWork>>,
+    { warnings = [], ...preview }: Awaited<ReturnType<typeof invoiceClientWork>>,
 ) {
     const invoice = await dispatchedWrite(() => ctx.client.invoices.create(preview));
     const ids = {
@@ -91,6 +99,7 @@ export async function executeInvoiceClientWork(
             ids,
             changed: { created: [ref("invoice", invoice, preview.number)] },
             warnings: [
+                ...warnings,
                 {
                     code: "invoice_has_no_items",
                     message:
@@ -127,22 +136,24 @@ export async function recordExpense(ctx: Context, args: AnyRecord) {
         str(args.project_id) ||
         (str(args.project) ? await resolveProjectId(ctx, str(args.project)) : "");
     const userId = str(args.user_id) || (await selfId(ctx));
+    const { today, warnings } = str(args.date) ? { today: str(args.date), warnings: [] } : await accountToday(ctx);
     return {
         workspaceId: ctx.workspaceId,
         amount,
         categoryId,
-        date: normalizeDate(str(args.date) || (await accountToday(ctx))),
+        date: normalizeDate(today),
         userId,
         ...(projectId ? { projectId } : {}),
         ...(str(args.task_id) ? { taskId: str(args.task_id) } : {}),
         ...(str(args.notes) ? { notes: str(args.notes) } : {}),
         ...(billable !== undefined ? { billable } : {}),
-    } satisfies ClockifyApi.ExpenseCreateRequest;
+        ...(warnings.length > 0 ? { warnings } : {}),
+    } satisfies ClockifyApi.ExpenseCreateRequest & { warnings?: Warning[] };
 }
 
 export async function executeRecordExpense(
     ctx: Context,
-    preview: Awaited<ReturnType<typeof recordExpense>>,
+    { warnings = [], ...preview }: Awaited<ReturnType<typeof recordExpense>>,
 ) {
     const expense = await dispatchedWrite(() => ctx.client.expenses.create(preview));
     return successResult(
@@ -159,6 +170,7 @@ export async function executeRecordExpense(
                 userId: preview.userId,
             },
             changed: { created: [ref("expense", expense)] },
+            warnings,
             next: [
                 {
                     tool: "clockify_expenses_get",

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { test } from "node:test";
-import { applyRefinements, correctionOverrides, diffRefinements, digest, keepReasons, overrideFindings, readRefinements, refinementsFrom, SDK_SPEC } from "./refinements.mjs";
+import { applyRefinements, correctionOverrides, diffRefinements, digest, keepReasons, overrideFindings, readRefinements, REFINEMENTS, refinementsFrom, SDK_SPEC } from "./refinements.mjs";
 import { applyPatch } from "./patch.mjs";
 import { markConstants } from "./sdk-spec.mjs";
 import { ROOT } from "../official-openapi-report.mjs";
@@ -130,4 +132,9 @@ test("a reason inside a value that is added whole stays there, also with another
     const other = keepReasons(old, [add("Other")]);
     assert.deepEqual([other.refinements, other.changed.length], [[add("string"), inner("Other")], 1]);
     assert.deepEqual(keepReasons(old, [add("string")]), { refinements: [add("string")], dropped: [old[1]], changed: [] });
+});
+
+test("each script that the refinements name is in the repository", () => {
+    const named=new Set(readFileSync(resolve(ROOT,REFINEMENTS),"utf8").match(/\bscripts\/[\w./-]*\w/g));
+    assert.deepEqual([...named].filter(file=>!existsSync(resolve(ROOT,file))),[]);
 });

@@ -446,8 +446,7 @@ export function fieldResult(verb, params, request, ctx) {
     };
     if (params.projectId) {
         const settings = field.projectDefaultValues ?? [], current = settings.find(row => row.projectId === project.id);
-        // A write without a status keeps the one that the setting has (clears-owner.json rows 114 to 119, reads-effect-e2-admin.json
-        // rows 25 and 32). A new setting is then invisible, while the answer to the request shows null (live-fields.json rows 37 and 38,
+        // A write without a status keeps the one that the setting has (live-project-details.json rows 32 to 34). A new setting is then invisible, while the answer to the request shows null (live-fields.json rows 37 and 38,
         // for a visible, an invisible and an inactive field live-project-details.json rows 31 to 52).
         const status = upper(body?.status) ?? current?.status ?? null, removed = verb === "removeFromProject" || status === "INACTIVE";
         if (!removed && status === null && field.required === true) {

@@ -1,17 +1,17 @@
 #!/usr/bin/env node
 // Records how Clockify answers while a person changes one workspace setting. This script never changes a setting.
 //
-//   live.sh node scripts/live/settings-session.mjs --baseline            Stores the settings as they are, before the first change.
-//   live.sh node scripts/live/settings-session.mjs --check <state>       Says whether exactly this state differs from the baseline.
-//   live.sh node scripts/live/settings-session.mjs <state> --out <file>  Records the state, in these steps:
+//   node scripts/live/settings-session.mjs --baseline            Stores the settings as they are, before the first change.
+//   node scripts/live/settings-session.mjs --check <state>       Says whether exactly this state differs from the baseline.
+//   node scripts/live/settings-session.mjs <state> --out <file>  Records the state, in these steps:
 //       1. it stops unless the settings are the baseline, and makes its records;
 //       2. it prints READY and reads the settings each second until exactly this state differs from the baseline;
 //       3. it sends the requests of the state and prints DONE;
 //       4. it waits until the settings are the baseline again, and removes its records.
-//   live.sh node scripts/live/settings-session.mjs <state> --trial --out <file>
+//   node scripts/live/settings-session.mjs <state> --trial --out <file>
 //       Sends the same requests under the baseline, to find a wrong form before the setting is changed.
 //
-// live.sh is ~/clockify-platform/.local/live.sh. Whoever changes the setting holds the settings lock, so the writes of this
+// The API key of each role comes from the environment. Whoever changes the setting holds the settings lock, so the writes of this
 // script do not wait for it. --wait <minutes> is the longest wait for each of the two changes (15). --limit <seconds> is the
 // longest time for step 3 (120). --allow <path,path> names settings that may differ too. The states are in
 // whole-reply-settings.mjs. A row that was made before the change has `settings: "baseline"`, and `context.baseline` holds

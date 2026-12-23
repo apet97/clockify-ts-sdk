@@ -1,5 +1,5 @@
 // Holidays: what Clockify answers to the two lists, a create, an update and a delete.
-// Measured in spec/evidence/recordings/omissions-holiday-<role>.json, effects-w-e1.json, effects-w-e2.json, repeats-holidays.json,
+// Measured in spec/evidence/recordings/omissions-holiday-<role>.json, effects-w-e1.json and repeats-holidays.json (both held out), effects-w-e2.json,
 // input-limits-more.json, live-holiday-parts.json and reads-effect-e*-admin.json. Clockify checks the body first, then the role, then the record.
 import { entriesOfHoliday } from "./emulator-automatic-entries.mjs";
 import { administers } from "./emulator-controls.mjs";

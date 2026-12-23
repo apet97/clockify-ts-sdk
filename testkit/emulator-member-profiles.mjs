@@ -251,7 +251,8 @@ export function profileFacts(action, params, request, ctx) {
 /**
  * The value that one person has for a field of the workspace (reads-effect-e1-admin.json rows 63 and 64). An administrator writes it, also the value
  * that is there (repeats-projects.json rows 73 and 75), and a body without a value clears it (clears-admin.json rows 37 to 40, with a dropdown field).
- * Clockify refuses each other role before it reads the body, also for the own value (effects-w-e1.json rows 188 to 190, 192 and 193).
+ * Clockify refuses each other role before it reads the body, also for the own value
+ * (input-limits-<role>.json row 37, clears-roles-<role>.json row 2, reads-effect-e1-member.json row 40).
  */
 export function fieldValueAnswer(action, { params, query, body }, ctx) {
     const { state, role } = ctx;

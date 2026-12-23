@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Asks Clockify the questions of a file and records the answers. You write questions, not code.
 //
-//   ~/clockify-platform/.local/live.sh node scripts/live/probe-queue.mjs scripts/live/questions/<topic>.jsonl
+//   node scripts/live/probe-queue.mjs scripts/live/questions/<topic>.jsonl
 //       Sends each question to the developer workspace, writes spec/evidence/recordings/probe-<topic>.json and removes
 //       every record it made. --replace writes over an earlier recording of the topic. --dry-run checks the file only.
 //   node scripts/live/probe-queue.mjs scripts/live/questions/<topic>.jsonl --twin

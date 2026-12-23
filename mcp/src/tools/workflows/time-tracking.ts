@@ -390,7 +390,7 @@ async function updateEntry(ctx: Context, entry: ClockifyApi.TimeEntry, args: Any
     const nextDescription = args.new_description ?? args.description;
     const build = async (current: ClockifyApi.TimeEntry) => {
         const { projectId, taskId, tagIds } = await resolveWorkRefs(ctx, args, str(current.projectId));
-        const body = timeEntryUpdate.body(current, {
+        const patch = {
             start: str(args.start) || undefined,
             end: str(args.end) || undefined,
             description: nextDescription == null ? undefined : str(nextDescription),
@@ -398,10 +398,11 @@ async function updateEntry(ctx: Context, entry: ClockifyApi.TimeEntry, args: Any
             projectId: projectId || undefined,
             taskId: taskId || undefined,
             tagIds: tagsSupplied ? tagIds : undefined,
-        });
-        const taskRemoved = !clearTask && !taskId && Boolean(projectId) && projectId !== str(current.projectId) && Boolean(body.taskId);
+        };
+        const body = timeEntryUpdate.body(current, patch);
+        const taskRemoved = !clearTask && !taskId && timeEntryUpdate.changed(current, patch).includes("taskId");
         if (clearProject) delete body.projectId;
-        if (clearTask || taskRemoved) delete body.taskId;
+        if (clearTask) delete body.taskId;
         return { body, taskRemoved };
     };
     let latest = await build(entry);

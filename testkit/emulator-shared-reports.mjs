@@ -162,7 +162,7 @@ const given = (query, keys) => Object.fromEntries(keys.filter((key) => query[key
 const readBack = (filter) => filter && { ...filter, dateRangeStart: filter.dateRangeStart.replace(".000Z", "Z"), dateRangeEnd: filter.dateRangeEnd.replace(".000Z", "Z"), dateRangeType: "ABSOLUTE" };
 /**
  * What a write and an opened link show of the report itself. Clockify keeps the people in a Java HashSet: an update answers with another order than it got
- * (reads-effect-e2-admin.json row 67), and the link of live-group-shared-report.json rows 32 and 35 has the order of their places (context.idBuckets).
+ * (reads-effect-e2-admin.json row 67, held out: no readable recording shows it), and the link of live-group-shared-report.json rows 32 and 35 has the order of their places (context.idBuckets).
  */
 const envelope = (body) => ({ name: body.name ?? null, isPublic: body.isPublic ?? false, visibleToUserGroups: body.visibleToUserGroups ?? null,
     visibleToUsers: body.visibleToUsers ? inSetOrder(body.visibleToUsers) : null, fixedDate: body.fixedDate ?? false });
@@ -210,7 +210,7 @@ const visibleElements = { SUMMARY: "NOTES, DECIMAL_DURATION, PIE_CHART_3, BAR_CH
         "TAGS, DURATION" };
 /**
  * A custom field of the time entries, as the link of a detailed report lists it, in the order of the list of fields. It never has the defaults of the
- * projects: the list shows one in the same workspace, before and after reads-uncalled-admin.json row 4 (reads-worker-r1-admin.json row 34,
+ * projects: the list shows one in the same workspace, before and after reads-uncalled-admin.json row 4 (reads-worker-r1-admin.json row 34, held out, and
  * probe-project-records.json row 32). An inactive field is not in this list, but its ID stands in the filters, and an entry shows its value
  * (live-inactive-field-link.json rows 15 to 24). The fields of people are not in the link, although the entries of that row have eight of them.
  */

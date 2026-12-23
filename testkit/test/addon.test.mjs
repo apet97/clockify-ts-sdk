@@ -135,13 +135,15 @@ test("a viewer and installation reach HTTPS Clockify services without a socket o
         const response = await local.fetch(new Request(`https://${host}.clockify.me/api/v1/user`, { headers }));
         assert.equal((await response.json()).id, local.userId);
     }
-    const reports = [local.reportsUrl, "https://reports.api.clockify.me/report/v1", "https://developer.clockify.me/report/v1",
-        "https://euc1.clockify.me/report/v1"];
+    const reports = [local.reportsUrl, "https://developer.clockify.me/report/v1", "https://euc1.clockify.me/report/v1"];
     for (const base of reports) {
         const response = await local.fetch(base + root(local) + "/reports/summary", { headers: auth(local.authToken), ...write({}) });
         assert.equal(response.status, 401);
         assert.match((await response.json()).message, /REPORTS_READ/);
     }
+    // The global reports host has the reports at /v1 only (spec/surface/service-routing-matrix.json).
+    const elsewhere = await local.fetch("https://reports.api.clockify.me/report/v1" + root(local) + "/reports/summary", { headers: auth(local.authToken), ...write({}) });
+    assert.equal(elsewhere.status, 501);
     await local.sendLifecycle("INSTALLED");
     await call(local, "/tags", write({ name: "Offline" }));
     assert.equal(requests.at(-1).headers.get("clockify-webhook-event-type"), "NEW_TAG");

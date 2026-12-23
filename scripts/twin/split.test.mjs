@@ -1,6 +1,6 @@
 // The split of the measured recordings, and which held-out recordings the emulator's authors had in view.
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -82,4 +82,15 @@ test("the list of the held-out recordings that were named once has each one that
     assert.deepEqual(missing, []);
     // emulator-records.mjs named it as omissions-*.json until 22 December 2026.
     assert.equal(heldOutGroups(["omissions-gap3-admin.json"]).get("omissions-gap3-admin.json"), module);
+});
+
+test("a comment of the emulator that rests on a held-out recording says so", () => {
+    const folder = new URL("../../testkit/", import.meta.url), recordings = new Set(readdirSync(new URL("../../spec/evidence/recordings/", import.meta.url)));
+    const silent = readdirSync(folder).filter(name => name.endsWith(".mjs") && !name.endsWith(".generated.mjs")).flatMap(name => {
+        const lines = readFileSync(new URL(name, folder), "utf8").split("\n");
+        return lines.flatMap((line, at) => [...line.matchAll(/(?<![\w-]|surface\/)[\w-]+\.json/g)].map(([file]) => file)
+            .filter(file => recordings.has(file) && splitOf(file) === "held-out" && !/held[ -]out/.test(lines.slice(Math.max(0, at - 3), at + 4).join(" ")))
+            .map(file => `${name}:${at + 1} ${file}`));
+    });
+    assert.deepEqual(silent, [], "Cite a readable recording that shows the rule, or say that this one is held out.");
 });

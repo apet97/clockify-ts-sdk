@@ -1,5 +1,5 @@
 // Approval requests: what Clockify answers to a submission, a resubmission and a status change.
-// Measured per role in spec/evidence/recordings/effects-w-e1.json, effects-w-e2.json, effects-r13-effect.json,
+// Measured per role in spec/evidence/recordings/effects-w-e1.json (held out), effects-w-e2.json, effects-r13-effect.json,
 // repeats-approvals.json, repeats-approvals3.json and reads-effect-e1-*.json. Clockify checks the body first, then the role.
 import { coveredApprovalPeriod } from "@apet97/clockify115-sdk/dates";
 import { administers } from "./emulator-controls.mjs";

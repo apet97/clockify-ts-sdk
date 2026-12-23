@@ -17,7 +17,7 @@ let close = async () => {};
 afterEach(async () => { await close(); vi.useRealTimers(); });
 
 async function session(services: object, currentUserId = async () => userId) {
-    const app = await connectServer({ workspaceId, currentUserId, client: services as Context["client"] });
+    const app = await connectServer({ workspaceId, currentUserId, calendar: async () => ({ timeZone: "UTC", weekStart: "MONDAY" }), client: services as Context["client"] });
     close = app.close;
     return async (name: string, args: Record<string, unknown> = {}) =>
         envelope(await app.client.callTool({ name, arguments: args }));

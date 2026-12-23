@@ -10,6 +10,8 @@ export interface CalendarContext {
     weekStart: ClockifyApi.DayOfWeek;
     /** Set when the account's own time zone or week start is not known. A review may use the fallback, a write must not. */
     fallback?: true;
+    /** Set when the account's time zone is not known, so that `timeZone` is UTC only by default. */
+    unknownZone?: true;
 }
 
 const DEFAULT_CALENDAR: CalendarContext = { timeZone: "UTC", weekStart: "MONDAY" };
@@ -28,7 +30,13 @@ const weekDay = (value: unknown): ClockifyApi.DayOfWeek | undefined => DAYS_OF_W
 
 /** The calendar of a server that cannot read the account's settings: UTC and the workspace's week start. */
 export const workspaceCalendar = (access?: Pick<WorkspaceAccess, "weekStart">): CalendarContext =>
-    ({ ...DEFAULT_CALENDAR, weekStart: weekDay(access?.weekStart) ?? DEFAULT_CALENDAR.weekStart, fallback: true });
+    ({ ...DEFAULT_CALENDAR, weekStart: weekDay(access?.weekStart) ?? DEFAULT_CALENDAR.weekStart, fallback: true, unknownZone: true });
+
+/** Says which days a call took because it does not know the account's time zone. */
+export const unknownZoneWarning = (taken: string) => ({
+    code: "time_zone_unknown",
+    message: `The account's time zone could not be read. ${taken}`,
+});
 
 /**
  * The session's calendar. The user's settings are read once (again after a failure). For an account without a week
@@ -46,7 +54,9 @@ export function createCalendarMemo(
         const settings = user.ok ? (user.value as { settings?: { timeZone?: unknown; weekStart?: unknown } } | null)?.settings : undefined;
         const timeZone = knownZone(settings?.timeZone), weekStart = weekDay(settings?.weekStart);
         if (timeZone && weekStart) return { timeZone, weekStart };
-        return { ...workspaceCalendar(access), ...(timeZone && { timeZone }), ...(weekStart && { weekStart }) };
+        const byDefault = workspaceCalendar(access);
+        if (!timeZone) return { ...byDefault, ...(weekStart && { weekStart }) };
+        return { timeZone, weekStart: byDefault.weekStart, fallback: true };
     };
 }
 

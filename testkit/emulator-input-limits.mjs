@@ -79,7 +79,7 @@ export function limitForEveryRole(action, body) {
         return { status: 400, code: 3002, message: `JSON parse error: Cannot deserialize value of type \`boolean\` from String "${body.isTemplate}": ` +
             'only "true"/"True"/"TRUE" or "false"/"False"/"FALSE" recognized' };
     }
-    // clears-owner.json rows 95 and 98, clears-roles-<role>.json rows 11 and 12.
+    // clears-admin.json rows 95 and 98, live-project-writes.json rows 104 and 105, clears-roles-<role>.json rows 11 and 12.
     if (/^projects\.updateUser(Hourly|Cost)Rate$/.test(action) && body && body.amount == null) return { status: 400, code: 501, message: "Amount is required" };
     if (action.startsWith("timeEntries.")) return inputLimitRefusal(action, without(body, "end")) ?? inputLimitRefusal(action, without(body, "start"));
     // The update of an invoice names an empty and a blank currency as missing (live-empty-texts.json rows 205 and 206). A new invoice gets either of

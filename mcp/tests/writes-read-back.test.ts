@@ -1,59 +1,9 @@
-import { randomUUID } from "node:crypto";
-
-import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createClockifyEmulator } from "../../testkit/emulator.mjs";
-import { createContext } from "../src/client.js";
-import { buildServer } from "../src/server.js";
+import { session, type Json } from "./twin-session.js";
 
 // A tool that answers ok has changed what it says it changed: each case writes with a tool and reads the record from the twin, which
 // answers as the recordings of Clockify do.
-
-type Json = Record<string, unknown>;
-
-const closing: (() => Promise<void>)[] = [];
-afterEach(async () => {
-    for (const close of closing.splice(0)) await close();
-});
-
-async function session(world: { timeZone?: string } = {}) {
-    const twin = createClockifyEmulator({ rateLimit: false, ...world });
-    const sent: { method: string; path: string; body: unknown }[] = [];
-    const fetch: typeof globalThis.fetch = async (input, init) => {
-        const request = new Request(input, init);
-        if (request.method !== "GET") {
-            const text = await request.clone().text();
-            sent.push({ method: request.method, path: new URL(request.url).pathname, body: text === "" ? undefined : JSON.parse(text) });
-        }
-        return twin.fetch(request);
-    };
-    const ctx = createContext({ apiKey: randomUUID(), workspaceId: twin.workspaceId, fetch });
-    const server = buildServer(ctx, { discoveryEnv: { CLOCKIFY_MCP_TOOLS: "full,group:api" } });
-    const [left, right] = InMemoryTransport.createLinkedPair();
-    await server.connect(right);
-    const client = new Client({ name: "writes-read-back-test", version: "1" });
-    await client.connect(left);
-    closing.push(async () => {
-        await client.close();
-        await server.close();
-    });
-    const warnings: string[] = [];
-    const call = async (name: string, args: Json) => {
-        const result = await client.callTool({ name, arguments: args });
-        const envelope = (result.structuredContent ?? {}) as { data?: Json; warnings?: { code?: string }[]; next?: { tool: string; args: Json }[] };
-        warnings.push(...(envelope.warnings ?? []).map(({ code }) => String(code)));
-        return { isError: result.isError === true, text: JSON.stringify(result.structuredContent ?? result.content), data: envelope.data ?? {}, next: envelope.next ?? [] };
-    };
-    const write = async (name: string, args: Json) => {
-        const preview = await call(name, { ...args, dry_run: true });
-        expect(preview.isError, preview.text).toBe(false);
-        const done = await call(name, { ...args, confirm_token: preview.data.confirm_token });
-        expect(done.isError, done.text).toBe(false);
-        return done.data;
-    };
-    return { twin, client: ctx.client, workspaceId: twin.workspaceId, sent, warnings, call, write };
-}
 
 describe("a project estimate", () => {
     async function newProject() {

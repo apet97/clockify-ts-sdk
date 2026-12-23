@@ -419,11 +419,20 @@ const isEntryType = oneOf("REGULAR", "BREAK");
 const entryTask: Field = { ...text, from: entryTaskId };
 const entryTags: Field = { ...texts, from: entryTagIds };
 
+/**
+ * A task belongs to one project, and Clockify refuses an entry whose task is not one of its project (400, "Task doesn't belong
+ * to Project": write-errors.json, case entry.update.task-missing). So an entry that moves leaves its task behind.
+ */
+const leavesProject = (record: unknown, projectId: unknown): boolean =>
+    isRecord(record) && projectId !== undefined && record.projectId !== undefined && projectId !== record.projectId;
+
 export type TimeEntryUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateTimeEntriesRequest>;
 /**
  * The time-entry PUT that keeps what the patch leaves out. For a team manager or a member Clockify drops an archived tag
  * without an error, also one that the entry has already and that this builder carries: the reply is 200 and has no such tag
  * (entry-rules-2026-12-22.json, rows 217 and 305). The owner and an admin keep it (rows 41 and 129).
+ *
+ * An entry that moves to another project leaves its task behind, unless the patch names one: `changed` then lists `taskId` too.
  */
 export const timeEntryUpdate = entityUpdate<
     InWorkspace & { timeEntryId: string },
@@ -451,6 +460,8 @@ export const timeEntryUpdate = entityUpdate<
     {
         read: (client, ref, options) => client.timeEntries.get(ref, options),
         write: (client, ref, body, options) => client.timeEntries.update({ ...ref, body }, options),
+        complete: (current, patch: UpdatePatch<TimeEntryUpdateBody>) =>
+            patch.taskId === undefined && leavesProject(current, patch.projectId) ? { ...patch, taskId: null } : patch,
     },
 );
 
@@ -481,8 +492,7 @@ export const timeEntriesBulkUpdate = {
         return entries.map((entry) => {
             const record: Json = current.find((item): item is Json => isRecord(item) && item.id === entry.id) ?? {};
             const given = new Set(definedEntries(entry).map(([key]) => key));
-            const moves = entry.projectId !== undefined && record.projectId !== undefined && entry.projectId !== record.projectId;
-            if (moves) given.add("taskId");
+            if (leavesProject(record, entry.projectId)) given.add("taskId");
             return { ...entry, ...carry("time entry", bulkCarried, record, "", given) };
         });
     },

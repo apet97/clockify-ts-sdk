@@ -42,7 +42,8 @@ const defaultPageSize = 50;
 const timerSchemaDefault = 10;
 // Page 0 is the first page of each list: 35 lists are recorded, and only the running timers refuse it (live-timers.json row 100). In these
 // lists page -1 is the first page too (rows 5, 34, 63, 86, 32, 25, 24 and 41 of admin-domain-reads.json, probe-project-lists.json (two),
-// live-project-details.json, live-approval-details.json, directory-clients.json, directory-tags.json and directory-user-groups.json).
+// live-project-details.json, live-approval-details.json, directory-clients.json, directory-tags.json and directory-user-groups.json). The file for the tags is
+// held out, and no readable recording asks for that page of them.
 const minusOneAlso = new Set(["users.list", "projects.list", "tasks.list", "timeEntries.listForUser", "approvals.list", "clients.list", "tags.list", "userGroups.list"]);
 const stamp = (instant) => new Date(instant).toISOString().replace(/\.\d{3}Z$/, "Z");
 const find = (rows, id) => rows.find((row) => row.id === id);

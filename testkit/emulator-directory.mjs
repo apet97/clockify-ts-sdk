@@ -170,8 +170,7 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
     const { state, workspaceId, userId, role, nextId, view, page } = ctx;
     if (action.startsWith("templateDeprecated.")) state.templates ??= [];
     /**
-     * The assignments on some days in the state that a statusFilter names (live-scheduling-publish.json rows 8 and 9,
-     * live-assignment-filters.json rows 95 to 100). A member sees no draft, also not an own one (live-capacity.json rows 44 and 45).
+     * The assignments on some days in the state that a statusFilter names (live-scheduling-publish.json rows 8 and 9). A member sees no draft, also not an own one (live-capacity.json rows 44 and 45).
      */
     const planned = (covers, { statusFilter: filter = "ALL" }) => state.assignments.filter(row => onDays(row, covers) &&
         (filter === "ALL" || row.published === (filter === "PUBLISHED")) && (administers(role) || row.published !== false));

@@ -48,8 +48,7 @@ async function run({ now, zone, weekStart, entries = {}, userStatus, statedZone 
             if (!pathname.includes("/reports/")) return twin.fetch(sent);
             const body = await sent.text();
             asked.push(JSON.parse(body) as Record<string, unknown>);
-            // Reports have a host of their own, which the twin serves under the address of the API.
-            return twin.fetch(sent.url.replace("reports.api.clockify.me/v1", "api.clockify.me/api/v1"), { method: "POST", headers: sent.headers, body });
+            return twin.fetch(sent.url, { method: "POST", headers: sent.headers, body });
         },
     });
     for (const [description, start] of Object.entries(entries)) {

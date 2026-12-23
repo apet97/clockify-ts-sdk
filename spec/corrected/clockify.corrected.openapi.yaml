@@ -25527,7 +25527,7 @@ components:
           type: string
       type: object
 x-clockify-generation:
-  generator: scripts/gen-clockify-openapi
+  generator: gen-clockify-openapi, a script of an earlier project that is not in this repository
   sourceManifest:
     path: manifest.json
     sha256: 6218cef1f8b9135b1bcf8d724ba41eb4a0c0ca46e3cdbdde49e1f7d4a2fca80c
@@ -25558,9 +25558,9 @@ x-clockify-generation:
       - x-addon-token
 x-clockify-source-quarantine:
   - source: clockify-api-probe-lab/inveoice+Balance+Policies+TimeOff.yaml
-    reason: "phantom path quarantined (GET /workspaces/{workspaceId}/time-off/requests): see PHANTOM_PATHS in scripts/gen-clockify-openapi"
+    reason: phantom path quarantined (GET /workspaces/{workspaceId}/time-off/requests)
   - source: clockify-api-probe-lab/inveoice+Balance+Policies+TimeOff.yaml
-    reason: "phantom path quarantined (GET /workspaces/{workspaceId}/users/{userId}/time-off/balances): see PHANTOM_PATHS in scripts/gen-clockify-openapi"
+    reason: phantom path quarantined (GET /workspaces/{workspaceId}/users/{userId}/time-off/balances)
   - source: clockify-api-probe-lab/openapi-fragments/expenses-a.yaml
     reason: invalid YAML source quarantined
   - source: clockify-api-probe-lab/openapi-fragments/policies-a.yaml
@@ -25578,70 +25578,70 @@ x-clockify-source-quarantine:
   - source: clockify-api-probe-lab/openapi-fragments/time-off-a.yaml
     reason: invalid YAML source quarantined
   - source: clockify-api-probe-lab/openapi-fragments/time-off-b.yaml
-    reason: "phantom path quarantined (DELETE /workspaces/{workspaceId}/policies/{policyId}/requests/{requestId}): see PHANTOM_PATHS in scripts/gen-clockify-openapi"
+    reason: phantom path quarantined (DELETE /workspaces/{workspaceId}/policies/{policyId}/requests/{requestId})
   - source: clockify-api-probe-lab/openapi-fragments/time-off-b.yaml
-    reason: "phantom path quarantined (PATCH /workspaces/{workspaceId}/policies/{policyId}/requests/{requestId}): see PHANTOM_PATHS in scripts/gen-clockify-openapi"
+    reason: phantom path quarantined (PATCH /workspaces/{workspaceId}/policies/{policyId}/requests/{requestId})
   - source: clockify-api-probe-lab/openapi-fragments/time-off-b.yaml
-    reason: "phantom path quarantined (POST /workspaces/{workspaceId}/policies/{policyId}/requests): see PHANTOM_PATHS in scripts/gen-clockify-openapi"
+    reason: phantom path quarantined (POST /workspaces/{workspaceId}/policies/{policyId}/requests)
   - source: clockify-api-probe-lab/openapi-fragments/user-groups-a.yaml
-    reason: "phantom path quarantined (GET /workspaces/{workspaceId}/user-groups/{groupId}): see PHANTOM_PATHS in scripts/gen-clockify-openapi"
+    reason: phantom path quarantined (GET /workspaces/{workspaceId}/user-groups/{groupId})
   - source: clockify-api-probe-lab/openapi-fragments/user-groups-a.yaml
-    reason: "phantom path quarantined (GET /workspaces/{workspaceId}/user-groups/{groupId}/users): see PHANTOM_PATHS in scripts/gen-clockify-openapi"
+    reason: phantom path quarantined (GET /workspaces/{workspaceId}/user-groups/{groupId}/users)
   - source: clockify-api-probe-lab/openapi-fragments/webhooks-a.yaml
-    reason: "phantom path quarantined (GET /workspaces/{workspaceId}/webhooks/{webhookId}/logs): see PHANTOM_PATHS in scripts/gen-clockify-openapi"
+    reason: phantom path quarantined (GET /workspaces/{workspaceId}/webhooks/{webhookId}/logs)
   - source: clockify-api-probe-lab/openapi-fragments/workspaces-b.yaml
-    reason: "phantom path quarantined (PUT /workspaces/{workspaceId}): see PHANTOM_PATHS in scripts/gen-clockify-openapi"
+    reason: phantom path quarantined (PUT /workspaces/{workspaceId})
   - source: clockify-api-probe-lab/openapi.yaml
-    reason: "phantom path quarantined (DELETE /workspaces/{workspaceId}/policies/{policyId}): see PHANTOM_PATHS in scripts/gen-clockify-openapi"
+    reason: phantom path quarantined (DELETE /workspaces/{workspaceId}/policies/{policyId})
   - source: clockify-api-probe-lab/openapi.yaml
-    reason: "phantom path quarantined (DELETE /workspaces/{workspaceId}/scheduling/assignments/{assignmentId}): see PHANTOM_PATHS in scripts/gen-clockify-openapi"
+    reason: phantom path quarantined (DELETE /workspaces/{workspaceId}/scheduling/assignments/{assignmentId})
   - source: clockify-api-probe-lab/openapi.yaml
-    reason: "phantom path quarantined (DELETE /workspaces/{workspaceId}/time-off/requests/{requestId}): see PHANTOM_PATHS in scripts/gen-clockify-openapi"
+    reason: phantom path quarantined (DELETE /workspaces/{workspaceId}/time-off/requests/{requestId})
   - source: clockify-api-probe-lab/openapi.yaml
-    reason: "phantom path quarantined (GET /workspaces/{workspaceId}/balance): see PHANTOM_PATHS in scripts/gen-clockify-openapi"
+    reason: phantom path quarantined (GET /workspaces/{workspaceId}/balance)
   - source: clockify-api-probe-lab/openapi.yaml
-    reason: "phantom path quarantined (GET /workspaces/{workspaceId}/policies): see PHANTOM_PATHS in scripts/gen-clockify-openapi"
+    reason: phantom path quarantined (GET /workspaces/{workspaceId}/policies)
   - source: clockify-api-probe-lab/openapi.yaml
-    reason: "phantom path quarantined (GET /workspaces/{workspaceId}/policies/{policyId}): see PHANTOM_PATHS in scripts/gen-clockify-openapi"
+    reason: phantom path quarantined (GET /workspaces/{workspaceId}/policies/{policyId})
   - source: clockify-api-probe-lab/openapi.yaml
-    reason: "phantom path quarantined (GET /workspaces/{workspaceId}/scheduling/capacity): see PHANTOM_PATHS in scripts/gen-clockify-openapi"
+    reason: phantom path quarantined (GET /workspaces/{workspaceId}/scheduling/capacity)
   - source: clockify-api-probe-lab/openapi.yaml
-    reason: "phantom path quarantined (GET /workspaces/{workspaceId}/time-off/requests/{requestId}): see PHANTOM_PATHS in scripts/gen-clockify-openapi"
+    reason: phantom path quarantined (GET /workspaces/{workspaceId}/time-off/requests/{requestId})
   - source: clockify-api-probe-lab/openapi.yaml
-    reason: "phantom path quarantined (PATCH /workspaces/{workspaceId}/balance): see PHANTOM_PATHS in scripts/gen-clockify-openapi"
+    reason: phantom path quarantined (PATCH /workspaces/{workspaceId}/balance)
   - source: clockify-api-probe-lab/openapi.yaml
-    reason: "phantom path quarantined (PATCH /workspaces/{workspaceId}/policies/{policyId}/archive): see PHANTOM_PATHS in scripts/gen-clockify-openapi"
+    reason: phantom path quarantined (PATCH /workspaces/{workspaceId}/policies/{policyId}/archive)
   - source: clockify-api-probe-lab/openapi.yaml
-    reason: "phantom path quarantined (PATCH /workspaces/{workspaceId}/time-entries/invoiced/bulk): see PHANTOM_PATHS in scripts/gen-clockify-openapi"
+    reason: phantom path quarantined (PATCH /workspaces/{workspaceId}/time-entries/invoiced/bulk)
   - source: clockify-api-probe-lab/openapi.yaml
-    reason: "phantom path quarantined (PATCH /workspaces/{workspaceId}/time-off/requests/{requestId}/status): see PHANTOM_PATHS in scripts/gen-clockify-openapi"
+    reason: phantom path quarantined (PATCH /workspaces/{workspaceId}/time-off/requests/{requestId}/status)
   - source: clockify-api-probe-lab/openapi.yaml
-    reason: "phantom path quarantined (PATCH /workspaces/{workspaceId}/user/{userId}/time-entries/stop): see PHANTOM_PATHS in scripts/gen-clockify-openapi"
+    reason: phantom path quarantined (PATCH /workspaces/{workspaceId}/user/{userId}/time-entries/stop)
   - source: clockify-api-probe-lab/openapi.yaml
-    reason: "phantom path quarantined (PATCH /workspaces/{workspaceId}/webhooks/{webhookId}/generateNewToken): see PHANTOM_PATHS in scripts/gen-clockify-openapi"
+    reason: phantom path quarantined (PATCH /workspaces/{workspaceId}/webhooks/{webhookId}/generateNewToken)
   - source: clockify-api-probe-lab/openapi.yaml
-    reason: "phantom path quarantined (POST /workspaces/{workspaceId}/policies): see PHANTOM_PATHS in scripts/gen-clockify-openapi"
+    reason: phantom path quarantined (POST /workspaces/{workspaceId}/policies)
   - source: clockify-api-probe-lab/openapi.yaml
-    reason: "phantom path quarantined (POST /workspaces/{workspaceId}/scheduling/assignments): see PHANTOM_PATHS in scripts/gen-clockify-openapi"
+    reason: phantom path quarantined (POST /workspaces/{workspaceId}/scheduling/assignments)
   - source: clockify-api-probe-lab/openapi.yaml
-    reason: "phantom path quarantined (POST /workspaces/{workspaceId}/scheduling/assignments/users/totals): see PHANTOM_PATHS in scripts/gen-clockify-openapi"
+    reason: phantom path quarantined (POST /workspaces/{workspaceId}/scheduling/assignments/users/totals)
   - source: clockify-api-probe-lab/openapi.yaml
-    reason: "phantom path quarantined (POST /workspaces/{workspaceId}/time-off/requests/users/{userId}): see PHANTOM_PATHS in scripts/gen-clockify-openapi"
+    reason: phantom path quarantined (POST /workspaces/{workspaceId}/time-off/requests/users/{userId})
   - source: clockify-api-probe-lab/openapi.yaml
-    reason: "phantom path quarantined (PUT /workspaces/{workspaceId}/clients/{clientId}/archive): see PHANTOM_PATHS in scripts/gen-clockify-openapi"
+    reason: phantom path quarantined (PUT /workspaces/{workspaceId}/clients/{clientId}/archive)
   - source: clockify-api-probe-lab/openapi.yaml
-    reason: "phantom path quarantined (PUT /workspaces/{workspaceId}/member-profile/{userId}): see PHANTOM_PATHS in scripts/gen-clockify-openapi"
+    reason: phantom path quarantined (PUT /workspaces/{workspaceId}/member-profile/{userId})
   - source: clockify-api-probe-lab/openapi.yaml
-    reason: "phantom path quarantined (PUT /workspaces/{workspaceId}/policies/{policyId}): see PHANTOM_PATHS in scripts/gen-clockify-openapi"
+    reason: phantom path quarantined (PUT /workspaces/{workspaceId}/policies/{policyId})
   - source: clockify-api-probe-lab/openapi.yaml
-    reason: "phantom path quarantined (PUT /workspaces/{workspaceId}/projects/{projectId}/archive): see PHANTOM_PATHS in scripts/gen-clockify-openapi"
+    reason: phantom path quarantined (PUT /workspaces/{workspaceId}/projects/{projectId}/archive)
   - source: clockify-api-probe-lab/openapi.yaml
-    reason: "phantom path quarantined (PUT /workspaces/{workspaceId}/projects/{projectId}/cost-rate): see PHANTOM_PATHS in scripts/gen-clockify-openapi"
+    reason: phantom path quarantined (PUT /workspaces/{workspaceId}/projects/{projectId}/cost-rate)
   - source: clockify-api-probe-lab/openapi.yaml
-    reason: "phantom path quarantined (PUT /workspaces/{workspaceId}/projects/{projectId}/hourly-rate): see PHANTOM_PATHS in scripts/gen-clockify-openapi"
+    reason: phantom path quarantined (PUT /workspaces/{workspaceId}/projects/{projectId}/hourly-rate)
   - source: clockify-api-probe-lab/openapi.yaml
-    reason: "phantom path quarantined (PUT /workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}): see PHANTOM_PATHS in scripts/gen-clockify-openapi"
+    reason: phantom path quarantined (PUT /workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId})
   - source: clockify-api-probe-lab/openapi.yaml
-    reason: "phantom path quarantined (PUT /workspaces/{workspaceId}/scheduling/assignments/{assignmentId}): see PHANTOM_PATHS in scripts/gen-clockify-openapi"
+    reason: phantom path quarantined (PUT /workspaces/{workspaceId}/scheduling/assignments/{assignmentId})
   - source: clockify-api-probe-lab/openapi_scheduling.yaml
     reason: invalid YAML source quarantined

@@ -276,6 +276,21 @@ test("a refusal of a report that asked for amounts does not refuse the report it
                 staff.map(()=>["varies",403]),name+" "+(settings.forceDescription??""));
 });
 
+test("the generator and the lookup of the SDK and the twin agree on when a recorded state holds", () => {
+    const lookup=state=>createRoleLookup({roles:["member"],decisions:["allow"],operations:["op"],actions:[null],states:[state],denials:[],files:["f"],fields:[],
+        rows:[[0,0,0,0,-1,0,0,-1]],limitedBy:"none"},{source:"decisive"});
+    const values=["set",null,true,false,"a",""],settings=[{},...[undefined,...values].flatMap(value=>[{roleProfile:value},{lock:value},{timeOff:{active:value}},{lock:value,roleProfile:"b"}])];
+    for(const state of [{},...values.flatMap(value=>[{roleProfile:value},{lock:value},{"timeOff.active":value},{lock:value,"timeOff.active":true}])])for(const now of settings)
+        assert.equal(!lookup(state).answer("op","member",now).everyState,stateApplies(state,now),JSON.stringify([state,now]));
+});
+
+test("a row of the page names the state of each answer that comes from another state than its own", () => {
+    const page=renderDocs(table()),row=name=>page.split("\n").find(line=>line.startsWith("| `"+name+"` |"));
+    for(const name of ["users.getCurrentUser","workspaces.list"])
+        assert.match(row(name),/^\| `[\w.]+` \| start settings; project_manager: roleProfile=a \(and \d+ more\) \|/);
+    assert.match(row("auditLogReport.search"),/^\| `[\w.]+` \| roleProfile=a \|/);
+});
+
 test("a row that was sent while a setting was changed answers only for that setting", () => {
     // The owner's 403 for the list of policies while time off is switched off, and the row before the change.
     const off={workspaceSettings:{...dev,timeOff:{active:false}},baseline:{"timeOff.active":true}},{before,now}=recordingState(off,dev);

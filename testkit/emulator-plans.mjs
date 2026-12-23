@@ -22,12 +22,6 @@ export function planFeatures(plan) {
     return normalized ? [...matrix().planFeatureFlags(normalized)] : undefined;
 }
 
-/** Settings the plan cannot hold, switched off; other settings unchanged. */
-export function planSettings(plan, settings) {
-    const normalized = tier(plan);
-    return normalized ? matrix().settingsForPlan(normalized, settings) : settings;
-}
-
 /** Throw a TypeError naming the first setting in the patch whose feature the plan lacks. */
 export function refuseUnavailableSettings(plan, patch) {
     const normalized = tier(plan);

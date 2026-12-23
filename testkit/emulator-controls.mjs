@@ -129,10 +129,6 @@ function explicitRole(actor) {
     if (isDeepStrictEqual(roles, ["TEAM_MANAGER"])) return "team_manager";
 }
 
-export function actorMatches(actor, role) {
-    return activeRosterUser(actor) && explicitRole(actor) === role;
-}
-
 /** Whether the roster gives the user the role of the owner. Clockify names it WORKSPACE_OWN; an older seed can say OWNER. */
 export const namedOwner = user => Array.isArray(user?.roles) && user.roles.some(binding => ["OWNER", "WORKSPACE_OWN"].includes(binding?.role));
 const claimsOwnership = user => user?.status === "ACTIVE" && namedOwner(user);
