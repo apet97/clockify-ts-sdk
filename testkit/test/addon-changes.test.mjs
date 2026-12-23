@@ -80,3 +80,13 @@ test("a person who was invited on the page is a pending member in the lists of u
     await local.act("workspaces.joinUser", { userId: id });
     assert.deepEqual((await people("status=ACTIVE")).toSorted(), [...before, id].toSorted());
 });
+
+test("an entry of a bulk deletion comes back like one that was deleted by itself", async () => {
+    const { local, seen, rest } = twin(["TIME_ENTRY_RESTORED"]);
+    const { id: one } = await rest("POST", "/time-entries", entry("08:00", "08:30")), { id: two } = await rest("POST", "/time-entries", entry("09:00", "09:30"));
+    const listed = () => rest("GET", `/user/${local.userId}/time-entries`), before = await listed();
+    await rest("DELETE", `/user/${local.userId}/time-entries?time-entry-ids=${one}&time-entry-ids=${two}`);
+    for (const timeEntryId of [two, one]) await local.act("timeEntries.restore", { timeEntryId });
+    assert.deepEqual(seen.map(([, { id }]) => id), [two, one]);
+    assert.deepEqual(await listed(), before);
+});

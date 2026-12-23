@@ -784,14 +784,14 @@ export function emulateAddon(options) {
             holderOf = holder;
             records = stored;
         },
-        /** The state that a write is about to change. A write replaces a stored record and never edits it. */
-        snapshot({ action, params }) {
+        /** The state that a write is about to change, with the IDs of the entries that its request names. A write replaces a stored record and never edits it. */
+        snapshot({ action, params }, touched) {
             const { entries, expenses, projects, tasks, timeOffRequests, assignments } = local.state;
-            const removed = action === "timeEntries.delete" ? byId(entries, params.timeEntryId) :
-                action === "expenses.delete" ? byId(expenses, params.expenseId) : undefined;
+            const removed = action === "expenses.delete" ? [byId(expenses, params.expenseId)] :
+                ["timeEntries.delete", "timeEntries.deleteMany"].includes(action) ? touched.map(id => byId(entries, id)) : [];
             // Clockify keeps a deleted entry or expense where the user can restore it.
-            if (removed) trash.set(removed.id, structuredClone(removed));
-            return { removed, entries: [...entries], projects: [...projects], tasks: [...tasks], timeOffRequests: [...timeOffRequests],
+            for (const row of removed) if (row) trash.set(row.id, structuredClone(row));
+            return { removed: removed[0], entries: [...entries], projects: [...projects], tasks: [...tasks], timeOffRequests: [...timeOffRequests],
                 drafts: new Set(assignments.filter(row => row.published === false).map(({ id }) => id)), pending: pendingRequests(local.state) };
         },
         discovery: path => path === jwksPath ? Response.json(tokens.jwks) : undefined,

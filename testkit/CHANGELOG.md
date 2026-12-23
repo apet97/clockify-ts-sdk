@@ -214,6 +214,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- `act("timeEntries.restore")` brings back an entry that a bulk deletion (`timeEntries.deleteMany`) removed. It knew only the entries of a single deletion.
 - A person whom `act("workspaces.addUser")` invites is a pending member (`membershipStatus: "PENDING"`) until `workspaces.joinUser`. Every list of users with `status` answered 501 after an invitation and blamed the seed.
 - After `act("timeEntries.split")` the lists of changed records show the first part as updated and the second one as created, at the time of the split. Both lists were empty, and without a period the second part had a random date. With a read lag, reads now follow a split and a restore. Whether the lists name a restored entry is not recorded, so a period with a restore gets a 501.
 - A publication raises `ASSIGNMENT_PUBLISHED` only for the drafts that it published. It raised one for every published assignment of the period, also for people that `userFilter`, `userGroupFilter` or `search` left out, and noted the caller as their publisher. No recording publishes an assignment twice: `unrecorded()` names that case.

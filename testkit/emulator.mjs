@@ -1255,7 +1255,7 @@ export function createClockifyEmulator(options = {}, addon) {
             default: return assertNever(fault.kind);
         }
         const write = typeof prepared === "function";
-        const before = write && addon ? addon.snapshot(route) : undefined;
+        const before = write && addon ? addon.snapshot(route, changedEntries(route.action, route.params, request)) : undefined;
         if (write) keepSubmissions(state);
         const entryOwner = find(state.entries, route.params.timeEntryId)?.userId;
         let response;
