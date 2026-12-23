@@ -15,6 +15,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 - `rejected` changed meaning in `batch` output: it now means that the write was not applied. A 4xx answer, which was `rejected` before, is now `unknown`. Scripts that counted `rejected` rows as safe to resend, or `--on-error continue` runs that expected to finish past a 4xx, must read the record back before sending the row again.
 - An option with an empty or blank value is a usage error (exit 2), and nothing is sent. `clk115 --workspace "$SANDBOX" tags create x` with an unset variable wrote to the default workspace, and `log --project ""` logged time without a project. Only an option for text, such as `--note` or `--name`, and the two `--visible-to-…` lists of `shared-reports update` can be empty. Migration: leave the option out when you have no value for it.
 - `webhooks create` refuses `--trigger-source` without `--trigger-source-type`. It dropped the IDs without a word, and the webhook sent the events of the whole workspace to the URL. Migration: add the type, such as `--trigger-source-type PROJECT_ID`. Check with `clk115 webhooks list` the webhooks that you created with IDs and without a type: they have the type `WORKSPACE_ID`.
+- `timeoff list` without `--status` lists the requests of every status. It listed the pending ones only and did not say so, so an approved request was missing from the list that the receipt of `timeoff submit` names. Migration: add `--status PENDING` for the pending ones.
 
 ### Added
 
@@ -89,6 +90,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 - The example `export-json.sh` writes every project, client and tag. Its three JSON files had 25 rows each.
 - `audit-log search` prints `userId`, `content` and `previousContent`, which say what changed. It also reads the rows under `response`, as Clockify's API document has them; that answer looked like an empty log. No recording shows a successful answer yet.
 - A name that only an archived project, client or tag has gives `project "Old Website" in workspace is archived` with its ID. It said that the record was not found in the workspace, the same as for a name that never existed.
+- `timeoff list --start` without `--end` is a usage error that asks for `--end`. Clockify answers it with a 400 that did not help.
 
 ## [0.3.0] — 2026-12-14
 

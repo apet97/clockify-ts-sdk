@@ -239,8 +239,8 @@
       "description": "Delete an expense."
     },
     {
-      "command": "clk115 timeoff list [--page N] [--limit N] [--start date] [--end date] [--status APPROVED,PENDING,…] [--user ids]",
-      "description": "List time-off requests."
+      "command": "clk115 timeoff list [--page N] [--limit N] [[--start date] --end date] [--status APPROVED,PENDING,…] [--user ids]",
+      "description": "List time-off requests of every status, or of the ones in `--status`. `--start` needs `--end`."
     },
     {
       "command": "clk115 timeoff submit --policy id --start date (--end date | --days N) [--note text] [--half-day --half-day-period FIRST_HALF|SECOND_HALF]",

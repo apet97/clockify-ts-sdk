@@ -87,9 +87,19 @@ describe("timeoff list", () => {
         const req = calls.lists[0] ?? {};
         expect(req).not.toHaveProperty("start");
         expect(req).not.toHaveProperty("end");
-        expect(req).not.toHaveProperty("statuses");
+        expect(req.statuses).toEqual(["ALL"]);
         expect(req).not.toHaveProperty("users");
         expect(lastRows()).toEqual([]);
+    });
+
+    // `timeoff list --start` alone always ended with Clockify's 400, code 3002.
+    it.each([
+        [["--start", "2027-02-01"], /--start needs --end/],
+        [["--status", " , "], /provide PENDING, APPROVED, REJECTED, or ALL/],
+    ])("refuses %j before any request", async (args, message) => {
+        const { client, calls } = makeClient({ listItems: [] });
+        await expect(makeProgram(registerTimeOffCommand, client).parseAsync(["node", "clk115", "timeoff", "list", ...args])).rejects.toThrow(message);
+        expect(calls.lists).toHaveLength(0);
     });
 
     it("clamps --limit above 200 down to 200", async () => {
