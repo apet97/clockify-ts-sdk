@@ -162,14 +162,12 @@ function attachWorkspace(
     return client as ClockifyApiClient & { workspace(id: string): Workspace };
 }
 
-function attachHealth<T extends ClockifyApiClient>(
-    client: T,
-): T & { health(): Promise<HealthCheckResult> } {
-    (client as T & { health?: () => Promise<HealthCheckResult> }).health =
+function attachHealth(client: ReturnType<typeof attachWorkspace>): ClockifyClient {
+    (client as ClockifyApiClient & { health?: () => Promise<HealthCheckResult> }).health =
         function (): Promise<HealthCheckResult> {
             return clockifyHealth(client);
         };
-    return client as T & { health(): Promise<HealthCheckResult> };
+    return client as ClockifyClient;
 }
 
 export function createClockifyClient(options: CreateClockifyClientOptions = {}): ClockifyClient {

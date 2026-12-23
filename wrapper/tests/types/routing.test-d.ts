@@ -34,7 +34,7 @@ test("a documented region needs no acknowledgement and still accepts the depreca
 
     // @ts-expect-error: the deprecated flag only takes true
     const falseAck: ClockifyRoutingOptions = { profile: "eu", acknowledgeUnconfirmedRegion: false };
-    void falseAck;
+    expectTypeOf(falseAck).toExtend<ClockifyRoutingOptions>();
 });
 
 test("rejects an unknown region/profile name", () => {
@@ -43,7 +43,7 @@ test("rejects an unknown region/profile name", () => {
         profile: "mars",
         acknowledgeUnconfirmedRegion: true,
     };
-    void bogus;
+    expectTypeOf(bogus).toExtend<ClockifyRoutingOptions>();
 });
 
 test("subdomain profile requires a confirmed regional prefix, not global or developer", () => {
@@ -62,7 +62,7 @@ test("subdomain profile requires a confirmed regional prefix, not global or deve
         subdomain: "acme",
         acknowledgeUnconfirmedRegion: true,
     };
-    void globalSubdomain;
+    expectTypeOf(globalSubdomain).toExtend<ClockifyRoutingOptions>();
 
     const developerSubdomain: ClockifyRoutingOptions = {
         profile: "subdomain",
@@ -71,7 +71,7 @@ test("subdomain profile requires a confirmed regional prefix, not global or deve
         subdomain: "acme",
         acknowledgeUnconfirmedRegion: true,
     };
-    void developerSubdomain;
+    expectTypeOf(developerSubdomain).toExtend<ClockifyRoutingOptions>();
 });
 
 test("custom profile requires allowCustomHttpsHosts: true and rejects an unknown service key", () => {
@@ -91,14 +91,14 @@ test("custom profile requires allowCustomHttpsHosts: true and rejects an unknown
         },
         allowCustomHttpsHosts: true,
     };
-    void unknownService;
+    expectTypeOf(unknownService).toExtend<ClockifyRoutingOptions>();
 
     // @ts-expect-error: allowCustomHttpsHosts is required, not optional, for the custom profile
     const missingOptIn: ClockifyRoutingOptions = {
         profile: "custom",
         services: { regular: "https://proxy.example.com/api/v1" },
     };
-    void missingOptIn;
+    expectTypeOf(missingOptIn).toExtend<ClockifyRoutingOptions>();
 });
 
 test("createClockifyClient rejects routing combined with environment/baseUrl", () => {

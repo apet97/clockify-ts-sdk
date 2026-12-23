@@ -265,7 +265,7 @@ export class PartialOperationError extends Error {
         if (!(cause instanceof Error)) return new PartialOperationError(message, operation, { cause });
         const wrapped = Object.create(cause) as PartialOperationError;
         try {
-            void wrapped.name;
+            Reflect.get(wrapped, "name");
         } catch {
             const own = new PartialOperationError(message, operation, { cause });
             Object.defineProperty(own, "name", { value: cause.name, writable: true, configurable: true });

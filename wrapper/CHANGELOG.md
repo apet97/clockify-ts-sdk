@@ -94,6 +94,7 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
 
 ### Changed
 
+- The package is built with TypeScript 7.1.2 (before: 7.0.2). The compiler writes the same JavaScript and the same types.
 - `MODEL_SOURCES` names the evidence with a new recording: a person's own project rate of 0 counts as no rate. No answer of the behavior model changed.
 - `dayIn`, `startOfDayIn`, `localPeriod` and `ws.work` make the `Intl` formatter of a time zone once and keep it, for up to 64 zones. They made a new one on each call, which took most of the time of the call.
 - The operation catalog names the update helper (`replacedBy`) for four `PATCH` operations too. Each of them clears or resets a stored value that its body leaves out: `customFields.updateForProject` (`projectCustomFieldUpdate`), `projects.updateEstimate` (`projectEstimateBody`), `projects.updateMemberships` (`projectMembershipsBody`) and `scheduling.updateRecurring` (`recurringAssignmentUpdate`). Before, only `PUT` operations had one.

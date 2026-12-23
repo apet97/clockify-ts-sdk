@@ -878,14 +878,12 @@ describe("createClockifyClient", () => {
     it("rejects providing both apiKey and addonToken at the TS type level", () => {
         // @ts-expect-error — type must reject providing both
         const _opts: CreateClockifyClientOptions = { apiKey: "k", addonToken: "t" };
-        void _opts;
-        expect(true).toBe(true);
+        expect(_opts).toEqual({ apiKey: "k", addonToken: "t" });
     });
 
     it("accepts providing neither at the TS type level (env-var path)", () => {
         const _opts: CreateClockifyClientOptions = {};
-        void _opts;
-        expect(true).toBe(true);
+        expect(_opts).toEqual({});
     });
 
     describe("debug option", () => {
