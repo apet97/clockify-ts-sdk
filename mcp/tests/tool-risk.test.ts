@@ -126,6 +126,12 @@ describe("MCP tool risk registry", () => {
         expect(hints("clockify_create_work_package")).toMatchObject({ idempotentHint: false });
     });
 
+    it.each(["clockify_invoices_update_status", "clockify_api_invoices_update_status"])("%s is a business write that destroys: it deletes the payments of the invoice", (name) => {
+        const risk = riskForTool(name);
+        expect(risk).toBe("business_write");
+        expect(hintsForTool(name, risk)).toMatchObject({ destructiveHint: true });
+    });
+
     it("only raises hints on confirmation-guarded tools", () => {
         for (const name of Object.keys(TOOL_HINT_ESCALATIONS)) {
             expect(GUARDED_TOOL_RISKS, name).toContain(riskForTool(name));

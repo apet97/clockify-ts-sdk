@@ -7,6 +7,7 @@ import { DEFAULT_PAGE_SIZE, zNumberLike, zPageSize, zStringList } from "../../ar
 import type { Context } from "../../client.js";
 import { checkedWrite, dispatchedWrite, defineGuardedTool, defineTool, entityId, replacedFields, successResult, unchangedSincePreview, writeReceipt, type Warning } from "../../result.js";
 import { keptFlags } from "../kept-flags.js";
+import { pageWithMeta } from "../paging.js";
 import { resolveAssignees } from "../user-refs.js";
 
 function policyScope(ids: string[]): ClockifyApi.PoliciesUserIdsSchema {
@@ -33,24 +34,19 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
         "clockify_time_off_policies_list",
         {
             title: "List time-off policies",
-            description: "List time-off policies in the workspace with bounded pagination.",
+            description: "List time-off policies in the workspace. Archived ones only with status.",
             inputSchema: {
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
                 pageSize: zPageSize,
+                status: z.enum(["ACTIVE", "ARCHIVED", "ALL"]).optional().describe("Default ACTIVE."),
             },
             idempotent: true,
         },
         async (args) => {
-            const req: ClockifyApi.ListTimeOffPoliciesRequest = {
-                workspaceId: ctx.workspaceId,
-                page: args.page ?? 1,
-                "page-size": args.pageSize ?? DEFAULT_PAGE_SIZE,
-            };
-            const items = await ctx.client.timeOffPolicies.list(req);
-            return successResult("clockify_time_off_policies_list", items, {
-                workspaceId: ctx.workspaceId,
-                count: items.length,
-            });
+            const { page = 1, pageSize = DEFAULT_PAGE_SIZE, status } = args;
+            const req: ClockifyApi.ListTimeOffPoliciesRequest = { workspaceId: ctx.workspaceId, page, "page-size": pageSize, ...(status && { status }) };
+            const { items, meta } = await pageWithMeta(ctx.client.timeOffPolicies.list(req), { workspaceId: ctx.workspaceId, page, pageSize });
+            return successResult("clockify_time_off_policies_list", items, { ...meta });
         },
     );
 

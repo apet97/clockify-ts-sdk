@@ -384,8 +384,8 @@ describe("clockify_holidays_update — replace-safe (list-scan, full body, scope
     });
 });
 
-describe("holidays pagination (list scan walks every page)", () => {
-    function pagedContext(captured: Record<string, unknown>): Context {
+describe("a list of more holidays than one page", () => {
+    function manyHolidays(captured: Record<string, unknown>): Context {
         const filler = Array.from({ length: 200 }, (_, i) => ({
             id: `h-${i}`,
             name: `Filler ${i}`,
@@ -399,10 +399,8 @@ describe("holidays pagination (list scan walks every page)", () => {
             workspaceId: "ws-1",
             client: {
                 holidays: {
-                    list: async (req: { page?: number }) => {
-                        captured.lastList = req;
-                        return (req?.page ?? 1) >= 2 ? [existingHoliday()] : filler;
-                    },
+                    // Clockify answers each page with the whole list (live-holidays.json rows 45 and 46).
+                    list: async () => [...filler, existingHoliday()],
                     update: async (req: unknown) => {
                         captured.update = req;
                         return { id: "hol-1", name: (req as { name?: string }).name };
@@ -420,9 +418,9 @@ describe("holidays pagination (list scan walks every page)", () => {
         };
     }
 
-    it("clockify_holidays_update finds a holiday past page 1 instead of a false not-found", async () => {
+    it("clockify_holidays_update finds a holiday after the 200th instead of a false not-found", async () => {
         const captured: Record<string, unknown> = {};
-        const client = await connect(pagedContext(captured));
+        const client = await connect(manyHolidays(captured));
         const res = await callGuarded(client, {
             name: "clockify_holidays_update",
             arguments: { holidayId: "hol-1", name: "Xmas Day" },
@@ -431,9 +429,9 @@ describe("holidays pagination (list scan walks every page)", () => {
         expect((captured.update as { name?: string }).name).toBe("Xmas Day");
     });
 
-    it("clockify_holidays_list walks every page so 'all holidays' means all", async () => {
+    it("clockify_holidays_list returns all of them", async () => {
         const captured: Record<string, unknown> = {};
-        const client = await connect(pagedContext(captured));
+        const client = await connect(manyHolidays(captured));
         const res = await client.callTool({ name: "clockify_holidays_list", arguments: {} });
         const env = envelope(res);
         expect((env.meta as { count?: number }).count).toBe(201);

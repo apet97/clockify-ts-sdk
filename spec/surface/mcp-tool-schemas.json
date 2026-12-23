@@ -22,7 +22,7 @@
               "type": "object",
               "properties": {}
             },
-            "description": "Each change has a key not used before in the session, action and optional path, body or patch."
+            "description": "Each change has key, action and optional path, body or patch."
           },
           "plan_id": {
             "type": "string",
@@ -766,11 +766,9 @@
         "type": "object",
         "properties": {
           "run_id": {
-            "description": "Only the objects of this run.",
             "type": "string"
           },
           "prefix": {
-            "description": "All runs whose names start with it.",
             "type": "string"
           },
           "start": {
@@ -1331,7 +1329,7 @@
     },
     {
       "name": "clockify_expenses_create",
-      "paramCount": 11,
+      "paramCount": 10,
       "required": [
         "amount",
         "categoryId",
@@ -1368,10 +1366,6 @@
             "type": "boolean"
           },
           "userId": {
-            "type": "string"
-          },
-          "file": {
-            "description": "Optional receipt file reference.",
             "type": "string"
           },
           "dry_run": {
@@ -1440,11 +1434,16 @@
     },
     {
       "name": "clockify_expenses_list",
-      "paramCount": 7,
+      "paramCount": 8,
       "required": [],
       "inputSchema": {
         "type": "object",
         "properties": {
+          "userId": {
+            "description": "Workspace user ID, exact name, or `me`. Default: yours.",
+            "type": "string",
+            "minLength": 1
+          },
           "page": {
             "default": 1,
             "type": "integer",
@@ -1489,7 +1488,7 @@
     },
     {
       "name": "clockify_expenses_update",
-      "paramCount": 12,
+      "paramCount": 11,
       "required": [
         "amount",
         "categoryId",
@@ -1530,10 +1529,6 @@
           },
           "userId": {
             "type": "string"
-          },
-          "file": {
-            "type": "string",
-            "minLength": 1
           },
           "dry_run": {
             "type": "boolean"
@@ -1973,6 +1968,7 @@
             "maxLength": 50
           },
           "startDate": {
+            "description": "YYYY-MM-DD. To move the holiday, give endDate too.",
             "type": "string"
           },
           "endDate": {
@@ -2274,6 +2270,7 @@
             "type": "boolean"
           },
           "timeEntryFieldsForDetailedGroup": {
+            "description": "DETAILED: what each line says. Default DESCRIPTION.",
             "type": "array",
             "items": {
               "type": "string",
@@ -2970,7 +2967,7 @@
               "type": "object",
               "properties": {}
             },
-            "description": "Each change has a key not used before in the session, action and optional path, body or patch."
+            "description": "Each change has key, action and optional path, body or patch."
           }
         },
         "additionalProperties": false
@@ -3606,7 +3603,7 @@
     },
     {
       "name": "clockify_reports_attendance",
-      "paramCount": 7,
+      "paramCount": 6,
       "required": [
         "attendanceFilter",
         "dateRangeEnd",
@@ -3622,21 +3619,6 @@
           "dateRangeEnd": {
             "type": "string",
             "description": "YYYY-MM-DDTHH:MM:SS[Z]"
-          },
-          "dateRangeType": {
-            "type": "string",
-            "enum": [
-              "ABSOLUTE",
-              "TODAY",
-              "YESTERDAY",
-              "THIS_WEEK",
-              "LAST_WEEK",
-              "PAST_TWO_WEEKS",
-              "THIS_MONTH",
-              "LAST_MONTH",
-              "THIS_YEAR",
-              "LAST_YEAR"
-            ]
           },
           "exportType": {
             "type": "string",
@@ -3680,9 +3662,6 @@
                 ]
               },
               "archived": {
-                "type": "boolean"
-              },
-              "billable": {
                 "type": "boolean"
               },
               "clients": {
@@ -3809,34 +3788,6 @@
                   "UNINVOICED",
                   "ALL"
                 ]
-              },
-              "projects": {
-                "type": "object",
-                "properties": {
-                  "contains": {
-                    "type": "string",
-                    "enum": [
-                      "CONTAINS",
-                      "DOES_NOT_CONTAIN",
-                      "CONTAINS_ONLY"
-                    ]
-                  },
-                  "ids": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  },
-                  "status": {
-                    "type": "string",
-                    "enum": [
-                      "ACTIVE",
-                      "ARCHIVED",
-                      "ALL"
-                    ]
-                  }
-                },
-                "additionalProperties": false
               },
               "rounding": {
                 "type": "boolean"
@@ -4203,7 +4154,7 @@
     },
     {
       "name": "clockify_reports_detailed",
-      "paramCount": 7,
+      "paramCount": 6,
       "required": [
         "dateRangeEnd",
         "dateRangeStart",
@@ -4219,21 +4170,6 @@
           "dateRangeEnd": {
             "type": "string",
             "description": "YYYY-MM-DDTHH:MM:SS[Z]"
-          },
-          "dateRangeType": {
-            "type": "string",
-            "enum": [
-              "ABSOLUTE",
-              "TODAY",
-              "YESTERDAY",
-              "THIS_WEEK",
-              "LAST_WEEK",
-              "PAST_TWO_WEEKS",
-              "THIS_MONTH",
-              "LAST_MONTH",
-              "THIS_YEAR",
-              "LAST_YEAR"
-            ]
           },
           "exportType": {
             "type": "string",
@@ -4740,7 +4676,7 @@
     },
     {
       "name": "clockify_reports_expense",
-      "paramCount": 7,
+      "paramCount": 6,
       "required": [
         "dateRangeEnd",
         "dateRangeStart"
@@ -4755,21 +4691,6 @@
           "dateRangeEnd": {
             "type": "string",
             "description": "YYYY-MM-DDTHH:MM:SS[Z]"
-          },
-          "dateRangeType": {
-            "type": "string",
-            "enum": [
-              "ABSOLUTE",
-              "TODAY",
-              "YESTERDAY",
-              "THIS_WEEK",
-              "LAST_WEEK",
-              "PAST_TWO_WEEKS",
-              "THIS_MONTH",
-              "LAST_MONTH",
-              "THIS_YEAR",
-              "LAST_YEAR"
-            ]
           },
           "exportType": {
             "type": "string",
@@ -5073,7 +4994,7 @@
     },
     {
       "name": "clockify_reports_summary",
-      "paramCount": 7,
+      "paramCount": 6,
       "required": [
         "dateRangeEnd",
         "dateRangeStart",
@@ -5089,21 +5010,6 @@
           "dateRangeEnd": {
             "type": "string",
             "description": "YYYY-MM-DDTHH:MM:SS[Z]"
-          },
-          "dateRangeType": {
-            "type": "string",
-            "enum": [
-              "ABSOLUTE",
-              "TODAY",
-              "YESTERDAY",
-              "THIS_WEEK",
-              "LAST_WEEK",
-              "PAST_TWO_WEEKS",
-              "THIS_MONTH",
-              "LAST_MONTH",
-              "THIS_YEAR",
-              "LAST_YEAR"
-            ]
           },
           "exportType": {
             "type": "string",
@@ -5595,7 +5501,7 @@
     },
     {
       "name": "clockify_reports_weekly",
-      "paramCount": 7,
+      "paramCount": 6,
       "required": [
         "dateRangeEnd",
         "dateRangeStart",
@@ -5611,21 +5517,6 @@
           "dateRangeEnd": {
             "type": "string",
             "description": "YYYY-MM-DDTHH:MM:SS[Z]"
-          },
-          "dateRangeType": {
-            "type": "string",
-            "enum": [
-              "ABSOLUTE",
-              "TODAY",
-              "YESTERDAY",
-              "THIS_WEEK",
-              "LAST_WEEK",
-              "PAST_TWO_WEEKS",
-              "THIS_MONTH",
-              "LAST_MONTH",
-              "THIS_YEAR",
-              "LAST_YEAR"
-            ]
           },
           "exportType": {
             "type": "string",
@@ -6129,7 +6020,7 @@
             "type": "boolean"
           },
           "half_day_period": {
-            "description": "FIRST_HALF (morning, default) or SECOND_HALF (afternoon). Asks for half a day by itself.",
+            "description": "FIRST_HALF (morning, default) or SECOND_HALF (afternoon).",
             "type": "string",
             "enum": [
               "FIRST_HALF",
@@ -6162,11 +6053,9 @@
             "type": "string"
           },
           "start": {
-            "description": "First day or instant of a range; needs end.",
             "type": "string"
           },
           "end": {
-            "description": "Last day (included), or the instant it ends.",
             "type": "string"
           },
           "include_entries": {
@@ -6192,11 +6081,9 @@
             "type": "string"
           },
           "start": {
-            "description": "First day or instant of a range; needs end.",
             "type": "string"
           },
           "end": {
-            "description": "Last day (included), or the instant it ends.",
             "type": "string"
           },
           "include_entries": {
@@ -7304,11 +7191,23 @@
     },
     {
       "name": "clockify_shared_reports_list",
-      "paramCount": 0,
+      "paramCount": 2,
       "required": [],
       "inputSchema": {
         "type": "object",
-        "properties": {},
+        "properties": {
+          "page": {
+            "default": 1,
+            "type": "integer",
+            "minimum": 1
+          },
+          "pageSize": {
+            "default": 50,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          }
+        },
         "additionalProperties": false
       }
     },
@@ -8138,7 +8037,7 @@
     },
     {
       "name": "clockify_time_off_balances_list",
-      "paramCount": 1,
+      "paramCount": 3,
       "required": [
         "policyId"
       ],
@@ -8148,6 +8047,17 @@
           "policyId": {
             "type": "string",
             "minLength": 1
+          },
+          "page": {
+            "default": 1,
+            "type": "integer",
+            "minimum": 1
+          },
+          "pageSize": {
+            "default": 50,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
           }
         },
         "required": [
@@ -8320,7 +8230,7 @@
     },
     {
       "name": "clockify_time_off_policies_list",
-      "paramCount": 2,
+      "paramCount": 3,
       "required": [],
       "inputSchema": {
         "type": "object",
@@ -8335,6 +8245,15 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 200
+          },
+          "status": {
+            "description": "Default ACTIVE.",
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "ARCHIVED",
+              "ALL"
+            ]
           }
         },
         "additionalProperties": false
@@ -8588,7 +8507,7 @@
             "type": "boolean"
           },
           "halfDayPeriod": {
-            "description": "Which half of the day. It asks for half a day, also without isHalfDay.",
+            "description": "Which half, with isHalfDay.",
             "type": "string",
             "enum": [
               "FIRST_HALF",

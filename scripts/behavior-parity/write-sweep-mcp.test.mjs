@@ -219,7 +219,6 @@ const rows = {
     clockify_expenses_create: {
         table: "expenses", as: { amount: ["total", cents], date: ["date", midnight] }, otherwise: { userId: me },
         all: { amount: 19.99, categoryId: category.id, projectId: project.id, date: day(-1), taskId: task.id, notes: "EX", billable: true, userId: colleague },
-        unsent: { file: "a receipt is a file on the machine of the server" },
     },
     clockify_expenses_delete: { given: anExpense, table: "expenses", as: { expenseId: "id" }, gone: true, all: ({ id }) => ({ expenseId: id }) },
     clockify_expenses_update: {
@@ -227,7 +226,6 @@ const rows = {
         all: ({ id }) => ({
             expenseId: id, amount: 7.25, categoryId: category.id, date: day(-2), projectId: otherProject.id, taskId: otherTask.id, notes: "new", billable: true, userId: me,
         }),
-        unsent: { file: "a receipt is a file on the machine of the server" },
     },
     clockify_fix_entry: {
         given: fullEntry, table: "entries", id: () => entry.id, follows: entryTime,

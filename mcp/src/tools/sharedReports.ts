@@ -1,3 +1,4 @@
+import { readPage } from "@apet97/clockify115-sdk/iter";
 import { findSharedReport } from "@apet97/clockify115-sdk/lookup";
 import {
     defined,
@@ -9,9 +10,11 @@ import { sharedReportConflicts, sharedReportUpdate } from "@apet97/clockify115-s
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { zNumberLike, zTimeViewMode } from "../arg-shapes.js";
+import { DEFAULT_PAGE_SIZE, zNumberLike, zPageSize, zTimeViewMode } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import { checkedWrite, dispatchedWrite, defineGuardedTool, defineTool, entityId, replacedFields, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
+
+import { pageMeta } from "./paging.js";
 
 const containsSchema = z.enum(["CONTAINS", "DOES_NOT_CONTAIN", "CONTAINS_ONLY"]);
 const sharedUsersFilterSchema = z
@@ -86,14 +89,17 @@ export function registerSharedReportsTools(server: McpServer, ctx: Context): voi
         "clockify_shared_reports_list",
         {
             title: "List shared reports",
-            description: "List the workspace's shared (public-link) reports.",
-            inputSchema: {},
+            description: "List the workspace's shared (public-link) reports. data.count is the number of all reports.",
+            inputSchema: {
+                page: zNumberLike(z.number().int().min(1).default(1)).optional(),
+                pageSize: zPageSize,
+            },
             idempotent: true,
         },
-        async () => {
-            const result = await ctx.client.sharedReports.list({ workspaceId: ctx.workspaceId });
-            return successResult("clockify_shared_reports_list", result, {
-                workspaceId: ctx.workspaceId,
+        async ({ page = 1, pageSize = DEFAULT_PAGE_SIZE }) => {
+            const { data, lastPageHeader } = await readPage(ctx.client.sharedReports.list({ workspaceId: ctx.workspaceId, page, pageSize }));
+            return successResult("clockify_shared_reports_list", data, {
+                ...pageMeta({ workspaceId: ctx.workspaceId, page, pageSize }, data.reports?.length ?? 0, lastPageHeader),
             });
         },
     );

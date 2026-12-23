@@ -52,7 +52,6 @@ export function reportQuery(
     return {
         dateRangeStart: label(input.dateRangeStart),
         dateRangeEnd: label(input.dateRangeEnd),
-        ...(input.dateRangeType !== undefined ? { dateRangeType: label(input.dateRangeType) } : {}),
         ...(input.timeZone !== undefined ? { timeZone: label(input.timeZone) } : {}),
         ...(input.page !== undefined ? { page: positiveInteger(input.page, 1) } : {}),
         ...(input.pageSize !== undefined

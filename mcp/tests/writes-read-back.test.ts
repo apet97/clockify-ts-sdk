@@ -130,6 +130,17 @@ describe("a time import into an invoice", () => {
         expect(warnings).toEqual([]);
     });
 
+    // money-imports.json row 32 (without fields: empty descriptions) and row 17 (DESCRIPTION: the text of each entry)
+    it("names the work on each line of a DETAILED import, unless the caller chooses other fields", async () => {
+        const { client, workspaceId, projectId, sent, importTime, lines } = await archivedProject();
+        await client.projects.update({ workspaceId, projectId, body: { archived: false } });
+        await client.timeEntries.create({ workspaceId, body: { start: "2026-12-14T11:00:00Z", end: "2026-12-14T12:00:00Z", projectId, billable: true, description: "Design review" } });
+        await importTime({ timeEntryGroupType: "DETAILED" });
+        expect((await lines()).map(({ description }) => description?.trim())).toContain("Design review");
+        await importTime({ timeEntryGroupType: "DETAILED", timeEntryFieldsForDetailedGroup: ["DATE"] }).catch(() => undefined);
+        expect(sent.at(-1)?.body).toMatchObject({ timeEntryFieldsForDetailedGroup: ["DATE"] });
+    });
+
     it("warns when it added no line, also on an invoice that has lines", async () => {
         const { lines, importTime, warnings } = await archivedProject();
         await importTime({ from: "2026-12-01", to: "2026-12-02" });

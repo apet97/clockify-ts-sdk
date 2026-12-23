@@ -51,7 +51,6 @@ function isQuery(value: unknown): boolean {
         query !== undefined &&
         isString(query.dateRangeStart) &&
         isString(query.dateRangeEnd) &&
-        optional(query.dateRangeType, isString) &&
         optional(query.timeZone, isString) &&
         optional(query.page, isPositiveInteger) &&
         optional(query.pageSize, isPositiveInteger)

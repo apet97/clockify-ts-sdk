@@ -57,11 +57,6 @@ function context(
                             options.project ?? {
                                 id: PROJECT_ID,
                                 memberships: [{ userId: ALICE }, { userId: BOB }],
-                                userGroups: {
-                                    contains: "CONTAINS",
-                                    ids: [GROUP_ID],
-                                    status: "ACTIVE",
-                                },
                             }
                         );
                     }),
@@ -133,7 +128,7 @@ describe("project membership administration", () => {
             data: {
                 projectId: PROJECT_ID,
                 memberships: [{ userId: ALICE }, { userId: BOB }],
-                userGroups: { contains: "CONTAINS", ids: [GROUP_ID], status: "ACTIVE" },
+                userGroups: [],
             },
             meta: { workspaceId: "ws-1", projectId: PROJECT_ID, count: 2 },
         });

@@ -1,3 +1,4 @@
+import { readPage } from "@apet97/clockify115-sdk/iter";
 import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import { resolveUserFilter, resolveUserRefs } from "@apet97/clockify115-sdk/resolve";
 import type { McpServer } from "@modelcontextprotocol/server";
@@ -6,6 +7,7 @@ import { z } from "zod";
 import { DEFAULT_PAGE_SIZE, zNumberLike, zPageSize, zStringList } from "../../arg-shapes.js";
 import type { Context } from "../../client.js";
 import { dispatchedWrite, defineGuardedTool, defineTool, successResult } from "../../result.js";
+import { pageMeta } from "../paging.js";
 import { clarifyResult } from "../resolve-clarify.js";
 import { userRefHelpers } from "../user-refs.js";
 import { resolvePolicyId } from "../workflows/resolve.js";
@@ -18,18 +20,21 @@ export function registerTimeOffBalancesTools(server: McpServer, ctx: Context): v
         "clockify_time_off_balances_list",
         {
             title: "List balances for a policy",
-            description: "List user balances for a time-off policy.",
-            inputSchema: { policyId: z.string().min(1) },
+            description: "List user balances for a time-off policy. data.count is the number of people in the policy.",
+            inputSchema: {
+                policyId: z.string().min(1),
+                page: zNumberLike(z.number().int().min(1).default(1)).optional(),
+                pageSize: zPageSize,
+            },
             idempotent: true,
         },
         async (args) => {
-            const balances = await ctx.client.balances.listForPolicy({
-                workspaceId: ctx.workspaceId,
-                policyId: args.policyId,
-            });
-            return successResult("clockify_time_off_balances_list", balances, {
-                workspaceId: ctx.workspaceId,
-                policyId: args.policyId,
+            const { policyId, page = 1, pageSize = DEFAULT_PAGE_SIZE } = args;
+            const { data, lastPageHeader } = await readPage(
+                ctx.client.balances.listForPolicy({ workspaceId: ctx.workspaceId, policyId, page, "page-size": pageSize }),
+            );
+            return successResult("clockify_time_off_balances_list", data, {
+                ...pageMeta({ workspaceId: ctx.workspaceId, page, pageSize }, data.balances?.length ?? 0, lastPageHeader), policyId,
             });
         },
     );
@@ -61,15 +66,12 @@ export function registerTimeOffBalancesTools(server: McpServer, ctx: Context): v
                     filter.clarify,
                 );
             const userId = filter.userId ?? args.userId;
-            const balance = await ctx.client.balances.getForUser({
-                workspaceId: ctx.workspaceId,
-                userId,
-                page: args.page ?? 1,
-                "page-size": args.pageSize ?? DEFAULT_PAGE_SIZE,
-            });
-            return successResult("clockify_time_off_balance_for_user", balance, {
-                workspaceId: ctx.workspaceId,
-                userId,
+            const { page = 1, pageSize = DEFAULT_PAGE_SIZE } = args;
+            const { data, lastPageHeader } = await readPage(
+                ctx.client.balances.getForUser({ workspaceId: ctx.workspaceId, userId, page, "page-size": pageSize }),
+            );
+            return successResult("clockify_time_off_balance_for_user", data, {
+                ...pageMeta({ workspaceId: ctx.workspaceId, page, pageSize }, data.balances?.length ?? 0, lastPageHeader), userId,
             });
         },
     );

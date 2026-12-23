@@ -195,6 +195,7 @@ export const TOOL_RISK_BY_NAME = {
 export const TOOL_HINT_ESCALATIONS = {
     clockify_tools_write: { openWorldHint: true },
     clockify_entries_update: { destructiveHint: true },
+    clockify_invoices_update_status: { destructiveHint: true },
     clockify_users_invite: { openWorldHint: true },
 } as const satisfies Partial<
     Record<keyof typeof TOOL_RISK_BY_NAME, { destructiveHint?: true; openWorldHint?: true }>

@@ -15,6 +15,7 @@ import {
     writeReceipt,
 } from "../result.js";
 
+import { pageWithMeta } from "./paging.js";
 import { resolveOneUser } from "./user-refs.js";
 
 export function registerGroupsTools(server: McpServer, ctx: Context): void {
@@ -32,17 +33,11 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         async (args) => {
-            const req: ClockifyApi.ListUserGroupsRequest & { "project-id"?: string } = {
-                workspaceId: ctx.workspaceId,
-                page: args.page ?? 1,
-                "page-size": args.pageSize ?? DEFAULT_PAGE_SIZE,
-            };
+            const { page = 1, pageSize = DEFAULT_PAGE_SIZE } = args;
+            const req: ClockifyApi.ListUserGroupsRequest & { "project-id"?: string } = { workspaceId: ctx.workspaceId, page, "page-size": pageSize };
             if (args.projectId) req["project-id"] = args.projectId;
-            const items = await ctx.client.userGroups.list(req);
-            return successResult("clockify_groups_list", items, {
-                workspaceId: ctx.workspaceId,
-                count: items.length,
-            });
+            const { items, meta } = await pageWithMeta(ctx.client.userGroups.list(req), { workspaceId: ctx.workspaceId, page, pageSize });
+            return successResult("clockify_groups_list", items, { ...meta });
         },
     );
 

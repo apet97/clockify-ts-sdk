@@ -7,7 +7,7 @@
     "workflowTools": 25,
     "domainTools": 142,
     "discoveryOnlyTools": 142,
-    "destructiveTools": 26,
+    "destructiveTools": 27,
     "guardedTools": 74,
     "riskDistribution": {
       "read": 67,
@@ -1413,11 +1413,11 @@
       },
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
-      "destructiveHint": false
+      "destructiveHint": true
     },
     {
       "name": "clockify_log_work",
