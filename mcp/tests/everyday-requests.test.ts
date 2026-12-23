@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { emulatorSettings } from "../../testkit/emulator.mjs";
 import { dayIn } from "../src/calendar.js";
@@ -6,6 +6,12 @@ import { dayIn } from "../src/calendar.js";
 import { session, type Json } from "./twin-session.js";
 
 // Requests as people say them ("share November with this client"), each checked against the record that the twin holds afterwards.
+
+afterEach(() => {
+    vi.useRealTimers();
+});
+
+const onWednesday = () => vi.useFakeTimers({ now: new Date("2026-12-23T12:00:00Z"), toFake: ["Date"] });
 
 describe("a shared report for one client", () => {
     const november = { dateRangeStart: "2026-11-01T00:00:00.000Z", dateRangeEnd: "2026-11-30T23:59:59.999Z", exportType: "JSON", summaryFilter: { groups: ["PROJECT"] } };
@@ -242,6 +248,24 @@ describe("an expense on a day in words", () => {
         await write("clockify_record_expense", { amount: 62.3, category_id, date: "yesterday" });
         const [saved] = twin.state.expenses.filter((expense) => expense.categoryId === category_id);
         expect(saved).toMatchObject({ date: new Date(Date.parse(today) - 86_400_000).toISOString().slice(0, 10) + "T00:00:00Z", total: 6230 });
+    });
+
+    // An expense is recorded after it was paid. The words "next" and "tomorrow" alone name a day to come.
+    it.each([
+        ["monday", "2026-12-21"], ["this monday", "2026-12-21"], ["friday", "2026-12-18"], ["wednesday", "2026-12-23"], ["21 december", "2026-12-21"],
+        ["28 december", "2025-12-28"], ["last wednesday", "2026-12-16"], ["next friday", "2026-12-25"], ["tomorrow", "2026-12-24"],
+    ])("takes %s, said on Wednesday 23 December 2026, as %s", async (date, day) => {
+        onWednesday();
+        const { twin, write, category_id } = await meals();
+        await write("clockify_record_expense", { amount: 10, category_id, date });
+        expect(twin.state.expenses.at(-1)).toMatchObject({ date: `${day}T00:00:00Z` });
+    });
+
+    it("says in the preview how it read a weekday", async () => {
+        onWednesday();
+        const { call, category_id } = await meals();
+        const { data } = await call("clockify_record_expense", { amount: 10, category_id, date: "Monday", dry_run: true });
+        expect(data.preview).toMatchObject({ warnings: [{ code: "day_from_words", message: expect.stringContaining("2026-12-21") as string }] });
     });
 
     it("is refused before anybody confirms a day that does not exist", async () => {

@@ -40,6 +40,15 @@ describe("one calendar for reviews, approvals and follow-ups", () => {
         expect(dateRange("clockify_review_day", {}, SUNDAY_BELGRADE)).toMatchObject({ start: "2026-03-11T00:00:00.000Z", source: "account_today" });
         expect(dateRange("clockify_review_day", {}).start).toBe("2026-03-10T00:00:00.000Z");
     });
+
+    it("looks back for a weekday or a day of a month without a year", () => {
+        vi.useFakeTimers({ now: new Date("2027-01-06T12:00:00Z"), toFake: ["Date"] });
+        const calendar = { timeZone: "Europe/Belgrade", weekStart: "MONDAY" } as const;
+        const day = (date: string) => dateRange("clockify_review_day", { date }, calendar).start.slice(0, 10);
+        expect(["monday", "friday", "wednesday", "28 december", "4 january", "next friday"].map(day))
+            .toEqual(["2027-01-04", "2027-01-01", "2027-01-06", "2026-12-28", "2027-01-04", "2027-01-08"]);
+        expect(dateRange("clockify_review_week", { week_start: "monday" }, calendar).start.slice(0, 10)).toBe("2027-01-04");
+    });
 });
 
 // 20:00 on 15 December in Los Angeles. In UTC it is the 16th, so a default date of UTC is the wrong day for this account.
