@@ -763,8 +763,9 @@ claims of each update in `behavior()`, from `/behavior`, show what Clockify rese
   would reset. `TypeError` means an unknown field or a wrong type.
 - `timeOffPolicyUpdate` needs `hasExpiration` in each patch. Clockify does not return the color of a holiday, so pass
   `color` to `holidayUpdate` if the holiday has one.
-- `invoiceUpdate` adds `TAX` to `visibleZeroFields` for an invoice with a tax. It refuses an invoice with an item that
-  would lose or gain a tax, unless the patch sets `taxPercent`, because the update applies only the first tax to each item.
+- Clockify charges a tax of an invoice only while `visibleZeroFields` names it (`TAX`, `TAX_2`), and adds a tax that it
+  starts to charge to every item. So `invoiceUpdate` leaves that field as it is and adds the name of a tax only when the
+  patch changes its percentage. A patch that only adds the name is refused when an item does not have that tax.
 - Clockify ignores another `type` or `filter` in the update of a shared report and answers 200, so `sharedReportUpdate`
   takes neither. `sharedReportConflicts` names the parts that differ from the stored ones.
 - `recurringAssignmentUpdate` finds the assignment in the `start`-`end` window that its reference names.
@@ -791,7 +792,8 @@ Three more calls replace a set:
   sends your list as the whole set.
 - `projects.updateEstimate` turns off an estimate that is left out. `projectEstimateBody(project, patch)` keeps it.
   Clockify keeps a new amount only with `active: true` and `type: "MANUAL"` and drops it otherwise, with a 200. The
-  helper sends `MANUAL` for you and throws when the amount would be lost.
+  helper sends `MANUAL` for you and throws when the amount would be lost. That includes an active budget whose amount
+  Clockify hides from you (`null`): without its amount, the update would set it to 0.
 
 ```typescript
 import { projectMembershipsBody } from "@apet97/clockify115-sdk/updates";

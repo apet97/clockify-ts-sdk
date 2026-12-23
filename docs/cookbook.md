@@ -199,9 +199,9 @@ GET response gives tax and discount as ×100 integers, and the PUT body takes
 `*Percent` numbers. `invoiceUpdate` of `@apet97/clockify115-sdk/updates` carries
 each editable field from the GET response and converts the scale, so a small
 patch does not set tax or discount to zero. It throws `UnsafeUpdateError` for a
-record that it cannot carry whole: no `clientId`, an invalid field, or items that
-a replacement would tax again (unless the patch sets `taxPercent`). It adds TAX
-to `visibleZeroFields` so a kept tax stays visible. `invoiceUpdate.body` builds
+record that it cannot carry whole: no `clientId` or an invalid field. It keeps
+`visibleZeroFields`, which decides whether Clockify charges a tax, and adds a tax
+there only when the patch changes its percentage. `invoiceUpdate.body` builds
 the body; `invoiceUpdate.apply` reads, builds and sends.
 
 ```ts sdk-include=invoice-client.ts

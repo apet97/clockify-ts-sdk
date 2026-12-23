@@ -23,8 +23,11 @@ const INVOICE_SORT_ORDERS = ["ASCENDING", "DESCENDING"] as const;
 
 const itemsTaxed = (tense: "would be" | "is now"): Warning => ({
     code: "invoice_items_taxed",
-    message: `Saving an invoice with a tax above 0 sets applyTaxes of every line item to TAX1, so every item of this invoice ${tense} taxed. Check the items with clockify_invoices_items_list.`,
+    message: `Clockify adds a tax that it starts to charge to applyTaxes of every line item (TAX1 for taxPercent, TAX2 for tax2Percent), so every item of this invoice ${tense} taxed. Check the items with clockify_invoices_items_list.`,
 });
+/** Clockify charges a tax above 0 only while `visibleZeroFields` names it. */
+const chargedTaxes = (shown: unknown, tax: number | undefined, tax2: number | undefined): string[] =>
+    [...(tax ? ["TAX"] : []), ...(tax2 ? ["TAX_2"] : [])].filter((name) => [shown].flat().includes(name));
 const ITEMS_WOULD_BE_TAXED = itemsTaxed("would be");
 const ITEMS_TAXED = itemsTaxed("is now");
 const NO_LINE_ADDED = {
@@ -241,10 +244,10 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                 subject: z.string().optional(),
                 taxPercent: zNumberLike(z.number().min(0).max(100))
                     .optional()
-                    .describe("Primary tax rate as a percent (e.g. 15 for 15%). A tax above 0 taxes every line item (TAX1)."),
+                    .describe("Primary tax rate as a percent (e.g. 15 for 15%). A tax that was not charged before is added to every line item (TAX1)."),
                 tax2Percent: zNumberLike(z.number().min(0).max(100))
                     .optional()
-                    .describe("Secondary tax rate as a percent."),
+                    .describe("Secondary tax rate as a percent. A tax that was not charged before is added to every line item (TAX2)."),
                 discountPercent: zNumberLike(z.number().min(0).max(100))
                     .optional()
                     .describe("Discount as a percent."),
@@ -279,7 +282,10 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                     workspaceId: ctx.workspaceId,
                     invoiceId: args.invoiceId,
                 };
-                const taxesItems = (body.taxPercent ?? 0) > 0 && Array.isArray(existing.items) && existing.items.length > 0;
+                // Another update leaves the lines as they are (live-open-tax-lines.json rows 19 to 64).
+                const before = chargedTaxes(existing.visibleZeroFields, existing.tax, existing.tax2);
+                const starts = chargedTaxes(body.visibleZeroFields, body.taxPercent, body.tax2Percent).some((tax) => !before.includes(tax));
+                const taxesItems = starts && Array.isArray(existing.items) && existing.items.length > 0;
                 return {
                     action: "update",
                     entity: "invoice",
