@@ -1335,7 +1335,7 @@ const ANCHORS = [
             "                            risk,\n" +
             "                            businessArgs: transition.businessArgs,",
         "const storedPreview = (await confirmationStore(ctx).consume(",
-        "return await handlers.execute(storedPreview, extra, transition.businessArgs);",
+        "result = await handlers.execute(storedPreview, extra, transition.businessArgs);",
     ]),
     a("mcp/src/result.ts", "every invocation is authorized before its handler, and so before its confirmation is consumed (RefusedAtOnce)", [
         "throwIfRequestAborted();\n            await authorizeToolRequest(server, name);\n            result = await handler();",
