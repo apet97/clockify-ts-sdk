@@ -21,6 +21,15 @@ const sharedUsersFilterSchema = z
         status: z.enum(["ALL", "ACTIVE", "INACTIVE"]).optional(),
     })
     .strict();
+/** Clockify stores a list of IDs that came with `contains` and `status`, so both have a value here. */
+const sharedScopeSchema = z
+    .object({
+        contains: containsSchema.default("CONTAINS"),
+        ids: z.array(z.string()).min(1),
+        status: z.enum(["ALL", "ACTIVE", "ARCHIVED"]).default("ALL"),
+    })
+    .strict();
+const sharedPeopleSchema = sharedScopeSchema.extend({ status: z.enum(["ALL", "ACTIVE", "INACTIVE"]).default("ALL") });
 const sharedAttendanceFilterSchema = z
     .object({
         page: zNumberLike(z.number().int().min(1)).optional(),
@@ -72,6 +81,8 @@ const sharedReportFilterSchema = z
         dateRangeStart: z.string(),
         detailedFilter: sharedDetailedFilterSchema.optional(),
         exportType: z.enum(["JSON_V1", "JSON", "CSV", "XLSX", "PDF"]),
+        projects: sharedScopeSchema.optional(),
+        users: sharedPeopleSchema.optional(),
         summaryFilter: sharedSummaryFilterSchema.optional(),
         weeklyFilter: sharedWeeklyFilterSchema.optional(),
     })
@@ -137,7 +148,7 @@ export function registerSharedReportsTools(server: McpServer, ctx: Context): voi
                 name: z.string().min(1),
                 type: z.enum(SHARED_REPORT_TYPES),
                 filter: sharedReportFilterSchema.describe(
-                    "The report filter object (shape mirrors the reports API filter).",
+                    "Without projects or users the report shows all time that you see. For one client, give the IDs of its projects.",
                 ),
                 public: z.boolean().optional(),
             },

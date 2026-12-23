@@ -44,6 +44,15 @@ const sharedUsersFilterSchema = z
         status: z.enum(["ALL", "ACTIVE", "INACTIVE"]).optional(),
     })
     .strict();
+/** Clockify stores a list of IDs that came with `contains` and `status`, so both have a value here. */
+const sharedScopeSchema = z
+    .object({
+        contains: z.enum(["CONTAINS", "DOES_NOT_CONTAIN", "CONTAINS_ONLY"]).default("CONTAINS"),
+        ids: z.array(nonEmptyStringSchema).min(1, "provide at least one ID"),
+        status: z.enum(["ALL", "ACTIVE", "ARCHIVED"]).default("ALL"),
+    })
+    .strict();
+const sharedPeopleSchema = sharedScopeSchema.extend({ status: z.enum(["ALL", "ACTIVE", "INACTIVE"]).default("ALL") });
 const sharedAttendanceFilterSchema = z
     .object({
         page: z.number().int(INT_MESSAGE).optional(),
@@ -83,6 +92,8 @@ const sharedReportFilterSchema = z
         dateRangeStart: dateStringSchema,
         detailedFilter: sharedDetailedFilterSchema.optional(),
         exportType: sharedReportExportTypeSchema,
+        projects: sharedScopeSchema.optional(),
+        users: sharedPeopleSchema.optional(),
         summaryFilter: sharedSummaryFilterSchema.optional(),
         weeklyFilter: sharedWeeklyFilterSchema.optional(),
     })
