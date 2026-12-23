@@ -268,10 +268,11 @@ async function settleShared(
 /**
  * Resolve a reconcile outcome by reading Clockify. Found applied (an update or delete): commit.
  * Confirmed not applied: mark failed and send once more. An update or delete that is confirmed not
- * applied again ends failed; a create stays, because sending it a third time could make it twice.
- * Unknown, including a create's single new match (returned as a candidate for the caller to check): stop. A pending record may still have a live owner whose
- * own finalization must not be preempted, so it is read only with recoverPending, and only once its
- * reservation is older than the write deadline plus the lag wait.
+ * applied again ends failed. A create stays, because its journal record keeps the matches from before
+ * the first attempt: a later apply, also of a new plan, then still finds a record that this create made late.
+ * Unknown, including a create's single new match (returned as a candidate for the caller to check): stop.
+ * A pending record may still have a live owner whose own finalization must not be preempted, so it is read
+ * only with recoverPending, and only once its reservation is older than the write deadline plus the lag wait.
  */
 async function settleOutcome(env: Settle, items: readonly PlannedChange[], item: PlannedChange, outcome: Outcome): Promise<Outcome> {
     const { client, workspaceId, journal } = env;

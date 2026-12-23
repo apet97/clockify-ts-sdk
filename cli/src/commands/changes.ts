@@ -16,7 +16,7 @@ import type { Registrar, Services } from "./types.js";
 const CAN_KEYS = ["action", "status", "evidence", "source", "reason", "requiredPlan", "requiredFeatures", "recovery", "match"];
 const PLAN_KEYS = ["version", "id", "workspaceId", "userId", "counts", "items"] satisfies (keyof WorkspacePlan)[];
 const APPLY_KEYS = ["planId", "complete", "applied", "skipped", "unchanged", "results"];
-const RECONCILE = "Keep this plan and journal. Confirm no writer is active, then compare the change with Clockify and resolve the journal record before continuing.";
+const RECONCILE = "Keep this plan and journal. Confirm no writer is active, then compare the change with Clockify and resolve the journal record before you try it again. The other changes can go on in a new plan without this change and with the same journal.";
 const RESUME = "Then resume with the same reviewed plan, full budget and journal, or make a new plan without this change and keep the journal.";
 
 async function workspace(command: Command, services: Services, output: OutputOptions) {

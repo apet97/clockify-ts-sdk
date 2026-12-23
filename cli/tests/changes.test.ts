@@ -403,6 +403,17 @@ describe("durable progress", () => {
         expect(writes).toHaveLength(2);
     });
 
+    it("says how the other changes go on after a creation that stays uncertain, and that way works", async () => {
+        const { plan, apply, writes, failures } = session();
+        failures.set(1, Response.json({}, { status: 400 }));
+        const stopped = await apply(await plan([create("first"), create("second")]));
+        expect(JSON.parse(stopped.err)).toMatchObject({
+            code: "reconcile", error: 'Change "first" may already have applied.', recovery: expect.stringContaining("new plan without this change and with the same journal"),
+        });
+        expect(JSON.parse((await apply(await plan([create("second")]))).out)).toMatchObject({ complete: true, applied: 1 });
+        expect(writes).toHaveLength(2);
+    });
+
     it("refuses a new payload with a previously committed key", async () => {
         const { plan, apply, writes } = session();
         const first = await plan([create("repeat")]);
