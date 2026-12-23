@@ -208,7 +208,7 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
         {
             title: "Get several time entries",
             description:
-                "Fetch entries by ID. One unknown or deleted ID refuses the whole call, and the error names it: take it out and send the rest again.",
+                "Fetch entries by ID. One unknown or deleted ID refuses them all, and the error says which: take it out and send the rest again.",
             inputSchema: {
                 timeEntryIds: zStringList(z.array(z.string().min(1)).min(1).max(200)),
                 hydrated: z

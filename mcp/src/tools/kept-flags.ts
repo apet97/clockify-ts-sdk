@@ -23,7 +23,7 @@ export function droppedFromEntries(sent: unknown, paths: readonly string[], answ
     return paths.flatMap((path) => {
         const [, index, field = ""] = /^\[(\d+)\]\.(\w+)$/.exec(path) ?? [];
         const entry: unknown = sent[Number(index)];
-        if (!isRecord(entry)) return [];
+        if (!isRecord(entry) || entry[field] === undefined) return [];
         const stored: unknown = answer.find((item) => isRecord(item) && item.id === entry.id);
         if (!isRecord(stored) || stored[field] === undefined || plain(stored[field]) === plain(entry[field])) return [];
         const why = field === "tagIds" ? " For a member or a team manager it drops an archived tag." : "";
