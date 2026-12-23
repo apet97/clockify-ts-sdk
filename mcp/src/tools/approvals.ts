@@ -94,7 +94,8 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
         },
         {
             preview: async (args) => {
-                const access = await ctx.workspaceAccess?.().catch(() => undefined);
+                // The period decides what is submitted, and an admin may have changed it since the session read it.
+                const access = await ctx.workspaceAccess?.({ fresh: true }).catch(() => undefined);
                 const period = args.period ?? APPROVAL_PERIODS.find((known) => known === access?.approvalPeriod);
                 if (!period) {
                     throw new GuidedError("invalid_request", "period is required: the workspace settings did not give the approval period.", {

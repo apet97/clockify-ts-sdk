@@ -178,3 +178,31 @@ describe("clockify_request_time_off honors half_day_period (afternoon)", () => {
         expect(period.halfDayPeriod).toBe("FIRST_HALF");
     });
 });
+
+describe.each([
+    ["clockify_request_time_off", "policy_id", "half_day", "half_day_period"],
+    ["clockify_time_off_requests_submit", "policyId", "isHalfDay", "halfDayPeriod"],
+])("%s with a half and no half-day flag", (name, policy, flag, half) => {
+    const preview = async (args: Record<string, unknown>) => {
+        const client = await connect({ workspaceId: "ws-1", client: {} as never });
+        const result = await client.callTool({ name, arguments: { [policy]: "aaaaaaaaaaaaaaaaaaaaaaaa", start: "2026-08-01", days: 1, ...args, dry_run: true } });
+        return { isError: result.isError === true, text: JSON.stringify(result.structuredContent) };
+    };
+
+    it("asks for half a day", async () => {
+        const { isError, text } = await preview({ [half]: "SECOND_HALF" });
+        expect(isError, text).toBe(false);
+        expect(text).toContain('"timeOffPeriod":{"isHalfDay":true,"halfDayPeriod":"SECOND_HALF"');
+    });
+
+    it("refuses the half of a full day", async () => {
+        const { isError, text } = await preview({ [flag]: false, [half]: "SECOND_HALF" });
+        expect(isError).toBe(true);
+        expect(text).toContain(`${flag} is false, but ${half} is SECOND_HALF`);
+    });
+
+    it("asks for a full day without a half", async () => {
+        expect((await preview({ [flag]: false })).text).toContain('"timeOffPeriod":{"isHalfDay":false,"period"');
+        expect((await preview({})).text).toContain('"timeOffPeriod":{"isHalfDay":false,"period"');
+    });
+});

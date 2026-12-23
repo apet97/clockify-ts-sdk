@@ -10,6 +10,8 @@ import { DEFAULT_PAGE_SIZE, zNumberLike, zPageSize, zStringList } from "../arg-s
 import type { Context } from "../client.js";
 import { checkedWrite, dispatchedWrite, defineGuardedTool, defineTool, entityId, replacedFields, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
 
+import { pageWithMeta } from "./paging.js";
+
 const WEBHOOK_SECRET_FIELDS = ["authToken"] as const;
 export function redactWebhook<T>(value: T): T {
     if (Array.isArray(value)) return value.map((item: unknown) => redactWebhook(item)) as unknown as T;
@@ -92,7 +94,7 @@ export function registerWebhooksTools(server: McpServer, ctx: Context): void {
         {
             title: "Diagnose webhook delivery",
             description:
-                "Admins only. Inspect the latest delivery status and retry details for a webhook. Response bodies are always omitted for safety.",
+                "Admins only. Inspect the last status and retry details of a webhook's deliveries, oldest delivery first. For failures, pass status. Response bodies are always omitted for safety.",
             inputSchema: {
                 webhookId: z.string().min(1),
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
@@ -102,39 +104,28 @@ export function registerWebhooksTools(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         async (args) => {
-            const request = {
+            const page = args.page ?? 1, pageSize = args.pageSize ?? DEFAULT_PAGE_SIZE;
+            const { items, meta } = await pageWithMeta(ctx.client.webhooks.getWebhookEventStatusesWithLatestLog({
                 workspaceId: ctx.workspaceId,
                 webhookId: args.webhookId,
-                page: args.page ?? 1,
-                size: args.pageSize ?? DEFAULT_PAGE_SIZE,
+                page,
+                size: pageSize,
                 ...(args.status ? { statuses: args.status } : {}),
-            } satisfies ClockifyApi.GetWebhookEventStatusesWithLatestLogWebhooksRequest;
-            const response = await ctx.client.webhooks.getWebhookEventStatusesWithLatestLog(
-                request,
-            );
-            const items = response.map(projectWebhookDeliveryStatus);
-            const omittedResponseBody = response.some((item) => item.responseBody !== undefined);
+            }), { workspaceId: ctx.workspaceId, page, pageSize });
+            const omittedResponseBody = items.some((item) => item.responseBody !== undefined);
             return successResult(
                 "clockify_webhooks_delivery_diagnose",
-                items,
+                items.map(projectWebhookDeliveryStatus),
+                { ...meta, webhookId: args.webhookId, ...(args.status ? { status: args.status } : {}) },
                 {
-                    workspaceId: ctx.workspaceId,
-                    webhookId: args.webhookId,
-                    count: items.length,
-                    page: args.page ?? 1,
-                    pageSize: args.pageSize ?? DEFAULT_PAGE_SIZE,
-                    ...(args.status ? { status: args.status } : {}),
+                    warnings: [
+                        ...(meta.hasMore ? [{ code: "newer_deliveries_follow", message: "These are not the newest deliveries: the oldest come first, and later pages follow." }] : []),
+                        ...(omittedResponseBody ? [{ message: "Webhook response bodies are omitted from MCP results for safety." }] : []),
+                    ],
+                    ...(meta.hasMore && {
+                        next: [{ tool: "clockify_webhooks_delivery_diagnose", args: { ...args, page: page + 1 }, reason: "Read the newer deliveries." }],
+                    }),
                 },
-                omittedResponseBody
-                    ? {
-                          warnings: [
-                              {
-                                  message:
-                                      "Webhook response bodies are omitted from MCP results for safety.",
-                              },
-                          ],
-                      }
-                    : {},
             );
         },
     );

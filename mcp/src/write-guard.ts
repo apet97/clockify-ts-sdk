@@ -7,6 +7,9 @@ import { GuidedError, isRequiredField, RoleRestrictedError, setOnEntryHint } fro
 
 const TIMER_CODES = { "required-fields": "required_field_missing", "lock-date": "timer_before_lock_date" } as const;
 
+/** No tool for finished time has an argument for a custom field. Values in a create are recorded for this operation only. */
+const CUSTOM_FIELD_CREATE = "clockify_api_time_entries_create_for_user takes customFields in its body: call it with your own user ID (clockify_status gives it).";
+
 /** The tools that set what a timer lacks. clockify_fix_entry has no argument for a custom field. */
 function timerRepair({ missing }: TimerWarning): string {
     const fields = missing.filter(isRequiredField);
@@ -37,7 +40,8 @@ export function guidedWriteGuard(reader: () => ClockifyApiClient): WritePolicy {
                     { hint: `${error.recovery} Required plan: ${error.requiredPlan}.`, retryable: false }, { cause: error });
             }
             if (error instanceof SettingsConflictError) {
-                throw new GuidedError("invalid_request", error.message, { hint: error.recovery, retryable: false }, { cause: error });
+                const hint = error.reason === "required-custom-field" ? `${error.recovery} ${CUSTOM_FIELD_CREATE}` : error.recovery;
+                throw new GuidedError("invalid_request", error.message, { hint, retryable: false }, { cause: error });
             }
             if (error instanceof RoleDeniedError) {
                 throw new RoleRestrictedError(error.message, { hint: error.recovery, retryable: false }, { cause: error });

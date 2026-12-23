@@ -77,7 +77,11 @@ async function setup(connect = full) {
             if (path === prefix + "/projects" || path === prefix + "/projects/" + PROJECT) {
                 return Response.json({ id: PROJECT, workspaceId: WS, name, public: true }, { status: request.method === "POST" ? 201 : 200 });
             }
-            if (path === prefix + "/tags") return Response.json({ id: "4".repeat(24), workspaceId: WS, name }, { status: 201 });
+            if (path === prefix + "/tags") {
+                const created = { id: "4".repeat(24), workspaceId: WS, name, archived: false };
+                state.landed.push(created);
+                return Response.json(created, { status: 201 });
+            }
             if (path === prefix + "/tags/" + TAG && request.method === "PUT") return Response.json({ id: TAG, workspaceId: WS, name });
         }
         throw new Error("Unexpected " + request.method + " " + path);

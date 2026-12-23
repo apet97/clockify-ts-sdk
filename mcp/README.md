@@ -233,7 +233,7 @@ const server = buildServer(ctx);
 | `clockify_schedule_work` | Create a scheduling assignment from user/project names or IDs. |
 | `clockify_setup_webhook` | Create a validated HTTPS webhook subscription. |
 | `clockify_demo_seed` | Create deterministic demo objects. |
-| `clockify_demo_cleanup` | Clean deterministic demo entries and objects by prefix. |
+| `clockify_demo_cleanup` | Clean deterministic demo entries and objects of one run, or by prefix. |
 <!-- END generated:mcp-workflow-tools -->
 
 ## Workflow Examples
@@ -265,9 +265,9 @@ returns a diff. It writes nothing.
 ```
 
 The [SDK planner](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/plan.md) creates, updates and deletes projects,
-tasks, clients, tags and completed time entries. Give each change a stable key. An update takes a record `path` and a
-`patch`. A delete needs `path`. A task create also needs the parent project in `path`. An unknown permission stays
-uncertain.
+tasks, clients, tags and completed time entries. Give each change its own key: a key that was used for another
+change in the session, or for one that was undone since, is refused. An update takes a record `path` and a `patch`. A
+delete needs `path`. A task create also needs the parent project in `path`. An unknown permission stays uncertain.
 
 1. Read `data.plan_id`, the caller, the diffs and the number of mutations. Resolve restrictions: a restricted batch has no
    apply step.
@@ -353,7 +353,7 @@ the token. After a confirmed write can have started, the token stays used: read 
 ```jsonl
 { "name": "clockify_invoice_client_work", "arguments": { "client": "Acme", "currency": "USD", "issued_date": "2026-05-26", "due_date": "2026-06-09", "dry_run": true } }
 { "name": "clockify_record_expense", "arguments": { "amount": 42.5, "category": "Travel", "project": "Website", "notes": "Taxi to customer site", "dry_run": true } }
-{ "name": "clockify_request_time_off", "arguments": { "policy": "Vacation", "start": "2026-06-01", "end": "2026-06-03", "note": "Family trip", "dry_run": true } }
+{ "name": "clockify_request_time_off", "arguments": { "policy": "Vacation", "start": "2026-06-01", "days": 3, "note": "Family trip", "dry_run": true } }
 { "name": "clockify_schedule_work", "arguments": { "user": "alice@example.com", "project": "Website", "start": "2026-05-27", "end": "2026-05-31", "hours_per_day": 6, "dry_run": true } }
 { "name": "clockify_setup_webhook", "arguments": { "name": "Time entry audit", "url": "https://example.com/clockify", "webhook_event": "NEW_TIME_ENTRY", "dry_run": true } }
 ```
@@ -367,8 +367,8 @@ the token. After a confirmed write can have started, the token stays used: read 
 ```
 
 `clockify_demo_seed` creates only objects with the run's prefix. `clockify_demo_cleanup` needs a preview token and declares
-`destructiveHint:true`. The seed receipt gives the cleanup arguments for its day. Without bounds, cleanup scans the entries
-of the 30 UTC calendar days that end at tomorrow's midnight. One bound anchors that 30-day interval, and two bounds set the
+`destructiveHint:true`. The seed receipt gives the cleanup arguments for its day. A `run_id`
+names one run; a `prefix` takes in every record whose name starts with it. Without bounds, cleanup scans the entries of the 30 UTC calendar days that end at tomorrow's midnight. One bound anchors that 30-day interval, and two bounds set the
 range. If a delete fails, the receipt records each completed archive or task status update and names the object to check.
 
 ## Dates and time zones
@@ -378,8 +378,9 @@ key makes the call), not as the UTC instant that `Z` means. The listed user's zo
 offset is first turned into UTC. The start is inclusive, the end is exclusive, and both are cut to whole seconds. See
 [API behavior](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/api-behavior.md#dates-and-time-zones).
 
-- `clockify_review_day` and `clockify_review_week` need both `start` and `end` for a custom range. By default they review
-  the account's local day: they ask for it 14 hours wider on each side and keep the entries that start inside it.
+- `clockify_review_day` and `clockify_review_week` need both `start` and `end` for a custom range. A plain
+  date as `end` is the last day and counts. By default they review the account's local day: they ask for it 14 hours
+  wider on each side and keep the entries that start inside it.
 - Without `date` or `week_start`, the day is today in the account's time zone (UTC when the zone is unknown).
 - The five report tools pass `timeZone` to Clockify unchanged. Clockify reads `dateRangeStart` and `dateRangeEnd` in that
   zone and renders the results in it. Pass `"UTC"` for literal UTC bounds.

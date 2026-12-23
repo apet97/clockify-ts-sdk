@@ -206,11 +206,11 @@ export function accessFacts(access: WorkspaceAccess | undefined, workspaceId: st
 }
 
 /**
- * The workspace plan from the session's memoized workspace read, or undefined when it cannot be read. Project updates
- * pass it to projectUpdate.body: on FREE a project PUT must send isPublic: true (updateProject.free-plan-public,
- * owner-stated).
+ * The workspace plan, or undefined when it cannot be read. Project updates pass it to projectUpdate.body: on FREE a
+ * project PUT must send isPublic: true (updateProject.free-plan-public, owner-stated). It is read again for each
+ * update: a FREE kept from before an upgrade would make a private project public.
  */
 export async function workspacePlan(memo: WorkspaceAccessMemo | undefined, workspaceId: string): Promise<string | undefined> {
-    const access = await memo?.().catch(() => undefined);
+    const access = await memo?.({ fresh: true }).catch(() => undefined);
     return accessFacts(access, workspaceId).plan;
 }

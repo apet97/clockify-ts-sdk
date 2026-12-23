@@ -12,8 +12,8 @@ CONSTANTS
     MUT_OkDropsPossiblyCommitted,
     MUT_ClassifierThrowEscapes
 
-\* A project that is named needs its client. Beside a project_id the client is best effort.
-McpWorkPackageSteps == <<{TRUE, FALSE}, {TRUE}, {TRUE}, {FALSE}>>
+\* The client, the project and the task are required, a tag is best effort. Beside a project_id there is no client step.
+McpWorkPackageSteps == <<{TRUE}, {TRUE}, {TRUE}, {FALSE}>>
 
 N == Len(Required)
 Steps == 1..N

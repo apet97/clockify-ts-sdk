@@ -4,7 +4,7 @@ import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "@apet97/clockify115-sdk/webhook-ev
 import { assertSafeWebhookUrl } from "@apet97/clockify115-sdk/webhooks";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 
-import { dayBound } from "../../arg-shapes.js";
+import { asksHalfDay, dayBound, MAX_PAGE_SIZE } from "../../arg-shapes.js";
 import { dayIn, unknownZoneWarning, workspaceCalendar } from "../../calendar.js";
 import { dispatchedWrite, createdRefs, InvalidToolArguments, successResult, type Warning } from "../../result.js";
 import { totalUnitOf } from "../expenses.js";
@@ -80,16 +80,33 @@ export async function invoiceClientWork(ctx: Context, args: AnyRecord) {
         (str(args.client) ? await resolveClientId(ctx, str(args.client)) : "");
     if (!clientId) throw new Error("client or client_id is required");
     const { today, warnings } = await accountToday(ctx);
-    const inTwoWeeks = new Date(Date.parse(today) + INVOICE_DUE_DAYS * 86_400_000).toISOString().slice(0, 10);
+    const issuedDate = normalizeDate(str(args.issued_date) || today);
     return {
         workspaceId: ctx.workspaceId,
         clientId,
-        number: str(args.number) || `MCP-${today.replaceAll("-", "")}-${clientId.slice(-INVOICE_NUMBER_CLIENT_CHARS)}`,
+        number: str(args.number) || (await freeInvoiceNumber(ctx, `MCP-${today.replaceAll("-", "")}-${clientId.slice(-INVOICE_NUMBER_CLIENT_CHARS)}`)),
         currency: str(args.currency),
-        issuedDate: normalizeDate(str(args.issued_date) || today),
-        dueDate: normalizeDate(str(args.due_date) || inTwoWeeks),
-        ...(warnings.length > 0 && !(str(args.issued_date) && str(args.due_date)) ? { warnings } : {}),
+        issuedDate,
+        dueDate: normalizeDate(str(args.due_date) || defaultDueDay(issuedDate)),
+        ...(warnings.length > 0 && !str(args.issued_date) ? { warnings } : {}),
     } satisfies ClockifyApi.InvoiceCreateRequest & { warnings?: Warning[] };
+}
+
+function defaultDueDay(issuedDate: string): string {
+    const issued = Date.parse(issuedDate.slice(0, 10));
+    if (Number.isNaN(issued)) throw new TypeError(`issued_date ${JSON.stringify(issuedDate)} is not a date; use YYYY-MM-DD`);
+    return new Date(issued + INVOICE_DUE_DAYS * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** The number, or the number with -2, -3 and so on when an invoice has it: Clockify lets invoice numbers repeat. */
+async function freeInvoiceNumber(ctx: Context, number: string): Promise<string> {
+    const { invoices = [] } = await ctx.client.invoices.filter({
+        workspaceId: ctx.workspaceId, invoiceNumber: number, page: 1, pageSize: MAX_PAGE_SIZE,
+    });
+    const used = new Set(invoices.map((invoice) => invoice.number));
+    let free = number;
+    for (let next = 2; used.has(free); next++) free = `${number}-${next}`;
+    return free;
 }
 
 export async function executeInvoiceClientWork(
@@ -220,11 +237,12 @@ export async function requestTimeOff(
         ...(days !== undefined ? { days } : {}),
     };
     const half = str(args.half_day_period) === "SECOND_HALF" ? "SECOND_HALF" : "FIRST_HALF";
+    const isHalfDay = asksHalfDay(strictOptionalBoolean(args.half_day, "half_day"), str(args.half_day_period) || undefined, { flag: "half_day", half: "half_day_period" });
     const body: ClockifyRequestBody<ClockifyApi.SubmitTimeOffRequest> = {
         note: str(args.note),
         timeOffPeriod: {
-            isHalfDay: args.half_day === true,
-            ...(args.half_day === true && { halfDayPeriod: half }),
+            isHalfDay,
+            ...(isHalfDay && { halfDayPeriod: half }),
             period,
         },
     };

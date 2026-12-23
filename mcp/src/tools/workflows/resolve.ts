@@ -20,8 +20,28 @@ import {
     workspacePlan,
 } from "../../workspace-diagnostics.js";
 
-import type { AnyRecord, Bucket, ChangeSet, EntityRef, NextAction, RecoveryHint } from "./types.js";
+import type { AnyRecord, Bucket, ChangeSet, EntityRef, NextAction, RecoveryHint, Warning } from "./types.js";
 import type { WorkflowContext as Context } from "./types.js";
+
+/** The warning for what the call asked of a project that exists: this tool creates or reuses a project and does not change one. */
+function keptByProject(
+    project: AnyRecord,
+    asked: { billable: boolean | undefined; isPublic: boolean | undefined; color: string | undefined; clientId?: string; client?: string },
+): Warning[] {
+    const client = str(project.clientName);
+    const sameClient = asked.clientId ? asked.clientId === project.clientId
+        : !asked.client || (client !== "" && matchByName([{ name: client }], asked.client).kind === "one");
+    const differs = [
+        ...(asked.billable !== undefined && asked.billable !== project.billable ? [`billable: ${String(project.billable)}`] : []),
+        ...(asked.isPublic !== undefined && asked.isPublic !== project.public ? [`is_public: ${String(project.public)}`] : []),
+        ...(asked.color !== undefined && asked.color.toLowerCase() !== str(project.color).toLowerCase() ? [`color: ${str(project.color)}`] : []),
+        ...(sameClient ? [] : [`client: ${client || str(project.clientId) || "none"}`]),
+    ];
+    return differs.length === 0 ? [] : [{
+        code: "project_not_changed",
+        message: `The project exists and keeps ${differs.join(", ")}. This tool does not change a project: use clockify_projects_update.`,
+    }];
+}
 
 export async function createWorkPackage(ctx: Context, args: AnyRecord) {
     const billable = strictOptionalBoolean(args.billable, "billable");
@@ -40,16 +60,25 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
     const tagIds = arrayOfStrings(args.tag_ids);
     const tags: unknown[] = [];
 
+    const asked = { billable, isPublic, color };
+    const kept: Warning[] = [];
+    if (projectId && (clientId || str(args.client) || Object.values(asked).some((value) => value !== undefined))) {
+        const project: AnyRecord = { ...await ctx.client.projects.get({ workspaceId: ctx.workspaceId, projectId }) };
+        data.project = project;
+        kept.push(...keptByProject(project, { ...asked, clientId, client: str(args.client) }));
+        clientId = str(project.clientId);
+    }
+
     const steps: CompositionStep[] = [];
 
-    if (!clientId && str(args.client)) {
+    if (!projectId && !clientId && str(args.client)) {
         const clientName = str(args.client);
         const found = upsert ? await findReusable(ctx, { kind: "client", name: clientName }) : undefined;
         const clientWrite = createTracker();
         steps.push({
             label: "client",
             classifyFailure: clientWrite.classify,
-            required: !projectId,
+            required: true,
             run: async () => {
                 if (found) {
                     clientId = idOf(found);
@@ -96,6 +125,7 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                 if (found) {
                     projectId = idOf(found);
                     data.project = found;
+                    kept.push(...keptByProject(found, asked));
                     pushChanged(changed, "reused", ref("project", found));
                     return { kind: "done", reused: [ref("project", found)] };
                 }
@@ -246,7 +276,7 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
             entity: "work_package",
             ids,
             changed,
-            warnings: outcome.warnings,
+            warnings: [...kept, ...outcome.warnings],
             next: packageNext(projectId, taskId, tagIds),
         },
     );
@@ -511,6 +541,11 @@ export function summarizeEntries(
     };
 }
 
+const isDay = (value: unknown) => /^\d{4}-\d{2}-\d{2}$/.test(str(value));
+
+/** A plain end date is the last day of the range, so the range ends at the next midnight. */
+const afterDay = (end: string, given: unknown) => isDay(given) ? new Date(Date.parse(end) + 86_400_000).toISOString() : end;
+
 /**
  * The days a review covers, as UTC midnights of the account's calendar days; reviewWindow turns them into instants.
  * Which day is "today" and which day a week starts on come from the calendar (the account's time zone and week start).
@@ -525,7 +560,7 @@ export function dateRange(
             throw new Error(`invalid range: ${!str(args.start) ? "start" : "end"} is required with the other boundary`);
         }
         const start = normalizeDate(str(args.start));
-        const end = normalizeDate(str(args.end));
+        const end = afterDay(normalizeDate(str(args.end)), args.end);
         for (const [field, value] of [
             ["start", start],
             ["end", end],
@@ -567,7 +602,7 @@ export function reviewWindow(
     timeZone: string,
 ): { start: string; end: string } {
     const instant = (value: string, given: unknown) =>
-        range.source === "range" && !/^\d{4}-\d{2}-\d{2}$/.test(str(given)) ? value : startOfDayIn(value.slice(0, 10), timeZone);
+        range.source === "range" && !isDay(given) ? value : startOfDayIn(value.slice(0, 10), timeZone);
     return { start: instant(range.start, args.start), end: instant(range.end, args.end) };
 }
 

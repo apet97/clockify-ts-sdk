@@ -1243,13 +1243,14 @@ const ANCHORS = [
         "if (result.undo) undos.push({ refs: result.created, undo: result.undo });\n            else unrollbackable.push(...result.created);",
     ]),
     a("mcp/src/tools/workflows/resolve.ts", "create_work_package step order + per-step write tracker (McpWorkPackageSteps)", [
-        'label: "client",\n            classifyFailure: clientWrite.classify,\n            required: !projectId,', "clientWrite.sending();",
+        "if (!projectId && !clientId && str(args.client)) {",
+        'label: "client",\n            classifyFailure: clientWrite.classify,\n            required: true,', "clientWrite.sending();",
         'label: "project",\n        classifyFailure: projectWrite.classify,\n        required: true,', "projectWrite.sending();",
         'label: "task",\n            classifyFailure: taskWrite.classify,\n            required: true,', "taskWrite.sending();",
         "label: `tag:${name}`,\n            classifyFailure: tagWrite.classify,\n            required: false,", "tagWrite.sending();",
         "const outcome = await runComposition(steps);",
         "leftBehindNote(outcome.status.rollbackWarnings)",
-        "changed,\n            warnings: outcome.warnings,\n            next: packageNext(projectId, taskId, tagIds),",
+        "changed,\n            warnings: [...kept, ...outcome.warnings],\n            next: packageNext(projectId, taskId, tagIds),",
         'classify: (err) => (sent ? classifyWriteOutcome(err) : "definitely-failed"),',
     ]),
     a("mcp/src/remote/confirmations.ts", "consume: one autocommit DELETE ... RETURNING keyed by owner (ConsumeDelete)", [

@@ -86,7 +86,7 @@ function ctxWith(wire: (client: Record<string, Record<string, unknown>>) => void
         userGroups: resource({ delete: async () => ({}), removeMember: async () => ({}) }),
         expenseCategories: resource({ archive: async () => ({}), delete: async () => ({}) }),
         expenses: resource({ delete: async () => ({}) }),
-        invoices: resource({ delete: async () => ({}), list: async () => ({ invoices: [] }) }),
+        invoices: resource({ delete: async () => ({}), list: async () => ({ invoices: [] }), filter: async () => ({ invoices: [] }) }),
         scheduling: resource({ delete: async () => ({}), deleteRecurring: async () => ({}) }),
         timeOff: resource({
             delete: async () => ({}),

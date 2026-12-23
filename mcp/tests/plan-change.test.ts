@@ -83,9 +83,37 @@ describe("planChange — representative goals route to the expected ordered tool
         ["do not stop the timer", []],
         ["stop my timer", ["clockify_stop_work"]],
         ["switch to tracking another project", ["clockify_switch_work"]],
+        ["start a new project", ["clockify_create_work_package"]],
+        ["start a timer on the new project", ["clockify_start_work"]],
+        ["create a private project for client Acme", ["clockify_create_work_package"]],
+        ["add 3 tasks to project X", ["clockify_create_work_package"]],
+        ["set up a new client", ["clockify_create_work_package"]],
+        ["create a website project for Acme", ["clockify_create_work_package"]],
+        ["add a design task on project Website", ["clockify_create_work_package"]],
+        ["create a time-tracking project", ["clockify_create_work_package"]],
+        ["create a time entry on project Website", ["clockify_create_work_package", "clockify_log_work"]],
+        ["add 2 hours to project Website", ["clockify_create_work_package", "clockify_log_work"]],
+        ["add 2h to project Website", ["clockify_create_work_package", "clockify_log_work"]],
+        ["add an expense to project Website", ["clockify_record_expense"]],
     ] as const)("plans the requested operation for %s", async (goal, writes) => {
         const env = envelopeOf(await planChange(ctx, { goal }));
         expect(tools(env.data.plan.filter((step) => step.mutates))).toEqual(writes);
+    });
+
+    it.each([
+        "create a shared report for client Acme",
+        "create a client report",
+        "add Alice to project X",
+        "add a member to the project",
+        "add a project member",
+        "create a shared report named Client hours",
+        "create a client-hours report",
+        "add a rate to a project",
+        "add time off for Alice",
+        "set up a custom field for projects",
+    ])("searches for the tool of %s", async (goal) => {
+        const env = envelopeOf(await planChange(ctx, { goal }));
+        expect(tools(env.data.plan)).toEqual(["clockify_tools_search"]);
     });
 
     it("a review goal routes to a single read-only review_week step", async () => {

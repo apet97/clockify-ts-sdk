@@ -357,16 +357,23 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 throw new Error("at least one project update field is required");
             }
             const target = { workspaceId: ctx.workspaceId, projectId };
+            let wasPrivate = false;
             const updated = await replacingWrite(
-                async () => projectUpdate.body(await ctx.client.projects.get(target), patch,
-                    { plan: await workspacePlan(ctx.workspaceAccess, ctx.workspaceId) }),
+                async () => {
+                    const current = await ctx.client.projects.get(target);
+                    wasPrivate = current.public === false;
+                    return projectUpdate.body(current, patch, { plan: await workspacePlan(ctx.workspaceAccess, ctx.workspaceId) });
+                },
                 (body) => ctx.client.projects.update({ ...target, body }),
             );
+            const madePublic = wasPrivate && updated.public === true && patch.isPublic === undefined;
             return successResult(
                 "clockify_projects_update",
                 updated,
                 { workspaceId: ctx.workspaceId, projectId },
-                writeReceipt("updated", "project", projectId),
+                writeReceipt("updated", "project", projectId, madePublic ? {
+                    warnings: [{ code: "project_made_public", message: "The project was private and is public now, because the Free plan has no private projects." }],
+                } : {}),
             );
         },
     );

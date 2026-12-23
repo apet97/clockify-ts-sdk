@@ -1,5 +1,6 @@
 import { capabilityActions, parseCapabilityEntity } from "@apet97/clockify115-sdk/capabilities";
 import { MutationPlanError, parseWorkspaceChanges, type WorkspaceChange, type WorkspacePlan } from "@apet97/clockify115-sdk/plan";
+import type { Workspace } from "@apet97/clockify115-sdk/scoped-client";
 import { loadWorkspaceCaller } from "@apet97/clockify115-sdk/workspace-access";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
@@ -60,11 +61,33 @@ async function prepare(server: McpServer, ctx: Context, value: unknown, apply: b
     for (const tool of tools) await authorizeToolRequest(server, tool);
     const ws = await workspace(server, ctx);
     try {
-        return { ws, plan: await ws.plan(changes) };
+        const plan = await ws.plan(changes);
+        await refuseSpentKeys(ws, plan);
+        return { ws, plan };
     } catch (error) {
         if (error instanceof MutationPlanError || error instanceof TypeError) throw new InvalidToolArguments(error.message);
         throw error;
     }
+}
+
+/**
+ * The journal of the session skips a key that was applied, and refuses one that another change used. Both would come only
+ * after the confirmation of a diff that promises a write. A finished change of a batch that is sent again passes: its
+ * record is as planned.
+ */
+async function refuseSpentKeys(ws: Workspace, plan: WorkspacePlan): Promise<void> {
+    const spent: string[] = [];
+    for (const { change: { key }, kind, journalKey, fingerprint, existing } of plan.items) {
+        const record = await ws.planJournal.read(journalKey);
+        if (record && record.fingerprint !== fingerprint) spent.push(`${JSON.stringify(key)} (for another change)`);
+        else if (record?.state === "committed" && (kind === "create" ? existing && !existing.includes(record.entityId ?? "") : kind !== "unchanged")) {
+            spent.push(`${JSON.stringify(key)} (applied, and the record was changed or deleted since)`);
+        }
+    }
+    if (spent.length === 0) return;
+    throw new GuidedError("conflict", `Already used in this session: key ${spent.join(", ")}. Nothing was sent.`, {
+        hint: "Give a change that you want to make now a new key. Leave out a change that is done.", retryable: false,
+    });
 }
 
 function parseInput<T>(read: () => T): T {
@@ -76,7 +99,7 @@ function parseInput<T>(read: () => T): T {
 }
 
 const changes = z.array(z.looseObject({})).min(1)
-    .describe("Each change has key, action and optional path, body or patch.");
+    .describe("Each change has a key not used before in the session, action and optional path, body or patch.");
 const replan = "Run clockify_plan_change with the same changes and review the new diff.";
 type Review = { changes: unknown; plan_id: string; budget: number };
 
