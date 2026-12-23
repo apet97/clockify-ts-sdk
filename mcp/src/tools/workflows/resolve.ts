@@ -20,7 +20,7 @@ import {
     workspacePlan,
 } from "../../workspace-diagnostics.js";
 
-import type { AnyRecord, Bucket, ChangeSet, EntityRef, NextAction, RecoveryHint } from "./types.js";
+import type { AnyRecord, Bucket, ChangeSet, EntityRef, NextAction, RecoveryHint, Warning } from "./types.js";
 import type { WorkflowContext as Context } from "./types.js";
 
 /** The warning for what the call asked of a project that exists: this tool creates or reuses a project and does not change one. */
