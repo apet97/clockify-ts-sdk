@@ -381,22 +381,22 @@ function exceedsBalance(policy, { rows, total, used, left }, period, balanceDiff
 }
 
 /**
- * What the page's edit of a request to another period leaves, or undefined with the reason: the days or the hours count as in a new request of that
- * length. No recording edits a request.
+ * What the page's edit of a request to another period leaves, or undefined with the reason. Its working days, or its hours on each of them, count as in a new
+ * request. No recording edits a request, so the twin keeps a period that a new one may not have, such as one that ends at a weekend.
  */
-export function movedRequest(record, { start, end = start }, ctx) {
+export function movedRequest(record, { start, days = 1, end = day(start) ? new Date(Date.parse(start) + (days - 1) * 24 * HOUR).toISOString().slice(0, 10) : start }, ctx) {
     const { state } = ctx, user = find(state.users, record.userId), policy = find(state.policies, record.policyId), { halfDay, halfDayPeriod } = record.timeOffPeriod ?? {};
-    if (!user || !policy) return outside("The seed holds no person or no policy for this request.", "seed.timeOffRequests");
-    if (record.status?.statusType === "APPROVED" && policy.automaticTimeEntryCreation?.enabled) {
+    if (!user) return outside("The seed does not hold the person of this request.", "seed.users");
+    if (record.status?.statusType === "APPROVED" && policy?.automaticTimeEntryCreation?.enabled) {
         return outside("The twin does not move the automatic time entries of an approved request.", "seed.timeOffRequests");
     }
-    if (![start, end].every(time => day(time) || instant(time))) return outside("Give the period a start and an end, each as a date or an instant.", wholePeriod);
-    const [first, last] = [start, end].map(time => day(time) ? time : localDate(Date.parse(time), zoneOf(user)));
-    const { refused, dates, balanceDiff: whole, period } = (policy.timeUnit === "HOURS" ? inHours({ start, end }, user, state) :
-        inDays({ start: first, days: (Date.parse(last) - Date.parse(first)) / (24 * HOUR) + 1 }, user, state)) ?? {};
-    if (refused) return outside(refused.body.message, wholePeriod);
-    const half = dates && halfOf({ isHalfDay: halfDay, halfDayPeriod }, dates, user, ctx), balanceDiff = whole * (halfDay ? 0.5 : 1);
-    return half && { timeOffPeriod: { period, ...half }, balanceDiff,
+    const [from, to] = [[start, "00:00:00"], [end, "23:59:59"]].map(([time, clock]) => instant(time) ? Date.parse(day(time) ? instantOf(time, clock, zoneOf(user)) : time) : NaN);
+    const byHours = (record.timeUnit ?? policy?.timeUnit) === "HOURS", [first, last] = from < to ? [from, to].map(time => localTime(time, zoneOf(user)).split("T")) : [];
+    const hours = first && (Date.parse("1970-01-01T" + last[1] + "Z") - Date.parse("1970-01-01T" + first[1] + "Z")) / HOUR;
+    if (!first || (byHours && hours <= 0)) return outside("Give the period a start and an end after it, each as a date or an instant.", wholePeriod);
+    const { dates, working } = daysOff(first[0], last[0], user, state), half = halfOf({ isHalfDay: halfDay, halfDayPeriod }, dates, user, ctx);
+    const balanceDiff = working * (byHours ? hours : halfDay ? 0.5 : 1);
+    return half && { timeOffPeriod: { period: { start: stamp(from), end: stamp(to) }, ...half }, balanceDiff,
         ...(record.balance !== undefined && { balance: record.balance + (record.balanceDiff ?? 0) - balanceDiff }) };
 }
 

@@ -104,6 +104,16 @@ test("another period of a time-off request changes its days and the balance as a
     const { used, balance: left } = await balance();
     assert.deepEqual([used, left], [7, 3]);
     assert.ok(local.unrecorded().some(({ change, reason }) => change === "timeOff.update" && /number of days/.test(reason)));
-    await assert.rejects(local.act("timeOff.update", { requestId: id, period: { start: "2027-01-02", end: "2027-01-05" } }), /non-working days/);
-    assert.equal((await balance()).used, 7);
+    const move = async (period, requestId = id) => {
+        const { record: { balanceDiff, timeOffPeriod } } = await local.act("timeOff.update", { requestId, period });
+        return [balanceDiff, timeOffPeriod.period.start, timeOffPeriod.period.end];
+    };
+    // The form of a new request, and a whole week. The days of the weekend are in the period and do not count.
+    assert.deepEqual(await move({ start: "2027-01-04", days: 3 }), [3, "2027-01-04T00:00:00Z", "2027-01-06T23:59:59Z"]);
+    assert.deepEqual(await move({ start: "2027-01-04T00:00:00Z", end: "2027-01-10T23:59:59Z" }), [5, "2027-01-04T00:00:00Z", "2027-01-10T23:59:59Z"]);
+    await assert.rejects(move({ start: "2027-01-05", end: "2027-01-04" }), /start and an end/);
+    assert.equal((await balance()).used, 5);
+    // A request in hours takes its hours on each working day.
+    local.state.timeOffRequests.push({ ...structuredClone(record), id: "d".repeat(24), timeUnit: "HOURS" });
+    assert.deepEqual(await move({ start: "2027-02-05T13:00:00Z", end: "2027-02-08T17:00:00Z" }, "d".repeat(24)), [8, "2027-02-05T13:00:00Z", "2027-02-08T17:00:00Z"]);
 });
