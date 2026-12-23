@@ -56,6 +56,36 @@ describe("API-key deployment", () => {
         },
     );
 
+    it("names CLOCKIFY_MCP_BIND_HOST, not PostgreSQL, when the name to listen on is unknown", async () => {
+        const log = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+        const listen = vi.spyOn(Server.prototype, "listen").mockImplementation(function (this: Server) {
+            queueMicrotask(() => this.emit("error", Object.assign(new Error("getaddrinfo"), { code: "ENOTFOUND" })));
+            return this;
+        });
+        try {
+            expect(await main([], { CLOCKIFY_MCP_BIND_HOST: "mcp.invalid", CLOCKIFY_MCP_HOST_ALLOWLIST: "mcp.example" })).toBe(1);
+            const message = log.mock.calls.flat().join("");
+            expect(message).toContain('"failure":"listener_initialization_failed","operatorAction":"The name in CLOCKIFY_MCP_BIND_HOST is unknown.');
+            expect(message).not.toContain("PostgreSQL");
+        } finally { listen.mockRestore(); log.mockRestore(); }
+    });
+
+    it.each([
+        ["CLOCKIFY_MCP_ORIGIN_ALLOWLIST", "claude.ai"],
+        ["CLOCKIFY_MCP_ORIGIN_ALLOWLIST", "https://claude.ai/"],
+        ["CLOCKIFY_MCP_ORIGIN_ALLOWLIST", ","],
+        ["CLOCKIFY_MCP_HOST_ALLOWLIST", "https://mcp.example"],
+    ])("names %s when its value is %j", async (name, value) => {
+        const log = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+        try {
+            expect(await main([], { [name]: value })).toBe(1);
+            const fatal = log.mock.calls.flat().join("").split("\n").find(line => line.includes('"fatal"'))!;
+            expect(JSON.parse(fatal)).toMatchObject({
+                reason: "configuration", failure: "invalid_configuration", operatorAction: expect.stringContaining(name) as string,
+            });
+        } finally { log.mockRestore(); }
+    });
+
     it("reports all conflicting variable names without their values", async () => {
         const value = secret();
         const log = vi.spyOn(process.stderr, "write").mockImplementation(() => true);

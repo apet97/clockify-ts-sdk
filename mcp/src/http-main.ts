@@ -332,7 +332,7 @@ export async function main(
         raiseExitCode(isParseArgsError(error) ? 2 : 1);
         const action = isParseArgsError(error)
             ? "The service takes only --help. Configure it through its environment."
-            : operatorAction(error);
+            : operatorAction(error, failedStage === "listener" ? "listener" : "postgresql");
         writeLifecycle({
             event: "service_lifecycle",
             phase: "fatal",
@@ -399,6 +399,7 @@ export async function main(
             issuer: config.issuer,
             ...(config.clockifyTimeoutSeconds === undefined ? {} : { clockifyTimeoutSeconds: config.clockifyTimeoutSeconds }),
         });
+        runtime.state = { kind: "starting", stage: "configuration", exitCode: runtime.state.exitCode };
         const handler = createClockifyMcpHttpHandler({
             mode: "oauth",
             verifier,
@@ -576,7 +577,7 @@ function requireServiceConfig(env: NodeJS.ProcessEnv) {
     };
     const host = config.bindHost === "::1" ? "[::1]" : config.bindHost;
     return { ...config, mode, apiKeyOptions, hostAllowlist: env.CLOCKIFY_MCP_HOST_ALLOWLIST
-        ? commaList(env.CLOCKIFY_MCP_HOST_ALLOWLIST) : [`${host}:${config.port}`] } as const;
+        ? commaList(env, "CLOCKIFY_MCP_HOST_ALLOWLIST") : [`${host}:${config.port}`] } as const;
 }
 
 function requireOAuthConfig(env: NodeJS.ProcessEnv) {
@@ -591,9 +592,7 @@ function requireOAuthConfig(env: NodeJS.ProcessEnv) {
         required(env, "CLOCKIFY_MCP_OAUTH_TOKEN_ENDPOINT"),
         "CLOCKIFY_MCP_OAUTH_TOKEN_ENDPOINT",
     ).href;
-    const jwtAlgorithms = commaList(
-        required(env, "CLOCKIFY_MCP_OAUTH_JWT_ALGORITHMS"),
-    );
+    const jwtAlgorithms = commaList(env, "CLOCKIFY_MCP_OAUTH_JWT_ALGORITHMS");
     return {
         publicUrl,
         issuer,
@@ -607,7 +606,7 @@ function requireOAuthConfig(env: NodeJS.ProcessEnv) {
         ),
         keyringFile: required(env, "CLOCKIFY_MCP_KEYRING_FILE"),
         hostAllowlist: env.CLOCKIFY_MCP_HOST_ALLOWLIST
-            ? commaList(env.CLOCKIFY_MCP_HOST_ALLOWLIST)
+            ? commaList(env, "CLOCKIFY_MCP_HOST_ALLOWLIST")
             : [publicUrl.host],
         oauthMetadata: {
             issuer,
@@ -628,7 +627,7 @@ function commonConfig(env: NodeJS.ProcessEnv) {
     const readOnly = selectReadOnly(env);
     return {
         originAllowlist: env.CLOCKIFY_MCP_ORIGIN_ALLOWLIST
-            ? commaList(env.CLOCKIFY_MCP_ORIGIN_ALLOWLIST)
+            ? commaList(env, "CLOCKIFY_MCP_ORIGIN_ALLOWLIST")
             : [],
         bindHost: env.CLOCKIFY_MCP_BIND_HOST?.trim() || "127.0.0.1",
         port: parsePort(env.CLOCKIFY_MCP_PORT),
@@ -673,12 +672,12 @@ function requiredUrl(env: NodeJS.ProcessEnv, name: string): URL {
     return url;
 }
 
-function commaList(value: string): readonly string[] {
-    const values = value
+function commaList(env: NodeJS.ProcessEnv, name: string): readonly string[] {
+    const values = required(env, name)
         .split(",")
         .map((part) => part.trim())
         .filter(Boolean);
-    if (values.length === 0) throw new OperatorError("comma-separated setting is empty");
+    if (values.length === 0) throw new OperatorError(`${name} has only commas`);
     return [...new Set(values)];
 }
 

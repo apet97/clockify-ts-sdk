@@ -498,10 +498,10 @@ function requireHostAllowlist(
     values: readonly string[],
     publicHost: string | undefined,
 ): ReadonlySet<string> {
-    if (values.length === 0) throw new OperatorError("Host allowlist must not be empty");
+    if (values.length === 0) throw new OperatorError("Host allowlist (CLOCKIFY_MCP_HOST_ALLOWLIST) must not be empty");
     const hosts = new Set(values.map((value) => requireHost(value)));
     if (publicHost !== undefined && !hosts.has(publicHost.toLowerCase())) {
-        throw new OperatorError("Host allowlist must contain the exact public URL host");
+        throw new OperatorError("Host allowlist (CLOCKIFY_MCP_HOST_ALLOWLIST) must contain the exact public URL host");
     }
     return hosts;
 }
@@ -512,7 +512,7 @@ function requireHost(value: string): string {
     try {
         url = new URL(`https://${normalized}/`);
     } catch {
-        throw new OperatorError("Host allowlist entries must be exact hostname[:port] values");
+        throw new OperatorError("Host allowlist entries (CLOCKIFY_MCP_HOST_ALLOWLIST) must be exact hostname[:port] values");
     }
     if (
         value !== value.trim() ||
@@ -521,14 +521,15 @@ function requireHost(value: string): string {
         url.password ||
         url.pathname !== "/"
     ) {
-        throw new OperatorError("Host allowlist entries must be exact hostname[:port] values");
+        throw new OperatorError("Host allowlist entries (CLOCKIFY_MCP_HOST_ALLOWLIST) must be exact hostname[:port] values");
     }
     return normalized;
 }
 
 function requireOrigin(value: string): string {
-    const url = new URL(value);
+    const url = URL.parse(value);
     if (
+        url === null ||
         (url.protocol !== "https:" && url.protocol !== "http:") ||
         url.username ||
         url.password ||
@@ -537,7 +538,9 @@ function requireOrigin(value: string): string {
         url.hash ||
         url.origin !== value
     ) {
-        throw new OperatorError("Origin allowlist entries must be exact serialized origins");
+        throw new OperatorError(
+            "Origin allowlist entries (CLOCKIFY_MCP_ORIGIN_ALLOWLIST) must be exact origins, such as https://claude.ai",
+        );
     }
     return url.origin;
 }
