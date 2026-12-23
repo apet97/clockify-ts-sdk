@@ -180,8 +180,6 @@ const VOCABULARY: Readonly<Record<string, string>> = {
     clockify_projects_list: "find project by part of name",
     clockify_projects_memberships_update: "add user to project give access member",
     clockify_users_list: "find user people person colleague by name email",
-    clockify_reports_expense: "how much did we spend spending costs",
-    clockify_shared_reports_create: "share report link public",
 };
 const entityTerms = [...new Set(TOOL_TAXONOMY.map(([, group]) => group))]
     .map((group) => group.replaceAll("_", " ").replace(/ies$/, "y").replace(/s$/, ""));
@@ -201,6 +199,8 @@ const PHRASES: ReadonlyArray<[RegExp, string]> = [
     [/\bwho ?am ?i\b|\bmy (own )?(user|account|user id|profile)$/, "clockify_status"],
     [/\b(move|split|reassign)\b.* (entry|entries)\b/, "clockify_entries_update"],
     [/^(?!.*\bbalance\b).*\b(move|shift|reschedule|postpone)\b.* assignments?\b/, "clockify_scheduling_assignments_update"],
+    [/^(?!.*\bshared\b).*\bshare\b.* reports?\b/, "clockify_shared_reports_create"],
+    [/\bhow much\b.*\b(spend|spent)\b|\bspending\b/, "clockify_reports_expense"],
     [/\b(over ?booked|overloaded|over capacity|double booked)\b/, "clockify_scheduling_capacity"],
     [/^(?!.*\b(entry|entries)\b).*\b(mark|set)\b.* invoices?\b.* (as )?(un)?sent\b/, "clockify_invoices_update_status"],
     [/\b(add|create|new|want|need)\b.* field\b.* entr(y|ies)\b/, "clockify_custom_fields_create"],

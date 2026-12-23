@@ -498,8 +498,8 @@ const rows = {
     },
     clockify_projects_update: {
         given: ({ api }) => api("POST", "/clients", { name: "Other client" }),
-        table: "projects", as: { projectId: "id", isPublic: "public" }, says: { clientName: false },
-        all: ({ id }) => ({ projectId: project.id, name: "Renamed", clientId: id, color: "#FF5722", billable: true, isPublic: true, note: "PN", archived: true }),
+        table: "projects", as: { projectId: "id", isPublic: "public", hourlyRate: ["hourlyRate.amount", cents] }, says: { clientName: false },
+        all: ({ id }) => ({ projectId: project.id, name: "Renamed", clientId: id, color: "#FF5722", billable: true, isPublic: true, note: "PN", archived: true, hourlyRate: 50.25 }),
         more: { "an empty note": { projectId: project.id, name: "Renamed", note: "" } },
         but: { required: { refused: /at least one project update field/ } },
     },
