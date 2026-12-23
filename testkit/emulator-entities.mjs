@@ -11,7 +11,7 @@ const flag = "java.lang.Boolean";
 // `successes` names the row of each operation's first recorded success in `recording`. The request log cites it. `filters` names the
 // list parameters that a recording shows at work, and `types` the JSON types that a recorded write has for each key of its body.
 const kinds = {
-    clients: { table: "clients", id: "clientId", label: "Client", flags: { archived: flag }, filters: ["archived"],
+    clients: { table: "clients", id: "clientId", label: "Client", flags: { archived: flag }, filters: ["archived"], ignored: ["strict-name-search"], // live-everyday-gaps.json rows 90 and 91
         types: { name: ["string", "null"], email: ["string", "null"], address: ["string", "null"], note: ["string", "null"], ccEmails: ["strings", "null"],
             currencyId: ["string", "null"], archived: ["boolean", "null"] },
         creation: ["onlyAdminsCreateProject", "whoCanCreateProjectsAndClients"],
@@ -236,7 +236,7 @@ export function entityAnswer({ action, params }, { query, body }, ctx, recorded)
 const order = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 
 /** The rows a list request asks for. A name filter finds a part of the name in any letter case; the sort ignores the case too. */
-function listed(rows, { table, filters }, query) {
+function listed(rows, { table, filters, ignored = [] }, query) {
     if (rows.some(row => typeof row.name !== "string" || row.name === "redacted")) {
         if (first(query.name)) return outside("The twin filters on name only when each seeded record holds it as text that is not redacted.", "seed." + table);
     }
@@ -249,7 +249,7 @@ function listed(rows, { table, filters }, query) {
         "excluded-ids": row => skipped.has(row.id),
     };
     rows = rows.filter(row => needle === undefined || row.name.toLowerCase().includes(needle));
-    const undecided = Object.keys(drops).find(key => !filters.includes(key) && rows.some(drops[key]));
+    const undecided = Object.keys(drops).find(key => ![...filters, ...ignored].includes(key) && rows.some(drops[key]));
     if (undecided) return outside(`No recording shows whether this list uses ${undecided}, and here the parameter decides the answer.`, "query." + undecided);
     const matches = row => !filters.some(key => drops[key](row));
     const key = first(query["sort-column"])?.toUpperCase() === "ID" ? row => row.id : row => String(row.name).toLowerCase();

@@ -90,8 +90,9 @@ test("a value that no recording sends gets a 501 that names its key, and another
     assert.deepEqual(await send("owner", "POST", "/projects", { name: "zz", billable: "zz", isPublic: "zz" }), [501, "body.isPublic", null]);
     assert.deepEqual(await send("owner", "POST", "/projects", { name: "zz", billable: "zz" }), [400, 3002, null]);
     const entry = { start: "2026-12-14T09:00:00Z", end: "2026-12-14T10:00:00Z" };
-    for (const value of ["[]", { customFieldId: "zz" }]) {
-        assert.deepEqual(await send("owner", "PUT", "/user/000000000000000000000002/time-entries", [{ ...entry, id: "000000000000000000001201", customFields: value }]), [501, "body.customFields", null]);
+    // The recorded text is a member's (live-everyday-gaps.json row 84). No recording has another value that is no list.
+    for (const [value, ...expected] of [["zz-text", 400, 3002], [{ customFieldId: "zz" }, 501, "body.customFields"]]) {
+        assert.deepEqual(await send("owner", "PUT", "/user/000000000000000000000002/time-entries", [{ ...entry, id: "000000000000000000001201", customFields: value }]), [...expected, null]);
     }
     assert.deepEqual(await send("owner", "POST", "/time-entries", { ...entry, customFields: "" }), [501, "body.customFields", null]);
     // Clockify reads the JSON before the role: a member's text for a flag of a new project (input-limits-member.json row 16) and for a list of entries (live-timers.json row 84).

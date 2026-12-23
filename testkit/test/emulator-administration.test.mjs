@@ -908,10 +908,12 @@ test("the user lists filter, page and show the roles as asked", async () => {
     assert.deepEqual((await info({ name: "Other" })).map(user => user.id), [id]);
     assert.equal("roles" in (await info({ name: "Other" }))[0], false);
     assert.deepEqual((await info({ name: "Other", includeRoles: true }))[0].roles, []);
+    // A group that does not exist has nobody (live-everyday-gaps.json row 88).
+    assert.deepEqual(await info({ userGroups: ["f".repeat(24)] }), []);
     // An empty list asks nothing (live-people-filters.json rows 77 to 79). No recording has another key, or another value than these.
     const everyone = await info({});
     for (const key of ["roles", "accountStatuses", "userGroups"]) assert.deepEqual(await info({ [key]: [] }), everyone, key);
-    for (const [body, parameter] of [[{ userGroups: ["f".repeat(24)] }, "body.userGroups"], [{ sortColumn: "STATUS" }, "body.sortColumn"],
+    for (const [body, parameter] of [[{ userGroups: ["f".repeat(24), "e".repeat(24)] }, "body.userGroups"], [{ sortColumn: "STATUS" }, "body.sortColumn"],
         [{ sortOrder: "UP" }, "body.sortOrder"], [{ roles: ["MEMBER"] }, "body.roles"]]) {
         const { status, data } = await filter(body);
         assert.equal(status, 501, parameter);
@@ -1224,9 +1226,9 @@ test("a request that nobody may record gets a 501 that says what to do instead",
         ["DELETE", root + "/users/" + person, undefined, /seed\.users/],
         ["POST", `${root}/users/${person}/roles`, { role: "WORKSPACE_ADMIN", entityId: twin.workspaceId }, /seed\.users/],
         ["POST", "/workspaces", { name: "New" }, /second twin/],
-        ["POST", root + "/projects", { name: "New", isPublic: true, hourlyRate: { amount: 100, currency: "USD" } }, /without a currency/],
+        ["POST", root + "/projects", { name: "New", isPublic: true, hourlyRate: { amount: 100, currency: "EUR" } }, /in the currency of the workspace/],
         ["POST", root + "/shared-reports", { name: "New", isPublic: true, type: "SUMMARY", filter: { dateRangeStart: "2026-12-01T00:00:00Z",
-            dateRangeEnd: "2026-12-02T00:00:00Z", summaryFilter: { groups: ["PROJECT"] }, billable: true } }, /by projects and users only/],
+            dateRangeEnd: "2026-12-02T00:00:00Z", summaryFilter: { groups: ["PROJECT"] }, customFields: [] } }, /Leave it out/],
     ]) {
         const [status, reason] = await ask(method, path, body);
         assert.equal(status, 501, path);

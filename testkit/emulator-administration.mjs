@@ -58,7 +58,7 @@ const peopleForms = recordedForms({
     name: [text, "text"], email: [text, "text"], includeRoles: [flag, "true or false"],
     roles: [emptyOr(listOf(peopleRoles)), "a list of " + peopleRoles.join(", ")],
     accountStatuses: [emptyOr(listOf(listedAccounts)), "a list of " + listedAccounts.join(", ")],
-    userGroups: [emptyOr(() => false), "an empty list"], memberships: [value => joinedKinds.includes(value), "one of " + joinedKinds.join(", ")],
+    userGroups: [emptyOr(value => Array.isArray(value) && value.length === 1 && text(value[0])), "a list with one ID"], memberships: [value => joinedKinds.includes(value), "one of " + joinedKinds.join(", ")],
     sortColumn: [value => peopleColumns.includes(value), "one of " + peopleColumns.join(", ")],
     sortOrder: [value => ["ASCENDING", "DESCENDING"].includes(value), "ASCENDING or DESCENDING"],
 });
