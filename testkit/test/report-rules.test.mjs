@@ -712,3 +712,28 @@ test("a shared report that no recording covers is not saved, listed or opened", 
     await missing(share(twin({ role: "project_manager" }), "", undefined, "?sharedReportsFilter=ALL_ADMIN"), /project manager's list/);
     assert.equal((await share(twin({ role: "project_manager", sharedReports: [{ ...kept, isPublic: false, userId: self }] }))).body.count, 1);
 });
+
+test("a report that starts at a midnight that the clock change skips starts with the first instant of that day", async () => {
+    // Santiago and Havana skip 00:00 to 01:00 on these Sundays, the Azores at 00:00 on the last Sunday of March; Cairo and Belgrade are the controls.
+    for (const [timeZone, day, last, before, first, late] of [
+        ["America/Santiago", "2026-09-06", "2026-09-12", "2026-09-06T03:30:00Z", "2026-09-06T04:00:00Z", "2026-09-12T13:00:00Z"],
+        ["America/Havana", "2026-03-08", "2026-03-14", "2026-03-08T04:30:00Z", "2026-03-08T05:00:00Z", "2026-03-14T13:00:00Z"],
+        ["Atlantic/Azores", "2026-03-29", "2026-04-04", "2026-03-29T00:30:00Z", "2026-03-29T01:00:00Z", "2026-04-04T13:00:00Z"],
+        ["Africa/Cairo", "2026-04-24", "2026-04-30", "2026-04-23T21:30:00Z", "2026-04-23T22:00:00Z", "2026-04-30T13:00:00Z"],
+        ["Europe/Belgrade", "2026-03-29", "2026-04-04", "2026-03-28T22:30:00Z", "2026-03-28T23:00:00Z", "2026-04-04T13:00:00Z"],
+    ]) {
+        const at = (start, seconds) => ({ start, end: new Date(Date.parse(start) + seconds * 1000).toISOString().replace(".000", ""), duration: "PT" + seconds + "S", timeZone });
+        const caller = twin({ entries: [before, first, late].map((start, index) => entry({ id: hex(64 + index), timeInterval: at(start, 600) })) });
+        const range = (end) => ({ dateRangeStart: day + "T00:00:00.000Z", dateRangeEnd: end + "T23:59:59.999Z", timeZone });
+        const { body: { timeentries: rows } } = await ask(caller, "detailed", range(day));
+        assert.deepEqual(rows.map((row) => row._id), [hex(65)], timeZone);
+        const { body: { groupOne: [person], totalsByDay } } = await ask(caller, "weekly", range(last));
+        assert.equal(person.duration, 1200, timeZone);
+        assert.equal(person.days.length, 7);
+        assert.deepEqual(person.days.map(({ duration }) => duration), [600, 0, 0, 0, 0, 0, 600], timeZone);
+        assert.equal(totalsByDay.length <= 7, true, timeZone);
+        // No recording has a bound at a time that the zone skips.
+        const reply = await caller.fetch("/workspaces/" + caller.workspaceId + "/reports/detailed", { method: "POST", body: JSON.stringify({ ...filters.detailed, ...range(day) }) });
+        assert.equal(reply.headers.get("X-Clockify-Emulator-Evidence"), timeZone === "Europe/Belgrade" ? null : "inferred", timeZone);
+    }
+});

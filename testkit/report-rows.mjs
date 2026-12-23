@@ -28,13 +28,20 @@ export function reportRounder(round) {
     return (seconds) => mode(seconds / step) * step;
 }
 
-/** Read a report range bound as wall-clock time in the request time zone. Clockify ignores its trailing Z. */
-export function wallClockInstant(text, timeZone) {
+/** The instant of a wall-clock time in a zone, and whether a clock change skips that time. */
+function wallClock(text, timeZone) {
     const wall = Date.parse(String(text).replace(/(?:Z|[+-]\d{2}:?\d{2})$/i, "") + "Z");
     let instant = wall;
     for (let pass = 0; pass < 2; pass += 1) instant = wall - zoneOffsetMs(instant, timeZone);
-    return instant;
+    const skipped = instant + zoneOffsetMs(instant, timeZone) !== wall;
+    // With the offset before the change, as in utcDigitsIn: a midnight that is skipped is then the first instant of its day, not an hour of the day before.
+    return { instant: skipped ? wall - zoneOffsetMs(wall - 86_400_000, timeZone) : instant, skipped };
 }
+
+/** Read a report range bound as wall-clock time in the request time zone. Clockify ignores its trailing Z. */
+export const wallClockInstant = (text, timeZone) => wallClock(text, timeZone).instant;
+/** Whether the zone skips this wall-clock time. No recording has a report bound at such a time. */
+export const skippedTime = (text, timeZone) => wallClock(text, timeZone).skipped;
 
 /**
  * The instant whose wall-clock time in timeZone has the UTC digits of `instant`, as the time-entry list reads a

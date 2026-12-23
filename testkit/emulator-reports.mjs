@@ -14,7 +14,7 @@ import {
 } from "./emulator-report-entries.mjs";
 import { plain, refused, text, weekStartOf } from "./emulator-values.mjs";
 import { pickColor, projectColor } from "./entry-shapes.mjs";
-import { defaultReportPageSize, maxReportPageSize } from "./report-rows.mjs";
+import { defaultReportPageSize, maxReportPageSize, skippedTime } from "./report-rows.mjs";
 
 const day = 86_400_000;
 const total = (rows, part) => rows.reduce((sum, row) => sum + part(row), 0);
@@ -611,11 +611,13 @@ export function report({ kind, query, body, page, headers, older }, ctx) {
     if (!plain(body)) return refused("A report needs a body.", "body");
     const late = kind === "expenses" ? undefined : overdue(ctx.state, ctx.now());
     if (late) return refused(...late);
-    switch (kind) {
-        case "detailed": return detailedReport(body, page, headers, ctx);
-        case "summary": return summaryReport(body, headers, ctx, older);
-        case "weekly": return weeklyReport(body, headers, ctx);
-        case "attendance": return attendanceReport(body, page, headers, ctx);
-        default: return expenseReport(body, page, ctx);
+    const result = kind === "detailed" ? detailedReport(body, page, headers, ctx) :
+        kind === "summary" ? summaryReport(body, headers, ctx, older) :
+        kind === "weekly" ? weeklyReport(body, headers, ctx) :
+        kind === "attendance" ? attendanceReport(body, page, headers, ctx) : expenseReport(body, page, ctx);
+    if (typeof result === "object") {
+        const { timeZone } = reportRange(body, ctx);
+        if ([body.dateRangeStart, body.dateRangeEnd].some((bound) => skippedTime(bound, timeZone))) headers["X-Clockify-Emulator-Evidence"] = "inferred";
     }
+    return result;
 }
