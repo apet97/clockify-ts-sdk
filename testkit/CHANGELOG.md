@@ -214,6 +214,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- After `configure({ lag })` with a shorter lag, a write no longer becomes visible before an earlier one to the same record. A deleted tag came back and a rename was undone in every later read.
 - A detailed report with `sortColumn: null` gets a 501 that names the field. It answered 200 for one entry and an internal TypeError for two.
 - The link of a shared report refuses a range whose start is after its end, and a `WEEKLY` link one that is not a week, with 400 code 501 and Clockify's text, as measured on 2026-12-23. The twin answered 200 with an empty report, or with the total of the whole month beside seven days.
 - A report range that starts at a midnight that a clock change skips (America/Santiago, America/Havana, Atlantic/Azores) starts with the first instant of that day. It started an hour earlier, so a daily report had an entry of the evening before and a weekly report had the seven days before its own. Time off and automatic entries read such a time in the same way. No recording has a report bound at a skipped time, so the reply says `inferred`.

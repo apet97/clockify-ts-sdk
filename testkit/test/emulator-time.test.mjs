@@ -42,6 +42,22 @@ test("read lag keeps consecutive creates, renames and deletes in order for direc
     assert.equal(await observed(), undefined);
 });
 
+test("a shorter read lag shows the writes to one record in their order too", async () => {
+    const e = createClockifyEmulator({ visibilityDelayMs: { tags: 5000 } });
+    const names = async () => (await sample(e, "/tags")).map(row => row.name).filter(name => ["Ghost", "First", "Second"].includes(name));
+    const [ghost, kept] = [await sample(e, "/tags", "POST", { name: "Ghost" }), await sample(e, "/tags", "POST", { name: "First" })];
+    e.configure({ lag: { tags: 100 } });
+    await sample(e, "/tags/" + kept.id, "PUT", { name: "Second" });
+    assert.equal((await request(e, "/tags/" + ghost.id, "DELETE")).status, 200);
+    await e.advance(4999);
+    assert.deepEqual(await names(), []);
+    await e.advance(1);
+    assert.deepEqual(await names(), ["Second"]);
+    await sample(e, "/tags/" + kept.id, "PUT", { name: "First" });
+    await e.advance(100);
+    assert.deepEqual(await names(), ["First"]);
+});
+
 test("independent resource delays affect projects, tasks, tags and completed time entries", async () => {
     const e = createClockifyEmulator({ visibilityDelayMs: { tags: 1, tasks: 2, projects: 3, timeEntries: 4 } });
     const tag = await sample(e, "/tags", "POST", { name: "Visible first" });
