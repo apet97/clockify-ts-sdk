@@ -835,7 +835,9 @@ test("the exact tier preserves the legacy lean and full tool listings byte for b
         // else differs.
         // 2026-12-23: clockify_approvals_submit says that it submits the time only while the expenses have another approval period,
         // and end of clockify_entries_log that it is now only with durationSeconds alone. Nothing else differs.
-        full: "7f9d079de2299ec886a50c0ab823320730967077382150507b3c5bfac51ccb21",
+        // 2026-12-23: since of clockify_projects_set_member_rate says which existing entries the rate changes, and
+        // roundTimeEntryDuration of clockify_invoices_import_time that a line rounds its hours. Nothing else differs.
+        full: "f804befab804bc2627c8063cb8b027e3564ee72a04e6a41b41ded884363b82e5",
     };
     for (const [selector, digest] of Object.entries(snapshots)) {
         const entry = fileURLToPath(new URL("../src/index.ts", import.meta.url));

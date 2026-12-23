@@ -632,6 +632,8 @@ A project total can disagree with its entries. Check the entries and the total b
   summary and weekly reports count it like any entry
   ([days off](../spec/evidence/recordings/live-attendance-days.json), [more days off](../spec/evidence/recordings/live-attendance-more.json),
   [entries](../spec/evidence/recordings/live-time-off-entries.json)).
+- Times in a report are exact unless the request has `rounding: true`. All recordings of it are from a workspace with
+  `timeRoundingInReports: false`; what a workspace with `true` answers is not measured.
 - A detailed report names its rows `timeEntries` or `timeentries`. `detailedEntries` reads both.
 - A summary report takes one to three groups.
 - A detailed report or export can run for minutes. Set `timeoutInSeconds` for one that needs more than the 180 s of a
@@ -670,6 +672,13 @@ A project total can disagree with its entries. Check the entries and the total b
 
 `@apet97/clockify115-sdk/money` converts each of them and refuses an inexact amount. A rate is written as
 `{amount}`. A read of a rate route answers 405: the project or the membership holds the value.
+
+A new rate of a project, or of a member in a project, also changes entries that exist. With `since` these are all entries
+that start at that moment or later, also those marked as invoiced. Without `since` they are the entries from 00:00 UTC of
+the current day on, so earlier entries keep the old rate and a report over last month does not change. A `since` in the
+future is refused with 400
+([`live-rates-on-entries.json`](../spec/evidence/recordings/live-rates-on-entries.json) rows 44 to 119). Not measured: the
+rate of a task, and the rate of a member of the workspace.
 
 ## Invoices
 
@@ -711,6 +720,14 @@ A project total can disagree with its entries. Check the entries and the total b
   `defaults.defaultImportTimeItemTypeId`, which the `PUT` schema does not have; the recordings show it only without a
   changed value in these fields. To change the label of the total amount, send `labels.totalAmountDue`. No SDK, CLI
   or MCP path rewrites the settings.
+- An import rounds the hours of each line to hundredths, and then multiplies. So an invoice differs from a report over the
+  same time by some cents, and the grouping can change the amount. 90, 20, 40 and 50 minutes at 50.00, 50.00, 41.00 and
+  33.00 earn 146.50, and the invoice had 1.50, 0.33, 0.67 and 0.83 hours and the amount 146.36 (`money-imports.json` row
+  17). With `roundTimeEntryDuration: true` each entry was first rounded by the rounding setting, here to the nearest 15
+  minutes, and the amount was 143.00 (row 65).
+- Without `TAX` in `visibleZeroFields`, the recorded invoices with 10 % and 3 % have `taxAmount` and `tax2Amount` 0, and
+  `amount` is the subtotal less the discount (`money-items.json` rows 33 to 54). No recording has a charged second tax.
+  The MCP invoice tools return the warning `tax_not_charged` for such an invoice.
 
 ## Expenses
 

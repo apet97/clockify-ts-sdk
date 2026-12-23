@@ -5,7 +5,7 @@ import { projectEstimateBody, projectMembershipsBody, projectUpdate } from "@ape
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { DEFAULT_PAGE_SIZE, RATE_SINCE, rateInput, ratePreview, rateStart, zNumberLike, zPageSize } from "../arg-shapes.js";
+import { DEFAULT_PAGE_SIZE, rateInput, ratePreview, rateStart, zNumberLike, zPageSize } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import { checkedWrite, dispatchedWrite, deleteAfterUpdateError, defineGuardedTool, defineTool, entityId, InvalidToolArguments, replacedFields, replacingWrite, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
 import { workspacePlan } from "../workspace-diagnostics.js";
@@ -21,7 +21,7 @@ const PROJECT_NOTE_SCHEMA = z.string().max(16_384);
 const PROJECT_MEMBERSHIP_RATE_SCHEMA = z
     .object({
         amount: zNumberLike(z.number().int()).describe("Integer minor-unit rate amount."),
-        since: z.string().min(1).optional().describe(RATE_SINCE),
+        since: z.string().min(1).optional().describe("Effective-from date or timestamp."),
     })
     .strict();
 const PROJECT_MEMBERSHIP_SCHEMA = z
@@ -449,6 +449,8 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 projectId: z.string().min(1),
                 userId: z.string().min(1),
                 ...rateInput,
+                // live-rates-on-entries.json rows 48 to 90. The same is not measured for a task or a member of the workspace.
+                since: rateInput.since.describe("Date or timestamp. Existing entries from then on change too, also invoiced ones. Default: today (UTC)."),
             },
             idempotent: true,
         },
