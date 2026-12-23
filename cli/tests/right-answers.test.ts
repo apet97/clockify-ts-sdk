@@ -37,7 +37,8 @@ describe("expenses", () => {
 
         expect(await cli("expenses", "update", id, ...values, "--user", user)).toMatchObject({ code: 0 });
 
-        expect([...(update.mock.calls[0]?.[0].changeFields ?? [])].sort()).toEqual([...fields].sort());
+        const sent = update.mock.calls[0]?.[0] as { changeFields?: string[] };
+        expect([...(sent.changeFields ?? [])].sort()).toEqual([...fields].sort());
         expect((await client.expenses.get({ workspaceId, expenseId: id })).userId).toBe(user);
     });
 });
