@@ -19,10 +19,10 @@ interface Intent {
     steps: Array<Pick<PlanStep, "tool" | "why">>;
 }
 
-/** What may stand between the verb and the record that it makes. */
-const DETERMINERS = String.raw`(?:(?:an?|the|my|new|another|some|private|public|billable|\d+(?:[.,]\d+)?|two|three)\s+)*`;
 /** "Add a project member" makes no project. */
-const NOT_ITS_PARTS = String.raw`(?!\s+(?:reports?|members?|managers?|rates?|budgets?|estimates?|templates?|invoices?|expenses?|custom|fields?)\b)`;
+const NOT_WORK_OBJECTS = "reports?|members?|managers?|rates?|budgets?|estimates?|templates?|invoices?|expenses?|fields?|hours?|entr(?:y|ies)";
+/** The first project, task, tag or client that the verb names, with its own words before it: "a website project", but not "Alice to project X". */
+const WORK_OBJECT = String.raw`(?:(?!(?:to|for|on|in|of|from|with|by|at|and|named|called|${NOT_WORK_OBJECTS})\b)\S+\s+)*?(?:projects?|tasks?|tags?|clients?|work packages?)(?![\w-]|\s+(?:custom|${NOT_WORK_OBJECTS})\b)`;
 
 const SEARCH: Omit<Intent, "match"> = {
     label: "find a domain tool",
@@ -50,7 +50,7 @@ const INTENTS: Intent[] = [
         ...SEARCH,
     },
     {
-        match: new RegExp(String.raw`^(?:start\s+(?:an?\s+)?new\s+(?:project|client)|(?:create|set ?up|add)\s+${DETERMINERS}(?:projects?|tasks?|tags?|clients?|work packages?))\b${NOT_ITS_PARTS}`, "i"),
+        match: new RegExp(String.raw`^(?:start\s+(?:an?\s+)?new\s+(?:project|client)\b|(?:create|set ?up|add)\s+${WORK_OBJECT})`, "i"),
         label: "create reusable work objects",
         steps: [
             { tool: "clockify_create_work_package", why: "Create or reuse client/project/task/tags (repeat-safe with the default upsert)." },
@@ -100,7 +100,7 @@ const INTENTS: Intent[] = [
         ],
     },
     {
-        match: new RegExp(String.raw`^(?:log|track|record time|(?:add|create)\s+${DETERMINERS}(?:time entr(?:y|ies)|time(?! ?off)|hours?|minutes?))\b`, "i"),
+        match: /^(?:log|track|record time|(?:add|create)\s+(?:(?:an?|the|my|new|another|some|billable|[\d.,]+|two|three)\s+)*(?:time(?! ?off)|hours?|minutes?|[\d.,]+h))\b/i,
         label: "log finished work",
         steps: [
             { tool: "clockify_create_work_package", why: "Create or reuse the project/task/tag the entry needs (repeat-safe with the default upsert)." },

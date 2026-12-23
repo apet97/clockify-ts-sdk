@@ -88,8 +88,12 @@ describe("planChange — representative goals route to the expected ordered tool
         ["create a private project for client Acme", ["clockify_create_work_package"]],
         ["add 3 tasks to project X", ["clockify_create_work_package"]],
         ["set up a new client", ["clockify_create_work_package"]],
+        ["create a website project for Acme", ["clockify_create_work_package"]],
+        ["add a design task on project Website", ["clockify_create_work_package"]],
+        ["create a time-tracking project", ["clockify_create_work_package"]],
         ["create a time entry on project Website", ["clockify_create_work_package", "clockify_log_work"]],
         ["add 2 hours to project Website", ["clockify_create_work_package", "clockify_log_work"]],
+        ["add 2h to project Website", ["clockify_create_work_package", "clockify_log_work"]],
         ["add an expense to project Website", ["clockify_record_expense"]],
     ] as const)("plans the requested operation for %s", async (goal, writes) => {
         const env = envelopeOf(await planChange(ctx, { goal }));
@@ -102,6 +106,8 @@ describe("planChange — representative goals route to the expected ordered tool
         "add Alice to project X",
         "add a member to the project",
         "add a project member",
+        "create a shared report named Client hours",
+        "create a client-hours report",
         "add a rate to a project",
         "add time off for Alice",
         "set up a custom field for projects",
