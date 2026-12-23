@@ -63,6 +63,7 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | What you had | What to write now |
 |---|---|
 | A time without a zone in `clockify_fix_entry`, `clockify_demo_cleanup` or a review, or a plain date in the first two <!-- `clockify_fix_entry` (`start_after`, `start_befor --> | Add `Z` or an offset: `2026-06-01T09:00:00Z`. |
+| A plain `end` date of `clockify_review_day` or `clockify_review_week` <!-- `clockify_review_day` and `clockify_review_week` ta --> | Pass the last day of the range. It counts now: for 1 to 5 December, `"end": "2026-12-05"`, not the 6th. |
 | `clockify_time_off_policies_create` without `timeUnit` <!-- `clockify_time_off_policies_create` needs `timeU --> | `DAYS` or `HOURS`. |
 | Your own resend after "Too many requests" <!-- Write tools send a write again when Clockify ref --> | Remove it: the server resends what Clockify's own rate limit refused. |
 | A retry of a write after a 4xx or 429 reply <!-- A write answered with any Clockify error reply ( --> | Read back first. The recovery is `retryable: false`. |

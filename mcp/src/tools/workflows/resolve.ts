@@ -511,6 +511,11 @@ export function summarizeEntries(
     };
 }
 
+const isDay = (value: unknown) => /^\d{4}-\d{2}-\d{2}$/.test(str(value));
+
+/** A plain end date is the last day of the range, so the range ends at the next midnight. */
+const afterDay = (end: string, given: unknown) => isDay(given) ? new Date(Date.parse(end) + 86_400_000).toISOString() : end;
+
 /**
  * The days a review covers, as UTC midnights of the account's calendar days; reviewWindow turns them into instants.
  * Which day is "today" and which day a week starts on come from the calendar (the account's time zone and week start).
@@ -525,7 +530,7 @@ export function dateRange(
             throw new Error(`invalid range: ${!str(args.start) ? "start" : "end"} is required with the other boundary`);
         }
         const start = normalizeDate(str(args.start));
-        const end = normalizeDate(str(args.end));
+        const end = afterDay(normalizeDate(str(args.end)), args.end);
         for (const [field, value] of [
             ["start", start],
             ["end", end],
@@ -567,7 +572,7 @@ export function reviewWindow(
     timeZone: string,
 ): { start: string; end: string } {
     const instant = (value: string, given: unknown) =>
-        range.source === "range" && !/^\d{4}-\d{2}-\d{2}$/.test(str(given)) ? value : startOfDayIn(value.slice(0, 10), timeZone);
+        range.source === "range" && !isDay(given) ? value : startOfDayIn(value.slice(0, 10), timeZone);
     return { start: instant(range.start, args.start), end: instant(range.end, args.end) };
 }
 

@@ -25,8 +25,8 @@ const WEEK_DESCRIPTION = `${DAY_DESCRIPTION} Weeks start on the account's own we
 export function reviewInputSchema({ week }: { week: boolean }) {
     return {
         [week ? "week_start" : "date"]: z.string().optional().describe(week ? WEEK_DESCRIPTION : DAY_DESCRIPTION),
-        start: z.string().optional(),
-        end: z.string().optional(),
+        start: z.string().optional().describe("First day of another range, or its first instant with Z or an offset. Give end too."),
+        end: z.string().optional().describe("Last day of the range, YYYY-MM-DD (that day is included), or the instant at which it ends."),
         include_entries: z.boolean().optional(),
         max_rows: zNumberLike(z.number().int().min(0)).optional(),
     };
@@ -62,6 +62,7 @@ export async function reviewPeriod(ctx: Context, action: string, given: AnyRecor
     // A date has become midnight UTC by now. A time that the caller gave without a zone would mean the zone of this machine.
     checkBounds(range);
     const window = reviewWindow(range, args, calendar.timeZone);
+    if (Date.parse(window.end) <= Date.parse(window.start)) throw new Error(`invalid range: end ${JSON.stringify(given.end)} is not after start ${JSON.stringify(given.start)}`);
     if (reviewedStart !== undefined && Date.parse(reviewedStart) > Date.parse(window.start)) throw invalidStart(given.start);
     const reviewed = { start: reviewedStart ?? new Date(window.start).toISOString(), end: window.end };
     const userId = await selfId(ctx);

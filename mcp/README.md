@@ -376,8 +376,8 @@ key makes the call), not as the UTC instant that `Z` means. The listed user's zo
 offset is first turned into UTC. The start is inclusive, the end is exclusive, and both are cut to whole seconds. See
 [API behavior](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/api-behavior.md#dates-and-time-zones).
 
-- `clockify_review_day` and `clockify_review_week` need both `start` and `end` for a custom range. By default they review
-  the account's local day: they ask for it 14 hours wider on each side and keep the entries that start inside it.
+- `clockify_review_day` and `clockify_review_week` need both `start` and `end` for a custom range. A plain
+  date as `end` is the last day and counts. By default they review the account's local day: they ask for it 14 hours wider on each side and keep the entries that start inside it.
 - Without `date` or `week_start`, the day is today in the account's time zone (UTC when the zone is unknown).
 - The five report tools pass `timeZone` to Clockify unchanged. Clockify reads `dateRangeStart` and `dateRangeEnd` in that
   zone and renders the results in it. Pass `"UTC"` for literal UTC bounds.

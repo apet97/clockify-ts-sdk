@@ -66,7 +66,7 @@ describe("a default date while the account's time zone is not known", () => {
         ["clockify_review_day", {}],
         ["clockify_review_week", {}],
         ["clockify_review_day", { date: "2026-12-16" }],
-        ["clockify_review_day", { start: "2026-12-16", end: "2026-12-17" }],
+        ["clockify_review_day", { start: "2026-12-16", end: "2026-12-16" }],
     ])("%s %o says that its days are UTC days", async (tool, args) => {
         const { call } = await session(unknown);
         expect((await call(tool, args)).warnings).toMatchObject([{ code: "time_zone_unknown", message: expect.stringMatching(/UTC/) }]);
