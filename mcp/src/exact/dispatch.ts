@@ -108,11 +108,12 @@ function requestBody(ctx: Context, op: ExactOperation, args: Fields) {
 async function requestPreview(ctx: Context, op: ExactOperation, args: Fields) {
     const base = new URL(transport(ctx, op).baseUrl);
     const path = validateRequest(ctx, op, args);
-    const { body, carried = [], removed = [] } = await requestBody(ctx, op, args);
+    const { body, carried = [], changed = [], removed = [] } = await requestBody(ctx, op, args);
     // The body sent can differ from the caller's: a replacing update carries fields from the current record.
     await validateBody(op, body);
     const warnings = [
         ...(carried.length ? [{ message: `Clockify resets fields a ${op.method} leaves out; ${carried.join(", ")} were carried from the current record.` }] : []),
+        ...(changed.length ? [{ message: `This call also changes what you left out: ${changed.join(", ")}. The body shows the new values. A field that is not in it is cleared.` }] : []),
         ...(removed.length ? [{ message: `The list replaces the members of the project. It leaves out ${removed.join(", ")}, so they lose the project.` }] : []),
     ];
     return {
