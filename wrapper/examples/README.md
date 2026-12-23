@@ -16,7 +16,8 @@ Then set `CLOCKIFY_API_KEY` and `CLOCKIFY_WORKSPACE_ID` in the environment and r
 npx tsx examples/paginate-all.ts
 ```
 
-An example that calls Clockify exits with a message if a variable is missing.
+An example that calls Clockify exits with a message if a variable is missing. `quickstart.ts` instead sends the key
+`demo-key` and reports that the health check did not pass.
 **Examples that create or delete records do so in your workspace. Use a sandbox workspace, never production data.**
 
 ## Catalogue
@@ -44,7 +45,7 @@ An example that calls Clockify exits with a message if a variable is missing.
 | [`quickstart.ts`](./quickstart.ts) | `clockifyDiagnostics`, `client.health()` | Local diagnostics, a client, then a health probe. Set `CLOCKIFY_BASE_URL` to a mock or sandbox to run it with no live account. |
 | [`paginate-all.ts`](./paginate-all.ts) | `iterAll`, `iterPages` | Reads every project with `iterAll`, then again with `iterPages` and prints the progress per page. |
 | [`generate-report.ts`](./generate-report.ts) | `client.reports.*` | Reads a detailed report of the last 7 days and prints the first 10 entries. |
-| [`typed-errors.ts`](./typed-errors.ts) | `isClockifyApiError`, `promoteApiError`, `isRateLimitError`, `getRateLimitFromError` | Three catch styles: type guard at the edge, promote then narrow, and direct guards. |
+| [`typed-errors.ts`](./typed-errors.ts) | `classifyClockifyError`, `promoteApiError`, `isRateLimitError`, `getRateLimitFromError` | Three catch styles: match on the stable code, promote then narrow, and direct guards. |
 | [`structured-logging.ts`](./structured-logging.ts) | `hooks` | Request, response, error and retry events to a Pino-shaped logger. |
 | [`handle-abort.ts`](./handle-abort.ts) | `isAbortError`, `promoteApiError`, `AbortController` | Catches `ClockifyAbortError` after `controller.abort()`, apart from server timeouts. |
 | [`paginated-list-basic.ts`](./paginated-list-basic.ts) | `paginatedList`, `PaginatedList` | Async iteration, `.toArray({ limit })` and `.pages()` with page metadata. |
