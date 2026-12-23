@@ -833,7 +833,9 @@ test("the exact tier preserves the legacy lean and full tool listings byte for b
         // users or groups, and clockify_scheduling_capacity and clockify_scheduling_publish that start and end need a time and a
         // zone. The last two no longer describe extra, and clockify_scheduling_publish says whose drafts it publishes. Nothing
         // else differs.
-        full: "95ba85918742af885a5f8c81de494be778d432d00f6b8dcd5fd60c4d2f3db6c1",
+        // 2026-12-23: clockify_approvals_submit says that it submits the time only while the expenses have another approval period,
+        // and end of clockify_entries_log that it is now only with durationSeconds alone. Nothing else differs.
+        full: "7f9d079de2299ec886a50c0ab823320730967077382150507b3c5bfac51ccb21",
     };
     for (const [selector, digest] of Object.entries(snapshots)) {
         const entry = fileURLToPath(new URL("../src/index.ts", import.meta.url));

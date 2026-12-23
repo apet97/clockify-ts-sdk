@@ -29294,7 +29294,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/workspace-access.ts",
-        "line": 153,
+        "line": 159,
         "anchor": "const { data: users, partial, lastPageHeader } = await readPage(client.users.list({ workspaceId, \"include-roles\": true, \"page-size\": paging.workspaceRoles,"
       },
       "wanted": "Compare omitted, true and false on one manager account, retaining query and role-key presence. String `\"true\"` and a boolean serialize identically. Internal typing is distinguishable only in SDK tests."
