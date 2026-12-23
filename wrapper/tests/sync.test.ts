@@ -202,12 +202,45 @@ describe("workspace sync", () => {
         const start = mock.requests.length;
         const replies = await Promise.all(["TAG_DELETED", "NEW_TAG", "NEW_TAG"].map((event) => receiver.receive(delivery(event, tag))));
         expect(replies.map((r) => r.status)).toEqual([200, 200, 200]);
-        expect(results.map((result) => result.revision)).toEqual([2, 2, 2]);
+        expect(results.map((result) => result.revision)).toEqual([2]);
         expect(mock.requests.slice(start).every((request) => request.path.includes("/tags?"))).toBe(true);
         expect((await sync.snapshot()).records.find((row) => row.id === tag.id)?.data.name).toBe("current");
         await ws.tags.delete({ tagId: tag.id });
         await receiver.receive(delivery("TAG_UPDATED", tag));
         expect(results.at(-1)?.removed).toEqual([{ kind: "tags", id: tag.id }]);
+    });
+
+    it("reads one time for all the deliveries that wait for the same list", async () => {
+        const { mock, receiver, sync, results } = await setup({
+            seed: { entries: [{ timeInterval: { start: "2026-03-01T10:00:00Z", end: "2026-03-01T11:00:00Z" } }] },
+        });
+        await sync.full();
+        const start = mock.requests.length;
+        const own = mock.state.entries.find((entry) => entry.id === mock.fixtures.entries.own.id)!;
+        const other = mock.state.entries.find((entry) => entry.userId !== mock.userId)!;
+        const known = mock.state.entries.filter((entry) => entry.userId === mock.userId);
+        expect(known.length).toBeGreaterThan(1);
+        own.description = "retitled";
+        const replies = await Promise.all(Array.from({ length: 60 }, (_, index) =>
+            receiver.receive(delivery("TIME_ENTRY_UPDATED", index % 3 === 0 ? other : known[index % known.length]))));
+        expect(new Set(replies.map((reply) => reply.status))).toEqual(new Set([200]));
+        const paths = mock.requests.slice(start).map((request) => request.path.replace(/\?.*/, ""));
+        // One read of each of the two users, and no read of the whole roster.
+        expect(paths.sort()).toEqual([mock.userId, other.userId].map((id) => `/workspaces/${mock.workspaceId}/user/${id}/time-entries`).sort());
+        expect(results.flatMap((result) => result.updated)).toEqual([{ kind: "timeEntries", id: own.id }]);
+    });
+
+    it("answers each waiting delivery with the failure of the read or of onResult that it shares", async () => {
+        const { ws, storage, mock } = await setup();
+        const sync = createSync(ws, storage);
+        await sync.full();
+        const onResult = vi.fn().mockRejectedValueOnce(new Error("store is down"));
+        const receiver = sync.webhooks({ expectedToken, onResult, onError() { /* reported by the status */ } });
+        const event = delivery("NEW_TAG", { id: mock.fixtures.tag.id });
+        const failed = await Promise.all([receiver.receive(event), receiver.receive(event)]);
+        expect(failed.map((reply) => reply.status)).toEqual([500, 500]);
+        expect((await receiver.receive(event)).status).toBe(200);
+        expect(onResult).toHaveBeenCalledTimes(2);
     });
 
     it("re-reads only the known parent and discovers new parents through the workspace", async () => {

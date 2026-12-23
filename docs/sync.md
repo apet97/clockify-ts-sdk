@@ -101,7 +101,7 @@ Use one endpoint and token for each workspace. The receiver is the SDK's [webhoo
 
 An unknown or changed parent gives a broader scan. If a task or entry leaves one list, the engine checks all visible parents for a move; a refresh of one parent cannot find a second copy elsewhere. If one scan has the same ID under two parents, it fails and keeps the earlier mirror.
 
-A duplicate or out-of-order delivery can cause more reads. There is no exactly-once guarantee. A late deletion event cannot delete a newer local record: a record leaves the snapshot only after a complete read of its scope, and that does not prove a physical deletion.
+Deliveries for the same list (the entries of one user, the tasks of one project, or one collection) that wait for a read share it: `onResult` runs one time, and each of them gets the status of that read. A duplicate or out-of-order delivery can cause more reads. There is no exactly-once guarantee. A late deletion event cannot delete a newer local record: a record leaves the snapshot only after a complete read of its scope, and that does not prove a physical deletion.
 
 ## Repair drift
 

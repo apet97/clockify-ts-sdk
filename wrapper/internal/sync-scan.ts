@@ -15,7 +15,13 @@ import { recordKey } from "./sync-storage.js";
 export interface RefreshScope {
     readonly kind: "tags" | "clients" | "projects" | "users" | "tasks" | "timeEntries";
     readonly parent?: string;
-    readonly id?: string;
+    /** The records that the deliveries name. */
+    readonly ids: Set<string>;
+}
+
+/** Deliveries with the same key read the same list, so those that wait share one read. */
+export function scopeKey({ kind, parent }: RefreshScope): string {
+    return kind + "/" + (parent ?? "");
 }
 
 const groups = new Map<string, RefreshScope["kind"]>();
@@ -40,7 +46,7 @@ export function scopeForDelivery(workspaceId: string, { event, payload }: Webhoo
         throw new TypeError("Invalid sync delivery or workspace.");
     }
     const parent = kind === "timeEntries" ? payload.userId : kind === "tasks" ? payload.projectId : undefined;
-    return { kind, ...(typeof parent === "string" && { parent }), ...(typeof payload.id === "string" && { id: payload.id }) };
+    return { kind, ...(typeof parent === "string" && { parent }), ids: new Set(typeof payload.id === "string" ? [payload.id] : []) };
 }
 
 /** How often a list is read when its rows move from page to page during the walk. */
@@ -222,14 +228,15 @@ export async function refreshScope(
         const task = scope.kind === "tasks";
         const parents = task ? "projects" : "users";
         const parent = scope.parent && next.get(parents + "/" + scope.parent);
-        const old = scope.id && next.get(scope.kind + "/" + scope.id);
-        if (parent && (!old || parentOf(old) === parent.id)) {
+        const keys = [...scope.ids].map((id) => recordKey({ kind: scope.kind, id }));
+        const moved = keys.some((key) => next.has(key) && parentOf(next.get(key)!) !== scope.parent);
+        if (parent && !moved) {
             const fresh = new Map<string, SyncRecord>();
             if (task) await tasks(parent.id, fresh);
             else await entries(parent.id, fresh);
             const changedParent = previous.some((row) => row.kind === scope.kind &&
                 (parentOf(row) === parent.id) !== fresh.has(recordKey(row)));
-            if (!changedParent && (!scope.id || fresh.has(scope.kind + "/" + scope.id))) {
+            if (!changedParent && keys.every((key) => fresh.has(key))) {
                 for (const [key, row] of fresh) next.set(key, row);
                 return next;
             }

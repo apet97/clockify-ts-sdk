@@ -182,6 +182,23 @@ describe("the workspace change stream", () => {
         await feed.close();
     });
 
+    it("reads only the users that a burst of deliveries names, each one time", async () => {
+        const { mock, ws, storage } = await setup();
+        mock.state.entries.push({ ...mock.state.entries.find((entry) => entry.userId === mock.userId)!, id: "e40000000000000000000001" });
+        const feed = ws.changes({ storage });
+        const receiver = feed.webhooks({ expectedToken: token });
+        await feed.reconcile();
+        const start = mock.requests.length;
+        const other = mock.state.entries.find((entry) => entry.userId !== mock.userId)!;
+        const burst = [...mock.state.entries.filter((entry) => entry.userId === mock.userId), other];
+        expect(burst.length).toBeGreaterThan(2);
+        const replies = await Promise.all([...burst, ...burst].map((entry) => receiver.receive(message("TIME_ENTRY_UPDATED", entry))));
+        expect(new Set(replies.map((reply) => reply.status))).toEqual(new Set([200]));
+        expect(mock.requests.slice(start).map((request) => request.path.replace(/\?.*/, "")).sort())
+            .toEqual([mock.userId, other.userId].map((id) => `/workspaces/${mock.workspaceId}/user/${id}/time-entries`).sort());
+        await feed.close();
+    });
+
     it("never sleeps past a verified commit racing an empty log read", async () => {
         const { ws, mock, storage } = await setup();
         const writer = ws.changes({ storage });

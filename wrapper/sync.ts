@@ -1,7 +1,7 @@
 import { retry } from "./generated/behavior-policy.js";
 import type { UnbrandedNumber } from "./internal/domain-brand.js";
 import type { IdInput } from "./internal/domain-ids.js";
-import { diff, refreshScope, type RefreshScope, scanLimits, scopeForDelivery } from "./internal/sync-scan.js";
+import { diff, refreshScope, type RefreshScope, scanLimits, scopeForDelivery, scopeKey } from "./internal/sync-scan.js";
 import { validateBatch, validateSnapshot } from "./internal/sync-storage.js";
 import type { Workspace } from "./scoped-client.js";
 import { MAX_TIMER_MS } from "./src/core/request.js";
@@ -82,6 +82,7 @@ export interface ReconciliationSchedule {
 }
 
 export interface SyncWebhookOptions extends Pick<WebhookReceiverOptions, "expectedToken" | "onError" | "maxBodyBytes"> {
+    /** Called once for each read. Deliveries for the same list that wait for a read share it. */
     readonly onResult?: (result: SyncResult) => void | Promise<void>;
 }
 
@@ -144,8 +145,11 @@ export function createSync(ws: Workspace, storage: SyncStorage, options: SyncOpt
         }
         throw new Error("Concurrent sync repeatedly changed the workspace. Reconcile again.");
     }
-    function enqueue(source: SyncResult["source"], scope?: RefreshScope): Promise<SyncResult> {
-        const result = pending.then(() => execute(source, scope));
+    function enqueue(source: SyncResult["source"], scope?: RefreshScope, onStart?: () => void): Promise<SyncResult> {
+        const result = pending.then(() => {
+            onStart?.();
+            return execute(source, scope);
+        });
         pending = result.then(() => undefined, () => undefined);
         return result;
     }
@@ -156,14 +160,21 @@ export function createSync(ws: Workspace, storage: SyncStorage, options: SyncOpt
         snapshot,
         schedule: (config) => schedule(reconcile, config),
         webhooks({ onResult, ...config }) {
+            const waiting = new Map<string, { scope: RefreshScope; done: Promise<void> }>();
+            async function refresh(key: string, scope: RefreshScope) {
+                const result = await enqueue("webhook", scope, () => waiting.delete(key));
+                await onResult?.(result);
+            }
             const { node, receive, fetch } = createWebhookReceiver({
                 ...config, handlers: {},
                 async onUnhandled(delivery) {
                     const scope = scopeForDelivery(workspaceId, delivery);
-                    if (scope) {
-                        const result = await enqueue("webhook", scope);
-                        await onResult?.(result);
-                    }
+                    if (!scope) return;
+                    const key = scopeKey(scope);
+                    const pending = waiting.get(key);
+                    if (pending) for (const id of scope.ids) pending.scope.ids.add(id);
+                    else waiting.set(key, { scope, done: refresh(key, scope) });
+                    await waiting.get(key)!.done;
                 },
             });
             return { node, receive, fetch };
