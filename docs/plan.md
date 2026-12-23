@@ -83,7 +83,7 @@ By default `apply` reads Clockify after an uncertain answer (`readBack`). For a 
 
 To settle an item yourself:
 
-1. Check that no sender is still active. A worker sends a pending item only within the 30 s write deadline of its reservation, so `ws.apply(plan, { recoverPending: true })` reads back only an item older than that plus the 5 s lag wait.
+1. Check that no sender is still active. A worker sends a pending item only within the 30 s write deadline of its reservation, so `ws.apply(plan, { recoverPending: true })` reads back only an item older than that plus the 5 s lag wait. The age comes from the clock of the computer: if workers on several machines share a journal, keep their clocks within a few seconds of each other. A worker whose clock is 40 s ahead takes a write that is still under way as abandoned and can send it a second time.
 2. Compare Clockify with the original request.
 3. Resolve the item only if you can establish the outcome.
 
