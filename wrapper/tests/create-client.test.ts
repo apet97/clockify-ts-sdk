@@ -1694,6 +1694,19 @@ describe("createClockifyClient retryPolicy nested-loop prevention (RETRY-001/P02
         expect(calls).toBe(3);
     });
 
+    it.each([[429, undefined], [408, undefined], [429, 1]])("ends a call at once on a status outside retryableStatusCodes (%i, maxRetries on the call: %s)", async (status, maxRetries) => {
+        const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async () =>
+            new Response("{}", { status, headers: { "Retry-After": "0", "Content-Type": "application/json" } }));
+        const onRetry = vi.fn();
+        const client = createClockifyClient({
+            apiKey: "k", fetch, hooks: { onRetry },
+            retryPolicy: { maxRetries: 2, retryableStatusCodes: [500, 502, 503, 504], computeDelay: () => 0 },
+        });
+        await expect(client.users.getCurrentUser({}, maxRetries === undefined ? {} : { maxRetries })).rejects.toMatchObject({ statusCode: status });
+        expect(fetch).toHaveBeenCalledOnce();
+        expect(onRetry).not.toHaveBeenCalled();
+    });
+
     it("passes maxRetries: 0 to the generated layer whenever retryPolicy is set, even retryPolicy: false", async () => {
         const dispatch = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 503 }));
         const client = createClockifyClient({

@@ -852,6 +852,7 @@ const ANCHORS = [
         "const canRetry = repeatable && mayRetry();",
         "response = await dispatch(input, template.redirect, ctx, hooks, send, signal, canRetry && readAhead);",
         "if (!canRetry || !transport.shouldRetryResponse(response, repeatable, policy.retryableStatusCodes)) {",
+        "if (!response.ok && !policy.retryableStatusCodes.includes(response.status)) budget.limit = budget.spent;",
         'return { kind: "complete", value: response };',
         "mayHaveApplied = await transport.answerMayHaveApplied(response, read, signal);",
         "signal.throwIfAborted();",
