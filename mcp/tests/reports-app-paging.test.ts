@@ -150,6 +150,58 @@ describe("the billable time of the App model", () => {
     });
 });
 
+describe("a report without EARNED or without amounts", () => {
+    const FILTERS = {
+        summary: { summaryFilter: { groups: ["PROJECT"] } },
+        detailed: { detailedFilter: { page: 1, pageSize: 50 } },
+        weekly: { weeklyFilter: { group: "USER", subgroup: "TIME" } },
+    };
+    const KINDS = Object.entries(FILTERS);
+    const WEEK = { dateRangeStart: "2026-08-03", dateRangeEnd: "2026-08-09" };
+    const totals = (change: object = {}) => ({
+        // The totals of a recorded report of a member (reports.json row 87), in a workspace with two currencies.
+        totals: [{ totalTime: 11_800, totalBillableTime: 0, entriesCount: 8, totalAmount: 0, numOfCurrencies: 2, amounts: [], ...change }],
+        groupOne: [], timeEntries: [],
+    });
+
+    it.each(KINDS)("%s shows billable time 0 as unknown unless amounts has EARNED", async (kind, filter) => {
+        const requests = [["COST"], ["PROFIT"], ["COST", "PROFIT"], ["COST", "EARNED"], []];
+        const client = await connect(reportFetch(requests.map(() => totals())).fetch);
+        const shown: unknown[] = [];
+        for (const amounts of requests) {
+            const result = await client.callTool({ name: `clockify_reports_${kind}`, arguments: { ...WEEK, extra: { amounts }, ...filter } });
+            shown.push(reportsAppModel(result._meta?.[REPORTS_APP_MODEL_META_KEY]).totals.billableSeconds);
+        }
+        expect(shown).toEqual([null, null, null, 0, 0]);
+    });
+
+    it.each(KINDS)("%s has no amount total and says so when the role may not see amounts", async (kind, filter) => {
+        const sent: unknown[] = [];
+        const client = await connect(async (input, init) => {
+            const { amountShown } = await new Request(input, init).json() as { amountShown?: string };
+            sent.push(amountShown);
+            return amountShown === "HIDE_AMOUNT"
+                ? Response.json(totals())
+                : Response.json({ message: "Access Denied", code: 501 }, { status: 403 });
+        });
+        const result = await client.callTool({ name: `clockify_reports_${kind}`, arguments: { ...WEEK, ...filter } });
+        expect(sent).toEqual([undefined, "HIDE_AMOUNT"]);
+        expect(result.structuredContent).toMatchObject({ warnings: [{ code: "amounts_hidden" }] });
+        expect(result.structuredContent).not.toHaveProperty("meta.totalAmountMajor");
+        const model = reportsAppModel(result._meta?.[REPORTS_APP_MODEL_META_KEY]);
+        expect(model.totals).toMatchObject({ durationSeconds: 11_800, amounts: [] });
+        expect(model.warnings).toEqual(["Amounts are hidden in this report."]);
+    });
+
+    it("keeps an earned total of 0", async () => {
+        const client = await connect(reportFetch([totals({ numOfCurrencies: 1 })]).fetch);
+        const result = await client.callTool({ name: "clockify_reports_summary", arguments: { ...WEEK, ...FILTERS.summary } });
+        expect(result.structuredContent).toMatchObject({ meta: { totalAmountMajor: 0 } });
+        const model = reportsAppModel(result._meta?.[REPORTS_APP_MODEL_META_KEY]);
+        expect(model).toMatchObject({ totals: { amounts: [{ type: "TOTAL", value: 0 }] }, warnings: [] });
+    });
+});
+
 describe("Reports App canonical paging integration", () => {
     for (const tool of PAGED_TOOLS) {
         describe(tool.name, () => {

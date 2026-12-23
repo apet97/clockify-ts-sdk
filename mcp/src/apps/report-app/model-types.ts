@@ -18,6 +18,8 @@ export interface ReportsAppTotals {
     billableSeconds: number | null;
     entriesCount: number | null;
     amounts: Array<{ type: string; value: number; currency?: string }>;
+    /** Attendance only. */
+    overtimeSeconds?: number | null;
 }
 
 export interface ReportsAppLimits {
@@ -242,6 +244,7 @@ export interface ReportsAppBaseInput {
     timeZone?: string;
     /** The measure of the request that Clockify answered. */
     amountShown?: string | null | undefined;
+    amounts?: readonly string[] | null | undefined;
 }
 
 export interface ReportsAppPagedInput extends ReportsAppBaseInput {

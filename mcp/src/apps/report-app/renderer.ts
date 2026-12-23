@@ -38,6 +38,8 @@ interface BarDatum {
 
 const SHOWN_UNLABELED_AMOUNTS = 3;
 const MAX_INDENT_DEPTH = 3;
+/** An em space: CSS removes ordinary spaces at the start of a cell. */
+const INDENT = "\u2003";
 const TITLES: Record<ReportsAppModelV1["kind"], string> = {
     summary: "Summary ledger",
     detailed: "Detailed time ledger",
@@ -104,11 +106,14 @@ export class ReportsLedgerView {
         this.#renderPaging();
     }
 
-    setBusy(busy: boolean): void {
+    /** `failure` says why the loaded report was not replaced. */
+    setBusy(busy: boolean, failure?: string): void {
         if (this.#state.kind === "ready" && busy) {
             this.#state = { ...this.#state, kind: "refreshing" };
         } else if (this.#state.kind === "refreshing" && !busy) {
             this.#state = { ...this.#state, kind: "ready" };
+            this.#renderNotice(this.#state.model, failure);
+            this.#renderControls(this.#state.model);
         }
         const activeBusy = this.#state.kind === "refreshing";
         this.#elements.app.setAttribute("aria-busy", String(activeBusy));
@@ -244,7 +249,12 @@ export class ReportsLedgerView {
             items.push([amount.type, formatAmount(amount.value, amount.currency ?? model.currency)]);
         }
         if (model.kind === "attendance") {
-            items.push(["Overtime", duration(model.view.aggregates.overtimeSeconds)]);
+            const { overtimeSeconds } = model.totals;
+            const { aggregates } = model.view;
+            if (model.totals.durationSeconds === null) items.push(["Total time on this page", duration(aggregates.workSeconds)]);
+            items.push(typeof overtimeSeconds === "number"
+                ? ["Overtime", duration(overtimeSeconds)]
+                : ["Overtime on this page", duration(aggregates.overtimeSeconds)]);
         }
         if (items.length === 0) items.push(["Result", "No totals"]);
         this.#elements.totals.replaceChildren(
@@ -259,13 +269,12 @@ export class ReportsLedgerView {
         );
     }
 
-    #renderNotice(model: ReportsAppModelV1): void {
+    #renderNotice(model: ReportsAppModelV1, failure?: string): void {
         const messages = [...model.warnings];
         if (model.limits.omitted !== null && model.limits.omitted > 0) {
             messages.push(`${number(model.limits.omitted)} rows omitted from this bounded app view.`);
-        } else if (model.limits.truncated && messages.length === 0) {
-            messages.push("Some secondary App data was omitted to keep this view bounded.");
         }
+        if (failure) messages.unshift(failure);
         this.#elements.notice.hidden = messages.length === 0;
         this.#elements.notice.textContent = messages.join(" ");
     }
@@ -332,7 +341,7 @@ export class ReportsLedgerView {
                 this.#document,
                 ["Group", "Client", "Time", "Amount"],
                 rows.map((row) => [
-                    { text: `${"  ".repeat(Math.min(row.depth, MAX_INDENT_DEPTH))}${row.label}` },
+                    { text: `${INDENT.repeat(Math.min(row.depth, MAX_INDENT_DEPTH))}${row.label}` },
                     { text: row.clientName ?? "—" },
                     numericCell(nullableDuration(row.durationSeconds)),
                     numericCell(rowAmount(row, model.currency)),
@@ -440,7 +449,7 @@ export class ReportsLedgerView {
         );
         if (rows.length === 0) return emptyState(this.#document, search);
         const times = reportTimes(this.#document, model.query.timeZone,
-            rows.flatMap((row) => [row.date, row.startTime, row.endTime]));
+            rows.flatMap((row) => [dayOf(row.date), row.startTime, row.endTime]));
         const container = node(this.#document, "div", "report-stack");
         container.append(
             barChart(
@@ -457,9 +466,9 @@ export class ReportsLedgerView {
                 this.#document,
                 ["Date", "Person", "Start–end", "Work", "Break", "Overtime", "Time off", "State"],
                 rows.map((row) => [
-                    times.cell(row.date),
+                    times.cell(dayOf(row.date)),
                     { text: row.userName },
-                    times.cell(row.startTime, row.endTime),
+                    times.cell(clockOn(row.date, row.startTime), clockOn(row.date, row.endTime)),
                     numericCell(nullableDuration(row.workSeconds)),
                     numericCell(nullableDuration(row.breakSeconds)),
                     numericCell(nullableDuration(row.overtimeSeconds)),
@@ -480,7 +489,7 @@ export class ReportsLedgerView {
             [row.userName, row.projectName, row.categoryName, row.notes].join(" "),
         );
         if (rows.length === 0) return emptyState(this.#document, search);
-        const times = reportTimes(this.#document, model.query.timeZone, rows.map((row) => row.date));
+        const times = reportTimes(this.#document, model.query.timeZone, rows.map((row) => dayOf(row.date)));
         const container = node(this.#document, "div", "report-stack");
         if (model.view.chart.length) {
             container.append(barChart(
@@ -495,7 +504,7 @@ export class ReportsLedgerView {
                 this.#document,
                 ["Date", "Category", "Project / person", "Note", "Quantity", "Amount", "State"],
                 rows.map((row) => [
-                    times.cell(row.date),
+                    times.cell(dayOf(row.date)),
                     { text: row.categoryName },
                     {
                         text: [row.projectName, row.userName].filter(Boolean).join(" / ") || "—",
@@ -773,6 +782,17 @@ function rowAmount(row: RowMoney, currency?: string): string {
 
 function datePart(value: string): string {
     return value.length >= 10 ? value.slice(0, 10) : value;
+}
+
+/** The day of an attendance row or of an expense is its UTC day, whatever the zone of the report is. */
+function dayOf(value: string | null): string | null {
+    return value && datePart(value);
+}
+
+/** A local time without its date when it falls on the day of its row. */
+function clockOn(date: string | null, time: string | null): string | null {
+    const local = time !== null && CLOCK.exec(time)?.[5] === undefined;
+    return date !== null && local && time.startsWith(`${datePart(date)}T`) ? time.slice(11) : time;
 }
 
 const CLOCK = /^(?:(\d{4}-\d{2}-\d{2})[Tt ])?(\d{2}:\d{2})(?::(\d{2})(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/iu;

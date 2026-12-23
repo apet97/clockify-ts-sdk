@@ -150,6 +150,17 @@ describe("Reports ledger DOM renderer", () => {
         });
     });
 
+    it("indents a subgroup with a space that a browser keeps at the start of a cell", () => {
+        view.render(normalizeSummaryReport(
+            { groupOne: [{ name: "Website", children: [{ name: "Ada", children: [{ name: "Design" }] }] }, { name: "Shop" }] },
+            { ...RANGE, groups: ["PROJECT", "USER", "TASK"] },
+        ));
+        // CSS removes ASCII white space at the start of a line and keeps every other space.
+        const levels = Array.from(document.querySelectorAll("tbody tr td:first-child"), (cell) =>
+            /^\s*/u.exec(cell.textContent.replace(/^[ \t\n\r\f]+/u, ""))?.[0].length);
+        expect(levels).toEqual([0, 1, 2, 0]);
+    });
+
     it("does not call a report in one currency mixed because the workspace has a second currency", () => {
         const { rows } = recording("spec/evidence/role-rows/settings-one.json");
         expect(rows[154]!.response).toMatchObject({ totals: [{ numOfCurrencies: 2, totalAmountByCurrency: [{ currency: "USD" }] }] });
@@ -283,24 +294,58 @@ describe("Reports ledger DOM renderer", () => {
 
     it("uses the named report zone across midnight and leaves offsetless clock times local", () => {
         const startTime = "2026-08-03T23:15:00Z";
-        const date = "2026-08-04T00:00:00+02:00";
-        view.render(normalizeAttendanceReport({ entities: [{ date, startTime, endTime: "09:05" }] },
+        view.render(normalizeAttendanceReport({ entities: [{ date: "2026-08-04T00:00:00.000Z", startTime, endTime: "09:05" }] },
             { ...RANGE, page: 1, pageSize: 50 }));
         const times = Array.from(document.querySelectorAll("tbody time"));
-        expect(times.map((el) => el.getAttribute("datetime"))).toEqual([date, startTime, "09:05"]);
-        expect(times.map((el) => el.textContent)).toEqual(["2026-08-04 00:00", "2026-08-04 01:15", "09:05"]);
+        expect(times.map((el) => el.getAttribute("datetime"))).toEqual(["2026-08-04", startTime, "09:05"]);
+        expect(times.map((el) => el.textContent)).toEqual(["2026-08-04", "2026-08-04 01:15", "09:05"]);
         expect(document.body.textContent?.match(/Europe\/Belgrade/gu)).toHaveLength(1);
     });
 
-    it("retains the supplied expense instant and offset when there is no requested zone", () => {
-        const date = "2026-08-03T23:15:00-04:00";
-        view.render(normalizeExpenseReport({ expenses: [{ date }] }, {
+    it("retains the supplied start and offset when there is no requested zone", () => {
+        const start = "2026-08-03T23:15:00-04:00";
+        view.render(normalizeDetailedReport({ timeEntries: [{ timeInterval: { start } }] }, {
             dateRangeStart: RANGE.dateRangeStart, dateRangeEnd: RANGE.dateRangeEnd, page: 1, pageSize: 50,
         }));
-        const time = required(document.querySelector("tbody time"), "expense date");
-        expect(time.getAttribute("datetime")).toBe(date);
+        const time = required(document.querySelector("tbody time"), "start");
+        expect(time.getAttribute("datetime")).toBe(start);
         expect(time.textContent).toBe("2026-08-03 23:15");
         expect(document.body.textContent?.match(/-04:00/gu)).toHaveLength(1);
+    });
+
+    const attendanceRow = (report: object, day: string, zone?: string) => {
+        view.render(normalizeAttendanceReport(report as ClockifyApi.AttendanceReportResponse, {
+            dateRangeStart: "2018-10-01T00:00:00Z", dateRangeEnd: "2018-10-14T23:59:59Z", page: 1, pageSize: 50, ...(zone && { timeZone: zone }),
+        }));
+        const rows = Array.from(document.querySelectorAll("tbody tr"), (row) => Array.from(row.children, (cell) => cell.textContent));
+        return rows.find(([date]) => date === day);
+    };
+
+    it.each([
+        [21, "UTC", "2018-10-05", "22:30 – 23:30"],
+        [22, "Europe/Belgrade", "2018-10-06", "00:30 – 01:30"],
+        [23, "America/New_York", "2018-10-05", "18:30 – 19:30"],
+        [23, undefined, "2018-10-05", "18:30 – 19:30"],
+    ] as const)("shows the day and the clock times of recorded attendance row %i in zone %s", (row, zone, day, times) => {
+        const { response } = recording("spec/evidence/recordings/live-attendance-more.json").rows[row]!;
+        const cells = attendanceRow(response, day, zone);
+        expect(cells?.[2]).toBe(times);
+        const days = Array.from({ length: 14 }, (_, index) => `2018-10-${String(14 - index).padStart(2, "0")}`);
+        expect(Array.from(document.querySelectorAll("tbody tr td:first-child"), (cell) => cell.textContent)).toEqual(days);
+    });
+
+    it("names the day of an end after midnight", () => {
+        const entities = [{ date: "2018-11-22T00:00:00.000Z", zonedStart: "2018-11-22T08:00:00", zonedEnd: "2018-11-23T01:00:00" }];
+        expect(attendanceRow({ entities }, "2018-11-22", "Europe/Belgrade")?.[2]).toBe("08:00 – 2018-11-23 01:00");
+    });
+
+    it.each(["America/New_York", "Europe/Belgrade", undefined])("shows an expense on its stored UTC day in zone %s", (timeZone) => {
+        // Clockify's report over 2098-03-18 has the expense of 23:30Z, and the report over 2098-03-19 does not, in Europe/Belgrade too.
+        view.render(normalizeExpenseReport({ expenses: [{ date: "2098-03-18T23:30:00Z" }, { date: "2018-06-12T00:00:00Z" }] }, {
+            dateRangeStart: "2018-06-01T00:00:00Z", dateRangeEnd: "2018-06-30T23:59:59Z", page: 1, pageSize: 50, ...(timeZone && { timeZone }),
+        }));
+        expect(Array.from(document.querySelectorAll("tbody td:first-child"), (cell) => cell.textContent)).toEqual(["2098-03-18", "2018-06-12"]);
+        expect(document.querySelector("caption")?.textContent).toBe("Report rows");
     });
 
     it("keeps weekly fallback day keys out of the ruler and column headings", () => {
@@ -320,6 +365,43 @@ describe("Reports ledger DOM renderer", () => {
         expect(document.querySelector("figcaption")?.textContent).toBe("Work and overtime for top people by work time on this page");
         expect(document.querySelector(".chart-label")?.textContent).toBe("Person 12");
         expect(document.querySelectorAll(".chart-label")).toHaveLength(12);
+    });
+
+    const totalsShown = () => Object.fromEntries(Array.from(document.querySelectorAll("#totals .total"), (box) =>
+        [box.querySelector(".total-label")?.textContent, box.querySelector(".total-value")?.textContent]));
+
+    it("shows the time of the whole attendance report above page 1 of a recorded report over 56 rows", () => {
+        const report = recording("spec/evidence/recordings/live-settings-entries.json").rows[137]!.response as ClockifyApi.AttendanceReportResponse;
+        expect(report.entities).toHaveLength(50);
+        expect(report.totals).toMatchObject({ totalDuration: 14_400, entriesCount: 56 });
+        const model = normalizeAttendanceReport(report, page);
+        expect(isReportsAppModel(JSON.parse(JSON.stringify(model)))).toBe(true);
+        view.render(model);
+        expect(totalsShown()).toEqual({ "Total time": "4:00", Overtime: "0:00" });
+    });
+
+    it("says nothing about omitted data above a complete page that has a later page", () => {
+        const report = recording("spec/evidence/recordings/live-settings-entries.json").rows[137]!.response as ClockifyApi.AttendanceReportResponse;
+        view.render(normalizeAttendanceReport(report, page));
+        expect(document.querySelectorAll("tbody tr")).toHaveLength(50);
+        expect(required(document.querySelector<HTMLButtonElement>("#next"), "next").disabled).toBe(false);
+        expect(document.querySelector<HTMLElement>("#notice")).toMatchObject({ hidden: true, textContent: "" });
+    });
+
+    it.each([
+        ["one object", (totals: object) => totals],
+        ["a list with one object", (totals: object) => [totals]],
+    ])("takes overtime and the number of rows from totals sent as %s", (_form, sent) => {
+        const entities = Array.from({ length: 50 }, () => ({ userId: "u1", totalDuration: 3_600, overtime: 60 }));
+        const last = { entities, totals: sent({ totalDuration: 360_000, overtime: 57_600, entriesCount: 100 }) } as ClockifyApi.AttendanceReportResponse;
+        view.render(normalizeAttendanceReport(last, { ...page, page: 2 }));
+        expect(totalsShown()).toEqual({ "Total time": "100:00", Overtime: "16:00" });
+        expect(required(document.querySelector<HTMLButtonElement>("#next"), "next").disabled).toBe(true);
+    });
+
+    it("says that attendance sums cover one page when Clockify sends no totals", () => {
+        view.render(normalizeAttendanceReport({ entities: [{ totalDuration: 3_600, overtime: 60 }] }, page));
+        expect(totalsShown()).toEqual({ "Total time on this page": "1:00", "Overtime on this page": "0:01" });
     });
 
     it("labels summary group and report totals in the tool receipt's minor units", () => {

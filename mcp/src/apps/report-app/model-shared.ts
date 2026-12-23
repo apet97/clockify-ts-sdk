@@ -1,5 +1,6 @@
 import { Buffer } from "node:buffer";
 
+import { HIDE_AMOUNT } from "@apet97/clockify115-sdk/reports";
 import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
 
 import { isCurrencyCode, isRecord, REPORTS_APP_MODEL_BYTE_LIMIT } from "./constants.js";
@@ -9,6 +10,7 @@ import {
     type ReportsAppBudget,
 } from "./model-budget.js";
 import type {
+    ReportsAppBaseInput,
     ReportsAppLimits,
     ReportsAppPagedInput,
     ReportsAppPaging,
@@ -25,7 +27,21 @@ export const DESCRIPTION_BYTE_LIMIT = 512;
 const AMOUNT_TOTAL_LIMIT = 20;
 const LABEL_BYTE_LIMIT = 256;
 const LISTED_CURRENCIES = 5;
-const UNPROVEN_BILLABLE = new Set<string | null | undefined>(["COST", "PROFIT", "HIDE_AMOUNT"]);
+const UNPROVEN_BILLABLE = new Set(["COST", "PROFIT", HIDE_AMOUNT]);
+
+type ReportMeasure = Pick<ReportsAppBaseInput, "amountShown" | "amounts">;
+
+/** With both sent, `amounts` decides (docs/report-query.md). */
+function measures({ amountShown, amounts }: ReportMeasure): readonly string[] {
+    if (amounts?.length) return amounts;
+    return amountShown ? [amountShown] : [];
+}
+
+/** Clockify answers such a report with `totalAmount: 0`, which is a placeholder and not a sum. */
+export function amountsHidden(request: ReportMeasure): boolean {
+    const sent = measures(request);
+    return sent.length > 0 && sent.every((measure) => measure === HIDE_AMOUNT);
+}
 
 export function reportQuery(
     input: ReportsAppPagedInput,
@@ -48,10 +64,12 @@ export function reportQuery(
 export function reportTotals(
     totals: Array<ClockifyApi.TimeEntryReportTotals | null> | undefined,
     budget: ReportsAppBudget,
-    amountShown?: string | null,
+    request: ReportMeasure,
 ): ReportsAppTotals {
     const total = totals?.find((candidate) => candidate !== null);
     const billable = finiteNumber(total?.totalBillableTime);
+    const sent = measures(request);
+    const unproven = sent.length > 0 && sent.every((measure) => UNPROVEN_BILLABLE.has(measure));
     const sourceAmounts = total?.amounts ?? [];
     if (sourceAmounts.length > AMOUNT_TOTAL_LIMIT) {
         noteReportsAppBudget(budget, BUDGET_WARNINGS.totals);
@@ -59,7 +77,7 @@ export function reportTotals(
     return {
         durationSeconds: finiteNumber(total?.totalTime),
         // Clockify reports billable time for EARNED only and answers 0 for these measures (claim data.earned-time).
-        billableSeconds: billable === 0 && UNPROVEN_BILLABLE.has(amountShown) ? null : billable,
+        billableSeconds: billable === 0 && unproven ? null : billable,
         entriesCount: finiteNumber(total?.entriesCount),
         amounts: sourceAmounts.slice(0, AMOUNT_TOTAL_LIMIT).flatMap((amount) => {
             const value = finiteNumber(amount.value);
@@ -142,8 +160,11 @@ export function reportMoney(totals: unknown, rows: readonly unknown[] = []) {
 }
 
 export function appMoney(
-    source: unknown, rows: readonly unknown[], totals: ReportsAppTotals, budget: ReportsAppBudget,
+    source: unknown, rows: readonly unknown[], totals: ReportsAppTotals, budget: ReportsAppBudget, request: ReportMeasure = {},
 ) {
+    if (amountsHidden(request)) {
+        return { mixed: false, money: { totals: { ...totals, amounts: [] }, warnings: ["Amounts are hidden in this report."] } };
+    }
     const { currency, mixed, codes, breakdown, omitted, totalAmount } = reportMoney(source, rows);
     const warnings: string[] = [];
     if (mixed) {

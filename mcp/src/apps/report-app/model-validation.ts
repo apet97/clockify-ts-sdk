@@ -65,6 +65,7 @@ function isTotals(value: unknown): boolean {
         nullable(totals.durationSeconds, isFiniteNumber) &&
         nullable(totals.billableSeconds, isFiniteNumber) &&
         nullable(totals.entriesCount, isFiniteNumber) &&
+        optional(totals.overtimeSeconds, (value_) => nullable(value_, isFiniteNumber)) &&
         arrayOf(totals.amounts, (amount) => {
             const item = record(amount);
             return item !== undefined && isString(item.type) && isFiniteNumber(item.value) &&

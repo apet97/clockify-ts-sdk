@@ -44,6 +44,8 @@ export type ReportsWidgetState =
           readonly callToken: symbol;
           readonly model: ReportsAppModelV1;
           readonly toolInput: Record<string, unknown>;
+          /** The host started another call meanwhile, so `toolInput` is no longer the input of `model`. */
+          readonly superseded?: true;
       };
 
 export type ReportsWidgetEffect =
@@ -51,6 +53,7 @@ export type ReportsWidgetEffect =
     | { readonly kind: "clear_busy" }
     | { readonly kind: "start_busy"; readonly message: string }
     | { readonly kind: "render_model"; readonly model: ReportsAppModelV1 }
+    | { readonly kind: "keep_model"; readonly message: string }
     | {
           readonly kind: "show_fallback";
           readonly isError: boolean;
@@ -108,7 +111,7 @@ export function transitionReportsWidgetState(
                 event.arguments === undefined ? {} : structuredClone(event.arguments);
             if (state.kind === "refreshing") {
                 return {
-                    state: { ...state, toolInput: nextInput },
+                    state: { ...state, toolInput: nextInput, superseded: true },
                     effect: { kind: "none" },
                 };
             }
@@ -168,7 +171,9 @@ export function transitionReportsWidgetState(
             ) {
                 return { state, effect: { kind: "none" } };
             }
-            return applyToolResult(state.generation, event.arguments, event.result);
+            return isRecord(event.result) && event.result.isError === true
+                ? failedCallTransition(state, errorText(event.result))
+                : applyToolResult(state.generation, event.arguments, event.result);
         }
         case "direct_call_rejected": {
             if (
@@ -178,12 +183,25 @@ export function transitionReportsWidgetState(
             ) {
                 return { state, effect: { kind: "none" } };
             }
-            return fallbackTransition(state, event.message);
+            return failedCallTransition(state, event.message);
         }
         case "connect_failed":
         case "render_failed":
             return fallbackTransition(state, event.message);
     }
+}
+
+/** The loaded report stays, with the input that gave it, so that the person can try again. */
+function failedCallTransition(
+    state: Extract<ReportsWidgetState, { kind: "refreshing" }>,
+    message = "Report refresh failed.",
+): ReportsWidgetTransition {
+    if (state.superseded) return fallbackTransition(state, message);
+    const { generation, model, toolInput } = state;
+    return {
+        state: { kind: "ready", generation, model, toolInput },
+        effect: { kind: "keep_model", message },
+    };
 }
 
 function fallbackTransition(
@@ -207,7 +225,7 @@ function applyToolResult(
     const model = meta?.[REPORTS_APP_MODEL_META_KEY];
     const isError = parsed?.isError === true;
     if (isError || !isReportsAppModel(model)) {
-        return fallbackTransition({ generation, toolInput }, firstTextBlock(parsed), isError);
+        return fallbackTransition({ generation, toolInput }, errorText(parsed), isError);
     }
     return {
         state: { kind: "ready", generation, model, toolInput },
@@ -215,7 +233,10 @@ function applyToolResult(
     };
 }
 
-function firstTextBlock(result: Record<string, unknown> | undefined): string | undefined {
+/** The message of the server's error envelope, or the text of a result without one. */
+function errorText(result: Record<string, unknown> | undefined): string | undefined {
+    const message = record(record(result?.structuredContent).error).message;
+    if (typeof message === "string") return message;
     const content = result?.content;
     if (!Array.isArray(content)) return undefined;
     for (const item of content) {

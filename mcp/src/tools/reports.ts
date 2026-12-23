@@ -7,7 +7,7 @@ import type { McpServer, ServerContext } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
 import { REPORTS_APP_MIME_TYPE, REPORTS_APP_RESOURCE_URI } from "../apps/report-app/constants.js";
-import { reportMoney } from "../apps/report-app/model-shared.js";
+import { amountsHidden, reportMoney } from "../apps/report-app/model-shared.js";
 import { normalizeAttendanceReport } from "../apps/report-app/normalize-attendance.js";
 import { normalizeDetailedReport } from "../apps/report-app/normalize-detailed.js";
 import { normalizeExpenseReport } from "../apps/report-app/normalize-expense.js";
@@ -370,17 +370,23 @@ async function timeReport<Request extends { amountShown?: unknown }, Data>(
         const hidden = { ...request, amountShown: HIDE_AMOUNT };
         return { data: await run(hidden), request: hidden, warnings: AMOUNTS_HIDDEN };
     }
-    const { data, request: sent, amountsHidden } = await runTimeReport(request, run);
-    if (amountsHidden) amountsRefused.add(ctx.client);
-    return { data, request: sent, ...(amountsHidden && { warnings: AMOUNTS_HIDDEN }) };
+    const { data, request: sent, amountsHidden: refused } = await runTimeReport(request, run);
+    if (refused) amountsRefused.add(ctx.client);
+    return { data, request: sent, ...(refused && { warnings: AMOUNTS_HIDDEN }) };
 }
 
-function moneyReportResult(action: string, data: { totals?: unknown }, next?: SuccessOptions["next"], warnings?: SuccessOptions["warnings"]) {
+function moneyReportResult(
+    action: string,
+    data: { totals?: unknown },
+    request: Parameters<typeof amountsHidden>[0] = {},
+    warnings?: SuccessOptions["warnings"],
+    next?: SuccessOptions["next"],
+) {
     const { currency, totalAmount } = reportMoney(data?.totals);
     return successResult(action, data, {
         amountUnit: "minor",
         ...(currency && { currency }),
-        ...(typeof totalAmount === "number" && Number.isSafeInteger(totalAmount) && { totalAmountMajor: toMajor(totalAmount) }),
+        ...(!amountsHidden(request) && typeof totalAmount === "number" && Number.isSafeInteger(totalAmount) && { totalAmountMajor: toMajor(totalAmount) }),
         ...(warnings === AMOUNTS_HIDDEN && { coverage: AMOUNTS_HIDDEN_COVERAGE }),
     }, {
         entity: "report",
@@ -416,6 +422,8 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
             const result = moneyReportResult(
                 "clockify_reports_summary",
                 data,
+                sent,
+                warnings,
                 [
                     {
                         tool: "clockify_reports_detailed",
@@ -423,12 +431,11 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
                         reason: "Drill into the time entries behind these totals.",
                     },
                 ],
-                warnings,
             );
             return withReportsAppModel(
                 result,
                 () =>
-                    normalizeSummaryReport(data, { ...reportWindow(args), amountShown: sent.amountShown, groups: args.summaryFilter.groups }),
+                    normalizeSummaryReport(data, { ...reportWindow(args), amountShown: sent.amountShown, amounts: sent.amounts, groups: args.summaryFilter.groups }),
             );
         },
         "Confirm the date range and that summaryFilter.groups is set.",
@@ -456,7 +463,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
                 workspaceId: ctx.workspaceId,
             });
             const { data, request, warnings } = await timeReport(ctx, asked, (sent) => ctx.client.reports.detailed(sent));
-            const result = moneyReportResult("clockify_reports_detailed", data, undefined, warnings);
+            const result = moneyReportResult("clockify_reports_detailed", data, request, warnings);
             const appPage = await reportsAppPage(
                 canRenderReportsApp(server, call),
                 data,
@@ -472,7 +479,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
             return withReportsAppModel(
                 result,
                 () =>
-                    normalizeDetailedReport(appPage.data, { ...reportWindow(args), amountShown: request.amountShown, ...appPage.paging }),
+                    normalizeDetailedReport(appPage.data, { ...reportWindow(args), amountShown: request.amountShown, amounts: request.amounts, ...appPage.paging }),
             );
         },
         "Confirm the date range and that detailedFilter is set.",
@@ -503,13 +510,14 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
                 workspaceId: ctx.workspaceId,
             });
             const { data, request: sent, warnings } = await timeReport(ctx, request, (body) => ctx.client.reports.weekly(body));
-            const result = moneyReportResult("clockify_reports_weekly", data, undefined, warnings);
+            const result = moneyReportResult("clockify_reports_weekly", data, sent, warnings);
             return withReportsAppModel(
                 result,
                 () =>
                     normalizeWeeklyReport(data, {
                         ...reportWindow({ ...args, ...weeklyRange }),
                         amountShown: sent.amountShown,
+                        amounts: sent.amounts,
                         group: args.weeklyFilter.group,
                     }),
             );

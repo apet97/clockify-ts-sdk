@@ -1,6 +1,7 @@
+import { attendanceTimes } from "@apet97/clockify115-sdk/reports";
 import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
 
-import { REPORTS_APP_MODEL_VERSION } from "./constants.js";
+import { isRecord, REPORTS_APP_MODEL_VERSION } from "./constants.js";
 import {
     BUDGET_WARNINGS,
     createReportsAppBudget,
@@ -38,41 +39,49 @@ export function normalizeAttendanceReport(
     const pageRows = sourceRows.slice(0, REPORT_ROW_LIMIT);
     const rows = pageRows.map((row) => attendanceRow(row, budget));
     if (sourceRows.length > rows.length) noteReportsAppBudget(budget, BUDGET_WARNINGS.rows);
-    const aggregates = attendanceAggregates(pageRows);
+    const totals = attendanceTotals(data.totals);
     const model: ReportsAppModelV1 = {
         version: REPORTS_APP_MODEL_VERSION,
         sourceTool: "clockify_reports_attendance",
         kind: "attendance",
         query: reportQuery({ ...input, ...appPaging }, budget),
         totals: {
-            durationSeconds: aggregates.workSeconds,
+            durationSeconds: finiteNumber(totals.totalDuration),
             billableSeconds: null,
             entriesCount: null,
             amounts: [],
+            overtimeSeconds: finiteNumber(totals.overtime),
         },
         limits: reportLimits(rows.length, null),
         warnings: [],
         view: {
             kind: "attendance",
             rows,
-            aggregates,
+            aggregates: attendanceAggregates(pageRows),
             chart: attendanceChart(pageRows, budget),
-            paging: reportPaging(appPaging.page, appPaging.pageSize, rows.length),
+            paging: reportPaging(appPaging.page, appPaging.pageSize, rows.length, finiteNumber(totals.entriesCount)),
         },
     };
     return fitReportsAppModel(model, budget);
+}
+
+/** The totals of the whole report: one object in every recording, a list with that object in the SDK's type. */
+function attendanceTotals(value: unknown): Partial<Record<"totalDuration" | "overtime" | "entriesCount", number>> {
+    const totals: unknown = Array.isArray(value) ? value[0] : value;
+    return isRecord(totals) ? totals : {};
 }
 
 function attendanceRow(
     row: ClockifyApi.AttendanceDto,
     budget: ReportsAppBudget,
 ): AttendanceRow {
+    const { startTime, endTime } = attendanceTimes(row);
     return {
         userId: optionalText(row.userId, budget),
         userName: displayText(row.userName, budget, "(unnamed)"),
         date: optionalText(row.date, budget),
-        startTime: optionalText(row.startTime, budget),
-        endTime: optionalText(row.endTime, budget),
+        startTime: optionalText(startTime, budget),
+        endTime: optionalText(endTime, budget),
         workSeconds: finiteNumber(row.totalDuration),
         breakSeconds: finiteNumber(row.break),
         capacitySeconds: finiteNumber(row.capacity),

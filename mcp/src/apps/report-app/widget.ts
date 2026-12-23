@@ -51,6 +51,9 @@ function dispatch(event: ReportsWidgetEvent): void {
             view.setBusy(true);
             view.showTransient(effect.message);
             return;
+        case "keep_model":
+            view.setBusy(false, effect.message);
+            return;
         case "show_fallback":
             view.showFallback(effect.isError, effect.message);
             return;
@@ -84,8 +87,9 @@ async function start(): Promise<void> {
     app.addEventListener("toolcancelled", (cancelled) => {
         dispatch({ type: "host_tool_cancelled", reason: cancelled.reason });
     });
-    app.addEventListener("hostcontextchanged", (context) => {
-        view.applyHostContext(context);
+    app.addEventListener("hostcontextchanged", () => {
+        // The notification holds only the changed fields. The App has merged them into its context.
+        view.applyHostContext(app.getHostContext());
     });
     try {
         await app.connect();

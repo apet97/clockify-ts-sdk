@@ -12,12 +12,13 @@ import {
 } from "../src/apps/report-app/constants.js";
 import { normalizeDetailedReport } from "../src/apps/report-app/normalize-detailed.js";
 import { normalizeSummaryReport } from "../src/apps/report-app/normalize-summary.js";
+import { normalizeWeeklyReport } from "../src/apps/report-app/normalize-weekly.js";
 
 const host = vi.hoisted(() => ({
     listeners: new Map<string, (params: unknown) => void>(),
     callServerTool: vi.fn<(request: unknown) => Promise<unknown>>(),
     connect: vi.fn<() => Promise<void>>(),
-    getHostContext: vi.fn<() => undefined>(),
+    getHostContext: vi.fn<() => object | undefined>(),
     requestDisplayMode: vi.fn<(request: unknown) => Promise<unknown>>(),
     sendMessage: vi.fn<(message: unknown) => Promise<unknown>>(),
     teardownHandler: undefined as (() => unknown) | undefined,
@@ -37,7 +38,7 @@ vi.mock("@modelcontextprotocol/ext-apps/app-with-deps", () => ({
             return host.connect();
         }
 
-        getHostContext(): undefined {
+        getHostContext(): object | undefined {
             return host.getHostContext();
         }
 
@@ -97,6 +98,21 @@ describe("Reports App widget event handling", () => {
         );
         expect(await Promise.resolve(teardown())).toEqual({});
         expect(document.querySelector("#app")?.getAttribute("aria-busy")).toBe("false");
+    });
+
+    it("keeps theme, safe area and the full-screen button when the host reports only a changed field", () => {
+        // The App of ext-apps merges each notification into its context before it calls the listener.
+        host.getHostContext.mockReturnValue({
+            theme: "dark",
+            availableDisplayModes: ["inline", "fullscreen"],
+            safeAreaInsets: { top: 40, right: 0, bottom: 0, left: 0 },
+            containerDimensions: { width: 300 },
+        });
+        emit("hostcontextchanged", { containerDimensions: { width: 300 } });
+        const root = document.documentElement;
+        expect(root.dataset.theme).toBe("dark");
+        expect(root.style.getPropertyValue("--safe-top")).toBe("40px");
+        expect(document.querySelector<HTMLButtonElement>("#expand")?.hidden).toBe(false);
     });
 
     it("renders a real toolresult event then clears stale DOM for malformed metadata", () => {
@@ -261,6 +277,47 @@ describe("Reports App widget event handling", () => {
         expect(document.querySelector("#notice")?.textContent).toMatch(
             /interactive model is unavailable/i,
         );
+    });
+
+    it("keeps the page after a failed page turn, says why, and turns the page on the next try", async () => {
+        emit("toolinput", { arguments: { ...RANGE, detailedFilter: { page: 1, pageSize: 50 } } });
+        emit("toolresult", toolResult(validDetailedModel(1)));
+        const envelope = { ok: false, error: { code: "network", message: "Clockify did not answer." } };
+        host.callServerTool
+            .mockResolvedValueOnce({ isError: true, content: [{ type: "text", text: JSON.stringify(envelope) }], structuredContent: envelope })
+            .mockRejectedValueOnce(new Error("The host lost its connection."))
+            .mockResolvedValueOnce(toolResult(validDetailedModel(2)));
+        const next = required(document.querySelector<HTMLButtonElement>("#next"), "next");
+        const notice = () => document.querySelector("#notice")?.textContent;
+
+        for (const [index, message] of ["Clockify did not answer.", "The host lost its connection."].entries()) {
+            next.click();
+            await vi.waitFor(() => expect(notice()).toBe(message));
+            expectReportPageCall(index + 1, 2);
+            expect(document.querySelectorAll("tbody tr")).toHaveLength(50);
+            expect(document.querySelector("#title")?.textContent).toBe("Detailed time ledger");
+            expect(document.querySelector("#page-label")?.textContent).toContain("Page 1 ");
+            expect(document.querySelector("#app")?.getAttribute("aria-busy")).toBe("false");
+            for (const id of ["refresh", "change-dates"]) {
+                expect(document.querySelector<HTMLButtonElement>(`#${id}`)).toMatchObject({ hidden: false, disabled: false });
+            }
+        }
+        next.click();
+        await vi.waitFor(() => expect(document.querySelector("#page-label")?.textContent).toContain("Page 2 "));
+        expect(document.querySelector<HTMLElement>("#notice")?.hidden).toBe(true);
+    });
+
+    it("keeps the warnings of the report and its grouping after a failed regrouping", async () => {
+        const model = normalizeWeeklyReport({ groupOne: [{ name: "Ada" }], totals: [
+            { currency: "EUR", totalAmount: 1 }, { currency: "USD", totalAmount: 2 },
+        ] }, { ...RANGE, group: "USER" });
+        emit("toolresult", toolResult(model));
+        host.callServerTool.mockRejectedValue(new Error("No connection."));
+        const group = required(document.querySelector<HTMLSelectElement>("#weekly-group"), "weekly group");
+        group.value = "PROJECT";
+        group.dispatchEvent(new Event("change"));
+        await vi.waitFor(() => expect(document.querySelector("#notice")?.textContent).toBe("No connection. Totals mix currencies (EUR, USD)."));
+        expect(group.value).toBe("USER");
     });
 
     it("preserves a non-50 initiating offset across refresh, next, and previous", async () => {

@@ -52,6 +52,15 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 - A `start` or `end` on a day that is not in the calendar, such as `2026-04-31T23:59:59Z`, is refused by the entry, timer and cleanup tools, and the message names the day. `clockify_entries_list` and `clockify_demo_cleanup` read it as 1 May, so the list and the deletion took in entries of the next month.
 - `clockify_invoices_get`, `_update`, `_import_time` and `_items_add` return the warning `tax_not_charged` when the invoice has a tax and Clockify's tax amount is 0. The amount then looks final and lacks the tax.
 - Each answer with an hourly or cost rate (projects, members, tasks, entries, approval requests) has `amountUnit` and `rateUnit` in `meta`.
+- The report app shows the total time and the overtime of the whole attendance report. Before, both were the sum of the 50 rows of the page, without a word, and changed with each page. Next is off on the last page also when that page is full.
+- The report app shows when people started and stopped in an attendance report. The column was always empty, because Clockify sends these times as `zonedStart` and `zonedEnd`.
+- The report app shows the day of an attendance row and of an expense as Clockify counts it, the UTC day, and without a clock time. In a report with a time zone west of UTC it showed the day before, such as `2018-10-04 20:00` for 5 October.
+- A report without amounts has no amount total. A person whose role may not see amounts read `TOTAL = 0.00` in the report app, and `meta.totalAmountMajor: 0` in the result. The app now says that the amounts are hidden, and `totalAmountMajor` is left out.
+- The report app shows no billable time for a report asked for with `extra.amounts` without `EARNED`, as for `amountShown`. It showed `Billable = 0:00`, which Clockify answers for `COST` and `PROFIT` whatever was tracked.
+- The report app keeps the loaded report when a page turn, a refresh or a new grouping fails. It shows the message of the error above it, and every button works for the next try. Before, the report disappeared, the notice was the JSON of the error, and only the assistant could load the report again.
+- The report app no longer says that data was omitted above each complete page that has a later page.
+- The report app indents the subgroups of a summary. They stood at the same edge as the groups above them.
+- The report app keeps the dark theme, the safe area and the full-screen button when the host reports only the fields of its context that changed.
 - The report app keeps currencies apart. In a report over several currencies a project, person or day has its own currency, or one amount for each, and there is no chart of amounts. Before, USD 210.00 and EUR 160.00 of one person showed as "37,000 cents".
 - The report app and `meta` of the report tools no longer call a report in one currency mixed when only the workspace has a second one. The warning is gone, and `currency` and `totalAmountMajor` are back.
 - The report app shows the seconds of a time (`0:59:59`, not `0:59`), so the rows add up to the total.
