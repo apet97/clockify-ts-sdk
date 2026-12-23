@@ -46,6 +46,9 @@ export function matchByName<T extends { name: string; archived?: boolean }>(
     return { kind: "many", matches };
 }
 
+/** A person is named by the full name or by the email address. */
+const USER_KEYS = ["name", "email"] as const;
+
 const MAX_SUGGESTIONS = 12;
 
 function optionLabel(item: { name: string; archived?: boolean }): string {
@@ -212,7 +215,8 @@ export async function resolveUserRef(
     opts: {
         verb: string;
         meUserId: string;
-        listUsers: () => Promise<Array<{ id: string; name: string }>>;
+        /** With their email addresses, which can name a person too. */
+        listUsers: () => Promise<Array<{ id: string; name: string; email?: string }>>;
         trustIds?: boolean;
     },
 ): Promise<{ ok: true; userId: string; label: string } | { ok: false; clarify: ClarifyResult }> {
@@ -235,7 +239,7 @@ export async function resolveUserRef(
         };
     }
     if (!user && query) {
-        const match = matchByName(users, query);
+        const match = matchByName(users, query, { matchKeys: USER_KEYS });
         if (match.kind === "many") {
             return {
                 ok: false,
@@ -269,6 +273,7 @@ async function resolveRefList(
         list: () => Promise<Array<{ id: string; name: string }>>;
         special?: (ref: string) => { id: string; label: string } | undefined;
         trustIds?: boolean;
+        matchKeys?: readonly string[];
     },
 ): Promise<{ ok: true; ids: string[]; labels: string[] } | { ok: false; clarify: ClarifyResult }> {
     const ids: string[] = [];
@@ -298,7 +303,8 @@ async function resolveRefList(
             push(byId.id, byId.name);
             continue;
         }
-        const match = looksLikeClockifyId(ref) ? { kind: "none" } as const : matchByName(items, ref);
+        const match = looksLikeClockifyId(ref) ? { kind: "none" } as const
+            : matchByName(items, ref, opts.matchKeys && { matchKeys: opts.matchKeys });
         if (match.kind === "one") {
             push(match.entity.id, match.entity.name);
             continue;
@@ -328,7 +334,7 @@ export async function resolveUserRefs(
     opts: {
         verb: string;
         meUserId: string;
-        listUsers: () => Promise<Array<{ id: string; name: string }>>;
+        listUsers: () => Promise<Array<{ id: string; name: string; email?: string }>>;
         verifyIds?: boolean;
     },
 ): Promise<
@@ -343,6 +349,7 @@ export async function resolveUserRefs(
         special: (ref) =>
             ref.toLowerCase() === "me" ? { id: opts.meUserId, label: "you" } : undefined,
         trustIds: !opts.verifyIds,
+        matchKeys: USER_KEYS,
     });
     return r.ok ? { ok: true, userIds: r.ids, labels: r.labels } : r;
 }
@@ -386,7 +393,7 @@ export async function resolveUserFilter(
     opts: {
         verb: string;
         meUserId: string;
-        listUsers: () => Promise<Array<{ id: string; name: string }>>;
+        listUsers: () => Promise<Array<{ id: string; name: string; email?: string }>>;
         defaultTo?: string;
     },
 ): Promise<{ ok: true; userId: string | undefined } | { ok: false; clarify: ClarifyResult }> {

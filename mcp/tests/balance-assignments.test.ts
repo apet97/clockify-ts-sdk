@@ -79,6 +79,29 @@ describe("clockify_time_off_balance_assignments_list", () => {
     });
 });
 
+describe("a colleague named by email", () => {
+    it("is found by each tool for balance assignments", async () => {
+        const calls = captured();
+        const client = await connect(context(calls, [{ id: ASSIGNMENT_ID, userId: ALICE, policyId: POLICY_ID, balance: 1, accrued: 3 }]));
+        const person = { policyId: "PTO", userId: "alice@example.com" };
+        const change = { balance: 2, note: "correction" };
+
+        const read = await client.callTool({ name: "clockify_time_off_balance_assignments_list", arguments: person });
+        expect(read.isError, JSON.stringify(read.content)).toBeFalsy();
+        for (const [name, args] of [
+            ["clockify_time_off_balance_assignments_create", { policyId: "PTO", userIds: ["alice@example.com"], ...change }],
+            ["clockify_time_off_balance_assignments_update", { ...person, assignmentId: ASSIGNMENT_ID, ...change }],
+            ["clockify_time_off_balance_assignments_delete", { ...person, assignmentId: ASSIGNMENT_ID, note: "correction" }],
+        ] as const) {
+            const done = await callGuarded(client, { name, arguments: args });
+            expect(done.isError, JSON.stringify(done.content)).toBeFalsy();
+        }
+        expect(calls.creates).toMatchObject([{ body: { userIds: [ALICE] } }]);
+        expect(calls.updates).toHaveLength(1);
+        expect(calls.deletes).toHaveLength(1);
+    });
+});
+
 describe("clockify_time_off_balance_assignments_create", () => {
     // Clockify refuses 0 and -1 with 400 (live-balances.json rows 112 and 113).
     it("says that only an update lowers a balance", async () => {

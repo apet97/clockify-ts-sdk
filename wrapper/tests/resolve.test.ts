@@ -169,6 +169,21 @@ describe("resolveProjectTaskRefs", () => {
     });
 });
 
+describe("a person named by email", () => {
+    const roster = Array.from({ length: 20 }, (_, i) => ({ id: `u${i}`, name: `Person ${i}`, email: `p${i}@example.com` }));
+    const opts = { verb: "assign", meUserId: "x", listUsers: async () => roster };
+
+    it.each(["p15@example.com", " P15@Example.com "])("is found by %j, and named by the full name in the answer", async (email) => {
+        expect(await resolveUserRef({ id: email }, opts)).toEqual({ ok: true, userId: "u15", label: "Person 15" });
+        expect(await resolveUserRefs([email, "Person 3"], { ...opts, verifyIds: true })).toEqual({ ok: true, userIds: ["u15", "u3"], labels: ["Person 15", "Person 3"] });
+    });
+
+    it("is not looked for among groups", async () => {
+        const groups = [{ id: "g1", name: "Team", email: "p15@example.com" }];
+        expect(await resolveGroupRefs(["p15@example.com"], { verb: "assign", listGroups: async () => groups })).toMatchObject({ ok: false });
+    });
+});
+
 describe("resolveUserRef", () => {
     const listUsers = async () => [
         { id: "000000000000000000000601", name: "Ada Lovelace" },
