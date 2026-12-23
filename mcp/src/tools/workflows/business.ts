@@ -3,7 +3,7 @@ import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "@apet97/clockify115-sdk/webhook-ev
 import { assertSafeWebhookUrl } from "@apet97/clockify115-sdk/webhooks";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 
-import { dayBound, MAX_PAGE_SIZE } from "../../arg-shapes.js";
+import { asksHalfDay, dayBound, MAX_PAGE_SIZE } from "../../arg-shapes.js";
 import { dayIn, unknownZoneWarning, workspaceCalendar } from "../../calendar.js";
 import { dispatchedWrite, createdRefs, successResult, type Warning } from "../../result.js";
 import { totalUnitOf } from "../expenses.js";
@@ -225,11 +225,12 @@ export async function requestTimeOff(
         ...(days !== undefined ? { days } : {}),
     };
     const half = str(args.half_day_period) === "SECOND_HALF" ? "SECOND_HALF" : "FIRST_HALF";
+    const isHalfDay = asksHalfDay(strictOptionalBoolean(args.half_day, "half_day"), str(args.half_day_period) || undefined, { flag: "half_day", half: "half_day_period" });
     const body: ClockifyRequestBody<ClockifyApi.SubmitTimeOffRequest> = {
         note: str(args.note),
         timeOffPeriod: {
-            isHalfDay: args.half_day === true,
-            ...(args.half_day === true && { halfDayPeriod: half }),
+            isHalfDay,
+            ...(isHalfDay && { halfDayPeriod: half }),
             period,
         },
     };

@@ -355,7 +355,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
                     .enum(["FIRST_HALF", "SECOND_HALF"])
                     .optional()
                     .describe(
-                        "FIRST_HALF (morning, default) or SECOND_HALF (afternoon).",
+                        "FIRST_HALF (morning, default) or SECOND_HALF (afternoon). It asks for half a day, also without half_day.",
                     ),
             },
         },

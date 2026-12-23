@@ -4,7 +4,7 @@ import { resolveUserRefs } from "@apet97/clockify115-sdk/resolve";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { DEFAULT_PAGE_SIZE, timeOffPeriodInput, zNumberLike, zPageSize, zStringList } from "../../arg-shapes.js";
+import { asksHalfDay, DEFAULT_PAGE_SIZE, timeOffPeriodInput, zNumberLike, zPageSize, zStringList } from "../../arg-shapes.js";
 import type { Context } from "../../client.js";
 import {
     dispatchedWrite,
@@ -133,18 +133,20 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
                 halfDayPeriod: z
                     .enum(["FIRST_HALF", "SECOND_HALF", "NOT_DEFINED"])
                     .optional()
-                    .describe("Which half, with isHalfDay."),
+                    .describe("Which half of the day. It asks for half a day, also without isHalfDay."),
             },
         },
         {
             preview: async (args) => {
                 const period = timeOffPeriod(args);
+                const half = args.halfDayPeriod === "NOT_DEFINED" ? undefined : args.halfDayPeriod;
+                const isHalfDay = asksHalfDay(args.isHalfDay, half, { flag: "isHalfDay", half: "halfDayPeriod" });
                 const policyId = await resolvePolicyId(ctx, args.policyId);
                 const body: ClockifyRequestBody<ClockifyApi.SubmitTimeOffRequest> = {
                     note: args.note ?? "",
                     timeOffPeriod: {
-                        isHalfDay: args.isHalfDay === true,
-                        ...(args.halfDayPeriod && args.halfDayPeriod !== "NOT_DEFINED" && { halfDayPeriod: args.halfDayPeriod }),
+                        isHalfDay,
+                        ...(half && { halfDayPeriod: half }),
                         period,
                     },
                 };

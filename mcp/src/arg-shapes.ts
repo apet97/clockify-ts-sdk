@@ -4,6 +4,7 @@ import { toMinor } from "@apet97/clockify115-sdk/money";
 import { z } from "zod";
 
 import type { Context } from "./client.js";
+import { InvalidToolArguments } from "./result.js";
 import { GuidedError } from "./workspace-diagnostics.js";
 
 export function zStringList<S extends z.ZodType = z.ZodArray<z.ZodString>>(
@@ -89,3 +90,9 @@ export const timeOffPeriodInput = {
     days: zNumberLike(z.number().int()).optional().describe("Day count, for DAYS-unit policies only."),
     note: z.string().optional(),
 };
+
+/** A half names a half-day request, so a call that gives only the half asks for half a day. */
+export function asksHalfDay(flag: boolean | undefined, half: string | undefined, names: { flag: string; half: string }): boolean {
+    if (flag === false && half) throw new InvalidToolArguments(`${names.flag} is false, but ${names.half} is ${half}. Leave one of them out.`);
+    return flag ?? half !== undefined;
+}
