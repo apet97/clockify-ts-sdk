@@ -23644,7 +23644,7 @@ components:
           nullable: true
           type: number
         totalHoursPerDay:
-          description: Represents total hours per day object.
+          description: "One page of the days with their planned hours, in no date order: 50 days when the request has no page-size, at most 200. While the Last-Page header of the reply is false, there are more days on the next page."
           items:
             $ref: "#/components/schemas/TotalsPerDayDto"
           type: array

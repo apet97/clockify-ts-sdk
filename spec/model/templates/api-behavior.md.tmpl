@@ -970,6 +970,10 @@ The period depends on the policy's unit (`live-time-off.json` rows 7 to 34).
 - Publishing works on a window: it publishes every draft in it. Narrow it to users.
 - The totals of all projects need `start` and `end` and read `pageSize`; `page-size` and a project ID are ignored.
   The totals of one project have their own GET, which needs `start` and `end` too.
+- `scheduling.getUserCapacity` answers with one record, but `totalHoursPerDay` in it is a page: 50 days without
+  `page-size`, at most 200 (more answers 400), in no date order. A year with 55 planned days gave 50 days and 321.25
+  hours without it, and all 348.75 hours with 200 (`reads-worker-r1-admin.json` rows 26 and 205). Send `page-size: 200`,
+  and read the next `page` with the same size while the `Last-Page` header is false (`.withRawResponse()`).
 - `schedulingSettings.whoCanCreateAssignments` says who plans work below administrator. While it is `ADMINS`, a member
   and a team manager get 403 for every write, and a project manager plans only in the projects that they manage.
   [What each role can do](./roles-and-permissions.md) has the other values.

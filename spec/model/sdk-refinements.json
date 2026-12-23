@@ -71752,6 +71752,12 @@
    "was": "74234e98afe7498f"
   },
   {
+   "op": "replace",
+   "path": "/components/schemas/UserCapacityTotal/properties/totalHoursPerDay/description",
+   "was": "b308073fa508c8c5",
+   "value": "One page of the days with their planned hours, in no date order: 50 days when the request has no page-size, at most 200. While the Last-Page header of the reply is false, there are more days on the next page."
+  },
+  {
    "op": "order",
    "path": "/components/schemas/UserCapacityTotal/properties/totalHoursPerDay",
    "keys": [
