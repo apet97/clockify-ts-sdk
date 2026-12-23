@@ -155,6 +155,7 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
 
 ### Fixed
 
+- `checkRole` and the write guard keep a recorded refusal when another setting of the workspace differs from the recording. Before, `checkRole("projects.create", "member", settings)` answered `allow` where only administrators create projects, as soon as one unrelated setting had changed. The same holds for the other creations and for a module that is switched off. Without settings, a creation is `unknown`. `clients.get` is `varies` for a member, who reads a client only through a project.
 - `docs/plan.md` says that a change key works one time for each journal: a later plan with the same key and content is `skipped`, also when the record was changed back. A repeating job needs a new key for each run.
 - `ws.changes()` and `createSync` do not stop when Clockify adds a name to one of its lists. The feed refused each status, entry type, workspace feature, format or theme that this version of the SDK did not know (`Invalid workspace change data.`), and both refused a task with a new status, so one new name in Clockify ended the feed of the whole workspace until an update of the SDK. A task with a new status can also be in the lists of the active and of the done tasks at the same time.
 - A `-0` in a reply or a plan is read as `0`, which is what JSON sends. It stopped the feed, sync and a plan.

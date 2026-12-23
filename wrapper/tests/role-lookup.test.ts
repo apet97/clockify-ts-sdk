@@ -43,6 +43,12 @@ describe("the lookup of recorded role answers", () => {
         expect(answer(data, "manager+member", "ADMINS", "anotherSetting").decision).toBe("deny");
     });
 
+    it("the assumed role profile does not outweigh a recorded setting", () => {
+        const data: Recorded[] = [{ role: "member", state: { roleProfile: "a" }, decision: "allow" }, { role: "member", state: { locked: true }, decision: "deny" }];
+        const { answer: ask } = createRoleLookup(recorded(data), { source: "decisive" });
+        expect([{ locked: true }, { locked: false }, {}].map((settings) => ask("createThing", "member", settings).decision)).toEqual(["deny", "allow", "allow"]);
+    });
+
     it("a recorded value of the limiting setting does not answer for another value, or for a workspace without the setting", () => {
         const data: Recorded[] = [{ role: "member", state: adminsPlan, decision: "deny" }];
         const answers = (limitedBy?: string) => ["ADMINS", "ANYONE", undefined].map((planners) => {

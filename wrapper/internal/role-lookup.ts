@@ -82,8 +82,10 @@ export function createRoleLookup(data: RoleData, { source }: { readonly source: 
     };
     const read = ([, role, place, kindOf, denial, file, row, fields, acceptedFile, acceptedRow]: RoleRow) => {
         const state = data.states[place]!, limited = limitedBy in state, kind = data.decisions[kindOf]!;
+        // The profile is assumed where the caller names none, so it outweighs no recorded setting.
+        const known = Object.keys(state).filter((path) => path !== limitedBy && path !== "roleProfile");
         return {
-            role, state, limit: limited ? { [limitedBy]: state[limitedBy] } : {}, specific: Object.keys(state).length - Number(limited),
+            role, state, limit: limited ? { [limitedBy]: state[limitedBy] } : {}, specific: known.length,
             kind, decision: kind === "own" || kind === "others" ? "varies" as const : kind,
             denial: denialOf(denial), fields: data.fields[fields], request: cite(file, row),
             accepted: denial < 0 ? cite(file, row) : acceptedFile === undefined ? undefined : cite(acceptedFile, acceptedRow!),

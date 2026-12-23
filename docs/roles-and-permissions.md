@@ -20,7 +20,7 @@ Coverage: 854 of 875 operation x role cells have a recorded row (852 measured fo
 | `deny` | Every request that reached the gate was refused, and a recording shows that the role is the cause: the owner or an administrator got the same request accepted on that day. |
 | `deny (setting=value)` | The same, but the setting is the cause: the refusal names it, or the request was accepted with another value of it. |
 | `varies` | The answer depends on the request or the record. A reason can follow (next table). |
-| `unknown` | No request reached the gate. The SDK warns and does not block, and the twin answers `unknown`. A 400 or 404 comes before the role gate, and a 403 for a lock, an approval, the timer-only mode, the plan or an invisible project does not settle the role. |
+| `unknown` | No request in the recordings of this table reached the gate. The SDK warns and does not block, and the twin answers `unknown`. A 400 or 404 comes before the role gate, and a 403 for a lock, an approval, the timer-only mode, the plan or an invisible project does not settle the role. |
 
 | Reason after `varies:` | Why a refusal does not settle the role |
 |---|---|
@@ -35,9 +35,10 @@ Coverage: 854 of 875 operation x role cells have a recorded row (852 measured fo
 A refusal is HTTP 401 or 403; `[code N]` gives a body code other than 501 or the status. A note such as
 `hourlyRate hidden` is about the accepted reply: a rate is `visible` with a value and
 `hidden` with null. The owner too gets null for a cost rate that nobody has set, so `hidden` alone does not show that a role may not see
-it. Owner and admin behave the same, except that an admin cannot deactivate
-other admins or the owner (owner-stated). Where only one of the two was measured, its answer stands for the other, marked
-`(owner-stated)`. Nothing is filled for `workspaces.updateUserStatus` or `users.removeRole`. 7 measured cells contradict the rule: `expenses.list` (owner varies, admin allow), `holidays.list` (owner varies, admin allow), `sharedReports.delete` (owner allow, admin varies), `holidays.listInPeriod` (owner varies, admin allow), `timeOff.submitForUser` (owner varies, admin allow), `scheduling.changeRecurringPeriod` (owner varies, admin allow), `projects.createFromTemplate` (owner varies, admin allow).
+it. Owner and admin behave the same (owner-stated), except that an admin cannot remove the admin role of another admin, and cannot
+deactivate another admin or the owner ([requests](./workspace-evidence.md#admin-compared-with-the-owner)). So an admin's `users.removeRole`
+depends on the person. The owner can change a status: the table shows `unknown` because it does not use those recordings.
+Where only one of the two was measured, its answer stands for the other, marked `(owner-stated)`. Nothing is filled for `workspaces.updateUserStatus` or `users.removeRole`. 7 measured cells contradict the rule: `expenses.list` (owner varies, admin allow), `holidays.list` (owner varies, admin allow), `sharedReports.delete` (owner allow, admin varies), `holidays.listInPeriod` (owner varies, admin allow), `timeOff.submitForUser` (owner varies, admin allow), `scheduling.changeRecurringPeriod` (owner varies, admin allow), `projects.createFromTemplate` (owner varies, admin allow).
 
 ## Setting states
 
@@ -54,6 +55,9 @@ switches were set in the web app:
 - `roleProfile=g`: View everyone's assignments on for Member and Team manager, Edit time and expenses for others on for Team manager
 - `roleProfile=h`: View hourly rates and amounts on for Project manager
 - `roleProfile=i`: Approve timesheets on for Project manager and off for Team manager
+
+Two recordings switched a permission and kept no value: with `state=whoCanCreateTags`, members and project managers could not create
+tags, and with `state=whoCanCreateTasks-member-unticked` they could not create tasks.
 
 `schedulingSettings.whoCanCreateAssignments` says who lists, creates, changes, deletes, repeats, copies and publishes assignments below administrator: `ADMINS`,
 `ADMINS_AND_PROJECT_MANAGERS` or `ANYONE`. A state without it is one with `ADMINS`. When the setting is not known, the SDK sends these
@@ -111,35 +115,33 @@ and every proof (`rows[].proof`).
 |  | roleProfile=a | = | allow | allow | allow | `role-access-matrix#269` |
 | `balances.update` | start settings (and 1 more) | allow | deny | deny | deny | `recordings/clears-r13-effect#46` |
 |  | timeOff.active=false | deny (timeOff.active=false) | = | deny (timeOff.active=false) | deny (timeOff.active=false) | `recordings/live-settings-time-off#40` |
-| `clients.create` | start settings (and 7 more) | allow | deny | varies: grant | deny | `role-rows/settings-baseline#51` |
+| `clients.create` | start settings (and 5 more) | allow | deny | varies: grant | deny | `role-rows/settings-baseline#51` |
 |  | whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS | = | varies: grant | = | = | `elevation/capabilities-sweep-member-projects-off-20261214031244350#818` |
 |  | roleProfile=a; roleProfile=b | = | allow | allow | allow | `role-access-matrix#207` |
 |  | roleProfile=c | = | deny (roleProfile=c) | = | deny (roleProfile=c) | `role-access-matrix#885` |
-| `clients.delete` | start settings (and 3 more) | allow | deny | deny | deny | `recordings/effects-m-gap2#55` |
-| `clients.get` | start settings | allow | varies | varies | allow | `recordings/reads-worker-r1-team-manager#40` |
-|  | start settings | = | = | = | varies | `recordings/directory-client-links#13` |
-|  | roleProfile=a | = | allow | allow | = | `role-access-matrix#280` |
-| `clients.list` | start settings (and 4 more) | allow | allow | allow | allow | `recordings/reads-role-member-nulls#1` |
-| `clients.update` | start settings (and 3 more) | allow | deny | deny | deny | `recordings/effects-w-e1#101` |
-| `customFields.createForWorkspace` | start settings (and 1 more) | allow | deny | deny | deny | `recordings/effects-w-e1#55` |
-| `customFields.deleteForWorkspace` | start settings (and 1 more) | allow | deny | deny | deny | `recordings/effects-m-gap2#13` |
+| `clients.delete` | start settings (and 1 more) | allow | deny | deny | deny | `recordings/directory-clients#79` |
+| `clients.get` | start settings | allow | varies | varies | varies | `recordings/directory-client-links#13` |
+|  | roleProfile=a | = | allow | allow | allow | `role-access-matrix#280` |
+| `clients.list` | start settings (and 3 more) | allow | allow | allow | allow | `recordings/directory-client-links#14` |
+| `clients.update` | start settings (and 1 more) | allow | deny | deny | deny | `recordings/directory-clients#149` |
+| `customFields.createForWorkspace` | start settings | allow | deny | deny | deny | `recordings/directory-custom-field-limit#18` |
+| `customFields.deleteForWorkspace` | start settings | allow | deny | deny | deny | `recordings/directory-custom-fields#129` |
 | `customFields.listForProject` | start settings | allow | varies | varies | allow | `recordings/reads-worker-r1-team-manager#41` |
-|  | start settings | = | = | allow | = | `recordings/directory-custom-fields#67` |
 |  | roleProfile=a | = | allow | allow | = | `role-access-matrix#264` |
-| `customFields.listForWorkspace` | start settings (and 2 more) | allow | allow | allow | allow | `recordings/live-fields#6` |
-| `customFields.removeFromProject` | start settings (and 1 more) | allow | varies: target | deny | deny | `recordings/effects-m-gap2b#13` |
-| `customFields.updateForProject` | start settings (and 1 more) | allow | varies: target | deny | deny | `recordings/clears-roles-member#7` |
-| `customFields.updateForWorkspace` | start settings (and 1 more) | allow | deny | deny | deny | `recordings/clears-roles-member#6` |
+| `customFields.listForWorkspace` | start settings (and 1 more) | allow | allow | allow | allow | `recordings/directory-custom-field-use#11` |
+| `customFields.removeFromProject` | start settings | allow | varies: target | deny | deny | `recordings/directory-custom-fields#98` |
+| `customFields.updateForProject` | start settings | allow | varies: target | deny | deny | `recordings/clears-roles-member#7` |
+| `customFields.updateForWorkspace` | start settings | allow | deny | deny | deny | `recordings/clears-roles-member#6` |
 | `entityChangesExperimental.listCreated` | start settings | owner: allow (hourlyRate hidden or visible, costRate hidden or visible); admin: allow (costRate hidden) | deny | deny | deny | `recordings/admin-domain-reads#19` |
 | `entityChangesExperimental.listDeleted` | start settings | allow | deny | deny | deny | `recordings/admin-domain-reads#29` |
 | `entityChangesExperimental.listUpdated` | start settings | owner: allow (hourlyRate hidden or visible, costRate hidden); admin: allow | deny | deny | deny | `recordings/admin-domain-reads#24` |
 |  | roleProfile=a | allow | = | = | = | `role-access-matrix#265` |
-| `expenseCategories.archive` | start settings (and 2 more) | allow | deny | deny | deny | `role-rows/write-errors-expenses#65` |
-| `expenseCategories.create` | start settings (and 2 more) | allow | deny | deny | deny | `role-rows/write-errors-expenses#47` |
-| `expenseCategories.delete` | start settings (and 2 more) | allow | deny | deny | deny | `role-rows/write-errors-expenses#72` |
+| `expenseCategories.archive` | start settings (and 1 more) | allow | deny | deny | deny | `role-rows/write-errors-expenses#65` |
+| `expenseCategories.create` | start settings (and 1 more) | allow | deny | deny | deny | `role-rows/write-errors-expenses#47` |
+| `expenseCategories.delete` | start settings (and 1 more) | allow | deny | deny | deny | `role-rows/write-errors-expenses#72` |
 | `expenseCategories.list` | start settings (and 2 more) | allow | allow | allow | allow | `recordings/live-expense-writes#16` |
 | `expenseCategories.update` | start settings (and 1 more) | allow | deny | deny | deny | `role-rows/write-errors-expenses#57` |
-| `expenseReport.generateDetailedReportV1` | start settings (and 5 more) | allow | allow | allow | allow | `recordings/reads-r13-member-paging#0` |
+| `expenseReport.generateDetailedReportV1` | start settings (and 4 more) | allow | allow | allow | allow | `recordings/reads-r13-member-paging#0` |
 | `expenses.create` | start settings (and 2 more) | allow | varies | varies | varies | `role-rows/write-errors-expenses#15` |
 |  | lockTimeEntries=set | = | = | varies: locked [code 1006] | varies: locked [code 1006] | `recordings/live-settings-lock#182` |
 |  | onlyAdminsCanChangeBillableStatus=true | = | = | allow | allow | `recordings/live-settings-billable-changes#13` |
@@ -179,12 +181,12 @@ and every proof (`rows[].proof`).
 | `invoicePayments.create` | start settings (and 1 more) | allow | deny | deny | deny | `recordings/effects-m-gap2#83` |
 | `invoicePayments.delete` | start settings (and 1 more) | allow | deny | deny | deny | `recordings/effects-m-gap2#122` |
 | `invoicePayments.list` | start settings (and 1 more) | allow | deny | deny | deny | `recordings/live-invoice-parts#53` |
-| `invoices.create` | start settings (and 2 more) | allow | deny | deny | deny | `recordings/effects-w-e2#183` |
+| `invoices.create` | start settings (and 1 more) | allow | deny | deny | deny | `recordings/effects-w-e2#183` |
 | `invoices.delete` | start settings | allow | deny | deny | deny | `recordings/effects-m-gap2#142` |
 | `invoices.duplicate` | start settings (and 1 more) | allow | deny | deny | deny | `recordings/effects-m-gap2#132` |
 | `invoices.export` | start settings | allow | deny | deny | deny | `recordings/money-roles#81` |
 | `invoices.filter` | start settings (and 1 more) | allow | deny | deny | deny | `recordings/effects-r13-effect#38` |
-| `invoices.get` | start settings (and 2 more) | allow | deny | deny | deny | `recordings/live-invoice-parts#46` |
+| `invoices.get` | start settings (and 1 more) | allow | deny | deny | deny | `recordings/live-invoice-parts#46` |
 | `invoices.list` | start settings (and 6 more) | allow | deny | deny | deny | `role-rows/settings-baseline#87` |
 |  | invoicingEnabled=false | deny (invoicingEnabled=false) | deny (invoicingEnabled=false) | deny (invoicingEnabled=false) | deny (invoicingEnabled=false) | `recordings/settings-variation#55` |
 |  | expensesEnabled=false, invoicingEnabled=false, isCostRateActive=false | deny (expensesEnabled=false, invoicingEnabled=false, isCostRateActive=false) | deny (expensesEnabled=false, invoicingEnabled=false, isCostRateActive=false) | deny (expensesEnabled=false, invoicingEnabled=false, isCostRateActive=false) | deny (expensesEnabled=false, invoicingEnabled=false, isCostRateActive=false) | `role-rows/settings-one#106` |
@@ -196,25 +198,22 @@ and every proof (`rows[].proof`).
 |  | roleProfile=a; roleProfile=b; roleProfile=d; roleProfile=e | = | allow | = | = | `role-access-matrix#249` |
 | `memberProfiles.update` | start settings (and 1 more) | allow | deny | deny | deny | `recordings/clears-roles-member#0` |
 | `projects.create` | start settings | owner: allow (costRate hidden or visible); admin: allow (costRate hidden) | deny | varies: grant | deny | `role-rows/settings-baseline#92` |
-|  | forceDescription=true; forceTasks=true; round.round=Round down to; round.round=Round up to; timeApprovalEnabled=false; start settings | allow (costRate hidden) | = | = | = | `role-rows/settings-force-description#87` |
+|  | forceDescription=true; forceTasks=true; round.round=Round down to; round.round=Round up to; timeApprovalEnabled=false | allow (costRate hidden) | = | = | = | `role-rows/settings-force-description#87` |
 |  | whoCanCreateProjectsAndClients=ADMINS_AND_PROJECT_MANAGERS | = | varies: grant | = | = | `elevation/capabilities-sweep-member-projects-off-20261214031244350#953` |
-|  | start settings | allow (costRate hidden or visible) | = | = | = | `role-rows/reports#1` |
 |  | roleProfile=a | allow | allow | allow | allow | `role-access-matrix#345` |
 |  | roleProfile=b; roleProfile=e | = | allow | allow | allow | `role-access-matrix#751` |
 |  | roleProfile=c | = | deny (roleProfile=c) | = | deny (roleProfile=c) | `role-access-matrix#886` |
 | `projects.createFromTemplate` | start settings | owner: varies; admin: allow (costRate hidden or visible) | varies | varies: grant | deny | `recordings/effects-w-e1#95` |
 |  | roleProfile=a | allow | allow | allow | allow | `role-access-matrix#344` |
 | `projects.delete` | start settings | allow (costRate hidden) | varies: target | deny | deny | `recordings/effects-m-gap2#66` |
-|  | start settings | allow | = | = | = | `role-rows/reports#120` |
 |  | roleProfile=a | allow | varies | = | = | `role-access-matrix#296` |
 | `projects.get` | start settings (and 3 more) | owner: allow (hourlyRate hidden or visible, costRate hidden or visible); admin: allow (costRate hidden or visible) | varies | varies | varies | `recordings/live-five-gaps#23` |
 |  | forceDescription=true; forceTasks=true; round.round=Round down to; round.round=Round up to; timeApprovalEnabled=false | allow (costRate hidden) | allow (hourlyRate hidden, costRate hidden) | allow (hourlyRate hidden, costRate hidden) | allow (hourlyRate hidden, costRate hidden) | `role-rows/settings-force-description#41` |
 |  | onlyAdminsSeeAllTimeEntries=true | allow (costRate hidden) | = | allow (hourlyRate hidden, costRate hidden) | allow (hourlyRate hidden, costRate hidden) | `recordings/live-settings-entry-reports#29` |
 |  | taskRateEnabled=true | allow (costRate hidden or visible) | = | allow (hourlyRate hidden, costRate hidden) | allow (hourlyRate hidden, costRate hidden) | `recordings/live-settings-task-rates#69` |
 |  | onlyAdminsSeeBillableRates=false, taskRateEnabled=true | allow (costRate hidden or visible) | = | allow (costRate hidden or visible) | allow (costRate hidden or visible) | `recordings/live-settings-rates#69` |
-|  | start settings | allow (costRate hidden) | = | = | = | `recordings/directory-clients#75` |
 |  | roleProfile=a | allow | = | = | = | `role-access-matrix#190` |
-| `projects.list` | start settings (and 1 more) | allow (costRate hidden or visible) | allow (hourlyRate hidden, costRate hidden) | allow (hourlyRate hidden, costRate hidden) | allow (hourlyRate hidden, costRate hidden) | `role-rows/settings-one#64` |
+| `projects.list` | start settings | allow (costRate hidden or visible) | allow (hourlyRate hidden, costRate hidden) | allow (hourlyRate hidden, costRate hidden) | allow (hourlyRate hidden, costRate hidden) | `role-rows/settings-one#64` |
 |  | activeBillableHours=false | allow (hourlyRate hidden, costRate hidden) | = | = | = | `role-rows/settings-one#116` |
 |  | isCostRateActive=false | allow | allow (hourlyRate hidden) | allow (hourlyRate hidden) | allow (hourlyRate hidden) | `recordings/settings-variation#58` |
 |  | taskRateEnabled=true | allow | = | = | = | `recordings/live-settings-task-rates#71` |
@@ -224,18 +223,15 @@ and every proof (`rows[].proof`).
 |  | expensesEnabled=false, invoicingEnabled=false, isCostRateActive=false | allow (costRate hidden) | = | = | = | `role-rows/settings-one#110` |
 |  | roleProfile=b; roleProfile=c; roleProfile=e | = | allow | allow | allow | `role-access-matrix#701` |
 | `projects.setMembers` | start settings | allow (costRate hidden or visible) | varies | deny | deny | `recordings/effects-m-gap2#75` |
-|  | start settings | allow (costRate hidden) | = | = | = | `recordings/directory-client-links#12` |
 |  | roleProfile=a | allow | = | = | = | `role-access-matrix#194` |
 |  | roleProfile=b; roleProfile=c; roleProfile=e | = | allow | = | = | `role-access-matrix#194` |
 | `projects.update` | start settings | owner: allow (hourlyRate hidden or visible, costRate hidden or visible); admin: allow (costRate hidden or visible) | varies | deny | deny | `recordings/effects-w-e1#96` |
-|  | start settings | allow (costRate hidden) | = | = | = | `recordings/directory-clients#68` |
-|  | start settings; roleProfile=a | allow | = | = | = | `role-rows/reports#119` |
+|  | roleProfile=a | allow | = | = | = | `role-access-matrix#192` |
 |  | roleProfile=b; roleProfile=c; roleProfile=e; roleProfile=h | = | allow | = | = | `role-access-matrix#192` |
 | `projects.updateEstimate` | start settings | allow (costRate hidden or visible) | varies | deny | deny | `recordings/clears-roles-member#9` |
 |  | roleProfile=a | allow | = | = | = | `role-access-matrix#193` |
 |  | roleProfile=b; roleProfile=c; roleProfile=e | = | allow | = | = | `role-access-matrix#193` |
 | `projects.updateMemberships` | start settings | allow (costRate hidden or visible) | varies: target | deny | deny | `recordings/clears-roles-member#10` |
-|  | start settings | allow (costRate hidden) | = | = | = | `recordings/directory-clients#61` |
 |  | roleProfile=a | allow | varies | = | = | `role-access-matrix#295` |
 | `projects.updateTemplate` | start settings | allow (costRate hidden or visible) | varies | varies: grant | deny | `recordings/clears-roles-member#15` |
 |  | roleProfile=a | allow | allow | allow | allow | `role-access-matrix#294` |
@@ -245,16 +241,16 @@ and every proof (`rows[].proof`).
 | `projects.updateUserHourlyRate` | start settings | allow (costRate hidden or visible) | varies: switch | varies: target | varies: target | `recordings/live-project-writes#110` |
 |  | roleProfile=a | allow | = | = | = | `role-access-matrix#276` |
 |  | roleProfile=h | = | allow | = | = | `role-access-matrix#1187` |
-| `reports.attendance` | start settings (and 5 more) | allow | allow | allow | allow | `recordings/live-attendance-days#30` |
-| `reports.detailed` | start settings (and 11 more) | allow | varies: amounts | varies: amounts | varies: amounts | `role-rows/settings-baseline#42` |
+| `reports.attendance` | start settings (and 4 more) | allow | allow | allow | allow | `recordings/live-attendance-days#30` |
+| `reports.detailed` | start settings (and 10 more) | allow | varies: amounts | varies: amounts | varies: amounts | `role-rows/reports#82` |
 |  | onlyAdminsSeeBillableRates=false, taskRateEnabled=true | = | = | allow | allow | `recordings/live-settings-rates#83` |
 |  | roleProfile=a; roleProfile=b; roleProfile=d; roleProfile=e | = | allow | allow | allow | `role-access-matrix#226` |
-| `reports.summary` | start settings (and 11 more) | allow | varies: amounts | varies: amounts | varies: amounts | `role-rows/settings-baseline#84` |
+| `reports.summary` | start settings (and 10 more) | allow | varies: amounts | varies: amounts | varies: amounts | `role-rows/reports#83` |
 |  | activeBillableHours=false | = | = | = | allow | `role-rows/settings-one#117` |
 |  | onlyAdminsSeeBillableRates=false, taskRateEnabled=true | = | = | allow | allow | `recordings/live-settings-rates#84` |
 |  | roleProfile=a | = | = | allow | = | `role-access-matrix#228` |
 |  | roleProfile=d; roleProfile=e | = | allow | allow | allow | `role-access-matrix#963` |
-| `reports.weekly` | start settings (and 4 more) | allow | varies: amounts | varies: amounts | varies: amounts | `recordings/live-own-reports#57` |
+| `reports.weekly` | start settings (and 3 more) | allow | varies: amounts | varies: amounts | varies: amounts | `recordings/live-own-reports#57` |
 |  | onlyAdminsSeeBillableRates=false, taskRateEnabled=true | = | = | allow | allow | `recordings/live-settings-rates#85` |
 |  | roleProfile=a | = | allow | allow | allow | `role-access-matrix#258` |
 | `scheduling.changeRecurringPeriod` | start settings | owner: varies; admin: allow | varies: target | deny | deny | `recordings/effects-m-gap3#0` |
@@ -297,25 +293,24 @@ and every proof (`rows[].proof`).
 |  | schedulingSettings.whoCanCreateAssignments=ANYONE | allow | = | varies: target | varies | `recordings/live-settings-everyone-plans#49` |
 |  | roleProfile=a | allow | allow | = | = | `role-access-matrix#278` |
 | `schedulingDeprecated.getProjectTotals` | start settings (and 1 more) | allow | allow | deny | deny | `recordings/live-capacity#49` |
-| `sharedReports.create` | start settings (and 3 more) | allow | varies: target | varies: target | varies: target | `recordings/effects-m-gap2#2` |
+| `sharedReports.create` | start settings (and 2 more) | allow | varies: target | varies: target | varies: target | `recordings/effects-m-gap2#2` |
 |  | roleProfile=a | = | varies | varies | varies | `role-access-matrix#255` |
 | `sharedReports.delete` | start settings | owner: allow; admin: varies | varies | varies | varies | `recordings/effects-m-gap2#58` |
-|  | start settings; roleProfile=a | allow | = | = | = | `role-rows/reports#95` |
-| `sharedReports.list` | start settings (and 2 more) | allow | allow | allow | allow | `recordings/live-group-shared-report#25` |
-| `sharedReports.update` | start settings (and 1 more) | allow | varies: target | varies: target | varies: target | `recordings/effects-w-e2#455` |
+|  | roleProfile=a | allow | = | = | = | `role-access-matrix#257` |
+| `sharedReports.list` | start settings (and 1 more) | allow | allow | allow | allow | `recordings/live-group-shared-report#25` |
+| `sharedReports.update` | start settings | allow | varies: target | varies: target | varies: target | `role-rows/reports#94` |
 |  | roleProfile=a | = | varies | varies | varies | `role-access-matrix#334` |
 | `sharedReports.view` | start settings | varies | allow | varies | varies | `recordings/live-group-shared-report#28` |
 |  | onlyAdminsCanChangeBillableStatus=true; overtimeCalculationPeriod=WEEKLY; roleProfile=a | allow | = | = | = | `recordings/live-settings-billable-expense#28` |
-|  | start settings | allow | = | = | allow | `role-rows/reports#91` |
-| `tags.create` | start settings (and 9 more) | allow | allow | allow | allow | `role-rows/settings-baseline#93` |
-|  | onlyAdminsSeeBillableRates=false, state=whoCanCreateTags | = | deny (onlyAdminsSeeBillableRates=false, state=whoCanCreateTags) | = | deny (onlyAdminsSeeBillableRates=false, state=whoCanCreateTags) | `role-rows/settings-one#0` |
-|  | onlyAdminsCreateTag=true, onlyAdminsSeeBillableRates=false, whoCanCreateTags=ADMINS_AND_PROJECT_MANAGERS | = | varies: grant | = | deny (onlyAdminsCreateTag=true, onlyAdminsSeeBillableRates=false, whoCanCreateTags=ADMINS_AND_PROJECT_MANAGERS) | `recordings/settings-variation#20` |
+| `tags.create` | start settings (and 7 more) | allow | allow | allow | allow | `role-rows/settings-baseline#93` |
+|  | onlyAdminsSeeBillableRates=false, state=whoCanCreateTags | = | deny (state=whoCanCreateTags) | = | deny (state=whoCanCreateTags) | `role-rows/settings-one#0` |
+|  | onlyAdminsCreateTag=true, onlyAdminsSeeBillableRates=false, whoCanCreateTags=ADMINS_AND_PROJECT_MANAGERS | = | varies: grant | = | deny (onlyAdminsCreateTag=true, whoCanCreateTags=ADMINS_AND_PROJECT_MANAGERS) | `recordings/settings-variation#20` |
 |  | roleProfile=c | = | deny (roleProfile=c) | varies: grant | deny (roleProfile=c) | `role-access-matrix#883` |
-| `tags.delete` | start settings (and 3 more) | allow | deny | deny | deny | `recordings/effects-m-gap2#28` |
-| `tags.get` | start settings (and 2 more) | allow | allow | allow | allow | `recordings/lag-core-member#12` |
-| `tags.list` | start settings (and 4 more) | allow | allow | allow | allow | `recordings/lag-core-member#21` |
-| `tags.update` | start settings (and 2 more) | allow | deny | deny | deny | `recordings/effects-w-e3#191` |
-| `tasks.create` | start settings (and 3 more) | allow (hourlyRate hidden, costRate hidden) | varies | varies: grant | varies | `recordings/live-outside-projects#56` |
+| `tags.delete` | start settings (and 1 more) | allow | deny | deny | deny | `recordings/directory-tags#59` |
+| `tags.get` | start settings (and 1 more) | allow | allow | allow | allow | `recordings/directory-tags#54` |
+| `tags.list` | start settings (and 3 more) | allow | allow | allow | allow | `recordings/directory-tags#53` |
+| `tags.update` | start settings (and 1 more) | allow | deny | deny | deny | `recordings/directory-tags#57` |
+| `tasks.create` | start settings (and 2 more) | allow (hourlyRate hidden, costRate hidden) | varies | varies: grant | varies | `recordings/live-outside-projects#56` |
 |  | forceDescription=true; forceTasks=true; round.round=Round down to; round.round=Round up to; timeApprovalEnabled=false | = | allow (hourlyRate hidden, costRate hidden) | allow (hourlyRate hidden, costRate hidden) | allow (hourlyRate hidden, costRate hidden) | `role-rows/settings-force-description#100` |
 |  | state=whoCanCreateTasks-member-unticked | = | deny (state=whoCanCreateTasks-member-unticked) | = | deny (state=whoCanCreateTasks-member-unticked) | `role-rows/settings-one#153` |
 |  | onlyAdminsCreateTask=true, whoCanCreateTasks=ADMINS_AND_PROJECT_MANAGERS | = | varies: target | = | deny (onlyAdminsCreateTask=true, whoCanCreateTasks=ADMINS_AND_PROJECT_MANAGERS) | `recordings/settings-variation#82` |
@@ -323,7 +318,7 @@ and every proof (`rows[].proof`).
 |  | roleProfile=c | = | deny (roleProfile=c) | = | deny (roleProfile=c) | `role-access-matrix#877` |
 | `tasks.delete` | start settings | allow (hourlyRate hidden, costRate hidden) | varies | deny | deny | `recordings/effects-m-gap2#73` |
 |  | roleProfile=a | allow | = | = | = | `role-access-matrix#284` |
-| `tasks.get` | start settings (and 1 more) | allow (hourlyRate hidden, costRate hidden) | varies | varies | allow (hourlyRate hidden, costRate hidden) | `recordings/reads-worker-r1-team-manager#16` |
+| `tasks.get` | start settings | allow (hourlyRate hidden, costRate hidden) | varies | varies | allow (hourlyRate hidden, costRate hidden) | `recordings/reads-worker-r1-team-manager#16` |
 |  | onlyAdminsSeeAllTimeEntries=true | = | = | allow (hourlyRate hidden, costRate hidden) | = | `recordings/live-settings-entry-reports#30` |
 |  | taskRateEnabled=true | allow (hourlyRate hidden or visible, costRate hidden or visible) | = | allow (hourlyRate hidden, costRate hidden) | = | `recordings/live-settings-task-rates#67` |
 |  | onlyAdminsSeeBillableRates=false, taskRateEnabled=true | allow (hourlyRate hidden or visible, costRate hidden or visible) | = | allow (hourlyRate hidden or visible, costRate hidden or visible) | allow (hourlyRate hidden or visible, costRate hidden or visible) | `recordings/live-settings-rates#67` |
@@ -335,7 +330,7 @@ and every proof (`rows[].proof`).
 |  | roleProfile=a | allow | varies | = | = | `role-access-matrix#196` |
 |  | roleProfile=b | = | varies | deny (roleProfile=b) | deny (roleProfile=b) | `role-access-matrix#711` |
 |  | roleProfile=c; roleProfile=e | = | varies | = | = | `role-access-matrix#874` |
-| `tasks.update` | start settings | allow (hourlyRate hidden, costRate hidden) | varies | varies | varies | `recordings/live-manager-in-project#35` |
+| `tasks.update` | start settings | allow (hourlyRate hidden, costRate hidden) | varies | varies | varies | `recordings/live-everyday-gaps#65` |
 |  | roleProfile=a | allow | allow | allow | allow | `role-access-matrix#203` |
 |  | roleProfile=b; roleProfile=e | = | allow | allow | allow | `role-access-matrix#719` |
 |  | roleProfile=c | = | deny (roleProfile=c) | deny (roleProfile=c) | deny (roleProfile=c) | `role-access-matrix#881` |
@@ -352,7 +347,7 @@ and every proof (`rows[].proof`).
 | `templateDeprecated.getTemplate` | start settings | allow | allow | allow | allow | `recordings/live-templates#56` |
 | `templateDeprecated.getTemplates` | start settings | allow | allow | allow | allow | `recordings/live-templates#13` |
 | `templateDeprecated.update` | start settings | allow | allow | allow | allow | `recordings/effects-w-e3#271` |
-| `timeEntries.create` | start settings (and 19 more) | allow | allow | allow | allow | `role-rows/settings-baseline#75` |
+| `timeEntries.create` | start settings (and 17 more) | allow | allow | allow | allow | `role-rows/reports#8` |
 |  | lockTimeEntries=set | = | varies: locked [code 1003] | varies: locked [code 1003] | varies: locked [code 1003] | `role-rows/settings-one#31` |
 |  | customField(QA required field).required=true | owner: unknown; admin: allow | = | = | = | `role-rows/settings-one#159` |
 |  | timeTrackingMode=STOPWATCH_ONLY | deny (timeTrackingMode=STOPWATCH_ONLY) [code 4030] | = | = | deny (timeTrackingMode=STOPWATCH_ONLY) [code 4030] | `role-rows/settings-one#26` |
@@ -364,7 +359,7 @@ and every proof (`rows[].proof`).
 |  | roleProfile=g | = | varies: target | allow | varies: target | `role-access-matrix#1164` |
 | `timeEntries.delete` | start settings | allow | varies | varies | varies | `recordings/effects-w-e3#165` |
 |  | lockTimeEntries=set | = | = | varies: locked [code 1003] | varies: locked [code 1003] | `role-rows/settings-one#27` |
-|  | forceDescription=true; round.round=Round down to; round.round=Round up to; timeApprovalEnabled=false; start settings; roleProfile=a; roleProfile=b; roleProfile=d | = | allow | allow | allow | `role-rows/settings-force-description#98` |
+|  | forceDescription=true; round.round=Round down to; round.round=Round up to; timeApprovalEnabled=false; roleProfile=a; roleProfile=b; roleProfile=d | = | allow | allow | allow | `role-rows/settings-force-description#98` |
 |  | roleProfile=g | = | = | allow | = | `role-access-matrix#1166` |
 | `timeEntries.deleteMany` | start settings (and 1 more) | allow | varies | varies | varies | `recordings/effects-w-e1#284` |
 |  | lockTimeEntries=set | = | = | varies: locked [code 1003] | varies: locked [code 1003] | `recordings/live-settings-lock#65` |
@@ -372,7 +367,7 @@ and every proof (`rows[].proof`).
 |  | lockTimeEntries=set | = | = | varies: locked [code 1003] | varies: locked [code 1003] | `recordings/live-settings-lock#64` |
 |  | canSeeTimeSheet=false, forceProjects=false | = | = | = | allow | `recordings/live-settings-no-project#66` |
 |  | roleProfile=a | = | allow | allow | allow | `role-access-matrix#275` |
-| `timeEntries.get` | start settings (and 5 more) | allow | allow (hourlyRate hidden, costRate hidden) | allow (hourlyRate hidden, costRate hidden) | allow (hourlyRate hidden, costRate hidden) | `recordings/entry-rules-2026-12-22#288` |
+| `timeEntries.get` | start settings (and 4 more) | allow | allow (hourlyRate hidden, costRate hidden) | allow (hourlyRate hidden, costRate hidden) | allow (hourlyRate hidden, costRate hidden) | `recordings/entry-rules-2026-12-22#288` |
 |  | onlyAdminsSeeAllTimeEntries=true | = | = | = | varies | `recordings/live-settings-entries#174` |
 |  | onlyAdminsSeeBillableRates=false, taskRateEnabled=true | = | = | allow | allow | `recordings/live-settings-rates#59` |
 |  | roleProfile=a; roleProfile=b; roleProfile=d | = | allow | allow | allow | `role-access-matrix#219` |
@@ -387,13 +382,13 @@ and every proof (`rows[].proof`).
 |  | onlyAdminsSeeAllTimeEntries=true | = | = | = | deny (onlyAdminsSeeAllTimeEntries=true) | `recordings/live-settings-entries#33` |
 |  | roleProfile=a; roleProfile=b | = | allow | allow | allow | `role-access-matrix#223` |
 |  | roleProfile=d | = | deny (roleProfile=d) | deny (roleProfile=d) | deny (roleProfile=d) | `role-access-matrix#959` |
-| `timeEntries.markInvoiced` | start settings (and 2 more) | allow | deny | deny | deny | `recordings/clears-r13-effect#10` |
+| `timeEntries.markInvoiced` | start settings (and 1 more) | allow | deny | deny | deny | `recordings/clears-r13-effect#10` |
 | `timeEntries.startTimer` | start settings | allow | varies | varies | varies | `recordings/entry-rules-2026-12-22#324` |
 |  | lockTimeEntries=set | = | = | varies: locked [code 1003] | varies: locked [code 1003] | `recordings/live-settings-lock#61` |
 |  | onlyAdminsCanChangeBillableStatus=true | = | = | allow | = | `recordings/live-settings-billable#59` |
 |  | canSeeTimeSheet=false, forceProjects=false | = | = | = | allow | `recordings/live-settings-no-project#65` |
 |  | roleProfile=a | = | allow | allow | allow | `role-access-matrix#274` |
-| `timeEntries.update` | start settings (and 5 more) | allow | varies | varies | varies | `recordings/effects-w-e1#298` |
+| `timeEntries.update` | start settings (and 4 more) | allow | varies | varies | varies | `recordings/effects-w-e1#298` |
 |  | lockTimeEntries=set | = | = | varies: locked [code 1003] | varies: locked [code 1003] | `role-rows/settings-one#28` |
 |  | forceDescription=true; round.round=Round down to; round.round=Round up to; timeApprovalEnabled=false | = | allow | allow | allow | `role-rows/settings-force-description#110` |
 |  | onlyAdminsCanChangeBillableStatus=true | = | = | allow | allow | `recordings/live-settings-billable#37` |
@@ -434,13 +429,13 @@ and every proof (`rows[].proof`).
 |  | timeOff.active=false | deny (timeOff.active=false) | = | deny (timeOff.active=false) | deny (timeOff.active=false) | `recordings/live-settings-time-off#30` |
 | `timeOffPolicies.updateStatus` | start settings (and 1 more) | allow | deny | deny | deny | `recordings/effects-m-gap2#69` |
 |  | timeOff.active=false | deny (timeOff.active=false) | = | deny (timeOff.active=false) | deny (timeOff.active=false) | `recordings/live-settings-time-off#31` |
-| `userGroups.addMembers` | start settings (and 2 more) | allow | deny | varies: target | deny | `recordings/effects-m-gap2#22` |
-| `userGroups.create` | start settings (and 2 more) | allow | deny | deny | deny | `recordings/effects-w-e2#152` |
-| `userGroups.delete` | start settings (and 2 more) | allow | deny | deny | deny | `recordings/effects-m-gap2#54` |
-| `userGroups.list` | start settings (and 4 more) | allow | allow | allow | allow | `recordings/live-group-members#38` |
+| `userGroups.addMembers` | start settings (and 1 more) | allow | deny | varies: target | deny | `recordings/directory-user-groups#22` |
+| `userGroups.create` | start settings (and 1 more) | allow | deny | deny | deny | `recordings/directory-user-groups#9` |
+| `userGroups.delete` | start settings (and 1 more) | allow | deny | deny | deny | `recordings/directory-user-groups#76` |
+| `userGroups.list` | start settings (and 3 more) | allow | allow | allow | allow | `recordings/directory-user-groups#58` |
 |  | roleProfile=e | = | deny (roleProfile=e) | deny (roleProfile=e) | deny (roleProfile=e) | `role-access-matrix#1080` |
-| `userGroups.removeMember` | start settings (and 2 more) | allow | varies: unproven | varies: target | deny | `recordings/effects-m-gap2#95` |
-| `userGroups.update` | start settings (and 2 more) | allow | deny | deny | deny | `recordings/effects-m-gap2#6` |
+| `userGroups.removeMember` | start settings (and 1 more) | allow | varies: unproven | varies: target | deny | `recordings/directory-user-groups#23` |
+| `userGroups.update` | start settings (and 1 more) | allow | deny | deny | deny | `recordings/directory-user-groups#75` |
 | `users.filterWorkspaceUsers` | start settings (and 3 more) | allow | allow | allow | allow | `recordings/effects-r13-effect#93` |
 | `users.findUserTeamManagers` | start settings (and 19 more) | allow | deny | deny | deny | `recordings/admin-domain-reads#12` |
 | `users.getCurrentUser` | start settings; project_manager: roleProfile=a (and 5 more) | allow | allow | allow | allow | `recordings/live-addon-week-starts#39` |

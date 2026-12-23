@@ -15,11 +15,12 @@ function createRoleLookup(data, { source }) {
   };
   const read = ([, role, place, kindOf, denial, file, row, fields, acceptedFile, acceptedRow]) => {
     const state = data.states[place], limited = limitedBy in state, kind = data.decisions[kindOf];
+    const known = Object.keys(state).filter((path) => path !== limitedBy && path !== "roleProfile");
     return {
       role,
       state,
       limit: limited ? { [limitedBy]: state[limitedBy] } : {},
-      specific: Object.keys(state).length - Number(limited),
+      specific: known.length,
       kind,
       decision: kind === "own" || kind === "others" ? "varies" : kind,
       denial: denialOf(denial),

@@ -24,6 +24,41 @@ describe("checkRole", () => {
         expect(checkRole("createNewProject", "member", policy("ADMINS_AND_PROJECT_MANAGERS")).ok).toBe(false);
     });
 
+    it("keeps a creation switch when another setting differs from the recorded workspace", () => {
+        // Four recordings with every creation switch on, two for each policy. Clockify refused each creation of the member.
+        const actions: Record<string, string> = { clients: "clients.create", tags: "tags.create", projects: "projects.create", tasks: "tasks.create" };
+        for (const name of ["062936918", "063057786", "063218389", "063328538"]) {
+            const { settings, rows } = JSON.parse(readFileSync(new URL(
+                `../../spec/evidence/cassettes/elevation/capabilities-creation-20261213${name}.json`, import.meta.url), "utf8")) as {
+                settings: Record<string, Record<string, unknown>>;
+                rows: { settings: string; role: string; method: string; path: string; status: number }[];
+            };
+            const creations = rows.filter(({ method, path }) => method === "POST" && actions[path.split("/").pop()!]);
+            expect(creations.filter(({ role, status }) => role === "member" && status === 403)).toHaveLength(4);
+            for (const { role, path, status, settings: profile } of creations) {
+                const action = actions[path.split("/").pop()!]!, answer = checkRole(action, role, settings[profile]);
+                if (role === "member") expect(answer, action).toMatchObject({ ok: false, decision: "deny", denial: { status: 403, code: 501 } });
+                else if (status === 201) expect(answer.ok, action + "/" + role).toBe(true);
+            }
+        }
+        for (const other of [{ onlyAdminsCreateTag: true }, { onlyAdminsSeeBillableRates: false }]) {
+            for (const action of ["clients.create", "projects.create"]) expect(checkRole(action, "member", { ...dev, ...other }).ok, action).toBe(false);
+        }
+        expect(checkRole("tags.create", "member", { ...dev, onlyAdminsCreateTag: true }).ok).toBe(false);
+        // Where everybody creates, the member does.
+        expect(checkRole("projects.create", "member", { ...dev, onlyAdminsCreateProject: false }).decision).toBe("allow");
+        // Without settings, nothing says who creates.
+        expect(checkRole("projects.create", "member")).toMatchObject({ ok: true, decision: "unknown" });
+    });
+
+    it("keeps the refusal of a setting when another setting differs from the recorded workspace", () => {
+        for (const [action, setting] of [["timeOffPolicies.list", { timeOff: { active: false } }], ["invoices.list", { invoicingEnabled: false }],
+            ["approvals.list", { timeApprovalEnabled: false }]] as const) {
+            expect(checkRole(action, "owner", { ...dev, ...setting, onlyAdminsCreateTag: true }), action).toMatchObject({ ok: false, denial: { status: 403 } });
+        }
+        expect(checkRole("timeEntries.listInProgress", "member", { ...dev, onlyAdminsSeeAllTimeEntries: true, onlyAdminsCreateTag: true }).ok).toBe(false);
+    });
+
     it("passes admin and owner under a lock date, and gives a member the refusal of a locked entry (code 1003) without refusing every entry", () => {
         const locked = { ...dev, lockTimeEntries: "2026-12-20T00:00:00Z" };
         expect(checkRole("createTimeEntry", "owner", locked).ok).toBe(true);
