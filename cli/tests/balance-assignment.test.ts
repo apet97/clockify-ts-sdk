@@ -74,19 +74,19 @@ const base = ["node", "clk115", "--json", "timeoff", "balance-assignment"];
 describe("timeoff balance-assignment list", () => {
     it("projects the assignment rows", async () => {
         const { client, calls } = makeClient([
-            { id: "ba-1", userId: "u-1", policyId: "p-1", balance: 0, accrued: 3 },
+            { id: "ba-1", userId: "0000000000000000000000a1", policyId: "0000000000000000000000d1", balance: 0, accrued: 3 },
         ]);
         await makeProgram(client).parseAsync([
             ...base,
             "list",
             "--user",
-            "u-1",
+            "0000000000000000000000a1",
             "--policy",
-            "p-1",
+            "0000000000000000000000d1",
         ]);
-        expect(calls.lists[0]).toEqual({ workspaceId: "ws-1", userId: "u-1", policyId: "p-1" });
+        expect(calls.lists[0]).toEqual({ workspaceId: "ws-1", userId: "0000000000000000000000a1", policyId: "0000000000000000000000d1" });
         expect(lastRows()).toEqual([
-            { id: "ba-1", user: "u-1", policy: "p-1", balance: 0, accrued: 3 },
+            { id: "ba-1", user: "0000000000000000000000a1", policy: "0000000000000000000000d1", balance: 0, accrued: 3 },
         ]);
     });
 });
@@ -98,15 +98,15 @@ describe("timeoff balance-assignment create", () => {
             ...base,
             "create",
             "--policy",
-            "p-1",
+            "0000000000000000000000d1",
             "--user",
-            "u-1, u-2",
+            "0000000000000000000000a1, 0000000000000000000000a2",
             "--balance",
             "2.5",
         ]);
         expect(calls.creates[0]).toEqual({
             workspaceId: "ws-1",
-            body: { balance: 2.5, policyId: "p-1", userIds: ["u-1", "u-2"] },
+            body: { balance: 2.5, policyId: "0000000000000000000000d1", userIds: ["0000000000000000000000a1", "0000000000000000000000a2"] },
         });
         const receipt = lastPayload();
         expect(receipt.action).toBe("timeoff.balance-assignment.create");
@@ -120,9 +120,9 @@ describe("timeoff balance-assignment create", () => {
             ...base,
             "create",
             "--policy",
-            "p-1",
+            "0000000000000000000000d1",
             "--user",
-            "u-1",
+            "0000000000000000000000a1",
             "--balance",
             "1",
             "--start",
@@ -132,8 +132,8 @@ describe("timeoff balance-assignment create", () => {
         ]);
         expect(calls.creates[0]?.body).toEqual({
             balance: 1,
-            policyId: "p-1",
-            userIds: ["u-1"],
+            policyId: "0000000000000000000000d1",
+            userIds: ["0000000000000000000000a1"],
             note: "onboarding",
             dateRange: { start: "2026-01-01" },
         });
@@ -146,9 +146,9 @@ describe("timeoff balance-assignment create", () => {
                 ...base,
                 "create",
                 "--policy",
-                "p-1",
+                "0000000000000000000000d1",
                 "--user",
-                "u-1",
+                "0000000000000000000000a1",
                 "--balance",
                 "1",
                 "--start",
@@ -166,9 +166,9 @@ describe("timeoff balance-assignment create", () => {
                 ...base,
                 "create",
                 "--policy",
-                "p-1",
+                "0000000000000000000000d1",
                 "--user",
-                "u-1",
+                "0000000000000000000000a1",
                 "--balance",
                 balance,
             ]),
@@ -186,16 +186,16 @@ describe("timeoff balance-assignment update", () => {
             "--id",
             "ba-1",
             "--user",
-            "u-1",
+            "0000000000000000000000a1",
             "--policy",
-            "p-1",
+            "0000000000000000000000d1",
             "--change",
             "-4",
         ]);
         expect(calls.updates[0]).toEqual({
             workspaceId: "ws-1",
-            userId: "u-1",
-            policyId: "p-1",
+            userId: "0000000000000000000000a1",
+            policyId: "0000000000000000000000d1",
             balanceAssignmentId: "ba-1",
             body: { balanceChange: -4 },
         });
@@ -214,16 +214,16 @@ describe("timeoff balance-assignment delete", () => {
             "--id",
             "ba-1",
             "--user",
-            "u-1",
+            "0000000000000000000000a1",
             "--policy",
-            "p-1",
+            "0000000000000000000000d1",
             "--note",
             "revoked",
         ]);
         expect(calls.deletes[0]).toEqual({
             workspaceId: "ws-1",
-            userId: "u-1",
-            policyId: "p-1",
+            userId: "0000000000000000000000a1",
+            policyId: "0000000000000000000000d1",
             balanceAssignmentId: "ba-1",
             body: { note: "revoked" },
         });
@@ -241,9 +241,9 @@ describe("timeoff balance-assignment delete", () => {
                 "--id",
                 "ba-1",
                 "--user",
-                "u-1",
+                "0000000000000000000000a1",
                 "--policy",
-                "p-1",
+                "0000000000000000000000d1",
             ]),
         ).rejects.toMatchObject({ code: "commander.missingMandatoryOptionValue" });
     });

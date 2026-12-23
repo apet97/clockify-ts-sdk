@@ -18,6 +18,7 @@ import {
     TIME_VIEW_MODE_HELP,
 } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
+import { resolveOptions } from "./resolve-refs.js";
 import type { Registrar } from "./types.js";
 
 export const registerInvoicesCommand: Registrar = (program, services) => {
@@ -58,10 +59,10 @@ export const registerInvoicesCommand: Registrar = (program, services) => {
         .addHelpText(
             "after",
             "\nExamples:\n" +
-                "  $ clk115 invoices create --client client_123 --number INV-001 \\\n" +
+                "  $ clk115 invoices create --client Acme --number INV-001 \\\n" +
                 "      --currency USD --issued 2026-06-01 --due 2026-06-15\n",
         )
-        .requiredOption("--client <id>", "Client ID.")
+        .requiredOption("--client <name|id>", "Client name or ID.")
         .requiredOption("--number <text>", "Invoice number.")
         .requiredOption("--currency <code>", "ISO currency code (e.g. USD, EUR).")
         .requiredOption("--issued <date>", "Issued date (YYYY-MM-DD or RFC3339).")
@@ -77,7 +78,8 @@ export const registerInvoicesCommand: Registrar = (program, services) => {
             };
             if (opts.timeViewMode !== undefined) body.timeViewMode = parseTimeViewMode(opts.timeViewMode);
             const { client, workspaceId, output } = await resolveContext(this, services);
-            const req: ClockifyApi.InvoiceCreateRequest = { workspaceId, body };
+            await resolveOptions(client, workspaceId, opts);
+            const req: ClockifyApi.InvoiceCreateRequest = { workspaceId, body: { ...body, clientId: opts.client } };
             const created: {
                 id?: string;
                 number?: string;

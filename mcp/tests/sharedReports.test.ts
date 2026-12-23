@@ -1,5 +1,5 @@
 import { ClockifyApiError, getBinaryResponse } from "@apet97/clockify115-sdk";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { Context } from "../src/client.js";
 
@@ -167,7 +167,7 @@ describe("clockify_shared_reports_view", () => {
         expect(rejected.view).toBeUndefined();
     });
 
-    it("advertises only JSON export types and forwards a supplied JSON type", async () => {
+    it("advertises only the export types that are text, and forwards a supplied JSON type", async () => {
         const captured: Record<string, unknown> = {};
         const client = await connect(sharedReportsContext(captured));
         const tool = (await client.listTools()).tools.find(
@@ -175,7 +175,7 @@ describe("clockify_shared_reports_view", () => {
         );
         const exportType = tool?.inputSchema.properties?.export_type as
             { enum?: string[] } | undefined;
-        expect(exportType?.enum).toEqual(["JSON_V1", "JSON"]);
+        expect(exportType?.enum).toEqual(["JSON_V1", "JSON", "CSV"]);
 
         const res = await client.callTool({
             name: "clockify_shared_reports_view",
@@ -186,7 +186,7 @@ describe("clockify_shared_reports_view", () => {
         expect(captured.view).toEqual({ sharedReportId: REPORT_ID, exportType: "JSON" });
     });
 
-    it.each(["CSV", "XLSX", "PDF", "DOCX"])(
+    it.each(["XLSX", "PDF", "DOCX"])(
         "rejects unsupported export type %s before any SDK call",
         async (exportType) => {
             const captured: Record<string, unknown> = {};
@@ -200,6 +200,14 @@ describe("clockify_shared_reports_view", () => {
             expect(captured.view).toBeUndefined();
         },
     );
+
+    it("gives a report as CSV text", async () => {
+        const csv = "Project,Duration (h)\nWebsite,01:30:00\n", view = vi.fn(async () => new Response(csv));
+        const client = await connect({ workspaceId: "ws-1", client: { sharedReports: { view } } } as never);
+        const res = await client.callTool({ name: "clockify_shared_reports_view", arguments: { shared_report_id: REPORT_ID, export_type: "CSV" } });
+        expect(envelope(res).data).toBe(csv);
+        expect(view).toHaveBeenCalledWith({ sharedReportId: REPORT_ID, exportType: "CSV" });
+    });
 
     it("rejects an empty shared_report_id at the schema boundary", async () => {
         const captured: Record<string, unknown> = {};

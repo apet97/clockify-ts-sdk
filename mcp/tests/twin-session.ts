@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { afterEach, expect } from "vitest";
 
-import { createClockifyEmulator } from "../../testkit/emulator.mjs";
+import { createClockifyEmulator, type EmulatorSeed } from "../../testkit/emulator.mjs";
 import { createContext } from "../src/client.js";
 import { buildServer } from "../src/server.js";
 import { riskForTool } from "../src/tool-risk.js";
@@ -16,7 +16,7 @@ afterEach(async () => {
 });
 
 /** The MCP server with every tool, a client for it, and the SDK, all on one twin of a workspace. */
-export async function session(world: { timeZone?: string; decisions?: "model"; settings?: Json; plan?: string; scenarios?: "required-custom-fields"[] } = {}) {
+export async function session(world: { timeZone?: string; decisions?: "model"; settings?: Json; plan?: string; scenarios?: "required-custom-fields"[]; seed?: EmulatorSeed } = {}) {
     const twin = createClockifyEmulator({ rateLimit: false, ...world });
     const sent: { method: string; path: string; body: unknown }[] = [];
     const fetch: typeof globalThis.fetch = async (input, init) => {

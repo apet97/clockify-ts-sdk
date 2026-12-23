@@ -10,7 +10,7 @@ import { isForbidden } from "../workspace-diagnostics.js";
 
 import { keptFlags } from "./kept-flags.js";
 import { pageMeta, pageWithMeta } from "./paging.js";
-import { tasksOfProject } from "./workflows/resolve.js";
+import { resolveProjectId, resolveUserId, tasksOfProject } from "./workflows/resolve.js";
 
 /** omit-defaults.json rows 12 and 17: Clockify answers 201 and 200 and keeps the billable of the project. */
 const TASK_FLAGS = { billable: "A task follows its project while the workspace setting taskBillableEnabled is off." };
@@ -24,7 +24,7 @@ export function registerTasksTools(server: McpServer, ctx: Context): void {
             description:
                 "List tasks for a project.",
             inputSchema: {
-                projectId: z.string().min(1),
+                projectId: z.string().min(1).describe("ID or name."),
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
                 pageSize: zPageSize,
                 name: z.string().optional(),
@@ -32,6 +32,7 @@ export function registerTasksTools(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         async (args) => {
+            args.projectId = await resolveProjectId(ctx, args.projectId);
             const page = args.page ?? 1;
             const pageSize = args.pageSize ?? DEFAULT_PAGE_SIZE;
             const req: ClockifyApi.ListTasksRequest = {
@@ -71,20 +72,22 @@ export function registerTasksTools(server: McpServer, ctx: Context): void {
             title: "Create a task",
             description: "Create a task under one project with optional estimate and assignees.",
             inputSchema: {
-                projectId: z.string().min(1),
+                projectId: z.string().min(1).describe("ID or name."),
                 name: z.string().min(1),
                 estimate: z.string().optional().describe("ISO-8601 duration, e.g. PT8H."),
-                assigneeIds: zStringList(z.array(z.string())).optional(),
+                assigneeIds: zStringList(z.array(z.string())).optional().describe("IDs or names."),
             },
         },
         async (args) => {
+            args.projectId = await resolveProjectId(ctx, args.projectId);
+            const assigneeIds = args.assigneeIds && await Promise.all(args.assigneeIds.map((person) => resolveUserId(ctx, person)));
             const req: ClockifyApi.TaskCreateRequest = {
                 workspaceId: ctx.workspaceId,
                 projectId: args.projectId,
                 body: {
                     name: args.name,
                     ...(args.estimate ? { estimate: args.estimate } : {}),
-                    ...(args.assigneeIds ? { assigneeIds: args.assigneeIds } : {}),
+                    ...(assigneeIds ? { assigneeIds } : {}),
                 },
             };
             const task = await dispatchedWrite(() => ctx.client.tasks.create(req));

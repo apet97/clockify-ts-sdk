@@ -128,28 +128,28 @@ describe("tasks get/update coverage", () => {
     it("get is project-scoped and prints the fetched task", async () => {
         const { client, calls } = makeClient();
         await makeProgram(registerTasksCommand, client).parseAsync([
-            "node", "clk115", "--json", "tasks", "get", "p-1", "tk-1",
+            "node", "clk115", "--json", "tasks", "get", "0000000000000000000000b1", "tk-1",
         ]);
-        expect(calls.gets[0]).toMatchObject({ workspaceId: "ws-1", projectId: "p-1", taskId: "tk-1" });
+        expect(calls.gets[0]).toMatchObject({ workspaceId: "ws-1", projectId: "0000000000000000000000b1", taskId: "tk-1" });
         expect(lastPayload()).toMatchObject({ id: "tk-1", name: "QA" });
     });
 
     it("update upper-cases status, carries assignees, and honours --no-billable", async () => {
         const { client, calls } = makeClient();
         await makeProgram(registerTasksCommand, client).parseAsync([
-            "node", "clk115", "--json", "tasks", "update", "p-1", "tk-1", "--name", "QA-2", "--status", "done",
-            "--estimate", "PT8H", "--no-billable", "--assignee", "u-1", "--assignee", "u-2",
+            "node", "clk115", "--json", "tasks", "update", "0000000000000000000000b1", "tk-1", "--name", "QA-2", "--status", "done",
+            "--estimate", "PT8H", "--no-billable", "--assignee", "0000000000000000000000a1", "--assignee", "0000000000000000000000a2",
         ]);
         expect(calls.updates[0]).toMatchObject({
             workspaceId: "ws-1",
-            projectId: "p-1",
+            projectId: "0000000000000000000000b1",
             taskId: "tk-1",
             body: {
                 name: "QA-2",
                 status: "DONE",
                 estimate: "PT8H",
                 billable: false,
-                assigneeIds: ["u-1", "u-2"],
+                assigneeIds: ["0000000000000000000000a1", "0000000000000000000000a2"],
             },
         });
         expect(lastPayload().action).toBe("tasks.update");
@@ -173,19 +173,19 @@ describe("tasks get/update coverage", () => {
     }
 
     it("update with only --assignee reaches the wire when the assignees differ", async () => {
-        const { client, calls } = makeAssignedClient(["u-1", "u-2"]);
+        const { client, calls } = makeAssignedClient(["0000000000000000000000a1", "0000000000000000000000a2"]);
         await makeProgram(registerTasksCommand, client).parseAsync([
-            "node", "clk115", "--json", "tasks", "update", "p-1", "tk-1", "--assignee", "u-1", "--assignee", "u-3",
+            "node", "clk115", "--json", "tasks", "update", "0000000000000000000000b1", "tk-1", "--assignee", "0000000000000000000000a1", "--assignee", "0000000000000000000000a3",
         ]);
         expect(calls.updates).toHaveLength(1);
-        expect(calls.updates[0]).toMatchObject({ body: { assigneeIds: ["u-1", "u-3"] } });
+        expect(calls.updates[0]).toMatchObject({ body: { assigneeIds: ["0000000000000000000000a1", "0000000000000000000000a3"] } });
     });
 
     it("update with an --assignee list identical to the current one refuses to mutate", async () => {
-        const { client, calls } = makeAssignedClient(["u-1", "u-2"]);
+        const { client, calls } = makeAssignedClient(["0000000000000000000000a1", "0000000000000000000000a2"]);
         await expect(
             makeProgram(registerTasksCommand, client).parseAsync([
-                "node", "clk115", "--json", "tasks", "update", "p-1", "tk-1", "--assignee", "u-1", "--assignee", "u-2",
+                "node", "clk115", "--json", "tasks", "update", "0000000000000000000000b1", "tk-1", "--assignee", "0000000000000000000000a1", "--assignee", "0000000000000000000000a2",
             ]),
         ).rejects.toThrow(/unchanged/i);
         expect(calls.updates).toHaveLength(0);

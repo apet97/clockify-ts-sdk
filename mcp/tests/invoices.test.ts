@@ -22,7 +22,7 @@ function invoicesContext(
                     captured.get = req;
                     return {
                         id: "inv-1",
-                        clientId: "client-1",
+                        clientId: "0000000000000000000000c1",
                         currency: "USD",
                         number: "INV-001",
                         note: "Original note",
@@ -229,7 +229,7 @@ describe("clockify_invoices_create — exact stored create request", () => {
         const res = await client.callTool({
             name: "clockify_invoices_create",
             arguments: {
-                clientId: "client-1",
+                clientId: "0000000000000000000000c1",
                 number: "INV-010",
                 currency: "USD",
                 issuedDate: "2026-02-30",
@@ -248,7 +248,7 @@ describe("clockify_invoices_create — exact stored create request", () => {
         const res = await client.callTool({
             name: "clockify_invoices_create",
             arguments: {
-                clientId: "client-1",
+                clientId: "0000000000000000000000c1",
                 number: "INV-010",
                 currency: "USD",
                 issuedDate: "2026-02-28T09:15:30.123+01:00",
@@ -265,7 +265,7 @@ describe("clockify_invoices_create — exact stored create request", () => {
         const captured: Record<string, unknown> = {};
         const client = await connect(invoicesContext(captured));
         const args = {
-            clientId: "client-1",
+            clientId: "0000000000000000000000c1",
             number: "INV-009",
             currency: "USD",
             issuedDate: "2026-06-01",
@@ -291,7 +291,7 @@ describe("clockify_invoices_create — exact stored create request", () => {
         const captured: Record<string, unknown> = {};
         const client = await connect(invoicesContext(captured));
         const args = {
-            clientId: "client-1",
+            clientId: "0000000000000000000000c1",
             number: "INV-010",
             currency: "USD",
             issuedDate: "2026-06-01",
@@ -311,7 +311,7 @@ describe("clockify_invoices_create — exact stored create request", () => {
         expect(captured.create).toEqual({
             workspaceId: "ws-1",
             body: {
-                clientId: "client-1",
+                clientId: "0000000000000000000000c1",
                 number: "INV-010",
                 currency: "USD",
                 issuedDate: "2026-06-01T00:00:00Z",
@@ -328,7 +328,7 @@ describe("clockify_invoices_create — exact stored create request", () => {
         const res = await callGuarded(client, {
             name: "clockify_invoices_create",
             arguments: {
-                clientId: "client-1",
+                clientId: "0000000000000000000000c1",
                 number: "INV-010",
                 currency: "USD",
                 issuedDate: "2026-06-01",

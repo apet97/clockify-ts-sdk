@@ -32,7 +32,7 @@ describe("typed task replacement requests", () => {
                     gets.push(request);
                     return {
                         id: "t-1",
-                        projectId: "p-1",
+                        projectId: "0000000000000000000000b1",
                         name: "Existing",
                         status: "ACTIVE",
                         billable: false,
@@ -50,13 +50,13 @@ describe("typed task replacement requests", () => {
             },
         };
 
-        await run(registerTasksCommand, client, "tasks", "update", "p-1", "t-1", "--status", "done");
+        await run(registerTasksCommand, client, "tasks", "update", "0000000000000000000000b1", "t-1", "--status", "done");
 
-        expect(gets).toEqual([{ workspaceId: "ws-1", projectId: "p-1", taskId: "t-1" }]);
+        expect(gets).toEqual([{ workspaceId: "ws-1", projectId: "0000000000000000000000b1", taskId: "t-1" }]);
         // Clockify clears a list that the body leaves out, and refuses nothing for it (live-task-empty-lists.json).
         expect(updates).toEqual([{
             workspaceId: "ws-1",
-            projectId: "p-1",
+            projectId: "0000000000000000000000b1",
             taskId: "t-1",
             body: {
                 name: "Existing",
@@ -86,7 +86,7 @@ describe("typed task replacement requests", () => {
         };
 
         await expect(
-            run(registerTasksCommand, client, "tasks", "update", "p-1", "t-1"),
+            run(registerTasksCommand, client, "tasks", "update", "0000000000000000000000b1", "t-1"),
         ).rejects.toThrow(/at least one task field/i);
         expect(gets).toBe(0);
         expect(updates).toBe(0);
@@ -103,7 +103,7 @@ describe("typed task replacement requests", () => {
             },
         };
         await expect(
-            run(registerProjectsCommand, client, "projects", "update", "p-1"),
+            run(registerProjectsCommand, client, "projects", "update", "0000000000000000000000b1"),
         ).rejects.toThrow(/at least one project field/i);
         expect(updates).toBe(0);
     });
@@ -119,7 +119,7 @@ describe("typed task replacement requests", () => {
             },
         };
         await expect(
-            run(registerProjectsCommand, client, "projects", "update", "p-1", "--name", ""),
+            run(registerProjectsCommand, client, "projects", "update", "0000000000000000000000b1", "--name", ""),
         ).rejects.toThrow(/at least one project field/i);
         expect(updates).toBe(0);
     });
@@ -173,7 +173,7 @@ describe("typed task replacement requests", () => {
         };
 
         await expect(
-            run(registerTasksCommand, client, "tasks", "update", "p-1", "t-1", "--status", "active"),
+            run(registerTasksCommand, client, "tasks", "update", "0000000000000000000000b1", "t-1", "--status", "active"),
         ).rejects.toThrow(/unchanged/i);
         expect(gets).toBe(1);
         expect(updates).toBe(0);
@@ -192,7 +192,7 @@ describe("typed task replacement requests", () => {
         };
 
         await expect(
-            run(registerTasksCommand, client, "tasks", "update", "p-1", "t-1", "--status", "done"),
+            run(registerTasksCommand, client, "tasks", "update", "0000000000000000000000b1", "t-1", "--status", "done"),
         ).rejects.toThrow(/update the task safely: name/);
         expect(updates).toBe(0);
     });
@@ -209,7 +209,7 @@ describe("typed task replacement requests", () => {
             },
         };
 
-        await run(registerTasksCommand, client, "tasks", "update", "p-1", "t-1", "--name", "Repaired");
+        await run(registerTasksCommand, client, "tasks", "update", "0000000000000000000000b1", "t-1", "--name", "Repaired");
         expect(updates[0]).toMatchObject({ body: { name: "Repaired" } });
     });
 
@@ -218,7 +218,7 @@ describe("typed task replacement requests", () => {
         const deletes: Record<string, unknown>[] = [];
         const client = {
             tasks: {
-                get: async () => taskRecord({ projectId: "p-1", name: "Known task" }),
+                get: async () => taskRecord({ projectId: "0000000000000000000000b1", name: "Known task" }),
                 update: async (request: Record<string, unknown>) => {
                     updates.push(request);
                     return request;
@@ -229,14 +229,14 @@ describe("typed task replacement requests", () => {
             },
         };
 
-        await run(registerTasksCommand, client, "tasks", "delete", "p-1", "t-1");
+        await run(registerTasksCommand, client, "tasks", "delete", "0000000000000000000000b1", "t-1");
 
         expect(updates).toHaveLength(1);
         expect(updates[0]).toMatchObject({
             body: { name: "Known task", status: "DONE", billable: false },
         });
         expect(updates[0]).not.toHaveProperty("body.assigneeId");
-        expect(deletes).toEqual([{ workspaceId: "ws-1", projectId: "p-1", taskId: "t-1" }]);
+        expect(deletes).toEqual([{ workspaceId: "ws-1", projectId: "0000000000000000000000b1", taskId: "t-1" }]);
     });
 
     it.each([
@@ -266,7 +266,7 @@ describe("typed task replacement requests", () => {
         };
 
         await expect(
-            run(registerTasksCommand, client, "tasks", "update", "p-1", "t-1", "--name", "Changed"),
+            run(registerTasksCommand, client, "tasks", "update", "0000000000000000000000b1", "t-1", "--name", "Changed"),
         ).rejects.toThrow(message);
         expect(updates).toBe(0);
     });
@@ -275,7 +275,7 @@ describe("typed task replacement requests", () => {
         const updates: Record<string, unknown>[] = [];
         const client = {
             tasks: {
-                get: async () => taskRecord({ projectId: "p-1", name: "Known task" }),
+                get: async () => taskRecord({ projectId: "0000000000000000000000b1", name: "Known task" }),
                 update: async (request: Record<string, unknown>) => {
                     updates.push(request);
                     return request;
@@ -287,7 +287,7 @@ describe("typed task replacement requests", () => {
         };
 
         await expect(
-            run(registerTasksCommand, client, "tasks", "delete", "p-1", "t-1"),
+            run(registerTasksCommand, client, "tasks", "delete", "0000000000000000000000b1", "t-1"),
         ).rejects.toThrow(/delete failed/);
         expect(updates).toHaveLength(1);
         expect(updates[0]).toMatchObject({ body: { name: "Known task", status: "DONE" } });
@@ -297,7 +297,7 @@ describe("typed task replacement requests", () => {
         let updateCalls = 0;
         const client = {
             tasks: {
-                get: async () => taskRecord({ projectId: "p-1", name: "Known task" }),
+                get: async () => taskRecord({ projectId: "0000000000000000000000b1", name: "Known task" }),
                 update: async () => {
                     updateCalls += 1;
                     if (updateCalls > 1) throw new Error("ROLLBACK-BOOM");
@@ -310,7 +310,7 @@ describe("typed task replacement requests", () => {
         };
 
         await expect(
-            run(registerTasksCommand, client, "tasks", "delete", "p-1", "t-1"),
+            run(registerTasksCommand, client, "tasks", "delete", "0000000000000000000000b1", "t-1"),
         ).rejects.toThrow(/DELETE-BOOM/);
         expect(updateCalls).toBe(1);
     });

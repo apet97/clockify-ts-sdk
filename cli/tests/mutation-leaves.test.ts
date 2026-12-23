@@ -138,16 +138,16 @@ const cases: readonly MutationCase[] = [
         argv: ["stop"],
         action: "timer.stop",
         calls: [
-            { path: "users.getCurrentUser", result: { id: "user-1" } },
+            { path: "users.getCurrentUser", result: { id: "0000000000000000000000a1" } },
             {
                 path: "timeEntries.listForUser",
-                result: [{ id: "entry-1", userId: "user-1" }],
-                expected: { workspaceId: WORKSPACE_ID, userId: "user-1", "in-progress": true, "page-size": 1 },
+                result: [{ id: "entry-1", userId: "0000000000000000000000a1" }],
+                expected: { workspaceId: WORKSPACE_ID, userId: "0000000000000000000000a1", "in-progress": true, "page-size": 1 },
             },
             {
                 path: "timeEntries.updateForUser",
                 result: { id: "entry-1", description: "Stopped" },
-                expected: { workspaceId: WORKSPACE_ID, userId: "user-1" },
+                expected: { workspaceId: WORKSPACE_ID, userId: "0000000000000000000000a1" },
             },
         ],
         failureAt: 2,
@@ -184,28 +184,28 @@ const cases: readonly MutationCase[] = [
     },
     {
         name: "projects create",
-        argv: ["projects", "create", "Project A", "--client", "client-1", "--billable"],
+        argv: ["projects", "create", "Project A", "--client", "0000000000000000000000c1", "--billable"],
         action: "projects.create",
         calls: [
             {
                 path: "projects.create",
-                result: { id: "project-1", name: "Project A", clientId: "client-1" },
+                result: { id: "0000000000000000000000b1", name: "Project A", clientId: "0000000000000000000000c1" },
                 expected: {
                     workspaceId: WORKSPACE_ID,
-                    body: { name: "Project A", clientId: "client-1", billable: true },
+                    body: { name: "Project A", clientId: "0000000000000000000000c1", billable: true },
                 },
             },
         ],
     },
     {
         name: "projects update",
-        argv: ["projects", "update", "project-1", "--name", "Project B", "--archived"],
+        argv: ["projects", "update", "0000000000000000000000b1", "--name", "Project B", "--archived"],
         action: "projects.update",
         calls: [
             {
                 path: "projects.get",
-                result: { id: "project-1", name: "Project A", billable: true, public: true },
-                expected: { workspaceId: WORKSPACE_ID, projectId: "project-1" },
+                result: { id: "0000000000000000000000b1", name: "Project A", billable: true, public: true },
+                expected: { workspaceId: WORKSPACE_ID, projectId: "0000000000000000000000b1" },
             },
             {
                 path: "workspaces.get",
@@ -214,10 +214,10 @@ const cases: readonly MutationCase[] = [
             },
             {
                 path: "projects.update",
-                result: { id: "project-1", name: "Project B" },
+                result: { id: "0000000000000000000000b1", name: "Project B" },
                 expected: {
                     workspaceId: WORKSPACE_ID,
-                    projectId: "project-1",
+                    projectId: "0000000000000000000000b1",
                     body: { name: "Project B", billable: true, isPublic: true, archived: true },
                 },
             },
@@ -225,13 +225,13 @@ const cases: readonly MutationCase[] = [
     },
     {
         name: "projects delete",
-        argv: ["projects", "delete", "project-1"],
+        argv: ["projects", "delete", "0000000000000000000000b1"],
         action: "projects.delete",
         calls: [
             {
                 path: "projects.get",
-                result: { id: "project-1", name: "Project A", archived: false, billable: true, public: true },
-                expected: { workspaceId: WORKSPACE_ID, projectId: "project-1" },
+                result: { id: "0000000000000000000000b1", name: "Project A", archived: false, billable: true, public: true },
+                expected: { workspaceId: WORKSPACE_ID, projectId: "0000000000000000000000b1" },
             },
             {
                 path: "workspaces.get",
@@ -240,16 +240,16 @@ const cases: readonly MutationCase[] = [
             },
             {
                 path: "projects.update",
-                result: { id: "project-1" },
+                result: { id: "0000000000000000000000b1" },
                 expected: {
                     workspaceId: WORKSPACE_ID,
-                    projectId: "project-1",
+                    projectId: "0000000000000000000000b1",
                     body: { name: "Project A", billable: true, isPublic: true, archived: true },
                 },
             },
             {
                 path: "projects.delete",
-                expected: { workspaceId: WORKSPACE_ID, projectId: "project-1" },
+                expected: { workspaceId: WORKSPACE_ID, projectId: "0000000000000000000000b1" },
             },
         ],
         failureAt: 2,
@@ -261,20 +261,20 @@ const cases: readonly MutationCase[] = [
         calls: [
             {
                 path: "clients.create",
-                result: { id: "client-1", name: "Client A" },
+                result: { id: "0000000000000000000000c1", name: "Client A" },
                 expected: { workspaceId: WORKSPACE_ID, body: { name: "Client A", note: "note" } },
             },
         ],
     },
     {
         name: "clients update",
-        argv: ["clients", "update", "client-1", "--note", "new note"],
+        argv: ["clients", "update", "0000000000000000000000c1", "--note", "new note"],
         action: "clients.update",
         calls: [
             {
                 path: "clients.get",
                 result: {
-                    id: "client-1",
+                    id: "0000000000000000000000c1",
                     name: "Client A",
                     archived: false,
                     address: "",
@@ -283,14 +283,14 @@ const cases: readonly MutationCase[] = [
                     email: "",
                     note: "old note",
                 },
-                expected: { workspaceId: WORKSPACE_ID, clientId: "client-1" },
+                expected: { workspaceId: WORKSPACE_ID, clientId: "0000000000000000000000c1" },
             },
             {
                 path: "clients.update",
-                result: { id: "client-1", name: "Client A" },
+                result: { id: "0000000000000000000000c1", name: "Client A" },
                 expected: {
                     workspaceId: WORKSPACE_ID,
-                    clientId: "client-1",
+                    clientId: "0000000000000000000000c1",
                     body: {
                         name: "Client A",
                         archived: false,
@@ -306,13 +306,13 @@ const cases: readonly MutationCase[] = [
     },
     {
         name: "clients delete",
-        argv: ["clients", "delete", "client-1"],
+        argv: ["clients", "delete", "0000000000000000000000c1"],
         action: "clients.delete",
         calls: [
             {
                 path: "clients.get",
                 result: {
-                    id: "client-1",
+                    id: "0000000000000000000000c1",
                     name: "Client A",
                     archived: false,
                     address: "",
@@ -321,27 +321,27 @@ const cases: readonly MutationCase[] = [
                     email: "",
                     note: "",
                 },
-                expected: { workspaceId: WORKSPACE_ID, clientId: "client-1" },
+                expected: { workspaceId: WORKSPACE_ID, clientId: "0000000000000000000000c1" },
             },
             {
                 path: "clients.update",
-                result: { id: "client-1" },
+                result: { id: "0000000000000000000000c1" },
                 expected: {
                     workspaceId: WORKSPACE_ID,
-                    clientId: "client-1",
+                    clientId: "0000000000000000000000c1",
                     body: { name: "Client A", archived: true, address: "", note: "" },
                 },
             },
             {
                 path: "clients.delete",
-                expected: { workspaceId: WORKSPACE_ID, clientId: "client-1" },
+                expected: { workspaceId: WORKSPACE_ID, clientId: "0000000000000000000000c1" },
             },
         ],
         failureAt: 1,
     },
     {
         name: "tasks create",
-        argv: ["tasks", "create", "project-1", "Task A", "--billable"],
+        argv: ["tasks", "create", "0000000000000000000000b1", "Task A", "--billable"],
         action: "tasks.create",
         calls: [
             {
@@ -349,7 +349,7 @@ const cases: readonly MutationCase[] = [
                 result: { id: "task-1", name: "Task A" },
                 expected: {
                     workspaceId: WORKSPACE_ID,
-                    projectId: "project-1",
+                    projectId: "0000000000000000000000b1",
                     body: { name: "Task A", billable: true },
                 },
             },
@@ -357,7 +357,7 @@ const cases: readonly MutationCase[] = [
     },
     {
         name: "tasks update",
-        argv: ["tasks", "update", "project-1", "task-1", "--name", "Task B"],
+        argv: ["tasks", "update", "0000000000000000000000b1", "task-1", "--name", "Task B"],
         action: "tasks.update",
         calls: [
             {
@@ -365,7 +365,7 @@ const cases: readonly MutationCase[] = [
                 result: taskRecord({ id: "task-1", name: "Task A" }),
                 expected: {
                     workspaceId: WORKSPACE_ID,
-                    projectId: "project-1",
+                    projectId: "0000000000000000000000b1",
                     taskId: "task-1",
                 },
             },
@@ -374,7 +374,7 @@ const cases: readonly MutationCase[] = [
                 result: { id: "task-1", name: "Task B" },
                 expected: {
                     workspaceId: WORKSPACE_ID,
-                    projectId: "project-1",
+                    projectId: "0000000000000000000000b1",
                     taskId: "task-1",
                     body: { name: "Task B", status: "ACTIVE", billable: false },
                 },
@@ -384,7 +384,7 @@ const cases: readonly MutationCase[] = [
     },
     {
         name: "tasks delete",
-        argv: ["tasks", "delete", "project-1", "task-1"],
+        argv: ["tasks", "delete", "0000000000000000000000b1", "task-1"],
         action: "tasks.delete",
         calls: [
             {
@@ -392,7 +392,7 @@ const cases: readonly MutationCase[] = [
                 result: taskRecord({ id: "task-1", name: "Task A" }),
                 expected: {
                     workspaceId: WORKSPACE_ID,
-                    projectId: "project-1",
+                    projectId: "0000000000000000000000b1",
                     taskId: "task-1",
                 },
             },
@@ -401,7 +401,7 @@ const cases: readonly MutationCase[] = [
                 result: { id: "task-1" },
                 expected: {
                     workspaceId: WORKSPACE_ID,
-                    projectId: "project-1",
+                    projectId: "0000000000000000000000b1",
                     taskId: "task-1",
                     body: { name: "Task A", status: "DONE", billable: false },
                 },
@@ -410,7 +410,7 @@ const cases: readonly MutationCase[] = [
                 path: "tasks.delete",
                 expected: {
                     workspaceId: WORKSPACE_ID,
-                    projectId: "project-1",
+                    projectId: "0000000000000000000000b1",
                     taskId: "task-1",
                 },
             },
@@ -508,7 +508,7 @@ const cases: readonly MutationCase[] = [
             "invoices",
             "create",
             "--client",
-            "client-1",
+            "0000000000000000000000c1",
             "--number",
             "INV-1",
             "--currency",
@@ -526,7 +526,7 @@ const cases: readonly MutationCase[] = [
                 expected: {
                     workspaceId: WORKSPACE_ID,
                     body: {
-                        clientId: "client-1",
+                        clientId: "0000000000000000000000c1",
                         number: "INV-1",
                         currency: "USD",
                         issuedDate: "2026-07-01T00:00:00Z",
@@ -544,11 +544,11 @@ const cases: readonly MutationCase[] = [
             "--amount",
             "12.5",
             "--category",
-            "category-1",
+            "0000000000000000000000ca",
             "--date",
             "2026-07-12",
             "--user",
-            "user-1",
+            "0000000000000000000000a1",
             "--no-billable",
         ],
         action: "expenses.create",
@@ -558,9 +558,9 @@ const cases: readonly MutationCase[] = [
                 result: { id: "expense-1" },
                 expected: {
                     workspaceId: WORKSPACE_ID,
-                    userId: "user-1",
+                    userId: "0000000000000000000000a1",
                     amount: 12.5,
-                    categoryId: "category-1",
+                    categoryId: "0000000000000000000000ca",
                     date: "2026-07-12T00:00:00Z",
                     billable: false,
                 },
@@ -576,11 +576,11 @@ const cases: readonly MutationCase[] = [
             "--amount",
             "20",
             "--category",
-            "category-1",
+            "0000000000000000000000ca",
             "--date",
             "2026-07-12",
             "--user",
-            "user-1",
+            "0000000000000000000000a1",
             "--notes",
             "updated",
         ],
@@ -597,9 +597,9 @@ const cases: readonly MutationCase[] = [
                 expected: {
                     workspaceId: WORKSPACE_ID,
                     expenseId: "expense-1",
-                    userId: "user-1",
+                    userId: "0000000000000000000000a1",
                     amount: 20,
-                    categoryId: "category-1",
+                    categoryId: "0000000000000000000000ca",
                     notes: "updated",
                     changeFields: ["AMOUNT", "DATE", "CATEGORY", "NOTES"],
                 },
@@ -623,7 +623,7 @@ const cases: readonly MutationCase[] = [
             "timeoff",
             "submit",
             "--policy",
-            "policy-1",
+            "0000000000000000000000d1",
             "--start",
             "2026-07-12",
             "--days",
@@ -633,10 +633,10 @@ const cases: readonly MutationCase[] = [
         calls: [
             {
                 path: "timeOff.submit",
-                result: { id: "request-1", userId: "user-1", status: { statusType: "PENDING" } },
+                result: { id: "request-1", userId: "0000000000000000000000a1", status: { statusType: "PENDING" } },
                 expected: {
                     workspaceId: WORKSPACE_ID,
-                    policyId: "policy-1",
+                    policyId: "0000000000000000000000d1",
                     body: {
                         note: "",
                         timeOffPeriod: {
@@ -654,9 +654,9 @@ const cases: readonly MutationCase[] = [
             "scheduling",
             "create",
             "--user",
-            "user-1",
+            "0000000000000000000000a1",
             "--project",
-            "project-1",
+            "0000000000000000000000b1",
             "--start",
             "2026-07-12T00:00:00Z",
             "--end",
@@ -669,12 +669,12 @@ const cases: readonly MutationCase[] = [
         calls: [
             {
                 path: "scheduling.createRecurring",
-                result: [{ id: "assignment-1", userId: "user-1", projectId: "project-1" }],
+                result: [{ id: "assignment-1", userId: "0000000000000000000000a1", projectId: "0000000000000000000000b1" }],
                 expected: {
                     workspaceId: WORKSPACE_ID,
                     body: {
-                        userId: "user-1",
-                        projectId: "project-1",
+                        userId: "0000000000000000000000a1",
+                        projectId: "0000000000000000000000b1",
                         start: "2026-07-12T00:00:00Z",
                         end: "2026-07-13T00:00:00Z",
                         hoursPerDay: 8,
@@ -688,7 +688,7 @@ const cases: readonly MutationCase[] = [
                     body: {
                         start: "2026-07-12T00:00:00Z",
                         end: "2026-07-13T00:00:00Z",
-                        userFilter: { contains: "CONTAINS", ids: ["user-1"] },
+                        userFilter: { contains: "CONTAINS", ids: ["0000000000000000000000a1"] },
                     },
                 },
             },
@@ -735,7 +735,7 @@ const cases: readonly MutationCase[] = [
             {
                 path: "sharedReports.list",
                 expected: { workspaceId: WORKSPACE_ID, sharedReportsFilter: "ALL_ADMIN" },
-                result: { reports: [{ id: "report-1", name: "Report A", isPublic: true, visibleToUsers: [{ id: "user-2", name: "U" }], visibleToUserGroups: [] }] },
+                result: { reports: [{ id: "report-1", name: "Report A", isPublic: true, visibleToUsers: [{ id: "0000000000000000000000a2", name: "U" }], visibleToUserGroups: [] }] },
             },
             {
                 path: "sharedReports.update",
@@ -743,7 +743,7 @@ const cases: readonly MutationCase[] = [
                 expected: {
                     workspaceId: WORKSPACE_ID,
                     sharedReportId: "report-1",
-                    body: { name: "Report B", isPublic: true, visibleToUsers: ["user-2"], visibleToUserGroups: [] },
+                    body: { name: "Report B", isPublic: true, visibleToUsers: ["0000000000000000000000a2"], visibleToUserGroups: [] },
                 },
             },
         ],
@@ -780,7 +780,7 @@ const cases: readonly MutationCase[] = [
         argv: [
             "users",
             "update-profile",
-            "user-1",
+            "0000000000000000000000a1",
             "--name",
             "New Name",
             "--week-start",
@@ -790,10 +790,10 @@ const cases: readonly MutationCase[] = [
         calls: [
             {
                 path: "memberProfiles.update",
-                result: { id: "user-1" },
+                result: { id: "0000000000000000000000a1" },
                 expected: {
                     workspaceId: WORKSPACE_ID,
-                    userId: "user-1",
+                    userId: "0000000000000000000000a1",
                     body: { name: "New Name", weekStart: "MONDAY" },
                 },
             },
@@ -818,7 +818,7 @@ const cases: readonly MutationCase[] = [
                 result: {
                     id: "approval-1",
                     type: "TIMESHEET",
-                    owner: { userId: "user-1" },
+                    owner: { userId: "0000000000000000000000a1" },
                     status: { state: "PENDING" },
                 },
                 expected: {
@@ -835,7 +835,7 @@ const cases: readonly MutationCase[] = [
             "approvals",
             "submit-for-user-with-type",
             "--user",
-            "user-1",
+            "0000000000000000000000a1",
             "--type",
             "TIMESHEET_AND_EXPENSE",
             "--period-start",
@@ -848,12 +848,12 @@ const cases: readonly MutationCase[] = [
                 result: {
                     id: "approval-2",
                     type: "TIMESHEET_AND_EXPENSE",
-                    owner: { userId: "user-1" },
+                    owner: { userId: "0000000000000000000000a1" },
                     status: { state: "PENDING" },
                 },
                 expected: {
                     workspaceId: WORKSPACE_ID,
-                    userId: "user-1",
+                    userId: "0000000000000000000000a1",
                     type: "TIMESHEET_AND_EXPENSE",
                     body: { periodStart: "2026-06-01T00:00:00Z" },
                 },
@@ -867,9 +867,9 @@ const cases: readonly MutationCase[] = [
             "balance-assignment",
             "create",
             "--policy",
-            "policy-1",
+            "0000000000000000000000d1",
             "--user",
-            "user-1,user-2",
+            "0000000000000000000000a1,0000000000000000000000a2",
             "--balance",
             "4",
             "--note",
@@ -883,8 +883,8 @@ const cases: readonly MutationCase[] = [
                     workspaceId: WORKSPACE_ID,
                     body: {
                         balance: 4,
-                        policyId: "policy-1",
-                        userIds: ["user-1", "user-2"],
+                        policyId: "0000000000000000000000d1",
+                        userIds: ["0000000000000000000000a1", "0000000000000000000000a2"],
                         note: "carryover",
                     },
                 },
@@ -900,9 +900,9 @@ const cases: readonly MutationCase[] = [
             "--id",
             "assignment-1",
             "--user",
-            "user-1",
+            "0000000000000000000000a1",
             "--policy",
-            "policy-1",
+            "0000000000000000000000d1",
             "--change",
             "-2",
         ],
@@ -912,8 +912,8 @@ const cases: readonly MutationCase[] = [
                 path: "balanceAssignment.updateBalanceAssignment",
                 expected: {
                     workspaceId: WORKSPACE_ID,
-                    userId: "user-1",
-                    policyId: "policy-1",
+                    userId: "0000000000000000000000a1",
+                    policyId: "0000000000000000000000d1",
                     balanceAssignmentId: "assignment-1",
                     body: { balanceChange: -2 },
                 },
@@ -929,9 +929,9 @@ const cases: readonly MutationCase[] = [
             "--id",
             "assignment-1",
             "--user",
-            "user-1",
+            "0000000000000000000000a1",
             "--policy",
-            "policy-1",
+            "0000000000000000000000d1",
             "--note",
             "withdrawn",
         ],
@@ -941,8 +941,8 @@ const cases: readonly MutationCase[] = [
                 path: "balanceAssignment.deleteBalanceAssignment",
                 expected: {
                     workspaceId: WORKSPACE_ID,
-                    userId: "user-1",
-                    policyId: "policy-1",
+                    userId: "0000000000000000000000a1",
+                    policyId: "0000000000000000000000d1",
                     balanceAssignmentId: "assignment-1",
                     body: { note: "withdrawn" },
                 },
@@ -966,9 +966,9 @@ describe("every mutating CLI leaf", () => {
 
     it.each<[name: string, noun: string, id: string, ids: Record<string, string>, list: string]>([
         ["entries delete", "time entry", "entry-1", { entryId: "entry-1" }, "entries list"],
-        ["projects delete", "project", "project-1", { projectId: "project-1" }, "projects list"],
-        ["clients delete", "client", "client-1", { clientId: "client-1" }, "clients list"],
-        ["tasks delete", "task", "task-1", { projectId: "project-1", taskId: "task-1" }, "tasks list project-1"],
+        ["projects delete", "project", "0000000000000000000000b1", { projectId: "0000000000000000000000b1" }, "projects list"],
+        ["clients delete", "client", "0000000000000000000000c1", { clientId: "0000000000000000000000c1" }, "clients list"],
+        ["tasks delete", "task", "task-1", { projectId: "0000000000000000000000b1", taskId: "task-1" }, "tasks list 0000000000000000000000b1"],
         ["tags delete", "tag", "tag-1", { tagId: "tag-1" }, "tags list"],
         ["webhooks delete", "webhook", "webhook-1", { webhookId: "webhook-1" }, "webhooks list"],
         ["expenses delete", "expense", "expense-1", { expenseId: "expense-1" }, "expenses list"],
@@ -977,8 +977,8 @@ describe("every mutating CLI leaf", () => {
             "timeoff balance-assignment delete",
             "balance assignment",
             "assignment-1",
-            { balanceAssignmentId: "assignment-1", userId: "user-1", policyId: "policy-1" },
-            "timeoff balance-assignment list --user user-1 --policy policy-1",
+            { balanceAssignmentId: "assignment-1", userId: "0000000000000000000000a1", policyId: "0000000000000000000000d1" },
+            "timeoff balance-assignment list --user 0000000000000000000000a1 --policy 0000000000000000000000d1",
         ],
     ])("%s reports what it deleted", async (name, noun, id, ids, list) => {
         const { argv, action, calls } = cases.find((testCase) => testCase.name === name)!;

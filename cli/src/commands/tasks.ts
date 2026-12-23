@@ -8,6 +8,7 @@ import { dispatchedWrite, replacingWrite } from "../write-outcome.js";
 
 import { clampPageSize, DEFAULT_PAGE_LIMIT, PAGE_LIMIT_HELP, parseIntArg, printDeleted, printPage, printWrote, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
+import { resolveProjectId, resolveUserIds } from "./resolve-refs.js";
 import type { Registrar } from "./types.js";
 
 function taskStatus(value: unknown): ClockifyApi.TaskStatus {
@@ -28,19 +29,20 @@ export const registerTasksCommand: Registrar = (program, services) => {
     const tasks = program.command("tasks").description("Manage tasks.");
 
     leafCommand(tasks, "list", "read")
-        .argument("<projectId>", "Project ID.")
+        .argument("<project>", "Project name or ID.")
         .description("List tasks for a project.")
         .addHelpText(
             "after",
             "\nExamples:\n" +
-                "  $ clk115 tasks list project_123\n" +
-                "  $ clk115 tasks list project_123 --name Design\n",
+                "  $ clk115 tasks list Website\n" +
+                "  $ clk115 tasks list Website --name Design\n",
         )
         .option("--limit <n>", PAGE_LIMIT_HELP, parseIntArg, DEFAULT_PAGE_LIMIT)
         .option("--page <n>", "Page number.", parseIntArg, 1)
         .option("--name <text>", "Filter by task name substring.")
-        .action(async function (this: Command, projectId: string, opts) {
+        .action(async function (this: Command, project: string, opts) {
             const { client, workspaceId, output } = await resolveContext(this, services);
+            const projectId = await resolveProjectId(client, workspaceId, project);
             const req: ClockifyApi.ListTasksRequest = {
                 workspaceId,
                 projectId,
@@ -64,27 +66,28 @@ export const registerTasksCommand: Registrar = (program, services) => {
         });
 
     leafCommand(tasks, "create", "write")
-        .argument("<projectId>", "Project ID.")
+        .argument("<project>", "Project name or ID.")
         .argument("<name>", "Task name.")
         .option("--billable", "Mark as billable.")
         .option("--estimate <iso>", "ISO-8601 duration estimate (e.g. PT8H).")
-        .option("--assignee <id...>", "Assignee user ID(s).")
+        .option("--assignee <name|id...>", "Names, emails or IDs of the assigned people.")
         .description("Create a task under a project.")
         .addHelpText(
             "after",
             "\nExamples:\n" +
-                "  $ clk115 tasks create project_123 Design\n" +
-                "  $ clk115 tasks create project_123 Design --billable --estimate PT8H\n",
+                "  $ clk115 tasks create Website Design\n" +
+                "  $ clk115 tasks create Website Design --billable --estimate PT8H\n",
         )
-        .action(async function (this: Command, projectId: string, name: string, opts) {
+        .action(async function (this: Command, project: string, name: string, opts) {
             const { client, workspaceId, output } = await resolveContext(this, services);
+            const projectId = await resolveProjectId(client, workspaceId, project);
             if (name.trim() === "") throw new Error("Task create request is missing the required task name.");
             const body: ClockifyRequestBody<ClockifyApi.TaskCreateRequest> & {
                 billable?: boolean;
             } = { name };
             if (opts.billable !== undefined) body.billable = opts.billable;
             if (opts.estimate !== undefined) body.estimate = opts.estimate;
-            if (Array.isArray(opts.assignee)) body.assigneeIds = opts.assignee;
+            if (Array.isArray(opts.assignee)) body.assigneeIds = await resolveUserIds(client, workspaceId, opts.assignee);
             const req: ClockifyApi.TaskCreateRequest = {
                 workspaceId,
                 projectId,
@@ -110,33 +113,34 @@ export const registerTasksCommand: Registrar = (program, services) => {
         });
 
     leafCommand(tasks, "get", "read")
-        .argument("<projectId>", "Project ID.")
+        .argument("<project>", "Project name or ID.")
         .argument("<id>", "Task ID.")
-        .description("Get one task by project ID and task ID.")
+        .description("Get one task by its project and task ID.")
         .addHelpText("after", "\nExamples:\n" + "  $ clk115 tasks get project_123 task_456\n")
-        .action(async function (this: Command, projectId: string, id: string) {
+        .action(async function (this: Command, project: string, id: string) {
             const { client, workspaceId, output } = await resolveContext(this, services);
+            const projectId = await resolveProjectId(client, workspaceId, project);
             const task = await client.tasks.get({ workspaceId, projectId, taskId: id });
             printObject(task, output);
         });
 
     leafCommand(tasks, "update", "write")
-        .argument("<projectId>", "Project ID.")
+        .argument("<project>", "Project name or ID.")
         .argument("<id>", "Task ID.")
         .option("--name <text>", "Task name.")
         .option("--status <status>", "ACTIVE or DONE.")
         .option("--estimate <iso>", "ISO-8601 duration estimate (e.g. PT8H).")
         .option("--billable", "Mark as billable.")
         .option("--no-billable", "Mark as non-billable.")
-        .option("--assignee <id...>", "Assignee user ID(s).")
-        .description("Update a task by project ID and task ID.")
+        .option("--assignee <name|id...>", "Names, emails or IDs of the assigned people.")
+        .description("Update a task by its project and task ID.")
         .addHelpText(
             "after",
             "\nExamples:\n" +
                 "  $ clk115 tasks update project_123 task_456 --status DONE\n" +
                 "  $ clk115 tasks update project_123 task_456 --name \"New name\"\n",
         )
-        .action(async function (this: Command, projectId: string, id: string, opts) {
+        .action(async function (this: Command, project: string, id: string, opts) {
             const hasChanges =
                 opts.name !== undefined ||
                 opts.status !== undefined ||
@@ -150,10 +154,11 @@ export const registerTasksCommand: Registrar = (program, services) => {
                 name: opts.name,
                 estimate: opts.estimate,
                 billable: opts.billable,
-                assigneeIds: opts.assignee,
                 ...(opts.status === undefined ? {} : { status: taskStatus(opts.status) }),
             };
             const { client, workspaceId, output } = await resolveContext(this, services);
+            const projectId = await resolveProjectId(client, workspaceId, project);
+            if (opts.assignee !== undefined) patch.assigneeIds = await resolveUserIds(client, workspaceId, opts.assignee);
             const target = { workspaceId, projectId, taskId: id };
             const current = await client.tasks.get(target);
             const body = taskUpdate.body(current, patch);
@@ -185,14 +190,15 @@ export const registerTasksCommand: Registrar = (program, services) => {
         });
 
     leafCommand(tasks, "delete", "destructive")
-        .argument("<projectId>", "Project ID.")
+        .argument("<project>", "Project name or ID.")
         .argument("<id>", "Task ID.")
         .description(
-            "Delete a task by project ID and task ID (marks DONE first; an active task cannot be deleted).",
+            "Delete a task by its project and task ID (marks DONE first; an active task cannot be deleted).",
         )
         .addHelpText("after", "\nExamples:\n" + "  $ clk115 tasks delete project_123 task_456\n")
-        .action(async function (this: Command, projectId: string, id: string) {
+        .action(async function (this: Command, project: string, id: string) {
             const { client, workspaceId, output } = await resolveContext(this, services);
+            const projectId = await resolveProjectId(client, workspaceId, project);
             const target = { workspaceId, projectId, taskId: id };
             const current = await client.tasks.get(target);
             const changedStatus = taskUpdate.changed(current, { status: "DONE" }).length > 0;

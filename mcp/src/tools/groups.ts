@@ -16,7 +16,7 @@ import {
 } from "../result.js";
 
 import { pageWithMeta } from "./paging.js";
-import { resolveOneUser } from "./user-refs.js";
+import { resolveOneGroup, resolveOneUser } from "./user-refs.js";
 
 export function registerGroupsTools(server: McpServer, ctx: Context): void {
     defineTool(
@@ -75,7 +75,7 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
         "clockify_groups_create",
         {
             title: "Create a user group",
-            description: "Create a new user group in the workspace.",
+            description: "Create a user group.",
             inputSchema: { name: z.string().min(1) },
         },
         async (args) => {
@@ -158,18 +158,18 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
         "clockify_groups_list_members",
         {
             title: "List members of a user group",
-            description: "List all users who belong to one Clockify user group.",
+            description: "List users of a user group (ID or name).",
             inputSchema: { groupId: z.string().min(1) },
             idempotent: true,
         },
         async (args) => {
-            const members = await listGroupMembers(ctx.client, {
-                workspaceId: ctx.workspaceId,
-                userGroupId: args.groupId,
-            });
+            const group = await resolveOneGroup(ctx, "clockify_groups_list_members", "list the members of", args.groupId);
+            if (!group.ok) return group.result;
+            const { groupId } = group;
+            const members = await listGroupMembers(ctx.client, { workspaceId: ctx.workspaceId, userGroupId: groupId });
             return successResult("clockify_groups_list_members", members, {
                 workspaceId: ctx.workspaceId,
-                groupId: args.groupId,
+                groupId,
                 count: members.length,
             });
         },
@@ -180,7 +180,7 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
         "clockify_groups_add_member",
         {
             title: "Add a user to a group",
-            description: "Add one user to one user group.",
+            description: "Add a user to a user group (ID or name).",
             inputSchema: {
                 groupId: z.string().min(1),
                 userId: z.string().min(1),
@@ -188,11 +188,14 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         async (args) => {
+            const group = await resolveOneGroup(ctx, "clockify_groups_add_member", "add a person to", args.groupId);
+            if (!group.ok) return group.result;
+            const { groupId } = group;
             const u = await resolveOneUser(ctx, "clockify_groups_add_member", "add to the group", args.userId);
             if (!u.ok) return u.result;
             const result = await dispatchedWrite(() => ctx.client.userGroups.addMembers({
                 workspaceId: ctx.workspaceId,
-                groupId: args.groupId,
+                groupId,
                 userId: u.userId,
             }));
             return successResult(
@@ -200,7 +203,7 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
                 result,
                 {
                     workspaceId: ctx.workspaceId,
-                    groupId: args.groupId,
+                    groupId,
                     userId: u.userId,
                 },
                 writeReceipt("updated", "group_member", { id: u.userId }),
@@ -215,7 +218,7 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
         {
             title: "Remove a user from a group",
             description:
-                "Remove one user from one user group.",
+                "Remove a user from a user group (ID or name).",
             inputSchema: {
                 groupId: z.string().min(1),
                 userId: z.string().min(1),
@@ -223,16 +226,19 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
         },
         {
             preview: async (args) => {
+                const group = await resolveOneGroup(ctx, "clockify_groups_remove_member", "remove a person from", args.groupId);
+                if (!group.ok) return group.result;
+                const { groupId } = group;
                 const user = await resolveOneUser(ctx, "clockify_groups_remove_member", "remove from the group", args.userId);
                 if (!user.ok) return user.result;
                 return {
                     action: "remove",
                     entity: "group_member",
-                    groupId: args.groupId,
+                    groupId,
                     userId: user.userId,
                     request: {
                         workspaceId: ctx.workspaceId,
-                        groupId: args.groupId,
+                        groupId,
                         userId: user.userId,
                     },
                 };

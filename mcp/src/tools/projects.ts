@@ -13,7 +13,7 @@ import { workspacePlan } from "../workspace-diagnostics.js";
 import { pageWithMeta } from "./paging.js";
 import { clarifyResult } from "./resolve-clarify.js";
 import { listGroupRefs, userRefHelpers } from "./user-refs.js";
-import { resolveProjectId } from "./workflows/resolve.js";
+import { resolveClientId, resolveProjectId } from "./workflows/resolve.js";
 
 const PROJECT_NAME_SCHEMA = z.string().min(2).max(250);
 const PROJECT_COLOR_SCHEMA = z.string().regex(/^#[0-9A-Fa-f]{6}$/);
@@ -74,7 +74,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 pageSize: zPageSize,
                 name: z.string().optional(),
                 archived: z.boolean().optional(),
-                clientId: z.string().optional(),
+                clientId: z.string().optional().describe("ID or name."),
             },
             idempotent: true,
         },
@@ -88,7 +88,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
             };
             if (args.name) req.name = args.name;
             if (args.archived !== undefined) req.archived = args.archived;
-            if (args.clientId) req.clients = [args.clientId];
+            if (args.clientId) req.clients = [await resolveClientId(ctx, args.clientId)];
             const { items: projects, meta } = await pageWithMeta(ctx.client.projects.list(req), {
                 workspaceId: ctx.workspaceId,
                 page,
@@ -109,7 +109,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
             description: "Create a project.",
             inputSchema: {
                 name: PROJECT_NAME_SCHEMA,
-                clientId: z.string().min(1).optional(),
+                clientId: z.string().min(1).optional().describe("ID or name."),
                 color: PROJECT_COLOR_SCHEMA.optional(),
                 billable: z.boolean().optional(),
                 isPublic: z.boolean().optional(),
@@ -117,6 +117,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
             },
         },
         async (args) => {
+            if (args.clientId) args.clientId = await resolveClientId(ctx, args.clientId);
             const req: ClockifyApi.CreateProjectRequest = {
                 workspaceId: ctx.workspaceId,
                 body: defined(args),
@@ -357,7 +358,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
             inputSchema: {
                 projectId: z.string().min(1),
                 name: PROJECT_NAME_SCHEMA.optional(),
-                clientId: z.string().min(1).optional(),
+                clientId: z.string().min(1).optional(), // also a name; the budget of the search has no room for the words
                 color: PROJECT_COLOR_SCHEMA.optional(),
                 billable: z.boolean().optional(),
                 isPublic: z.boolean().optional(),
@@ -368,6 +369,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         async (args) => {
+            if (args.clientId) args.clientId = await resolveClientId(ctx, args.clientId);
             const { projectId, hourlyRate, ...fields } = args;
             const patch = { ...fields, ...(hourlyRate !== undefined && { hourlyRate: { amount: toMinor(hourlyRate, "major") } }) };
             if (Object.values(patch).every((value) => value === undefined)) {

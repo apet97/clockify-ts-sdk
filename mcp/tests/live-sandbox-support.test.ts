@@ -258,7 +258,7 @@ describe("live sandbox support", () => {
             recordingClient,
             "clockify_invoices_create",
             {
-                clientId: "client-1",
+                clientId: "0000000000000000000000c1",
                 number: "clockify115-live-test-mcp-invoice",
                 currency: "USD",
                 issuedDate: "2026-07-12",
@@ -283,7 +283,7 @@ describe("live sandbox support", () => {
             {
                 workspaceId: "test-workspace",
                 body: {
-                    clientId: "client-1",
+                    clientId: "0000000000000000000000c1",
                     number: "clockify115-live-test-mcp-invoice",
                     currency: "USD",
                     issuedDate: "2026-07-12T00:00:00Z",
@@ -295,7 +295,7 @@ describe("live sandbox support", () => {
         const issuedToken = (result.preview.data as { confirm_token?: string }).confirm_token;
         expect(calls).toHaveLength(3);
         expect(calls[2]?.arguments).toEqual({
-            clientId: "client-1",
+            clientId: "0000000000000000000000c1",
             number: "clockify115-live-test-mcp-invoice",
             currency: "USD",
             issuedDate: "2026-07-12",

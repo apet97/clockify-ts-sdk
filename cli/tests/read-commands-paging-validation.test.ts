@@ -63,7 +63,7 @@ describe("list paging flags reject non-positive integers before any wire call", 
         };
         await expect(
             makeProgram(registerTasksCommand, client as unknown as ClockifyClient).parseAsync([
-                "node", "clk115", "tasks", "list", "p-1", "--page", "0",
+                "node", "clk115", "tasks", "list", "0000000000000000000000b1", "--page", "0",
             ]),
         ).rejects.toMatchObject({ code: "commander.invalidArgument" });
         expect(listed).toBe(false);

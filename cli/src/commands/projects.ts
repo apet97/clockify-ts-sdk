@@ -9,6 +9,7 @@ import { dispatchedWrite, replacingWrite } from "../write-outcome.js";
 
 import { clampPageSize, DEFAULT_PAGE_LIMIT, PAGE_LIMIT_HELP, parseIntArg, printDeleted, printPage, printWrote, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
+import { resolveOptions } from "./resolve-refs.js";
 import type { Registrar } from "./types.js";
 
 /**
@@ -42,9 +43,10 @@ export const registerProjectsCommand: Registrar = (program, services) => {
         .option("--page <n>", "Page number.", parseIntArg, 1)
         .option("--name <text>", "Filter by project name substring.")
         .option("--archived", "Show only archived projects (default lists both archived and active).", false)
-        .option("--client <id>", "Filter by client ID.")
+        .option("--client <name|id>", "Filter by client name or ID.")
         .action(async function (this: Command, opts) {
             const { client, workspaceId, output } = await resolveContext(this, services);
+            await resolveOptions(client, workspaceId, opts);
             const req: ClockifyApi.ListProjectsRequest = {
                 workspaceId,
                 page: opts.page,
@@ -74,7 +76,7 @@ export const registerProjectsCommand: Registrar = (program, services) => {
 
     leafCommand(projects, "create", "write")
         .argument("<name>", "Project name.")
-        .option("--client <id>", "Client ID.")
+        .option("--client <name|id>", "Client name or ID.")
         .option("--color <hex>", "Hex color (e.g. #4caf50).")
         .option("--billable", "Mark as billable.", false)
         .description("Create a project in the workspace.")
@@ -82,10 +84,11 @@ export const registerProjectsCommand: Registrar = (program, services) => {
             "after",
             "\nExamples:\n" +
                 "  $ clk115 projects create Website\n" +
-                "  $ clk115 projects create Website --client client_123 --billable\n",
+                "  $ clk115 projects create Website --client Acme --billable\n",
         )
         .action(async function (this: Command, name: string, opts) {
             const { client, workspaceId, output } = await resolveContext(this, services);
+            await resolveOptions(client, workspaceId, opts);
             const req: ClockifyApi.CreateProjectRequest = {
                 workspaceId,
                 body: {
@@ -136,7 +139,7 @@ export const registerProjectsCommand: Registrar = (program, services) => {
     leafCommand(projects, "update", "write")
         .argument("<id>", "Project ID.")
         .option("--name <text>", "New project name.")
-        .option("--client <id>", "Client ID.")
+        .option("--client <name|id>", "Client name or ID.")
         .option("--color <hex>", "Hex color (e.g. #4caf50).")
         .option("--note <text>", "Project note.")
         .option("--billable", "Mark as billable.")
@@ -162,6 +165,7 @@ export const registerProjectsCommand: Registrar = (program, services) => {
                 throw new UsageError("projects.update needs a change: provide at least one project field.");
             }
             const { client, workspaceId, output } = await resolveContext(this, services);
+            await resolveOptions(client, workspaceId, opts);
             const target = { workspaceId, projectId: id };
             const updated: { id?: string; name?: string } = await replacingWrite(
                 this,

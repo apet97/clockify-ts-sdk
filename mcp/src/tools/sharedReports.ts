@@ -110,11 +110,11 @@ export function registerSharedReportsTools(server: McpServer, ctx: Context): voi
         {
             title: "View a shared report",
             description:
-                "Fetch one shared report's rendered JSON data by its shared-report ID (reports host; not workspace-scoped).",
+                "Fetch one shared report's data by its shared-report ID, as JSON or as CSV text (reports host; not workspace-scoped).",
             inputSchema: {
                 shared_report_id: z.string().min(1),
                 export_type: z
-                    .enum(["JSON_V1", "JSON"])
+                    .enum(["JSON_V1", "JSON", "CSV"])
                     .optional()
                     .describe("Defaults to JSON_V1."),
                 timeViewMode: zTimeViewMode.optional(),
@@ -127,7 +127,7 @@ export function registerSharedReportsTools(server: McpServer, ctx: Context): voi
                 exportType: args.export_type ?? "JSON_V1",
                 ...(args.timeViewMode !== undefined ? { timeViewMode: args.timeViewMode } : {}),
             });
-            const data = await response.json();
+            const data: unknown = args.export_type === "CSV" ? await response.text() : await response.json();
             return successResult("clockify_shared_reports_view", data, {
                 sharedReportId: args.shared_report_id,
             });

@@ -12,6 +12,7 @@ import { dispatchedWrite, defineGuardedTool, defineTool, successResult, writeRec
 import { pageWithMeta } from "./paging.js";
 import { clarifyResult } from "./resolve-clarify.js";
 import { userRefHelpers } from "./user-refs.js";
+import { resolveUserId } from "./workflows/resolve.js";
 
 const WORKSPACE_ROLES = ["WORKSPACE_ADMIN", "TEAM_MANAGER", "PROJECT_MANAGER"] as const;
 const roleInput = {
@@ -49,6 +50,7 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
             title: "List workspace users",
             description: "List users.",
             inputSchema: {
+                name: z.string().min(1).optional().describe("Part of a name, or an email."),
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
                 pageSize: zPageSize,
                 includeRoles: z.boolean().default(false).optional(),
@@ -62,6 +64,7 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
                 page,
                 "page-size": pageSize,
                 "include-roles": args.includeRoles ?? false,
+                ...(args.name && { [args.name.includes("@") ? "email" : "name"]: args.name }),
             }), { workspaceId: ctx.workspaceId, page, pageSize });
             return successResult("clockify_users_list", users, { ...meta });
         },
@@ -73,18 +76,16 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
         {
             title: "Get a member profile",
             description:
-                "Fetch one user's member profile (week start, work capacity, working days) by user ID.",
+                "Fetch one user's member profile (week start, work capacity, working days) by ID, name or email.",
             inputSchema: { userId: z.string().min(1) },
             idempotent: true,
         },
         async (args) => {
-            const profile = await ctx.client.memberProfiles.get({
-                workspaceId: ctx.workspaceId,
-                userId: args.userId,
-            });
+            const userId = await resolveUserId(ctx, args.userId);
+            const profile = await ctx.client.memberProfiles.get({ workspaceId: ctx.workspaceId, userId });
             return successResult("clockify_member_profile_get", profile, {
                 workspaceId: ctx.workspaceId,
-                userId: args.userId,
+                userId,
             });
         },
     );

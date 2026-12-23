@@ -18,6 +18,7 @@ import {
     resolveContext,
 } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
+import { resolveOptions } from "./resolve-refs.js";
 import type { Registrar } from "./types.js";
 
 const PUBLISH_SCOPE_WARNING = "Publishing this window includes all other drafts for the same user.";
@@ -129,15 +130,15 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
         .addHelpText(
             "after",
             "\nExamples:\n" +
-                "  $ clk115 scheduling create --user user_123 --project project_456 \\\n" +
+                "  $ clk115 scheduling create --user \"Ana Kovac\" --project Website \\\n" +
                 "      --start 2026-06-01T00:00:00Z --end 2026-06-05T00:00:00Z --hours-per-day 6\n",
         )
-        .requiredOption("--user <id>", "User ID to assign.")
-        .requiredOption("--project <id>", "Project ID.")
+        .requiredOption("--user <name|id>", "Name, email or ID of the person to assign.")
+        .requiredOption("--project <name|id>", "Project name or ID.")
         .requiredOption("--start <date>", "Period start (RFC3339, e.g. 2026-05-01T00:00:00Z).")
         .requiredOption("--end <date>", "Period end (RFC3339, e.g. 2026-05-05T00:00:00Z).")
         .requiredOption("--hours-per-day <n>", "Daily hour load (e.g. 6).", parseFloatArg)
-        .option("--task <id>", "Task ID.")
+        .option("--task <name|id>", "Task name or ID.")
         .option("--note <text>", "Assignment note.")
         .option("--billable", "Mark assignment as billable.", false)
         .option("--include-non-working-days", "Include weekends/non-working days.", false)
@@ -146,6 +147,7 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
             const start = requireRfc3339Timestamp(opts.start, "start");
             const end = requireRfc3339Timestamp(opts.end, "end");
             const { client, workspaceId, output } = await resolveContext(this, services);
+            await resolveOptions(client, workspaceId, opts);
             const body: ClockifyRequestBody<ClockifyApi.CreateRecurringSchedulingRequest> = {
                 userId: opts.user,
                 projectId: opts.project,

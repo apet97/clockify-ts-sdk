@@ -74,12 +74,12 @@ describe("clockify_tasks_list", () => {
         );
         const res = await client.callTool({
             name: "clockify_tasks_list",
-            arguments: { projectId: "proj-1" },
+            arguments: { projectId: "0000000000000000000000b1" },
         });
         expect(res.isError).toBeFalsy();
         expect(captured.list).toEqual({
             workspaceId: "ws-1",
-            projectId: "proj-1",
+            projectId: "0000000000000000000000b1",
             page: 1,
             "page-size": 50,
         });
@@ -95,7 +95,7 @@ describe("clockify_tasks_list", () => {
         expect(meta.count).toBe(50);
         expect(meta.page).toBe(1);
         expect(meta.pageSize).toBe(50);
-        expect(meta.projectId).toBe("proj-1");
+        expect(meta.projectId).toBe("0000000000000000000000b1");
         expect(meta.hasMore).toBe(true);
     });
 
@@ -111,12 +111,12 @@ describe("clockify_tasks_list", () => {
         );
         const res = await client.callTool({
             name: "clockify_tasks_list",
-            arguments: { projectId: "proj-1", name: "Design", page: 3, pageSize: 25 },
+            arguments: { projectId: "0000000000000000000000b1", name: "Design", page: 3, pageSize: 25 },
         });
         expect(res.isError).toBeFalsy();
         expect(captured.list).toEqual({
             workspaceId: "ws-1",
-            projectId: "proj-1",
+            projectId: "0000000000000000000000b1",
             page: 3,
             "page-size": 25,
             name: "Design",
@@ -144,7 +144,7 @@ describe("clockify_tasks_list", () => {
         );
         const res = await client.callTool({
             name: "clockify_tasks_list",
-            arguments: { projectId: "proj-1", pageSize: 2 },
+            arguments: { projectId: "0000000000000000000000b1", pageSize: 2 },
         });
         const meta = envelope(res).meta as { hasMore?: boolean; lastPageHeader?: boolean };
         expect(meta.hasMore).toBe(false);
@@ -161,7 +161,7 @@ describe("clockify_tasks_list", () => {
         );
         const res = await client.callTool({
             name: "clockify_tasks_list",
-            arguments: { projectId: "missing" },
+            arguments: { projectId: "0000000000000000000000ff" },
         });
         expect(res.isError).toBe(true);
         const json = envelope(res);
@@ -188,12 +188,12 @@ describe("clockify_tasks_create", () => {
         );
         const res = await client.callTool({
             name: "clockify_tasks_create",
-            arguments: { projectId: "proj-1", name: "Build" },
+            arguments: { projectId: "0000000000000000000000b1", name: "Build" },
         });
         expect(res.isError).toBeFalsy();
         expect(captured.create).toEqual({
             workspaceId: "ws-1",
-            projectId: "proj-1",
+            projectId: "0000000000000000000000b1",
             body: { name: "Build" },
         });
         const json = envelope(res);
@@ -207,7 +207,7 @@ describe("clockify_tasks_create", () => {
             args?: { project_id?: string; task_id?: string };
         }>;
         expect(next[0]?.tool).toBe("clockify_log_work");
-        expect(next[0]?.args).toEqual({ project_id: "proj-1", task_id: "task-9" });
+        expect(next[0]?.args).toEqual({ project_id: "0000000000000000000000b1", task_id: "task-9" });
     });
 
     it("includes estimate and assigneeIds in the body when supplied", async () => {
@@ -223,17 +223,17 @@ describe("clockify_tasks_create", () => {
         const res = await client.callTool({
             name: "clockify_tasks_create",
             arguments: {
-                projectId: "proj-1",
+                projectId: "0000000000000000000000b1",
                 name: "Spec",
                 estimate: "PT8H",
-                assigneeIds: ["u-1", "u-2"],
+                assigneeIds: ["0000000000000000000000a1", "0000000000000000000000a2"],
             },
         });
         expect(res.isError).toBeFalsy();
         expect(captured.create).toEqual({
             workspaceId: "ws-1",
-            projectId: "proj-1",
-            body: { name: "Spec", estimate: "PT8H", assigneeIds: ["u-1", "u-2"] },
+            projectId: "0000000000000000000000b1",
+            body: { name: "Spec", estimate: "PT8H", assigneeIds: ["0000000000000000000000a1", "0000000000000000000000a2"] },
         });
     });
 
@@ -247,7 +247,7 @@ describe("clockify_tasks_create", () => {
         );
         const res = await client.callTool({
             name: "clockify_tasks_create",
-            arguments: { projectId: "proj-1", name: "Dup" },
+            arguments: { projectId: "0000000000000000000000b1", name: "Dup" },
         });
         expect(res.isError).toBe(true);
         const json = envelope(res);
@@ -269,16 +269,16 @@ describe("clockify_tasks_get", () => {
         );
         const res = await client.callTool({
             name: "clockify_tasks_get",
-            arguments: { projectId: "proj-1", taskId: "t-1" },
+            arguments: { projectId: "0000000000000000000000b1", taskId: "t-1" },
         });
         expect(res.isError).toBeFalsy();
-        expect(captured.get).toEqual({ workspaceId: "ws-1", projectId: "proj-1", taskId: "t-1" });
+        expect(captured.get).toEqual({ workspaceId: "ws-1", projectId: "0000000000000000000000b1", taskId: "t-1" });
         const json = envelope(res);
         expect(json.ok).toBe(true);
         expect(json.changed).toBeUndefined();
         const meta = json.meta as { taskId?: string; projectId?: string };
         expect(meta.taskId).toBe("t-1");
-        expect(meta.projectId).toBe("proj-1");
+        expect(meta.projectId).toBe("0000000000000000000000b1");
         expect((json.data as { id?: string }).id).toBe("t-1");
     });
 
@@ -292,7 +292,7 @@ describe("clockify_tasks_get", () => {
         );
         const res = await client.callTool({
             name: "clockify_tasks_get",
-            arguments: { projectId: "proj-1", taskId: "t-1" },
+            arguments: { projectId: "0000000000000000000000b1", taskId: "t-1" },
         });
         expect(res.isError).toBe(true);
         expect((envelope(res).error as { code?: string }).code).toBe("auth_or_permission");
@@ -313,26 +313,26 @@ describe("clockify_tasks_update", () => {
         const res = await client.callTool({
             name: "clockify_tasks_update",
             arguments: {
-                projectId: "proj-1",
+                projectId: "0000000000000000000000b1",
                 taskId: "t-1",
                 name: "Renamed",
                 billable: false,
                 estimate: "PT2H",
                 status: "DONE",
-                assigneeIds: ["u-1"],
+                assigneeIds: ["0000000000000000000000a1"],
             },
         });
         expect(res.isError).toBeFalsy();
         expect(captured.update).toEqual({
             workspaceId: "ws-1",
-            projectId: "proj-1",
+            projectId: "0000000000000000000000b1",
             taskId: "t-1",
             body: {
                 name: "Renamed",
                 billable: false,
                 estimate: "PT2H",
                 status: "DONE",
-                assigneeIds: ["u-1"],
+                assigneeIds: ["0000000000000000000000a1"],
                 budgetEstimate: 0,
             },
         });
@@ -359,13 +359,13 @@ describe("clockify_tasks_update", () => {
         );
         const res = await client.callTool({
             name: "clockify_tasks_update",
-            arguments: { projectId: "proj-1", taskId: "t-1" },
+            arguments: { projectId: "0000000000000000000000b1", taskId: "t-1" },
         });
         expect(res.isError).toBe(true);
         expect((envelope(res).error as { code: string }).code).toBe("invalid_request");
         expect(captured.get).toEqual({
             workspaceId: "ws-1",
-            projectId: "proj-1",
+            projectId: "0000000000000000000000b1",
             taskId: "t-1",
         });
         expect(captured.update).toBeUndefined();
@@ -384,7 +384,7 @@ describe("clockify_tasks_update", () => {
         );
         const res = await client.callTool({
             name: "clockify_tasks_update",
-            arguments: { projectId: "proj-1", taskId: "t-1", name: "Renamed" },
+            arguments: { projectId: "0000000000000000000000b1", taskId: "t-1", name: "Renamed" },
         });
         expect(res.isError).toBe(true);
         expect(captured.update).toBeUndefined();
@@ -401,7 +401,7 @@ describe("clockify_tasks_update", () => {
         );
         const res = await client.callTool({
             name: "clockify_tasks_update",
-            arguments: { projectId: "proj-1", taskId: "t-1", status: "DONE" },
+            arguments: { projectId: "0000000000000000000000b1", taskId: "t-1", status: "DONE" },
         });
         expect(res.isError).toBe(true);
         expect((envelope(res).error as { code?: string }).code).toBe("invalid_request");
@@ -426,7 +426,7 @@ describe("clockify_tasks_set_rate", () => {
         const res = await callGuarded(client, {
             name: "clockify_tasks_set_rate",
             arguments: {
-                projectId: "proj-1",
+                projectId: "0000000000000000000000b1",
                 taskId: "t-1",
                 rateKind: "COST",
                 amount: 75.5,
@@ -437,7 +437,7 @@ describe("clockify_tasks_set_rate", () => {
         expect(captured.billable).toBeUndefined();
         expect(captured.cost).toEqual({
             workspaceId: "ws-1",
-            projectId: "proj-1",
+            projectId: "0000000000000000000000b1",
             taskId: "t-1",
             amount: 7550,
             since: "2026-06-01T00:00:00Z",
@@ -468,13 +468,13 @@ describe("clockify_tasks_set_rate", () => {
         );
         const res = await callGuarded(client, {
             name: "clockify_tasks_set_rate",
-            arguments: { projectId: "proj-1", taskId: "t-1", rateKind: "HOURLY", amount: 50 },
+            arguments: { projectId: "0000000000000000000000b1", taskId: "t-1", rateKind: "HOURLY", amount: 50 },
         });
         expect(res.isError).toBeFalsy();
         expect(captured.cost).toBeUndefined();
         expect(captured.billable).toEqual({
             workspaceId: "ws-1",
-            projectId: "proj-1",
+            projectId: "0000000000000000000000b1",
             taskId: "t-1",
             amount: 5000,
         });
@@ -496,7 +496,7 @@ describe("clockify_tasks_set_rate", () => {
         );
         const res = await client.callTool({
             name: "clockify_tasks_set_rate",
-            arguments: { projectId: "proj-1", taskId: "t-1", rateKind: "MONTHLY", amount: 10 },
+            arguments: { projectId: "0000000000000000000000b1", taskId: "t-1", rateKind: "MONTHLY", amount: 10 },
         });
         expect(res.isError).toBe(true);
         expect(captured.cost).toBeUndefined();
@@ -525,7 +525,7 @@ describe("clockify_tasks_delete confirm-guard handshake", () => {
         );
         const res = await client.callTool({
             name: "clockify_tasks_delete",
-            arguments: { projectId: "p-1", taskId: "t-1", dry_run: true },
+            arguments: { projectId: "0000000000000000000000b1", taskId: "t-1", dry_run: true },
         });
         expect(res.isError).toBeFalsy();
         expect(calls).toEqual(["get"]);
@@ -539,8 +539,8 @@ describe("clockify_tasks_delete confirm-guard handshake", () => {
             action: "delete",
             entity: "task",
             id: "t-1",
-            projectId: "p-1",
-            deleteRequest: { workspaceId: "ws-1", projectId: "p-1", taskId: "t-1" },
+            projectId: "0000000000000000000000b1",
+            deleteRequest: { workspaceId: "ws-1", projectId: "0000000000000000000000b1", taskId: "t-1" },
         });
         expect(data.risk_class).toBe("destructive");
         expect(typeof data.confirm_token).toBe("string");
@@ -548,7 +548,7 @@ describe("clockify_tasks_delete confirm-guard handshake", () => {
         const next = json.next as Array<{ tool?: string; args?: Record<string, unknown> }>;
         expect(next[0]?.tool).toBe("clockify_tasks_delete");
         expect(next[0]?.args?.confirm_token).toBe(data.confirm_token);
-        expect(next[0]?.args?.projectId).toBe("p-1");
+        expect(next[0]?.args?.projectId).toBe("0000000000000000000000b1");
     });
 
     it("a bogus confirm_token is rejected as invalid_request and never deletes", async () => {
@@ -571,7 +571,7 @@ describe("clockify_tasks_delete confirm-guard handshake", () => {
         );
         const res = await client.callTool({
             name: "clockify_tasks_delete",
-            arguments: { projectId: "p-1", taskId: "t-1", confirm_token: "not-a-real-token" },
+            arguments: { projectId: "0000000000000000000000b1", taskId: "t-1", confirm_token: "not-a-real-token" },
         });
         expect(res.isError).toBe(true);
         expect(calls).toEqual([]);
@@ -593,14 +593,14 @@ describe("clockify_tasks_delete confirm-guard handshake", () => {
         const dry = envelope(
             await client.callTool({
                 name: "clockify_tasks_delete",
-                arguments: { projectId: "p-1", taskId: "t-1", dry_run: true },
+                arguments: { projectId: "0000000000000000000000b1", taskId: "t-1", dry_run: true },
             }),
         );
         const token = (dry.data as { confirm_token?: string }).confirm_token;
         expect(token).toBeTruthy();
         const res = await client.callTool({
             name: "clockify_tasks_delete",
-            arguments: { projectId: "p-1", taskId: "t-2", confirm_token: token },
+            arguments: { projectId: "0000000000000000000000b1", taskId: "t-2", confirm_token: token },
         });
         expect(res.isError).toBe(true);
         const json = envelope(res);
@@ -627,7 +627,7 @@ describe("clockify_tasks_delete confirm-guard handshake", () => {
         );
         const res = await client.callTool({
             name: "clockify_tasks_delete",
-            arguments: { projectId: "p-1", taskId: "t-1" },
+            arguments: { projectId: "0000000000000000000000b1", taskId: "t-1" },
         });
         expect(res.isError).toBe(true);
         expect(calls).toEqual([]);
@@ -664,13 +664,13 @@ describe("clockify_tasks_delete confirm-guard handshake", () => {
         const dry = envelope(
             await client.callTool({
                 name: "clockify_tasks_delete",
-                arguments: { projectId: "p-1", taskId: "t-1", dry_run: true },
+                arguments: { projectId: "0000000000000000000000b1", taskId: "t-1", dry_run: true },
             }),
         );
         const token = (dry.data as { confirm_token?: string }).confirm_token;
         const res = await client.callTool({
             name: "clockify_tasks_delete",
-            arguments: { projectId: "p-1", taskId: "t-1", confirm_token: token },
+            arguments: { projectId: "0000000000000000000000b1", taskId: "t-1", confirm_token: token },
         });
         expect(res.isError).toBeFalsy();
         expect(calls).toEqual(["get", "get", "update:DONE:Important task", "delete"]);
@@ -691,12 +691,12 @@ describe("clockify_tasks_delete confirm-guard handshake", () => {
             }),
         );
         const dry = envelope(
-            await client.callTool({ name: "clockify_tasks_delete", arguments: { projectId: "p-1", taskId: "t-1", dry_run: true } }),
+            await client.callTool({ name: "clockify_tasks_delete", arguments: { projectId: "0000000000000000000000b1", taskId: "t-1", dry_run: true } }),
         );
         const token = (dry.data as { confirm_token?: string }).confirm_token;
         const res = await client.callTool({
             name: "clockify_tasks_delete",
-            arguments: { projectId: "p-1", taskId: "t-1", confirm_token: token },
+            arguments: { projectId: "0000000000000000000000b1", taskId: "t-1", confirm_token: token },
         });
 
         expect(res.isError).toBe(true);

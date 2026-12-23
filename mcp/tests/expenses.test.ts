@@ -79,7 +79,7 @@ describe("expense create/update tools", () => {
             arguments: {
                 amount: 42.5,
                 categoryId: CATEGORY_ID,
-                projectId: "proj-1",
+                projectId: "0000000000000000000000b1",
                 date: "2026-06-01T00:00:00Z",
                 notes: "Taxi",
             },
@@ -90,7 +90,7 @@ describe("expense create/update tools", () => {
             userId: "user-1",
             amount: 42.5,
             categoryId: CATEGORY_ID,
-            projectId: "proj-1",
+            projectId: "0000000000000000000000b1",
             date: "2026-06-01T00:00:00Z",
             notes: "Taxi",
         });
@@ -105,9 +105,9 @@ describe("expense create/update tools", () => {
             arguments: {
                 amount: 5,
                 categoryId: CATEGORY_ID,
-                projectId: "proj-1",
+                projectId: "0000000000000000000000b1",
                 date: "2026-06-01",
-                userId: "user-9",
+                userId: "0000000000000000000000a9",
             },
         });
         expect(res.isError).toBeFalsy();
@@ -124,9 +124,9 @@ describe("expense create/update tools", () => {
                 arguments: {
                     amount: 5,
                     categoryId: CATEGORY_ID,
-                    projectId: "proj-1",
+                    projectId: "0000000000000000000000b1",
                     date,
-                    userId: "user-9",
+                    userId: "0000000000000000000000a9",
                 },
             });
             expect(res.isError).toBe(true);
@@ -163,7 +163,7 @@ describe("expense create/update tools", () => {
         const client = await connect(ctx);
         const res = await callGuarded(client, {
             name: "clockify_expenses_create",
-            arguments: { amount: 5, categoryId: CATEGORY_ID, projectId: "proj-1", date: "2026-06-01" },
+            arguments: { amount: 5, categoryId: CATEGORY_ID, projectId: "0000000000000000000000b1", date: "2026-06-01" },
         });
         expect(res.isError).toBe(true);
         expect((envelope(res).error as { code: string }).code).toBe("invalid_request");
@@ -178,12 +178,12 @@ describe("expense create/update tools", () => {
             arguments: {
                 amount: 5,
                 categoryId: CATEGORY_ID,
-                projectId: "proj-1",
+                projectId: "0000000000000000000000b1",
                 date: "d",
-                userId: "user-9",
+                userId: "0000000000000000000000a9",
             },
         });
-        expect((captured.create as { userId?: string }).userId).toBe("user-9");
+        expect((captured.create as { userId?: string }).userId).toBe("0000000000000000000000a9");
     });
 
     it("clockify_expenses_create resolves an exact category name before writing", async () => {
@@ -194,7 +194,7 @@ describe("expense create/update tools", () => {
             arguments: {
                 amount: 12,
                 categoryId: "Travel",
-                projectId: "proj-1",
+                projectId: "0000000000000000000000b1",
                 date: "2026-06-01T00:00:00Z",
             },
         });
@@ -210,7 +210,7 @@ describe("expense create/update tools", () => {
             arguments: {
                 amount: 12,
                 categoryId: "Not a category",
-                projectId: "proj-1",
+                projectId: "0000000000000000000000b1",
                 date: "2026-06-01T00:00:00Z",
             },
         });

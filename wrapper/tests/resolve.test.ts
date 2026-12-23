@@ -242,6 +242,13 @@ const countingList = (items: Array<{ id: string; name: string }>) => {
     return { listed, list };
 };
 
+it("finds a person by email, alone and in a list", async () => {
+    const listUsers = async () => [{ id: HEX, name: "Ada Lovelace", email: "ada@example.com" }];
+    const options = { verb: "assign", meUserId: "x", listUsers };
+    expect(await resolveUserRef({ id: "Ada@example.com" }, options)).toMatchObject({ ok: true, userId: HEX });
+    expect(await resolveUserRefs(["ada@example.com"], options)).toMatchObject({ ok: true, userIds: [HEX] });
+});
+
 describe("resolveUserRefs", () => {
     const usersFixture = [
         { id: HEX, name: "Alice" },

@@ -103,11 +103,11 @@
       "description": "Delete a time entry."
     },
     {
-      "command": "clk115 projects list [--limit N] [--page N] [--name text] [--archived] [--client id]",
+      "command": "clk115 projects list [--limit N] [--page N] [--name text] [--archived] [--client name|id]",
       "description": "List projects."
     },
     {
-      "command": "clk115 projects create <name> [--client id] [--color hex] [--billable]",
+      "command": "clk115 projects create <name> [--client name|id] [--color hex] [--billable]",
       "description": "Create a project."
     },
     {
@@ -115,7 +115,7 @@
       "description": "Get one project by ID."
     },
     {
-      "command": "clk115 projects update <id> [--name text] [--client id] [--color hex] [--note text] [--billable | --no-billable] [--archived|--no-archived]",
+      "command": "clk115 projects update <id> [--name text] [--client name|id] [--color hex] [--note text] [--billable | --no-billable] [--archived|--no-archived]",
       "description": "Update a project."
     },
     {
@@ -143,23 +143,23 @@
       "description": "Delete a client (archives first; an active client cannot be deleted)."
     },
     {
-      "command": "clk115 tasks list <projectId> [--limit N] [--page N] [--name text]",
+      "command": "clk115 tasks list <project> [--limit N] [--page N] [--name text]",
       "description": "List tasks for a project."
     },
     {
-      "command": "clk115 tasks create <projectId> <name> [--billable] [--estimate iso] [--assignee id…]",
+      "command": "clk115 tasks create <project> <name> [--billable] [--estimate iso] [--assignee name|id…]",
       "description": "Create a task under a project."
     },
     {
-      "command": "clk115 tasks get <projectId> <id>",
-      "description": "Get one task by project ID and task ID."
+      "command": "clk115 tasks get <project> <id>",
+      "description": "Get one task by its project and task ID."
     },
     {
-      "command": "clk115 tasks update <projectId> <id> [--name text] [--status ACTIVE|DONE] [--estimate iso] [--billable | --no-billable] [--assignee id…]",
+      "command": "clk115 tasks update <project> <id> [--name text] [--status ACTIVE|DONE] [--estimate iso] [--billable | --no-billable] [--assignee name|id…]",
       "description": "Update a task."
     },
     {
-      "command": "clk115 tasks delete <projectId> <id>",
+      "command": "clk115 tasks delete <project> <id>",
       "description": "Delete a task (marks DONE first; an active task cannot be deleted)."
     },
     {
@@ -215,11 +215,11 @@
       "description": "List invoices in the workspace."
     },
     {
-      "command": "clk115 invoices create --client id --number N --currency USD --issued YYYY-MM-DD --due YYYY-MM-DD [--time-view-mode mode]",
+      "command": "clk115 invoices create --client name|id --number N --currency USD --issued YYYY-MM-DD --due YYYY-MM-DD [--time-view-mode mode]",
       "description": "Create an invoice draft."
     },
     {
-      "command": "clk115 expenses list [--limit N] [--page-size N] [--max-pages N] [--page N] [--offset N] [--with-meta] [--require-complete] [--user id] [--start date] [--end date]",
+      "command": "clk115 expenses list [--limit N] [--page-size N] [--max-pages N] [--page N] [--offset N] [--with-meta] [--require-complete] [--user name|id] [--start date] [--end date]",
       "description": "List your own expenses, or those of one person with `--user`; date bounds are applied client-side across bounded pages."
     },
     {
@@ -227,11 +227,11 @@
       "description": "Get one expense by ID."
     },
     {
-      "command": "clk115 expenses create --amount N --category id --date YYYY-MM-DD [--user id] [--project id] [--task id] [--notes text] [--billable | --no-billable]",
+      "command": "clk115 expenses create --amount N --category name|id --date YYYY-MM-DD [--user name|id] [--project name|id] [--task name|id] [--notes text] [--billable | --no-billable]",
       "description": "Create an expense (scalar body; --user defaults to the API-key owner)."
     },
     {
-      "command": "clk115 expenses update <id> --amount N --category id --date YYYY-MM-DD --user id [--project id] [--task id] [--notes text] [--billable | --no-billable]",
+      "command": "clk115 expenses update <id> --amount N --category name|id --date YYYY-MM-DD --user name|id [--project name|id] [--task name|id] [--notes text] [--billable | --no-billable]",
       "description": "Update an expense (full replace of amount, category, date)."
     },
     {
@@ -239,27 +239,27 @@
       "description": "Delete an expense."
     },
     {
-      "command": "clk115 timeoff list [--page N] [--limit N] [[--start date] --end date] [--status APPROVED,PENDING,…] [--user ids]",
+      "command": "clk115 timeoff list [--page N] [--limit N] [[--start date] --end date] [--status APPROVED,PENDING,…] [--user names|ids]",
       "description": "List time-off requests of every status, or of the ones in `--status`. `--start` needs `--end`."
     },
     {
-      "command": "clk115 timeoff submit --policy id --start date (--end date | --days N) [--note text] [--half-day --half-day-period FIRST_HALF|SECOND_HALF]",
+      "command": "clk115 timeoff submit --policy name|id --start date (--end date | --days N) [--note text] [--half-day --half-day-period FIRST_HALF|SECOND_HALF]",
       "description": "Submit a time-off request against a policy. Provide --end (HOURS-unit policies) or --days (DAYS-unit policies)."
     },
     {
-      "command": "clk115 timeoff balance-assignment list --user id --policy id",
+      "command": "clk115 timeoff balance-assignment list --user name|id --policy name|id",
       "description": "List a user's balance assignments for one policy."
     },
     {
-      "command": "clk115 timeoff balance-assignment create --policy id --user ids --balance amount [--note text] [--start YYYY-MM-DD] [--end YYYY-MM-DD]",
+      "command": "clk115 timeoff balance-assignment create --policy name|id --user names|ids --balance amount [--note text] [--start YYYY-MM-DD] [--end YYYY-MM-DD]",
       "description": "Add balance for one or more users on a policy. The API adds to an existing assignment and creates one when absent."
     },
     {
-      "command": "clk115 timeoff balance-assignment update --id id --user id --policy id --change amount [--note text] [--start YYYY-MM-DD] [--end YYYY-MM-DD]",
+      "command": "clk115 timeoff balance-assignment update --id id --user name|id --policy name|id --change amount [--note text] [--start YYYY-MM-DD] [--end YYYY-MM-DD]",
       "description": "Apply a balance delta to one assignment. The change adds to the current balance."
     },
     {
-      "command": "clk115 timeoff balance-assignment delete --id id --user id --policy id --note text",
+      "command": "clk115 timeoff balance-assignment delete --id id --user name|id --policy name|id --note text",
       "description": "Delete a balance assignment. The API requires a note."
     },
     {
@@ -267,7 +267,7 @@
       "description": "List scheduling assignments."
     },
     {
-      "command": "clk115 scheduling create --user id --project id --start date --end date --hours-per-day N [--task id --note text --billable --include-non-working-days --publish]",
+      "command": "clk115 scheduling create --user name|id --project name|id --start date --end date --hours-per-day N [--task name|id --note text --billable --include-non-working-days --publish]",
       "description": "Create a scheduling assignment. Drafts by default; pass `--publish` to publish."
     },
     {
@@ -331,11 +331,15 @@
       "description": "Call a Clockify API path directly through the SDK client. Fills {workspaceId} from --workspace or CLOCKIFY_WORKSPACE_ID."
     },
     {
+      "command": "clk115 approvals list [--status PENDING|APPROVED|WITHDRAWN_APPROVAL] [--limit N] [--page N]",
+      "description": "List the approval requests that you can decide on, for time and for expenses. The default is the pending ones."
+    },
+    {
       "command": "clk115 approvals submit-with-type --type TIMESHEET|EXPENSE --period-start date [--period WEEKLY|SEMI_MONTHLY|MONTHLY]",
       "description": "Submit the current user's approval request with an explicit type."
     },
     {
-      "command": "clk115 approvals submit-for-user-with-type --user id --type TIMESHEET|EXPENSE|TIMESHEET_AND_EXPENSE --period-start date [--period WEEKLY|SEMI_MONTHLY|MONTHLY]",
+      "command": "clk115 approvals submit-for-user-with-type --user name|id --type TIMESHEET|EXPENSE|TIMESHEET_AND_EXPENSE --period-start date [--period WEEKLY|SEMI_MONTHLY|MONTHLY]",
       "description": "Submit another user's approval request with an explicit type."
     },
     {

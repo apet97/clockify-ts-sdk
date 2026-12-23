@@ -157,6 +157,7 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
 
 ### Fixed
 
+- `resolveUserRef`, `resolveUserRefs` and `resolveUserFilter` find a person by email when the listed rows have one, as `resolveIntentRef` does. They compared the names only, so an email was "not a workspace member".
 - `reconcile` explains a half cent as `matches-rounded-minor-units` also without `.amounts("EARNED")`. EARNED is the default measure, but the default query gave `unknown` with the warning `unknown-cause`.
 - `CLOCKIFY_ERROR_CODES` lists `role_access_restricted` for the SDK and the CLI too, and its meaning and recovery cover a write that the write guard did not send.
 - `checkRole` and the write guard keep a recorded refusal when another setting of the workspace differs from the recording. Before, `checkRole("projects.create", "member", settings)` answered `allow` where only administrators create projects, as soon as one unrelated setting had changed. The same holds for the other creations, for a module that is switched off and for a completed entry while Force timer is on. Without settings, a creation is `unknown`. `clients.get` is `varies` for a member: Clockify refused the client of a private project that the member had not joined.

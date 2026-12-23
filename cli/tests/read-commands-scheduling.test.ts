@@ -26,8 +26,8 @@ describe("scheduling read and create commands", () => {
                     return [
                         {
                             id: "a-1",
-                            userId: "u-1",
-                            projectId: "p-1",
+                            userId: "0000000000000000000000a1",
+                            projectId: "0000000000000000000000b1",
                             hoursPerDay: 6,
                             period: { start: "2026-06-01", end: "2026-06-07" },
                             billable: true,
@@ -45,7 +45,7 @@ describe("scheduling read and create commands", () => {
         const rows = lastJson() as Array<Record<string, unknown>>;
         expect(rows[0]).toMatchObject({
             id: "a-1",
-            user: "u-1",
+            user: "0000000000000000000000a1",
             start: "2026-06-01",
             end: "2026-06-07",
             billable: true,
@@ -91,8 +91,8 @@ describe("scheduling read and create commands", () => {
                     return [
                         {
                             id: "a-9",
-                            userId: "u-1",
-                            projectId: "p-1",
+                            userId: "0000000000000000000000a1",
+                            projectId: "0000000000000000000000b1",
                             hoursPerDay: 6,
                             start: body.start,
                             end: body.end,
@@ -110,9 +110,9 @@ describe("scheduling read and create commands", () => {
             "scheduling",
             "create",
             "--user",
-            "u-1",
+            "0000000000000000000000a1",
             "--project",
-            "p-1",
+            "0000000000000000000000b1",
             "--start",
             CREATE_START,
             "--end",
@@ -138,7 +138,7 @@ describe("scheduling read and create commands", () => {
                 body: {
                     start: CREATE_START,
                     end: CREATE_END,
-                    userFilter: { contains: "CONTAINS", ids: ["u-1"] },
+                    userFilter: { contains: "CONTAINS", ids: ["0000000000000000000000a1"] },
                 },
             },
         ]);
@@ -151,7 +151,7 @@ describe("scheduling read and create commands", () => {
             scheduling: {
                 createRecurring: async (req: Record<string, unknown>) => {
                     creates.push(req);
-                    return [{ id: "a-partial", userId: "u-1", projectId: "p-1" }];
+                    return [{ id: "a-partial", userId: "0000000000000000000000a1", projectId: "0000000000000000000000b1" }];
                 },
                 publish: async (req: Record<string, unknown>) => {
                     publishes.push(req);
@@ -165,7 +165,7 @@ describe("scheduling read and create commands", () => {
                 registerSchedulingCommand,
                 client as unknown as ClockifyClient,
             ).parseAsync([
-                "node", "clk115", "--json", "scheduling", "create", "--user", "u-1", "--project", "p-1", "--start",
+                "node", "clk115", "--json", "scheduling", "create", "--user", "0000000000000000000000a1", "--project", "0000000000000000000000b1", "--start",
                 CREATE_START, "--end", CREATE_END, "--hours-per-day", "6", "--publish",
             ]),
         ).rejects.toThrow(/after reporting the error response/);
@@ -179,7 +179,7 @@ describe("scheduling read and create commands", () => {
             publishRequest: {
                 start: CREATE_START,
                 end: CREATE_END,
-                userFilter: { contains: "CONTAINS", ids: ["u-1"] },
+                userFilter: { contains: "CONTAINS", ids: ["0000000000000000000000a1"] },
             },
             changed: { created: [{ type: "scheduling_assignment", id: "a-partial" }] },
             warnings: [expect.stringMatching(/created.*publishing.*failed.*permission denied/i)],
@@ -212,7 +212,7 @@ describe("scheduling read and create commands", () => {
                     registerSchedulingCommand,
                     client as unknown as ClockifyClient,
                 ).parseAsync([
-                    "node", "clk115", "scheduling", "create", "--user", "u-1", "--project", "p-1", "--start",
+                    "node", "clk115", "scheduling", "create", "--user", "0000000000000000000000a1", "--project", "0000000000000000000000b1", "--start",
                     CREATE_START, "--end", CREATE_END, "--hours-per-day", "6", "--publish",
                 ]),
             ).rejects.toThrow(/after reporting the error response/);
@@ -240,12 +240,12 @@ describe("scheduling read and create commands", () => {
             },
         };
         await makeProgram(registerSchedulingCommand, client as unknown as ClockifyClient).parseAsync([
-            "node", "clk115", "scheduling", "create", "--user", "u-1", "--project", "p-1", "--start", CREATE_START,
-            "--end", CREATE_END, "--hours-per-day", "8", "--task", "tk-1", "--note", "Plan", "--billable",
+            "node", "clk115", "scheduling", "create", "--user", "0000000000000000000000a1", "--project", "0000000000000000000000b1", "--start", CREATE_START,
+            "--end", CREATE_END, "--hours-per-day", "8", "--task", "000000000000000000000071", "--note", "Plan", "--billable",
             "--include-non-working-days", "--publish",
         ]);
         expect(calls[0]!.body).toMatchObject({
-            taskId: "tk-1",
+            taskId: "000000000000000000000071",
             note: "Plan",
             billable: true,
             includeNonWorkingDays: true,
@@ -269,7 +269,7 @@ describe("scheduling read and create commands", () => {
         };
         await expect(
             makeProgram(registerSchedulingCommand, client as unknown as ClockifyClient).parseAsync([
-                "node", "clk115", "scheduling", "create", "--user", "u-1", "--project", "p-1", "--start", start,
+                "node", "clk115", "scheduling", "create", "--user", "0000000000000000000000a1", "--project", "0000000000000000000000b1", "--start", start,
                 "--end", end, "--hours-per-day", "8",
             ]),
         ).rejects.toThrow(/RFC3339/);

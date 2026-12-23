@@ -460,7 +460,7 @@ describe("@apet97/clockify115-mcp", () => {
             arguments: {
                 projectId: "p1",
                 name: "Renamed",
-                clientId: "c-1",
+                clientId: "0000000000000000000000c1",
                 color: "#123456",
                 billable: false,
                 isPublic: true,
@@ -475,7 +475,7 @@ describe("@apet97/clockify115-mcp", () => {
             projectId: "p1",
             body: {
                 name: "Renamed",
-                clientId: "c-1",
+                clientId: "0000000000000000000000c1",
                 color: "#123456",
                 billable: false,
                 isPublic: true,
@@ -500,7 +500,7 @@ describe("@apet97/clockify115-mcp", () => {
             name: "clockify_projects_create",
             arguments: {
                 name: "Launch",
-                clientId: "c-1",
+                clientId: "0000000000000000000000c1",
                 color: "#123456",
                 billable: false,
                 isPublic: true,
@@ -513,7 +513,7 @@ describe("@apet97/clockify115-mcp", () => {
             workspaceId: "ws-1",
             body: {
                 name: "Launch",
-                clientId: "c-1",
+                clientId: "0000000000000000000000c1",
                 color: "#123456",
                 billable: false,
                 isPublic: true,
