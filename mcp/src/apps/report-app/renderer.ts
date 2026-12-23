@@ -3,6 +3,7 @@
 import type {
     ReportsAppModelV1,
     ReportsAppView,
+    RowMoney,
     WeeklyRow,
 } from "./model-types.js";
 
@@ -318,13 +319,15 @@ export class ReportsLedgerView {
             return value === null ? [] : [{ label: row.label, value }];
         });
         const container = node(this.#document, "div", "report-stack");
-        container.append(
+        if (chartRows.length > 0) container.append(
             barChart(
                 this.#document,
                 amountMetric ? amountTitle : "Top group time",
                 chartRows,
                 amountMetric ? value => formatAmount(value, model.currency) : duration,
             ),
+        );
+        container.append(
             table(
                 this.#document,
                 ["Group", "Client", "Time", "Amount"],
@@ -332,7 +335,7 @@ export class ReportsLedgerView {
                     { text: `${"  ".repeat(Math.min(row.depth, MAX_INDENT_DEPTH))}${row.label}` },
                     { text: row.clientName ?? "—" },
                     numericCell(nullableDuration(row.durationSeconds)),
-                    numericCell(row.amount === null ? "—" : formatAmount(row.amount, model.currency)),
+                    numericCell(rowAmount(row, model.currency)),
                 ]),
             ),
         );
@@ -506,7 +509,7 @@ export class ReportsLedgerView {
                                 : `${number(row.quantity)}${row.categoryUnit ? ` ${row.categoryUnit}` : ""}`,
                         numeric: true,
                     },
-                    numericCell(row.amount === null ? "—" : formatAmount(row.amount, model.currency)),
+                    numericCell(rowAmount(row, model.currency)),
                     {
                         text: row.invoiced
                             ? "Invoiced"
@@ -737,7 +740,9 @@ function duration(seconds: number): string {
     const hours = Math.floor(absolute / 3_600);
     const minutes = Math.floor((absolute % 3_600) / 60);
     const sign = seconds < 0 ? "−" : "";
-    return `${sign}${hours}:${String(minutes).padStart(2, "0")}`;
+    // Without its seconds a row of 0:59:59 reads 0:59, and the rows no longer add up to the total.
+    const rest = absolute % 60;
+    return `${sign}${hours}:${String(minutes).padStart(2, "0")}${rest === 0 ? "" : `:${String(rest).padStart(2, "0")}`}`;
 }
 
 function nullableDuration(value: number | null): string {
@@ -758,6 +763,12 @@ function formatAmount(value: number, currency?: string): string {
         return `${value < 0 ? "−" : ""}${major}.${fraction}\u00a0${currency}`;
     }
     return `${number(value)} ${Math.abs(value) === 1 ? "cent" : "cents"}`;
+}
+
+/** "210.00 USD + 160.00 EUR" for a row in several currencies. */
+function rowAmount(row: RowMoney, currency?: string): string {
+    if (row.amounts) return row.amounts.map((part) => formatAmount(part.value, part.currency)).join(" + ");
+    return row.amount === null ? "—" : formatAmount(row.amount, row.currency ?? currency);
 }
 
 function datePart(value: string): string {

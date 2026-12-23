@@ -23,6 +23,7 @@ import {
     reportLimits,
     reportPaging,
     reportQuery,
+    rowMoney,
     requiredReportsAppPaging,
 } from "./model-shared.js";
 import type {
@@ -40,8 +41,6 @@ export function normalizeExpenseReport(
     const sourceRows = data.expenses ?? [];
     const appPaging = requiredReportsAppPaging(input);
     const pageRows = sourceRows.slice(0, REPORT_ROW_LIMIT);
-    const rows = pageRows.map((row) => expenseRow(row, budget));
-    if (sourceRows.length > rows.length) noteReportsAppBudget(budget, BUDGET_WARNINGS.rows);
     const expenseTotals = {
         count: finiteNumber(data.totals?.expensesCount),
         totalAmount: finiteNumber(data.totals?.totalAmount),
@@ -55,12 +54,15 @@ export function normalizeExpenseReport(
         amounts.push({ type: "BILLABLE", value: expenseTotals.billableAmount });
     }
     const available = pageAvailable(expenseTotals.count, appPaging.page, appPaging.pageSize);
-    const money = appMoney(data.totals, pageRows, {
+    const { mixed, money } = appMoney(data.totals, pageRows, {
         durationSeconds: null,
         billableSeconds: null,
         entriesCount: expenseTotals.count,
         amounts,
     }, budget);
+    if (mixed) Object.assign(expenseTotals, { totalAmount: null, billableAmount: null });
+    const rows = pageRows.map((row) => expenseRow(row, mixed, budget));
+    if (sourceRows.length > rows.length) noteReportsAppBudget(budget, BUDGET_WARNINGS.rows);
     const model: ReportsAppModelV1 = {
         version: REPORTS_APP_MODEL_VERSION,
         sourceTool: "clockify_reports_expense",
@@ -79,7 +81,7 @@ export function normalizeExpenseReport(
     return fitReportsAppModel(model, budget);
 }
 
-function expenseRow(row: ClockifyApi.ExpenseReportDtoV1, budget: ReportsAppBudget): ExpenseRow {
+function expenseRow(row: ClockifyApi.ExpenseReportDtoV1, mixed: boolean, budget: ReportsAppBudget): ExpenseRow {
     return {
         id: optionalText(row.id, budget),
         date: optionalText(row.date, budget),
@@ -96,7 +98,7 @@ function expenseRow(row: ClockifyApi.ExpenseReportDtoV1, budget: ReportsAppBudge
         ),
         quantity: finiteNumber(row.quantity),
         categoryUnit: optionalText(row.categoryUnit, budget),
-        amount: finiteNumber(row.amount),
+        ...rowMoney(row, mixed),
         billable: optionalBoolean(row.billable),
         invoiced:
             row.invoicingInfo?.manuallyInvoiced === true ||

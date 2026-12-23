@@ -14,6 +14,7 @@ import type {
     ReportsAppPaging,
     ReportsAppQuery,
     ReportsAppTotals,
+    RowMoney,
 } from "./model-types.js";
 import { canonicalReportsAppPaging } from "./paging.js";
 
@@ -78,7 +79,7 @@ export function reportMoney(totals: unknown, rows: readonly unknown[] = []) {
     const codes = new Set<string>();
     const breakdown: ReportsAppTotals["amounts"] = [];
     let missingCode = false;
-    let mixed = false;
+    let workspaceMixes = false;
     let omitted = false;
 
     function readBreakdown(values: unknown, type: string, include: boolean) {
@@ -102,7 +103,7 @@ export function reportMoney(totals: unknown, rows: readonly unknown[] = []) {
 
     for (const total of records) {
         const multipleCurrencies = typeof total.numOfCurrencies === "number" && total.numOfCurrencies > 1;
-        mixed ||= multipleCurrencies;
+        workspaceMixes ||= multipleCurrencies;
         const code = isCurrencyCode(total.currency) ? total.currency : total._id;
         const direct = total.totalAmountByCurrency;
         const hasDirect = Array.isArray(direct) && direct.length > 0;
@@ -128,7 +129,8 @@ export function reportMoney(totals: unknown, rows: readonly unknown[] = []) {
         if (isCurrencyCode(code)) codes.add(code);
         else if (!hasTotalCode) missingCode = true;
     }
-    mixed ||= codes.size > 1;
+    // numOfCurrencies counts the currencies of the workspace, not those of the report (settings-one.json row 154). A complete breakdown decides.
+    const mixed = codes.size > 1 || (workspaceMixes && (breakdown.length === 0 || missingCode));
     const [first] = codes;
     const currency = !mixed && !missingCode ? first : undefined;
     const total = records.length === 1 && !mixed ? records[0] : undefined;
@@ -152,7 +154,24 @@ export function appMoney(
     } else if (!totals.amounts.length && typeof totalAmount === "number" && Number.isFinite(totalAmount)) {
         totals.amounts.push({ type: "TOTAL", value: totalAmount });
     }
-    return { ...(currency && { currency }), totals, warnings };
+    return { mixed, money: { ...(currency && { currency }), totals, warnings } };
+}
+
+/** The money of one row. In a report that mixes currencies Clockify's `amount` of a row adds them up, so a row in several currencies has one value for each. */
+export function rowMoney(source: unknown, mixed: boolean): RowMoney {
+    const row = record(source) ?? {};
+    const amount = finiteNumber(row.amount as number | null | undefined);
+    if (!mixed || amount === null) return { amount };
+    if (isCurrencyCode(row.currency)) return { amount, currency: row.currency };
+    const [first, ...others] = Array.isArray(row.amounts) ? row.amounts : [];
+    const parts = row.amountByCurrency ?? (others.length === 0 ? record(first)?.amountByCurrency : undefined);
+    const amounts = (Array.isArray(parts) ? parts : []).map(record).flatMap((part) =>
+        isCurrencyCode(part?.currency) && typeof part.amount === "number" && part.amount !== 0
+            ? [{ currency: part.currency, value: part.amount }]
+            : []);
+    const [sole] = amounts;
+    if (amounts.length === 1 && sole) return { amount: sole.value, currency: sole.currency };
+    return amounts.length > 1 ? { amount: null, amounts } : { amount: amount === 0 ? 0 : null };
 }
 
 export function requiredReportsAppPaging(

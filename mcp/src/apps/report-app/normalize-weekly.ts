@@ -19,6 +19,7 @@ import {
     reportLimits,
     reportQuery,
     reportTotals,
+    rowMoney,
 } from "./model-shared.js";
 import type {
     ReportsAppBaseInput,
@@ -51,12 +52,16 @@ export function normalizeWeeklyReport(
         "totalsByDay",
         WEEKLY_DAY_SCAN_LIMIT,
     );
-    const days = exactWeekDays(sourceDays, input.dateRangeStart, budget);
+    const { mixed, money } = appMoney(
+        data.totals, sourceRows.slice(0, REPORT_ROW_LIMIT), reportTotals(data.totals, budget, input.amountShown), budget,
+    );
+    const days = exactWeekDays(sourceDays, input.dateRangeStart, mixed, budget);
     const rows = sourceRows.slice(0, REPORT_ROW_LIMIT).map((group) => {
         assertGroup(group);
         return weeklyRow(
             group,
             days.map((day) => day.date),
+            mixed,
             budget,
         );
     });
@@ -84,7 +89,7 @@ export function normalizeWeeklyReport(
         sourceTool: "clockify_reports_weekly",
         kind: "weekly",
         query: reportQuery(input, budget),
-        ...appMoney(data.totals, sourceRows.slice(0, REPORT_ROW_LIMIT), reportTotals(data.totals, budget, input.amountShown), budget),
+        ...money,
         limits: reportLimits(rows.length, sourceRows.length),
         view: {
             kind: "weekly",
@@ -102,6 +107,7 @@ export function normalizeWeeklyReport(
 function weeklyRow(
     group: ClockifyApi.GroupOneDto,
     dates: string[],
+    mixed: boolean,
     budget: ReportsAppBudget,
 ): WeeklyRow {
     const sourceDays = new Map<string, WeeklyDay>();
@@ -127,7 +133,7 @@ function weeklyRow(
                 continue;
             }
             if (sourceDays.has(key)) ignoredDays += 1;
-            sourceDays.set(key, weeklyDay(day, key));
+            sourceDays.set(key, weeklyDay(day, key, mixed));
         }
     }
     if (ignoredDays > 0) noteReportsAppBudget(budget, BUDGET_WARNINGS.weeklyDays);
@@ -136,7 +142,7 @@ function weeklyRow(
         label: displayText(group.name, budget, "(unnamed)"),
         clientName: optionalText(group.clientName, budget),
         durationSeconds: finiteNumber(group.duration),
-        amount: finiteNumber(group.amount),
+        ...rowMoney(group, mixed),
         days: dates.map(
             (date) =>
                 sourceDays.get(dateKey(date)) ?? { date, durationSeconds: null, amount: null },
@@ -144,17 +150,18 @@ function weeklyRow(
     };
 }
 
-function weeklyDay(day: ClockifyApi.DailyTotalDto, canonicalDate: string): WeeklyDay {
+function weeklyDay(day: ClockifyApi.DailyTotalDto, canonicalDate: string, mixed: boolean): WeeklyDay {
     return {
         date: canonicalDate,
         durationSeconds: finiteNumber(day.duration),
-        amount: finiteNumber(day.amount),
+        ...rowMoney(day, mixed),
     };
 }
 
 function exactWeekDays(
     days: ClockifyApi.DailyTotalDto[],
     rangeStart: string,
+    mixed: boolean,
     budget: ReportsAppBudget,
 ): WeeklyDay[] {
     const dates = sevenDateKeys(rangeStart);
@@ -171,7 +178,7 @@ function exactWeekDays(
             continue;
         }
         if (byDate.has(key)) ignored += 1;
-        byDate.set(key, weeklyDay(day, key));
+        byDate.set(key, weeklyDay(day, key, mixed));
     }
     if (ignored > 0) noteReportsAppBudget(budget, BUDGET_WARNINGS.weeklyDays);
     return dates.map((date) => byDate.get(date) ?? { date, durationSeconds: null, amount: null });

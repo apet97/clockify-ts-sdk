@@ -50,7 +50,7 @@ export function normalizeDetailedReport(
         sourceTool: "clockify_reports_detailed",
         kind: "detailed",
         query: reportQuery({ ...input, ...appPaging }, budget),
-        ...appMoney(data.totals, pageRows, totals, budget),
+        ...appMoney(data.totals, pageRows, totals, budget).money,
         limits: reportLimits(rows.length, available),
         view: {
             kind: "detailed",
