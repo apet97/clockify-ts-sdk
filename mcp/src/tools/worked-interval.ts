@@ -4,8 +4,15 @@ import { InvalidToolArguments } from "../result.js";
 /** A date and time with Z or a numeric offset. */
 const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}.*(?:[zZ]|[+-]\d{2}:?\d{2})$/;
 
+/** False for 2026-04-31, which Date.parse turns into 1 May. A text that is no date at all is left to the other checks. */
+function isRealDay(value: string): boolean {
+    const day = value.slice(0, 10), ms = Date.parse(`${day}T00:00:00Z`);
+    return Number.isNaN(ms) || new Date(ms).toISOString().slice(0, 10) === day;
+}
+
 /** The milliseconds of an instant. A time without a zone is refused: here it would mean the zone of this machine. */
 export function instantMs(name: string, value: string): number {
+    if (!isRealDay(value)) throw new InvalidToolArguments(`invalid ${name} ${JSON.stringify(value)}: ${value.slice(0, 10)} is not in the calendar`);
     const ms = INSTANT.test(value) ? Date.parse(value) : Number.NaN;
     if (Number.isNaN(ms)) {
         throw new InvalidToolArguments(
@@ -60,7 +67,7 @@ function offsetIn(timeZone: string, ms: number): string {
  * a caller who only reads "with Z or an offset" adds the Z, which books the hours of another place.
  */
 export async function refuseLocalTimes(ctx: Context, args: Readonly<Record<string, unknown>>): Promise<void> {
-    const local = ["start", "end", "start_after", "start_before"].filter((name) => LOCAL_TIME.test(String(args[name])) && !Number.isNaN(Date.parse(`${String(args[name])}Z`)));
+    const local = ["start", "end", "start_after", "start_before"].filter((name) => LOCAL_TIME.test(String(args[name])) && isRealDay(String(args[name])) && !Number.isNaN(Date.parse(`${String(args[name])}Z`)));
     if (local.length === 0) return;
     const calendar = await ctx.calendar?.();
     if (!calendar || calendar.fallback || calendar.unknownZone) return;
