@@ -70,6 +70,7 @@ vi.mock("../src/remote/encryption.js", async (importOriginal) => ({
 }));
 
 import { main } from "../src/admin.js";
+import { PrincipalNotProvisionedError } from "../src/http-context.js";
 import type * as Encryption from "../src/remote/encryption.js";
 
 const BASE_ENV: NodeJS.ProcessEnv = {
@@ -370,6 +371,32 @@ describe("remote administration command dispatch", () => {
                 rotatedConfirmations: 1,
             },
         ]);
+    });
+
+    it("tells the administrator what to correct and shows no value", async () => {
+        const run = async (...argv: string[]) => {
+            stderr.mockClear();
+            const code = await main(argv, BASE_ENV, secretInput());
+            return [code, jsonLines(stderr)[0]];
+        };
+        mocks.disablePrincipal.mockRejectedValueOnce(
+            Object.assign(new Error("role secret-role"), { code: "28P01" }),
+        );
+        expect(await run("principal", "disable", "--subject", "employee-1")).toEqual([1, {
+            ok: false, error: "command_failed", message: "PostgreSQL refused the password of this role.",
+        }]);
+        mocks.loadCredential.mockRejectedValueOnce(new PrincipalNotProvisionedError());
+        expect(await run("credential", "validate", "--subject", "employee-1")).toEqual([1, {
+            ok: false, error: "command_failed",
+            message: "The subject has no active principal or no active credential in this database.",
+        }]);
+        expect(await run("principal", "grant", "--subject", "employee-1", "--grant", "owner")).toEqual([2, {
+            ok: false, error: "usage", message: "--grant must be read, write, or admin",
+        }]);
+        // A key typed as an argument must not come back in the message.
+        expect(await run("credential", "set", "--api-key=secret-key")).toEqual([2, {
+            ok: false, error: "usage", message: "Unknown option or argument. See --help.",
+        }]);
     });
 
     it("sanitizes a command failure and still closes the database", async () => {

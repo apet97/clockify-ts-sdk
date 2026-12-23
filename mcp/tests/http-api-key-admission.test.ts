@@ -125,15 +125,49 @@ describe("verified API-key admission", () => {
             await handler.fetch(request(verified, ws));
             vi.advanceTimersByTime(1_000);
             upstream.mockImplementation(async () => { await gate; return Response.json({}); });
-            const pending = Array.from({ length: 4 }, () => handler.fetch(request(key(), ws)));
+            const pending = Array.from({ length: 4 + 28 }, () => handler.fetch(request(key(), ws)));
             const busy = await handler.fetch(request(key(), ws));
             expect(busy.status).toBe(503);
             expect(busy.headers.get("retry-after")).toBe("1");
             expect(upstream).toHaveBeenCalledTimes(5);
             expect((await handler.fetch(request(verified, ws))).status).toBe(200);
             release();
-            await Promise.all(pending);
+            expect((await Promise.all(pending)).map(({ status }) => status)).toEqual(pending.map(() => 200));
         } finally { release(); await handler.close(); }
+    });
+
+    it("lets twenty colleagues in who open their assistant at the same moment, with at most four key checks at once", async () => {
+        const handler = service();
+        const ws = workspace();
+        let open = 0;
+        let most = 0;
+        upstream.mockImplementation(async () => {
+            most = Math.max(most, ++open);
+            await new Promise(resolve => setTimeout(resolve, 5));
+            open--;
+            return Response.json({});
+        });
+        try {
+            const answers = await Promise.all(Array.from({ length: 20 }, () => handler.fetch(request(key(), ws))));
+            expect(answers.map(({ status }) => status)).toEqual(answers.map(() => 200));
+            expect(upstream).toHaveBeenCalledTimes(20);
+            expect(most).toBe(4);
+        } finally { await handler.close(); }
+    });
+
+    it("ends every wait for a key check when Clockify does not answer", async () => {
+        vi.useFakeTimers();
+        const handler = service();
+        const ws = workspace();
+        upstream.mockImplementation(async () => await new Promise((_, reject) => {
+            setTimeout(() => { reject(new Error("timeout")); }, 5_000);
+        }));
+        try {
+            const answers = Array.from({ length: 9 }, () => handler.fetch(request(key(), ws)));
+            await vi.advanceTimersByTimeAsync(10_000);
+            expect((await Promise.all(answers)).map(({ status }) => status)).toEqual(answers.map(() => 503));
+            expect(upstream.mock.calls.length).toBeLessThanOrEqual(8);
+        } finally { await handler.close(); }
     });
 
     it("admits stale reads during an outage but a revoked key cannot retrieve cached data", async () => {

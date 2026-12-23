@@ -276,7 +276,7 @@ describe("remote HTTP binary lifecycle", () => {
             expect.objectContaining({
                 requestTimeout: 30_000,
                 headersTimeout: 15_000,
-                keepAliveTimeout: 5_000,
+                keepAliveTimeout: 125_000,
                 maxHeadersCount: 100,
                 maxRequestsPerSocket: 1_000,
             }),

@@ -1,10 +1,10 @@
 import { randomBytes } from "node:crypto";
 import { EventEmitter, once } from "node:events";
 import { createServer } from "node:http";
-import { connect } from "node:net";
+import { connect, type AddressInfo, type Socket } from "node:net";
 
 import type { NodeServerResponseLike } from "@modelcontextprotocol/node";
-import type { AuthInfo, OAuthTokenVerifier } from "@modelcontextprotocol/server";
+import { type AuthInfo, OAuthError, OAuthErrorCode, type OAuthTokenVerifier } from "@modelcontextprotocol/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { loadContext } from "../src/client.js";
@@ -28,7 +28,7 @@ describe("Clockify MCP Node HTTP adapter", () => {
         logs = [];
         verifier = {
             async verifyAccessToken(token): Promise<AuthInfo> {
-                if (token !== "bearer-secret-value") throw new Error("invalid token");
+                if (token !== "bearer-secret-value") throw new OAuthError(OAuthErrorCode.InvalidToken, "invalid token");
                 return {
                     token: "",
                     clientId: "client-1",
@@ -84,6 +84,37 @@ describe("Clockify MCP Node HTTP adapter", () => {
             expect(handle).toHaveBeenCalledOnce();
             expect(observed).toBe(true);
         } finally { await handler.close(); }
+    });
+
+    it("answers a stranger's unfinished OAuth request at once and keeps the slot for a colleague", async () => {
+        const service = makeService();
+        const nodeHandler = toClockifyMcpNodeHandler(service, undefined, 1_024, 1);
+        const reads = vi.fn();
+        const unfinished = (authorization: string) => ({
+            method: "POST",
+            url: "/mcp",
+            headers: { host: "mcp.example", authorization, "content-type": "application/json" },
+            async *[Symbol.asyncIterator](): AsyncGenerator<Uint8Array> {
+                reads();
+                await new Promise<void>(() => {});
+                yield new Uint8Array();
+            },
+        });
+        const stranger = new FakeNodeResponse();
+        await nodeHandler(unfinished("Bearer invented-token"), stranger);
+        expect(stranger.status).toBe(401);
+        expect(stranger.headers["www-authenticate"]).toContain("resource_metadata=");
+        expect(reads).not.toHaveBeenCalled();
+        expect(logs.at(-1)).toMatchObject({ failure: "auth_rejected" });
+
+        const colleague = new FakeNodeResponse();
+        await nodeHandler({
+            ...unfinished(AUTHORIZATION),
+            async *[Symbol.asyncIterator]() { yield new TextEncoder().encode("{"); },
+        }, colleague);
+        expect(colleague.status).toBe(400);
+        expect(logs.at(-1)).toMatchObject({ auth: "accepted", failure: "malformed_json" });
+        await service.close();
     });
 
     it("bounds Node chunked ingress independently of the portable handler limit", async () => {
@@ -288,7 +319,7 @@ describe("Clockify MCP Node HTTP adapter", () => {
             {
                 method: "POST",
                 url: "/mcp",
-                headers: { host: "mcp.example" },
+                headers: { host: "mcp.example", authorization: AUTHORIZATION, "content-type": "application/json" },
                 async *[Symbol.asyncIterator](): AsyncGenerator<Uint8Array> {
                     firstStarted();
                     await bodyReleased;
@@ -358,7 +389,7 @@ describe("Clockify MCP Node HTTP adapter", () => {
         expect(outgoing.status).toBe(400);
         expect(outgoing.headers["cache-control"]).toBe("no-store");
         expect(outgoing.headers["x-request-id"]).toBe("abort-test");
-        expect(onerror).toHaveBeenCalledOnce();
+        expect(onerror).not.toHaveBeenCalled();
         expect(destroy).toHaveBeenCalledOnce();
         expect(logs.at(-1)).toMatchObject({
             requestId: "abort-test",
@@ -378,6 +409,7 @@ describe("Clockify MCP Node HTTP adapter", () => {
             url: "/mcp",
             headers: {
                 host: "mcp.example",
+                authorization: AUTHORIZATION,
                 "content-type": "application/json",
                 "transfer-encoding": "chunked",
             },
@@ -398,6 +430,88 @@ describe("Clockify MCP Node HTTP adapter", () => {
         expect(destroy).toHaveBeenCalledOnce();
         await vi.waitFor(() => expect(finalized).toBe(true));
         await service.close();
+    });
+
+    describe("a caller that stops reading a large answer", () => {
+        const RESPONSE_STALL_MS = 300;
+        const caller = randomBytes(32).toString("hex");
+        const colleague = randomBytes(32).toString("hex");
+        const large = "x".repeat(32 * 1024 * 1024);
+
+        async function serve(use: (ask: (key: string) => Socket) => Promise<void>) {
+            const service = createClockifyMcpHttpHandler({
+                mode: "api-key", hostAllowlist: ["localhost"], maxConcurrentPerCaller: 1, logger: entry => { logs.push(entry); },
+            });
+            service.setReady(true);
+            const post = service.fetchMcpPostBeforeBody.bind(service);
+            // The real handler admits the caller. Its small answer is then replaced by one that no socket buffer holds.
+            service.fetchMcpPostBeforeBody = async (...args) => {
+                const answer = await post(...args);
+                return answer.status === 200 ? new Response(large, { headers: answer.headers }) : answer;
+            };
+            const nodeHandler = toClockifyMcpNodeHandler(service, undefined, undefined, undefined, RESPONSE_STALL_MS);
+            const upstream = vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({}));
+            const server = createServer((incoming, outgoing) => {
+                void nodeHandler({ method: "POST", url: "/mcp", headers: incoming.headers,
+                    [Symbol.asyncIterator]: () => incoming[Symbol.asyncIterator]() }, outgoing);
+            });
+            const sockets: Socket[] = [];
+            try {
+                await once(server.listen(0, "127.0.0.1"), "listening");
+                const { port } = server.address() as AddressInfo;
+                const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {
+                    protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } } });
+                await use(key => {
+                    const socket = connect({ host: "127.0.0.1", port });
+                    socket.on("error", () => {});
+                    socket.write(`POST /mcp HTTP/1.1\r\nHost: localhost\r\nX-Api-Key: ${key}\r\n` +
+                        `X-Clockify-Workspace-Id: ${"a".repeat(24)}\r\nContent-Type: application/json\r\n` +
+                        `Accept: application/json, text/event-stream\r\nContent-Length: ${body.length}\r\n\r\n${body}`);
+                    sockets.push(socket);
+                    return socket;
+                });
+            } finally {
+                for (const socket of sockets) socket.destroy();
+                server.closeAllConnections();
+                server.close();
+                upstream.mockRestore();
+                await service.close();
+            }
+        }
+        const statusLine = async (socket: Socket) => {
+            const [first] = await once(socket, "data") as [Buffer];
+            socket.pause();
+            return first.toString("latin1").slice(9, 12);
+        };
+
+        it("holds only that caller's slot, and loses the connection when it reads nothing", async () => {
+            await serve(async ask => {
+                const stalled = ask(caller);
+                expect(await statusLine(stalled)).toBe("200");
+                expect(await statusLine(ask(caller))).toBe("429");
+                expect(await statusLine(ask(colleague))).toBe("200");
+                await vi.waitFor(async () => {
+                    expect(await statusLine(ask(caller))).toBe("200");
+                }, { timeout: 5_000, interval: 100 });
+                stalled.resume();
+                await once(stalled, "close");
+                expect(stalled.bytesRead).toBeLessThan(large.length);
+            });
+        });
+
+        it("gives a slow reader the whole answer", async () => {
+            await serve(async ask => {
+                const slow = ask(caller);
+                slow.on("data", () => {
+                    if (slow.bytesRead > large.length) return;
+                    slow.pause();
+                    setTimeout(() => slow.resume(), 2);
+                });
+                const started = performance.now();
+                await vi.waitFor(() => { expect(slow.bytesRead).toBeGreaterThan(large.length); }, { timeout: 25_000, interval: 50 });
+                expect(performance.now() - started).toBeGreaterThan(RESPONSE_STALL_MS);
+            });
+        });
     });
 
     it.each([

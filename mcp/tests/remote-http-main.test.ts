@@ -44,6 +44,7 @@ describe("remote HTTP binary configuration boundary", () => {
                 phase: "fatal",
                 reason: "configuration",
                 failure: "invalid_configuration",
+                operatorAction: "The service takes only --help. Configure it through its environment.",
             },
         ]);
     });
@@ -58,6 +59,7 @@ describe("remote HTTP binary configuration boundary", () => {
                     phase: "fatal",
                     reason: "configuration",
                     failure: "invalid_configuration",
+                    operatorAction: `${name} must be absent when starting the multi-user HTTP service`,
                 },
             ]);
         },
@@ -85,6 +87,7 @@ describe("remote HTTP binary configuration boundary", () => {
             phase: "fatal",
             reason: "configuration",
             failure: "invalid_configuration",
+            operatorAction: "CLOCKIFY_MCP_OAUTH_AUTHORIZATION_ENDPOINT must be one canonical HTTPS URL without credentials, query, or fragment",
         });
         expect(written(stderr)).not.toContain(endpoint);
     });
@@ -104,29 +107,34 @@ describe("remote HTTP binary configuration boundary", () => {
             phase: "fatal",
             reason: "configuration",
             failure: "invalid_configuration",
+            operatorAction: "CLOCKIFY_MCP_OAUTH_TOKEN_ENDPOINT must be one canonical HTTPS URL without credentials, query, or fragment",
         });
         expect(written(stderr)).not.toContain(endpoint);
     });
 
     it.each([
-        ["CLOCKIFY_MCP_MIGRATION_MODE", "run"],
-        ["CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS", "0"],
-        ["CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS", "601"],
-        ["CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS", "1.5"],
-        ["CLOCKIFY_MCP_MAX_CONCURRENT_REQUESTS", "0"],
-        ["CLOCKIFY_MCP_MAX_CONCURRENT_REQUESTS", "10001"],
-        ["CLOCKIFY_MCP_MAX_CONCURRENT_REQUESTS", "many"],
-        ["CLOCKIFY_MCP_TOOLS", "nope"],
-        ["CLOCKIFY_MCP_TOOLS", "lean,time,,billing"],
-    ])("rejects invalid %s=%s before database access", async (name, value) => {
+        ["CLOCKIFY_MCP_MIGRATION_MODE", "run", "CLOCKIFY_MCP_MIGRATION_MODE must be apply or verify"],
+        ["CLOCKIFY_MCP_PORT", "70000", "CLOCKIFY_MCP_PORT must be between 1 and 65535"],
+        ["CLOCKIFY_MCP_PUBLIC_URL", "mcp.example", "CLOCKIFY_MCP_PUBLIC_URL must be an absolute URL"],
+        ["CLOCKIFY_MCP_KEYRING_FILE", "", "CLOCKIFY_MCP_KEYRING_FILE is required"],
+        ["CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS", "0", "CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS must be between 1 and 600"],
+        ["CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS", "601", "CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS must be between 1 and 600"],
+        ["CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS", "1.5", "CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS must be between 1 and 600"],
+        ["CLOCKIFY_MCP_MAX_CONCURRENT_REQUESTS", "0", "CLOCKIFY_MCP_MAX_CONCURRENT_REQUESTS must be between 1 and 10000"],
+        ["CLOCKIFY_MCP_MAX_CONCURRENT_REQUESTS", "10001", "CLOCKIFY_MCP_MAX_CONCURRENT_REQUESTS must be between 1 and 10000"],
+        ["CLOCKIFY_MCP_MAX_CONCURRENT_REQUESTS", "many", "CLOCKIFY_MCP_MAX_CONCURRENT_REQUESTS must be between 1 and 10000"],
+        ["CLOCKIFY_MCP_TOOLS", "nope", "Invalid CLOCKIFY_MCP_TOOLS. Expected lean, full, lean,<group-or-category>, or full,group:api."],
+        ["CLOCKIFY_MCP_TOOLS", "lean,time,,billing", "Invalid CLOCKIFY_MCP_TOOLS. Expected lean, full, lean,<group-or-category>, or full,group:api."],
+        ["CLOCKIFY_MCP_READ_ONLY", "perhaps", "Invalid CLOCKIFY_MCP_READ_ONLY. Use true or false."],
+    ])("rejects %s=%j before database access and names the setting, not the value", async (name, value, operatorAction) => {
         await expect(main([], { ...BASE_ENV, [name]: value })).resolves.toBe(1);
-        expect(jsonLines(stderr)).toContainEqual({
-            event: "service_lifecycle",
-            phase: "fatal",
-            reason: "configuration",
-            failure: "invalid_configuration",
-        });
-        expect(written(stderr)).not.toContain(value);
+        // Exact lines: the value appears in none of them.
+        expect(jsonLines(stderr)).toEqual([
+            { event: "service_lifecycle", phase: "starting" },
+            { event: "service_lifecycle", phase: "fatal", reason: "configuration", failure: "invalid_configuration", operatorAction },
+            { event: "service_lifecycle", phase: "draining", reason: "configuration" },
+            { event: "service_lifecycle", phase: "stopped", reason: "configuration" },
+        ]);
     });
 });
 

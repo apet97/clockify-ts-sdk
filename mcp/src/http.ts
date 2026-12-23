@@ -18,6 +18,7 @@ import {
     serviceOverloaded,
 } from "./http-mcp-post.js";
 import { requireExactHttpsUrl, requireIssuerUrl } from "./http-url.js";
+import { OperatorError } from "./operator-error.js";
 import { REMOTE_SCOPES } from "./remote/types.js";
 import type { ToolOutcome } from "./tool-observability.js";
 import type { ToolCategorySelection } from "./tools/discovery.js";
@@ -86,7 +87,11 @@ export type CreateClockifyMcpHttpHandlerOptions = HttpOptions & (OAuthOptions | 
 
 export interface ClockifyMcpHttpHandler {
     fetch(request: Request): Promise<Response>;
-    fetchMcpPostBeforeBody?(request: Request, ingressBodyLimit: number): Promise<Response>;
+    /**
+     * Serves an MCP POST and reads its body only after the caller is authenticated. The answer counts against the limit
+     * of its caller until `written` settles.
+     */
+    fetchMcpPostBeforeBody(request: Request, ingressBodyLimit: number, written?: Promise<void>): Promise<Response>;
     preflightIngress(
         request: Request,
         failure?:
@@ -144,7 +149,11 @@ export function createClockifyMcpHttpHandler(
         return probed && isReady();
     }
 
-    async function handleFetch(request: Request, ingressBodyLimit?: number): Promise<Response> {
+    async function handleFetch(
+        request: Request,
+        ingressBodyLimit?: number,
+        written?: Promise<void>,
+    ): Promise<Response> {
         const scope = startHttpRequest(request, oauth !== undefined);
         let outcome: HttpRequestOutcome;
         try {
@@ -161,6 +170,7 @@ export function createClockifyMcpHttpHandler(
                     metadataOptions,
                     mcpPost,
                     ingressBodyLimit,
+                    written,
                 });
             }
         } catch {
@@ -174,7 +184,7 @@ export function createClockifyMcpHttpHandler(
 
     return {
         fetch: request => handleFetch(request),
-        ...(options.mode === "api-key" ? { fetchMcpPostBeforeBody: handleFetch } : {}),
+        fetchMcpPostBeforeBody: handleFetch,
         preflightIngress(request, ingressFailure): Response | undefined {
             const scope = startHttpRequest(request, oauth !== undefined);
             const invalidHost = validateHost(request, allowedHosts);
@@ -242,6 +252,7 @@ interface HttpDispatchContext {
     metadataOptions: AuthMetadataOptions | undefined;
     mcpPost: ReturnType<typeof createMcpPostPipeline>;
     ingressBodyLimit: number | undefined;
+    written: Promise<void> | undefined;
 }
 
 function startHttpRequest(request: Request, oauth: boolean): HttpRequestScope {
@@ -307,6 +318,7 @@ async function dispatchHttpRequest(
         scope.requestId,
         () => context.currentReadiness(),
         context.ingressBodyLimit,
+        context.written,
     );
 }
 
@@ -456,7 +468,7 @@ function requirePublicMcpUrl(value: URL): URL {
         url.href.includes("#") ||
         url.pathname !== "/mcp"
     ) {
-        throw new Error("public URL must be an exact HTTPS URL ending in /mcp");
+        throw new OperatorError("public URL must be an exact HTTPS URL ending in /mcp");
     }
     return url;
 }
@@ -486,10 +498,10 @@ function requireHostAllowlist(
     values: readonly string[],
     publicHost: string | undefined,
 ): ReadonlySet<string> {
-    if (values.length === 0) throw new Error("Host allowlist must not be empty");
+    if (values.length === 0) throw new OperatorError("Host allowlist must not be empty");
     const hosts = new Set(values.map((value) => requireHost(value)));
     if (publicHost !== undefined && !hosts.has(publicHost.toLowerCase())) {
-        throw new Error("Host allowlist must contain the exact public URL host");
+        throw new OperatorError("Host allowlist must contain the exact public URL host");
     }
     return hosts;
 }
@@ -500,7 +512,7 @@ function requireHost(value: string): string {
     try {
         url = new URL(`https://${normalized}/`);
     } catch {
-        throw new Error("Host allowlist entries must be exact hostname[:port] values");
+        throw new OperatorError("Host allowlist entries must be exact hostname[:port] values");
     }
     if (
         value !== value.trim() ||
@@ -509,7 +521,7 @@ function requireHost(value: string): string {
         url.password ||
         url.pathname !== "/"
     ) {
-        throw new Error("Host allowlist entries must be exact hostname[:port] values");
+        throw new OperatorError("Host allowlist entries must be exact hostname[:port] values");
     }
     return normalized;
 }
@@ -525,7 +537,7 @@ function requireOrigin(value: string): string {
         url.hash ||
         url.origin !== value
     ) {
-        throw new Error("Origin allowlist entries must be exact serialized origins");
+        throw new OperatorError("Origin allowlist entries must be exact serialized origins");
     }
     return url.origin;
 }

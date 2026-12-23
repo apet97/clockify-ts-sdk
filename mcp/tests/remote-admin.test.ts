@@ -41,7 +41,9 @@ describe("remote administration CLI boundary", () => {
             );
             expect(code).toBe(2);
             expect(written(stdout)).toBe("");
-            expect(written(stderr)).toBe('{"ok":false,"error":"usage"}\n');
+            expect(written(stderr)).toBe(
+                '{"ok":false,"error":"usage","message":"command received an inapplicable option"}\n',
+            );
         },
     );
 
@@ -54,8 +56,10 @@ describe("remote administration CLI boundary", () => {
         const code = await main(["db", "migrate"], { [name]: value }, secretInput());
         expect(code).toBe(2);
         expect(written(stdout)).toBe("");
-        expect(written(stderr)).toBe('{"ok":false,"error":"usage"}\n');
-        expect(`${written(stdout)}${written(stderr)}`).not.toContain(value || name);
+        // The whole line: it names the variable and never shows its value.
+        expect(written(stderr)).toBe(
+            `{"ok":false,"error":"usage","message":"${name} is not accepted by the admin CLI"}\n`,
+        );
     });
 
     it("never accepts an API key option or repeats its value", async () => {

@@ -18,6 +18,7 @@ import {
     MAX_VERIFICATION_TTL_SECONDS,
 } from "./http-limits.js";
 import type { McpPostAuthOutcome, McpPostFailure } from "./http-mcp-post.js";
+import { OperatorError } from "./operator-error.js";
 import { ConfirmationTokenStore } from "./orchestration/confirmation.js";
 
 export interface AuthAdmission {
@@ -106,6 +107,7 @@ const KEY = /^[A-Za-z0-9._~+/-]{16,512}=*$/u;
 const BEARER_CHALLENGE = { "www-authenticate": 'Bearer realm="clockify-mcp"' };
 const DEFAULT_VERDICT_CACHE_ENTRIES = 4096;
 const MAX_VERIFICATIONS = 4;
+const MAX_WAITING_VERIFICATIONS = 28;
 const NEGATIVE_TTL_MS = 30_000;
 const VERIFICATION_GRACE_MS = 60_000;
 const MAX_RETRY_AFTER_SECONDS = policy.retry.mcpForwardMax;
@@ -154,6 +156,47 @@ function remember(cache: Map<string, number>, fingerprint: string, until: number
     cache.set(fingerprint, until);
 }
 
+/**
+ * Checks keys with at most MAX_VERIFICATIONS probes at once. Colleagues who start at the same moment wait for their turn,
+ * first come, first served. The wait ends after one probe deadline, and at most half of the default request slots wait
+ * or probe, so invented keys cannot take them all.
+ */
+function probeQueue(): { full(): boolean; probe(key: string): Promise<Verdict> } {
+    const waiting = new Set<() => void>();
+    let running = 0;
+    const full = () => running >= MAX_VERIFICATIONS;
+    async function turn(): Promise<boolean> {
+        if (!full()) {
+            running += 1;
+            return true;
+        }
+        if (waiting.size >= MAX_WAITING_VERIFICATIONS) return false;
+        return await new Promise(resolve => {
+            const start = () => {
+                clearTimeout(timer);
+                waiting.delete(start);
+                resolve(true);
+            };
+            const timer = setTimeout(() => {
+                waiting.delete(start);
+                resolve(false);
+            }, KEY_PROBE_TIMEOUT_MS);
+            waiting.add(start);
+        });
+    }
+    return {
+        full,
+        async probe(key) {
+            if (!(await turn())) return { status: 503, retryAfter: "1" };
+            const verdict = await probeKey(key);
+            const [next] = waiting;
+            if (next) next();
+            else running -= 1;
+            return verdict;
+        },
+    };
+}
+
 function keyVerifier(ttlSeconds: number, maxVerdicts: number) {
     if (!Number.isSafeInteger(ttlSeconds) || ttlSeconds < 1 || ttlSeconds > MAX_VERIFICATION_TTL_SECONDS) {
         throw new TypeError(`verification TTL must be between 1 and ${MAX_VERIFICATION_TTL_SECONDS} seconds`);
@@ -164,6 +207,7 @@ function keyVerifier(ttlSeconds: number, maxVerdicts: number) {
     const verifiedUntil = new Map<string, number>();
     const rejectedUntil = new Map<string, number>();
     const pending = new Map<string, Promise<Verdict>>();
+    const probes = probeQueue();
     return async (fingerprint: string, key: string): Promise<Verdict> => {
         const freshUntil = verifiedUntil.get(fingerprint);
         if (freshUntil !== undefined && freshUntil > performance.now()) return { status: 200 };
@@ -171,10 +215,8 @@ function keyVerifier(ttlSeconds: number, maxVerdicts: number) {
         const existing = pending.get(fingerprint);
         if (existing) return existing;
         const withinGrace = () => freshUntil !== undefined && performance.now() < freshUntil + VERIFICATION_GRACE_MS;
-        if (pending.size >= MAX_VERIFICATIONS) {
-            return withinGrace() ? { status: 200 } : { status: 503, retryAfter: "1" };
-        }
-        const verification = probeKey(key).then(verdict => {
+        if (probes.full() && withinGrace()) return { status: 200 };
+        const verification = probes.probe(key).then(verdict => {
             if (verdict.status === 200) {
                 rejectedUntil.delete(fingerprint);
                 remember(verifiedUntil, fingerprint, performance.now() + ttlSeconds * 1_000, maxVerdicts);
@@ -194,7 +236,7 @@ function keyVerifier(ttlSeconds: number, maxVerdicts: number) {
 export function apiKeyStrategy(options: ApiKeyOptions): HttpAuthStrategy {
     const pin = options.workspaceId?.toLowerCase();
     if (pin !== undefined && !WORKSPACE.test(pin)) {
-        throw new TypeError("invalid deployment workspace id");
+        throw new OperatorError("CLOCKIFY_MCP_WORKSPACE_ID must be 24 hexadecimal characters");
     }
     const concurrency = options.maxConcurrentPerCaller ?? DEFAULT_CONCURRENCY_PER_CALLER;
     if (!Number.isSafeInteger(concurrency) || concurrency < 1 || concurrency > MAX_CONCURRENCY_PER_CALLER) {
