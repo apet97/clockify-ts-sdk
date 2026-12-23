@@ -70,7 +70,7 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
         "clockify_approvals_submit",
         {
             title: "Submit a timesheet for approval",
-            description: "Submit the current user's timesheet for approval. Pass any date of the period, or period and periodStart.",
+            description: "Submit the current user's timesheet for approval. Pass any date of the period, or period and periodStart. When expenses have another approval period, it submits the time only.",
             inputSchema: {
                 date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("Any day of the period, YYYY-MM-DD. Defaults to today."),
                 period: z.enum(APPROVAL_PERIODS).optional(),
@@ -83,7 +83,7 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
         },
         {
             preview: async (args) => {
-                const access = args.period && args.periodStart ? undefined : await ctx.workspaceAccess?.().catch(() => undefined);
+                const access = await ctx.workspaceAccess?.().catch(() => undefined);
                 const period = args.period ?? APPROVAL_PERIODS.find((known) => known === access?.approvalPeriod);
                 if (!period) {
                     throw new GuidedError("invalid_request", "period is required: the workspace settings did not give the approval period.", {
@@ -103,18 +103,20 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
                     const date = validateDatePrefix(args.date ?? dayIn(new Date(), calendar.timeZone));
                     ({ periodStart } = approvalPeriod(date, calendar, period));
                 }
-                return {
-                    workspaceId: ctx.workspaceId,
-                    body: { period, periodStart },
-                } satisfies ClockifyApi.SubmitApprovalsRequest;
+                const request: ClockifyApi.SubmitApprovalsRequest = { workspaceId: ctx.workspaceId, body: { period, periodStart } };
+                // Clockify refuses a request without a type while the time and the expenses have two periods.
+                return (access?.expenseApprovalPeriod ?? period) === period ? request : typedApprovalRequest({ ...request, type: "TIMESHEET" });
             },
             execute: async (request) => {
-                const submitted = await dispatchedWrite(() => ctx.client.approvals.submit(request));
+                const typed = "approvalRequestId" in request;
+                const submitted = await dispatchedWrite(() =>
+                    typed ? ctx.client.approvals.submitWithType(request) : ctx.client.approvals.submit(request));
                 return successResult(
                     "clockify_approvals_submit",
                     submitted,
                     {
                         workspaceId: request.workspaceId,
+                        ...(typed && { type: request.approvalRequestId }),
                     },
                     writeReceipt("created", "approval_request", { id: entityId(submitted) }),
                 );

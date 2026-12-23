@@ -31,6 +31,11 @@ export interface WorkspaceAccess {
     expenseApprovalRoles?: string[];
     /** `expenseApprovalSettings.approvalEnabled`: false when expenses are not approved in this workspace. */
     expenseApprovalEnabled?: boolean;
+    /**
+     * `expenseApprovalSettings.approvalPeriod`, also when expenses are not approved. While it differs from the period of the time, Clockify refuses
+     * a person's own approval request without a type.
+     */
+    expenseApprovalPeriod?: string;
     weekStart?: string;
 }
 
@@ -65,6 +70,7 @@ export function readWorkspaceAccess(workspace: unknown): WorkspaceAccess | undef
         ...(approvalRoles ? { approvalRoles } : {}),
         ...(expenseApprovalRoles ? { expenseApprovalRoles } : {}),
         ...(typeof expenseApproval?.approvalEnabled === "boolean" ? { expenseApprovalEnabled: expenseApproval.approvalEnabled } : {}),
+        ...(typeof expenseApproval?.approvalPeriod === "string" ? { expenseApprovalPeriod: expenseApproval.approvalPeriod } : {}),
         ...(typeof settings.weekStart === "string" ? { weekStart: settings.weekStart } : {}),
     };
 }

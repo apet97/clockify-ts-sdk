@@ -34,6 +34,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- `clockify_approvals_submit` submits the time alone (type `TIMESHEET`) when the expenses have another approval period than the time. Before, it sent a request without a type, which Clockify refuses then with "Approval period has changed, please update your app version." ([recorded](../spec/evidence/recordings/live-approval-months.json)). The preview and the result name the type.
 - `clockify_scheduling_publish` sends nothing when a filter names a person or a group that is not there, a group without an active member, or nobody. When its filters find nobody, Clockify publishes the drafts of everybody. The tool checks this in the preview and again before it sends, and the preview says whose drafts are published. Without a filter it still publishes everybody's, and the preview says so.
 - The text of `clockify_scheduling_publish` says whose drafts it publishes: everybody's in the date range, unless a filter finds someone. Clockify does so also for an unknown ID and for a group without members ([`live-plan-lists.json`](../spec/evidence/recordings/live-plan-lists.json) rows 69 to 82). Nothing said so.
 - `clockify_time_off_policies_create` says that it needs `userIds` or `userGroupIds`. Clockify refuses a policy for nobody.

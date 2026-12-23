@@ -57,11 +57,12 @@ describe("workspace permission diagnostics", () => {
             canManagerEditUsersTime: true,
             schedulingSettings: { everyoneCanSeeAllAssignments: true },
             approvalSettings: { approvalEnabled: false, approvalPeriod: "WEEKLY", approvalRoles: ["ADMIN", null] },
-            expenseApprovalSettings: { approvalEnabled: false, approvalRoles: [] },
+            expenseApprovalSettings: { approvalEnabled: false, approvalPeriod: "MONTHLY", approvalRoles: [] },
         };
         const access = readWorkspaceAccess({ workspaceSettings: settings });
         expect(access?.approvalPeriod).toBeUndefined();
         expect(access).toMatchObject({
+            expenseApprovalPeriod: "MONTHLY",
             adminOnlyPages: ["TEAM", "REPORTS"],
             requiredFields: ["tag"],
             onlyAdminsCreateProject: true,
