@@ -101,6 +101,7 @@ describe("the approval week of a person whose week starts on another day than th
         }
     });
 
+    // live-approval-months-both.json row 15.
     it("submits time and expenses together when both have one period", async () => {
         const { call, submitted } = await connect("MONTHLY", wednesdays, "MONTHLY");
         const { data } = await call("clockify_approvals_submit", { date: "2026-03-20", dry_run: true });

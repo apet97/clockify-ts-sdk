@@ -8,7 +8,7 @@ Match on the stable code, not on the message text: messages can change. Each sec
 
 The request is malformed, missing required fields, or locally invalid before Clockify accepts it, including "Approval period has changed, please update your app version." when an approval request's period does not match the workspace approval period.
 
-Recovery: Fix the request fields, IDs, dates, pagination values, or enum values, then retry. For "Approval period has changed", send the period matching the workspace's approvalSettings.approvalPeriod (expense approvals: expenseApprovalSettings.approvalPeriod); read it from the workspace settings first. While the two periods differ, submit your own time with the type TIMESHEET: Clockify refuses a request without a type. For "Not explicitly possible to change to this status" on an invoice, record a payment of the balance instead: Clockify sets PAID and PARTIALLY_PAID from the payments.
+Recovery: Fix the request fields, IDs, dates, pagination values, or enum values, then retry. For "Approval period has changed", send the period matching the workspace's approvalSettings.approvalPeriod (expense approvals: expenseApprovalSettings.approvalPeriod); read it from the workspace settings first. While the two periods differ, submit your own time with the type TIMESHEET and your expenses with the type EXPENSE, each with its period: Clockify refuses a request without a type. For "Not explicitly possible to change to this status" on an invoice, record a payment of the balance instead: Clockify sets PAID and PARTIALLY_PAID from the payments.
 
 ## `auth_or_permission`
 

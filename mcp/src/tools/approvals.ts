@@ -70,7 +70,7 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
         "clockify_approvals_submit",
         {
             title: "Submit a timesheet for approval",
-            description: "Submit the current user's timesheet for approval. Pass any date of the period, or period and periodStart. When expenses have another approval period, it submits the time only.",
+            description: "Submit the current user's timesheet for approval. Pass any date of the period, or period and periodStart. When expenses have another approval period, it submits the time only: submit the expenses with clockify_approvals_submit_with_type.",
             inputSchema: {
                 date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("Any day of the period, YYYY-MM-DD. Defaults to today."),
                 period: z.enum(APPROVAL_PERIODS).optional(),
