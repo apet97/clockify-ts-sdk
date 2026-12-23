@@ -15,7 +15,7 @@ const TWO_ROWS: Record<string, (run: Run) => Promise<Json>> = {
     clockify_scheduling_capacity: async ({ client, twin, workspaceId }) => {
         const { id } = await client.projects.create({ workspaceId, name: "Audit" });
         for (const user of twin.state.users.slice(0, 2)) {
-            await client.scheduling.createRecurring({ workspaceId, userId: user.id, projectId: id!, start: "2026-12-14T00:00:00Z", end: "2026-12-15T00:00:00Z", hoursPerDay: 2 });
+            await client.scheduling.createRecurring({ workspaceId, userId: String(user.id), projectId: id!, start: "2026-12-14T00:00:00Z", end: "2026-12-15T00:00:00Z", hoursPerDay: 2 });
         }
         return { ...DECEMBER, extra: { statusFilter: "ALL" } };
     },

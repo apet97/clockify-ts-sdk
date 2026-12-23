@@ -147,18 +147,6 @@ it("MCP-21 retries an unresolved identity and reads a timer only for a resolved 
     expect([identities, timers]).toEqual([3, 2]);
 });
 
-it("MCP-22 refuses an identical terminal page of holidays", async () => {
-    let pages = 0;
-    // Full pages: a short page before the last one is refused as incomplete.
-    const holidays = Array.from({ length: 200 }, (_, i) => ({ id: `holiday-${i}` }));
-    const app = await session(wire(async () => Response.json(holidays, {
-        headers: { "Last-Page": String(++pages === 2) },
-    })));
-    expect(await app.call("clockify_holidays_list")).toMatchObject({ ok: false,
-        error: { message: expect.stringMatching(/repeat|identical/i) } });
-    expect(pages).toBe(2);
-});
-
 it("MCP-31 charts only expenses with one known currency", () => {
     function chart(currencies: Array<string | undefined>) {
         const expenses = currencies.map(currency => ({ categoryName: "Travel", amount: 100, currency }));

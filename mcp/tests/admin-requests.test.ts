@@ -98,3 +98,35 @@ describe("a project that a user group can access", () => {
         expect(refused.text).toMatch(/is the user group Design.*userGroups\.ids/);
     });
 });
+
+describe("the holidays", () => {
+    const day = (date: string) => ({ startDate: date, endDate: date });
+
+    // live-holidays.json rows 45 and 46: each page is the whole list.
+    it("come whole when there are more than a page of them", async () => {
+        const { client, workspaceId, twin, call } = await session({ decisions: "model" });
+        const { id } = await client.holidays.create({ workspaceId, name: "New Year", datePeriod: day("2027-01-01"), everyoneIncludingNew: true });
+        const holiday = twin.state.holidays.find((one) => one.id === id)!;
+        for (let number = 1; number < 230; number++) twin.state.holidays.push({ ...structuredClone(holiday), id: (0xa00000 + number).toString(16).padStart(24, "0") });
+
+        const listed = await call("clockify_holidays_list", {});
+
+        expect(listed.isError, listed.text.slice(0, 300)).toBe(false);
+        expect(listed.data).toHaveLength(230);
+    });
+
+    // live-holidays.json rows 91 and 100: Clockify stores a holiday that ends before it starts.
+    it.each([{ startDate: "2027-12-28" }, { endDate: "2027-12-10" }])("do not end before they start after a move with only %o", async (move) => {
+        const { client, workspaceId, call, sent } = await session();
+        const { id } = await client.holidays.create({ workspaceId, name: "Winter party", datePeriod: day("2027-12-20"), everyoneIncludingNew: true });
+        const before = sent.length;
+
+        const refused = await call("clockify_holidays_update", { holidayId: id!, ...move, dry_run: true });
+        expect(refused.isError).toBe(true);
+        expect(refused.text).toMatch(/startDate and endDate/);
+
+        const moved = await call("clockify_holidays_update", { holidayId: id!, startDate: "2027-12-28", endDate: "2027-12-28", dry_run: true });
+        expect(moved.isError, moved.text).toBe(false);
+        expect(sent.length).toBe(before);
+    });
+});

@@ -1,3 +1,4 @@
+import { readCompleteRecord } from "@apet97/clockify115-sdk/iter";
 import { findHoliday } from "@apet97/clockify115-sdk/lookup";
 import type { ClockifyApi, ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
 import { resolveUserFilter } from "@apet97/clockify115-sdk/resolve";
@@ -22,7 +23,6 @@ import {
 } from "../result.js";
 import { scopeFilter } from "../scope-filter.js";
 
-import { collectPagedList } from "./paging.js";
 import { clarifyResult } from "./resolve-clarify.js";
 import { resolveAssignees, userRefHelpers } from "./user-refs.js";
 
@@ -48,13 +48,8 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
             inputSchema: {},
         },
         async () => {
-            const items: unknown[] = await collectPagedList((page) =>
-                ctx.client.holidays.list({
-                    workspaceId: ctx.workspaceId,
-                    page,
-                    "page-size": 200,
-                }),
-            );
+            // Clockify answers with the whole list, whatever the page (live-holidays.json rows 45 and 46).
+            const items: unknown[] = await readCompleteRecord(ctx.client.holidays.list({ workspaceId: ctx.workspaceId }));
             return successResult("clockify_holidays_list", items, {
                 workspaceId: ctx.workspaceId,
                 count: items.length,
@@ -177,7 +172,7 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
             inputSchema: {
                 holidayId: z.string().min(1),
                 name: z.string().min(1).max(HOLIDAY_UPDATE_NAME_MAX_LENGTH).optional(),
-                startDate: z.string().optional(),
+                startDate: z.string().optional().describe("YYYY-MM-DD. To move the holiday, give endDate too."),
                 endDate: z.string().optional(),
                 occursAnnually: z.boolean().optional(),
                 userIds: zStringList(z.array(z.string()))
@@ -228,6 +223,12 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
                 if (body.name.length > HOLIDAY_UPDATE_NAME_MAX_LENGTH) {
                     throw new TypeError(
                         `Holiday update name must contain at most ${HOLIDAY_UPDATE_NAME_MAX_LENGTH} characters; provide a shorter name.`,
+                    );
+                }
+                // Clockify stores a holiday that ends before it starts (live-holidays.json rows 91 and 100).
+                if (body.datePeriod.endDate < body.datePeriod.startDate) {
+                    throw new TypeError(
+                        `The holiday would end on ${body.datePeriod.endDate}, before it starts on ${body.datePeriod.startDate}. To move a holiday, give startDate and endDate.`,
                     );
                 }
                 if (!body.users && !body.userGroups && body.everyoneIncludingNew !== true) {
