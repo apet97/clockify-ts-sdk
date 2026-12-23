@@ -52,6 +52,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 ### Fixed
 
 - `clockify_scheduling_assignments_update` moves an assignment to dates that do not touch its present ones. It refused that and asked for steps.
+- `clockify_approvals_list` lists the requests for expenses alone too, and the preview of `clockify_approvals_update_state` says whose such a request is. Clockify leaves them out unless the request names every type ([`live-approval-details.json`](../spec/evidence/recordings/live-approval-details.json), rows 23 and 85), so nobody saw them.
 - `clockify_record_expense` takes a day in words, such as `yesterday`. Its preview showed the word and Clockify refused it after the confirmation.
 - The which-tool guide says that `role_access_restricted` can also mean that the role cannot make a write. It named only a failed name lookup and told the assistant to pass an ID.
 - The Reports App shows a detailed, attendance or expense report also in a host that speaks protocol 2025-06-18 or 2025-11-25 over HTTP, when the call gives `page` and `pageSize: 50`. The answer had no data for it, because the hosted server does not see the capabilities that such a client sends at `initialize`.
