@@ -84,14 +84,13 @@ describe("a colleague named by email", () => {
         const calls = captured();
         const client = await connect(context(calls, [{ id: ASSIGNMENT_ID, userId: ALICE, policyId: POLICY_ID, balance: 1, accrued: 3 }]));
         const person = { policyId: "PTO", userId: "alice@example.com" };
-        const change = { balance: 2, note: "correction" };
 
         const read = await client.callTool({ name: "clockify_time_off_balance_assignments_list", arguments: person });
         expect(read.isError, JSON.stringify(read.content)).toBeFalsy();
         for (const [name, args] of [
-            ["clockify_time_off_balance_assignments_create", { policyId: "PTO", userIds: ["alice@example.com"], ...change }],
-            ["clockify_time_off_balance_assignments_update", { ...person, assignmentId: ASSIGNMENT_ID, ...change }],
-            ["clockify_time_off_balance_assignments_delete", { ...person, assignmentId: ASSIGNMENT_ID, note: "correction" }],
+            ["clockify_time_off_balance_assignments_create", { policyId: "PTO", userIds: ["alice@example.com"], balance: 2, note: "correction" }],
+            ["clockify_time_off_balance_assignments_update", { ...person, balanceAssignmentId: ASSIGNMENT_ID, balanceChange: 2, note: "correction" }],
+            ["clockify_time_off_balance_assignments_delete", { ...person, balanceAssignmentId: ASSIGNMENT_ID, note: "correction" }],
         ] as const) {
             const done = await callGuarded(client, { name, arguments: args });
             expect(done.isError, JSON.stringify(done.content)).toBeFalsy();
