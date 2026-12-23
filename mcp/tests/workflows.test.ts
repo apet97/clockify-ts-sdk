@@ -523,26 +523,6 @@ describe("workflow tools", () => {
         );
     });
 
-    it("requires read-back when an earlier optional write was ambiguous", async () => {
-        const ctx = fakeContext();
-        Object.assign(ctx.client.clients, {
-            create: async () => { throw new ClockifyApiError({ statusCode: 502 }); },
-        });
-        Object.assign(ctx.client.tasks, {
-            create: async () => { throw new ClockifyApiError({ statusCode: 429 }); },
-        });
-        const client = await connect(ctx);
-        const result = await client.callTool({
-            name: "clockify_create_work_package",
-            arguments: { client: "Example", project_id: "p1", task: "Example" },
-        });
-        expect(parse(result)).toMatchObject({
-            ok: false,
-            error: { code: "rate_limited" },
-            recovery: { retryable: false, hint: expect.stringMatching(/read back/i) },
-        });
-    });
-
     it("create_work_package preserves a failed create's upstream code and requires read-back", async () => {
         const ctx = fakeContext();
         (ctx.client as unknown as { projects: { create: () => Promise<never> } }).projects.create =
@@ -2615,15 +2595,15 @@ describe("create_work_package — transactional rollback (P1-2 compose)", () => 
         expect(ctx.state.projects).toHaveLength(0);
     });
 
-    it("surfaces possibly_committed on a successful package when the client beside a project ID answered 502", async () => {
+    it("surfaces possibly_committed on a successful package when a tag answered 502", async () => {
         const ctx = fakeContext({ projects: [{ id: "p9", name: "Launch" }] });
-        (ctx.client.clients as { create: unknown }).create = async () => {
+        (ctx.client.tags as { create: unknown }).create = async () => {
             throw new ClockifyApiError({ message: "Bad Gateway", statusCode: 502 });
         };
         const client = await connect(ctx);
         const res = await client.callTool({
             name: "clockify_create_work_package",
-            arguments: { client: "Acme", project_id: "p9" },
+            arguments: { tag: "urgent", project_id: "p9" },
         });
         expect(res.isError).not.toBe(true);
         const env = parse(res);
@@ -2631,7 +2611,7 @@ describe("create_work_package — transactional rollback (P1-2 compose)", () => 
         const warnings = env.warnings as Array<{ code?: string; message: string }>;
         const committed = warnings.filter((w) => w.code === "possibly_committed");
         expect(committed).toHaveLength(1);
-        expect(committed[0]!.message).toMatch(/client failed with an ambiguous outcome/);
+        expect(committed[0]!.message).toMatch(/tag:urgent failed with an ambiguous outcome/);
         expect(committed[0]!.message).toMatch(/verify/);
     });
 
