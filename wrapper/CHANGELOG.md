@@ -165,6 +165,7 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
 - A process ends although the body of a `boundedFetch` answer was not read. Before, the deadline kept it alive for 30 or 180 seconds.
 - `findHoliday` and `findCustomField` answer `undefined` for a missing record when the list has more than 200 rows. `onPartialPage` gives `partial: true` for an answer whose status or headers say that it is a part.
 - `canPerform` says "Supply a project that this user can see." when a member, a team manager or a project manager records an own expense without a project. Before, it said to check the workspace permissions.
+- `inputLimitProblems` reports an empty client `email` (400, code 1045) and an invoice `discountPercent` outside -100 to 100.
 - `clockifyDiagnostics` reports a base URL with a query string or fragment as rejected, as `createClockifyClient` does.
 - The README and the comment of `undeliveredWebhookEvents` say that the default lists only `FAILED` deliveries, and that those of a recent outage are `RETRYING`.
 - `docs/plan.md` says that a change key works one time for each journal: a later plan with the same key and content is `skipped`, also when the record was changed back. A repeating job needs a new key for each run.

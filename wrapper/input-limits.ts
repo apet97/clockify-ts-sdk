@@ -69,8 +69,9 @@ const client = (update: boolean): readonly Rule[] => [
     { kind: "length", at: "name", max: 100, trim: true, message: "Client name cannot be longer than 100." },
     { kind: "length", at: "note", max: 3000, message: "Client note cannot be longer than 3000." },
     { kind: "length", at: "address", max: 3000, message: "Client address cannot be longer than 3000." },
-    // Only a malformed address was recorded refused; "" is unmeasured, so it goes to Clockify.
-    { kind: "match", at: "email", pattern: /^(?:[^\s@]+@[^\s@]+\.[^\s@]+)?$/, message: "Please enter valid value for email" },
+    // An empty address has a refusal of its own (live-empty-texts.json rows client.create.email.empty and client.update.email.empty).
+    { kind: "forbid", at: "email", pattern: /^$/, message: "Provided email address is not valid", code: 1045 },
+    { kind: "match", at: "email", pattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: "Please enter valid value for email" },
     ...(update ? [{ kind: "items", at: "ccEmails", max: 3, message: "Number of additional emails must be less than 3" } as const] : []),
 ];
 const rate = (at: string): readonly Rule[] => [{ kind: "number", at, min: 0, message: POSITIVE }, { kind: "int32", at }];
@@ -172,6 +173,8 @@ const RULES: Readonly<Record<string, readonly Rule[]>> = {
         { kind: "length", at: "number", min: 1, message: "Invoice number is required" },
         { kind: "length", at: "currency", min: 1, max: 100, message: "Currency has to be between 1 and 100 characters long." },
         { kind: "number", at: "taxPercent", min: -100, max: 100, message: "Tax must be a value between -100 and 100." },
+        // money-invoices.json row update.discount-101. The lower bound is the one that Clockify's message names.
+        { kind: "number", at: "discountPercent", min: -100, max: 100, message: "Discount must be a value between -100 and 100." },
         { kind: "number", at: "tax2Percent", min: -100, max: 100, message: "Tax must be a value between -100 and 100." },
     ],
     "invoicePayments.create": [
