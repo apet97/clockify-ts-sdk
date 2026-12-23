@@ -35,6 +35,9 @@ updates:
     ignore:
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      # typescript-eslint accepts only versions below 6.1 at the root. Take a new major by hand, package by package.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
 
   # workers-compat/ is a fourth npm root with its own lockfile; without this
   # block it had no update coverage at all (REL-7).

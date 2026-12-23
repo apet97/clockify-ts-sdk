@@ -25,6 +25,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 ### Changed
 
 - `reports summary`, `detailed` and `weekly` print a table and CSV for people: one row for each group or entry with names, decimal hours and one amount for each currency, and a total below the table. A cell held nested JSON, and a table was one cell. `--fields` picks from the new columns. JSON and NDJSON stay as they were.
+- The CLI is built with TypeScript 7.1.2 (before: 7.0.2). The compiler writes the same JavaScript.
 - `operations show` prints `replacedBy` for the four `PATCH` operations that clear or reset what their body leaves out: memberships, estimates and custom fields of a project, and recurring assignments.
 - The help of `approvals submit-with-type` and `approvals submit-for-user-with-type` says which instant `--period-start` takes: the first day of the period at 00:00 UTC. A week begins on the person's own week start.
 - The help of `scheduling list` says that a calendar date is a day in UTC. Clockify counts scheduled days in UTC.
@@ -42,6 +43,8 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 
 - A name of a project, client, task or tag that is not found gets a "Did you mean" with the near names and their IDs.
 - `log` and `start` make time on a billable project billable (with a task, when the task is billable too) without a flag. Clockify saves such an entry as not billable, so the time was on no invoice. The new `--no-billable` keeps it off.
+- The README's install from a checkout works in a fresh clone: `make sdk-codegen` comes before the build. Without it, the build ended with TS2307 for `./src/core/index.js`.
+- The README shows how to use the CLI without a Clockify account: `node examples/serve.mjs` serves the testkit's local Clockify.
 - `clk115 operations list "add a tag to an entry"` gives `timeEntries.update` first, no longer `workspaces.addUser`. Many other plain requests to show, change or add something find the right operation too. The SDK changelog has the numbers.
 - `clk115 stop --project` takes the rule that an entry leaves the task of its old project behind from the SDK. The result is the same.
 - The help of `clk115 log` says that a plain number is minutes: `clk115 log 8 "note"` books 8 minutes, and `8h` is 8 hours.

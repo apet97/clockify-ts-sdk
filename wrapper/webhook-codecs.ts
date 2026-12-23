@@ -140,8 +140,12 @@ const member = { workspaceId: text, userId: text };
 // No recorded delivery is about a half day. The API answers each half-day request with { start, end }
 // (spec/evidence/recordings), so the event is inferred to carry the same.
 const halfDayHours = (value: unknown): value is { start: string; end: string } | number => number(value) || dateRange(value);
+// The payload types mark these fields as deprecated. A delivery that carries one still passes.
+const oldHalfDay = { halfDay: maybeBool };
+const oldExpenseId = { expenseId: maybeText };
+const oldAssignmentId = { assignmentId: maybeText };
 const timeOff = shape<Payload<"TIME_OFF_REQUESTED">>({
-    ...member, id: text, policyId: text, timeZone: text, halfDay: maybeBool,
+    ...member, id: text, policyId: text, timeZone: text, ...oldHalfDay,
     timeOffPeriod: shape({
         period: dateRange, halfDay: maybeBool, halfDayPeriod: maybeText, halfDayHours: optional(nullable(halfDayHours)),
     }),
@@ -157,12 +161,12 @@ const expenseBody = {
     billable: bool, fileId: text, fileUrl: maybeText, total: number, locked: maybeBool,
 };
 const expense = shape<Payload<"EXPENSE_CREATED">>(expenseBody);
-const expenseChange = shape<Payload<"EXPENSE_UPDATED">>({ ...expenseBody, expenseId: maybeText });
+const expenseChange = shape<Payload<"EXPENSE_UPDATED">>({ ...expenseBody, ...oldExpenseId });
 const assignment = shape<Payload<"ASSIGNMENT_CREATED">>({
     ...member, id: text, projectId: text, taskId: optionalNullableText, period: optional(dateRange),
     hoursPerDay: optional(nullable(number)), startTime: optionalNullableText, note: optionalNullableText,
     excludeDays: optional(excludedDays), includeNonWorkingDays: maybeBool, published: maybeBool, billable: maybeBool,
-    publishedBy: optionalNullableText, assignmentId: maybeText,
+    publishedBy: optionalNullableText, ...oldAssignmentId,
 });
 const group = shape({ id: text, name: text, workspaceId: text, userIds: strings, teamManagers: strings });
 const amount = shape({ amount: number });

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 
 import type {
     ClockifyWebhookEvent,
@@ -42,13 +42,8 @@ describe("ClockifyWebhookEvent", () => {
         });
         expect(event.event).toBe("TAG_DELETED");
 
-        const _typed: ClockifyWebhookEvent = event;
-        void _typed;
-
-        if (event.event === "TAG_DELETED") {
-            const _narrowed: WebhookEventTagDeleted = event;
-            void _narrowed;
-        }
+        expectTypeOf(event).toExtend<ClockifyWebhookEvent>();
+        if (event.event === "TAG_DELETED") expectTypeOf(event).toExtend<WebhookEventTagDeleted>();
     });
 
     it("names an event of every family", () => {
@@ -83,8 +78,7 @@ describe("ClockifyWebhookEvent", () => {
             costRate: null,
             customFieldValues: [],
         };
-        const _asUnion: ClockifyWebhookEvent = fake;
-        void _asUnion;
+        expectTypeOf(fake).toExtend<ClockifyWebhookEvent>();
         expect(fake.event).toBe("NEW_TIMER_STARTED");
     });
 });

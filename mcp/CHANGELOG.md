@@ -26,6 +26,9 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 ### Changed
 
 - The previews of `clockify_entries_delete` and `clockify_approvals_update_state` say in `about` which entry goes (person, time, duration, project and description) and whose period is decided. They had only IDs, which a person who confirms cannot judge.
+- The tests of the server run on Vitest 5.1.2. The server itself is unchanged.
+- The server is built with TypeScript 7.1.2 (before: 7.0.2). The compiler writes the same JavaScript.
+- The hosted server verifies OIDC tokens with `jose` 6.3.1 (before: 6.2.19). It copies the inputs that it gives to a key resolver, so a resolver cannot change what is verified. Accepted algorithms and refusals stay the same.
 - The refusal of an unknown input names the input that begins with it: `duration` for `clockify_log_work` answers `Unrecognized key: "duration". Did you mean duration_seconds or durationSeconds?`.
 - `error.message` of a refused call is Clockify's sentence alone, such as `Can't edit locked time entry.`, without the error class and the status line. The status stays in `error.status`.
 - Some parameter texts are shorter. They no longer repeat that a field is required, which the input schema says, or that the other kind of time off policy takes another field. The report tools no longer mention that a bound can have a fraction of a second; they still accept one.
@@ -45,6 +48,8 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 - `clockify_fix_entry` warns when an entry moves to a project with another billable flag, because the entry keeps its own. Time without a project that gets one takes the flag of that project, also in `clockify_stop_work`.
 - `clockify_fix_entry` and `clockify_stop_work` add the tag of `tag` to the present tags. It replaced all of them. `tag_ids` still gives the whole list.
 - `clockify_log_work`, `clockify_start_work`, `clockify_switch_work`, `clockify_entries_log` and `clockify_timer_start` make time on a billable project billable (with a task, when the task is billable too) when `billable` is left out. Clockify saves such an entry as not billable, so the time was on no invoice. `billable: false` still keeps it off.
+- The README's install from a checkout works in a fresh clone: `make sdk-codegen` comes before the build. Without it, the build ended with TS2307 for `./src/core/index.js`.
+- The README shows how to use the server without a Clockify account: `node examples/serve.mjs` serves the testkit's local Clockify.
 - `clockify_entries_log` refuses a `start` without an `end` or `durationSeconds`, and sends nothing. It booked the time from the start up to now, so a start of yesterday became an entry of a day. `clockify_log_work` refused this already. `durationSeconds` alone still ends now.
 - `clockify_review_day`, `clockify_review_week`, `clockify_record_expense` and `clockify_invoice_client_work` return the warning `time_zone_unknown` when the account's time zone cannot be read and a date depends on it. They took the day in UTC without a word. The two writes also show it in the preview.
 - The rate tools take a plain date in `since` for an account in UTC whose settings name no first day of the week. They said that the time zone could not be read.

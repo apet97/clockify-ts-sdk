@@ -98,6 +98,8 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
 
 ### Changed
 
+- The tests of the package run on Vitest 5.1.2. One test now waits for the refusal that it checks. The package itself is unchanged.
+- The package is built with TypeScript 7.1.2 (before: 7.0.2). The compiler writes the same JavaScript and the same types.
 - `MODEL_SOURCES` names the evidence with a new recording: a person's own project rate of 0 counts as no rate. No answer of the behavior model changed.
 - `dayIn`, `startOfDayIn`, `localPeriod` and `ws.work` make the `Intl` formatter of a time zone once and keep it, for up to 64 zones. They made a new one on each call, which took most of the time of the call.
 - The operation catalog names the update helper (`replacedBy`) for four `PATCH` operations too. Each of them clears or resets a stored value that its body leaves out: `customFields.updateForProject` (`projectCustomFieldUpdate`), `projects.updateEstimate` (`projectEstimateBody`), `projects.updateMemberships` (`projectMembershipsBody`) and `scheduling.updateRecurring` (`recurringAssignmentUpdate`). Before, only `PUT` operations had one.
@@ -152,6 +154,7 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
 ### Fixed
 
 - `searchOperations` (and `clk115 operations list <words>`) puts the right call first for "who am I", "share a report" and "set the hourly rate of a project".
+- The README's install from a checkout works in a fresh clone: `make sdk-codegen` comes before the build. Without it, the build ended with TS2307 for `./src/core/index.js`.
 - `searchOperations` reads a request as an action on a record. "Add a tag to an entry" finds `timeEntries.update` first (it gave `workspaces.addUser`), and "add a task to a project" still finds `tasks.create`, because Clockify keeps tasks under a project. "Show a tag" finds `tags.get`, and "show all tags" `tags.list`. Of 374 plain requests that no earlier test held, 208 had a wrong first hit; now 33 have one. [`plain-requests.json`](./tests/fixtures/plain-requests.json) holds the ones that are right.
 - `timeEntryUpdate` lets go of the task when only the project of a time entry changes, and `changed` names `taskId` too. It sent the task of the old project, and Clockify refused the update (400, "Task doesn't belong to Project"). A plan with `timeEntries.update` shows the same change. Give `taskId` to set a task of the new project.
 - `checkRole` no longer counts the answers of three recordings whose key did not have the role project manager. For a project manager, `schedulingDeprecated.getProjectTotals` is now `allow` where it was `varies` or `unknown`. `workspaces.get`, `tasks.list`, `timeEntries.getMultipleTimeEntries`, `timeEntries.listInProgress` and `timeEntries.listForUser` no longer say in `fields` whether a project manager sees the rates. With `roleProfile`, `users.list` and `timeEntries.listInProgress` of a project manager now follow the role-test workspace: `deny` with profile `e` and `d` respectively, and `unknown` where that profile was not measured.
