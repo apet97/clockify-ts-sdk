@@ -7,6 +7,8 @@ import { dispatchedWrite } from "../write-outcome.js";
 import {
     clampPageSize,
     DEFAULT_PAGE_LIMIT,
+    LISTED_MONEY_HELP,
+    majorUnits,
     PAGE_LIMIT_HELP,
     parseIntArg,
     parseTimeViewMode,
@@ -23,7 +25,7 @@ export const registerInvoicesCommand: Registrar = (program, services) => {
 
     leafCommand(invoices, "list", "read")
         .description("List invoices in the workspace.")
-        .addHelpText("after", "\nExamples:\n" + "  $ clk115 invoices list\n")
+        .addHelpText("after", LISTED_MONEY_HELP + "\nExamples:\n" + "  $ clk115 invoices list\n")
         .option("--limit <n>", PAGE_LIMIT_HELP, parseIntArg, DEFAULT_PAGE_LIMIT)
         .option("--page <n>", "Page number.", parseIntArg, 1)
         .action(async function (this: Command, opts) {
@@ -39,7 +41,7 @@ export const registerInvoicesCommand: Registrar = (program, services) => {
                 number: number ?? "",
                 client: clientName ?? clientId ?? "",
                 currency: currency ?? "",
-                ...(output.mode === "table" ? { amount: amount ?? "—" } : {
+                ...(output.mode === "table" ? { amount: majorUnits(amount) } : {
                     amount: amount ?? 0,
                     totalMinor: amount ?? null,
                     amountSource: amount == null ? "unavailable" : "total",

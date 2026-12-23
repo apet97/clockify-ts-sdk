@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { policy } from "@apet97/clockify115-sdk/behavior";
 import { localPeriod, parseWeeklyDateTime } from "@apet97/clockify115-sdk/dates";
+import { toMajor } from "@apet97/clockify115-sdk/money";
 import { entityId } from "@apet97/clockify115-sdk/operation-receipt";
 import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import { InvalidArgumentError, type Command } from "commander";
@@ -29,6 +30,13 @@ export const TIME_VIEW_MODES = [
     "TIME_SENSITIVE_VIEW",
     "AGGREGATED_TIME_VIEW",
 ] as const satisfies readonly ClockifyApi.TimeViewMode[];
+
+export const LISTED_MONEY_HELP = "\nMoney: the table has 42.50 as 42.50. JSON, NDJSON and CSV have it in minor units, 4250.\n";
+
+/** Minor units as a person writes them (4250 is 42.50), or a dash when Clockify gave no amount. */
+export function majorUnits(minor: number | null | undefined): string {
+    return minor == null ? "—" : toMajor(Math.round(minor)).toFixed(2);
+}
 
 /** For the help of the commands that send a body as it is given. */
 export const LEFT_OUT_HELP =

@@ -760,8 +760,25 @@ it("CLI-30 distinguishes a missing invoice amount from a measured zero in JSON a
     expect(await run(["--output", "table", "invoices", "list"], client)).toBe(0);
     const table = out.pop()!;
     expect(table.match(/—/g)).toHaveLength(2);
-    expect(table).toContain("123");
+    expect(table).toContain(" 1.23 ");
+    expect(table).toContain(" 0.00 ");
     expect(table).not.toContain("amountSource");
+});
+
+it("prints 607.86 for an invoice and an expense in a table, and 60786 in JSON, NDJSON and CSV", async () => {
+    // 60786 is the amount of the invoice in money-items.json row 34.
+    const client = {
+        invoices: { list: async () => ({ invoices: [{ id: "i", currency: "USD", amount: 60786 }] }) },
+        expenses: { list: async () => ({ expenses: { expenses: [{ id: "e", date: "2026-01-02", total: 60786 }] } }) },
+    };
+    for (const what of ["invoices", "expenses"]) {
+        for (const [mode, amount] of [["table", " 607.86 "], ["json", ":60786,"], ["ndjson", ":60786,"], ["csv", ",60786,"]] as const) {
+            expect(await run(["--output", mode, what, "list"], client)).toBe(0);
+            const text = out.splice(0).join("\n").replaceAll('": ', '":');
+            expect(text, `${what} ${mode}`).toContain(amount);
+            expect(text.includes("607.86"), `${what} ${mode}`).toBe(mode === "table");
+        }
+    }
 });
 
 describe("CLI-31 README: a binary response with structured output", () => {

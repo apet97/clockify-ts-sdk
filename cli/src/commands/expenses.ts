@@ -11,6 +11,8 @@ import { dispatchedWrite } from "../write-outcome.js";
 
 import {
     clampPageSize,
+    LISTED_MONEY_HELP,
+    majorUnits,
     MAX_PAGE_SIZE,
     parseFloatArg,
     parseIntArg,
@@ -62,7 +64,7 @@ export const registerExpensesCommand: Registrar = (program, services) => {
         .description("List expenses in the workspace.")
         .addHelpText(
             "after",
-            "\nExamples:\n" +
+            LISTED_MONEY_HELP + "\nExamples:\n" +
                 "  $ clk115 expenses list\n" +
                 "  $ clk115 expenses list --json --with-meta\n" +
                 "  $ clk115 expenses list --start 2026-06-01 --end 2026-06-30\n",
@@ -149,7 +151,7 @@ export const registerExpensesCommand: Registrar = (program, services) => {
                     date: date ?? "",
                     category,
                     projectId: project?.id ?? "",
-                    ...(output.mode === "table" ? { amount: total ?? "—" } : {
+                    ...(output.mode === "table" ? { amount: majorUnits(total) } : {
                         amount: total ?? amount ?? quantity ?? 0,
                         totalMinor: total ?? null,
                         amountSource: total == null ? "unavailable" : "total",
