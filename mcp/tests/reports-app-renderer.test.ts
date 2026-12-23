@@ -322,6 +322,35 @@ describe("Reports ledger DOM renderer", () => {
         expect(document.querySelectorAll(".chart-label")).toHaveLength(12);
     });
 
+    const totalsShown = () => Object.fromEntries(Array.from(document.querySelectorAll("#totals .total"), (box) =>
+        [box.querySelector(".total-label")?.textContent, box.querySelector(".total-value")?.textContent]));
+
+    it("shows the time of the whole attendance report above page 1 of a recorded report over 56 rows", () => {
+        const report = recording("spec/evidence/recordings/live-settings-entries.json").rows[137]!.response as ClockifyApi.AttendanceReportResponse;
+        expect(report.entities).toHaveLength(50);
+        expect(report.totals).toMatchObject({ totalDuration: 14_400, entriesCount: 56 });
+        const model = normalizeAttendanceReport(report, page);
+        expect(isReportsAppModel(JSON.parse(JSON.stringify(model)))).toBe(true);
+        view.render(model);
+        expect(totalsShown()).toEqual({ "Total time": "4:00", Overtime: "0:00" });
+    });
+
+    it.each([
+        ["one object", (totals: object) => totals],
+        ["a list with one object", (totals: object) => [totals]],
+    ])("takes overtime and the number of rows from totals sent as %s", (_form, sent) => {
+        const entities = Array.from({ length: 50 }, () => ({ userId: "u1", totalDuration: 3_600, overtime: 60 }));
+        const last = { entities, totals: sent({ totalDuration: 360_000, overtime: 57_600, entriesCount: 100 }) } as ClockifyApi.AttendanceReportResponse;
+        view.render(normalizeAttendanceReport(last, { ...page, page: 2 }));
+        expect(totalsShown()).toEqual({ "Total time": "100:00", Overtime: "16:00" });
+        expect(required(document.querySelector<HTMLButtonElement>("#next"), "next").disabled).toBe(true);
+    });
+
+    it("says that attendance sums cover one page when Clockify sends no totals", () => {
+        view.render(normalizeAttendanceReport({ entities: [{ totalDuration: 3_600, overtime: 60 }] }, page));
+        expect(totalsShown()).toEqual({ "Total time on this page": "1:00", "Overtime on this page": "0:01" });
+    });
+
     it("labels summary group and report totals in the tool receipt's minor units", () => {
         view.render(normalizeSummaryReport({
             groupOne: [{ name: "Work", amount: 1299 }],

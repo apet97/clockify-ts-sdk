@@ -44,6 +44,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 - The invoice tools name the unit of their numbers in `meta`: `amountUnit: "minor"`, `percentUnit` (a `tax` or `discount` of 1000 is 10 %) and, for items, `quantityUnit`. Before, an assistant could report an invoice of 607.86 as 60,786 and a discount of 5 % as 500.
 - `clockify_invoices_get`, `_update`, `_import_time` and `_items_add` return the warning `tax_not_charged` when the invoice has a tax and Clockify's tax amount is 0. The amount then looks final and lacks the tax.
 - Each answer with an hourly or cost rate (projects, members, tasks, entries, approval requests) has `amountUnit` and `rateUnit` in `meta`.
+- The report app shows the total time and the overtime of the whole attendance report. Before, both were the sum of the 50 rows of the page, without a word, and changed with each page. Next is off on the last page also when that page is full.
 - The report app keeps currencies apart. In a report over several currencies a project, person or day has its own currency, or one amount for each, and there is no chart of amounts. Before, USD 210.00 and EUR 160.00 of one person showed as "37,000 cents".
 - The report app and `meta` of the report tools no longer call a report in one currency mixed when only the workspace has a second one. The warning is gone, and `currency` and `totalAmountMajor` are back.
 - The report app shows the seconds of a time (`0:59:59`, not `0:59`), so the rows add up to the total.

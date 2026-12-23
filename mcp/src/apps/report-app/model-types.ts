@@ -18,6 +18,8 @@ export interface ReportsAppTotals {
     billableSeconds: number | null;
     entriesCount: number | null;
     amounts: Array<{ type: string; value: number; currency?: string }>;
+    /** Attendance only. */
+    overtimeSeconds?: number | null;
 }
 
 export interface ReportsAppLimits {

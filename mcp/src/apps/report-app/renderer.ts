@@ -244,7 +244,12 @@ export class ReportsLedgerView {
             items.push([amount.type, formatAmount(amount.value, amount.currency ?? model.currency)]);
         }
         if (model.kind === "attendance") {
-            items.push(["Overtime", duration(model.view.aggregates.overtimeSeconds)]);
+            const { overtimeSeconds } = model.totals;
+            const { aggregates } = model.view;
+            if (model.totals.durationSeconds === null) items.push(["Total time on this page", duration(aggregates.workSeconds)]);
+            items.push(typeof overtimeSeconds === "number"
+                ? ["Overtime", duration(overtimeSeconds)]
+                : ["Overtime on this page", duration(aggregates.overtimeSeconds)]);
         }
         if (items.length === 0) items.push(["Result", "No totals"]);
         this.#elements.totals.replaceChildren(
