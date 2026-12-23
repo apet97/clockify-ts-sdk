@@ -291,6 +291,24 @@ test("a row of the page names the state of each answer that comes from another s
     assert.match(row("auditLogReport.search"),/^\| `[\w.]+` \| roleProfile=a \|/);
 });
 
+test("each state of an operation stands on one row of the page, so it has one answer", () => {
+    const seen=new Set(),twice=[];
+    let operation;
+    for(const line of renderDocs(table()).split("## Measured answers")[1].split("\n").filter(line=>/^\| (?:`| ?\|)/.test(line))) {
+        const [name,states]=line.slice(1).split("|").map(text=>text.trim());
+        operation=name||operation;
+        for(const state of states.replace(/ \(and \d+ more\)$/,"").split("; ")) {
+            const k=operation+" "+state;
+            if(seen.has(k))twice.push(k);
+            seen.add(k);
+        }
+    }
+    assert.ok(seen.size>300,String(seen.size));
+    assert.deepEqual(twice,[]);
+    // recordings/directory-client-links.json rows 13, 17 and 21: a member reads the client of a project of the own group, and no other one.
+    assert.equal(measuredRoleAnswer("getClient","member",dev).decision,"varies");
+});
+
 test("a row that was sent while a setting was changed answers only for that setting", () => {
     // The owner's 403 for the list of policies while time off is switched off, and the row before the change.
     const off={workspaceSettings:{...dev,timeOff:{active:false}},baseline:{"timeOff.active":true}},{before,now}=recordingState(off,dev);
@@ -470,6 +488,12 @@ test("while everyone plans, a member's requests settle the own work and nobody e
     assert.deepEqual([...new Set(cellOf(rows,"createRecurring","team_manager",anyone).answers.filter(a=>a.gate==="denied").map(a=>a.refused))],["target"]);
     const data=compact(table()),own=data.rows.filter(([,,,decision])=>decision===3).map(([o,role,state])=>[data.operations[o],ROLES[role],data.states[state][planners]].join(" "));
     assert.deepEqual(own,["createRecurring member ANYONE"]);
+});
+
+test("the refusal of a creation names the setting of that creation, and no other one that changed in the same run", () => {
+    const causes=table().rows.filter(r=>["createNewTag","createTask"].includes(r.operation)&&r.when.roleProfile===undefined&&r.proof?.by==="setting").map(r=>r.operation+" "+r.role+" "+Object.keys(r.proof.settings).sort());
+    assert.deepEqual(causes.sort(),["createNewTag member onlyAdminsCreateTag,whoCanCreateTags","createNewTag member state","createNewTag project_manager state",
+        "createTask member onlyAdminsCreateTask,whoCanCreateTasks","createTask member state","createTask project_manager state"]);
 });
 
 test("a refusal that a setting explains names that setting, also one that the recorded state does not show", () => {

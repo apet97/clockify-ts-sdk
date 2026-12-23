@@ -78,7 +78,7 @@ All options of `createClockifyEmulator` are optional. `emulateAddon` takes them 
 | `region`, `tokenType` | `"global"`, `"apiKey"` | The region of the workspace and the kind of credential, `apiKey` or `addonToken` |
 | `scope` | `{ kiosk: false }` | Rights that the settings do not show, for example `managerEntryVisibility` |
 | `entryReceipt` | None | A recorded read or update of an entry by the primary caller, which some predictions need |
-| `rateLimit` | The quota of the plan, for example 20 requests per second on `TRIAL` | `false` turns the limit off, and `{ limit, windowMs }` sets your own. The clock stands still until you call `advance`, so the default is 20 requests for the whole test, and the next one gets a 429. |
+| `rateLimit` | The quota of the plan, for example 20 requests per second on `TRIAL` | `false` turns the limit off, and `{ limit, windowMs }` sets your own. The clock stands still until you call `advance`, so the default is 20 requests for the whole test, and the next one gets a 429. In `emulateAddon` the default is 50 per second on every plan, the quota of an add-on token. |
 | `planGates` | `"refuse"` | What a missing plan feature gives. See the [switch `planGates`](#switch-the-environment). |
 | `decisions` | `"recorded"` | How the twin answers a context that no recording has. See the [switch `decisions`](#switch-the-environment). |
 | `visibilityDelayMs` | 0 for each resource | A read lag in milliseconds per resource |
@@ -128,7 +128,7 @@ assert.equal(await received[3].text(), await hook.text());
 
 - The instances of one process sign with one RSA-2048 key. `ownKeyPair: true` gives an instance its own key, to test a token that a foreign key signed.
 - Verify `x-addon-lifecycle-token` against the manifest key. Read the service URLs from the verified `authToken` of the installation or the `auth_token` of the component. The lifecycle signature has none.
-- Call `sendLifecycle("STATUS_CHANGED", { status: "INACTIVE" })`, `sendLifecycle("SETTINGS_UPDATED", { settings: [{ id: "sync", name: "Sync", value: true }] })` or `sendLifecycle("DELETED")`. A deletion ends the issued credentials, whatever the add-on answers. While the add-on is inactive, or has not answered `INSTALLED` yet, the installation token gets 401 with code 4017, and a user token the local 501.
+- Call `sendLifecycle("STATUS_CHANGED", { status: "INACTIVE" })`, `sendLifecycle("SETTINGS_UPDATED", { settings: [{ id: "sync", name: "Sync", value: true }] })` or `sendLifecycle("DELETED")`. A deletion ends the issued credentials, whatever the add-on answers. A new emulator starts with an installed, active add-on, so its token works before you call `sendLifecycle("INSTALLED")`. While the add-on is inactive, or still answers `INSTALLED`, the installation token gets 401 with code 4017, and a user token the local 501.
 
 **Components**
 
@@ -200,10 +200,10 @@ Both emulators accept `faults` at creation, or `local.inject({ kind: "after-writ
 
 | Switch | Effect |
 | --- | --- |
-| `plan` | `FREE`, `TRIAL`, `BASIC`, `STANDARD`, `PRO` or `ENTERPRISE`, or a name with a period such as `ENTERPRISE_YEAR_2021`, as `featureSubscriptionType` shows it. Changes the plan gates, the `features` list (recorded for `FREE` and `ENTERPRISE`, else from the documented tiers) and, unless the test set `rateLimit`, the quota. Quotas and the 429 text come from the behavior model. |
+| `plan` | `FREE`, `TRIAL`, `BASIC`, `STANDARD`, `PRO` or `ENTERPRISE`, or a name with a period such as `ENTERPRISE_YEAR_2021`, as `featureSubscriptionType` shows it. Changes the plan gates, the `features` list (recorded for `FREE` and `ENTERPRISE`, else from the documented tiers) and, unless the test set `rateLimit`, the quota (not in `emulateAddon`). Quotas and the 429 text come from the behavior model. |
 | `planGates` | `refuse` (default) or `abstain` (a local 501 for each request that the plan refuses). Also a creation option. See [plan gates](#plan-gates). |
 | `settings` | Merged into the primary caller's workspace settings. |
-| `currencies` | Replace the workspace currencies, for example `[{ code: "EUR", isDefault: true }]`. New projects and clients use the default. A general report prices a single default currency; with several it abstains. A stored rate keeps its currency. |
+| `currencies` | Replace the workspace currencies, for example `[{ code: "EUR", isDefault: true }]`. New projects and clients use the default. A general report prices each currency separately and adds `totalAmount` without conversion. It abstains for a rate in a currency that the workspace does not have. A stored rate keeps its currency. |
 | `timeZone` | The primary caller's IANA zone. Entries it writes carry it in `timeInterval.timeZone`, as recorded replies do. |
 | `lag` | Read lag in milliseconds per resource, for example `{ tags: 500 }`. Zero turns it off. Writes commit immediately. |
 | `token` | `expired` refuses every request with 401 until set back to `valid`. |
@@ -219,7 +219,7 @@ With `refuse`, the header `X-Clockify-Emulator-Plan` names the lowest plan that 
 | Another plan, role or add-on token for it, another request of the feature, or a request that lacks two features | The same refusal as recorded for the feature, marked `inferred` |
 | No recorded refusal of the feature, or recorded refusals that differ (billable rates) | A local 501 that names the feature and plan |
 
-The twin reads the request: `billable: true` on a project create is refused on `FREE`, and an update only for a value that it changes. An update that sends back a rate, break or custom field value that the record already has gets a local 501, because no recording shows the answer.
+The twin reads the request: `billable: true` on a project create is refused on `FREE`, and an update only for a value that it changes. A project update on `FREE` must also send `isPublic: true`, or it is refused. An update that sends back a rate, break or custom field value that the record already has gets a local 501, because no recording shows the answer.
 
 ## Run a test without a key
 
@@ -249,7 +249,7 @@ The listener binds a free port on 127.0.0.1, and the URL includes `/api/v1`. Use
 
 Use `seedWorkspace`, the older mock server, only for what `createClockifyEmulator` does not have: the scenarios `dst` and `multiple-currencies`, and `reportRounding`. It does not follow all recordings: it refuses a member's report with amounts in other words than Clockify.
 
-Seeded dates are relative to the UTC day of `now`. `seedWorkspace` and `createClockifyEmulator` pin `now` to `2026-12-16T12:00:00Z`. `createMockClockifyServer({ roleProfile })` without `roleProfile.now` reads the wall clock. A test that asserts dates passes `now`, for example `roleProfile: { matrix, role: "owner", now: "2026-12-16T12:00:00Z" }`.
+Seeded dates are relative to the UTC day of `now`. `seedWorkspace` and `createClockifyEmulator` pin `now` to `2026-12-16T12:00:00Z`. `createMockClockifyServer({ roleProfile })` without `roleProfile.now` reads the wall clock. A test that asserts dates passes `now`, for example `roleProfile: { matrix, role: "owner", now: "2026-12-16T12:00:00Z" }`. Here `matrix` is the content or the path of [`role-access-matrix.json`](https://github.com/apet97/clockify-ts-sdk/blob/main/spec/evidence/role-access-matrix.json), which the package does not contain. `seedWorkspace({ role, now })` needs no matrix.
 
 ## Choose fixtures
 

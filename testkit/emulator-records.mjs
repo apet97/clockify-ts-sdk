@@ -429,11 +429,13 @@ function namedRecord({ table, verb, params, body, query, page, headers, source, 
             }
             record.template ??= false;
             const setting = ctx.workspace.workspaceSettings.defaultBillableProjects;
+            record.billable = body.billable ?? (current ? false : measuredProjectBillable(role, body.isPublic, setting, ctx.recordedSettings));
             // Every measured default follows the workspace setting whatever the visibility, so model
             // decisions read an unmeasured visibility from the measured public one.
-            record.billable = body.billable ?? (current ? false :
-                measuredProjectBillable(role, body.isPublic, setting, ctx.recordedSettings) ??
-                (modeled ? measuredProjectBillable(role, true, setting, ctx.recordedSettings) : undefined));
+            if (record.billable === undefined && modeled) {
+                record.billable = measuredProjectBillable(role, true, setting, ctx.recordedSettings);
+                headers["X-Clockify-Emulator-Decision"] = "model";
+            }
             if (record.billable === undefined) {
                 return outside("Without billable, the twin needs a recording of the default for this role, visibility and defaultBillableProjects value.",
                     "settings.defaultBillableProjects");

@@ -56,6 +56,12 @@ test("POST adds an empty group, PATCH replaces the owner, and both survive a fre
     await send(local, 200, "DELETE", groupPath);
 });
 
+test("a seeded group needs no workspace ID to join a project", async () => {
+    const { workspaceId: _, ...seeded } = group, local = fixture({ seed: { projects: [project], groups: [seeded] } });
+    const saved = await send(local, 200, "PATCH", "/projects/" + project.id + "/memberships", { memberships: [], userGroups: selection(group.id) });
+    assert.deepEqual(saved.memberships.map(row => row.userId), [group.id]);
+});
+
 test("unsupported membership writes of the owner abstain, a member is refused each of them, and no project changes", async () => {
     const local = fixture();
     const member = asMember(local);

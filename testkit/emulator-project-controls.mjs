@@ -118,7 +118,7 @@ function emptyGroup(action, body, seed, workspaceId) {
     if (group?.workspaceId !== workspaceId || !text(group.name) || !empty(group.userIds) || !empty(group.teamManagers) ||
         seed.users.some(user => user?.id === id) || seed.projects.some(project => project?.id === id ||
             (Array.isArray(project?.memberships) && project.memberships.some(member => member?.userId === id)))) {
-        return outside("The recorded group is a named seed group with no members and no team managers. No user or project member " +
+        return outside("The recorded group is a named seed group of this workspace with no members and no team managers. No user or project member " +
             "has its ID.", "seed.groups");
     }
     return group;
