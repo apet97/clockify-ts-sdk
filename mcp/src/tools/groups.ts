@@ -80,7 +80,7 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
         "clockify_groups_create",
         {
             title: "Create a user group",
-            description: "Create a new user group in the workspace.",
+            description: "Create a user group.",
             inputSchema: { name: z.string().min(1) },
         },
         async (args) => {
@@ -163,8 +163,8 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
         "clockify_groups_list_members",
         {
             title: "List members of a user group",
-            description: "List all users who belong to one Clockify user group.",
-            inputSchema: { groupId: z.string().min(1).describe("ID or name.") },
+            description: "List users of a user group (ID or name).",
+            inputSchema: { groupId: z.string().min(1) },
             idempotent: true,
         },
         async (args) => {
@@ -185,10 +185,10 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
         "clockify_groups_add_member",
         {
             title: "Add a user to a group",
-            description: "Add one user to one user group.",
+            description: "Add a user to a user group (ID or name).",
             inputSchema: {
-                groupId: z.string().min(1).describe("ID or name."),
-                userId: z.string().min(1).describe("ID, name or email."),
+                groupId: z.string().min(1),
+                userId: z.string().min(1),
             },
             idempotent: true,
         },
@@ -223,10 +223,10 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
         {
             title: "Remove a user from a group",
             description:
-                "Remove one user from one user group.",
+                "Remove a user from a user group (ID or name).",
             inputSchema: {
-                groupId: z.string().min(1).describe("ID or name."),
-                userId: z.string().min(1).describe("ID, name or email."),
+                groupId: z.string().min(1),
+                userId: z.string().min(1),
             },
         },
         {

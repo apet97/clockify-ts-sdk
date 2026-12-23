@@ -341,7 +341,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
             inputSchema: {
                 projectId: z.string().min(1),
                 name: PROJECT_NAME_SCHEMA.optional(),
-                clientId: z.string().min(1).optional().describe("ID or name."),
+                clientId: z.string().min(1).optional(), // also a name; the budget of the search has no room for the words
                 color: PROJECT_COLOR_SCHEMA.optional(),
                 billable: z.boolean().optional(),
                 isPublic: z.boolean().optional(),
