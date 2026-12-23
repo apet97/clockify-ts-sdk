@@ -9,6 +9,7 @@ import type { IdInput } from "./domain-ids.js";
 import { forbidden, IntentResolutionError, matches, pages, readEmbeddedTasks, readIntentDetail } from "./intent-resolve.js";
 import { isRecord } from "./is-record.js";
 import { onlyKnownFields } from "./known-fields.js";
+import { nameKey } from "./name-key.js";
 
 type Kind = IntentResolutionError["noun"];
 type Scope<K> = K extends "task" ? { projectId?: IdInput<"project"> }
@@ -109,7 +110,7 @@ function request(
     const base = { workspaceId, page, "page-size": paging.lookupSize };
     const trimmed = name.trim();
     // Clockify compares the filter with the stored name, in which two spaces are one. The match by name knows both forms.
-    const filter = /^(?!.* {2})[ -~]*$/.test(trimmed) ? { name: trimmed } : {};
+    const filter = trimmed !== "" && /^(?!.* {2})[ -~]*$/.test(trimmed) ? { name: trimmed } : {};
     switch (input.kind) {
         case "user": return client.users.list({ ...base, ...(!name.includes("@") && filter), "include-roles": false });
         case "client": return client.clients.list({ ...base, ...filter });
@@ -226,4 +227,67 @@ export async function resolveIntentRef(
     if (!found) throw new IntentResolutionError("not-found", kind, [...archived.values()]);
     const parent = across && typeof found.projectId === "string" ? found.projectId : projectId;
     return { id: found.id, record: found, ...(parent && { projectId: parent }) };
+}
+
+function editDistance(left: string, right: string): number {
+    let previous = Array.from({ length: right.length + 1 }, (_, index) => index);
+    for (let i = 0; i < left.length; i += 1) {
+        const current = [i + 1];
+        for (let j = 0; j < right.length; j += 1) {
+            current.push(Math.min(current[j]! + 1, previous[j + 1]! + 1, previous[j]! + (left[i] === right[j] ? 0 : 1)));
+        }
+        previous = current;
+    }
+    return previous[right.length]!;
+}
+
+/** 0 when one text holds the other, otherwise the letters to change, or undefined when the two are not alike. */
+function unlikeness(wanted: string, name: string): number | undefined {
+    if (wanted === "" || name === "") return undefined;
+    if (name.includes(wanted) || wanted.includes(name)) return 0;
+    const near = (left: string, right: string) => {
+        const allowed = Math.floor(Math.min(left.length, right.length) / 3);
+        const distance = Math.abs(left.length - right.length) > allowed ? Infinity : editDistance(left, right);
+        return distance <= allowed ? distance : undefined;
+    };
+    const whole = near(wanted, name);
+    if (whole !== undefined) return whole;
+    const words = name.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    let sum = 0;
+    for (const part of wanted.split(/[^\p{L}\p{N}]+/u).filter(Boolean)) {
+        const best = Math.min(...words.map((word) => word.startsWith(part) ? 0 : near(part, word) ?? Infinity));
+        if (best === Infinity) return undefined;
+        sum += best;
+    }
+    return sum;
+}
+
+/**
+ * Up to five active records whose name is like the one that {@link resolveIntentRef} did not find, the closest first:
+ * a part of the name, or a typing mistake. For a person who has to choose, never to pick one. Empty when the list
+ * cannot be read, and for a task without its project.
+ */
+export async function similarRecords(
+    client: ClockifyApiClient, workspaceId: IdInput<"workspace">, input: IntentLookup,
+): Promise<{ id: string; name: string }[]> {
+    const { kind } = input;
+    const name = input.name ?? input.value;
+    if (kind === "task" && input.projectId === undefined) return [];
+    const wanted = nameKey(name);
+    const like = async (filter: string) => (await request(client, workspaceId, input, filter, 1))
+        .flatMap((item) => (isRecord(item) ? named(kind, item) : undefined) ?? [])
+        .filter((row) => row.archived !== true && row.status !== "DONE")
+        .flatMap(({ id, name: full }) => {
+            const distance = unlikeness(wanted, nameKey(full));
+            return distance === undefined ? [] : [{ id, name: full, distance }];
+        })
+        .sort((left, right) => left.distance - right.distance || left.name.length - right.name.length)
+        .slice(0, 5)
+        .map(({ id, name: full }) => ({ id, name: full }));
+    try {
+        const part = await like(name);
+        return part.length > 0 ? part : await like("");
+    } catch {
+        return [];
+    }
 }

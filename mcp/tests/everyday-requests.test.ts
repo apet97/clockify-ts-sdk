@@ -92,3 +92,24 @@ describe("a change of one entry", () => {
         expect(warnings).toEqual([]);
     });
 });
+
+describe("a name that Clockify does not have", () => {
+    it.each([["a part of it", "website"], ["a typing mistake", "Webiste Redesgn"], ["another order", "redesign website"]])("answers with the near names for %s", async (_, project) => {
+        const { client, workspaceId, call, twin } = await session();
+        for (const name of ["Mobile App", "Website Maintenance", "Website Redesign"]) await client.projects.create({ workspaceId, name });
+        const answer = await call("clockify_log_work", { project, description: "Copy", start: "2026-12-16T08:00:00Z", end: "2026-12-16T09:00:00Z" });
+        expect(answer.text).toContain("Website Redesign");
+        expect(answer.text).not.toContain("Mobile App");
+        expect(twin.state.entries.filter((entry) => entry.description === "Copy")).toEqual([]);
+    });
+
+    it("still fails without a near name", async () => {
+        const { call } = await session();
+        const answer = await call("clockify_log_work", { project: "Zebra", description: "Copy", start: "2026-12-16T08:00:00Z", end: "2026-12-16T09:00:00Z" });
+        expect(answer).toMatchObject({ isError: true });
+        expect(answer.text).toContain("not found");
+        const person = await call("clockify_schedule_work", { user: "Zebra", project: "Zebra", start: "2026-12-16", end: "2026-12-17", hours_per_day: 4, dry_run: true });
+        expect(person.text).toContain("clockify_users_list");
+        expect(person.text).not.toContain("clockify_projects_list");
+    });
+});

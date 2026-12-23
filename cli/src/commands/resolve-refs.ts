@@ -1,4 +1,4 @@
-import { IntentResolutionError, resolveIntentRef } from "@apet97/clockify115-sdk/intents";
+import { IntentResolutionError, resolveIntentRef, similarRecords, type IntentLookup } from "@apet97/clockify115-sdk/intents";
 import { isBillableWork } from "@apet97/clockify115-sdk/timer";
 
 import type { ClockifyClient } from "../client.js";
@@ -14,15 +14,18 @@ async function resolveName(
     noun: "client" | "project" | "task" | "tag",
     projectId?: string,
 ): Promise<string> {
+    const input: IntentLookup = noun === "task" ? { kind: noun, value: ref, ...(projectId !== undefined && { projectId }) } : { kind: noun, value: ref };
     try {
-        return (await resolveIntentRef(client, workspaceId, {
-            kind: noun, value: ref, ...(projectId !== undefined && { projectId }),
-        })).id;
+        return (await resolveIntentRef(client, workspaceId, input)).id;
     } catch (error) {
         if (!(error instanceof IntentResolutionError)) throw error;
         const name = JSON.stringify(ref);
         const scope = projectId === undefined ? "in workspace" : `on project ${projectId}`;
-        if (error.kind === "not-found") throw new LookupError("not_found", `${noun} ${name} not found ${scope}`);
+        if (error.kind === "not-found") {
+            const similar = await similarRecords(client, workspaceId, input);
+            throw new LookupError("not_found", `${noun} ${name} not found ${scope}`,
+                similar.length > 0 ? { ids: similar.map(({ id }) => id), names: similar.map((row) => row.name) } : undefined);
+        }
         if (error.kind === "incomplete") {
             if (error.reason === "access" && error.cause instanceof Error) throw error.cause;
             if (error.reason === "cap") {

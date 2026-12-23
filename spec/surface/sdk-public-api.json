@@ -482,7 +482,8 @@
       "IntentRefusedError",
       "IntentResolutionError",
       "readProjectTasks",
-      "resolveIntentRef"
+      "resolveIntentRef",
+      "similarRecords"
     ],
     "./plan": [
       "MemoryPlanJournal",

@@ -7,6 +7,7 @@ import { registerLogCommand } from "../src/commands/log.js";
 import { registerSharedReportsCommand } from "../src/commands/sharedReports.js";
 import { registerStartCommand } from "../src/commands/start.js";
 import type { Registrar } from "../src/commands/types.js";
+import { reportFailure } from "../src/failure.js";
 
 // Requests as people say them ("share November with this client"), each checked against the record that the twin holds afterwards.
 
@@ -51,5 +52,17 @@ describe("time on a billable project", () => {
         await run(...args, "--project", "Website", ...flags);
 
         expect(twin.state.entries.filter((entry) => entry.description === "Copy").map((entry) => entry.billable)).toEqual([billable]);
+    });
+});
+
+describe("a name that Clockify does not have", () => {
+    it("names the near ones", async () => {
+        const { twin, client, run } = world(registerLogCommand);
+        for (const name of ["Mobile App", "Website Redesign"]) await client.projects.create({ workspaceId: twin.workspaceId, name });
+        const printed = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        await run("log", "1h", "Copy", "--project", "website").catch((error: unknown) => reportFailure(error, { mode: "json", color: false }));
+        const text = JSON.stringify(printed.mock.calls);
+        expect(text).toMatch(/Did you mean .*Website Redesign/);
+        expect(text).not.toContain("Mobile App");
     });
 });

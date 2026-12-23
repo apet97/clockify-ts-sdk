@@ -35,6 +35,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- A tool that takes a name answers a missing one with up to five near names and their IDs, for a part of the name ("website"), a typing mistake or another word order. It only said "not found". A missing person points to `clockify_users_list`.
 - `clockify_fix_entry` warns when an entry moves to a project with another billable flag, because the entry keeps its own. Time without a project that gets one takes the flag of that project, also in `clockify_stop_work`.
 - `clockify_fix_entry` and `clockify_stop_work` add the tag of `tag` to the present tags. It replaced all of them. `tag_ids` still gives the whole list.
 - `clockify_log_work`, `clockify_start_work`, `clockify_switch_work`, `clockify_entries_log` and `clockify_timer_start` make time on a billable project, or on a billable task of it, billable when `billable` is left out. Clockify saves such an entry as not billable, so the time was on no invoice. `billable: false` still keeps it off.

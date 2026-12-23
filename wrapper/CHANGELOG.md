@@ -9,6 +9,7 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
 
 ### Added
 
+- `similarRecords` (`/intents`) lists up to five active records whose name is like one that `resolveIntentRef` did not find.
 - `isBillableWork` (`/timer`) says whether new time on a project or a task should be billable. Clockify saves an entry without `billable` as not billable, also on a billable project.
 - `WorkspaceAccess.expenseApprovalPeriod` has the approval period of the expenses. While it differs from the one of the time, Clockify refuses a person's own approval request without a type, and the recovery text of `invalid_request` says to submit the time with the type `TIMESHEET` and the expenses with the type `EXPENSE`.
 - `sharedReportConflicts(client, report, { type, filter })` in `@apet97/clockify115-sdk/updates` names the parts of a type and a filter that a shared report does not have, such as `["filter.dateRangeStart"]`. Clockify keeps both for the life of a report: an update with other values answers 200 and changes neither (recorded as the owner for the type and 26 parts of the filter, as an administrator for the start: [`live-link-parts.json`](../spec/evidence/recordings/live-link-parts.json), rows 17 to 77). Ask before an update, and create a new shared report for another filter.

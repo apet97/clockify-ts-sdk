@@ -39,6 +39,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 
 ### Fixed
 
+- A name of a project, client, task or tag that is not found gets a "Did you mean" with the near names and their IDs.
 - `log` and `start` make time on a billable project, or on a billable task of it, billable without a flag. Clockify saves such an entry as not billable, so the time was on no invoice. The new `--no-billable` keeps it off.
 - `clk115 operations list "add a tag to an entry"` gives `timeEntries.update` first, no longer `workspaces.addUser`. Many other plain requests to show, change or add something find the right operation too. The SDK changelog has the numbers.
 - `clk115 stop --project` takes the rule that an entry leaves the task of its old project behind from the SDK. The result is the same.
