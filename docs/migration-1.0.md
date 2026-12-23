@@ -164,3 +164,4 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | Every custom field on a detailed report row <!-- A row of a detailed report has in `customFields` --> | Give a seeded entry its `customFieldValues`. |
 | 501 for user, workspace, webhook and scheduling operations <!-- The twin answers the user, workspace, webhook, s --> | Expect the measured answer. |
 | A test that expects 403 from `timeOffPolicies.get` or `balances.listForPolicy` for a team manager, on a policy that holds a person that the manager manages and not the manager <!-- A policy that holds a person whom a team manager --> | Expect 501: no recording shows the answer of Clockify. |
+| A test that expects 400 when a project update names its own archived client <!-- An update of a project takes the archived client --> | Expect 200. Another archived client is still refused. |

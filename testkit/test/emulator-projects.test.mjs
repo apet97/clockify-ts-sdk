@@ -1096,3 +1096,15 @@ test("a request in a form that no recording has answers 501 and stores nothing",
         assert.deepEqual([status, data, stored()], [400, { code: 501, message }, before]);
     }
 });
+
+test("a project keeps its own client when somebody archives the client, and takes no other archived one", async () => {
+    // Measured 2026-12-23 on developer.clockify.me: 200 with the own archived client, also together with archived, and 200 without a client.
+    const clients = [3, 4].map(number => ({ id: id(number), name: "client " + number, archived: true })), path = "/projects/" + id(20);
+    const local = twin({ seed: { clients, projects: [project(20, "one", { clientId: id(3) })] } });
+    for (const body of [{ name: "two", clientId: id(3) }, { name: "two", clientId: id(3), archived: true }, { name: "three" }]) {
+        const { status, data } = await send(local, "PUT", path, body);
+        assert.deepEqual([status, data.name, data.clientId, data.archived], [200, body.name, id(3), body.archived ?? data.archived], JSON.stringify(body));
+    }
+    assert.deepEqual(await send(local, "PUT", path, { name: "four", clientId: id(4) }), { status: 400, data: { code: 501, message: "Can't set archived client." } });
+    assert.equal((await send(local, "GET", path)).data.name, "three");
+});

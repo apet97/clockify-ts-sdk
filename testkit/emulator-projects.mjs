@@ -82,7 +82,8 @@ export function recordConflict(action, params, body, seed) {
     if (client !== undefined) {
         if (!client) return "Client doesn't belong to Workspace";
         if (copy && client.archived !== false) return undefined;
-        if (client.archived === true) return create ? "You can not create entities for archived client." : "Can't set archived client.";
+        // A project keeps its own client in an update after somebody archived the client (measured 2026-12-23).
+        if (client.archived === true && client.id !== current?.clientId) return create ? "You can not create entities for archived client." : "Can't set archived client.";
     }
     if (!filled(name) || (!create && !copy && (client !== undefined || current?.clientId))) return undefined;
     return projectNameTaken(seed, name, body.clientId, current) ? `${name} project for client ${client?.name ?? ""} already exists.` : undefined;
