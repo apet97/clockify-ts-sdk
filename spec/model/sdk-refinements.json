@@ -5136,7 +5136,7 @@
      "$ref": "#/components/parameters/CustomFieldEntityTypeQuery"
     },
     {
-     "description": "1-based page index. Default 1.",
+     "description": "Ignored: Clockify returns the whole list in one answer.",
      "in": "query",
      "name": "page",
      "required": false,
@@ -5148,7 +5148,7 @@
      }
     },
     {
-     "description": "Page size (number of items per page). Default 50; maximum 200.",
+     "description": "Ignored: Clockify returns the whole list in one answer.",
      "in": "query",
      "name": "page-size",
      "required": false,
@@ -9221,7 +9221,7 @@
      }
     },
     {
-     "description": "1-based page index. Default 1.",
+     "description": "Ignored: Clockify returns the whole list in one answer.",
      "in": "query",
      "name": "page",
      "required": false,
@@ -9233,7 +9233,7 @@
      }
     },
     {
-     "description": "Page size (number of items per page). Default 50; maximum 200.",
+     "description": "Ignored: Clockify returns the whole list in one answer.",
      "in": "query",
      "name": "page-size",
      "required": false,
@@ -15363,7 +15363,7 @@
    "op": "replace",
    "path": "/paths/~1workspaces~1{workspaceId}~1projects/get/parameters/17/description",
    "was": "7f617e3d1c92348b",
-   "value": "If provided, returns projects that match the provided access."
+   "value": "Clockify ignores it (measured). Filter the rows by `public`."
   },
   {
    "op": "order",
@@ -17070,7 +17070,7 @@
      "$ref": "#/components/parameters/CustomFieldEntityTypeQuery"
     },
     {
-     "description": "1-based page index. Default 1.",
+     "description": "Ignored: Clockify returns the whole list in one answer.",
      "in": "query",
      "name": "page",
      "required": false,
@@ -17082,7 +17082,7 @@
      }
     },
     {
-     "description": "Page size (number of items per page). Default 50; maximum 200.",
+     "description": "Ignored: Clockify returns the whole list in one answer.",
      "in": "query",
      "name": "page-size",
      "required": false,
@@ -27376,7 +27376,8 @@
    "value": {
     "archived": {
      "nullable": true,
-     "type": "boolean"
+     "type": "boolean",
+     "description": "Left out, it becomes false: an archived tag is active again."
     },
     "name": {
      "description": "Tag name. The live API returns 400 when it is omitted or empty, so always send the current name (a PUT replaces the tag).",
@@ -31726,11 +31727,6 @@
    "was": "526276cac6d12516"
   },
   {
-   "op": "add",
-   "path": "/paths/~1workspaces~1{workspaceId}~1time-off~1policies~1{policyId}/put/description",
-   "value": "Updates a time off policy using the request and response schemas documented in the source Markdown."
-  },
-  {
    "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1time-off~1policies~1{policyId}/put/security/1/AddonKeyAuth",
    "was": "4f53cda18c2baa0c"
@@ -31978,7 +31974,6 @@
    "keys": [
     "tags",
     "summary",
-    "description",
     "operationId",
     "security",
     "parameters",
@@ -41165,7 +41160,7 @@
      }
     },
     "PageQuery": {
-     "description": "1-based page number for shared report pagination (integer, default 1).",
+     "description": "1-based page number (integer, default 1).",
      "in": "query",
      "name": "page",
      "schema": {
@@ -42779,6 +42774,12 @@
    "op": "remove",
    "path": "/components/schemas/AddInvoicePaymentRequest/properties/amount/example",
    "was": "ad57366865126e55"
+  },
+  {
+   "op": "replace",
+   "path": "/components/schemas/AddInvoicePaymentRequest/properties/amount/description",
+   "was": "8a399e73a0494d75",
+   "value": "Minor units (5000 = 50.00)."
   },
   {
    "op": "order",
@@ -44741,7 +44742,7 @@
    "op": "replace",
    "path": "/components/schemas/AttendanceReportRequest/properties/dateRangeType/description",
    "was": "2c7edb77b417f6d1",
-   "value": "Date range preset."
+   "value": "A preset such as LAST_WEEK replaces `dateRangeStart` and `dateRangeEnd` (measured for the detailed report). Both are still required. Leave the preset out, or send ABSOLUTE, to use the two dates."
   },
   {
    "op": "add",
@@ -47136,11 +47137,6 @@
   },
   {
    "op": "remove",
-   "path": "/components/schemas/ClientUpdate/properties/address/description",
-   "was": "f625e14b933a0312"
-  },
-  {
-   "op": "remove",
    "path": "/components/schemas/ClientUpdate/properties/address/example",
    "was": "71a74373c7cf8df8"
   },
@@ -47155,12 +47151,25 @@
    "value": true
   },
   {
+   "op": "replace",
+   "path": "/components/schemas/ClientUpdate/properties/address/description",
+   "was": "f625e14b933a0312",
+   "value": "Left out, it is cleared."
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ClientUpdate/properties/address",
    "keys": [
     "nullable",
-    "type"
+    "type",
+    "description"
    ]
+  },
+  {
+   "op": "replace",
+   "path": "/components/schemas/ClientUpdate/properties/archived/description",
+   "was": "ee6947c201fc4b55",
+   "value": "Left out, it becomes false: an archived client is active again."
   },
   {
    "op": "order",
@@ -47242,11 +47251,6 @@
   },
   {
    "op": "remove",
-   "path": "/components/schemas/ClientUpdate/properties/email/description",
-   "was": "9fb91561c375bd38"
-  },
-  {
-   "op": "remove",
    "path": "/components/schemas/ClientUpdate/properties/email/example",
    "was": "51ed37e8cb7a8315"
   },
@@ -47256,12 +47260,19 @@
    "value": true
   },
   {
+   "op": "replace",
+   "path": "/components/schemas/ClientUpdate/properties/email/description",
+   "was": "9fb91561c375bd38",
+   "value": "Left out, it is cleared."
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ClientUpdate/properties/email",
    "keys": [
     "format",
     "type",
-    "nullable"
+    "nullable",
+    "description"
    ]
   },
   {
@@ -47301,11 +47312,6 @@
   },
   {
    "op": "remove",
-   "path": "/components/schemas/ClientUpdate/properties/note/description",
-   "was": "1cc3d2badcd9c64e"
-  },
-  {
-   "op": "remove",
    "path": "/components/schemas/ClientUpdate/properties/note/example",
    "was": "8741167993cdf68e"
   },
@@ -47318,6 +47324,21 @@
    "op": "add",
    "path": "/components/schemas/ClientUpdate/properties/note/nullable",
    "value": true
+  },
+  {
+   "op": "replace",
+   "path": "/components/schemas/ClientUpdate/properties/note/description",
+   "was": "1cc3d2badcd9c64e",
+   "value": "Left out, it is cleared."
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/ClientUpdate/properties/note",
+   "keys": [
+    "type",
+    "nullable",
+    "description"
+   ]
   },
   {
    "op": "add",
@@ -49578,11 +49599,6 @@
   },
   {
    "op": "remove",
-   "path": "/components/schemas/CreateTimeEntryRequest/properties/customFields",
-   "was": "947794cfeb11c286"
-  },
-  {
-   "op": "remove",
    "path": "/components/schemas/CreateTimeEntryRequest/properties/billable/description",
    "was": "c12832cb7f1e5fe9"
   },
@@ -49595,6 +49611,69 @@
    "op": "add",
    "path": "/components/schemas/CreateTimeEntryRequest/properties/billable/nullable",
    "value": true
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/CreateTimeEntryRequest/properties/customFields/maxItems",
+   "was": "1a6562590ef19d10"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/CreateTimeEntryRequest/properties/customFields/minItems",
+   "was": "5feceb66ffc86f38"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/CreateTimeEntryRequest/properties/customFields/description",
+   "was": "433c5db359a777ec"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/CreateTimeEntryRequest/properties/customFields/default",
+   "was": "74234e98afe7498f"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/CreateTimeEntryRequest/properties/customFields/items/$ref",
+   "was": "4af12362526efbfb"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/CreateTimeEntryRequest/properties/customFields/items/properties",
+   "value": {
+    "customFieldId": {
+     "type": "string"
+    },
+    "sourceType": {
+     "enum": [
+      "WORKSPACE",
+      "PROJECT"
+     ],
+     "type": "string"
+    },
+    "value": {
+     "description": "Polymorphic — string/number/array depending on custom-field type"
+    }
+   }
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/CreateTimeEntryRequest/properties/customFields/items/type",
+   "value": "object"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/CreateTimeEntryRequest/properties/customFields/nullable",
+   "value": true
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/CreateTimeEntryRequest/properties/customFields",
+   "keys": [
+    "items",
+    "type",
+    "nullable"
+   ]
   },
   {
    "op": "remove",
@@ -51808,7 +51887,7 @@
    "op": "replace",
    "path": "/components/schemas/DetailedReportRequest/properties/dateRangeType/description",
    "was": "2c7edb77b417f6d1",
-   "value": "Date range preset."
+   "value": "A preset such as LAST_WEEK replaces `dateRangeStart` and `dateRangeEnd`. Both are still required. Leave the preset out, or send ABSOLUTE, to use the two dates."
   },
   {
    "op": "add",
@@ -54770,6 +54849,12 @@
    ]
   },
   {
+   "op": "replace",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/dateRangeType/description",
+   "was": "11f13cd2e096ba6d",
+   "value": "A preset such as LAST_WEEK replaces `dateRangeStart` and `dateRangeEnd` (measured for the detailed report). Both are still required. Leave the preset out, or send ABSOLUTE, to use the two dates."
+  },
+  {
    "op": "add",
    "path": "/components/schemas/ExpenseReportFilterV1/properties/dateRangeType/nullable",
    "value": true
@@ -55089,7 +55174,7 @@
       "type": "string"
      },
      "changeFields": {
-      "description": "Represents a list of expense change fields.",
+      "description": "Only the fields named here change. Without it, Clockify answers 200 and changes nothing. `expenseChangeFields` from `@apet97/clockify115-sdk/updates` derives it from the fields that you change.",
       "items": {
        "enum": [
         "USER",
@@ -55965,6 +56050,12 @@
    "op": "remove",
    "path": "/components/schemas/HourlyRateDtoV1/properties/amount/example",
    "was": "751965f4d8a6e3fe"
+  },
+  {
+   "op": "replace",
+   "path": "/components/schemas/HourlyRateDtoV1/properties/amount/description",
+   "was": "dbf569f052444f88",
+   "value": "Minor units (5000 = 50.00)."
   },
   {
    "op": "order",
@@ -56865,12 +56956,12 @@
     },
     "properties": {
      "amount": {
-      "description": "Represents an invoice amount as long.",
+      "description": "Minor units (5000 = 50.00).",
       "format": "int64",
       "type": "integer"
      },
      "balance": {
-      "description": "Represents an invoice balance amount as long.",
+      "description": "Minor units (5000 = 50.00).",
       "format": "int64",
       "type": "integer"
      },
@@ -56923,12 +57014,12 @@
       "type": "string"
      },
      "discount": {
-      "description": "Represents an invoice discount amount as double.",
+      "description": "Percent × 100: 10 % reads as 1000.",
       "format": "double",
       "type": "number"
      },
      "discountAmount": {
-      "description": "Represents an invoice discount amount as long.",
+      "description": "Minor units (5000 = 50.00).",
       "format": "int64",
       "type": "integer"
      },
@@ -56967,7 +57058,7 @@
       "type": "string"
      },
      "paid": {
-      "description": "Represents an invoice paid amount as long.",
+      "description": "Minor units (5000 = 50.00).",
       "format": "int64",
       "nullable": true,
       "type": "integer"
@@ -56982,27 +57073,27 @@
       "type": "string"
      },
      "subtotal": {
-      "description": "Represents an invoice subtotal as long.",
+      "description": "Minor units (5000 = 50.00).",
       "format": "int64",
       "type": "integer"
      },
      "tax": {
-      "description": "Represents an invoice tax amount as double.",
+      "description": "Percent × 100: 10 % reads as 1000.",
       "format": "double",
       "type": "number"
      },
      "tax2": {
-      "description": "Represents an invoice tax amount as double.",
+      "description": "Percent × 100: 10 % reads as 1000.",
       "format": "double",
       "type": "number"
      },
      "tax2Amount": {
-      "description": "Represents an invoice tax amount as long.",
+      "description": "Minor units (5000 = 50.00).",
       "format": "int64",
       "type": "integer"
      },
      "taxAmount": {
-      "description": "Represents an invoice tax amount as long.",
+      "description": "Minor units (5000 = 50.00).",
       "format": "int64",
       "type": "integer"
      },
@@ -57042,6 +57133,12 @@
    "was": "ad57366865126e55"
   },
   {
+   "op": "replace",
+   "path": "/components/schemas/InvoiceDtoV1/properties/amount/description",
+   "was": "d16bf1f006082ffd",
+   "value": "Minor units (5000 = 50.00)."
+  },
+  {
    "op": "order",
    "path": "/components/schemas/InvoiceDtoV1/properties/amount",
    "keys": [
@@ -57054,6 +57151,12 @@
    "op": "remove",
    "path": "/components/schemas/InvoiceDtoV1/properties/balance/example",
    "was": "1a6562590ef19d10"
+  },
+  {
+   "op": "replace",
+   "path": "/components/schemas/InvoiceDtoV1/properties/balance/description",
+   "was": "675bc5dfb3bc8e6f",
+   "value": "Minor units (5000 = 50.00)."
   },
   {
    "op": "order",
@@ -57196,6 +57299,12 @@
    "op": "remove",
    "path": "/components/schemas/InvoiceDtoV1/properties/paid/example",
    "was": "1a6562590ef19d10"
+  },
+  {
+   "op": "replace",
+   "path": "/components/schemas/InvoiceDtoV1/properties/paid/description",
+   "was": "540b3ac39cd95bfe",
+   "value": "Minor units (5000 = 50.00)."
   },
   {
    "op": "add",
@@ -57384,7 +57493,7 @@
    "op": "replace",
    "path": "/components/schemas/InvoiceFilterRequest/properties/exactAmount/description",
    "was": "90018ce2f0ba9cc5",
-   "value": "If provided, filters invoices with the exact amount."
+   "value": "If provided, filters invoices with the exact amount, in minor units (5000 = 50.00)."
   },
   {
    "op": "add",
@@ -57410,7 +57519,7 @@
    "op": "replace",
    "path": "/components/schemas/InvoiceFilterRequest/properties/exactBalance/description",
    "was": "687f705c02edda1e",
-   "value": "If provided, filters invoices with the exact balance."
+   "value": "If provided, filters invoices with the exact balance, in minor units (5000 = 50.00)."
   },
   {
    "op": "add",
@@ -57436,7 +57545,7 @@
    "op": "replace",
    "path": "/components/schemas/InvoiceFilterRequest/properties/greaterThanAmount/description",
    "was": "c9822bc4506c5f94",
-   "value": "If provided, filters invoices with amount greater than specified."
+   "value": "If provided, filters invoices with amount greater than specified, in minor units (5000 = 50.00)."
   },
   {
    "op": "add",
@@ -57462,7 +57571,7 @@
    "op": "replace",
    "path": "/components/schemas/InvoiceFilterRequest/properties/greaterThanBalance/description",
    "was": "4393041340e91496",
-   "value": "If provided, filters invoices with balance greater than specified."
+   "value": "If provided, filters invoices with balance greater than specified, in minor units (5000 = 50.00)."
   },
   {
    "op": "add",
@@ -57525,7 +57634,7 @@
    "op": "replace",
    "path": "/components/schemas/InvoiceFilterRequest/properties/lessThanAmount/description",
    "was": "29c9cc8f588bd3d8",
-   "value": "If provided, filters invoices with amount less than specified."
+   "value": "If provided, filters invoices with amount less than specified, in minor units (5000 = 50.00)."
   },
   {
    "op": "add",
@@ -57551,7 +57660,7 @@
    "op": "replace",
    "path": "/components/schemas/InvoiceFilterRequest/properties/lessThanBalance/description",
    "was": "250dcb8f6d69dc0c",
-   "value": "If provided, filters invoices with balance less than specified."
+   "value": "If provided, filters invoices with balance less than specified, in minor units (5000 = 50.00)."
   },
   {
    "op": "add",
@@ -57814,6 +57923,12 @@
    "was": "ad57366865126e55"
   },
   {
+   "op": "replace",
+   "path": "/components/schemas/InvoiceInfoV1/properties/amount/description",
+   "was": "d16bf1f006082ffd",
+   "value": "Minor units (5000 = 50.00)."
+  },
+  {
    "op": "order",
    "path": "/components/schemas/InvoiceInfoV1/properties/amount",
    "keys": [
@@ -57826,6 +57941,12 @@
    "op": "remove",
    "path": "/components/schemas/InvoiceInfoV1/properties/balance/example",
    "was": "1a6562590ef19d10"
+  },
+  {
+   "op": "replace",
+   "path": "/components/schemas/InvoiceInfoV1/properties/balance/description",
+   "was": "675bc5dfb3bc8e6f",
+   "value": "Minor units (5000 = 50.00)."
   },
   {
    "op": "order",
@@ -58010,6 +58131,12 @@
    "was": "1a6562590ef19d10"
   },
   {
+   "op": "replace",
+   "path": "/components/schemas/InvoiceInfoV1/properties/paid/description",
+   "was": "540b3ac39cd95bfe",
+   "value": "Minor units (5000 = 50.00)."
+  },
+  {
    "op": "add",
    "path": "/components/schemas/InvoiceInfoV1/properties/paid/nullable",
    "value": true
@@ -58100,6 +58227,12 @@
    "op": "remove",
    "path": "/components/schemas/InvoiceItemDto/properties/amount/example",
    "was": "0f8eb4b72b6e0c9e"
+  },
+  {
+   "op": "replace",
+   "path": "/components/schemas/InvoiceItemDto/properties/amount/description",
+   "was": "9e9616c4ddd16adc",
+   "value": "Minor units (5000 = 50.00)."
   },
   {
    "op": "order",
@@ -58340,7 +58473,7 @@
     "description": "Represents an invoice payment.",
     "properties": {
      "amount": {
-      "description": "Represents an invoice payment amount as long.",
+      "description": "Minor units (5000 = 50.00).",
       "format": "int64",
       "nullable": true,
       "type": "integer"
@@ -60438,7 +60571,7 @@
     "nullable": true,
     "properties": {
      "amount": {
-      "description": "Represents an amount as integer.",
+      "description": "Minor units (5000 = 50.00).",
       "example": 10500,
       "format": "int32",
       "type": "integer"
@@ -62116,6 +62249,12 @@
    "was": "751965f4d8a6e3fe"
   },
   {
+   "op": "replace",
+   "path": "/components/schemas/RateDto/properties/amount/description",
+   "was": "dbf569f052444f88",
+   "value": "Minor units (5000 = 50.00)."
+  },
+  {
    "op": "order",
    "path": "/components/schemas/RateDto/properties/amount",
    "keys": [
@@ -62179,6 +62318,12 @@
    "was": "751965f4d8a6e3fe"
   },
   {
+   "op": "replace",
+   "path": "/components/schemas/RateDtoV1/properties/amount/description",
+   "was": "dbf569f052444f88",
+   "value": "Minor units (5000 = 50.00)."
+  },
+  {
    "op": "order",
    "path": "/components/schemas/RateDtoV1/properties/amount",
    "keys": [
@@ -62232,6 +62377,12 @@
    "was": "751965f4d8a6e3fe"
   },
   {
+   "op": "replace",
+   "path": "/components/schemas/CostRateDtoV1/properties/amount/description",
+   "was": "dbf569f052444f88",
+   "value": "Minor units (5000 = 50.00)."
+  },
+  {
    "op": "order",
    "path": "/components/schemas/CostRateDtoV1/properties/amount",
    "keys": [
@@ -62276,7 +62427,7 @@
     "additionalProperties": false,
     "properties": {
      "amount": {
-      "description": "Represents an amount as integer.",
+      "description": "Minor units (5000 = 50.00).",
       "format": "int32",
       "minimum": 0,
       "type": "integer"
@@ -62308,7 +62459,7 @@
     },
     "properties": {
      "amount": {
-      "description": "Represents an amount as integer.",
+      "description": "Minor units (5000 = 50.00).",
       "format": "int32",
       "minimum": 0,
       "type": "integer"
@@ -64439,7 +64590,7 @@
    "op": "replace",
    "path": "/components/schemas/SummaryReportRequest/properties/dateRangeType/description",
    "was": "2c7edb77b417f6d1",
-   "value": "Date range preset."
+   "value": "A preset such as LAST_WEEK replaces `dateRangeStart` and `dateRangeEnd` (measured for the detailed report). Both are still required. Leave the preset out, or send ABSOLUTE, to use the two dates."
   },
   {
    "op": "add",
@@ -65945,6 +66096,12 @@
    "was": "74234e98afe7498f"
   },
   {
+   "op": "replace",
+   "path": "/components/schemas/TaskUpdateRequest/properties/assigneeIds/description",
+   "was": "fe377fc8a32ff19e",
+   "value": "Represents list of assignee ids for the task. Left out, the task loses its assignees."
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/TaskUpdateRequest/properties/assigneeIds/items/description",
    "was": "fe377fc8a32ff19e"
@@ -66114,7 +66271,7 @@
     "nullable": true,
     "properties": {
      "amount": {
-      "description": "Represents an amount as integer.",
+      "description": "Minor units (5000 = 50.00).",
       "format": "int32",
       "type": "integer"
      },
@@ -69335,7 +69492,7 @@
    "op": "replace",
    "path": "/components/schemas/TimeOffRequestSearchRequest/properties/end/description",
    "was": "ff0c075d9b2814d8",
-   "value": "Return time off requests created before the specified time in requester's time zone. Provide end in format YYYY-MM-DDTHH:MM:SS.ssssssZ"
+   "value": "The end of the range that the time off overlaps. Format YYYY-MM-DDTHH:MM:SS.ssssssZ."
   },
   {
    "op": "order",
@@ -69400,7 +69557,7 @@
    "op": "replace",
    "path": "/components/schemas/TimeOffRequestSearchRequest/properties/start/description",
    "was": "dbe087c8ea80ba3a",
-   "value": "Return time off requests created after the specified time in requester's time zone. Provide start in format YYYY-MM-DDTHH:MM:SS.ssssssZ"
+   "value": "The list holds the requests whose time off overlaps `start` to `end`. A `start` without an `end` answers 400. Format YYYY-MM-DDTHH:MM:SS.ssssssZ."
   },
   {
    "op": "add",
@@ -69426,6 +69583,12 @@
    "op": "remove",
    "path": "/components/schemas/TimeOffRequestSearchRequest/properties/statuses/default",
    "was": "74234e98afe7498f"
+  },
+  {
+   "op": "replace",
+   "path": "/components/schemas/TimeOffRequestSearchRequest/properties/statuses/description",
+   "was": "7764309e163e7972",
+   "value": "Left out, the list holds only PENDING requests. ALL gives every status."
   },
   {
    "op": "remove",
@@ -70071,7 +70234,7 @@
     "additionalProperties": false,
     "properties": {
      "amount": {
-      "description": "Represents an amount as integer.",
+      "description": "Minor units (5000 = 50.00).",
       "format": "int32",
       "minimum": 0,
       "type": "integer"
@@ -70202,7 +70365,8 @@
    "op": "add",
    "path": "/components/schemas/UpdateCustomFieldRequest/properties/status",
    "value": {
-    "$ref": "#/components/schemas/CustomFieldStatus"
+    "$ref": "#/components/schemas/CustomFieldStatus",
+    "description": "Left out, the field becomes INACTIVE."
    }
   },
   {
@@ -70460,7 +70624,7 @@
    "op": "replace",
    "path": "/components/schemas/UpdateInvoiceRequest/properties/discountPercent/description",
    "was": "44a0412bc62a403f",
-   "value": "Represents an invoice discount percent as double. Optional on the wire (omission is accepted); an invoice PUT replaces the stored invoice, so send the current value to keep it."
+   "value": "In percent. Left out, it becomes 0. To keep it, divide the `discount` of the read by 100: the read has percent × 100."
   },
   {
    "op": "order",
@@ -70511,6 +70675,12 @@
    "value": "##default"
   },
   {
+   "op": "replace",
+   "path": "/components/schemas/UpdateInvoiceRequest/properties/note/description",
+   "was": "e05c37c099c54240",
+   "value": "Represents an invoice note. Left out, it is cleared."
+  },
+  {
    "op": "add",
    "path": "/components/schemas/UpdateInvoiceRequest/properties/note/nullable",
    "value": true
@@ -70558,6 +70728,12 @@
    "value": "##default"
   },
   {
+   "op": "replace",
+   "path": "/components/schemas/UpdateInvoiceRequest/properties/subject/description",
+   "was": "ab211b228ef1932f",
+   "value": "Represents an invoice subject. Left out, it is cleared."
+  },
+  {
    "op": "add",
    "path": "/components/schemas/UpdateInvoiceRequest/properties/subject/nullable",
    "value": true
@@ -70581,7 +70757,7 @@
    "op": "replace",
    "path": "/components/schemas/UpdateInvoiceRequest/properties/tax2Percent/description",
    "was": "eecc3eb4fb33581c",
-   "value": "Represents an invoice tax 2 percent as double. Optional on the wire (omission is accepted); an invoice PUT replaces the stored invoice, so send the current value to keep it."
+   "value": "In percent. Left out, it becomes 0. To keep it, divide the `tax2` of the read by 100: the read has percent × 100."
   },
   {
    "op": "order",
@@ -70601,7 +70777,7 @@
    "op": "replace",
    "path": "/components/schemas/UpdateInvoiceRequest/properties/taxPercent/description",
    "was": "862f33eb754e87b1",
-   "value": "Represents an invoice tax percent as double. Optional on the wire (omission is accepted); an invoice PUT replaces the stored invoice, so send the current value to keep it."
+   "value": "In percent. Left out, it becomes 0. To keep it, divide the `tax` of the read by 100: the read has percent × 100."
   },
   {
    "op": "order",
@@ -70636,7 +70812,7 @@
    "op": "replace",
    "path": "/components/schemas/UpdateInvoiceRequest/properties/visibleZeroFields/description",
    "was": "1a2db2a1d7d96425",
-   "value": "Represents one or more zero value invoice fields that will be visible."
+   "value": "Decides whether a tax is charged: `TAX` for `taxPercent`, `TAX_2` for `tax2Percent`. Left out, it is cleared and both tax amounts become 0 (measured 2026-12-23)."
   },
   {
    "op": "add",
@@ -70840,6 +71016,12 @@
    ]
   },
   {
+   "op": "replace",
+   "path": "/components/schemas/UpdateProjectRequest/properties/billable/description",
+   "was": "3174fdb0512ed73b",
+   "value": "Indicates whether project is billable or not. Left out, it becomes false."
+  },
+  {
    "op": "order",
    "path": "/components/schemas/UpdateProjectRequest/properties/billable",
    "keys": [
@@ -70929,7 +71111,7 @@
    "op": "replace",
    "path": "/components/schemas/UpdateProjectRequest/properties/isPublic/description",
    "was": "604d667359153cd6",
-   "value": "Indicates whether project is public or not."
+   "value": "Indicates whether project is public or not. Left out, it becomes false."
   },
   {
    "op": "order",
@@ -71526,7 +71708,7 @@
     "additionalProperties": false,
     "properties": {
      "amount": {
-      "description": "Represents an hourly rate amount as integer.",
+      "description": "Minor units (5000 = 50.00).",
       "format": "int32",
       "minimum": 0,
       "type": "integer"
@@ -71596,6 +71778,12 @@
    "op": "remove",
    "path": "/components/schemas/UpdateWorkspaceBillableRateRequest/properties/amount/example",
    "was": "81a83544cf93c245"
+  },
+  {
+   "op": "replace",
+   "path": "/components/schemas/UpdateWorkspaceBillableRateRequest/properties/amount/description",
+   "was": "dbf569f052444f88",
+   "value": "Minor units (5000 = 50.00)."
   },
   {
    "op": "order",
@@ -75510,7 +75698,7 @@
    "op": "replace",
    "path": "/components/schemas/WeeklyReportRequest/properties/dateRangeType/description",
    "was": "2c7edb77b417f6d1",
-   "value": "Date range preset."
+   "value": "A preset such as LAST_WEEK replaces `dateRangeStart` and `dateRangeEnd` (measured for the detailed report). Both are still required. Leave the preset out, or send ABSOLUTE, to use the two dates."
   },
   {
    "op": "add",
@@ -77053,7 +77241,7 @@
     "nullable": true,
     "properties": {
      "amount": {
-      "description": "Represents an amount as integer.",
+      "description": "Minor units (5000 = 50.00).",
       "format": "int32",
       "type": "integer"
      },
@@ -77445,7 +77633,8 @@
     "properties": {
      "filter": {
       "$ref": "#/components/schemas/SharedReportFilter",
-      "nullable": true
+      "nullable": true,
+      "description": "Ignored: it cannot change after the creation."
      },
      "fixedDate": {
       "description": "Whether the dates are locked for the people who open the report. Left out, it becomes false.",
@@ -77460,7 +77649,8 @@
      },
      "type": {
       "$ref": "#/components/schemas/SharedReportCreate/properties/type",
-      "nullable": true
+      "nullable": true,
+      "description": "Ignored: it cannot change after the creation."
      },
      "visibleToUserGroups": {
       "description": "IDs of the user groups that see a private report. Left out, the list is cleared.",

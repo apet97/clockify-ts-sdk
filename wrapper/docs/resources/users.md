@@ -6,7 +6,11 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `getCurrentUser`
 
+Get currently logged-in user's info
+
 ## `list`
+
+Find all users on a workspace
 
 `ListUsersRequest`:
 
@@ -25,6 +29,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `updateUserCustomFieldValue`
 
+Update a user's custom field
+
 `UpdateUserCustomFieldValueUsersRequest`:
 
 - `workspaceId` (`string`, required)
@@ -33,6 +39,8 @@ A request type with body fields also accepts them nested: the path and query fie
 - `value` (`unknown | null`, required) — Represents custom field value.
 
 ## `findUserTeamManagers`
+
+Find user's team manager
 
 `FindUserTeamManagersUsersRequest`:
 
@@ -45,6 +53,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `giveRole`
 
+Give manager role to a user
+
 `GiveRoleUsersRequest`:
 
 - `workspaceId` (`string`, required)
@@ -55,6 +65,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `removeRole`
 
+Remove user's manager role
+
 `RemoveRoleUsersRequest`:
 
 - `workspaceId` (`string`, required)
@@ -64,6 +76,8 @@ A request type with body fields also accepts them nested: the path and query fie
 - `sourceType` (`"USER_GROUP"`, optional) — Optional field used to indicate that the target of the operation is a user group.
 
 ## `filterWorkspaceUsers`
+
+Filter workspace users
 
 `FilterWorkspaceUsersUsersRequest`:
 

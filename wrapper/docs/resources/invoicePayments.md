@@ -6,6 +6,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `list`
 
+Get payments for an invoice
+
 `ListInvoicePaymentsRequest`:
 
 - `workspaceId` (`string`, required)
@@ -15,15 +17,19 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `create`
 
+Add payment to an invoice
+
 `AddInvoicePaymentRequest`:
 
 - `workspaceId` (`string`, required)
 - `invoiceId` (`string`, required)
-- `amount` (`number`, required) — Represents an invoice payment amount as long.
+- `amount` (`number`, required) — Minor units (5000 = 50.00).
 - `note` (`string | null`, optional) — Represents an invoice payment note.
 - `paymentDate` (`string`, optional) — Represents an invoice payment date in yyyy-MM-ddThh:mm:ssZ format.
 
 ## `delete`
+
+Delete payment from an invoice
 
 `DeleteInvoicePaymentsRequest`:
 

@@ -6,14 +6,18 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `list`
 
+Get holidays on a workspace
+
 `ListHolidaysRequest`:
 
 - `workspaceId` (`string`, required)
 - `assigned-to` (`string`, optional) — If provided, returns a filtered list of holidays assigned to the user.
-- `page` (`number`, optional) — 1-based page index. Default 1.
-- `page-size` (`number`, optional) — Page size (number of items per page). Default 50; maximum 200.
+- `page` (`number`, optional) — Ignored: Clockify returns the whole list in one answer.
+- `page-size` (`number`, optional) — Ignored: Clockify returns the whole list in one answer.
 
 ## `create`
+
+Create a holiday
 
 `CreateHolidayRequest`:
 
@@ -28,6 +32,10 @@ A request type with body fields also accepts them nested: the path and query fie
 - `users` (`ClockifyApi.UserIdsSchema`, optional)
 
 ## `update`
+
+Update a holiday
+
+Clockify can clear or reset what the request leaves out. `holidayUpdate` from `@apet97/clockify115-sdk/updates` keeps it.
 
 `UpdateHolidaysRequest`:
 
@@ -44,6 +52,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `delete`
 
+Delete a holiday
+
 `DeleteHolidaysRequest`:
 
 - `workspaceId` (`string`, required)
@@ -51,9 +61,53 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `listInPeriod`
 
+Get holidays in a specific period
+
 `ListInPeriodHolidaysRequest`:
 
 - `workspaceId` (`string`, required)
 - `assigned-to` (`string`, required) — Filter list of holidays assigned to user. This value is a user ID; user-group IDs are not supported and may produce a misleading 403. Required by live Clockify for in-period holiday lookup.
 - `start` (`string`, required) — Filter list of holidays starting from start date. Expected date format yyyy-MM-ddThh:mm:ssZ.
 - `end` (`string`, required) — Filter list of holidays ending by end date. Expected date format yyyy-MM-ddThh:mm:ssZ.
+
+## Types
+
+### `AutomaticTimeEntryCreationRequest`
+
+- `defaultEntities` (`ClockifyApi.PoliciesDefaultEntitiesRequest`, required)
+- `enabled` (`boolean`, optional) — Indicates that automatic time entry creation is enabled.
+
+### `PoliciesDefaultEntitiesRequest`
+
+- `projectId` (`string | null`, optional) — Default project for automatically created time entries.
+- `taskId` (`string | null`, optional) — Default task for automatically created time entries.
+
+### `DatePeriodRequest`
+
+- `endDate` (`string`, required) — yyyy-MM-dd format date.
+- `startDate` (`string`, required) — yyyy-MM-dd format date.
+
+### `UserGroupIdsSchema`
+
+- `contains` (`"CONTAINS" | "DOES_NOT_CONTAIN"`, optional)
+- `ids` (`string[]`, optional) — Represents ids upon which filtering is performed.
+- `status` (`"ALL" | "ACTIVE" | "INACTIVE"`, optional) — Represents user status.
+
+### `UserIdsSchema`
+
+- `contains` (`"CONTAINS" | "DOES_NOT_CONTAIN"`, optional)
+- `ids` (`string[]`, optional) — Represents ids upon which filtering is performed.
+- `status` (`"ALL" | "ACTIVE" | "INACTIVE"`, optional) — Represents user status.
+
+### `ContainsUserGroupFilterRequest`
+
+- `contains` (`"CONTAINS" | "DOES_NOT_CONTAIN" | "CONTAINS_ONLY"`, optional) — Filter type.
+- `ids` (`string[]`, optional) — Represents a list of filter identifiers.
+- `status` (`"PENDING" | "ACTIVE" | "DECLINED" | "INACTIVE" | "ALL"`, optional) — Filters entities by status.
+
+### `ContainsUsersFilterRequestForHoliday`
+
+- `contains` (`"CONTAINS" | "DOES_NOT_CONTAIN" | "CONTAINS_ONLY"`, optional) — Filter type.
+- `ids` (`string[]`, optional) — Represents a list of filter identifiers.
+- `status` (`"ALL" | "ACTIVE" | "INACTIVE"`, optional) — Filters entities by status.
+- `statuses` (`string[]`, optional)

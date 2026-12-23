@@ -1,7 +1,7 @@
 import {
     ClockifyApiError,
-    NotFoundError,
     RateLimitError,
+    classifyClockifyError,
     createClockifyClient,
     getRateLimitFromError,
     getRequestIdFromError,
@@ -23,12 +23,9 @@ const client = createClockifyClient({ apiKey });
 try {
     await client.tags.get({ workspaceId, tagId: "deliberately-missing-tag-id" });
 } catch (raw) {
-    if (!isClockifyApiError(raw)) throw raw;
-    if (raw instanceof NotFoundError) {
-        console.log(`(1) NotFoundError caught directly — request ${getRequestIdFromError(raw)}`);
-    } else {
-        throw raw;
-    }
+    // Clockify answers 400, not 404, for a missing tag. The code is not_found for both.
+    if (classifyClockifyError(raw)?.code !== "not_found") throw raw;
+    console.log(`(1) the tag does not exist — request ${getRequestIdFromError(raw)}`);
 }
 
 const fabricated = new ClockifyApiError({

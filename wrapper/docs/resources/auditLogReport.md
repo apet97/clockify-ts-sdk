@@ -6,6 +6,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `search`
 
+Generate an audit log report using the audit-log /v1 API
+
 `SearchAuditLogReportRequest`:
 
 - `workspaceId` (`string`, required) — Clockify workspace identifier.
@@ -15,3 +17,10 @@ A request type with body fields also accepts them nested: the path and query fie
 - `page` (`number`, optional)
 - `page-size` (`number`, optional)
 - `start` (`string`, required) — Audit window start.
+
+## Types
+
+### `AuditLogAuthorsFilter`
+
+- `authorIds` (`string[]`, optional)
+- `contains` (`"CONTAINS" | "DOES_NOT_CONTAIN"`, optional)

@@ -6,6 +6,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `copy`
 
+Copy a scheduled assignment
+
 `CopySchedulingRequest`:
 
 - `workspaceId` (`string`, required)
@@ -14,6 +16,8 @@ A request type with body fields also accepts them nested: the path and query fie
 - `userId` (`string`, required)
 
 ## `list`
+
+Get all assignments
 
 `ListSchedulingRequest`:
 
@@ -28,6 +32,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `listPerProject`
 
+Get all scheduled assignments per project
+
 `ListPerProjectSchedulingRequest`:
 
 - `workspaceId` (`string`, required)
@@ -40,6 +46,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `listOnProject`
 
+Get all scheduled assignments on project
+
 `ListOnProjectSchedulingRequest`:
 
 - `workspaceId` (`string`, required)
@@ -48,6 +56,8 @@ A request type with body fields also accepts them nested: the path and query fie
 - `end` (`string`, required) — Required by live Clockify; the single-project schedule-totals GET 400s without an ISO-8601 end.
 
 ## `publish`
+
+Publish assignments
 
 `PublishSchedulingRequest`:
 
@@ -61,6 +71,8 @@ A request type with body fields also accepts them nested: the path and query fie
 - `viewType` (`ClockifyApi.SchedulingViewType`, optional)
 
 ## `createRecurring`
+
+Create a recurring assignment
 
 `CreateRecurringSchedulingRequest`:
 
@@ -79,6 +91,10 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `updateRecurring`
 
+Update a recurring assignment
+
+Clockify can clear or reset what the request leaves out. `recurringAssignmentUpdate` from `@apet97/clockify115-sdk/updates` keeps it.
+
 `UpdateRecurringSchedulingRequest`:
 
 - `workspaceId` (`string`, required)
@@ -95,6 +111,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `deleteRecurring`
 
+Delete a recurring assignment
+
 `DeleteRecurringSchedulingRequest`:
 
 - `workspaceId` (`string`, required)
@@ -102,6 +120,8 @@ A request type with body fields also accepts them nested: the path and query fie
 - `seriesUpdateOption` (`ClockifyApi.SeriesUpdateOption`, optional) — Represents a series option.
 
 ## `changeRecurringPeriod`
+
+Change the recurring period
 
 `ChangeRecurringPeriodSchedulingRequest`:
 
@@ -111,6 +131,8 @@ A request type with body fields also accepts them nested: the path and query fie
 - `weeks` (`number`, required) — Indicates number of weeks for assignment.
 
 ## `getUsersCapacityFiltered`
+
+Get total of users' capacity on workspace
 
 `GetUsersCapacityFilteredSchedulingRequest`:
 
@@ -126,6 +148,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `getUserCapacity`
 
+Get total capacity of a user
+
 `GetUserCapacitySchedulingRequest`:
 
 - `workspaceId` (`string`, required)
@@ -134,3 +158,24 @@ A request type with body fields also accepts them nested: the path and query fie
 - `page-size` (`number`, optional)
 - `start` (`string`, required) — Represents a start date in the yyyy-MM-ddThh:mm:ssZ format.
 - `end` (`string`, required) — Represents an end date in the yyyy-MM-ddThh:mm:ssZ format.
+
+## Types
+
+### `ContainsUsersFilterRequestV1`
+
+- `contains` (`ClockifyApi.ContainsFilterType`, optional)
+- `ids` (`string[]`, optional) — Represents a list of filter identifiers.
+- `sourceType` (`"USER_GROUP"`, optional) — Valid authorization source type.
+- `status` (`ClockifyApi.MembershipStatus`, optional)
+- `statuses` (`ClockifyApi.MembershipStatus[]`, optional) — Valid array of membership statuses.
+
+### `ContainsUserGroupFilterRequestV1`
+
+- `contains` (`ClockifyApi.ContainsFilterType`, optional)
+- `ids` (`string[]`, optional) — Represents a list of filter identifiers.
+- `status` (`ClockifyApi.MembershipStatus`, optional)
+
+### `RecurringAssignmentRequestV1`
+
+- `repeat` (`boolean`, optional) — Indicates whether assignment is recurring or not.
+- `weeks` (`number`, required) — Indicates number of weeks for assignment.

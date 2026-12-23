@@ -6,6 +6,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `list`
 
+Get approval requests
+
 `ListApprovalsRequest`:
 
 - `workspaceId` (`string`, required)
@@ -18,6 +20,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `submit`
 
+Submit approval request
+
 `SubmitApprovalsRequest`:
 
 - `workspaceId` (`string`, required)
@@ -26,6 +30,8 @@ A request type with body fields also accepts them nested: the path and query fie
 - `periodStart` (`string`, required) — see [Common fields](#common-fields)
 
 ## `submitWithType`
+
+Submit approval request with type
 
 `SubmitWithTypeApprovalsRequest`:
 
@@ -37,6 +43,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `updateStatus`
 
+Update an approval request
+
 `UpdateStatusApprovalsRequest`:
 
 - `workspaceId` (`string`, required)
@@ -45,6 +53,8 @@ A request type with body fields also accepts them nested: the path and query fie
 - `state` (`ClockifyApi.ApprovalRequestState`, required)
 
 ## `resubmit`
+
+Submit non pending/approved entries/expenses for approval to an existing approval request
 
 `ResubmitApprovalsRequest`:
 
@@ -56,6 +66,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `submitForUser`
 
+Submit an approval request for a user
+
 `SubmitForUserApprovalsRequest`:
 
 - `workspaceId` (`string`, required)
@@ -65,6 +77,8 @@ A request type with body fields also accepts them nested: the path and query fie
 - `periodStart` (`string`, required) — see [Common fields](#common-fields)
 
 ## `submitForUserWithType`
+
+Submit approval request for user with type
 
 `SubmitForUserWithTypeApprovalsRequest`:
 
@@ -76,6 +90,8 @@ A request type with body fields also accepts them nested: the path and query fie
 - `periodStart` (`string`, required) — see [Common fields](#common-fields)
 
 ## `resubmitForUser`
+
+Re-submit rejected/withdrawn entries/expenses for an approval of a user
 
 `ResubmitForUserApprovalsRequest`:
 

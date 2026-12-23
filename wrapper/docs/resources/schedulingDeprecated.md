@@ -4,6 +4,8 @@
 
 ## `getProjectTotals`
 
+Get all scheduled assignments per project
+
 `GetProjectTotalsSchedulingDeprecatedRequest`:
 
 - `workspaceId` (`string`, required)

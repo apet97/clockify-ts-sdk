@@ -4,6 +4,8 @@
 
 ## `listCreated`
 
+Created entities (Experimental)
+
 `ListCreatedEntityChangesExperimentalRequest`:
 
 - `workspaceId` (`string`, required)
@@ -15,6 +17,8 @@
 
 ## `listDeleted`
 
+Deleted entities (Experimental)
+
 `ListDeletedEntityChangesExperimentalRequest`:
 
 - `workspaceId` (`string`, required) — Represents workspace identifier across the system (Experimental)
@@ -25,6 +29,8 @@
 - `limit` (`number`, optional) — Maximum number of entity change records per page (default 50, max 5000).
 
 ## `listUpdated`
+
+Updated entities (Experimental)
 
 `ListUpdatedEntityChangesExperimentalRequest`:
 

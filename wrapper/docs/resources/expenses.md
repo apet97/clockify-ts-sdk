@@ -6,6 +6,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `list`
 
+Get all expenses on a workspace
+
 `ListExpensesRequest`:
 
 - `workspaceId` (`string`, required)
@@ -14,6 +16,8 @@ A request type with body fields also accepts them nested: the path and query fie
 - `user-id` (`string`, optional) — Filters expenses by the user ID linked to the expense.
 
 ## `create`
+
+Create an expense
 
 `ExpenseCreateRequest`:
 
@@ -30,12 +34,18 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `get`
 
+Get an expense by ID
+
 `GetExpensesRequest`:
 
 - `workspaceId` (`string`, required)
 - `expenseId` (`string`, required)
 
 ## `update`
+
+Update an expense
+
+Clockify can clear or reset what the request leaves out. `expenseUpdate` from `@apet97/clockify115-sdk/updates` keeps it.
 
 `UpdateExpensesRequest`:
 
@@ -44,7 +54,7 @@ A request type with body fields also accepts them nested: the path and query fie
 - `amount` (`number`, required) — In major currency units: 12.5 is 12.50, and the reply has `total: 1250` in minor units. In a category with a unit price, the number of units.
 - `billable` (`boolean`, optional) — Indicates whether expense is billable or not.
 - `categoryId` (`string`, required)
-- `changeFields` (`("USER" | "DATE" | "PROJECT" | "TASK" | "CATEGORY" | "NOTES" | "AMOUNT" | "BILLABLE" | "FILE")[]`, optional) — Represents a list of expense change fields.
+- `changeFields` (`("USER" | "DATE" | "PROJECT" | "TASK" | "CATEGORY" | "NOTES" | "AMOUNT" | "BILLABLE" | "FILE")[]`, optional) — Only the fields named here change. Without it, Clockify answers 200 and changes nothing. `expenseChangeFields` from `@apet97/clockify115-sdk/updates` derives it from the fields that you change.
 - `date` (`string`, required) — Provides a valid yyyy-MM-ddThh:mm:ssZ format date.
 - `file` (`Blob | File | Buffer | Uint8Array | string`, optional)
 - `notes` (`string`, optional) — Represents notes for an expense.
@@ -54,12 +64,16 @@ A request type with body fields also accepts them nested: the path and query fie
 
 ## `delete`
 
+Delete an expense
+
 `DeleteExpensesRequest`:
 
 - `workspaceId` (`string`, required)
 - `expenseId` (`string`, required)
 
 ## `downloadReceipt`
+
+Download a receipt
 
 `DownloadReceiptExpensesRequest`:
 
