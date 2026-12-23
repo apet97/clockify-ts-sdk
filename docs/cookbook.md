@@ -149,7 +149,8 @@ const archivedProjects = await mapBounded(
 `client.expenses.list` returns `{ expenses: { expenses: [...], count } }`.
 `listExpensesFiltered` returns a flat `items[]` array, follows the `Last-Page`
 header and applies the `start`/`end` date bounds itself, because the server
-ignores those query parameters here
+ignores those query parameters here. Without `limit` it returns at most 50
+expenses, and `meta.hasMore` says that more match
 ([Expense date filtering](../wrapper/README.md#expense-date-filtering)).
 
 ```ts sdk-include=sdk-helper-cookbook.ts

@@ -48,7 +48,7 @@ const task = await resolveIntentRef(client, workspaceId, {
 - Kinds: projects, clients, tasks, tags, users, time-off policies and expense categories.
 - A `value` that looks like a Clockify ID passes without a read. A `name` is always a literal name, also 24 hexadecimal characters.
 - The term is trimmed, and Unicode spellings are compared locally, so a server filter cannot hide an equal accented name. Two matching IDs need a choice.
-- Archived records are skipped. `includeArchived: true` lets an archived record that the list returns match; it does not extend the server's list. If a name matches only archived records, the result is `not-found` with those candidates. The MCP work package stops before it creates or reuses that name.
+- Archived records are skipped. `includeArchived: true` lets an archived record that the list returns match; it does not extend the server's list. If a lookup with `name` matches only archived records, the result is `not-found` with those candidates; a lookup with `value` gives no candidates then. The MCP work package stops before it creates or reuses that name.
 - For a task, pass its project ID. A search of the whole workspace stops after five pages and reports incomplete coverage.
 - `readProjectTasks(client, workspaceId, projectId)` tells a refused project read from a verified list. A partial result does not show that a new record is necessary.
 - A missing ID never selects a record whose name equals the ID. If a requested client cannot be created, the work package does not reuse the project of another client by name.
