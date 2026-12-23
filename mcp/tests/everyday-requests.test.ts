@@ -262,6 +262,7 @@ describe("a day in words, said on Wednesday 23 December 2026", () => {
     it.each([
         ["tomorrow", "tomorrow", "2026-12-24", "2026-12-24"], ["monday", "friday", "2026-12-28", "2027-01-01"],
         ["2 january", "5 january", "2027-01-02", "2027-01-05"], ["2027-01-04", "wednesday", "2027-01-04", "2027-01-06"],
+        ["next monday", "next friday", "2026-12-28", "2027-01-01"], ["today", "next friday", "2026-12-23", "2026-12-25"],
     ])("plans work from %s to %s", async (start, end, from, through) => {
         const { twin, write, plan } = await wednesday();
         await write("clockify_schedule_work", { ...plan, start, end });
@@ -270,7 +271,7 @@ describe("a day in words, said on Wednesday 23 December 2026", () => {
 
     it.each([
         [{ issued_date: "yesterday" }, "2026-12-22", "2027-01-05"], [{ issued_date: "monday", due_date: "friday" }, "2026-12-21", "2026-12-25"],
-        [{ due_date: "15 january" }, "2026-12-23", "2027-01-15"],
+        [{ due_date: "15 january" }, "2026-12-23", "2027-01-15"], [{ issued_date: "next monday", due_date: "next friday" }, "2026-12-28", "2027-01-01"],
     ])("dates an invoice with %o", async (dates, issued, due) => {
         const { twin, write, invoice } = await wednesday();
         await write("clockify_invoice_client_work", { ...invoice, ...dates });

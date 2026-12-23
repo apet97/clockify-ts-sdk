@@ -23,10 +23,11 @@ export function pastDay(today: string, words: string): string | undefined {
 
 /** The same for a request about the future: the next one from the day `from` on. */
 function comingDay(today: string, words: string, from: string): string | undefined {
-    const given = plain(words);
-    if (SAYS_WHICH.test(given)) return read(today, given);
-    const day = read(from, given);
-    return day !== undefined && day < from ? read(`${Number(from.slice(0, 4)) + 1}-01-01`, given) : day;
+    const given = plain(words), saysWhich = SAYS_WHICH.test(given), day = read(saysWhich ? today : from, given);
+    if (day === undefined || day >= from) return day;
+    // "next monday" to "next friday" ends on the Friday after that Monday.
+    if (/^next\s/.test(given)) return read(from, given);
+    return saysWhich ? day : read(`${Number(from.slice(0, 4)) + 1}-01-01`, given);
 }
 
 /**
