@@ -223,9 +223,12 @@ describe("a time without a zone", () => {
 });
 
 it("sets the hourly rate of a project in major units and keeps the rest", async () => {
-    const { client, workspaceId, twin, write } = await session();
+    const { client, workspaceId, twin, call } = await session();
     const { id } = await client.projects.create({ workspaceId, name: "Intranet", billable: true, note: "Phase one" });
-    await write("clockify_projects_update", { projectId: id, hourlyRate: 120 });
+    const answer = await call("clockify_projects_update", { projectId: id, hourlyRate: 120 });
+    // The rate also counts for entries that exist (live-rates-on-entries.json rows 44 to 49), so the answer has to say which.
+    expect(JSON.parse(answer.text)).toMatchObject({ warnings: [{ code: "entries_repriced", message: expect.stringMatching(/today \(UTC\).*invoiced/) }] });
+    expect(JSON.parse((await call("clockify_projects_update", { projectId: id, note: "Phase one" })).text).warnings).toBeUndefined();
     expect(twin.state.projects.find((project) => project.id === id)).toMatchObject({ hourlyRate: { amount: 12000 }, name: "Intranet", billable: true, note: "Phase one" });
 });
 

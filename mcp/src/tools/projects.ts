@@ -363,7 +363,8 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 isPublic: z.boolean().optional(),
                 archived: z.boolean().optional(),
                 note: PROJECT_NOTE_SCHEMA.optional(),
-                hourlyRate: zNumberLike(z.number().refine((rate) => rate >= 0, "not negative")).optional(),
+                hourlyRate: zNumberLike(z.number().refine((rate) => rate >= 0, "not negative")).optional()
+                    .describe("Existing entries from today (UTC) on get it too, also invoiced ones."),
             },
             idempotent: true,
         },
@@ -383,14 +384,19 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 },
                 (body) => ctx.client.projects.update({ ...target, body }),
             );
-            const madePublic = wasPrivate && updated.public === true && patch.isPublic === undefined;
+            const warnings = [];
+            if (wasPrivate && updated.public === true && patch.isPublic === undefined) {
+                warnings.push({ code: "project_made_public", message: "The project was private and is public now, because the Free plan has no private projects." });
+            }
+            // live-rates-on-entries.json rows 44 to 49: a project rate without `since` counts from the last midnight in UTC.
+            if (hourlyRate !== undefined) {
+                warnings.push({ code: "entries_repriced", message: "Existing entries that use the project rate and start today (UTC) or later have the new rate now, also invoiced ones. Earlier entries keep their rate." });
+            }
             return successResult(
                 "clockify_projects_update",
                 updated,
                 { workspaceId: ctx.workspaceId, projectId },
-                writeReceipt("updated", "project", projectId, madePublic ? {
-                    warnings: [{ code: "project_made_public", message: "The project was private and is public now, because the Free plan has no private projects." }],
-                } : {}),
+                writeReceipt("updated", "project", projectId, warnings.length > 0 ? { warnings } : {}),
             );
         },
     );
