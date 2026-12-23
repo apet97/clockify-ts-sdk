@@ -91,6 +91,7 @@ describe("clockify_custom_fields_list", () => {
         expect(res.isError).toBeFalsy();
         expect(captured.listForWorkspace).toEqual({
             workspaceId: "ws-1",
+            "entity-type": ["TIMEENTRY", "USER"],
             page: 1,
             "page-size": 50,
         });
@@ -112,6 +113,7 @@ describe("clockify_custom_fields_list", () => {
         expect(res.isError).toBeFalsy();
         expect(captured.listForWorkspace).toEqual({
             workspaceId: "ws-1",
+            "entity-type": ["TIMEENTRY", "USER"],
             page: 4,
             "page-size": 25,
         });

@@ -43,7 +43,7 @@ export function registerCustomFieldsTools(server: McpServer, ctx: Context): void
         "clockify_custom_fields_list",
         {
             title: "List workspace custom fields",
-            description: "List custom field definitions in the workspace.",
+            description: "List the custom field definitions of time entries and of users; entityType tells which. Clockify answers with all of them, whatever `page` and `pageSize` say.",
             inputSchema: {
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
                 pageSize: zPageSize,
@@ -53,6 +53,8 @@ export function registerCustomFieldsTools(server: McpServer, ctx: Context): void
         async (args) => {
             const items: unknown[] = await ctx.client.customFields.listForWorkspace({
                 workspaceId: ctx.workspaceId,
+                // Without it Clockify leaves out the fields of users (directory-custom-fields.json rows 34 and 41).
+                "entity-type": ["TIMEENTRY", "USER"],
                 page: args.page ?? 1,
                 "page-size": args.pageSize ?? DEFAULT_PAGE_SIZE,
             });
@@ -230,7 +232,8 @@ export function registerCustomFieldsTools(server: McpServer, ctx: Context): void
                 projectId: z.string().min(1),
                 customFieldId: z.string().min(1),
                 status: z.enum(CUSTOM_FIELD_STATUSES).optional(),
-                defaultValue: z.string().optional(),
+                defaultValue: z.union([z.string(), z.number(), z.boolean(), z.array(z.string()), z.null()]).optional()
+                    .describe("In the form of the field's type: a number for NUMBER, true or false for CHECKBOX, a list for DROPDOWN_MULTIPLE, else text. null clears it."),
             },
             idempotent: true,
         },

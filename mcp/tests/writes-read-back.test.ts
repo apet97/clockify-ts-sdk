@@ -439,3 +439,29 @@ describe("an expense receipt", () => {
         expect(await client.expenses.get({ workspaceId, expenseId: String(made.id) })).toMatchObject({ fileId: expect.stringMatching(/\S/) });
     });
 });
+
+describe("custom fields", () => {
+    it("are listed for time entries and for users", async () => {
+        const { client, workspaceId, call } = await session();
+        for (const entityType of ["TIMEENTRY", "USER"] as const) {
+            await client.customFields.createForWorkspace({ workspaceId, body: { name: `Field ${entityType}`, type: "TXT", entityType, status: "VISIBLE" } });
+        }
+        const listed = (await call("clockify_custom_fields_list", {})).data as unknown as Json[];
+        expect(listed.map(({ entityType }) => entityType)).toEqual(expect.arrayContaining(["TIMEENTRY", "USER"]));
+    });
+
+    // directory-custom-fields.json rows 78 to 88: Clockify takes the value in the form of the field's type, and refuses text for it.
+    it.each([
+        ["NUMBER", 7], ["CHECKBOX", true], ["DROPDOWN_MULTIPLE", ["a"]], ["TXT", null],
+    ] as const)("of the type %s get a default on a project", async (type, defaultValue) => {
+        const { client, workspaceId, write } = await session();
+        const { id: projectId } = await client.projects.create({ workspaceId, name: "Site" });
+        const { id: customFieldId } = await client.customFields.createForWorkspace({
+            workspaceId, body: { name: "Field", type, status: "VISIBLE", ...(type === "DROPDOWN_MULTIPLE" && { allowedValues: ["a", "b"] }) },
+        });
+        const stored = async () => (await client.customFields.listForWorkspace({ workspaceId })).find(({ id }) => id === customFieldId)?.projectDefaultValues;
+        if (defaultValue === null) await write("clockify_project_custom_fields_update", { projectId, customFieldId, status: "VISIBLE", defaultValue: "old" });
+        await write("clockify_project_custom_fields_update", { projectId, customFieldId, status: "VISIBLE", defaultValue });
+        expect(await stored()).toMatchObject([{ projectId, value: defaultValue }]);
+    });
+});
