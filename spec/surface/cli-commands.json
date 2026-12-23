@@ -219,8 +219,8 @@
       "description": "Create an invoice draft."
     },
     {
-      "command": "clk115 expenses list [--limit N] [--page-size N] [--max-pages N] [--page N] [--offset N] [--with-meta] [--require-complete] [--start date] [--end date]",
-      "description": "List workspace expenses; date bounds are applied client-side across bounded pages."
+      "command": "clk115 expenses list [--limit N] [--page-size N] [--max-pages N] [--page N] [--offset N] [--with-meta] [--require-complete] [--user id] [--start date] [--end date]",
+      "description": "List your own expenses, or those of one person with `--user`; date bounds are applied client-side across bounded pages."
     },
     {
       "command": "clk115 expenses get <id>",

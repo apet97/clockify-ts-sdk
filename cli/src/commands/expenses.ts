@@ -61,7 +61,7 @@ export const registerExpensesCommand: Registrar = (program, services) => {
     const expenses = program.command("expenses").description("Inspect workspace expenses.");
 
     leafCommand(expenses, "list", "read")
-        .description("List expenses in the workspace.")
+        .description("List your own expenses, or those of another person with --user.")
         .addHelpText(
             "after",
             LISTED_MONEY_HELP + "\nExamples:\n" +
@@ -69,6 +69,7 @@ export const registerExpensesCommand: Registrar = (program, services) => {
                 "  $ clk115 expenses list --json --with-meta\n" +
                 "  $ clk115 expenses list --start 2026-06-01 --end 2026-06-30\n",
         )
+        .option("--user <id>", "List the expenses of this user. Clockify has no list of everybody's expenses.")
         .option("--with-meta", "Include scan metadata in JSON or as the final NDJSON line.")
         .option(
             "--limit <n>",
@@ -115,7 +116,7 @@ export const registerExpensesCommand: Registrar = (program, services) => {
                     requested = true;
                     return client.expenses.list(request);
                 },
-                { workspaceId },
+                { workspaceId, ...(opts.user !== undefined && { "user-id": opts.user as string }) },
                 {
                     page: opts.page as number,
                     offset: opts.offset as number,
@@ -254,7 +255,7 @@ export const registerExpensesCommand: Registrar = (program, services) => {
         .requiredOption("--amount <n>", EXPENSE_AMOUNT_HELP, parseExpenseAmount)
         .requiredOption("--category <id>", "Expense category ID.")
         .requiredOption("--date <date>", "Expense date (YYYY-MM-DD or ISO).")
-        .requiredOption("--user <id>", "Owning user ID.")
+        .requiredOption("--user <id>", "Owning user ID. Another user than now moves the expense to that person.")
         .option("--project <id>", "Project ID.")
         .option("--task <id>", "Task ID.")
         .option("--notes <text>", "Notes.")
@@ -281,9 +282,13 @@ export const registerExpensesCommand: Registrar = (program, services) => {
             if (opts.task) fields.taskId = opts.task;
             if (opts.notes !== undefined) fields.notes = opts.notes;
             if (opts.billable !== undefined) fields.billable = opts.billable;
+            // Clockify keeps the owner unless changeFields has USER (money-expenses.json rows 43 and 51), and refuses a
+            // move by a team manager (live-manager-expenses.json row 23), so USER goes only with another owner.
+            const { userId: owner } = await client.expenses.get({ workspaceId, expenseId: id });
+            const changeFields = expenseChangeFields({ ...fields, userId: owner === opts.user ? undefined : opts.user });
             const updated: { id?: string } = await dispatchedWrite(this, () => client.expenses.update({
                 ...fields,
-                changeFields: expenseChangeFields(fields),
+                changeFields,
                 userId: opts.user,
                 expenseId: id,
                 workspaceId,

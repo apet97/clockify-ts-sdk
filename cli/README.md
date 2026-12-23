@@ -158,7 +158,8 @@ and projects, `archiveAction` is `archived_by_call` or `already_archived`. Your 
 
 ### Expense lists
 
-`expenses list` prints a JSON array, NDJSON lines or a table. When `--limit` is reached, you have the first matching
+`expenses list` has the expenses of the key's owner, or of the person in `--user`. Clockify has no list of everybody's
+expenses. The command prints a JSON array, NDJSON lines or a table. When `--limit` is reached, you have the first matching
 rows. When `--max-pages` is reached first, matching expenses can stay unread. In both cases the command warns on stderr
 and exits 0, or exits 1 with `--require-complete`. To continue, keep the filters and the page size and add the printed
 `--page N --offset M --max-pages K`. At the last supported page the warning says that there is no next cursor.
@@ -252,7 +253,7 @@ also for zero rows. `--select` then applies to the NDJSON rows. A complete scan 
 | `clk115 webhooks recover <id> [--status FAILED\|RETRYING] [--forward url] [--limit N]` | List the deliveries of a webhook that Clockify could not complete, and optionally hand them to a local handler. |
 | `clk115 invoices list [--limit N] [--page N]` | List invoices in the workspace. |
 | `clk115 invoices create --client id --number N --currency USD --issued YYYY-MM-DD --due YYYY-MM-DD [--time-view-mode mode]` | Create an invoice draft. |
-| `clk115 expenses list [--limit N] [--page-size N] [--max-pages N] [--page N] [--offset N] [--with-meta] [--require-complete] [--start date] [--end date]` | List workspace expenses; date bounds are applied client-side across bounded pages. |
+| `clk115 expenses list [--limit N] [--page-size N] [--max-pages N] [--page N] [--offset N] [--with-meta] [--require-complete] [--user id] [--start date] [--end date]` | List your own expenses, or those of one person with `--user`; date bounds are applied client-side across bounded pages. |
 | `clk115 expenses get <id>` | Get one expense by ID. |
 | `clk115 expenses create --amount N --category id --date YYYY-MM-DD [--user id] [--project id] [--task id] [--notes text] [--billable\|--no-billable]` | Create an expense (scalar body; --user defaults to the API-key owner). |
 | `clk115 expenses update <id> --amount N --category id --date YYYY-MM-DD --user id [--project id] [--task id] [--notes text] [--billable\|--no-billable]` | Update an expense (full replace of amount, category, date). |

@@ -25,6 +25,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 - `start` and every other command that starts a timer print a warning on stderr when Clockify will refuse to stop it. For a timer without a field that the workspace requires, the warning names the field and the command that sets it: `clk115 stop --project <project>` sets it and stops the timer in one step, and `clk115 operations call timeEntries.update` sets a custom field. The other case is a timer from before a lock date that binds the caller's role.
 - `entries list` says on stderr when the page was full, as `reports detailed` does: `Page 1 is full (25 entries). Read on with --page 2.`
 - `reports attendance` and `shared-reports view` take `--page` and `--page-size`, and `shared-reports list` takes `--limit` and `--page`.
+- `expenses list --user <id>` lists the expenses of another person. Without it the list has your own expenses only, and the help and the README now say so. They promised the expenses of the workspace.
 
 ### Changed
 
@@ -91,6 +92,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 - `audit-log search` prints `userId`, `content` and `previousContent`, which say what changed. It also reads the rows under `response`, as Clockify's API document has them; that answer looked like an empty log. No recording shows a successful answer yet.
 - A name that only an archived project, client or tag has gives `project "Old Website" in workspace is archived` with its ID. It said that the record was not found in the workspace, the same as for a name that never existed.
 - `timeoff list --start` without `--end` is a usage error that asks for `--end`. Clockify answers it with a 400 that did not help.
+- `expenses update --user <id>` moves the expense when it belongs to another person. It reported success and kept the owner. The command reads the expense once before the write.
 
 ## [0.3.0] — 2026-12-14
 

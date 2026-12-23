@@ -587,6 +587,11 @@ const cases: readonly MutationCase[] = [
         action: "expenses.update",
         calls: [
             {
+                path: "expenses.get",
+                result: { id: "expense-1", userId: "user-1" },
+                expected: { workspaceId: WORKSPACE_ID, expenseId: "expense-1" },
+            },
+            {
                 path: "expenses.update",
                 result: { id: "expense-1" },
                 expected: {

@@ -734,7 +734,7 @@ describe.each([["create"], ["update", "example"]])("CLI-29 expenses %s", (...ope
         const send = vi.fn(async (_request: { amount: number }) => ({ id: "example" }));
         const fetchUser = vi.fn(async () => ({ id: user }));
         const exit = await run(["--json", "expenses", ...operation, "--amount", amount, "--category", "example",
-            "--user", user, "--date", "2026-01-01"], { expenses: { create: send, update: send }, users: { getCurrentUser: fetchUser } });
+            "--user", user, "--date", "2026-01-01"], { expenses: { create: send, update: send, get: async () => ({ id: "example", userId: user }) }, users: { getCurrentUser: fetchUser } });
         return { exit, sent: send.mock.calls.map(([request]) => request.amount) };
     };
 
