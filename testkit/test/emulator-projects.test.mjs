@@ -1118,26 +1118,36 @@ test("projects by client stand without regard to capital letters, first those wi
     assert.deepEqual([await names("ASCENDING"), await names("DESCENDING")], [rising, rising.toReversed()]);
 });
 
-test("a rate of a project that starts in the future has no recorded answer and stores nothing", async () => {
+test("a rate of a project that starts in the future is refused and stores nothing", async () => {
+    // Measured 2026-12-23 on developer.clockify.me: PUT and POST, each with the billing and the cost rate.
     const local = twin({ decisions: "recorded", seed: { projects: [project(20, "one", { hourlyRate: usd(1000) })] } }), before = structuredClone(local.state.projects);
     const later = new Date(local.now() + 86_400_000).toISOString().replace(/\.\d+Z/, "Z"), now = new Date(local.now()).toISOString().replace(/\.\d+Z/, "Z");
     for (const key of ["hourlyRate", "costRate"]) for (const [method, path, name] of [["PUT", "/projects/" + id(20), "one"], ["POST", "/projects", "new"]]) {
         const { status, data } = await send(local, method, path, { name, [key]: { amount: 5000, since: later } });
-        assert.deepEqual([status, data.parameter], [501, `body.${key}.since`], method + " " + key);
+        assert.deepEqual([status, data.code], [400, 501], method + " " + key);
+        assert.match(data.message, /^You entered invalid value for field : \[since\]\..* can't be in future\./);
     }
     assert.deepEqual(local.state.projects, before);
     assert.equal((await send(local, "PUT", "/projects/" + id(20), { name: "one", hourlyRate: { amount: 5000, since: now } })).data.hourlyRate.amount, 5000);
 });
 
-test("an estimate of a project that is no time or no number has no recorded answer and stores nothing", async () => {
+test("an estimate of a project that Clockify cannot read is refused and stores nothing", async () => {
     const local = createClockifyEmulator({ rateLimit: false }), before = structuredClone(local.state.projects), path = `/projects/${local.fixtures.projects.public.id}/estimate`;
-    const estimates = [...["8h", "08:00", "8", "PT8H ", "pt8h", 28_800, "P1D", ""].map(estimate => ({ timeEstimate: { active: true, type: "MANUAL", estimate } })),
-        ...["1,000", "abc", "", true].map(estimate => ({ budgetEstimate: { active: true, type: "MANUAL", estimate } })),
-        { timeEstimate: { active: true, type: "AUTO", estimate: "8h" } }, { timeEstimate: { active: false, type: "MANUAL", estimate: "8h" } }];
-    for (const body of estimates) {
-        const { status, data } = await send(local, "PATCH", path, body);
-        assert.deepEqual([status, data.parameter], [501, `body.${Object.keys(body)[0]}.estimate`], JSON.stringify(body));
+    const active = (key, estimate, more) => send(local, "PATCH", path, { [key]: { active: true, type: "MANUAL", estimate, ...more } });
+    // Measured 2026-12-23 on developer.clockify.me: "8h" and "08:00", and the budgets "abc" and "100000".
+    const noDuration = "JSON parse error: Cannot construct instance of `TimeEstimateRequest`, problem: Text cannot be parsed to a Duration";
+    for (const [estimate, more] of [["8h"], ["08:00"], ["8"], ["8h", { type: "AUTO" }], ["8h", { active: false }]]) {
+        assert.deepEqual(await active("timeEstimate", estimate, more), { status: 400, data: { code: 3002, message: noDuration } }, estimate);
+    }
+    assert.deepEqual(await active("budgetEstimate", "abc"), { status: 400,
+        data: { code: 3002, message: 'JSON parse error: Cannot deserialize value of type `long` from String "abc": not a valid `long` value' } });
+    // Java may read these, and no recording has them.
+    for (const [key, estimates] of [["timeEstimate", ["PT8H ", "pt8h", 28_800, "P1D", ""]], ["budgetEstimate", ["1,000", "", true]]]) for (const estimate of estimates) {
+        const { status, data } = await active(key, estimate);
+        assert.deepEqual([status, data.parameter], [501, `body.${key}.estimate`], JSON.stringify(estimate));
     }
     assert.deepEqual(local.state.projects, before);
-    assert.equal((await send(local, "PATCH", path, { timeEstimate: { active: true, type: "MANUAL", estimate: "PT8H" } })).data.timeEstimate.estimate, "PT8H");
+    assert.equal((await active("timeEstimate", "PT8H")).data.timeEstimate.estimate, "PT8H");
+    const { timeEstimate, budgetEstimate } = (await active("budgetEstimate", "100000")).data;
+    assert.deepEqual([timeEstimate.active, timeEstimate.estimate, budgetEstimate.active, budgetEstimate.estimate], [false, "PT8H", true, 100_000]);
 });

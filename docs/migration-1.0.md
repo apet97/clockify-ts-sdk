@@ -166,8 +166,8 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | A test that expects 403 from `timeOffPolicies.get` or `balances.listForPolicy` for a team manager, on a policy that holds a person that the manager manages and not the manager <!-- A policy that holds a person whom a team manager --> | Expect 501: no recording shows the answer of Clockify. |
 | A test that expects 400 when a project update names its own archived client <!-- An update of a project takes the archived client --> | Expect 200. Another archived client is still refused. |
 | Projects by `CLIENT_NAME` with the capital letters first <!-- Projects with `sort-column=CLIENT_NAME` come wit --> | Expect a, b, C, D, after the projects without a client. |
-| A project rate with a `since` in the future <!-- A new or an updated project with a rate whose `s --> | Expect 501, or send a `since` that has passed. |
-| A project estimate such as `8h` or `08:00`, or a budget as text <!-- An estimate of a project that is no duration suc --> | Send `PT8H` or a number; else expect 501. |
+| A project rate with a `since` in the future <!-- A new or an updated project with a rate whose `s --> | Expect 400, or send a `since` that has passed. |
+| A project estimate such as `8h` or `08:00`, or a budget as text <!-- An estimate of a project such as `8h` or `08:00` --> | Send `PT8H` or a number; else expect 400, or 501 for a form without a recording. |
 | A member who creates a tag or a client while `entityCreationPermissions` keeps it for administrators <!-- `whoCanCreateTags` and `whoCanCreateProjectsAndC --> | Expect 403, or let everybody create it in the settings. |
 | An empty list of created records for a seeded record of an unfollowed type, such as `INVOICES` <!-- The list of created records answers 501 for a ty --> | Expect 501. |
 | An expense at the edge of an approval period, submitted by a person west of UTC <!-- A submission or a resubmission of expenses answe --> | Expect 501, or put the expense on another day. |

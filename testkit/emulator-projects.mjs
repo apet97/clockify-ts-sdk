@@ -1,5 +1,6 @@
 import { administers, assignedTask, managesProject, rosterAssignment, tasksReserved } from "./emulator-controls.mjs";
 import { seesProject } from "./emulator-entities.mjs";
+import { refusal, whole } from "./emulator-money.mjs";
 import { estimatedTasks, fromTasks, noTimeEstimate } from "./emulator-project-controls.mjs";
 import { formatDuration, projectColor, projectDuration } from "./entry-shapes.mjs";
 import { find, malformedId, nameTaken, notInSet, outside, plain, text as filled, unseen } from "./emulator-values.mjs";
@@ -520,6 +521,17 @@ export function estimateRefusal({ timeEstimate, budgetEstimate }) {
 }
 
 /**
+ * The refusal of an amount that Clockify cannot read: a duration with a fraction (input-limits.json, project.time-fraction) or a text that does not begin
+ * as one, and a word as a budget (measured 2026-12-23 with "8h", "08:00" and "abc").
+ */
+export function unreadableEstimate({ timeEstimate, budgetEstimate }) {
+    const time = timeEstimate?.estimate, budget = whole(budgetEstimate?.estimate, "long");
+    return typeof time === "string" && /\.\d+[HM]|^[^\s+\-Pp]/.test(time) ?
+        refusal("JSON parse error: Cannot construct instance of `TimeEstimateRequest`, problem: Text cannot be parsed to a Duration", 400, 3002) :
+        budget?.status ? budget : undefined;
+}
+
+/**
  * The two estimates of a project after a write (live-project-writes.json rows 15 to 33, live-project-details.json rows 11 to 28). The active one takes the values of the request, an amount without its fraction (input-limits.json
  * row 53). The other one turns inactive and keeps its values and its reset, whatever the request says about them and also when it
  * leaves the estimate out (live-estimate-left-out.json rows 11 to 28). Without an active one both lose their reset. An inactive
@@ -528,7 +540,8 @@ export function estimateRefusal({ timeEstimate, budgetEstimate }) {
 export function estimatesAfter(project, body, state) {
     const held = { timeEstimate: { ...noTimeEstimate, ...project.estimate, ...project.timeEstimate }, budgetEstimate: project.budgetEstimate ?? null };
     const on = Object.keys(held).find(key => body[key]?.active), next = {};
-    const readable = { timeEstimate: isDuration, budgetEstimate: Number.isFinite }, unread = Object.keys(held).find(key => body[key]?.estimate != null && !readable[key](body[key].estimate));
+    // Clockify also reads a budget of digits in a text (measured 2026-12-23).
+    const readable = { timeEstimate: isDuration, budgetEstimate: value => Number.isFinite(whole(value)) }, unread = Object.keys(held).find(key => body[key]?.estimate != null && !readable[key](body[key].estimate));
     if (unread) return outside("The amount of this estimate is recorded only as " + (unread === "timeEstimate" ? durationForm : "a number") + ".", "body." + unread + ".estimate");
     const summed = Object.keys(held).find(key => key !== on && fromTasks(held[key]) && estimatedTasks(state, project.id, key).length);
     if (summed) return outside("No recording shows the amount that an estimate from tasks has after it turns inactive.", "body." + summed);
