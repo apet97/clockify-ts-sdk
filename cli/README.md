@@ -102,10 +102,13 @@ with `make mock-clockify`. The CLI accepts only a Clockify host or a loopback ho
 - `csv` follows RFC 4180. Text that a spreadsheet would run as a formula gets a leading `'`: it starts with `=`, `+`,
   `-`, `@`, the full-width form of one of them, a tab or a line break. A line break in a cell is a line feed. An empty
   cell that is alone on its line is `""`.
-- `clk115 reports` prints the rows of a report, one entry or group each. Other commands print Clockify's answer, one
-  line per record. `reports detailed` reads one page and warns when the page is full.
-- In a report row, a duration is in seconds and money is in minor units: 5 hours is `18000`, 500.00 is `50000`.
-  `reports detailed` has the duration inside `timeInterval`.
+- `clk115 reports` prints a table or CSV with one row for each entry or group, and a table has the total below it. The
+  columns are names, `hours` as a decimal number and one amount for each currency, such as `amount USD` with `150.50`.
+  With several `--groups`, each has a column and a row is one group of the last level. `reports weekly` has the hours of
+  each day. `reports attendance` prints Clockify's rows, with durations in seconds. `reports detailed` reads one page and
+  warns when the page is full. Other commands print Clockify's answer, one line per record.
+- With `--output json` or `ndjson`, a report is Clockify's answer as it is: a duration is in seconds and money is in minor
+  units, so 5 hours is `18000` and 500.00 is `50000`. `reports detailed` has the duration inside `timeInterval`.
 - Color is off when a stream is not a terminal, when `NO_COLOR` is set or `TERM` is `dumb`. `FORCE_COLOR` turns it on.
 - When the output cannot be written, the command exits 1 with `fatal: the output could not be written`. When the reader
   closes the pipe (`| head -1`), the command ends quietly. `batch` and `webhooks listen` stop and exit 1.
