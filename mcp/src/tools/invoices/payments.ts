@@ -14,7 +14,7 @@ import { INVOICE_UNITS, PAYMENT_UNITS } from "./units.js";
 const PAYMENT_PAGE_SIZE = policy.paging.toolPayments;
 const MAX_PAYMENT_PAGES = policy.paging.toolPaymentPages;
 
-function listPayments(ctx: Context, invoiceId: string) {
+export function listPayments(ctx: Context, invoiceId: string) {
     return collectPagedList(
         (page) => ctx.client.invoicePayments.list({
             workspaceId: ctx.workspaceId, invoiceId, page, "page-size": PAYMENT_PAGE_SIZE,

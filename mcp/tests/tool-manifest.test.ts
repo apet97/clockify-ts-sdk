@@ -64,7 +64,7 @@ describe("mcp tool manifest", () => {
         expect(summary.totalTools).toBe(167);
         expect(summary.workflowTools).toBe(25);
         expect(summary.domainTools).toBe(142);
-        expect(summary.destructiveTools).toBe(26);
+        expect(summary.destructiveTools).toBe(27);
         expect(summary.guardedTools).toBe(74);
         expect(summary.riskDistribution).toEqual({
             read: 67,

@@ -41,6 +41,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- `clockify_invoices_update_status` says that a status change deletes every recorded payment of the invoice. The preview lists the payments in `deletedPayments` with their sum, the receipt names them in `changed.deleted` with the warning `payments_deleted`, and nothing is sent when the payments changed after the preview. The tool has `destructiveHint: true`. Before, an invoice set to `SENT` again lost its payments and no answer said so.
 - The invoice tools name the unit of their numbers in `meta`: `amountUnit: "minor"`, `percentUnit` (a `tax` or `discount` of 1000 is 10 %) and, for items, `quantityUnit`. Before, an assistant could report an invoice of 607.86 as 60,786 and a discount of 5 % as 500.
 - `clockify_invoices_get`, `_update`, `_import_time` and `_items_add` return the warning `tax_not_charged` when the invoice has a tax and Clockify's tax amount is 0. The amount then looks final and lacks the tax.
 - Each answer with an hourly or cost rate (projects, members, tasks, entries, approval requests) has `amountUnit` and `rateUnit` in `meta`.

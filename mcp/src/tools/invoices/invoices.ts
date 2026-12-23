@@ -1,6 +1,7 @@
 import { policy } from "@apet97/clockify115-sdk/behavior";
 import type { ClockifyErrorCode } from "@apet97/clockify115-sdk/error-codes";
 import { clockifyErrorDetail } from "@apet97/clockify115-sdk/errors";
+import { toMajor } from "@apet97/clockify115-sdk/money";
 import { defined, type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
 import { invoiceUpdate, type InvoiceUpdateBody } from "@apet97/clockify115-sdk/updates";
 import type { McpServer } from "@modelcontextprotocol/server";
@@ -13,6 +14,7 @@ import { matchesError } from "../../error-matchers.js";
 import { checkedWrite, dispatchedWrite, defineGuardedTool, defineTool, replacedFields, successResult, unchangedSincePreview, writeReceipt, type RecoveryHint, type Warning } from "../../result.js";
 import { normalizeDate } from "../workflows/resolve.js";
 
+import { listPayments } from "./payments.js";
 import { INVOICE_UNITS, withTaxWarnings } from "./units.js";
 
 const INVOICE_STATUSES = ["UNSENT", "SENT", "PAID", "PARTIALLY_PAID", "VOID", "OVERDUE"] as const;
@@ -38,6 +40,22 @@ function invoiceStatusRecovery(err: unknown, code: ClockifyErrorCode): RecoveryH
         hint: "Clockify sets PAID and PARTIALLY_PAID from the payments. Record a payment of the balance with clockify_invoices_payments_create instead.",
         tool: "clockify_invoices_payments_create",
     };
+}
+
+/**
+ * The payments that a change to `status` deletes: all of them (money-owners.json rows 3 to 5, money-states.json rows 4 to 59).
+ * Clockify refuses PAID and PARTIALLY_PAID for an invoice with payments, so those two delete none.
+ */
+async function paymentsDeletedBy(ctx: Context, invoiceId: string, status: (typeof INVOICE_STATUSES)[number]) {
+    if (status === "PAID" || status === "PARTIALLY_PAID") return [];
+    return (await listPayments(ctx, invoiceId))
+        .map(({ id = "", amount, date, note }) => defined({ id, amount, date, note }))
+        .sort((a, b) => a.id.localeCompare(b.id));
+}
+
+function paymentsText(payments: ReadonlyArray<{ amount?: number | null }>): string {
+    const total = toMajor(payments.reduce((sum, { amount }) => sum + (amount ?? 0), 0)).toFixed(2);
+    return `${payments.length} ${payments.length === 1 ? "payment" : "payments"}, ${total} in total`;
 }
 
 function normaliseInvoiceDate(value: string, dayAs = "T00:00:00Z"): string {
@@ -326,7 +344,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
         {
             title: "Update invoice status",
             description:
-                "Requires invoice management access. Set invoice status. Balances determine PAID and PARTIALLY_PAID.",
+                "Requires invoice management access. Set invoice status. This deletes every recorded payment of the invoice: the preview lists them. Balances determine PAID and PARTIALLY_PAID.",
             inputSchema: {
                 invoiceId: z.string().min(1),
                 status: z.enum(INVOICE_STATUSES).describe("PAID follows payments: record one with clockify_invoices_payments_create."),
@@ -334,24 +352,45 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
             idempotent: true,
         },
         {
-            preview: async (args) => ({
-                action: "update_status",
-                entity: "invoice",
-                id: args.invoiceId,
-                status: args.status,
-                request: {
-                    workspaceId: ctx.workspaceId,
-                    invoiceId: args.invoiceId,
-                    body: { invoiceStatus: args.status },
-                },
-            }),
+            preview: async (args) => {
+                const deletedPayments = await paymentsDeletedBy(ctx, args.invoiceId, args.status);
+                return {
+                    action: "update_status",
+                    entity: "invoice",
+                    id: args.invoiceId,
+                    status: args.status,
+                    request: {
+                        workspaceId: ctx.workspaceId,
+                        invoiceId: args.invoiceId,
+                        body: { invoiceStatus: args.status },
+                    },
+                    ...(deletedPayments.length > 0 && {
+                        deletedPayments,
+                        warning: `The status change deletes every payment of this invoice: ${paymentsText(deletedPayments)}. Note them if you have to record them again.`,
+                    }),
+                };
+            },
             execute: async (preview) => {
-                await dispatchedWrite(() => ctx.client.invoices.updateStatus(preview.request));
+                const { deletedPayments = [] } = preview;
+                await checkedWrite(
+                    () => unchangedSincePreview("invoice", preview.id, deletedPayments, () => paymentsDeletedBy(ctx, preview.id, preview.status)),
+                    () => ctx.client.invoices.updateStatus(preview.request),
+                );
                 return successResult(
                     "clockify_invoices_update_status",
                     undefined,
                     { workspaceId: ctx.workspaceId, invoiceId: preview.id },
-                    writeReceipt("updated", "invoice", preview.id),
+                    deletedPayments.length === 0 ? writeReceipt("updated", "invoice", preview.id) : {
+                        entity: "invoice",
+                        changed: {
+                            updated: [{ type: "invoice", id: preview.id }],
+                            deleted: deletedPayments.map(({ id }) => ({ type: "invoice_payment", id })),
+                        },
+                        warnings: [{
+                            code: "payments_deleted",
+                            message: `Clockify deleted every payment of this invoice: ${paymentsText(deletedPayments)}. Record a payment that still counts again with clockify_invoices_payments_create.`,
+                        }],
+                    },
                 );
             },
         },

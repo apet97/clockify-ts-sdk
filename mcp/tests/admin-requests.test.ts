@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+
+import { session, type Json } from "./twin-session.js";
+
+// What an owner or admin asks for, checked against the records that the twin holds afterwards.
+
+describe("the status of an invoice with payments", () => {
+    async function paidInvoice() {
+        const run = await session();
+        const client = await run.client.clients.create({ workspaceId: run.workspaceId, name: "Acme" });
+        const invoice = await run.write("clockify_invoices_create", { clientId: client.id, number: "INV-1", currency: "USD", issuedDate: "2026-12-23", dueDate: "2027-01-23" });
+        const invoiceId = String(invoice.id);
+        await run.write("clockify_invoices_items_add", { invoiceId, description: "Work", itemType: "Service", quantity: 10, unitPrice: 10_000 });
+        const pay = (amount: number) => run.write("clockify_invoices_payments_create", { invoiceId, amount, paymentDate: "2026-12-23" });
+        const first = await pay(40_000), second = await pay(10_000);
+        const payments = async () => (await run.call("clockify_invoices_payments_list", { invoiceId })).data as unknown as Json[];
+        return { ...run, invoiceId, pay, payments, paid: [first.paymentId, second.paymentId] };
+    }
+
+    // money-owners.json rows 3 to 5, money-states.json rows 4 to 59
+    it.each(["SENT", "UNSENT", "OVERDUE", "VOID"])("%s names the payments that it deletes, before and after", async (status) => {
+        const { call, invoiceId, payments, paid } = await paidInvoice();
+
+        const preview = await call("clockify_invoices_update_status", { invoiceId, status, dry_run: true });
+        expect(preview.data.preview).toMatchObject({
+            deletedPayments: paid.map((id) => ({ id })),
+            warning: expect.stringMatching(/deletes.*2 payments.*500\.00/),
+        });
+
+        const done = await call("clockify_invoices_update_status", { invoiceId, status, confirm_token: preview.data.confirm_token });
+        expect(JSON.parse(done.text)).toMatchObject({
+            changed: { updated: [{ id: invoiceId }], deleted: paid.map((id) => ({ type: "invoice_payment", id })) },
+            warnings: [{ code: "payments_deleted" }],
+        });
+        expect(await payments()).toEqual([]);
+    });
+
+    it("sends nothing when a payment was recorded after the preview", async () => {
+        const { call, invoiceId, pay, payments } = await paidInvoice();
+        const preview = await call("clockify_invoices_update_status", { invoiceId, status: "SENT", dry_run: true });
+        await pay(5_000);
+
+        const refused = await call("clockify_invoices_update_status", { invoiceId, status: "SENT", confirm_token: preview.data.confirm_token });
+
+        expect(refused.text).toContain("changed after the preview");
+        expect(await payments()).toHaveLength(3);
+    });
+
+    it("has no warning without a payment", async () => {
+        const { write, warnings, invoiceId, call } = await paidInvoice();
+        await write("clockify_invoices_update_status", { invoiceId, status: "SENT" });
+        warnings.length = 0;
+        const preview = await call("clockify_invoices_update_status", { invoiceId, status: "OVERDUE", dry_run: true });
+        expect(preview.data.preview).not.toHaveProperty("warning");
+        await write("clockify_invoices_update_status", { invoiceId, status: "OVERDUE" });
+        expect(warnings).toEqual([]);
+    });
+});
