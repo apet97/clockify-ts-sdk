@@ -18,7 +18,7 @@ Generate an expense report
 - `currency` (`ClockifyApi.ContainsArchivedFilterV1 | null`, optional)
 - `dateRangeEnd` (`string`, required) — Provide date in format YYYY-MM-DDTHH:MM:SS.ssssss. The system interprets this value based on the user's timezone (provided in the timeZone request parameter or the timezone configured in the user profile)
 - `dateRangeStart` (`string`, required) — Provide date in format YYYY-MM-DDTHH:MM:SS.ssssss. The system interprets this value based on the user's timezone (provided in the timeZone request parameter or the timezone configured in the user profile)
-- `dateRangeType` (`"ABSOLUTE" | "TODAY" | "YESTERDAY" | "THIS_WEEK" | "LAST_WEEK" | "PAST_TWO_WEEKS" | "THIS_MONTH" | "LAST_MONTH" | "THIS_YEAR" | "LAST_YEAR" | null`, optional) — A preset such as LAST_WEEK replaces `dateRangeStart` and `dateRangeEnd` (measured for the detailed report). Both are still required. Leave the preset out, or send ABSOLUTE, to use the two dates.
+- `dateRangeType` (`"ABSOLUTE" | "TODAY" | "YESTERDAY" | "THIS_WEEK" | "LAST_WEEK" | "PAST_TWO_WEEKS" | "THIS_MONTH" | "LAST_MONTH" | "THIS_YEAR" | "LAST_YEAR" | null`, optional) — Ignored: Clockify uses `dateRangeStart` and `dateRangeEnd`.
 - `exportType` (`"JSON" | "JSON_V1" | "PDF" | "CSV" | "XLSX" | "ZIP" | null`, optional) — Represents an export type
 - `invoicingState` (`"INVOICED" | "UNINVOICED" | "ALL" | null`, optional) — Represents an invoicing state
 - `note` (`string | null`, optional) — Represents a search term for filtering report entries by note

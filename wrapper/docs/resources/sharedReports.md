@@ -18,7 +18,7 @@ Public/bare GET of a shared report or export
 - `sortOrder` (`"ASCENDING" | "DESCENDING"`, optional) — Sort direction for shared report rows (ASCENDING or DESCENDING).
 - `page` (`number`, optional) — 1-based page number (integer, default 1).
 - `pageSize` (`number`, optional) — Number of rows per page for shared report execution (integer, default 50).
-- `timeViewMode` (`ClockifyApi.TimeViewMode`, optional) — Time view mode used to compute and display time entries and dates: TIME_SENSITIVE_VIEW (the server default when omitted) or AGGREGATED_TIME_VIEW. AGGREGATED_TIME_VIEW returns 400 code 501 "Action cannot be performed because Original time view is disabled on workspace." unless the workspace enables Original time view; any other value returns 400.
+- `timeViewMode` (`ClockifyApi.TimeViewMode`, optional) — How times and dates are computed and displayed: TIME_SENSITIVE_VIEW (the server default when omitted) or AGGREGATED_TIME_VIEW. AGGREGATED_TIME_VIEW returns 400 code 501 "Action cannot be performed because Original time view is disabled on workspace." unless the workspace enables Original time view; any other value returns 400.
 
 ## `list`
 

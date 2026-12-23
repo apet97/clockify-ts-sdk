@@ -41364,7 +41364,7 @@
      }
     },
     "TimeViewMode": {
-     "description": "Time view mode used to compute and display time entries and dates: TIME_SENSITIVE_VIEW (the server default when omitted) or AGGREGATED_TIME_VIEW. AGGREGATED_TIME_VIEW returns 400 code 501 \"Action cannot be performed because Original time view is disabled on workspace.\" unless the workspace enables Original time view; any other value returns 400.",
+     "description": "How times and dates are computed and displayed: TIME_SENSITIVE_VIEW (the server default when omitted) or AGGREGATED_TIME_VIEW. AGGREGATED_TIME_VIEW returns 400 code 501 \"Action cannot be performed because Original time view is disabled on workspace.\" unless the workspace enables Original time view; any other value returns 400.",
      "in": "query",
      "name": "timeViewMode",
      "required": false,
@@ -44742,7 +44742,7 @@
    "op": "replace",
    "path": "/components/schemas/AttendanceReportRequest/properties/dateRangeType/description",
    "was": "2c7edb77b417f6d1",
-   "value": "A preset such as LAST_WEEK replaces `dateRangeStart` and `dateRangeEnd` (measured for the detailed report). Both are still required. Leave the preset out, or send ABSOLUTE, to use the two dates."
+   "value": "Ignored: Clockify uses `dateRangeStart` and `dateRangeEnd`."
   },
   {
    "op": "add",
@@ -47373,7 +47373,7 @@
       "type": "string"
      },
      "value": {
-      "description": "Value used for comparison. Durations are represented as hours multiplied by 100; start and end filters use 24-hour notation.",
+      "description": "Value to compare with. Durations: hours × 100. Start and end: 24-hour notation.",
       "type": "string"
      }
     },
@@ -51887,7 +51887,7 @@
    "op": "replace",
    "path": "/components/schemas/DetailedReportRequest/properties/dateRangeType/description",
    "was": "2c7edb77b417f6d1",
-   "value": "A preset such as LAST_WEEK replaces `dateRangeStart` and `dateRangeEnd`. Both are still required. Leave the preset out, or send ABSOLUTE, to use the two dates."
+   "value": "A preset such as LAST_WEEK replaces `dateRangeStart` and `dateRangeEnd`, which stay required. ABSOLUTE or no preset uses the two dates."
   },
   {
    "op": "add",
@@ -54852,7 +54852,7 @@
    "op": "replace",
    "path": "/components/schemas/ExpenseReportFilterV1/properties/dateRangeType/description",
    "was": "11f13cd2e096ba6d",
-   "value": "A preset such as LAST_WEEK replaces `dateRangeStart` and `dateRangeEnd` (measured for the detailed report). Both are still required. Leave the preset out, or send ABSOLUTE, to use the two dates."
+   "value": "Ignored: Clockify uses `dateRangeStart` and `dateRangeEnd`."
   },
   {
    "op": "add",
@@ -57493,7 +57493,7 @@
    "op": "replace",
    "path": "/components/schemas/InvoiceFilterRequest/properties/exactAmount/description",
    "was": "90018ce2f0ba9cc5",
-   "value": "If provided, filters invoices with the exact amount, in minor units (5000 = 50.00)."
+   "value": "Exact amount, in minor units (5000 = 50.00)."
   },
   {
    "op": "add",
@@ -57519,7 +57519,7 @@
    "op": "replace",
    "path": "/components/schemas/InvoiceFilterRequest/properties/exactBalance/description",
    "was": "687f705c02edda1e",
-   "value": "If provided, filters invoices with the exact balance, in minor units (5000 = 50.00)."
+   "value": "Exact balance, in minor units (5000 = 50.00)."
   },
   {
    "op": "add",
@@ -57545,7 +57545,7 @@
    "op": "replace",
    "path": "/components/schemas/InvoiceFilterRequest/properties/greaterThanAmount/description",
    "was": "c9822bc4506c5f94",
-   "value": "If provided, filters invoices with amount greater than specified, in minor units (5000 = 50.00)."
+   "value": "Amount greater than this, in minor units (5000 = 50.00)."
   },
   {
    "op": "add",
@@ -57571,7 +57571,7 @@
    "op": "replace",
    "path": "/components/schemas/InvoiceFilterRequest/properties/greaterThanBalance/description",
    "was": "4393041340e91496",
-   "value": "If provided, filters invoices with balance greater than specified, in minor units (5000 = 50.00)."
+   "value": "Balance greater than this, in minor units (5000 = 50.00)."
   },
   {
    "op": "add",
@@ -57634,7 +57634,7 @@
    "op": "replace",
    "path": "/components/schemas/InvoiceFilterRequest/properties/lessThanAmount/description",
    "was": "29c9cc8f588bd3d8",
-   "value": "If provided, filters invoices with amount less than specified, in minor units (5000 = 50.00)."
+   "value": "Amount less than this, in minor units (5000 = 50.00)."
   },
   {
    "op": "add",
@@ -57660,7 +57660,7 @@
    "op": "replace",
    "path": "/components/schemas/InvoiceFilterRequest/properties/lessThanBalance/description",
    "was": "250dcb8f6d69dc0c",
-   "value": "If provided, filters invoices with balance less than specified, in minor units (5000 = 50.00)."
+   "value": "Balance less than this, in minor units (5000 = 50.00)."
   },
   {
    "op": "add",
@@ -64590,7 +64590,7 @@
    "op": "replace",
    "path": "/components/schemas/SummaryReportRequest/properties/dateRangeType/description",
    "was": "2c7edb77b417f6d1",
-   "value": "A preset such as LAST_WEEK replaces `dateRangeStart` and `dateRangeEnd` (measured for the detailed report). Both are still required. Leave the preset out, or send ABSOLUTE, to use the two dates."
+   "value": "A preset such as LAST_WEEK replaces `dateRangeStart` and `dateRangeEnd`, which stay required. ABSOLUTE or no preset uses the two dates."
   },
   {
    "op": "add",
@@ -75698,7 +75698,7 @@
    "op": "replace",
    "path": "/components/schemas/WeeklyReportRequest/properties/dateRangeType/description",
    "was": "2c7edb77b417f6d1",
-   "value": "A preset such as LAST_WEEK replaces `dateRangeStart` and `dateRangeEnd` (measured for the detailed report). Both are still required. Leave the preset out, or send ABSOLUTE, to use the two dates."
+   "value": "A preset such as LAST_WEEK replaces `dateRangeStart` and `dateRangeEnd`, which stay required. ABSOLUTE or no preset uses the two dates."
   },
   {
    "op": "add",
