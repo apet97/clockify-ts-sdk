@@ -17,7 +17,7 @@ Both reach the same workspace. Choose by task:
 | List or export records that you do not change | `--fields` or `--output csv` print only your columns. MCP list tools return whole records. |
 | A report that the user only reads | `clk115 reports summary` or `detailed`: no schema lookup. |
 | Resumable changes to completed entries, projects, clients, tags or tasks | `clk115 plan` and `clk115 apply` |
-| Other operations from a file | `clk115 batch`: it checks every row first. |
+| Other operations from a file | `clk115 batch` |
 | One write that the user reviews first | The MCP preview if the server is connected, otherwise `--dry-run` |
 
 ## Before the first call
@@ -47,14 +47,14 @@ clk115 operations show projects.update --json       # schema, route; --fields cl
 
 ```sh
 clk115 projects list --json
-clk115 operations call tags.list -q archived=false -q page-size=200
-clk115 entries list --limit 200 --output csv --fields id,description,start > entries.csv
+clk115 api GET '/workspaces/{workspaceId}/tags' --all --require-complete --json  # every page
+clk115 entries list --limit 200 --output csv --fields id,description,start
 ```
 
-`--json` prints one document, `--output ndjson` one line per record, `--output csv` a spreadsheet. Full records are
-large, so keep only the fields that you need with `--fields a,b.c`. A `WARN Unknown --fields` on stderr names the
-available fields. `reports detailed` and `entries list` (25 rows, `--limit` up to 200) warn when a page is full: read
-on with `--page`. If the role cannot see amounts, a report runs again without them and warns.
+`--json` prints one document, `--output ndjson` one line per record, `--output csv` a spreadsheet. A report is one
+document: for its rows, use `csv`. Keep only the fields that you need with `--fields a,b.c`. A `WARN Unknown --fields` on
+stderr names the available fields. Lists (25 rows, `--limit` up to 200) and `reports detailed` warn when a page is full:
+read on with `--page`. If the role cannot see amounts, a report runs again without them and warns.
 
 ## Write
 

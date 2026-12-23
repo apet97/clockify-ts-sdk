@@ -114,6 +114,7 @@ Do not set `baseUrl` for normal Clockify use. It is for tests against a mock or 
   warns when the page is full. Other commands print Clockify's answer, one line per record.
 - With `--output json` or `ndjson`, a report is Clockify's answer as it is: a duration is in seconds and money is in minor
   units, so 5 hours is `18000` and 500.00 is `50000`. `reports detailed` has the duration inside `timeInterval`.
+  For one line per row, add `--select timeentries`, or `--select groupOne` for `reports summary`.
 - Color is off when a stream is not a terminal, when `NO_COLOR` is set or `TERM` is `dumb`. `FORCE_COLOR` turns it on.
 - When the output cannot be written, the command exits 1 with `fatal: the output could not be written`. When the reader
   closes the pipe (`| head -1`), the command ends quietly. `batch` and `webhooks listen` stop and exit 1.

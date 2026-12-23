@@ -13,7 +13,7 @@ The schemas are large, so pass the required arguments directly. If a report tool
 - Dates are `YYYY-MM-DDTHH:MM:SS` in the request's `timeZone`. Never take a day by cutting a report timestamp.
 - Amounts are minor units. `meta.totalAmountMajor` is already converted.
 - After `amounts_hidden`, report time only. Never compute money from rates.
-- Only owners and admins create a shared report through the API. Others use the share icon in the web app.
+- Owners and admins create shared reports. Another role can create a private one only if it sees billable rates: check `access` of `clockify_status`. Otherwise, use the share icon in the web app.
 
 If the user only reads the numbers, the command line costs fewer tokens:
 

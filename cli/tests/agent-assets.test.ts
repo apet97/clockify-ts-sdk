@@ -211,7 +211,11 @@ describe("the skills", () => {
         expect(line).toMatch(/^- Editing an entry in an approved period is refused, the owner included, and a Member cannot delete one .*The owner's delete was not measured/);
         expect(read("docs/api-behavior.md")).toContain("add a new entry to an approved period (201, measured)");
         expect(line).toMatch(/New time in that period is accepted \(201\)/);
-        expect(line).toContain("`clockify_approvals_resubmit`");
+        expect(read("docs/api-behavior.md")).toContain("A resubmission works only while the request is PENDING");
+        expect(line).not.toContain("resubmit");
+        const approved = read("cli/plugin/skills/clockify-mcp/references/approvals.md").split("\n").find((text) => text.includes("an entry in an approved week")) ?? "";
+        expect(approved).toMatch(/`state: "WITHDRAWN_APPROVAL"`.*`clockify_approvals_submit`/);
+        expect(approved).not.toContain("resubmit");
     });
 
     it.each(REFERENCES)("%s is linked from its SKILL.md, so an agent can find it", (page) => {
