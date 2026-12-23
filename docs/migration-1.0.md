@@ -26,6 +26,7 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | `description` of a time entry as `string` <!-- `TimeEntry.description` and `TimeEntriesTimeEntr --> | `string \| null`: handle `null`. |
 | A test double of `TimeEntry` without a start <!-- `DateTimeInterval.start` is required, because ea --> | Set `timeInterval.start`. |
 | `!== undefined` or a default for a response field that Clockify sends as `null` <!-- Generated response types now say ` --> | Test for `null` too, for example `entry.tagIds ?? []` or `entry.timeInterval?.end == null`. |
+| An exhaustive `switch` over a status, a type or a feature in a change of `ws.changes()` <!-- The names in a `RecordChange` of the change feed --> | Add a `default` branch: the type is the known names plus `string`. |
 | An exhaustive `switch` over `WorkspacesFeature` <!-- Generated response types now say ` --> | Add its 11 new values. |
 | `HolidayDto.projectId`, `taskId` and project total `taskId` as `string` <!-- `HolidayDto` `projectId` and `taskId`, `ProjectA --> | `string \| null`, for example `holiday.projectId ?? undefined`. |
 | A destructuring default such as `{ taskName = "" }` for one of 92 response fields <!-- 92 more response fields declare the `null` that --> | `row.taskName ?? ""`: a default does not replace `null`. Do not send the `null` back in an update. |

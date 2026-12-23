@@ -53,6 +53,18 @@ export function scopeForDelivery(workspaceId: string, { event, payload }: Webhoo
 const MAX_WALKS = 3;
 
 type ListFilter = readonly ["archived", boolean] | readonly ["status", "ACTIVE" | "DONE"];
+/**
+ * Whether a row can belong to a list with this filter. A task status that this SDK does not know can be in the list of the active tasks,
+ * in the list of the done ones or in both. Any other mismatch says that Clockify ignored the filter.
+ */
+function fits({ data }: SyncRecord, [field, value]: ListFilter): boolean {
+    return data[field] === value || (field === "status" && laterStatus(data));
+}
+
+function laterStatus({ status }: SyncRecord["data"]): boolean {
+    return typeof status === "string" && status !== "ACTIVE" && status !== "DONE";
+}
+
 type List = (request: PaginatedRequest) => HttpResponsePromise<readonly unknown[]>;
 
 function checkComplete(kind: SyncKind, response: RawResponse) {
@@ -185,7 +197,7 @@ export async function refreshScope(
         for await (const item of iterator) {
             const row = rowFor(ws.workspaceId, kind, item, parent);
             const key = recordKey(row);
-            if (filter && row.data[filter[0]] !== filter[1]) {
+            if (filter && !fits(row, filter)) {
                 throw new Error("Inconsistent " + kind + " response for the " + filter[0] + " filter.");
             }
             if (rows.has(key)) {
@@ -202,7 +214,7 @@ export async function refreshScope(
             // A record that is deleted during the walk moves each later row up by one, so a row can slip to a page that was
             // read already. A known row counts as gone only when a second walk does not find it either.
             const known = previous.filter((row) => row.kind === kind && (!parent || parentOf(row) === parent) &&
-                (!filter || row.data[filter[0]] === filter[1])).map(recordKey);
+                (!filter || fits(row, filter))).map(recordKey);
             for (let missing = known.filter((key) => !rows.has(key)); missing.length > 0;) {
                 for (const [key, row] of (await walk(kind, list, parent, filter)).rows) rows.set(key, row);
                 const still = missing.filter((key) => !rows.has(key));
@@ -211,7 +223,9 @@ export async function refreshScope(
             }
         }
         for (const [key, row] of rows) {
-            if (into.has(key)) throw new Error("Inconsistent " + kind + " result across pages or filters.");
+            const twice = into.get(key);
+            const inBothLists = filter && twice && parentOf(twice) === parent && laterStatus(twice.data) && laterStatus(row.data);
+            if (twice && !inBothLists) throw new Error("Inconsistent " + kind + " result across pages or filters.");
             into.set(key, row);
         }
     }

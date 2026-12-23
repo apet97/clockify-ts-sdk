@@ -9,6 +9,7 @@ type Check = (value: unknown) => boolean;
 type Checks<T> = { [K in keyof T as string extends K ? never : number extends K ? never : K]-?: Check };
 type Listed<K extends SyncKind> = NonNullable<RecordChange<K>["after"]>;
 
+/** Also for a name that Clockify chooses from a list (a status, a type, a feature): it adds names, and a new one must not stop the feed. */
 const text = (value: unknown) => typeof value === "string";
 const flag = (value: unknown) => typeof value === "boolean";
 const numeric = (value: unknown) => typeof value === "number" && Number.isFinite(value);
@@ -26,14 +27,6 @@ const records = optional(list(isRecord));
 function fields<T>(checks: Checks<T>): Check {
     const entries = Object.entries<Check>(checks);
     return value => isRecord(value) && entries.every(([key, check]) => check(value[key]));
-}
-
-/**
- * A state that a reader of the feed decides by. Every other name that Clockify chooses from a list (a feature, a format, a day) only has
- * to be text: Clockify adds such names, and one new name must not stop the feed.
- */
-function oneOf<T extends string>(values: Record<T, true>): Check {
-    return value => text(value) && Object.hasOwn(values, value);
 }
 
 const fieldValue: Check = value => value == null || text(value) || numeric(value) || flag(value) || strings(value) || isRecord(value);
@@ -120,10 +113,7 @@ const checks = {
             customFieldId: optionalText, customFieldName: optionalText, customFieldType: optionalText,
             userId: optionalText, value: () => true,
         }))),
-        status: oneOf<ClockifyApi.AccountStatus>({
-            ACTIVE: true, PENDING_EMAIL_VERIFICATION: true, DELETED: true,
-            NOT_REGISTERED: true, LIMITED: true, LIMITED_DELETED: true,
-        }),
+        status: text,
     },
     projects: {
         ...named, billable: flag, public: flag, color: optionalText, template: optionalFlag, favorite: optionalFlag,
@@ -150,7 +140,7 @@ const checks = {
         id, name: text, projectId: id, billable: flag, duration: nullableText, costRate: nullableRate, hourlyRate: nullableRate,
         active: optionalFlag, estimate: optionalText, budgetEstimate: nullable(numeric),
         assigneeId: nullableText, assigneeIds: optional(strings), userGroupIds: optional(strings),
-        status: oneOf<ClockifyApi.TaskStatus>({ ACTIVE: true, DONE: true, ALL: true }),
+        status: text,
     },
     timeEntries: {
         id, workspaceId: id, userId: id, billable: flag, isLocked: flag, timeInterval: interval,
@@ -159,7 +149,7 @@ const checks = {
         hourlyRate: nullableRate, costRate: nullableRate, customFieldValues: records, kioskId: nullableText,
         kiosk: nullableObject, project: nullableObject, tags: records, task: nullableObject, user: nullableObject,
         description: value => value === null || text(value),
-        type: oneOf<ClockifyApi.TimeEntryType>({ REGULAR: true, BREAK: true, HOLIDAY: true, TIME_OFF: true }),
+        type: text,
     },
     customFields: {
         id, name: optionalText, description: nullableText, workspaceId: optionalText, placeholder: nullableText,

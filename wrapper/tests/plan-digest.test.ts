@@ -53,10 +53,15 @@ describe("plan snapshots", () => {
     });
 
     it("rejects fields that JSON would omit, coerce or replace, including nested array values", async () => {
-        for (const invalid of [undefined, NaN, Infinity, -Infinity, -0, 1n, Symbol("tag"), () => null]) {
+        for (const invalid of [undefined, NaN, Infinity, -Infinity, 1n, Symbol("tag"), () => null]) {
             expect(() => snapshotJson({ body: { description: invalid } })).toThrow(TypeError);
             await expect(planDigest({ items: [invalid] })).rejects.toThrow(TypeError);
         }
+    });
+
+    it("takes a negative zero as the 0 that JSON sends", async () => {
+        expect(Object.is(snapshotJson({ amount: -0 }).amount, 0)).toBe(true);
+        expect(await planDigest([-0])).toBe(await planDigest([0]));
     });
 
     it("does not execute accessors or serialization hooks", () => {
