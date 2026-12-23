@@ -77,16 +77,22 @@ type StoppedEntry = Awaited<ReturnType<ClockifyApiClient["timeEntries"]["updateF
 /**
  * Whether new time on this project, or on this task of it, should be billable. Clockify saves an entry that names no
  * `billable` as not billable, also on a billable project (addon-user-tokens.json), and such time is on no invoice.
- * Only where administrators alone may change the flag does a member's entry take the flag of its project
- * (live-settings-billable.json rows 31 and 34). False when the project cannot be read.
+ * With a task, both have to be billable: where administrators alone may change the flag, Clockify refuses `true` on a
+ * project that is not billable (live-settings-billable.json). False when a record cannot be read.
  */
 export async function isBillableWork(
     client: Pick<ClockifyApiClient, "projects" | "tasks">,
     work: { workspaceId: string; projectId: string; taskId?: string | undefined },
 ): Promise<boolean> {
     const { workspaceId, projectId, taskId } = work;
-    const read = taskId ? client.tasks.get({ workspaceId, projectId, taskId }) : client.projects.get({ workspaceId, projectId });
-    return read.then((record: { billable?: boolean | null }) => record.billable === true, () => false);
+    try {
+        const records: { billable?: boolean | null }[] = await Promise.all([
+            client.projects.get({ workspaceId, projectId }), ...(taskId ? [client.tasks.get({ workspaceId, projectId, taskId })] : []),
+        ]);
+        return records.every(({ billable }) => billable === true);
+    } catch {
+        return false;
+    }
 }
 
 export type StoppedTimer =

@@ -32,7 +32,7 @@ export const registerLogCommand: Registrar = (program, services) => {
         .option("-p, --project <name|id>", "Project name or ID.")
         .option("-t, --task <name|id>", "Task name or ID.")
         .option("--tag <name|id...>", "Tag name(s) or ID(s). Repeat the flag for multiple tags.")
-        .option("--billable", "Mark the entry as billable. Without a flag it is billable when its project, or its task, is.")
+        .option("--billable", "Mark the entry as billable. Without a flag it is billable when its project is, and its task if it has one.")
         .option("--no-billable", "Mark the entry as not billable.")
         .option("--end <iso>", "End timestamp (ISO 8601). Defaults to now.")
         .action(async function (
@@ -68,6 +68,7 @@ export const registerLogCommand: Registrar = (program, services) => {
                 id: created.id ?? "",
                 description: created.description ?? "",
                 duration: created.timeInterval?.duration ?? "",
+                billable: created.billable ?? false,
                 start: startIso,
                 end: endIso,
             };

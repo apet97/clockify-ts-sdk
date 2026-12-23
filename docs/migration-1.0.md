@@ -37,6 +37,7 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | Responses without a size limit | At most 32 MiB for a typed response and 64 KiB for a 429 body. |
 | A page walk that went on over repeated or skipped pages | The walk fails. A walk without a finite limit fails after 5,000 requests (`IncompletePagesError`). |
 | An exhaustive `switch` over `canPerform` evidence | Add `"derived"`, which is only a refusal. |
+| `ws.work.log` or `ws.work.start` on a billable project without `billable`, or with the `userId` of somebody else in the context <!-- `ws.work.log` and `ws.work.start` make time on a --> | The time is now billable: pass `billable: false` for time that stays off. A `userId` that is not the owner of the credential is refused: use `timeEntries.createForUser`. |
 | `ws.work.log`, `ws.work.start`, `ws.work.stop` or `resolveIntentRef` with a field that they do not know, such as `projectId` or `startTime` (they ignored it) <!-- `ws.work.log`, `ws.work.start`, `ws.work.stop` and `resolveIntentRef` refuse --> | Pass only their fields: `project: { id }`, `task: { id }`, `tags: [{ id }]`; in `log`, `date` with `time`, or `start`; in a reference, `id` or `name`. An unknown field throws a `TypeError` before any request: `Unknown field "projectId". Use project: { id }.` |
 
 ## CLI
