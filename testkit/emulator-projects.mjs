@@ -334,14 +334,14 @@ function projectField({ id, name, type, status, workspaceDefaultValue, projectDe
     return { customFieldId: id, name, type, value: own?.value ?? workspaceDefaultValue ?? null, status: own?.status ?? status };
 }
 
-/** Whether the twin has no answer for a hydrated project. A member and a team manager get its expenses, also those of others (live-everyday-gaps.json rows 80 to 83). */
+/** Whether the twin has no answer for a hydrated project. A member and a team manager get its expenses while onlyAdminsSeeProjectStatus is off (live-everyday-gaps.json rows 80 to 83). */
 export function hydrationUnseen(rows, { role, workspace }) {
     if (!rows.every(Boolean)) return true;
     if (administers(role)) return false;
-    const hides = role === "member" && workspace.workspaceSettings.onlyAdminsSeeProjectStatus !== false;
-    if (!rows.some(row => (row.expenses.length && !["member", "team_manager"].includes(role)) || (hides && row.tasks.some(task => task.duration)))) return false;
-    outside(hides ? "No recording shows a member a hydrated project with task totals while onlyAdminsSeeProjectStatus is on. Leave hydrated out and read the tasks by themselves." :
-        "No recording shows a project manager a hydrated project with expenses. Leave hydrated out and read the expenses by themselves.", "query.hydrated");
+    const hides = workspace.workspaceSettings.onlyAdminsSeeProjectStatus !== false, spent = (hides || role === "project_manager") && rows.some(row => row.expenses.length);
+    if (!spent && !(hides && role === "member" && rows.some(row => row.tasks.some(task => task.duration)))) return false;
+    outside("No recording shows a " + role.replace("_", " ") + " a hydrated project with " + (spent ? "expenses" : "task totals") + (hides ? " while onlyAdminsSeeProjectStatus is on" : "") +
+        ". Leave hydrated out and read the " + (spent ? "expenses" : "tasks") + " by themselves.", "query.hydrated");
     return true;
 }
 

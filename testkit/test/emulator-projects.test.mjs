@@ -761,7 +761,8 @@ test("a hydrated project shows no expense or total that the caller may not see, 
         assert.deepEqual(rates, [usd(77), null]);
         return found;
     };
-    assert.deepEqual(await statuses(false), [200, 200, 200, 501, 200, 200]);
+    // A member sees the expenses while the setting is off (live-everyday-gaps.json rows 80 and 81). No recording has them while it is on.
+    assert.deepEqual(await statuses(false), [200, 200, 200, 200, 200, 200]);
     assert.deepEqual(await statuses(true), [200, 200, 501, 501, 200, 200]);
 });
 
