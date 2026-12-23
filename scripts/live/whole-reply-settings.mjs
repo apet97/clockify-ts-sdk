@@ -568,6 +568,84 @@ const approvalsBy = (period, words, { inside, next, others }) => ({
 const monthly = approvalsBy("MONTHLY", "the month", { inside: "2016-10-12", next: "2016-11-01", others: ["WEEKLY", "SEMI_MONTHLY"] });
 const semiMonthly = approvalsBy("SEMI_MONTHLY", "half months", { inside: "2016-10-20", next: "2016-10-16", others: ["WEEKLY", "MONTHLY"] });
 
+// Without `types` the list leaves out the requests for expenses.
+const EVERY_PENDING = { ...PAGE, status: "PENDING", types: "TIMESHEET,EXPENSE,TIMESHEET_AND_EXPENSE" };
+/**
+ * More of the approval by the month, each state with other settings for the expenses. A change of a period withdraws the pending requests of everybody, so
+ * a state stops while one waits. The entries and the expense are of the member: October 2016 has both, November an entry, and September nothing.
+ */
+const monthsWith = (settings, cases) => ({
+    ...settings,
+    async prepare(run) {
+        const { make, quiet, users, roster } = run, { category, project: projectOf, spent, work } = kit(run);
+        noNotices(roster);
+        const { data: waiting } = await quiet("owner", "GET", "/approval-requests", { query: EVERY_PENDING });
+        if (!Array.isArray(waiting) || waiting.length) throw new Error("an approval request is pending, and the change of the period would withdraw it");
+        await emptyRange(quiet, "2016-09-01", 91, Object.values(users));
+        const kinds = { project: await projectOf("month"), category: await category() };
+        for (const start of ["2016-10-12T08:00:00Z", "2016-11-09T08:00:00Z"]) await make("entry", "member", "entry", work(start, kinds.project, start.slice(5, 10)));
+        await make("expense", "member", "expense", spent("member", "2016-10-13", kinds, "in-october"));
+        return kinds;
+    },
+    async cases(run, kinds) {
+        const { post, update, list } = submissions(run), of = "/users/" + run.users.member; // of this run object: it stops the requests at the limit
+        const withdraw = async (label, ...ids) => { for (const [index, id] of [...new Set(ids.filter(Boolean))].entries()) await update("member", "withdraw." + label + (index ? "." + (index + 1) : ""), id, { state: "WITHDRAWN_SUBMISSION" }); };
+        const month = (start, more) => ({ periodStart: start + "T00:00:00Z", period: "MONTHLY", ...more });
+        const send = (role, label, tail, body) => post(role, label, tail, body, "member"), pending = (label) => list("owner", label, EVERY_PENDING);
+        /** Submits and withdraws. With `shown`, the owner lists the request between the two. */
+        const once = async (role, label, tail, body, shown) => {
+            const id = await send(role, "submit." + label, tail, body);
+            if (id && shown) await pending(label);
+            await withdraw(label, id);
+        };
+        await cases({ ...run, kinds, of, month, once, pending, send, withdraw, week: (start) => ({ periodStart: start + "T00:00:00Z", period: "WEEKLY" }) });
+    },
+});
+
+const monthlyMore = monthsWith({
+    change: "set the approval period of the time to the month, and leave the expenses at the week",
+    wants: { "approvalSettings.approvalPeriod": "MONTHLY" },
+    description: "Approval requests while the time is approved by the month and the expenses by the week: a request for the expenses of a week, an empty month, a second request for the time, and resubmissions. Each request was withdrawn.",
+}, async ({ make, name, kinds, of, month, week, once, pending, send, withdraw }) => {
+    await once("member", "expense.week", "/EXPENSE", week("2016-10-10"), true);
+    await once("member", "expense.no-period", "/EXPENSE", { periodStart: "2016-10-10T00:00:00Z" });
+    await once("member", "empty.timesheet", "/TIMESHEET", month("2016-09-01"));
+    await once("member", "empty", "", month("2016-09-01"));
+    // This request without a type passes the check of the period (live-approval-months.json row 93).
+    await once("admin", "empty.for-the-member", of, month("2016-09-01"));
+    const again = "/resubmit-entries-for-approval", first = await send("member", "submit", "/TIMESHEET", month("2016-10-01")), second = await send("member", "submit.again", "/TIMESHEET", month("2016-10-01"));
+    await make("entry", "member", "entry.new", { ...span("2016-10-19T08:00:00Z", HOURS), projectId: kinds.project.id, description: name("new"), billable: true });
+    const third = await send("member", "resubmit.new-entry", again, month("2016-10-01", { type: "TIMESHEET" }));
+    const fourth = await send("member", "resubmit.expense", again, month("2016-10-01", { type: "EXPENSE" }));
+    await pending("after-the-resubmission");
+    await withdraw("own", first, second, third, fourth);
+    await withdraw("resubmitted", await send("member", "resubmit.withdrawn", again, month("2016-10-01", { type: "TIMESHEET" })));
+});
+
+/** The requests of each form for a month, and with a week in place of the month. */
+async function everyForm({ of, month, week, once, pending, send, withdraw }) {
+    const both = of + "/TIMESHEET_AND_EXPENSE", october = month("2016-10-01");
+    await once("member", "no-type", "", october, true);
+    const time = await send("member", "submit.timesheet", "/TIMESHEET", october), expenses = await send("member", "submit.expense", "/EXPENSE", october);
+    await pending("one-of-each");
+    await withdraw("timesheet", time);
+    await withdraw("expense", expenses);
+    await once("admin", "both", both, october, true);
+    await once("admin", "for-the-member", of, october);
+    for (const [role, label, tail] of [["member", "no-type", ""], ["member", "timesheet", "/TIMESHEET"], ["member", "expense", "/EXPENSE"], ["admin", "both", both]]) await once(role, "week." + label, tail, week("2016-10-10"));
+    await once("member", "empty", "", month("2016-09-01"));
+}
+const monthlyBoth = monthsWith({
+    change: "set the approval period of the time and the one of the expenses to the month",
+    wants: { "approvalSettings.approvalPeriod": "MONTHLY", "expenseApprovalSettings.approvalPeriod": "MONTHLY" },
+    description: "Approval requests while the time and the expenses are both approved by the month: each form of a request, the same with a week, and an empty month. Each request was withdrawn.",
+}, everyForm);
+const monthlyNoExpenses = monthsWith({
+    change: "set the approval period of the time to the month, and switch the approval of expenses off",
+    wants: { "approvalSettings.approvalPeriod": "MONTHLY", "expenseApprovalSettings.approvalEnabled": false }, follows: ["expenseApprovalSettings.approvalPeriod", "expenseApprovalSettings.approvalRoles"],
+    description: "Approval requests while the time is approved by the month and the expenses are not approved: each form of a request, the same with a week, and an empty month. Each request was withdrawn.",
+}, everyForm);
+
 const allAssignments = {
     change: "everyone may see all assignments in the schedule",
     wants: { "schedulingSettings.everyoneCanSeeAllAssignments": true },
@@ -878,4 +956,4 @@ export const managerExpenses = {
     },
 };
 
-export const states = { "manager-expenses": managerExpenses, "who-plans": whoPlans, "everyone-plans": everyonePlans, "no-project": noProject, rates, lock, "time-off": timeOff, entries, monthly, billable, "billable-expense": billableExpense, "billable-changes": billableChanges, costs, "semi-monthly": semiMonthly, "all-assignments": allAssignments, overtime, "overtime-groups": overtimeGroups, "task-rates": taskRates, hours, "entry-reports": entryReports };
+export const states = { "manager-expenses": managerExpenses, "who-plans": whoPlans, "everyone-plans": everyonePlans, "no-project": noProject, rates, lock, "time-off": timeOff, entries, monthly, billable, "billable-expense": billableExpense, "billable-changes": billableChanges, costs, "semi-monthly": semiMonthly, "monthly-more": monthlyMore, "monthly-both": monthlyBoth, "monthly-no-expenses": monthlyNoExpenses, "all-assignments": allAssignments, overtime, "overtime-groups": overtimeGroups, "task-rates": taskRates, hours, "entry-reports": entryReports };

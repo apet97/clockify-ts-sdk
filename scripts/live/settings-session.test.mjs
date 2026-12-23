@@ -35,6 +35,55 @@ test("every state says what a person changes, and records what it is about", () 
     }
 });
 
+const periodStates = ["monthly-more", "monthly-both", "monthly-no-expenses"], people = { owner: "owner-id", admin: "admin-id", team_manager: "manager-id", member: "member-id" };
+
+/** A run against a stand-in that knows approval requests only. `accepts` says which submissions it takes, and `foreign` are the requests of other people. */
+function standIn(accepts, foreign = []) {
+    const rows = [], undo = [], requests = new Map(), made = [];
+    let last = 0;
+    const answer = (method, tail, { body } = {}) => {
+        const id = tail.split("/").at(-1), request = requests.get(id);
+        if (tail === "/approval-requests" && method === "GET") return { status: 200, data: [...foreign, ...[...requests.values()].filter(({ status }) => status.state === "PENDING").map((approvalRequest) => ({ approvalRequest }))] };
+        if (method === "PATCH" && request) return { status: 200, data: Object.assign(request, { status: { state: body.state } }) };
+        if (tail.startsWith("/approval-requests")) {
+            if (!accepts) return { status: 400, data: { code: 501 } };
+            const made = { id: "request-" + ++last, status: { state: "PENDING" } };
+            requests.set(made.id, made);
+            return { status: 201, data: made };
+        }
+        return { status: 200, data: { timeentries: [], expenses: [] } };
+    };
+    const call = async (role, label, method, tail, options) => { rows.push({ role, label, method, tail, body: options?.body }); return answer(method, tail, options); };
+    const make = async (kind, role, label, body) => { rows.push({ role, label, method: "POST", tail: kind, body }); made.push(body); return { id: kind + "-" + ++last, ...body }; };
+    return { rows, undo, requests, made, run: { call, make, undo, users: people, roster: [], name: (label) => "zz-" + label, claim() {}, quiet: async (role, method, tail, options) => answer(method, tail, options) } };
+}
+
+test("the states of the approval periods withdraw each request, make zz- records only and need less than 15 seconds", async () => {
+    for (const name of periodStates) for (const accepts of [true, false]) {
+        const { rows, requests, made, run } = standIn(accepts), kit = await states[name].prepare(run), before = rows.length;
+        await states[name].cases(run, kit);
+        // A request took 0.36 s in live-approval-months.json: 69 rows in 24.6 s.
+        assert.ok((rows.length - before) * 0.36 < 15, name + " sends " + (rows.length - before) + " requests");
+        assert.deepEqual([...requests.values()].filter(({ status }) => status.state === "PENDING"), [], name);
+        assert.ok(made.every((body) => [body.name, body.description, body.notes].some((text) => text?.startsWith("zz-"))), name);
+        const labels = rows.map(({ label }) => label);
+        assert.equal(new Set(labels.slice(before)).size, labels.length - before, name + " names two rows alike");
+    }
+});
+
+test("the states of the approval periods stop while a request waits, because a change of the period withdraws it", async () => {
+    for (const name of periodStates) await assert.rejects(states[name].prepare(standIn(true, [{ approvalRequest: { id: "somebody", status: { state: "PENDING" } } }]).run), /approval request is pending/, name);
+});
+
+test("the states of the approval periods wait for exactly their settings", () => {
+    const settings = (time, expenses, approvalEnabled = true) => ({ approvalSettings: { approvalPeriod: time }, expenseApprovalSettings: { approvalEnabled, approvalPeriod: expenses } });
+    const reached = (time, expenses, enabled) => periodStates.filter((name) => {
+        const { missing, other } = compare(states[name], changesOf(settings("WEEKLY", "WEEKLY"), settings(time, expenses, enabled)));
+        return !missing.length && !other.length;
+    });
+    assert.deepEqual([reached("MONTHLY", "WEEKLY"), reached("MONTHLY", "MONTHLY"), reached("MONTHLY", "WEEKLY", false), reached("WEEKLY", "MONTHLY")], [["monthly-more"], ["monthly-both"], ["monthly-no-expenses"], []]);
+});
+
 test("the names of weeks stay readable in an attendance report, and no name of a person", () => {
     const week = { _id: "week 1", name: "first week" }, day = { _id: "2017-05-01T00:00:00.000Z", date: "2017-05-01T00:00:00.000Z", name: "2017-05-01T00:00:00.000Z" };
     const person = (...children) => ({ _id: "000000000000000000000005", name: "Real person", userName: "Real person", children });
