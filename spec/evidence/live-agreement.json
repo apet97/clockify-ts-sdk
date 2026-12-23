@@ -513,6 +513,20 @@
       "notScored": 1,
       "wrong": []
     },
+    "live-approval-half-months.json": {
+      "equal": 95,
+      "unanswered": 0,
+      "different": 0,
+      "notScored": 2,
+      "wrong": []
+    },
+    "live-approval-months.json": {
+      "equal": 95,
+      "unanswered": 0,
+      "different": 0,
+      "notScored": 2,
+      "wrong": []
+    },
     "live-approval-order.json": {
       "equal": 41,
       "unanswered": 0,

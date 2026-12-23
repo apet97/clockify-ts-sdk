@@ -438,8 +438,40 @@ test("the twin answers 501 for a submission that no recording shows", async () =
     assert.deepEqual(await send("/TIMESHEET_AND_EXPENSE", { period: "ZZ" }), [501, "path.type"]);
     assert.deepEqual([await send("/users/" + id(99)), await send("/users/" + id(99) + "/TIMESHEET", { period: "MONTHLY" }), await send("/users/" + id(99), { periodStart: "zz" })],
         [[400, "User doesn't belong to Workspace"], [501, "body.period"], [501, "body.periodStart"]]);
-    twin.settings.approvalSettings.approvalPeriod = "MONTHLY";
-    assert.deepEqual(await send("", { period: "MONTHLY" }), [501, "settings.approvalSettings"]);
+});
+
+test("a request covers the month or the half month of its UTC date while the time has that approval period", async () => {
+    // Row 37 is a request for a week from before the change, and rows 38 and 42 show that the change withdrew it. The rows before make the project and the entries.
+    for (const name of ["live-approval-months", "live-approval-half-months"]) await replay(name, between(4, 96), between(37, 96));
+});
+
+test("what no recording shows of another approval period answers 501", async () => {
+    const { twin, state } = seeded(), { workspaceId, userId } = twin, own = "/users/" + userId, unknown = [501, "settings.approvalSettings"];
+    const send = async (path, period = "MONTHLY", more = {}) => {
+        const response = await twin.fetch("/workspaces/" + workspaceId + "/approval-requests" + path, { method: "POST", body: JSON.stringify({ periodStart: "2016-08-01T00:00:00Z", ...(period && { period }), ...more }) });
+        const reply = await response.json();
+        return response.ok ? [response.status, reply.type, reply.dateRange.end] : [response.status, reply.parameter ?? reply.message];
+    };
+    const { status } = await twin.fetch("/workspaces/" + workspaceId + "/time-entries", { method: "POST", body: JSON.stringify({ start: "2016-08-10T08:00:00Z", end: "2016-08-10T09:00:00Z", projectId: state.projects[0].id }) });
+    assert.equal(status, 201);
+    const { approvalSettings } = twin.settings, changed = [400, "Approval period has changed, please update your app version."];
+    approvalSettings.approvalPeriod = "MONTHLY";
+    assert.deepEqual([await send(""), await send("/TIMESHEET", ""), await send("/EXPENSE")], [changed, changed, changed]);
+    // The expenses by their own period, a third period, the own ID in the path, the type in the body, and a type for another person's request.
+    for (const [path, period, more] of [["/EXPENSE", "WEEKLY"], ["/TIMESHEET", "SEMI_MONTHLY"], [own], ["", "MONTHLY", { type: "TIMESHEET" }], [own + "/TIMESHEET"], ["/resubmit-entries-for-approval", "MONTHLY", { type: "EXPENSE" }]]) {
+        assert.deepEqual(await send(path, period, more), unknown, path + " " + period);
+    }
+    assert.deepEqual(await send("/resubmit-entries-for-approval", "MONTHLY", { type: "TIMESHEET" }), [501, "seed.approvals"]);
+    assert.deepEqual(await send("/TIMESHEET", "MONTHLY", { periodStart: "2016-07-01T00:00:00Z" }), [501, "body.periodStart"]);
+    assert.deepEqual(await send("/TIMESHEET"), [201, "TIMESHEET", "2016-08-31T23:59:59Z"]);
+    assert.deepEqual(await send("/TIMESHEET"), [501, "seed.approvals"]);
+    twin.settings.expenseApprovalSettings = { approvalEnabled: false, approvalPeriod: "WEEKLY", approvalRoles: ["ADMIN"] };
+    assert.deepEqual(await send("/TIMESHEET"), [501, "settings.expenseApprovalSettings"]);
+    twin.settings.expenseApprovalSettings = { approvalEnabled: true, approvalPeriod: "MONTHLY", approvalRoles: ["ADMIN"] };
+    for (const period of ["WEEKLY", "MONTHLY"]) {
+        approvalSettings.approvalPeriod = period;
+        assert.deepEqual(await send("/TIMESHEET", period), [501, "settings.expenseApprovalSettings"]);
+    }
 });
 
 test("a second submission takes the new records that Clockify takes, or is refused as Clockify refuses it", async () => {

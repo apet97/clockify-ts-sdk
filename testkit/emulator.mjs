@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { accountRefusal, bodyAnswer, matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile, measuredDefaultVisibility, unmatched, untoldRefusal, presumedRefusal } from "./emulator-admission.mjs";
 import { administrationDecision } from "./emulator-administration.mjs";
-import { keepSubmissions } from "./emulator-approval-records.mjs";
+import { followPeriod, keepSubmissions } from "./emulator-approval-records.mjs";
 import { readBody } from "./emulator-body.mjs";
 import { changedEntries, rememberEntryReceipt } from "./emulator-entry-controls.mjs";
 import { assumedRead, entryAdmission, entryRefusal, missingField, storedEntry } from "./emulator-entry-rules.mjs";
@@ -742,6 +742,7 @@ export function createClockifyEmulator(options = {}, addon) {
     const assignment = id => rosterAssignment(state.users, id, workspaceId);
     const original = assignment(userId);
     if (original?.role !== role) throw new TypeError("The primary caller conflicts with the local roster.");
+    followPeriod(state, workspace);
     const primary = { key: userId, identity, local, budget, entryReceipts, roles: structuredClone(original.roles),
         receiptSettings: entryReceipts.size ? structuredClone(settings) : undefined };
     const users = new Map([[userId, primary]]);
@@ -854,6 +855,7 @@ export function createClockifyEmulator(options = {}, addon) {
         const path = addon ? addon.operationPath(url) : url.pathname;
         const discovery = method === "GET" && addon?.discovery(path);
         if (discovery) return discovery;
+        followPeriod(state, workspace);
         const route = matchRoute({ method, path }), sent = readQuery(route?.action, queryObject(url.searchParams));
         const request = { method, path, query: sent.query };
         // Clockify reads one value with commas as a list (input-limits.json row 97, whose refusal names one of 100 IDs).

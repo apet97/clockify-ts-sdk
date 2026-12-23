@@ -5,8 +5,8 @@ import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "@apet97/clockify115-sdk/webhook-ev
 import scopeMap from "../spec/surface/addon-scopes.json" with { type: "json" };
 import { createClockifyEmulator } from "./emulator.mjs";
 import { requestView } from "./emulator-approval-list.mjs";
-import { heldRecords, inSubmittedWeek, keepSubmissions } from "./emulator-approval-records.mjs";
-import { approvalPerson, approvals, weekly } from "./emulator-approvals.mjs";
+import { followPeriod, heldRecords, inSubmittedWeek, keepSubmissions } from "./emulator-approval-records.mjs";
+import { approvalPerson, approvals, timePeriod } from "./emulator-approvals.mjs";
 import { emulatorRoles, rosterAssignment } from "./emulator-controls.mjs";
 import { fromTasks, projectFields } from "./emulator-project-controls.mjs";
 import { levelAmount, membershipState, rateLevels, setMembershipStatus, workspaceMember } from "./emulator-people-rules.mjs";
@@ -1049,6 +1049,7 @@ export function emulateAddon(options) {
         const member = id => known(state.users.find(user => user.id === id), "user");
         const caller = member(userId);
         const newId = () => randomBytes(idBytes).toString("hex");
+        followPeriod(state, local.workspace);
         keepSubmissions(state);
         const pending = pendingRequests(state);
         const one = (value, allowed, what) => {
@@ -1064,11 +1065,14 @@ export function emulateAddon(options) {
         let row;
         switch (change) {
             case "approvals.submit": {
-                const owner = member(input.userId ?? userId), [person, unknown] = explained(() => weekly(local.workspace) && approvalPerson(owner.id, state));
+                const owner = member(input.userId ?? userId), [person, unknown] = explained(() => timePeriod(local.workspace) && approvalPerson(owner.id, state));
                 if (!person) throw new TypeError(unknown.reason);
-                // The person's own week that holds this moment (reads-role-admin-nulls.json row 7: Sunday 22:00 UTC, two hours east of UTC).
-                const { periodStart } = approvalPeriod(zonedWallClock(new Date(input.start ?? local.now()).toISOString(), person.timeZone).slice(0, 10), person);
-                row = asRequest(change, {}, { periodStart }, owner.id);
+                const period = timePeriod(local.workspace);
+                // The person's own period that holds this moment (reads-role-admin-nulls.json row 7: Sunday 22:00 UTC, two hours east of UTC).
+                const { periodStart } = approvalPeriod(zonedWallClock(new Date(input.start ?? local.now()).toISOString(), person.timeZone).slice(0, 10), person, period);
+                // With another period than the week, a person's own request has to be for the time alone (live-approval-months.json rows 41 and 44).
+                row = period === "WEEKLY" ? asRequest(change, {}, { periodStart }, owner.id) :
+                    asRequest("approvals.submitWithType", { type: "TIMESHEET" }, { periodStart, period }, owner.id);
                 break;
             }
             case "approvals.updateStatus":

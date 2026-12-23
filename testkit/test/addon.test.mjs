@@ -1365,7 +1365,12 @@ test("act submits the week of the person's own time zone, and the person can wit
         await assert.rejects(local.act("approvals.submit"), /whose week starts on SUNDAY/);
         settings.weekStart = "MONDAY";
         local.workspace.workspaceSettings.approvalSettings.approvalPeriod = "MONTHLY";
-        await assert.rejects(local.act("approvals.submit"), /recorded only in a workspace with weekly approval/);
+        // The month of 24 August in Berlin, for the time alone. The change of the period withdrew the request for the week.
+        const month = await local.act("approvals.submit", { start: "2026-08-24T22:30:00Z" });
+        assert.deepEqual([month.record.type, month.record.dateRange], ["TIMESHEET", { start: "2026-07-31T22:00:00Z", end: "2026-08-31T21:59:59Z" }]);
+        assert.equal(local.state.approvals.find(({ id }) => id === record.id).status.state, "WITHDRAWN_SUBMISSION");
+        local.workspace.workspaceSettings.expenseApprovalSettings = { approvalEnabled: true, approvalPeriod: "MONTHLY", approvalRoles: ["ADMIN"] };
+        await assert.rejects(local.act("approvals.submit"), /only while the expenses are approved by the week/);
     } finally {
         await local.close?.();
     }
