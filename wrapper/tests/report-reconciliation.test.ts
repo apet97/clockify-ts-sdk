@@ -15,11 +15,11 @@ const entry: ClockifyApi.TimeEntry = {
     billable: true, timeInterval: { start, end }, hourlyRate: { currency: "EUR", amount: 1234 },
 };
 
-function reconcile(rows: ClockifyApi.TimeEntry[], amountShown?: "COST" | "HIDE_AMOUNT", earned = 1234) {
+function reconcile(rows: ClockifyApi.TimeEntry[], amountShown?: "EARNED" | "COST" | "HIDE_AMOUNT", earned = 1234, total?: number) {
     return compareReport("summary", {
         totals: { entriesCount: rows.length, seconds: durationSeconds(3600), billableSeconds: durationSeconds(3600) }, request: amountShown ? { amountShown } : {},
         amountsHidden: false, data: {},
-        amounts: { mixed: false, unknown: [], byCurrency: [{ currency: "EUR", amounts: { EARNED: reportedMinorUnits(earned) } }] },
+        amounts: { mixed: false, unknown: [], byCurrency: [{ currency: "EUR", amounts: { EARNED: reportedMinorUnits(earned), ...(total !== undefined && { TOTAL: reportedMinorUnits(total) }) } }] },
     }, (async function* () { yield* rows; })(), () => { throw new Error("unexpected control read"); });
 }
 
@@ -50,6 +50,15 @@ describe("report discrepancy explanations", () => {
             { ...entry, timeInterval: { start, end, duration: "PT1S" }, hourlyRate: { currency: "EUR", amount: 1800 } },
         ], undefined, hour + 0.5);
         expect(result.money).toBe("matched");
+    });
+
+    it.each([undefined, "EARNED"] as const)("explains a half cent that EARNED rounds and TOTAL keeps (amountShown: %s)", async (amountShown) => {
+        // The amounts of domain-verify-20261213041422811.json: 75 minutes at 1,234 minor units an hour.
+        const half = { ...entry, timeInterval: { start, end, duration: "PT1H15M" } };
+        const result = await reconcile([half], amountShown, 1543, 1542.5);
+        expect(result.differences).toContainEqual({
+            field: "earned", currency: "EUR", reported: 1543, computed: 1542.5, delta: 0.5, explanation: "matches-rounded-minor-units",
+        });
     });
 
     it("identifies what matches with rounding disabled and leaves a residual currency difference unexplained", async () => {
