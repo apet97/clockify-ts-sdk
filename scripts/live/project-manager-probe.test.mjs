@@ -6,7 +6,7 @@ import test from "node:test";
 
 import { stopSignal } from "../sealed/live-walk.mjs";
 import { DEVELOPER_WORKSPACE as ws } from "./developer-recording.mjs";
-import { cleanManager, recordManager, roleRequest } from "./project-manager-probe.mjs";
+import { cleanManager, recordManager, roleRequest, rolesOf } from "./project-manager-probe.mjs";
 
 const root = "/workspaces/" + ws, hex = (number) => number.toString(16).padStart(24, "0");
 const OWNER = hex(0xa1), ACCOUNT = hex(0xa2), OTHER = hex(0xa3);
@@ -159,4 +159,29 @@ test("the only role that a run may change is PROJECT_MANAGER of the account on t
         assert.throws(() => roleRequest("POST", where, what, allowed), /may not change that role/);
     }
     assert.throws(() => roleRequest("POST", path, body, { account: ACCOUNT }), /may not change that role/);
+});
+
+test("the order of the roster, of the roles and of their entities is no change, and a missing entity is one", () => {
+    const [first, second] = [{ id: hex(1), name: "zz-a" }, { id: hex(2), name: "zz-b" }], admin = { role: "WORKSPACE_ADMIN", entities: [] };
+    const roster = (entities, reverse) => {
+        const people = [{ id: OWNER, status: "ACTIVE", roles: [] }, { id: OTHER, status: "ACTIVE", roles: [{ role: "TEAM_MANAGER", entities }, admin] }];
+        return rolesOf(reverse ? people.toReversed().map((person) => ({ ...person, roles: person.roles.toReversed() })) : people);
+    };
+    assert.deepEqual(roster([second, first], true), roster([first, second]));
+    assert.notDeepEqual(roster([first]), roster([first, second]));
+    assert.notDeepEqual(roster([first, { ...second, id: hex(3) }]), roster([first, second]));
+});
+
+test("a run ends well when the roster comes back in another order, and not when somebody lost an entity", async (t) => {
+    const entities = [{ id: hex(1) }, { id: hex(2) }];
+    for (const [later, clear] of [[entities.toReversed(), true], [[entities[0]], false]]) {
+        const server = workspace({ answer: ({ path }, apply, log) => {
+            if (path !== "/users") return undefined;
+            const [status, people] = apply();
+            people.find(({ id }) => id === OTHER).roles[0].entities = log.some(isTake) ? later : entities;
+            return [status, people];
+        } }), result = await run(t, server);
+        assert.equal(result.clear, clear, result.text);
+        assert.match(result.text, clear ? /roster as before/ : /ROSTER NOT AS BEFORE/);
+    }
 });

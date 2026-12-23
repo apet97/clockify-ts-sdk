@@ -152,7 +152,8 @@ async function questions(run, { client, group, project, tasks, category, policy,
     return paging;
 }
 
-const rolesOf = (roster) => roster.map(({ id, status, roles }) => ({ id, status, roles: roles.map((role) => JSON.stringify(role)).sort() })).sort((a, b) => a.id < b.id ? -1 : 1);
+/** What the roster says of each person, in one order: Clockify gives the roles, the people and the entities of a role in any order. */
+export const rolesOf = (roster) => orderedSettings(roster.map(({ id, status, roles }) => ({ id, status, roles })));
 
 /** The owner's view of the workspace, and what takes the changes of a run back. */
 function keeper(ask) {
