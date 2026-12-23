@@ -183,7 +183,8 @@ export function successResult(
     if (options.entity) envelope.entity = options.entity;
     const ids = cleanIds(options.ids);
     if (ids) envelope.ids = ids;
-    const facts = meta?.amountUnit === undefined && holdsRate(data) ? { ...meta, ...RATE_UNITS } : meta;
+    // An answer of the exact tier (it names its operationId) has only what Clockify sent.
+    const facts = meta?.amountUnit === undefined && meta?.operationId === undefined && holdsRate(data) ? { ...meta, ...RATE_UNITS } : meta;
     if (facts && Object.keys(facts).length > 0) envelope.meta = facts;
     const changed = cleanChangeSet(options.changed);
     if (changed) envelope.changed = changed;

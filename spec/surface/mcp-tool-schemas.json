@@ -2268,7 +2268,7 @@
             ]
           },
           "roundTimeEntryDuration": {
-            "description": "Round each entry by the rounding setting first. Either way each line has its hours in hundredths, so the amount can differ from a report by some cents.",
+            "description": "Lines round hours to 0.01.",
             "type": "boolean"
           },
           "timeEntryFieldsForDetailedGroup": {
@@ -3287,7 +3287,7 @@
                       "type": "integer"
                     },
                     "since": {
-                      "description": "Start of the rate, not in the future. Entries from then on are repriced, invoiced ones too. Without it only entries from today (UTC) on.",
+                      "description": "Effective-from date or timestamp.",
                       "type": "string",
                       "minLength": 1
                     }
@@ -3305,7 +3305,7 @@
                       "type": "integer"
                     },
                     "since": {
-                      "description": "Start of the rate, not in the future. Entries from then on are repriced, invoiced ones too. Without it only entries from today (UTC) on.",
+                      "description": "Effective-from date or timestamp.",
                       "type": "string",
                       "minLength": 1
                     }
@@ -3399,7 +3399,7 @@
             "type": "number"
           },
           "since": {
-            "description": "Start of the rate, not in the future. Entries from then on are repriced, invoiced ones too. Without it only entries from today (UTC) on.",
+            "description": "Date or timestamp, not in the future. Existing entries from then on change too, also invoiced ones. Default: today (UTC).",
             "type": "string"
           },
           "dry_run": {
@@ -3819,7 +3819,6 @@
                 "additionalProperties": false
               },
               "rounding": {
-                "description": "Round each entry by the workspace's setting. Default exact time, unlike a rounded report.",
                 "type": "boolean"
               },
               "sortOrder": {
@@ -4417,7 +4416,6 @@
                 "additionalProperties": false
               },
               "rounding": {
-                "description": "Round each entry by the workspace's setting. Default exact time, unlike a rounded report.",
                 "type": "boolean"
               },
               "sortOrder": {
@@ -5288,7 +5286,6 @@
                 "additionalProperties": false
               },
               "rounding": {
-                "description": "Round each entry by the workspace's setting. Default exact time, unlike a rounded report.",
                 "type": "boolean"
               },
               "sortOrder": {
@@ -5811,7 +5808,6 @@
                 "additionalProperties": false
               },
               "rounding": {
-                "description": "Round each entry by the workspace's setting. Default exact time, unlike a rounded report.",
                 "type": "boolean"
               },
               "sortOrder": {
@@ -7813,7 +7809,7 @@
             "type": "number"
           },
           "since": {
-            "description": "Start of the rate, not in the future. Entries from then on are repriced, invoiced ones too. Without it only entries from today (UTC) on.",
+            "description": "Effective-from date or timestamp, not in the future.",
             "type": "string"
           },
           "dry_run": {
@@ -8944,7 +8940,7 @@
             "type": "number"
           },
           "since": {
-            "description": "Start of the rate, not in the future. Entries from then on are repriced, invoiced ones too. Without it only entries from today (UTC) on.",
+            "description": "Effective-from date or timestamp, not in the future.",
             "type": "string"
           },
           "dry_run": {

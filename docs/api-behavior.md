@@ -632,6 +632,8 @@ A project total can disagree with its entries. Check the entries and the total b
   summary and weekly reports count it like any entry
   ([days off](../spec/evidence/recordings/live-attendance-days.json), [more days off](../spec/evidence/recordings/live-attendance-more.json),
   [entries](../spec/evidence/recordings/live-time-off-entries.json)).
+- Times in a report are exact unless the request has `rounding: true`. All recordings of it are from a workspace with
+  `timeRoundingInReports: false`; what a workspace with `true` answers is not measured.
 - A detailed report names its rows `timeEntries` or `timeentries`. `detailedEntries` reads both.
 - A summary report takes one to three groups.
 - A detailed report or export can run for minutes. Set `timeoutInSeconds` for one that needs more than the 180 s of a

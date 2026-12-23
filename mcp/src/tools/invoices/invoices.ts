@@ -391,7 +391,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                     .optional(),
                 expensesGroupBy: z.enum(["CATEGORY", "PROJECT", "USER"]).optional(),
                 expensesGroupType: z.enum(["GROUPED", "DETAILED"]).optional(),
-                roundTimeEntryDuration: z.boolean().optional().describe("Round each entry by the rounding setting first. Either way each line has its hours in hundredths, so the amount can differ from a report by some cents."),
+                roundTimeEntryDuration: z.boolean().optional().describe("Lines round hours to 0.01."),
                 timeEntryFieldsForDetailedGroup: z
                     .array(z.enum(["PROJECT", "TASK", "TAGS", "DESCRIPTION", "DATE", "USER"]))
                     .optional(),

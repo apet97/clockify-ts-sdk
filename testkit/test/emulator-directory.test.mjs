@@ -222,7 +222,7 @@ test("a request that no recording decides answers 501 and names what decides", a
         // A list parameter that no recording shows at work on this list, or that is sent twice.
         [{}, "GET", groups + "?archived=false", undefined, "query.archived"], [{}, "GET", groups + "?excluded-ids=" + group.id, undefined, "query.excluded-ids"],
         [{}, "GET", groups + "?name=zz&strict-name-search=true", undefined, "query.strict-name-search"],
-        [{}, "GET", "/clients?excluded-ids=" + client.id, undefined, "query.excluded-ids"], [{}, "GET", "/clients?name=zz&strict-name-search=true", undefined, "query.strict-name-search"],
+        [{}, "GET", "/clients?excluded-ids=" + client.id, undefined, "query.excluded-ids"],
         [{}, "GET", "/clients?name=zz-one&name=zz-two", undefined, "query.name"], [{}, "GET", "/tags?archived=true&archived=false", undefined, "query.archived"],
         [{}, "GET", "/custom-fields?name=a&name=b", undefined, "query.name"], [{ seed: linked }, "GET", "/projects/" + id("e1") + "/custom-fields?status=VISIBLE&status=VISIBLE", undefined, "query.status"],
         // The currency of a client.
@@ -264,6 +264,8 @@ test("the recorded neighbours of those requests keep their answers", async () =>
     assert.deepEqual(await names({}, "GET", "/user-groups?zz-unknown=1"), [["zz-group"], ["zz-group"]]);
     // repeats-roles-member.json row 13: strict-name-search on a client list where no name holds the text.
     assert.deepEqual(await names({}, "GET", "/clients?name=zz-none&strict-name-search=true"), [[], []]);
+    // live-everyday-gaps.json rows 90 and 91: it also changes nothing where a longer name holds the text.
+    for (const strict of [true, false]) assert.deepEqual(await names({}, "GET", "/clients?name=zz&strict-name-search=" + strict), [["zz-one"], ["zz-one"]]);
     // capabilities-sweep-member-projects-off-20261214024724146.json rows 57 and 246: a project manager who may create clients.
     const settings = { ...restricted, entityCreationPermissions: { ...restricted.entityCreationPermissions, whoCanCreateProjectsAndClients: "ADMINS_AND_PROJECT_MANAGERS" } };
     assert.deepEqual(await names({ role: "project_manager", settings }, "GET", "/clients"), [["zz-one"], ["zz-one"]]);

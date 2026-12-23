@@ -837,11 +837,13 @@ test("the exact tier preserves the legacy lean and full tool listings byte for b
         // else differs.
         // 2026-12-23: clockify_approvals_submit says that it submits the time only while the expenses have another approval period,
         // and end of clockify_entries_log that it is now only with durationSeconds alone. Nothing else differs.
+        // 2026-12-23: since of clockify_projects_set_member_rate says which existing entries the rate changes, and
+        // roundTimeEntryDuration of clockify_invoices_import_time that a line rounds its hours. Nothing else differs.
         // 2026-12-23: the same texts as in lean. Inputs: clockify_shared_reports_create takes projects and users in filter,
         // clockify_shared_reports_update any filter, to compare it with the stored one, and clockify_projects_update hourlyRate.
-        // The three rate tools say that since is not in the future. Shorter texts: since, timeViewMode, rounding,
-        // itemType, the memberships, and userId and projectId of clockify_scheduling_assignments_update. Nothing else differs.
-        full: "0d615d54554466bf138ceb8ac19639162043eb553a5c5af798a33a6af44e2cce",
+        // The three rate tools say that since is not in the future. Shorter texts: timeViewMode, itemType, the
+        // memberships, and userId and projectId of clockify_scheduling_assignments_update. Nothing else differs.
+        full: "774459441b782a7c2f7552f4c5bfb4207696638abff4c35aa9b26d041dd39999",
     };
     for (const [selector, digest] of Object.entries(snapshots)) {
         const entry = fileURLToPath(new URL("../src/index.ts", import.meta.url));

@@ -106,7 +106,7 @@ const commonReportExtraSchema = z
         description: z.string().optional(),
         invoicingState: z.enum(["INVOICED", "UNINVOICED", "ALL"]).optional(),
         projects: archivedFilterSchema.optional(),
-        rounding: z.boolean().optional().describe("Round each entry by the workspace's setting. Default exact time, unlike a rounded report."),
+        rounding: z.boolean().optional(),
         sortOrder: z.enum(["ASCENDING", "DESCENDING"]).optional(),
         tags: tagFilterSchema.optional(),
         tasks: archivedFilterSchema.optional(),

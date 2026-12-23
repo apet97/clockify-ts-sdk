@@ -25,7 +25,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Changed
 
-- Some parameter texts are shorter: `since` of a rate, `timeViewMode`, `rounding` and the type of an invoice item. The filter of `clockify_shared_reports_update` takes any stored filter.
+- Some parameter texts are shorter: `timeViewMode` and the type of an invoice item. The filter of `clockify_shared_reports_update` takes any stored filter.
 - An error for a name that exists has the code `name_reserved_after_delete`. In 0.2.0 it was `invalid_request`.
 - The previews of `clockify_entries_delete` and `clockify_approvals_update_state` say in `about` which entry goes (person, time, duration, project and description) and whose period is decided. They had only IDs, which a person who confirms cannot judge.
 - The tests of the server run on Vitest 5.1.2. The server itself is unchanged.
@@ -50,8 +50,8 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 - The report app keeps currencies apart. In a report over several currencies a project, person or day has its own currency, or one amount for each, and there is no chart of amounts. Before, USD 210.00 and EUR 160.00 of one person showed as "37,000 cents".
 - The report app and `meta` of the report tools no longer call a report in one currency mixed when only the workspace has a second one. The warning is gone, and `currency` and `totalAmountMajor` are back.
 - The report app shows the seconds of a time (`0:59:59`, not `0:59`), so the rows add up to the total.
-- The report tools say that times are exact unless `rounding` is true, and `clockify_invoices_import_time` says that each line has its hours in hundredths. These are the two reasons why a report and an invoice of the same time differ.
-- The inputs `since` of the rate tools say which entries a new rate changes: with `since` all entries from then on, invoiced ones too, and without it only entries from today on. Before, a new rate for last month's work seemed to be set and the bill kept the old one.
+- `clockify_invoices_import_time` says that each line rounds its hours to hundredths, so an invoice can differ from a report of the same time by some cents.
+- The input `since` of `clockify_projects_set_member_rate` says which entries a new rate changes: with `since` all entries from then on, invoiced ones too, and without it only entries from today on. Before, a new rate for last month's work seemed to be set and the bill kept the old one.
 - `clockify_review_day` and `clockify_review_week` say how much of `totals.seconds` is breaks and running timers: `breakSecondsIncluded` and `runningSecondsIncluded`.
 - The HTTP server in OAuth mode checks the token before it reads the body, as in API-key mode. Before, 64 connections without a valid token that announced a body and never sent it kept everybody out with 503.
 - The HTTP server closes a connection whose client reads nothing of its answer for 30 to 60 seconds, and an answer counts against the limit of its caller until it is written. Before, one client that left large answers unread held all places of the service without an end.
