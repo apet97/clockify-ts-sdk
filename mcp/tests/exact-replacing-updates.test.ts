@@ -160,7 +160,7 @@ describe("exact tools for operations an update builder replaces", () => {
         const { call } = await session({ "/time-entries/e1": entry }, "PRO", (body) => ({ ...entry, ...(body as object), tagIds: null }));
         const args = { path: { timeEntryId: "e1" }, body: { start, billable: false } };
         const { data } = await call("clockify_api_time_entries_update", { ...args, dry_run: true });
-        expect(data.preview.body).toMatchObject({ tagIds: [] });
+        expect(data).toMatchObject({ preview: { body: { tagIds: [] } } });
         expect((await call("clockify_api_time_entries_update", { ...args, confirm_token: data.confirm_token })).warnings ?? []).toEqual([]);
     });
 
