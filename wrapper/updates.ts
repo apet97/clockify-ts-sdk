@@ -1,9 +1,11 @@
 import { mapBounded } from "./bulk.js";
 import { isClockifyApiError, PartialOperationError } from "./errors.js";
 import { money as moneyPolicy } from "./generated/behavior-policy.js";
+import { parseDuration } from "./internal/domain-duration.js";
 import { entryTagIds, entryTaskId } from "./internal/entry-links.js";
 import { keepInvoiceTaxes } from "./internal/invoice-taxes.js";
 import { isRecord } from "./internal/is-record.js";
+import { soleAssignee } from "./internal/task-assignee.js";
 import { findAssignment, findCustomField, findExpenseCategory, findHoliday, findProjectCustomField, findSharedReport } from "./lookup.js";
 import type { ClockifyRequestOptions } from "./request-options.js";
 import type { ClockifyApi, ClockifyRequestBody } from "./requests.js";
@@ -128,7 +130,7 @@ const flag: Field = { is: isBoolean };
 const requiredFlag: Field = { is: isBoolean, required: true };
 const number: Field = { is: isNumber };
 const rate: Field = {
-    fields: nested<ClockifyApi.RateRequest>({ amount: { is: isInteger, required: true }, since: kept(text) }),
+    fields: nested<ClockifyApi.RateRequest>({ amount: { is: isInteger, required: true }, includeApproved: kept(flag), since: kept(text) }),
 };
 const period: Field = { is: oneOf("MONTH", "YEAR") };
 const timeUnit: Field = { is: oneOf("DAYS", "HOURS") };
@@ -325,6 +327,14 @@ export const clientUpdate = entityUpdate<InWorkspace & { clientId: string }, Cli
     },
 );
 
+function sameDuration(a: unknown, b: unknown): boolean {
+    try {
+        return parseDuration(a) === parseDuration(b);
+    } catch {
+        return a === b;
+    }
+}
+
 export type TaskUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateTasksRequest>;
 export const taskUpdate = entityUpdate<
     InWorkspace & { projectId: string; taskId: string },
@@ -334,25 +344,36 @@ export const taskUpdate = entityUpdate<
     "task",
     {
         name,
-        assigneeId: orNull(optional(text)),
+        // null asks for nobody, and several people are not one person.
+        assigneeId: orNull({
+            ...optional(text),
+            from: soleAssignee,
+            holds: (person, record) => person === soleAssignee(record) &&
+                !(person === null && Array.isArray(record.assigneeIds) && record.assigneeIds.length > 0),
+        }),
         assigneeIds: texts,
         userGroupIds: texts,
         billable: requiredFlag,
         budgetEstimate: { is: isInteger },
-        estimate: text,
+        // PT90M is stored as PT1H30M (probe-project-writes.json row 7).
+        estimate: { ...text, holds: (estimate, record) => sameDuration(estimate, record.estimate) },
         status: { is: oneOf("ACTIVE", "DONE"), required: true },
     },
     {
         read: (client, ref, options) => client.tasks.get(ref, options),
         write: (client, ref, body, options) => client.tasks.update({ ...ref, body }, options),
         // Clockify clears a list that an update leaves out (omit-defaults.json row 33, omit-defaults-roles.json rows 55 and 96), so an
-        // empty one is not sent. A carried assigneeId beside it would assign that person again (probe-project-writes.json row 17).
-        finish: ({ assigneeId, assigneeIds, userGroupIds, ...body }, _current, patch) => ({
-            ...body,
-            ...(assigneeId !== undefined && (patch.assigneeId !== undefined || !patch.assigneeIds) && { assigneeId }),
-            ...(assigneeIds?.length && { assigneeIds }),
-            ...(userGroupIds?.length && { userGroupIds }),
-        }),
+        // empty one is not sent. assigneeId alone gives the task to that person (probe-project-writes.json row 17), so the record's
+        // own list is not sent beside it.
+        finish: ({ assigneeId, assigneeIds, userGroupIds, ...body }, _current, patch) => {
+            const single = patch.assigneeId !== undefined || (!patch.assigneeIds && !assigneeIds?.length);
+            return {
+                ...body,
+                ...(single && assigneeId !== undefined && { assigneeId }),
+                ...((!single || patch.assigneeIds) && assigneeIds?.length && { assigneeIds }),
+                ...(userGroupIds?.length && { userGroupIds }),
+            };
+        },
     },
 );
 
@@ -413,6 +434,14 @@ function writableCustomFields(values: unknown): unknown {
     });
 }
 
+/**
+ * An update changes only the custom fields that it names, and the record lists all of them, without sourceType
+ * (entry-rules-2026-12-22.json rows 361 to 363).
+ */
+const holdsCustomFields = (given: unknown, { customFieldValues }: Json): boolean =>
+    Array.isArray(customFieldValues) && (given as Json[]).every(({ customFieldId, value }) =>
+        customFieldValues.some((held) => isRecord(held) && held.customFieldId === customFieldId && canonical(held.value) === canonical(value)));
+
 const isEntryType = oneOf("REGULAR", "BREAK");
 
 // Most webhook deliveries hold the task and the tags only as records.
@@ -454,6 +483,7 @@ export const timeEntryUpdate = entityUpdate<
             is: (value) => Array.isArray(value) && value.every(isRecord),
             to: writableCustomFields,
             takes: (value) => Array.isArray(value) && value.every((item) => isRecord(item) && isName(item.customFieldId)),
+            holds: holdsCustomFields,
         },
         type: { is: isText, to: (value) => (isEntryType(value) ? value : undefined), takes: isEntryType },
     },
@@ -955,11 +985,15 @@ export const recurringAssignmentUpdate = entityUpdate<
     },
     {
         read: (client, ref, options) => findAssignment(client, ref, options),
-        // The PATCH answers with the series' assignments; read this one back so apply returns it.
+        // The PATCH answers with the series' assignments; read this one back so apply returns it. It can have left the window of the ref.
         write: async (client, ref, body, options) => {
             await client.scheduling.updateRecurring({ workspaceId: ref.workspaceId, assignmentId: ref.assignmentId, body }, options);
             return readBack("recurring assignment", ref.assignmentId, async () => {
-                const updated = await findAssignment(client, ref, options);
+                const updated = await findAssignment(client, {
+                    ...ref,
+                    start: Date.parse(body.start) < Date.parse(ref.start) ? body.start : ref.start,
+                    end: Date.parse(body.end) > Date.parse(ref.end) ? body.end : ref.end,
+                }, options);
                 if (updated === undefined) throw new Error("The recurring assignment was not found after the update.");
                 return updated;
             });

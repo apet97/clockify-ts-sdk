@@ -56234,6 +56234,12 @@
    "value": "##default"
   },
   {
+   "op": "replace",
+   "path": "/components/schemas/ImportInvoiceItemsRequest/properties/from/description",
+   "was": "8538eae0c5831a78",
+   "value": "The first moment to import, by the start of an entry. Clockify ignores the Z and reads the date and time on the clock of the calling user, so an instant from another time zone bills the wrong hours. For all of November write 2026-11-01T00:00:00Z."
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ImportInvoiceItemsRequest/properties/from",
    "keys": [
@@ -56434,6 +56440,12 @@
    "path": "/components/schemas/ImportInvoiceItemsRequest/properties/to/default",
    "was": "12ae32cb1ec02d01",
    "value": "##default"
+  },
+  {
+   "op": "replace",
+   "path": "/components/schemas/ImportInvoiceItemsRequest/properties/to/description",
+   "was": "8538eae0c5831a78",
+   "value": "The end of the time to import, which is left out itself. Clockify reads it as it reads from. For all of November write 2026-12-01T00:00:00Z."
   },
   {
    "op": "order",
@@ -62269,6 +62281,11 @@
       "minimum": 0,
       "type": "integer"
      },
+     "includeApproved": {
+      "default": false,
+      "description": "Represents if approved time entries' rates should be updated.",
+      "type": "boolean"
+     },
      "since": {
       "description": "Represents a date and time in yyyy-MM-ddThh:mm:ssZ format.",
       "format": "date-time",
@@ -62295,6 +62312,11 @@
       "format": "int32",
       "minimum": 0,
       "type": "integer"
+     },
+     "includeApproved": {
+      "default": false,
+      "description": "Represents if approved time entries' rates should be updated.",
+      "type": "boolean"
      },
      "since": {
       "description": "Represents a date and time in yyyy-MM-ddThh:mm:ssZ format.",
@@ -70054,6 +70076,11 @@
       "minimum": 0,
       "type": "integer"
      },
+     "includeApproved": {
+      "default": false,
+      "description": "Represents if approved time entries' rates should be updated.",
+      "type": "boolean"
+     },
      "since": {
       "description": "Represents a date and time in yyyy-MM-ddThh:mm:ssZ format.",
       "example": "2020-01-01T00:00:00Z",
@@ -71504,6 +71531,11 @@
       "minimum": 0,
       "type": "integer"
      },
+     "includeApproved": {
+      "default": false,
+      "description": "Represents if approved time entries' rates should be updated.",
+      "type": "boolean"
+     },
      "since": {
       "description": "Represents a date and time in yyyy-MM-ddThh:mm:ssZ format.",
       "example": "2020-01-01T00:00:00Z",
@@ -71562,11 +71594,6 @@
   },
   {
    "op": "remove",
-   "path": "/components/schemas/UpdateWorkspaceBillableRateRequest/properties/includeApproved",
-   "was": "affb7c0e4d854dd9"
-  },
-  {
-   "op": "remove",
    "path": "/components/schemas/UpdateWorkspaceBillableRateRequest/properties/amount/example",
    "was": "81a83544cf93c245"
   },
@@ -71593,6 +71620,15 @@
     "description",
     "maxLength",
     "minLength",
+    "type"
+   ]
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/UpdateWorkspaceBillableRateRequest/properties/includeApproved",
+   "keys": [
+    "default",
+    "description",
     "type"
    ]
   },
@@ -71714,6 +71750,12 @@
    "op": "remove",
    "path": "/components/schemas/UserCapacityTotal/properties/totalHoursPerDay/default",
    "was": "74234e98afe7498f"
+  },
+  {
+   "op": "replace",
+   "path": "/components/schemas/UserCapacityTotal/properties/totalHoursPerDay/description",
+   "was": "b308073fa508c8c5",
+   "value": "One page of the days with their planned hours, in no date order: 50 days when the request has no page-size, at most 200. While the Last-Page header of the reply is false, there are more days on the next page."
   },
   {
    "op": "order",

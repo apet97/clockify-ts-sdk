@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { createClockifyEmulator } from "../../testkit/emulator.mjs";
 import { createClockifyClient } from "../create-client.js";
+import { previousPlanValues } from "../plan.js";
 import { taskUpdate, type TaskUpdateBody } from "../updates.js";
 
 /** A task in the twin, with the bodies that its updates sent. */
@@ -60,8 +61,32 @@ describe("a task update and its lists of people and groups", () => {
         const kept = { name: "Draft", userGroupIds: ["g1"], billable: false, budgetEstimate: 0, estimate: "PT0S", status: "ACTIVE" };
         expect(taskUpdate.body(record, { assigneeIds: [] })).toEqual(kept);
         expect(taskUpdate.body(record, { assigneeIds: ["u2"] })).toEqual({ ...kept, assigneeIds: ["u2"] });
-        expect(taskUpdate.body(record, { userGroupIds: [] })).toEqual({ ...record, userGroupIds: undefined });
+        expect(taskUpdate.body(record, { userGroupIds: [] })).toEqual({ ...kept, assigneeIds: ["u1"], userGroupIds: undefined });
         expect(taskUpdate.body(record, { assigneeId: "u2", assigneeIds: [] })).toEqual({ ...kept, assigneeId: "u2" });
+    });
+
+    // probe-project-writes.json row 17 names a person without the list, and live-null-fields.json row 91 sends null without it.
+    it("gives the task to the person of assigneeId alone, and to nobody for null", async () => {
+        const { client, local, ref, read } = await task(true);
+        const other = String(local.state.users.find(({ id }) => id !== local.userId)!.id);
+        const ws = client.workspace(local.workspaceId).withContext({ userId: local.userId });
+        const { projectId, taskId } = ref;
+        for (const [assigneeId, before, after] of [[other, local.userId, [other]], [null, other, []]] as const) {
+            const plan = await ws.plan([{ key: String(assigneeId), action: "tasks.update", path: { projectId, taskId }, patch: { assigneeId } }]);
+            expect(previousPlanValues(plan.items[0]!)).toEqual({ assigneeId: before });
+            expect((await ws.apply(plan, { budget: 1, report: true })).report!.items[0]).toMatchObject({ verdict: "match" });
+            expect(await read()).toMatchObject({ name: "Draft", assigneeIds: after });
+            expect((await taskUpdate.apply(client, ref, { assigneeId })).changed).toEqual([]);
+        }
+    });
+
+    it("sees one person of several as a change to that person alone", () => {
+        const record = { name: "Draft", assigneeId: null, assigneeIds: ["u1", "u2"], userGroupIds: [], billable: false, budgetEstimate: 0, estimate: "PT0S", status: "ACTIVE" };
+        for (const assigneeId of ["u1", null]) {
+            expect(taskUpdate.changed(record, { assigneeId })).toEqual(["assigneeId"]);
+            expect(taskUpdate.body(record, { assigneeId })).toMatchObject({ assigneeId });
+            expect(taskUpdate.body(record, { assigneeId })).not.toHaveProperty("assigneeIds");
+        }
     });
 
     it("renames the task and clears its assignees in a plan, and the report shows the empty list that was asked for", async () => {

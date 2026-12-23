@@ -56,7 +56,7 @@ export interface PlanProgress {
     readonly error?: unknown;
     /** Set when a read of Clockify settled an uncertain update or delete. A create is never settled this way. */
     readonly resolution?: "read-back";
-    /** Why a reconcile item stays unresolved. */
+    /** Why a reconcile item stays unresolved, or why a failed item was not applied where `error` does not say it. */
     readonly reason?: string;
     /**
      * For an uncertain create: the one new record that matches it. Clockify cannot show whether this
@@ -76,8 +76,8 @@ export interface ApplyOptions {
     readonly onProgress?: (item: PlanProgress) => void | Promise<void>;
     /**
      * Settle uncertain items by reading Clockify (default true). A confirmed absent create, an update
-     * still showing its old values or a delete still present is sent once more; an update or delete
-     * found applied is committed; anything else stays reconcile. A create with one new matching record
+     * still showing its old values or a delete still present is sent once more. An update or delete found
+     * applied is committed, and one that had no effect twice is failed; anything else stays reconcile. A create with one new matching record
      * stays reconcile with that record as `candidate`.
      */
     readonly readBack?: boolean;
@@ -122,7 +122,7 @@ export interface ReconciliationItem {
         | { readonly status: "unreadable"; readonly reason: string };
     readonly verdict: "match" | "drift" | "missing" | "not-applied" | "unknown";
     readonly differences?: readonly string[];
-    /** Desired create fields Clockify does not echo in a read, so a match could not check them. */
+    /** Desired values that Clockify does not show in a read, so a match could not check them: fields of a create, and the `since` of a rate. */
     readonly unverified?: readonly string[];
     /** Why the verdict is unknown when the observation alone does not say, such as two creates sharing one record. */
     readonly reason?: string;

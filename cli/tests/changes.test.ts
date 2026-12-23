@@ -363,6 +363,21 @@ describe("durable progress", () => {
         if (process.platform !== "win32") expect(statSync(journal).mode & 0o777).toBe(0o600);
     });
 
+    it("says which change Clockify refused, why, and how to go on without it", async () => {
+        const { plan, apply, writes, failures } = session();
+        const move = { key: "approved", action: "timeEntries.update", path: { timeEntryId: target }, patch: { description: "Revised" } } as const;
+        const refusal = () => Response.json({ message: "Can't edit approved time entry.", code: 4005 }, { status: 403 });
+        failures.set(1, refusal()).set(2, refusal());
+        const { code, out, err } = await apply(await plan([move, create("next")]));
+        expect(code).toBe(1);
+        expect(JSON.parse(out)).toMatchObject({ complete: false, results: [{ status: "failed", error: { code: "entry_approved", status: 403 } }] });
+        const report = JSON.parse(err) as { error: string; recovery: string };
+        expect(report).toMatchObject({ code: "failed", stage: "dispatched_rejected", retryable: false, status: 403 });
+        expect(report.error).toBe('Change "approved" was not applied (entry_approved).');
+        expect(report.recovery).toMatch(/Withdraw the approval.*new plan without this change/su);
+        expect(writes).toHaveLength(2);
+    });
+
     it("never resends an uncertain creation, including after restart, until explicitly reconciled", async () => {
         const { plan, apply, writes, failures } = session();
         const reviewed = await plan([create("first"), create("second")]);
@@ -385,6 +400,17 @@ describe("durable progress", () => {
         }
         const confirmed = await apply(reviewed);
         expect(JSON.parse(confirmed.out)).toMatchObject({ complete: true, skipped: 1, applied: 1 });
+        expect(writes).toHaveLength(2);
+    });
+
+    it("says how the other changes go on after a creation that stays uncertain, and that way works", async () => {
+        const { plan, apply, writes, failures } = session();
+        failures.set(1, Response.json({}, { status: 400 }));
+        const stopped = await apply(await plan([create("first"), create("second")]));
+        expect(JSON.parse(stopped.err)).toMatchObject({
+            code: "reconcile", error: 'Change "first" may already have applied.', recovery: expect.stringContaining("new plan without this change and with the same journal"),
+        });
+        expect(JSON.parse((await apply(await plan([create("second")]))).out)).toMatchObject({ complete: true, applied: 1 });
         expect(writes).toHaveLength(2);
     });
 

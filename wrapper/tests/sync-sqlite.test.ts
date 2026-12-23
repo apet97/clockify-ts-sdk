@@ -6,6 +6,8 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it, onTestFinished } from "vitest";
 
 import { seedWorkspace } from "../../testkit/index.mjs";
+import { createSQLiteChangeStore } from "../changes.js";
+import { createSQLitePlanJournal } from "../plan.js";
 import { createSQLiteAdapter } from "../sync-sqlite.js";
 import type { SyncBatch, SyncKind } from "../sync.js";
 
@@ -37,6 +39,19 @@ describe("SQLite sync storage", () => {
         expect(await storage.commit("ws", 0, change("First"))).toBe(true);
         expect(await storage.load("ws")).toEqual({ revision: 1, records: change("First").upserts });
         expect(read()).toEqual(before);
+    });
+
+    it.each([
+        ["sync storage", async (db: DatabaseSync) => (await createSQLiteAdapter(db).load("ws")).revision, 0],
+        ["plan journal", async (db: DatabaseSync) => createSQLitePlanJournal(db).read("key"), undefined],
+        ["change store", async (db: DatabaseSync) => (await createSQLiteChangeStore(db, "owner").load("0".repeat(24))).cursor, null],
+    ])("opens a new %s while another worker holds the file for a moment", async (_name, use, empty) => {
+        const filename = temporaryFile();
+        const other = open(filename);
+        other.exec("BEGIN IMMEDIATE; CREATE TABLE theirs (n INTEGER)");
+        const used = use(open(filename));
+        setTimeout(() => other.exec("COMMIT"), 10);
+        expect(await used).toEqual(empty);
     });
 
     it("round-trips all eight collections from a composed testkit workspace", async () => {

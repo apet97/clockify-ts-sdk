@@ -1124,7 +1124,7 @@ const ANCHORS = [
         'if (result.outcome === "unknown") {',
         "if (result.candidate === undefined) return { ...outcome, reason: result.reason };",
         "return { ...outcome, record: offered, reason: result.reason, candidate: result.candidate };",
-        'if (resent) return { ...outcome, reason: "A second attempt was also uncertain." };',
+        'if (resent && item.kind === "create") return { ...outcome, reason: "A second attempt was also uncertain." };',
         'await resolveMutation(journal, item.journalKey, record, { outcome: "not-applied" });',
         "outcome = await dispatch(client, workspaceId, journal, item, () => env.confirm(item));",
         "resent = true;",

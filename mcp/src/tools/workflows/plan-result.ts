@@ -78,7 +78,7 @@ export async function executeReviewedPlan(ws: Workspace, plan: WorkspacePlan, bu
         }
         const last = outcome.results.at(-1);
         const reconcile = last?.status === "reconcile";
-        const message = reconcile ? "The last mutation may have succeeded. Its outcome must be reconciled." : "Clockify refused a planned change.";
+        const message = reconcile ? "The last mutation may have succeeded. Its outcome must be reconciled." : "A planned change was not applied.";
         return errorResult(tool, new PartialWorkflowError(message, last?.error ?? new GuidedError("conflict", message, {
             retryable: false, hint: "Inspect the affected record. Do not repeat this write.",
         }), changed, { plan_id, complete: false, results }), {

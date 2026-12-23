@@ -70,7 +70,8 @@ console.log(rounded.differences);
 - Time compares the entry count, elapsed seconds and billable seconds. A report with `COST`, `PROFIT` or `HIDE_AMOUNT` gives 0 billable seconds whatever the time is, so the SDK leaves this 0 out: `time` is `unknown`, with the warning `missing-report-time`.
 - Money compares the chosen measure per currency. `EARNED` is the hourly rate over billable time. `COST` is the cost rate over all time, nonbillable entries included. `PROFIT` is earnings minus costs.
 - The SDK sums exact products of rate and seconds, then divides by 3,600. It keeps fractions and converts no currency. A billable entry whose hourly and cost rates differ in currency leaves profit unknown.
-- A running timer, a missing rate, a hidden amount or an ambiguous total can leave a result unknown. A weekly total of null is unknown. A result that would lose the distinction between adjacent rate-second products is unknown, with the warning `unsafe-amount`.
+- No report has a row for a running timer. The comparison leaves it out and names it with the warning `running-entry`.
+- A missing rate, a hidden amount or an ambiguous total can leave a result unknown. A weekly total of null is unknown. A result that would lose the distinction between adjacent rate-second products is unknown, with the warning `unsafe-amount`.
 
 Each difference has the reported value, the computed value and the signed delta.
 

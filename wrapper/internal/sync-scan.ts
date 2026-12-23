@@ -69,7 +69,7 @@ type List = (request: PaginatedRequest) => HttpResponsePromise<readonly unknown[
 
 function checkComplete(kind: SyncKind, response: RawResponse) {
     const { partial, lastPageHeader } = pageMetadata(response);
-    if (partial || (kind === "workspace" && lastPageHeader === false)) {
+    if (partial || ((kind === "workspace" || kind === "customFields") && lastPageHeader === false)) {
         throw new RangeError("Incomplete " + kind + " response.");
     }
     return lastPageHeader;
@@ -262,7 +262,15 @@ export async function refreshScope(
         const workspace = rowFor(ws.workspaceId, "workspace", data);
         next.set(recordKey(workspace), workspace);
         clear("customFields");
-        await collect("customFields", (page) => ws.customFields.listForWorkspace(page, requestOptions));
+        // Clockify gives this list whole and ignores page and page-size (directory-custom-fields.json rows 43 to 47).
+        const fields = await ws.customFields.listForWorkspace({ page: 1, "page-size": options.pageSize ?? paging.sync }, requestOptions).withRawResponse();
+        checkComplete("customFields", fields.rawResponse);
+        if (!Array.isArray(fields.data)) throw new TypeError("Invalid customFields list.");
+        for (const item of fields.data) {
+            const row = rowFor(ws.workspaceId, "customFields", item);
+            if (next.has(recordKey(row))) throw new Error("Inconsistent customFields result.");
+            next.set(recordKey(row), row);
+        }
     }
     for (const kind of ["clients", "tags", "projects"] as const) {
         if (!full && scope.kind !== kind && !(kind === "projects" && scope.kind === "tasks")) continue;

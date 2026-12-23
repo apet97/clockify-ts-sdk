@@ -10,6 +10,7 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { createClockifyEmulator, type ClockifyEmulator } from "../../testkit/emulator.mjs";
 import { createClockifyClient } from "../create-client.js";
+import { getStableErrorCode } from "../errors.js";
 import { planDigest } from "../internal/plan-digest.js";
 import { reconcilePlan } from "../internal/plan-report.js";
 import { createClockifyLag } from "../lag.js";
@@ -95,6 +96,10 @@ describe("approval text", () => {
         expect(text.headline).toBe("This will create 40 projects and change 3 rates.");
         expect(text.lines[0]).toBe('Create project "Project 0"');
         expect(text.lines[40]).toBe(`Update project "Joined Project" (${local.state.projects[0]!.id}): hourlyRate none → {"amount":9000}`);
+        const both = await ws.plan(local.state.projects.map((project, i) => ({
+            action: "projects.update", key: `both-${i}`, path: { projectId: String(project.id) }, patch: { hourlyRate: { amount: 9000 }, costRate: { amount: 5000 } },
+        })));
+        expect(describePlan(both).headline).toBe("This will change 6 rates.");
         expect(describePlan({ items: [] }).headline).toBe("This will change nothing.");
         expect(writes()).toEqual([]);
     });
@@ -237,6 +242,32 @@ describe("recovering uncertain writes in the twin", () => {
         expect(writes()).toHaveLength(2);
         expect(named(local.state.clients, "Acme")).toBe(1);
         expect(result.report?.items[0]).toMatchObject({ verdict: "match", applied: { state: "committed" } });
+    });
+
+    // Clockify answers 403 with code 4005, and a read of the entry does not show the approval (entry_approved in error-codes.ts).
+    it("ends a change that Clockify refused twice as failed, names the reason and goes on with a plan without it", async () => {
+        const { local, ws, writes } = twin();
+        const { id: projectId } = await ws.projects.create({ name: "Right" });
+        const made: string[] = [];
+        for (const day of ["01", "08", "14"]) {
+            const times = { start: `2026-12-${day}T08:00:00Z`, end: `2026-12-${day}T10:00:00Z` };
+            made.push((await ws.timeEntries.create({ ...times, description: day, billable: false })).id!);
+        }
+        const { id: approvalRequestId } = await ws.approvals.submit({ period: "WEEKLY", periodStart: "2026-12-07T00:00:00Z" });
+        await ws.approvals.updateStatus({ approvalRequestId: approvalRequestId!, state: "APPROVED" });
+        const changes = made.map((timeEntryId, i) => ({ action: "timeEntries.update", key: `move-${i}`, path: { timeEntryId }, patch: { projectId } }) as const);
+        const plan = await ws.plan(changes);
+        const journal = new MemoryPlanJournal();
+        for (let run = 0; run < 2; run++) {
+            const { complete, results } = await ws.apply(plan, { budget: 3, lag, journal });
+            expect([complete, results.map(({ status }) => status)]).toEqual([false, [run ? "skipped" : "applied", "failed"]]);
+            expect(results[1]).toMatchObject({ record: { state: "failed" }, reason: "Clockify did not apply it in two attempts." });
+            expect(getStableErrorCode(results[1]!.error)).toBe("entry_approved");
+        }
+        expect(writes().filter((r) => r.action === "timeEntries.update")).toHaveLength(5);
+        const rest = await ws.plan([changes[0]!, changes[2]!]);
+        expect(await ws.apply(rest, { budget: 2, lag, journal })).toMatchObject({ complete: true });
+        expect(made.map((id) => local.state.entries.find((row) => row.id === id)!.projectId === projectId)).toEqual([true, false, true]);
     });
 
     it("never takes an identical record that existed before the plan as the result of an uncommitted create", async () => {

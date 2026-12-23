@@ -176,7 +176,12 @@ export function parseWorkspaceChanges(value: unknown): readonly WorkspaceChange[
 export function previousPlanValues(item: ChangeDiff & { change: WorkspaceChange }): Json {
     if (!item.before || item.kind !== "update") return {};
     const resource = item.change.action.split(".")[0] as keyof Resources;
-    return resources[resource].update.previous(item.before, item.changed);
+    const previous = resources[resource].update.previous(item.before, item.changed);
+    const { customFields } = item.request.body ?? {};
+    if (!Array.isArray(previous.customFields) || !customFields) return previous;
+    // The update keeps the custom fields that it does not name.
+    const named = new Set<unknown>(customFields.map(({ customFieldId }) => customFieldId));
+    return { ...previous, customFields: previous.customFields.filter((field) => isRecord(field) && named.has(field.customFieldId)) };
 }
 
 /**

@@ -1,6 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 
-import { prepareRead, retryBusy, transaction } from "./internal/sqlite-transaction.js";
+import { prepareRead, prepareStore, retryBusy, transaction } from "./internal/sqlite-transaction.js";
 import { validateBatch, validateSnapshot } from "./internal/sync-storage.js";
 import type { SyncRecord, SyncStorage } from "./sync.js";
 
@@ -23,26 +23,33 @@ const schema = `
  * the database and controls its pragmas. Use this adapter outside any caller-owned transaction.
  */
 export function createSQLiteAdapter(database: DatabaseSync): SyncStorage {
-    transaction(database, "BEGIN", () => { database.exec(schema); });
-    const read = prepareRead(database, "SELECT revision FROM main.clockify_sync_revisions WHERE workspace_id = ?");
-    const list = prepareRead(database, "SELECT kind, id, data FROM main.clockify_sync_records WHERE workspace_id = ? ORDER BY kind, id");
-    const initialize = database.prepare(`
-        INSERT INTO main.clockify_sync_revisions (workspace_id, revision) VALUES (?, 1)
-        ON CONFLICT (workspace_id) DO NOTHING`);
-    const advance = database.prepare(`
-        UPDATE main.clockify_sync_revisions SET revision = revision + 1 WHERE workspace_id = ? AND revision = ?`);
-    const remove = database.prepare("DELETE FROM main.clockify_sync_records WHERE workspace_id = ? AND kind = ? AND id = ?");
-    const upsert = database.prepare(`
-        INSERT INTO main.clockify_sync_records (workspace_id, kind, id, data) VALUES (?, ?, ?, ?)
-        ON CONFLICT (workspace_id, kind, id) DO UPDATE SET data = excluded.data`);
+    const store = prepareStore(() => {
+        transaction(database, "BEGIN", () => { database.exec(schema); });
+        return {
+            read: prepareRead(database, "SELECT revision FROM main.clockify_sync_revisions WHERE workspace_id = ?"),
+            list: prepareRead(database, "SELECT kind, id, data FROM main.clockify_sync_records WHERE workspace_id = ? ORDER BY kind, id"),
+            initialize: database.prepare(`
+                INSERT INTO main.clockify_sync_revisions (workspace_id, revision) VALUES (?, 1)
+                ON CONFLICT (workspace_id) DO NOTHING`),
+            advance: database.prepare(`
+                UPDATE main.clockify_sync_revisions SET revision = revision + 1 WHERE workspace_id = ? AND revision = ?`),
+            remove: database.prepare("DELETE FROM main.clockify_sync_records WHERE workspace_id = ? AND kind = ? AND id = ?"),
+            upsert: database.prepare(`
+                INSERT INTO main.clockify_sync_records (workspace_id, kind, id, data) VALUES (?, ?, ?, ?)
+                ON CONFLICT (workspace_id, kind, id) DO UPDATE SET data = excluded.data`),
+        };
+    });
 
     return {
         async load(workspaceId) {
             validateSnapshot(workspaceId, { revision: 0, records: [] });
-            const { revision, rows } = await retryBusy(() => transaction(database, "BEGIN", () => ({
-                revision: Number(read.get(workspaceId)?.revision ?? 0),
-                rows: list.all(workspaceId),
-            })));
+            const { revision, rows } = await retryBusy(() => {
+                const { read, list } = store();
+                return transaction(database, "BEGIN", () => ({
+                    revision: Number(read.get(workspaceId)?.revision ?? 0),
+                    rows: list.all(workspaceId),
+                }));
+            });
             const records = rows.map((row): SyncRecord => {
                 if (typeof row.id !== "string" || typeof row.data !== "string") throw new TypeError("Invalid SQLite sync record.");
                 return { kind: row.kind as SyncRecord["kind"], id: row.id, data: JSON.parse(row.data) as SyncRecord["data"] };
@@ -51,13 +58,16 @@ export function createSQLiteAdapter(database: DatabaseSync): SyncStorage {
         },
         async commit(workspaceId, expectedRevision, batch) {
             const { removals, upserts } = validateBatch(workspaceId, expectedRevision, batch);
-            return retryBusy(() => transaction(database, "BEGIN IMMEDIATE", () => {
-                const claim = expectedRevision === 0 ? initialize.run(workspaceId) : advance.run(workspaceId, expectedRevision);
-                if (Number(claim.changes) === 0) return false;
-                for (const { kind, id } of removals) remove.run(workspaceId, kind, id);
-                for (const { kind, id, data } of upserts) upsert.run(workspaceId, kind, id, JSON.stringify(data));
-                return true;
-            }));
+            return retryBusy(() => {
+                const { initialize, advance, remove, upsert } = store();
+                return transaction(database, "BEGIN IMMEDIATE", () => {
+                    const claim = expectedRevision === 0 ? initialize.run(workspaceId) : advance.run(workspaceId, expectedRevision);
+                    if (Number(claim.changes) === 0) return false;
+                    for (const { kind, id } of removals) remove.run(workspaceId, kind, id);
+                    for (const { kind, id, data } of upserts) upsert.run(workspaceId, kind, id, JSON.stringify(data));
+                    return true;
+                });
+            });
         },
     };
 }

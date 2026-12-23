@@ -193,7 +193,9 @@ export function entryFacts(entry: unknown, options: { currency?: string } = {}):
 }
 
 /**
- * Facts from a detailed report row. Rates come from rate and costRate in the row currency.
+ * Facts from a detailed report row. Rates come from earnedRate and costRate in the row currency. rate stands in for a missing
+ * earnedRate: a report with amountShown COST shows the cost rate there, and one with PROFIT has no rate
+ * (live-settings-rates.json rows 86 and 89).
  * A row without them (amounts hidden) has unknown rates, never zero.
  */
 export function reportRowFacts(row: unknown): EntryFacts {
@@ -204,10 +206,10 @@ export function reportRowFacts(row: unknown): EntryFacts {
         seconds = known(interval.duration);
     } else if (typeof interval.duration === "string") seconds = known(parseDuration(interval.duration));
     if (interval.end === null) seconds = unknown("running");
-    const hidden = (field: "rate" | "costRate") => (Object.hasOwn(row, field) ? rateOf(row[field], row.currency, "rate") : unknown("hidden"));
+    const hidden = (field: "earnedRate" | "rate" | "costRate") => (Object.hasOwn(row, field) ? rateOf(row[field], row.currency, "rate") : unknown("hidden"));
     return Object.freeze({
         id: row._id, userId: text(row.userId), projectId: text(row.projectId), start, seconds,
-        billable: billableOf(row.billable), hourlyRate: hidden("rate"), costRate: hidden("costRate"),
+        billable: billableOf(row.billable), hourlyRate: hidden(Object.hasOwn(row, "earnedRate") ? "earnedRate" : "rate"), costRate: hidden("costRate"),
     });
 }
 

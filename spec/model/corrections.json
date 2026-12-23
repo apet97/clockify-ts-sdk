@@ -28941,7 +28941,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/updates.ts",
-        "line": 665,
+        "line": 695,
         "anchor": "period,\n                timeUnit,"
       },
       "wanted": "Create an isolated policy, then PUT the same accrual with unit omitted and with a unit distinct from the policy default. Compare read-back units and amounts."
@@ -29111,7 +29111,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "cli/src/commands/shared-report-body.ts",
-        "line": 59,
+        "line": 68,
         "anchor": "pageSize: z.number().int(INT_MESSAGE).optional(),\n        sortColumn: nonEmptyStringSchema.optional(),"
       },
       "wanted": "Compare a listed column with a candidate outside the enum for each report kind. Verify sorting, rejection or ignored input before widening."
@@ -29274,7 +29274,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/timer.ts",
-        "line": 88,
+        "line": 109,
         "anchor": "{ workspaceId, userId, \"in-progress\": true, \"page-size\": paging.running },"
       },
       "wanted": "With a running and a completed entry compare omitted, true, false and invalid text on the same user. Check the returned IDs."
@@ -29357,7 +29357,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/updates.ts",
-        "line": 688,
+        "line": 718,
         "anchor": "amountValidForTimeUnit: optional(flag),"
       },
       "wanted": "On a test policy with a fixed negative allowance, compare omitted, false and true, with other settings fixed. Check response validation and resulting allowance. An absent echo is inconclusive."
@@ -29378,7 +29378,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/updates.ts",
-        "line": 690,
+        "line": 720,
         "anchor": "shouldReset: flag,\n                timeUnit,"
       },
       "wanted": "PUT a negative allowance with unit omitted, then with DAYS and HOURS on equivalent test policies. Check accepted units and read-back amount."
@@ -29438,7 +29438,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/updates.ts",
-        "line": 390,
+        "line": 411,
         "anchor": "write: (client, ref, body, options) => client.projects.update({ ...ref, body }, options),"
       },
       "wanted": "On a marked project compare complete PUT responses before and after an archive toggle with a GET after each."
@@ -29639,7 +29639,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/updates.ts",
-        "line": 389,
+        "line": 410,
         "anchor": "read: (client, ref, options) => client.projects.get(ref, options),"
       },
       "wanted": "Compare individual project GET replies under both hydration settings for active and archived projects. Check identity and each replacement field."
@@ -29764,7 +29764,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/internal/work-intents.ts",
-        "line": 187,
+        "line": 213,
         "anchor": "...(bound.entity?.approved === undefined && current.approvalRequestId === null && { approved: false }),"
       },
       "wanted": "GET and list entries before and after approval. Distinguish missing, null and the linked approval ID."
@@ -30034,7 +30034,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/updates.ts",
-        "line": 535,
+        "line": 565,
         "anchor": "value === null || isText(value) || isBoolean(value) || isNumber(value) || isTexts(value) || isRecord(value),\n            nullable: true,"
       },
       "wanted": "On a disposable field with a nonempty default compare omitted, explicit null and unchanged value. Read back the value after each."
@@ -30054,7 +30054,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/updates.ts",
-        "line": 535,
+        "line": 565,
         "anchor": "value === null || isText(value) || isBoolean(value) || isNumber(value) || isTexts(value) || isRecord(value),"
       },
       "wanted": "For an eligible field type compare an object default with the documented type, checking acceptance and later read-back. Do not infer that the alternatives are exhaustive."
@@ -30074,7 +30074,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/updates.ts",
-        "line": 831,
+        "line": 861,
         "anchor": "billFrom: orNull(optional(text)),"
       },
       "wanted": "PUT one synthetic billFrom change on an unsent draft and compare GET with the unchanged control."
@@ -30094,7 +30094,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/updates.ts",
-        "line": 832,
+        "line": 862,
         "anchor": "clientAddress: orNull(optional(text)),"
       },
       "wanted": "PUT only a synthetic clientAddress change on an unsent draft and check the subsequent GET for the new value."
@@ -30114,7 +30114,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/updates.ts",
-        "line": 844,
+        "line": 874,
         "anchor": "to: (value) => [value].flat(),"
       },
       "wanted": "Compare a scalar TAX, an array containing TAX and a two-entry array on equivalent drafts. Check field presence on GET."
@@ -30134,7 +30134,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/updates.ts",
-        "line": 386,
+        "line": 407,
         "anchor": "costRate: orNull(kept(rate)),"
       },
       "wanted": "Compare omission, true and false with identical explicit cost rates. Re-read both the rate and effective date."
@@ -30154,7 +30154,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/updates.ts",
-        "line": 385,
+        "line": 406,
         "anchor": "hourlyRate: orNull(kept(rate)),"
       },
       "wanted": "Compare omission, true and false with identical explicit hourly rates. Re-read both the rate and effective date."
@@ -30174,7 +30174,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "mcp/src/tools/sharedReports.ts",
-        "line": 190,
+        "line": 201,
         "anchor": "filter: sharedReportFilterSchema.optional().describe(\"The stored filter. Another one is refused.\"),"
       },
       "wanted": "Change only the date range of a private report and inspect the rendered interval on a fresh read. Compare a name-only control."

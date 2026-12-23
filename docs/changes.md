@@ -90,7 +90,7 @@ Attach the receiver to the feed that your application reads. Register the webhoo
 ```ts
 const feed = ws.changes({ storage, after, signal });
 const receiver = feed.webhooks({
-    expectedToken: webhookSecret,
+    expectedToken: webhookSecrets, // the authToken of each webhook
     onError(error) {
         console.error("Refresh failed", error instanceof Error ? error.name : "unknown");
     },
@@ -104,7 +104,7 @@ try {
 }
 ```
 
-- The receiver checks the token and limits the body size. Use one token and route for each workspace.
+- The receiver checks the token and limits the body size. Use one route for each workspace. Clockify gives each webhook its own token (`authToken`), also in one workspace, so keep them all and pass them as a list.
 - It uses [the rules of sync](./sync.md#receive-updates). It never builds a request path from a delivery ID and never copies delivery fields into the mirror. An unknown event does nothing.
 - A recognized event gets a success only after its refresh ends. A failed refresh returns HTTP 500 and can be retried. A conflicting workspace ID fails the refresh.
 - A late delete event can give an update, if the API returns a newer value. Two `NEW_TAG` deliveries after a first scan give one `created` change, with the name from the fresh list.
