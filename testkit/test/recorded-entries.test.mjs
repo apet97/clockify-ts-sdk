@@ -247,6 +247,19 @@ test("a new rate reaches the entries that start at or after its date, without on
     assert.deepEqual(await differences("live-open-person-rate", (row) => /\/time-entries\/[0-9a-f]{24}$/.test(row.request.path), right), []);
 });
 
+test("a timer whose project was archived after its start stops only when the workspace needs no project", async () => {
+    assert.deepEqual(await differences("live-open-entries-and-projects", (row) => /\.stop$/.test(row.case)), []);
+    for (const [forceProjects, status] of [[true, 400], [false, 200]]) {
+        const twin = createClockifyEmulator({ rateLimit: false, settings: { forceProjects, kioskEnabled: false } }), { workspaceId, userId } = twin, [project] = twin.state.projects;
+        const send = (method, path, body) => twin.fetch("/workspaces/" + workspaceId + path, { method, body: JSON.stringify(body) });
+        assert.equal((await send("POST", "/time-entries", { start: "2026-02-02T08:00:00Z", projectId: project.id })).status, 201);
+        twin.state.projects.find(({ id }) => id === project.id).archived = true;
+        const stop = await send("PATCH", "/user/" + userId + "/time-entries", { end: "2026-02-02T09:00:00Z" });
+        // Nobody measured the stop in a workspace that needs no project.
+        assert.deepEqual([stop.status, stop.headers.get("X-Clockify-Emulator-Evidence")], [status, forceProjects ? null : "inferred"]);
+    }
+});
+
 test("a person's own project rate of 0 is no rate: entries from its date on take the next lower rate, and an entry keeps its rate when the person's rate leaves with the list of members", async () => {
     // live-person-rate-off.json: 80 for the member and 50 for everybody, then 0 with three dates, null in the list of members, null as the amount, and the
     // member who leaves and joins again. At last 0 for everybody, below which the member's rate in the workspace counts.

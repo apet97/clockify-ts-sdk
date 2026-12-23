@@ -775,6 +775,8 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         if (compact && !minutes) return outside("No recording stops a timer in the second of its start in a workspace whose durations are whole minutes.", "body.end");
         const end = compact ? stamp(Date.parse(start) + minutes * 60_000) : stamp(body.end);
         const updated = stoppedTimer(timer, end, state);
+        // The rules refuse this in a workspace that needs a project. Nobody measured it in another one.
+        if (find(state.projects, timer.projectId)?.archived) headers["X-Clockify-Emulator-Evidence"] = "inferred";
         return () => {
             view.write("entries", timer.id, updated);
             noteRenamed([updated]);

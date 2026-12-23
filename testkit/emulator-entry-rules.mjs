@@ -101,8 +101,12 @@ function badEntry(input, ctx, created) {
         badValue(input, ctx) ?? badType(input);
 }
 
-/** The field a timer needs to stop. With the kiosk on, every recorded stop succeeds whatever fields the workspace asks for. */
-const badStop = (timer, settings) => settings.kioskEnabled === true ? undefined : missingField(timer, settings);
+/**
+ * The field a timer needs to stop. With the kiosk on, every recorded stop succeeds whatever fields the workspace asks for. A project that was archived after the
+ * start counts as none here (live-open-entries-and-projects.json rows 14 and 23, held out: no readable recording stops such a timer).
+ */
+const badStop = (timer, { state, settings }) => settings.kioskEnabled === true ? undefined :
+    missingField(find(state.projects, timer.projectId)?.archived === true ? { ...timer, projectId: null } : timer, settings);
 
 /**
  * The refusal of a list of entry IDs: a list of one leaves out the ID in its message. Clockify names the workspace or the user at random
@@ -285,7 +289,7 @@ function recordedRefusal({ action, params }, { body, query }, ctx) {
             if (verb === "createForUser" && wrong === noPermission) return incomplete(usableEntry(body, ctx), ctx) ??
                 unseen("An entry for a person by ID on a project that the caller may not use is recorded only where each entry needs a project.", "body.projectId");
             // A new timer first stops the running one, and is refused as that stop is (entry-rules-2026-12-22.json rows 31 to 33).
-            return wrong ?? (timer && badStop(timer, settings)) ??
+            return wrong ?? (timer && badStop(timer, ctx)) ??
                 (ownFlag && body.billable === true && find(state.projects, body.projectId)?.billable === false && !given(body.taskId) ?
                     refusal("You don't have permission to create billable time entry.") : undefined);
         }
@@ -373,7 +377,7 @@ function recordedRefusal({ action, params }, { body, query }, ctx) {
             const approved = approvedWrite(verb, [timer], ctx);
             if (approved || sealed(timer, ctx)) return approved;
             const { start } = timer.timeInterval;
-            return badStop(timer, settings) ?? (later(start, body.end) ? backward(start, body.end) : undefined);
+            return badStop(timer, ctx) ?? (later(start, body.end) ? backward(start, body.end) : undefined);
         }
     }
 }

@@ -92,6 +92,7 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 
 | What you had | What to write now |
 |---|---|
+| A stopped timer after its project was archived, with `forceProjects` on <!-- A timer whose project was archived after the start --> | Expect 400, or give the timer another project before the stop. |
 | A test that expects a late expense on the next day of the `timeZone` <!-- The expense report counts an expense on its day in --> | Expect it on its day in UTC. |
 | `taxAmount: 0` for an invoice whose `visibleZeroFields` names a tax <!-- An invoice charges its taxes (`spec/evidence/recor --> | Expect the tax in `taxAmount` and `amount`, or leave it out of `visibleZeroFields`. |
 | `amounts: ["HIDE_AMOUNT"]` in the filter of a shared report <!-- A shared report without amounts (`amountShown: "HI --> | Expect `["EARNED"]` after the create and `[]` in the link. |
