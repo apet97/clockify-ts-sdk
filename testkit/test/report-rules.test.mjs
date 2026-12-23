@@ -759,3 +759,11 @@ test("a link refuses a range that ends before it starts, and a weekly link one t
         }
     }
 });
+
+test("a detailed report without a recorded order gets a 501 that names the field, for one entry and for two", async () => {
+    for (const entries of [[entry()], [entry(), entry({ id: hex(17) })]]) {
+        const { status, body } = await ask(twin({ entries }), "detailed", { detailedFilter: { sortColumn: null } });
+        assert.deepEqual([status, body.parameter], [501, "body.detailedFilter.sortColumn"]);
+        assert.match(body.message, /No recording/);
+    }
+});

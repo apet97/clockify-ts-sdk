@@ -121,6 +121,8 @@ function detailedReport(body, page, headers, ctx) {
     if (options != null && !["EXCLUDE", "CALCULATE"].includes(options.totals)) return refused("Recorded options are totals EXCLUDE and CALCULATE.", "body.detailedFilter.options");
     const { withoutTask, withoutProject, duration, durationShorter } = auditFilter ?? {};
     if (duration != null && !Number.isSafeInteger(duration)) return refused("An audit filter is recorded with a whole number of seconds.", "body.detailedFilter.auditFilter.duration");
+    const key = detailOrders[sortColumn];
+    if (!key) return refused("No recording sorts a detailed report by " + sortColumn + ". Leave sortColumn out for the order by date.", "body.detailedFilter.sortColumn");
     const all = reportRows(body, request, ctx);
     if (typeof all === "string") return all;
     const rows = all.filter((row) => (duration == null || row.seconds < duration === durationShorter) && !(withoutTask && row.task) && !(withoutProject && row.project));
@@ -128,7 +130,6 @@ function detailedReport(body, page, headers, ctx) {
         return refused("A pageSize of 0 is recorded for the first page of a report with 8 entries. Nothing shows a later page, or how many entries it gives of more than " +
             defaultReportPageSize + ".", "body.detailedFilter.pageSize");
     }
-    const key = detailOrders[sortColumn];
     rows.sort((a, b) => compareKeys(key(a), key(b)));
     if (request.descending) rows.reverse();
     const shown = page(rows, false, window, maxReportPageSize);
