@@ -88,6 +88,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 - Every command that reads one page says on stderr when the page is full, and how to read on: `projects`, `clients`, `tags`, `tasks`, `users`, `invoices`, `scheduling`, `timeoff` and `shared-reports list`, `audit-log search`, `reports attendance` and `shared-reports view`. They stopped at 25 or 50 rows with exit 0 and no word, so an attendance report for payroll had 50 of 278 days. `operations list` says how many matches it left out.
 - The example `export-json.sh` writes every project, client and tag. Its three JSON files had 25 rows each.
 - `audit-log search` prints `userId`, `content` and `previousContent`, which say what changed. It also reads the rows under `response`, as Clockify's API document has them; that answer looked like an empty log. No recording shows a successful answer yet.
+- A name that only an archived project, client or tag has gives `project "Old Website" in workspace is archived` with its ID. It said that the record was not found in the workspace, the same as for a name that never existed.
 
 ## [0.3.0] — 2026-12-14
 

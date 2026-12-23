@@ -93,9 +93,7 @@ describe("resolve-refs direct entry points", () => {
         await expect(resolveClientId(client, "ws-1", "")).rejects.toThrow(
             'client "" not found in workspace',
         );
-        expect(calls).toEqual([
-            expect.objectContaining({ workspaceId: "ws-1", name: "", page: 1, "page-size": 200 }),
-        ]);
+        expect(calls[0]).toEqual({ workspaceId: "ws-1", page: 1, "page-size": 200 });
     });
 
     it("resolveClientId throws a clear ambiguity error", async () => {

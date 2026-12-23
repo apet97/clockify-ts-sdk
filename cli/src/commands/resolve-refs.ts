@@ -21,6 +21,11 @@ async function resolveName(
         if (!(error instanceof IntentResolutionError)) throw error;
         const name = JSON.stringify(ref);
         const scope = projectId === undefined ? "in workspace" : `on project ${projectId}`;
+        if (error.kind === "not-found" && error.candidates.length > 0) {
+            const archived = error.candidates.slice(0, MAX_CANDIDATES);
+            throw new LookupError("not_found", `${noun} ${name} ${scope} is archived, and a name finds active records only; provide its 24-character id`,
+                { ids: archived.map((row) => row.id), names: archived.map((row) => row.name) });
+        }
         if (error.kind === "not-found") {
             const similar = await similarRecords(client, workspaceId, input);
             throw new LookupError("not_found", `${noun} ${name} not found ${scope}`,
