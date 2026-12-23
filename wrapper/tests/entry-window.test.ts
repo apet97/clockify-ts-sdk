@@ -31,6 +31,19 @@ const ZONES = [
     "UTC",
 ];
 
+describe("a bound on a day that is not in the calendar", () => {
+    it.each(["2026-04-31T23:59:59Z", "2026-02-29T00:00:00Z", "2026-02-30T00:00:00+02:00"])("refuses %s instead of moving it into the next month", (day) => {
+        expect(() => entryListBounds({ start: "2026-01-01T00:00:00Z", end: day })).toThrow(/^end: .*not in the calendar/);
+        expect(() => entryListBounds({ start: day, end: "2026-12-01T00:00:00Z" })).toThrow(/^start: .*not in the calendar/);
+        expect(() => entryStartsIn(at("2026-05-01T09:00:00Z"), { end: day })).toThrow(RangeError);
+    });
+
+    it("accepts the last day of a month and a leap day", () => {
+        expect(entryStartsIn(at("2026-04-30T09:00:00Z"), { end: "2026-04-30T23:59:59Z" })).toBe(true);
+        expect(entryStartsIn(at("2028-02-29T09:00:00Z"), { end: "2028-02-29T23:59:59Z" })).toBe(true);
+    });
+});
+
 describe("startOfDayIn", () => {
     it("is the instant a calendar day starts in a time zone, across daylight saving", () => {
         expect(startOfDayIn("2023-10-11", "America/Los_Angeles")).toBe("2023-10-11T07:00:00.000Z");
