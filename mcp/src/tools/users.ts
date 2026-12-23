@@ -11,6 +11,7 @@ import { dispatchedWrite, defineGuardedTool, defineTool, successResult, writeRec
 
 import { clarifyResult } from "./resolve-clarify.js";
 import { userRefHelpers } from "./user-refs.js";
+import { resolveUserId } from "./workflows/resolve.js";
 
 const WORKSPACE_ROLES = ["WORKSPACE_ADMIN", "TEAM_MANAGER", "PROJECT_MANAGER"] as const;
 const roleInput = {
@@ -83,10 +84,8 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         async (args) => {
-            const profile = await ctx.client.memberProfiles.get({
-                workspaceId: ctx.workspaceId,
-                userId: args.userId,
-            });
+            const userId = await resolveUserId(ctx, args.userId);
+            const profile = await ctx.client.memberProfiles.get({ workspaceId: ctx.workspaceId, userId });
             return successResult("clockify_member_profile_get", profile, {
                 workspaceId: ctx.workspaceId,
                 userId,

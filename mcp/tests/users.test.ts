@@ -85,10 +85,10 @@ describe("users and roles tools", () => {
         const client = await connect(usersContext(captured));
         const res = await client.callTool({
             name: "clockify_member_profile_get",
-            arguments: { userId: "user-1" },
+            arguments: { userId: "0000000000000000000000a1" },
         });
         expect(res.isError).toBeFalsy();
-        expect(captured.profile).toEqual({ workspaceId: "ws-1", userId: "user-1" });
+        expect(captured.profile).toEqual({ workspaceId: "ws-1", userId: "0000000000000000000000a1" });
     });
 
     it("clockify_users_invite adds the user without inventing a member id", async () => {

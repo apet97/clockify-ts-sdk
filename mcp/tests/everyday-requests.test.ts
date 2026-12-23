@@ -289,4 +289,34 @@ describe("people know names, not IDs", () => {
         const { call } = await office();
         for (const name of ["kovac", "ana@example.com"]) expect((await call("clockify_users_list", { name })).data).toMatchObject([{ id: ana.id }]);
     });
+
+    it("projects and invoices find their client", async () => {
+        const { twin, call, write, acme } = await office();
+        await write("clockify_projects_create", { name: "Shop", clientId: "acme" });
+        await write("clockify_projects_update", { projectId: twin.fixtures.projects.joined.id, clientId: "Acme" });
+        // Sent as an ID, the name matched nothing, and the answer said that Acme has no projects.
+        expect((await call("clockify_projects_list", { clientId: "Acme" })).data).toHaveLength(3);
+        await write("clockify_invoices_create", { clientId: "Acme", number: "INV-7", currency: "USD", issuedDate: "2026-12-01", dueDate: "2026-12-15" });
+        expect(twin.state.invoices).toMatchObject([{ number: "INV-7", clientId: acme }]);
+    });
+
+    it("tasks find their project and their people", async () => {
+        const { twin, call, write, website } = await office();
+        await write("clockify_tasks_create", { projectId: "Website", name: "Copy", assigneeIds: ["Ana Kovac"] });
+        expect(twin.state.tasks.filter(({ name }) => name === "Copy")).toMatchObject([{ projectId: website, assigneeIds: [ana.id] }]);
+        expect((await call("clockify_tasks_list", { projectId: "Website" })).data).toHaveLength(2);
+    });
+
+    it("an expense finds its project, task and person", async () => {
+        const { twin, write, website, design, travel } = await office();
+        const work = { categoryId: "Travel", projectId: "Website", taskId: "Design", userId: "Ana Kovac", date: "2026-12-10" };
+        const { id: expenseId } = await write("clockify_expenses_create", { ...work, amount: 12 });
+        await write("clockify_expenses_update", { ...work, amount: 15, expenseId });
+        expect(twin.state.expenses.filter(({ id }) => id === expenseId)).toMatchObject([{ categoryId: travel, projectId: website, taskId: design, userId: ana.id }]);
+    });
+
+    it("a member profile finds its person", async () => {
+        const { call } = await office();
+        expect(await call("clockify_member_profile_get", { userId: "Ana Kovac" })).toMatchObject({ isError: false });
+    });
 });

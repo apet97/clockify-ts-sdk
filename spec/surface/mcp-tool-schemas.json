@@ -174,7 +174,7 @@
           "userId": {
             "type": "string",
             "minLength": 1,
-            "description": "Workspace user id the request belongs to."
+            "description": "ID, name or email of the person."
           },
           "type": {
             "type": "string",
@@ -1350,13 +1350,15 @@
           },
           "projectId": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "ID or name."
           },
           "date": {
             "type": "string",
             "minLength": 1
           },
           "taskId": {
+            "description": "ID or name.",
             "type": "string"
           },
           "notes": {
@@ -1366,6 +1368,7 @@
             "type": "boolean"
           },
           "userId": {
+            "description": "ID or name.",
             "type": "string"
           },
           "file": {
@@ -1515,9 +1518,11 @@
             "minLength": 1
           },
           "projectId": {
+            "description": "ID or name.",
             "type": "string"
           },
           "taskId": {
+            "description": "ID or name.",
             "type": "string"
           },
           "notes": {
@@ -1527,6 +1532,7 @@
             "type": "boolean"
           },
           "userId": {
+            "description": "ID or name.",
             "type": "string"
           },
           "file": {
@@ -2076,7 +2082,8 @@
         "properties": {
           "clientId": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "ID or name."
           },
           "number": {
             "type": "string",
@@ -3095,6 +3102,7 @@
             "maxLength": 250
           },
           "clientId": {
+            "description": "ID or name.",
             "type": "string",
             "minLength": 1
           },
@@ -3233,6 +3241,7 @@
             "type": "boolean"
           },
           "clientId": {
+            "description": "ID or name.",
             "type": "string"
           }
         },
@@ -3503,6 +3512,7 @@
             "maxLength": 250
           },
           "clientId": {
+            "description": "ID or name.",
             "type": "string",
             "minLength": 1
           },
@@ -7662,7 +7672,8 @@
         "properties": {
           "projectId": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "ID or name."
           },
           "name": {
             "type": "string",
@@ -7673,6 +7684,7 @@
             "type": "string"
           },
           "assigneeIds": {
+            "description": "IDs or names.",
             "type": "array",
             "items": {
               "type": "string"
@@ -7756,7 +7768,8 @@
         "properties": {
           "projectId": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "ID or name."
           },
           "page": {
             "default": 1,

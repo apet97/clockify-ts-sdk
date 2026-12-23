@@ -486,7 +486,7 @@ describe("clockify_approvals_submit_for_user_with_type", () => {
         const res = await callGuarded(client, {
             name: "clockify_approvals_submit_for_user_with_type",
             arguments: {
-                userId: "u-9",
+                userId: "0000000000000000000000a9",
                 type: "TIMESHEET_AND_EXPENSE",
                 periodStart: "2026-08-03T00:00:00Z",
                 period: "WEEKLY",
@@ -495,7 +495,7 @@ describe("clockify_approvals_submit_for_user_with_type", () => {
         expect(res.isError).toBeFalsy();
         expect(captured.submitForUserWithType).toEqual({
             workspaceId: "ws-1",
-            userId: "u-9",
+            userId: "0000000000000000000000a9",
             type: "TIMESHEET_AND_EXPENSE",
             body: { periodStart: "2026-08-03T00:00:00Z", period: "WEEKLY" },
         });

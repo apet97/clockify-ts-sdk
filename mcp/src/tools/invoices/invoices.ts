@@ -11,7 +11,7 @@ import type { Context } from "../../client.js";
 import { failureHint } from "../../diagnose.js";
 import { matchesError } from "../../error-matchers.js";
 import { checkedWrite, dispatchedWrite, defineGuardedTool, defineTool, replacedFields, successResult, unchangedSincePreview, writeReceipt, type RecoveryHint, type Warning } from "../../result.js";
-import { normalizeDate } from "../workflows/resolve.js";
+import { normalizeDate, resolveClientId } from "../workflows/resolve.js";
 
 import { INVOICE_UNITS, withTaxWarnings } from "./units.js";
 
@@ -145,9 +145,9 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
         {
             title: "Create an invoice draft",
             description:
-                "Requires invoice management access. Create a draft invoice for a client by ID. Use YYYY-MM-DD (UTC midnight) or RFC3339.",
+                "Requires invoice management access. Create a draft invoice for a client. Use YYYY-MM-DD (UTC midnight) or RFC3339.",
             inputSchema: {
-                clientId: z.string().min(1),
+                clientId: z.string().min(1).describe("ID or name."),
                 number: z.string().min(1),
                 currency: z.string().min(1).describe("ISO currency code, e.g. USD."),
                 issuedDate: invoiceDateSchema,
@@ -175,7 +175,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                     );
                 }
                 const body: ClockifyRequestBody<ClockifyApi.InvoiceCreateRequest> = {
-                    clientId: args.clientId,
+                    clientId: await resolveClientId(ctx, args.clientId),
                     number: args.number,
                     currency: args.currency,
                     issuedDate: normaliseInvoiceDate(args.issuedDate),

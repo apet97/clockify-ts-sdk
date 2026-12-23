@@ -3,6 +3,7 @@ import { listExpensesFiltered } from "@apet97/clockify115-sdk/expense-list";
 import { mapPage } from "@apet97/clockify115-sdk/iter";
 import { expenseCategoriesOf, findExpenseCategory } from "@apet97/clockify115-sdk/lookup";
 import { defined, type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
+import { looksLikeClockifyId } from "@apet97/clockify115-sdk/resolve";
 import { expenseCategoryUpdate, expenseChangeFields } from "@apet97/clockify115-sdk/updates";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
@@ -13,7 +14,7 @@ import { checkedWrite, deleteAfterUpdateError, dispatchedWrite, defineGuardedToo
 
 import { pageWithMeta } from "./paging.js";
 import { UnresolvedCurrentUserError, userRefHelpers } from "./user-refs.js";
-import { resolveExpenseCategoryId, validateDatePrefix } from "./workflows/resolve.js";
+import { resolveExpenseCategoryId, resolveProjectId, resolveTaskId, resolveUserId, validateDatePrefix } from "./workflows/resolve.js";
 
 const MAX_EXPENSE_PAGE = policy.paging.expenseLast;
 const DEFAULT_EXPENSE_LIMIT = policy.paging.expenseLimit;
@@ -49,6 +50,13 @@ async function currentUserId(ctx: Context): Promise<string> {
         if (!(cause instanceof UnresolvedCurrentUserError)) throw cause;
         throw new Error("Could not determine the current user ID; provide userId explicitly.", { cause });
     }
+}
+
+/** The project and the task of an expense, with the ID in the place of a name. */
+async function expenseWork(ctx: Context, asked: { projectId?: string | undefined; taskId?: string | undefined }) {
+    const projectId = asked.projectId && await resolveProjectId(ctx, asked.projectId);
+    const taskId = asked.taskId && (looksLikeClockifyId(asked.taskId) ? asked.taskId : await resolveTaskId(ctx, projectId ?? "", asked.taskId));
+    return { ...(projectId && { projectId }), ...(taskId && { taskId }) };
 }
 
 export function registerExpensesTools(server: McpServer, ctx: Context): void {
@@ -184,12 +192,12 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
                 "Create an expense by category, project and date. Amount in MAJOR units, or in units of a priced category. Defaults to the caller.",
             inputSchema: {
                 ...expenseAmountAndCategory,
-                projectId: z.string().min(1),
+                projectId: z.string().min(1).describe("ID or name."),
                 date: z.string().min(1),
-                taskId: z.string().optional(),
+                taskId: z.string().optional().describe("ID or name."),
                 notes: z.string().optional(),
                 billable: z.boolean().optional(),
-                userId: z.string().optional(),
+                userId: z.string().optional().describe("ID or name."),
                 file: z.string().optional().describe("Optional receipt file reference."),
             },
         },
@@ -197,9 +205,10 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
             preview: async (args) => {
                 const request: ClockifyApi.ExpenseCreateRequest = defined({
                     ...args,
+                    ...(await expenseWork(ctx, args)),
                     date: normaliseExpenseDate(args.date),
                     categoryId: await resolveExpenseCategoryId(ctx, args.categoryId),
-                    userId: args.userId ?? (await currentUserId(ctx)),
+                    userId: args.userId ? await resolveUserId(ctx, args.userId) : await currentUserId(ctx),
                     workspaceId: ctx.workspaceId,
                 });
                 return { action: "create", entity: "expense", request };
@@ -228,24 +237,25 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
                 expenseId: z.string().min(1),
                 ...expenseAmountAndCategory,
                 date: z.string().min(1),
-                projectId: z.string().optional(),
-                taskId: z.string().optional(),
+                projectId: z.string().optional().describe("ID or name."),
+                taskId: z.string().optional().describe("ID or name."),
                 notes: z.string().optional(),
                 billable: z.boolean().optional(),
-                userId: z.string().optional(),
+                userId: z.string().optional().describe("ID or name."),
                 file: z.string().min(1).optional(),
             },
             idempotent: true,
         },
         {
             preview: async (args) => {
-                const { expenseId, ...fields } = args;
+                const { expenseId, ...rest } = args;
+                const fields = { ...rest, ...(await expenseWork(ctx, rest)) };
                 const body: ExpenseUpdateBody = defined({
                     ...fields,
                     categoryId: await resolveExpenseCategoryId(ctx, args.categoryId),
                     date: normaliseExpenseDate(args.date),
                     changeFields: expenseChangeFields(fields),
-                    userId: args.userId ?? (await currentUserId(ctx)),
+                    userId: args.userId ? await resolveUserId(ctx, args.userId) : await currentUserId(ctx),
                 });
                 return {
                     action: "update",
