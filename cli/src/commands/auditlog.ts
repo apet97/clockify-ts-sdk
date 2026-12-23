@@ -7,12 +7,12 @@ import {
 import type { Command } from "commander";
 
 import { UsageError } from "../failure.js";
-import { printRecords } from "../output.js";
 
 import {
     accountWindow,
     clampPageSize,
     parseIntArg,
+    printPage,
     requireDateOrRfc3339,
     resolveContext,
     splitList,
@@ -93,9 +93,10 @@ export const registerAuditLogCommand: Registrar = (program, services) => {
                 "page-size": clampPageSize(opts.limit, AUDIT_LOG_MAX_PAGE_SIZE),
             };
             const response = (await client.auditLogReport.search(req)) as
-                | { entries?: unknown[] }
+                | { response?: unknown[]; entries?: unknown[] }
                 | unknown[];
-            const items = Array.isArray(response) ? response : (response.entries ?? []);
+            // The API document says `response`, the SDK's type says an array. No recording decides between them.
+            const items = Array.isArray(response) ? response : (response.response ?? response.entries ?? []);
             const rows = items.map((raw) => {
                 const e = raw as ClockifyApi.AuditLogEntry & {
                     id?: string;
@@ -113,8 +114,11 @@ export const registerAuditLogCommand: Registrar = (program, services) => {
                     author: e.userName ?? e.userEmail ?? e.userId ?? e.authorName ?? e.authorId ?? "",
                     entityType: e.entityType ?? "",
                     entityId: e.entityId ?? "",
+                    userId: e.userId ?? "",
+                    content: e.content ?? "",
+                    previousContent: e.previousContent ?? "",
                 };
             });
-            printRecords(rows, output);
+            printPage(rows, { page: opts.page, size: clampPageSize(opts.limit, AUDIT_LOG_MAX_PAGE_SIZE), noun: "rows" }, output);
         });
 };
