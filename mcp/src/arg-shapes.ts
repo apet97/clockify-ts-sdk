@@ -81,9 +81,9 @@ export async function ratePreview<Ids extends object>(
 
 /** The period of a time-off request: DAYS-unit policies take a date and days, HOURS-unit ones an RFC3339 range. */
 export const timeOffPeriodInput = {
-    start: z.string().min(1).describe("yyyy-MM-dd for DAYS-unit policies; RFC3339 datetime for HOURS-unit policies."),
-    end: z.string().min(1).optional().describe("RFC3339 end, for HOURS-unit policies only."),
-    days: zNumberLike(z.number().int()).optional().describe("Day count, for DAYS-unit policies only."),
+    start: z.string().min(1).describe("DAYS policy: yyyy-MM-dd. HOURS policy: RFC3339 datetime."),
+    end: z.string().min(1).optional().describe("HOURS policy only: RFC3339 datetime."),
+    days: zNumberLike(z.number().int()).optional().describe("DAYS policy only."),
     note: z.string().optional(),
 };
 

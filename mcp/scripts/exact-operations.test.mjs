@@ -436,7 +436,9 @@ for (const row of corrected) {
                             assertSentAsGiven(sent[key], value, key);
                         }
                     }
-                    assert.deepEqual(preview.data.preview.carried ?? [], added(sentBody, args.body, "").map((path) => path.replace(/^\./, "")));
+                    // The builder adds changeFields to an expense. The record does not have it, so it is not carried.
+                    const left = added(sentBody, args.body, "").map((path) => path.replace(/^\./, ""));
+                    assert.deepEqual(preview.data.preview.carried ?? [], left.filter((path) => op.operationId !== "updateExpense" || path !== "changeFields"));
                 } else assert.deepEqual(preview.data.preview.body, args.body);
                 token = preview.data.confirm_token;
                 const changed = changedArgs(tool, args, all);
@@ -481,7 +483,7 @@ for (const row of corrected) {
                                                 k,
                                                 k === "file"
                                                     ? {
-                                                          filename: "blob",
+                                                          filename: "receipt.bin",
                                                           contentType: "application/octet-stream",
                                                           dataBase64: v,
                                                       }
@@ -811,7 +813,9 @@ test("the exact tier preserves the legacy lean and full tool listings byte for b
         // have shorter texts. Nothing else differs.
         // 2026-12-23: clockify_schedule_work says that it makes a draft and takes days, and clockify_fix_entry that tag
         // joins the present ones and tag_ids replaces them. Nothing else differs.
-        lean: "cbc9e08c8a1a0c226a96f33582dc176095c465c4b4bcce8a7891ca6a766de786",
+        // 2026-12-24: shorter texts for the review tools, the guides, clockify_doctor, clockify_fix_entry, the demo tools, clockify_record_expense,
+        // clockify_request_time_off, clockify_plan_change and clockify_create_work_package. confirm_token has no minLength. Nothing else differs.
+        lean: "0c61676c2f7b72b171ec4a3920584bfc70a2a37b01feee8f6e403cc5452a5661",
         // b62b9509d: clockify_reports_attendance.pageSize maximum 1000 became the measured 201.
         // 2026-12-21: clockify_entries_list describes start and end as instants and says a windowed page can hold
         // fewer rows than pageSize. Nothing else differs.
@@ -843,7 +847,10 @@ test("the exact tier preserves the legacy lean and full tool listings byte for b
         // clockify_shared_reports_update any filter, to compare it with the stored one, and clockify_projects_update hourlyRate.
         // The three rate tools say that since is not in the future. Shorter texts: timeViewMode, itemType, the
         // memberships, clockify_projects_update, both tools that archive a category or a policy, and userId and projectId of clockify_scheduling_assignments_update. Nothing else differs.
-        full: "1c86dcbcaf2b0d672039aa7476eb7dfb8d72ef65e7858a0650cabcc5371c8512",
+        // 2026-12-24: the same texts as in lean, and confirm_token of every tool. hourlyRate of clockify_projects_update says which entries
+        // it reprices, and roundTimeEntryDuration of clockify_invoices_import_time what it rounds. Shorter texts: clockify_invoices_update_status,
+        // both tools that archive a category or a policy, and the period of a time-off request. Nothing else differs.
+        full: "40aba95b5a8dd1bd817bece6794fc6e0fd29a86d584f0ae2711b5162e6b5f351",
     };
     for (const [selector, digest] of Object.entries(snapshots)) {
         const entry = fileURLToPath(new URL("../src/index.ts", import.meta.url));

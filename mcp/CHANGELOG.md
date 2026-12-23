@@ -31,6 +31,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Changed
 
+- An empty `confirm_token` is answered with the way to get one: run the tool with `dry_run: true`. It was a schema error.
 - Some parameter texts are shorter: `timeViewMode`, the type of an invoice item, and those of the tools that update a project or archive a category or a policy. The filter of `clockify_shared_reports_update` takes any stored filter.
 - An error for a name that exists has the code `name_reserved_after_delete`. In 0.2.0 it was `invalid_request`.
 - The previews of `clockify_entries_delete` and `clockify_approvals_update_state` say in `about` which entry goes (person, time, duration, project and description) and whose period is decided. They had only IDs, which a person who confirms cannot judge.

@@ -254,6 +254,14 @@ it("names the unit of the quantity in every answer that has invoice lines", asyn
     expect(await meta("clockify_invoices_payments_create", { amount: 1000, paymentDate: "2026-06-05" })).toMatchObject(units);
 });
 
+it("asks for a preview when the confirmation token is empty", async () => {
+    const { twin, call, sent } = await session();
+    const answer = await call("clockify_projects_delete", { projectId: twin.fixtures.projects.joined.id, confirm_token: "" });
+    expect(answer).toMatchObject({ isError: true });
+    expect(answer.text).toContain("dry_run:true");
+    expect(sent).toEqual([]);
+});
+
 describe("an expense on a day in words", () => {
     async function meals() {
         const run = await session({ timeZone: "Europe/Berlin" });

@@ -58,7 +58,7 @@ export function registerAgentDocsTools(server: McpServer): void {
         {
             title: "Search Clockify agent docs",
             description:
-                "Search compact Clockify SDK, CLI, and MCP guidance for agents. Read-only; returns ranked guidance chunks.",
+                "Search SDK, CLI and MCP guidance for agents.",
             inputSchema: {
                 query: z.string().min(1).max(MAX_SEARCH_QUERY_LENGTH),
                 max_results: zNumberLike(z.number().int().min(1).max(MAX_DOC_RESULTS)).optional(),
@@ -98,7 +98,7 @@ export function registerAgentDocsTools(server: McpServer): void {
         {
             title: "Clockify operation guide",
             description:
-                "Map a user task, operation, or tool name to the recommended MCP tools, with general notes for the SDK, CLI, and MCP. Read-only.",
+                "Map a task, operation or tool name to the recommended MCP tools, with SDK and CLI notes.",
             inputSchema: {
                 task: z.string().min(1).max(MAX_SEARCH_QUERY_LENGTH).optional(),
                 operation: z.string().min(1).max(MAX_SEARCH_QUERY_LENGTH).optional(),
@@ -141,7 +141,7 @@ export function registerAgentDocsTools(server: McpServer): void {
         {
             title: "Clockify SDK/CLI/MCP snippet",
             description:
-                "Return a compact SDK, CLI, or MCP usage snippet for a common Clockify task. Read-only.",
+                "Return a short SDK, CLI or MCP snippet for a common task.",
             inputSchema: {
                 topic: z.enum(["status", "pagination", "safe-write", "raw-api", "webhook"]),
                 surface: z.enum(["sdk", "cli", "mcp"]).optional(),

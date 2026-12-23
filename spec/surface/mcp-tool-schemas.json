@@ -22,7 +22,7 @@
               "type": "object",
               "properties": {}
             },
-            "description": "Each change has a key not used before in the session, action and optional path, body or patch."
+            "description": "Each has a key not used before in the session, an action and optional path, body or patch."
           },
           "plan_id": {
             "type": "string",
@@ -36,8 +36,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -113,8 +112,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -153,8 +151,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "additionalProperties": false
@@ -201,8 +198,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -247,8 +243,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -289,8 +284,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -466,8 +460,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -679,8 +672,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -783,8 +775,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "additionalProperties": false
@@ -935,8 +926,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -1108,8 +1098,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -1161,8 +1150,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -1193,8 +1181,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -1230,8 +1217,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -1257,8 +1243,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -1319,8 +1304,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -1343,7 +1327,7 @@
         "properties": {
           "amount": {
             "type": "number",
-            "description": "MAJOR currency units (19.99 = $19.99), not cents. In a category with a unit price, amount is the number of units and Clockify computes the total."
+            "description": "MAJOR units (19.99 = $19.99), not cents. In a category with a unit price: the number of units."
           },
           "categoryId": {
             "type": "string",
@@ -1374,8 +1358,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -1404,8 +1387,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -1506,7 +1488,7 @@
           },
           "amount": {
             "type": "number",
-            "description": "MAJOR currency units (19.99 = $19.99), not cents. In a category with a unit price, amount is the number of units and Clockify computes the total."
+            "description": "MAJOR units (19.99 = $19.99), not cents. In a category with a unit price: the number of units."
           },
           "categoryId": {
             "type": "string",
@@ -1536,8 +1518,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -1682,8 +1663,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -1779,8 +1759,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -1870,8 +1849,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -1899,8 +1877,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -2004,8 +1981,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -2046,8 +2022,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -2109,8 +2084,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -2140,8 +2114,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -2268,7 +2241,7 @@
             ]
           },
           "roundTimeEntryDuration": {
-            "description": "Lines round hours to 0.01.",
+            "description": "true: round each entry by the workspace's rounding setting first. Lines have hours in 0.01 either way.",
             "type": "boolean"
           },
           "timeEntryFieldsForDetailedGroup": {
@@ -2310,8 +2283,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -2435,8 +2407,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -2472,8 +2443,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -2601,8 +2571,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -2634,8 +2603,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -2737,8 +2705,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -2777,8 +2744,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -2969,7 +2935,7 @@
               "type": "object",
               "properties": {}
             },
-            "description": "Each change has a key not used before in the session, action and optional path, body or patch."
+            "description": "Each has a key not used before in the session, an action and optional path, body or patch."
           }
         },
         "additionalProperties": false
@@ -3028,8 +2994,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -3152,8 +3117,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -3194,8 +3158,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -3376,8 +3339,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -3427,8 +3389,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -3489,8 +3450,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -3540,6 +3500,7 @@
             "maxLength": 16384
           },
           "hourlyRate": {
+            "description": "Major units. Reprices entries from today (UTC) on, also invoiced",
             "type": "number"
           }
         },
@@ -3560,7 +3521,7 @@
         "properties": {
           "amount": {
             "type": "number",
-            "description": "MAJOR currency units (19.99 = $19.99), not cents. In a category with a unit price, amount is the number of units and Clockify computes the total."
+            "description": "MAJOR units (19.99 = $19.99), not cents. In a category with a unit price: the number of units."
           },
           "date": {
             "type": "string"
@@ -3593,8 +3554,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -6004,15 +5964,15 @@
           "start": {
             "type": "string",
             "minLength": 1,
-            "description": "yyyy-MM-dd for DAYS-unit policies; RFC3339 datetime for HOURS-unit policies."
+            "description": "DAYS policy: yyyy-MM-dd. HOURS policy: RFC3339 datetime."
           },
           "end": {
-            "description": "RFC3339 end, for HOURS-unit policies only.",
+            "description": "HOURS policy only: RFC3339 datetime.",
             "type": "string",
             "minLength": 1
           },
           "days": {
-            "description": "Day count, for DAYS-unit policies only.",
+            "description": "DAYS policy only.",
             "type": "integer"
           },
           "note": {
@@ -6022,7 +5982,7 @@
             "type": "boolean"
           },
           "half_day_period": {
-            "description": "FIRST_HALF (morning, default) or SECOND_HALF (afternoon). Asks for half a day by itself.",
+            "description": "Morning (default) or afternoon. Asks for half a day by itself.",
             "type": "string",
             "enum": [
               "FIRST_HALF",
@@ -6033,8 +5993,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -6051,15 +6010,15 @@
         "type": "object",
         "properties": {
           "date": {
-            "description": "YYYY-MM-DD or a relative day (\"yesterday\", \"last monday\"); default: today in the account's time zone.",
+            "description": "YYYY-MM-DD or a relative day (\"last monday\"). Default: today in the account's time zone.",
             "type": "string"
           },
           "start": {
-            "description": "First day or instant of a range; needs end.",
+            "description": "First day or instant; needs end.",
             "type": "string"
           },
           "end": {
-            "description": "Last day (included), or the instant it ends.",
+            "description": "Last day (included) or instant.",
             "type": "string"
           },
           "include_entries": {
@@ -6081,15 +6040,15 @@
         "type": "object",
         "properties": {
           "week_start": {
-            "description": "YYYY-MM-DD or a relative day (\"yesterday\", \"last monday\"); default: today in the account's time zone. Weeks start on the account's own week start.",
+            "description": "YYYY-MM-DD or a relative day (\"last monday\"). Default: today in the account's time zone. Weeks start on the account's first day.",
             "type": "string"
           },
           "start": {
-            "description": "First day or instant of a range; needs end.",
+            "description": "First day or instant; needs end.",
             "type": "string"
           },
           "end": {
-            "description": "Last day (included), or the instant it ends.",
+            "description": "Last day (included) or instant.",
             "type": "string"
           },
           "include_entries": {
@@ -6159,8 +6118,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -6223,8 +6181,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -6263,8 +6220,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -6416,8 +6372,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -6596,8 +6551,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -6730,8 +6684,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -6911,8 +6864,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -7156,8 +7108,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -7185,8 +7136,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -7291,8 +7241,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -7492,8 +7441,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -7634,8 +7582,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -7745,8 +7692,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -7857,8 +7803,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -7905,8 +7850,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -7996,8 +7940,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -8111,8 +8054,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -8145,8 +8087,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -8203,8 +8144,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -8308,8 +8248,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -8364,8 +8303,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -8400,8 +8338,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -8495,15 +8432,15 @@
           "start": {
             "type": "string",
             "minLength": 1,
-            "description": "yyyy-MM-dd for DAYS-unit policies; RFC3339 datetime for HOURS-unit policies."
+            "description": "DAYS policy: yyyy-MM-dd. HOURS policy: RFC3339 datetime."
           },
           "end": {
-            "description": "RFC3339 end, for HOURS-unit policies only.",
+            "description": "HOURS policy only: RFC3339 datetime.",
             "type": "string",
             "minLength": 1
           },
           "days": {
-            "description": "Day count, for DAYS-unit policies only.",
+            "description": "DAYS policy only.",
             "type": "integer"
           },
           "note": {
@@ -8525,8 +8462,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -8570,8 +8506,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -8741,8 +8676,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -8775,8 +8709,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -8849,8 +8782,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -8896,8 +8828,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -8934,8 +8865,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -9045,8 +8975,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -9074,8 +9003,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [
@@ -9263,8 +9191,7 @@
             "type": "boolean"
           },
           "confirm_token": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         },
         "required": [

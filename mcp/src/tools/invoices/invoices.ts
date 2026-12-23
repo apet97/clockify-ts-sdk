@@ -344,7 +344,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
         {
             title: "Update invoice status",
             description:
-                "Requires invoice management access. Set invoice status. This deletes every recorded payment of the invoice: the preview lists them. Balances determine PAID and PARTIALLY_PAID.",
+                "Requires invoice management access. Set the status. Deletes every payment: the preview lists them. The balance decides PAID and PARTIALLY_PAID.",
             inputSchema: {
                 invoiceId: z.string().min(1),
                 status: z.enum(INVOICE_STATUSES).describe("PAID follows payments: record one with clockify_invoices_payments_create."),
