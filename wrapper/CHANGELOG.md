@@ -155,6 +155,7 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
 
 ### Fixed
 
+- `createSync` and `ws.changes()` read the custom fields once, whatever `pageSize` is. Clockify gives this list whole and ignores the page size, so each scan failed when the workspace had at least as many custom fields as `pageSize`.
 - A plan knows a change as done when Clockify shows the value in another form than it takes it: one custom field of an entry that has several, a rate with `since`, a task estimate such as `PT90M`, `assigneeId`, and `isPublic` of a new project. Before, the report said `drift`, a new plan sent the change again, and after a lost answer the plan stopped for good with "Someone else changed the record." or as stale. The `since` of a rate is now in `unverified`, also for updates, and the approval text shows the old value of the named custom fields only.
 - The headline of `describePlan` counts each rate. A project change that sets the hourly and the cost rate read `change 1 rate`; it now reads `change 2 rates`.
 - `reportQuery(...).reconcile()` leaves a running timer out of the comparison and names it with the warning `running-entry`. No report has a row for it, but the comparison counted it, so a period with a running timer was `different` with `unknown-cause`.

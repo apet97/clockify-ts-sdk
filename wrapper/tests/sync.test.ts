@@ -2,10 +2,11 @@ import { DatabaseSync } from "node:sqlite";
 
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
+import { createClockifyEmulator } from "../../testkit/emulator.mjs";
 import { seedWorkspace, type SeedWorkspaceOptions } from "../../testkit/index.mjs";
 import { createClockifyClient } from "../create-client.js";
 import { createSQLiteAdapter } from "../sync-sqlite.js";
-import { createSync, type SyncOptions, type SyncResult, type SyncStorage } from "../sync.js";
+import { createSync, type SyncOptions, type SyncRecord, type SyncResult, type SyncStorage } from "../sync.js";
 import { CLOCKIFY_SIGNATURE_HEADER, CLOCKIFY_WEBHOOK_EVENT_HEADER } from "../webhooks.js";
 
 const expectedToken = "demo-delivery";
@@ -55,6 +56,22 @@ describe("workspace sync", () => {
         expect(mock.requests.some((row) => /page=2\b/.test(row.path))).toBe(true);
         expect(mock.requests.every((row) => row.method === "GET" && row.path.startsWith("/workspaces/" + mock.workspaceId))).toBe(true);
         expect(await sync.full()).toMatchObject({ revision: 1, created: [], updated: [], removed: [] });
+    });
+
+    // directory-custom-fields.json rows 43 to 47: Clockify gives the whole list for each page and page size.
+    it.each([1, 2, 3, 4])("reads all three custom fields with a page size of %i, in sync and in the change feed", async (pageSize) => {
+        const local = createClockifyEmulator({ rateLimit: false });
+        const ws = createClockifyClient({ apiKey: "offline", fetch: local.fetch, retryPolicy: false }).workspace(local.workspaceId);
+        for (const name of ["Site", "Shift", "Van"]) await ws.customFields.createForWorkspace({ name, type: "TXT", entityType: "TIMEENTRY", status: "VISIBLE" });
+        const db = new DatabaseSync(":memory:");
+        onTestFinished(() => db.close());
+        const sync = createSync(ws, createSQLiteAdapter(db), { pageSize });
+        await sync.full();
+        const names = (rows: readonly SyncRecord[]) => rows.filter(({ kind }) => kind === "customFields").map(({ data }) => data.name).sort();
+        expect(names((await sync.snapshot()).records)).toEqual(["Shift", "Site", "Van"]);
+        const seen: unknown[] = [];
+        for await (const { kind, after } of ws.changes({ mode: "once", pageSize })) if (kind === "customFields") seen.push(after?.name);
+        expect(seen.sort()).toEqual(["Shift", "Site", "Van"]);
     });
 
     it("repairs local edits and omitted remote changes in one consistent revision", async () => {
