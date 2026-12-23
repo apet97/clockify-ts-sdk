@@ -50,8 +50,9 @@ export function normalizeSummaryReport(
     const { mixed, money } = appMoney(
         data.totals,
         [...sourceGroups.slice(0, SUMMARY_CHART_SCAN_LIMIT), ...flattened.childRows],
-        reportTotals(data.totals, budget, input.amountShown),
+        reportTotals(data.totals, budget, input),
         budget,
+        input,
     );
     if (mixed) for (const [index, row] of rows.entries()) Object.assign(row, rowMoney(flattened.sources[index], mixed));
     const model: ReportsAppModelV1 = {

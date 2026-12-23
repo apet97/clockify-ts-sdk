@@ -244,6 +244,7 @@ export interface ReportsAppBaseInput {
     timeZone?: string;
     /** The measure of the request that Clockify answered. */
     amountShown?: string | null | undefined;
+    amounts?: readonly string[] | null | undefined;
 }
 
 export interface ReportsAppPagedInput extends ReportsAppBaseInput {

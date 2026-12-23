@@ -53,7 +53,7 @@ export function normalizeWeeklyReport(
         WEEKLY_DAY_SCAN_LIMIT,
     );
     const { mixed, money } = appMoney(
-        data.totals, sourceRows.slice(0, REPORT_ROW_LIMIT), reportTotals(data.totals, budget, input.amountShown), budget,
+        data.totals, sourceRows.slice(0, REPORT_ROW_LIMIT), reportTotals(data.totals, budget, input), budget, input,
     );
     const days = exactWeekDays(sourceDays, input.dateRangeStart, mixed, budget);
     const rows = sourceRows.slice(0, REPORT_ROW_LIMIT).map((group) => {
