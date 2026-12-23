@@ -185,7 +185,7 @@ export function compareReplies(recordedReply, twinReply, { action, row, sent = n
 }
 
 /** These probes kept whole replies, or a summary in place of one. Every other older probe kept the fields and the records that it asked about. */
-const wholeReplies = /^scripts\/live\/(?:whole-reply-probe|money-probe|directory-probe|probe-queue|report-surface-probe|admin-domain-probe|reads-\w+)\.mjs/;
+const wholeReplies = /^scripts\/live\/(?:whole-reply-probe|money-probe|directory-probe|probe-queue|report-surface-probe|admin-domain-probe|project-manager-probe|reads-\w+)\.mjs/;
 /**
  * What the probe of a recording kept: `whole`, `chosen`, or `fields` for the probe that kept every record with the fields of its list `shown`. Undefined
  * for a live recording, which has each reply as Clockify sent it.

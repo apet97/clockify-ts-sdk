@@ -3,7 +3,8 @@
 // workspace has that role, so the run gives it to the test account of CLOCKIFY_PROJECT_MANAGER_API_KEY and takes it away again.
 //
 //   ~/clockify-platform/.local/live.sh node scripts/live/project-manager-probe.mjs --out <recording.json>
-//       Writes the recording, and <recording>-paging.json with the page sizes of the lists.
+//       Writes the recording, and <recording>-paging.json with the page sizes of the lists. Commit the second one as reads-*-paging.json: a live-* file
+//       has whole replies.
 //   ~/clockify-platform/.local/live.sh node scripts/live/project-manager-probe.mjs --clean --out <recording.json>
 //       Takes back what an interrupted run left: it reads <recording.json>.made, which the run writes before each change.
 //

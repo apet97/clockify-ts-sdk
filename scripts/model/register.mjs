@@ -19,7 +19,7 @@ const sha = bytes => createHash("sha256").update(bytes).digest("hex");
 const text = value => JSON.stringify(value, null, 2) + "\n";
 
 /**
- * What a new recording is for. The recorders of lags, omissions and repeats put it into the name of the file. A recorder that
+ * What a new recording is for. The recorders of lags, omissions, repeats and page sizes put it into the name of the file. A recorder that
  * kept the template of each path measured effects. A file without requests, or with another token than an API key, tells
  * about that token.
  */
@@ -27,7 +27,7 @@ function featureOf(file, { rows, answers, context }) {
     if (Array.isArray(answers)) return "scopes";
     if (!Array.isArray(rows) || (context?.tokenType ?? "apiKey") !== "apiKey") return "token";
     const templates = rows.filter(({ path }) => path?.includes("{"));
-    return /\/(lag|omissions|repeats)-[^/]+$/.exec(file)?.[1] ??
+    return /\/(lag|omissions|repeats)-[^/]+$/.exec(file)?.[1] ?? /-(paging)\.json$/.exec(file)?.[1] ??
         (templates.length && templates.every(({ path, request }) => request?.path === path) ? "effects" : "outcomes");
 }
 
