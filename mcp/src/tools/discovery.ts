@@ -200,6 +200,7 @@ const PHRASES: ReadonlyArray<[RegExp, string]> = [
     [/\bwho ?am ?i\b|\bmy (own )?(user|account|user id|profile)$/, "clockify_status"],
     [/\b(move|split|reassign)\b.* (entry|entries)\b/, "clockify_entries_update"],
     [/\b(approve|reject|decline|deny)\b.*\b(vacation|leave|time off|pto|day off|days off|absence|holiday)\b/, "clockify_time_off_requests_update_status"],
+    [/^(?!.*\b(member|user|person|people|cost|task)\b).*\b(rate (of|for) (a|the|my|this) ([\w-]+ )*project|project'?s? (hourly |billable )?rate)\b/, "clockify_projects_update"],
     [/^(?!.*\b(approve|reject|submit|resubmit|withdraw)\b).*\bapproval requests?\b/, "clockify_approvals_list"],
     [/^(?!.*\b(left|remaining|balance|capacity|per day|daily|every day|scheduled|planned|invoice|detailed)\b).*\b(how many hours|how much time|hours (per|by|of))\b/, "clockify_reports_summary"],
 ];

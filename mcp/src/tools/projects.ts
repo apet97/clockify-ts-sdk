@@ -1,3 +1,4 @@
+import { toMinor } from "@apet97/clockify115-sdk/money";
 import { defined, type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
 import { resolveGroupRefs, resolveUserRef } from "@apet97/clockify115-sdk/resolve";
 import { projectEstimateBody, projectMembershipsBody, projectUpdate } from "@apet97/clockify115-sdk/updates";
@@ -335,7 +336,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
         {
             title: "Update a project",
             description:
-                "Update project metadata such as name, client, visibility, color, or archive state.",
+                "Update project metadata such as name, client, hourly rate, visibility, color, or archive state.",
             inputSchema: {
                 projectId: z.string().min(1),
                 name: PROJECT_NAME_SCHEMA.optional(),
@@ -345,11 +346,13 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 isPublic: z.boolean().optional(),
                 archived: z.boolean().optional(),
                 note: PROJECT_NOTE_SCHEMA.optional(),
+                hourlyRate: zNumberLike(z.number().min(0)).optional().describe("Billable rate of the project in major units, e.g. 75 for $75/hr."),
             },
             idempotent: true,
         },
         async (args) => {
-            const { projectId, ...patch } = args;
+            const { projectId, hourlyRate, ...fields } = args;
+            const patch = { ...fields, ...(hourlyRate !== undefined && { hourlyRate: { amount: toMinor(hourlyRate, "major") } }) };
             if (Object.values(patch).every((value) => value === undefined)) {
                 throw new Error("at least one project update field is required");
             }

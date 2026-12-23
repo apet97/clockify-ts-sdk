@@ -157,7 +157,14 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
                 const request = { workspaceId: ctx.workspaceId, timeEntryId: args.timeEntryId };
                 // For the person who confirms: an ID says nothing to them. The delete itself reports an entry that is not there.
                 const entry = await ctx.client.timeEntries.get(request).catch(() => undefined);
-                const about = entry && { description: entry.description, start: entry.timeInterval?.start, end: entry.timeInterval?.end, projectId: entry.projectId };
+                const [person, project] = entry ? await Promise.all([
+                    ctx.client.users.getCurrentUser().then((me) => me.id === entry.userId ? me.name : undefined, () => undefined),
+                    entry.projectId ? ctx.client.projects.get({ workspaceId: ctx.workspaceId, projectId: entry.projectId }).then(({ name }) => name, () => undefined) : undefined,
+                ]) : [];
+                const about = entry && {
+                    person: person ?? entry.userId, description: entry.description, start: entry.timeInterval?.start, end: entry.timeInterval?.end,
+                    duration: entry.timeInterval?.duration, project: project ?? entry.projectId,
+                };
                 return { action: "delete", entity: "time_entry", id: args.timeEntryId, request, ...(about && { about }) };
             },
             execute: async (preview) => {

@@ -16,6 +16,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Added
 
+- `clockify_projects_update` sets the hourly rate of a project with `hourlyRate` in major units.
 - `clockify_shared_reports_create` takes `projects` and `users` in `filter`. It refused both, so every shared report, also a public one for one client, showed the time of the whole workspace.
 - `clockify_shared_reports_update` takes `fixed_date`, `visible_to_users` and `visible_to_user_groups`, and `name` is optional. What a call leaves out stays as it is stored.
 - Every write of every tool passes the SDK's write guard before it is sent, because the server creates its clients with `writeGuard` as their write policy: all 110 exact write tools (`clockify_api_*`) and every curated write tool, including each write of a workflow tool. A write the plan lacks (`feature_unavailable`, with `Required plan: …` in the recovery hint), the settings refuse (`invalid_request`), or the measured role table denies (`role_access_restricted`) is refused, nothing is sent, and the result asks for no read-back. The guard runs when a tool sends the write: for a tool with a preview, that is the confirmed call, not the dry run. The workspace and the caller are read once and kept for 60 seconds, and a refusal is made only on facts read for that call. The guard's warnings for unmeasured role cells are no longer in a preview.
@@ -24,7 +25,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Changed
 
-- The previews of `clockify_entries_delete` and `clockify_approvals_update_state` say in `about` which entry goes and whose period is decided. They had only IDs, which a person who confirms cannot judge.
+- The previews of `clockify_entries_delete` and `clockify_approvals_update_state` say in `about` which entry goes (person, time, duration, project and description) and whose period is decided. They had only IDs, which a person who confirms cannot judge.
 - The refusal of an unknown input names the input that begins with it: `duration` for `clockify_log_work` answers `Unrecognized key: "duration". Did you mean duration_seconds or durationSeconds?`.
 - `error.message` of a refused call is Clockify's sentence alone, such as `Can't edit locked time entry.`, without the error class and the status line. The status stays in `error.status`.
 - Some parameter texts are shorter. They no longer repeat that a field is required, which the input schema says, or that the other kind of time off policy takes another field. The report tools no longer mention that a bound can have a fraction of a second; they still accept one.

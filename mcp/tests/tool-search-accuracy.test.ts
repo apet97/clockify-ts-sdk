@@ -39,7 +39,7 @@ const CASES: ReadonlyArray<readonly [query: string, expected: string, topOnly?: 
     ["share a report", "clockify_shared_reports_create", true],
     ["find a project by part of its name", "clockify_projects_list", true],
     ["move several time entries to another project", "clockify_entries_update", true],
-    ["set the hourly rate of a project", "clockify_projects_set_member_rate"],
+    ["set the hourly rate of a project", "clockify_projects_update"],
     ["add a user to a project", "clockify_projects_memberships_update", true],
     ["find a user by name", "clockify_users_list", true],
     ["timesheet approval requests of my team", "clockify_approvals_list", true],
