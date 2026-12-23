@@ -4,7 +4,7 @@ import { projectEstimateBody, projectMembershipsBody, projectUpdate } from "@ape
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { DEFAULT_PAGE_SIZE, rateInput, ratePreview, rateStart, zNumberLike, zPageSize } from "../arg-shapes.js";
+import { DEFAULT_PAGE_SIZE, RATE_SINCE, rateInput, ratePreview, rateStart, zNumberLike, zPageSize } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import { checkedWrite, dispatchedWrite, deleteAfterUpdateError, defineGuardedTool, defineTool, entityId, InvalidToolArguments, replacedFields, replacingWrite, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
 import { workspacePlan } from "../workspace-diagnostics.js";
@@ -20,7 +20,7 @@ const PROJECT_NOTE_SCHEMA = z.string().max(16_384);
 const PROJECT_MEMBERSHIP_RATE_SCHEMA = z
     .object({
         amount: zNumberLike(z.number().int()).describe("Integer minor-unit rate amount."),
-        since: z.string().min(1).optional().describe("Effective-from date or timestamp."),
+        since: z.string().min(1).optional().describe(RATE_SINCE),
     })
     .strict();
 const PROJECT_MEMBERSHIP_SCHEMA = z

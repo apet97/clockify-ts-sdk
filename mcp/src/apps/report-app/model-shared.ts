@@ -163,8 +163,8 @@ export function rowMoney(source: unknown, mixed: boolean): RowMoney {
     const amount = finiteNumber(row.amount as number | null | undefined);
     if (!mixed || amount === null) return { amount };
     if (isCurrencyCode(row.currency)) return { amount, currency: row.currency };
-    const [first, ...others] = Array.isArray(row.amounts) ? row.amounts : [];
-    const parts = row.amountByCurrency ?? (others.length === 0 ? record(first)?.amountByCurrency : undefined);
+    const measures: unknown[] = Array.isArray(row.amounts) ? row.amounts : [];
+    const parts = row.amountByCurrency ?? (measures.length === 1 ? record(measures[0])?.amountByCurrency : undefined);
     const amounts = (Array.isArray(parts) ? parts : []).map(record).flatMap((part) =>
         isCurrencyCode(part?.currency) && typeof part.amount === "number" && part.amount !== 0
             ? [{ currency: part.currency, value: part.amount }]

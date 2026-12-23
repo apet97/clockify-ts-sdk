@@ -2266,6 +2266,7 @@
             ]
           },
           "roundTimeEntryDuration": {
+            "description": "Round each entry by the rounding setting first. Either way each line has its hours in hundredths, so the amount can differ from a report by some cents.",
             "type": "boolean"
           },
           "timeEntryFieldsForDetailedGroup": {
@@ -3284,7 +3285,7 @@
                       "type": "integer"
                     },
                     "since": {
-                      "description": "Effective-from date or timestamp.",
+                      "description": "Date or timestamp from which the rate holds. Existing entries from then on are repriced, invoiced ones too. Without it only entries from today (UTC) on are.",
                       "type": "string",
                       "minLength": 1
                     }
@@ -3302,7 +3303,7 @@
                       "type": "integer"
                     },
                     "since": {
-                      "description": "Effective-from date or timestamp.",
+                      "description": "Date or timestamp from which the rate holds. Existing entries from then on are repriced, invoiced ones too. Without it only entries from today (UTC) on are.",
                       "type": "string",
                       "minLength": 1
                     }
@@ -3396,7 +3397,7 @@
             "type": "number"
           },
           "since": {
-            "description": "Effective-from date or timestamp.",
+            "description": "Date or timestamp from which the rate holds. Existing entries from then on are repriced, invoiced ones too. Without it only entries from today (UTC) on are.",
             "type": "string"
           },
           "dry_run": {
@@ -3811,6 +3812,7 @@
                 "additionalProperties": false
               },
               "rounding": {
+                "description": "Round each entry by the rounding setting of the workspace. Default exact time, which can differ from a rounded report in Clockify.",
                 "type": "boolean"
               },
               "sortOrder": {
@@ -4408,6 +4410,7 @@
                 "additionalProperties": false
               },
               "rounding": {
+                "description": "Round each entry by the rounding setting of the workspace. Default exact time, which can differ from a rounded report in Clockify.",
                 "type": "boolean"
               },
               "sortOrder": {
@@ -5278,6 +5281,7 @@
                 "additionalProperties": false
               },
               "rounding": {
+                "description": "Round each entry by the rounding setting of the workspace. Default exact time, which can differ from a rounded report in Clockify.",
                 "type": "boolean"
               },
               "sortOrder": {
@@ -5800,6 +5804,7 @@
                 "additionalProperties": false
               },
               "rounding": {
+                "description": "Round each entry by the rounding setting of the workspace. Default exact time, which can differ from a rounded report in Clockify.",
                 "type": "boolean"
               },
               "sortOrder": {
@@ -7920,7 +7925,7 @@
             "type": "number"
           },
           "since": {
-            "description": "Effective-from date or timestamp.",
+            "description": "Date or timestamp from which the rate holds. Existing entries from then on are repriced, invoiced ones too. Without it only entries from today (UTC) on are.",
             "type": "string"
           },
           "dry_run": {
@@ -9051,7 +9056,7 @@
             "type": "number"
           },
           "since": {
-            "description": "Effective-from date or timestamp.",
+            "description": "Date or timestamp from which the rate holds. Existing entries from then on are repriced, invoiced ones too. Without it only entries from today (UTC) on are.",
             "type": "string"
           },
           "dry_run": {
