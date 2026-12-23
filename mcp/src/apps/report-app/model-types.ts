@@ -7,7 +7,6 @@ export type ReportsGroup = ClockifyApi.SummaryGroup;
 export interface ReportsAppQuery {
     dateRangeStart: string;
     dateRangeEnd: string;
-    dateRangeType?: string;
     timeZone?: string;
     page?: number;
     pageSize?: number;
@@ -238,7 +237,6 @@ export type ReportsAppModelV1 = ReportsAppModelBase &
 export interface ReportsAppBaseInput {
     dateRangeStart: string;
     dateRangeEnd: string;
-    dateRangeType?: string;
     timeZone?: string;
     /** The measure of the request that Clockify answered. */
     amountShown?: string | null | undefined;

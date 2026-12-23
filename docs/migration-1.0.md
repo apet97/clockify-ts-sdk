@@ -75,6 +75,8 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | `clockify_entries_log` with `start` and `durationSeconds` | Correct now. MCP 0.2.0 ignored the duration and ended the entry at the time of the call: look for entries that are too long. `start` alone is refused. |
 | `clockify_invoices_import_time` without `projectFilter.status` | Send `"ACTIVE"` to leave out archived projects. The default takes both. |
 | `clockify_entries_list` read until a page has fewer rows than `pageSize` | Read on while `meta.hasMore` is true. With `start` or `end`, an earlier page can be short. |
+| `dateRangeType` in a report tool <!-- The report tools no longer take `dateRangeType`. --> | Remove it: `dateRangeStart` and `dateRangeEnd` decide the range. |
+| `projects` or `billable` in `extra` of `clockify_reports_attendance` <!-- `clockify_reports_attendance` refuses `projects` --> | Use `clockify_reports_summary` with these filters. The attendance report always covered all time. |
 
 ## Testkit
 

@@ -344,10 +344,10 @@ describe("reports tools", () => {
     });
 
     it.each([
-        ["the live exclusive seven-day boundary", "2026-07-27T00:00:00.000Z", "2026-08-03T00:00:00.000Z", "2026-07-27T00:00:00.000Z", "2026-08-03T00:00:00.000Z"],
-        ["date-only exclusive bounds", "2026-07-27", "2026-08-03", "2026-07-27T00:00:00.000Z", "2026-08-03T00:00:00.000Z"],
+        ["the live exclusive seven-day boundary", "2026-07-27T00:00:00.000Z", "2026-08-03T00:00:00.000Z", "2026-07-27T00:00:00.000Z", "2026-08-02T23:59:59.999Z"],
+        ["date-only exclusive bounds", "2026-07-27", "2026-08-03", "2026-07-27T00:00:00.000Z", "2026-08-02T23:59:59.999Z"],
         ["a date-only final bound, sent as an inclusive end", "2026-07-27", "2026-08-02", "2026-07-27T00:00:00.000Z", "2026-08-02T23:59:59.999Z"],
-        ["lowercase-T and zone-less timestamps", " 2026-07-27t00:00:00 ", " 2026-08-03T00:00:00Z ", "2026-07-27t00:00:00", "2026-08-03T00:00:00Z"],
+        ["lowercase-T and zone-less timestamps", " 2026-07-27t00:00:00 ", " 2026-08-03T00:00:00Z ", "2026-07-27t00:00:00", "2026-08-02T23:59:59.999Z"],
         ["high-precision inclusive bounds", "2026-03-23T00:00:00", "2026-03-29T23:59:59.999001", "2026-03-23T00:00:00", "2026-03-29T23:59:59.999001"],
         ["second-precision inclusive bounds", "2026-03-23T00:00:00Z", "2026-03-29T23:59:59Z", "2026-03-23T00:00:00Z", "2026-03-29T23:59:59Z"],
     ])("accepts weekly bounds: %s", async (_case, start, end, sentStart, sentEnd) => {
@@ -363,12 +363,12 @@ describe("reports tools", () => {
         const row = reference.split("\n").find((line) => line.startsWith("| `clockify_reports_weekly`")) ?? "";
         const [start = "", nextMidnight = "", lastDay = "", ...more] = [...row.matchAll(/`(\d{4}-\d{2}-\d{2})`/g)].map(([, date]) => date);
         expect([start, nextMidnight, lastDay, ...more].filter(Boolean), "a start, the next midnight and the seventh day").toHaveLength(3);
-        for (const [end, sentEnd] of [[nextMidnight, `${nextMidnight}T00:00:00.000Z`], [lastDay, `${lastDay}T23:59:59.999Z`]] as const) {
+        for (const end of [nextMidnight, lastDay]) {
             const captured: Record<string, unknown> = {};
             const client = await connect(reportsContext(captured));
             const res = await client.callTool({ name: "clockify_reports_weekly", arguments: weeklyArguments(start, end) });
             expect(res.isError, end).toBeFalsy();
-            expect(captured.weekly).toMatchObject({ dateRangeStart: `${start}T00:00:00.000Z`, dateRangeEnd: sentEnd });
+            expect(captured.weekly).toMatchObject({ dateRangeStart: `${start}T00:00:00.000Z`, dateRangeEnd: `${lastDay}T23:59:59.999Z` });
         }
     });
 
@@ -507,7 +507,6 @@ describe("reports tools", () => {
             arguments: {
                 dateRangeStart: "2026-06-01T00:00:00Z",
                 dateRangeEnd: "2026-06-30T23:59:59Z",
-                dateRangeType: "THIS_MONTH",
                 exportType: "JSON",
                 extra: fullCommonExtra,
                 summaryFilter: {
@@ -524,7 +523,6 @@ describe("reports tools", () => {
             workspaceId: "ws-1",
             dateRangeStart: "2026-06-01T00:00:00Z",
             dateRangeEnd: "2026-06-30T23:59:59Z",
-            dateRangeType: "THIS_MONTH",
             exportType: "JSON",
             summaryFilter: {
                 groups: ["PROJECT", "TASK"],
@@ -542,7 +540,6 @@ describe("reports tools", () => {
             arguments: {
                 dateRangeStart: "2026-06-01T00:00:00Z",
                 dateRangeEnd: "2026-06-30T23:59:59Z",
-                dateRangeType: "ABSOLUTE",
                 exportType: "JSON_V1",
                 extra: fullCommonExtra,
                 detailedFilter: {
@@ -566,7 +563,6 @@ describe("reports tools", () => {
             workspaceId: "ws-1",
             dateRangeStart: "2026-06-01T00:00:00Z",
             dateRangeEnd: "2026-06-30T23:59:59Z",
-            dateRangeType: "ABSOLUTE",
             exportType: "JSON_V1",
             detailedFilter: {
                 auditFilter: {
@@ -591,7 +587,6 @@ describe("reports tools", () => {
             arguments: {
                 dateRangeStart: "2026-06-01T00:00:00Z",
                 dateRangeEnd: "2026-06-07T23:59:59.999Z",
-                dateRangeType: "THIS_WEEK",
                 exportType: "JSON",
                 extra: fullCommonExtra,
                 weeklyFilter: { group: "PROJECT", subgroup: "TIME" },
@@ -604,7 +599,6 @@ describe("reports tools", () => {
             workspaceId: "ws-1",
             dateRangeStart: "2026-06-01T00:00:00Z",
             dateRangeEnd: "2026-06-07T23:59:59.999Z",
-            dateRangeType: "THIS_WEEK",
             exportType: "JSON",
             weeklyFilter: { group: "PROJECT", subgroup: "TIME" },
         });
@@ -614,13 +608,12 @@ describe("reports tools", () => {
         const captured: Record<string, unknown> = {};
         const client = await connect(reportsContext(captured));
         const compare = [{ filtrationType: "LARGER_THAN", value: "PT1H" }];
-        const { userCustomFields: _omitted, ...attendanceExtra } = fullCommonExtra;
+        const { userCustomFields: _omitted, projects: _projects, billable: _billable, ...attendanceExtra } = fullCommonExtra;
         const res = await client.callTool({
             name: "clockify_reports_attendance",
             arguments: {
                 dateRangeStart: "2026-06-01T00:00:00Z",
                 dateRangeEnd: "2026-06-30T23:59:59Z",
-                dateRangeType: "LAST_MONTH",
                 exportType: "JSON_V1",
                 extra: attendanceExtra,
                 attendanceFilter: {
@@ -655,7 +648,6 @@ describe("reports tools", () => {
         });
         expect(body.weekStart).toBe("MONDAY");
         expect(body.tags).toEqual({ ...archived, containedInTimeentry: "CONTAINS_ONLY" });
-        expect(body.dateRangeType).toBe("LAST_MONTH");
         expect(body.exportType).toBe("JSON_V1");
     });
 
@@ -690,7 +682,6 @@ describe("reports tools", () => {
                 dateRangeEnd: "2026-06-30T23:59:59Z",
                 page: 1,
                 pageSize: 100,
-                dateRangeType: "THIS_WEEK",
                 exportType: "JSON",
                 extra: fullExpenseExtra,
             },
@@ -704,7 +695,6 @@ describe("reports tools", () => {
             dateRangeEnd: "2026-06-30T23:59:59Z",
             page: 1,
             pageSize: 100,
-            dateRangeType: "THIS_WEEK",
             exportType: "JSON",
         });
     });

@@ -1,5 +1,6 @@
 import { policy } from "@apet97/clockify115-sdk/behavior";
 import { isExactWeeklyRange, parseWeeklyDateTime } from "@apet97/clockify115-sdk/dates";
+import { readPage, type ReadPage } from "@apet97/clockify115-sdk/iter";
 import { toMajor } from "@apet97/clockify115-sdk/money";
 import { HIDE_AMOUNT, runTimeReport } from "@apet97/clockify115-sdk/reports";
 import { DAYS_OF_WEEK, defined, type ClockifyApi } from "@apet97/clockify115-sdk/requests";
@@ -22,18 +23,9 @@ import { defineTool, InvalidToolArguments, successResult, type SuccessOptions } 
 import { delegatedInvocation } from "../tool-observability.js";
 import { ROLE_SETTINGS } from "../workspace-diagnostics.js";
 
-const DATE_RANGE_TYPES = [
-    "ABSOLUTE",
-    "TODAY",
-    "YESTERDAY",
-    "THIS_WEEK",
-    "LAST_WEEK",
-    "PAST_TWO_WEEKS",
-    "THIS_MONTH",
-    "LAST_MONTH",
-    "THIS_YEAR",
-    "LAST_YEAR",
-] as const;
+import { pageMeta } from "./paging.js";
+
+const DAY_MS = 86_400_000;
 const REPORT_EXPORT_TYPES = ["JSON", "JSON_V1"] as const;
 const REPORT_PAGE_SIZE_MAX = policy.paging.reportCap;
 // Clockify answers an attendance pageSize above 201 with 400 "Maximum page size is 201" (observed claim
@@ -121,7 +113,11 @@ const commonReportExtraSchema = z
         zoomLevel: z.enum(["WEEK", "MONTH", "YEAR"]).optional(),
     })
     .strict();
-const attendanceReportExtraSchema = commonReportExtraSchema.omit({ userCustomFields: true });
+/**
+ * Clockify ignores a project filter and `billable` in this report and answers for everything (live-attendance-more.json rows 40 to 45,
+ * live-attendance-by-billable.json rows 16 to 18), so the tool refuses them.
+ */
+const attendanceReportExtraSchema = commonReportExtraSchema.omit({ userCustomFields: true, projects: true, billable: true });
 
 const expenseReportExtraSchema = z
     .object({
@@ -157,7 +153,6 @@ const reportBase = {
         .describe(
             "YYYY-MM-DDTHH:MM:SS[Z]",
         ),
-    dateRangeType: z.enum(DATE_RANGE_TYPES).optional(),
     exportType: z.enum(REPORT_EXPORT_TYPES).optional(),
 };
 const reportCore = {
@@ -240,6 +235,12 @@ function resolveWeeklyRange(
         normalizedEnd = `${end.value}T23:59:59.999Z`;
     }
     if (isExactWeeklyRange(normalizedStart, normalizedEnd)) {
+        const last = parseWeeklyDateTime(normalizedEnd);
+        // Clockify counts an entry that starts at the eighth midnight (live-attendance-more.json rows 59 to 61), so the week ends before it.
+        if (last?.nanosOfDay === 0) {
+            const day = new Date((last.day - 1) * DAY_MS).toISOString().slice(0, 10);
+            normalizedEnd = `${day}T23:59:59.999${normalizedEnd.endsWith("Z") ? "Z" : ""}`;
+        }
         return { dateRangeStart: normalizedStart, dateRangeEnd: normalizedEnd };
     }
 
@@ -302,12 +303,11 @@ const attendanceFilterSchema = z
 interface ReportWindowArgs {
     dateRangeStart: string;
     dateRangeEnd: string;
-    dateRangeType?: (typeof DATE_RANGE_TYPES)[number] | undefined;
     extra?: { timeZone?: string | undefined } | undefined;
 }
 
-function reportWindow({ dateRangeStart, dateRangeEnd, dateRangeType, extra }: ReportWindowArgs) {
-    return defined({ dateRangeStart, dateRangeEnd, dateRangeType, timeZone: extra?.timeZone });
+function reportWindow({ dateRangeStart, dateRangeEnd, extra }: ReportWindowArgs) {
+    return defined({ dateRangeStart, dateRangeEnd, timeZone: extra?.timeZone });
 }
 
 function canRenderReportsApp(server: McpServer, extra: ServerContext): boolean {
@@ -367,9 +367,22 @@ async function timeReport<Request extends { amountShown?: unknown }, Data>(
     return { data, request: sent, ...(amountsHidden && { warnings: AMOUNTS_HIDDEN }) };
 }
 
-function moneyReportResult(action: string, data: { totals?: unknown }, next?: SuccessOptions["next"], warnings?: SuccessOptions["warnings"]) {
+/** The totals of a paged report count every row, and its list holds one page: `hasMore` says when they differ. */
+function reportPage({ data, lastPageHeader }: ReadPage<unknown>, list: "timeentries" | "entities" | "expenses", asked: { page?: number | undefined; pageSize?: number | undefined }) {
+    const rows = (data as Record<string, unknown> | null)?.[list];
+    if (!Array.isArray(rows)) return undefined;
+    const { page, count, hasMore } = pageMeta(
+        { workspaceId: "", page: asked.page ?? 1, pageSize: asked.pageSize ?? DEFAULT_PAGE_SIZE }, rows.length, lastPageHeader,
+    );
+    return { page, count, hasMore };
+}
+
+function moneyReportResult(
+    action: string, data: { totals?: unknown }, next?: SuccessOptions["next"], warnings?: SuccessOptions["warnings"], page?: ReturnType<typeof reportPage>,
+) {
     const { currency, totalAmount } = reportMoney(data?.totals);
     return successResult(action, data, {
+        ...page,
         amountUnit: "minor",
         ...(currency && { currency }),
         ...(typeof totalAmount === "number" && Number.isSafeInteger(totalAmount) && { totalAmountMajor: toMajor(totalAmount) }),
@@ -447,8 +460,9 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
                 ...fields,
                 workspaceId: ctx.workspaceId,
             });
-            const { data, request, warnings } = await timeReport(ctx, asked, (sent) => ctx.client.reports.detailed(sent));
-            const result = moneyReportResult("clockify_reports_detailed", data, undefined, warnings);
+            const { data: answer, request, warnings } = await timeReport(ctx, asked, (sent) => readPage(ctx.client.reports.detailed(sent)));
+            const { data } = answer;
+            const result = moneyReportResult("clockify_reports_detailed", data, undefined, warnings, reportPage(answer, "timeentries", args.detailedFilter));
             if (!canRenderReportsApp(server, call)) return result;
             const appPage = await reportsAppPage(
                 data,
@@ -531,8 +545,9 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
                 ...fields,
                 workspaceId: ctx.workspaceId,
             });
-            const data = await ctx.client.reports.attendance(request);
-            const result = successResult("clockify_reports_attendance", data, undefined, {
+            const answer = await readPage(ctx.client.reports.attendance(request));
+            const { data } = answer;
+            const result = successResult("clockify_reports_attendance", data, reportPage(answer, "entities", args.attendanceFilter), {
                 entity: "report",
             });
             if (!canRenderReportsApp(server, call)) return result;
@@ -578,8 +593,9 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
                 ...fields,
                 workspaceId: ctx.workspaceId,
             });
-            const data = await ctx.client.expenseReport.generateDetailedReportV1(request);
-            const result = moneyReportResult("clockify_reports_expense", data);
+            const answer = await readPage(ctx.client.expenseReport.generateDetailedReportV1(request));
+            const { data } = answer;
+            const result = moneyReportResult("clockify_reports_expense", data, undefined, undefined, reportPage(answer, "expenses", args));
             if (!canRenderReportsApp(server, call)) return result;
             const appPage = await reportsAppPage(
                 data,
