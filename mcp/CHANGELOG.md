@@ -16,6 +16,8 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Added
 
+- `clockify_projects_update` sets the hourly rate of a project with `hourlyRate` in major units.
+- `clockify_shared_reports_create` takes `projects` and `users` in `filter`. It refused both, so every shared report, also a public one for one client, showed the time of the whole workspace.
 - `clockify_shared_reports_update` takes `fixed_date`, `visible_to_users` and `visible_to_user_groups`, and `name` is optional. What a call leaves out stays as it is stored.
 - Every write of every tool passes the SDK's write guard before it is sent, because the server creates its clients with `writeGuard` as their write policy: all 110 exact write tools (`clockify_api_*`) and every curated write tool, including each write of a workflow tool. A write the plan lacks (`feature_unavailable`, with `Required plan: …` in the recovery hint), the settings refuse (`invalid_request`), or the measured role table denies (`role_access_restricted`) is refused, nothing is sent, and the result asks for no read-back. The guard runs when a tool sends the write: for a tool with a preview, that is the confirmed call, not the dry run. The workspace and the caller are read once and kept for 60 seconds, and a refusal is made only on facts read for that call. The guard's warnings for unmeasured role cells are no longer in a preview.
 - `clockify_timer_start` returns the warning `required_field_missing` for a timer without a field that the workspace requires, as `clockify_start_work` and `clockify_switch_work` do. Clockify starts such a timer and refuses to stop it until the field is set. The warning names the missing fields, now also required custom fields, and the tool that sets them. A timer from before a lock date that binds the caller's role starts too, with the warning `timer_before_lock_date`. When the server sends a start again after Clockify refused it for its rate limit, the reply has only the warnings of the last send.
@@ -24,6 +26,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 ### Changed
 
 - An error for a name that exists has the code `name_reserved_after_delete`. In 0.2.0 it was `invalid_request`.
+- The previews of `clockify_entries_delete` and `clockify_approvals_update_state` say in `about` which entry goes (person, time, duration, project and description) and whose period is decided. They had only IDs, which a person who confirms cannot judge.
 - The tests of the server run on Vitest 5.1.2. The server itself is unchanged.
 - The server is built with TypeScript 7.1.2 (before: 7.0.2). The compiler writes the same JavaScript.
 - The hosted server verifies OIDC tokens with `jose` 6.3.1 (before: 6.2.19). It copies the inputs that it gives to a key resolver, so a resolver cannot change what is verified. Accepted algorithms and refusals stay the same.
@@ -55,6 +58,14 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 - The HTTP server keeps an idle connection for 125 seconds (before: 5), longer than common proxies do. A proxy that used a connection again at the moment of its close answered 502.
 - The HTTP server reports `pool_pressure` only when all database connections are in use, not at each start.
 - The `fatal` line of the HTTP server (`operatorAction`) and the errors of `clockify115-mcp-admin` (`message`) say which setting, file or right to correct, and never show a value. Most of them said only `invalid_configuration` or `command_failed`.
+- A time without a zone comes back from the work tools in the zone of the account, such as `2026-12-16T09:00+01:00`. The refusal only asked for "Z or an offset", and a caller who adds the Z books other hours than the person said.
+- The three rate tools refuse a `since` in the future before the preview. Clockify refused it after the confirmation. The invoice lists, an invoice and its payments say in `meta.amountUnit` that amounts are in minor units. `clockify_schedule_work` takes plain dates, says that the assignment is a draft and names the call that publishes it.
+- The preview of `clockify_projects_memberships_update` names the members that the list leaves out, because they lose the project, and its text says to send the present members too.
+- `clockify_tools_search` finds the right tool first for twelve everyday requests that led elsewhere, such as "who am I", "share a report", "add a user to a project", "approve a vacation request" and "how many hours did a team member log last week".
+- A tool that takes a name answers a missing one with up to five near names and their IDs, for a part of the name ("website"), a typing mistake or another word order. It only said "not found". A missing person points to `clockify_users_list`.
+- `clockify_fix_entry` warns when an entry moves to a project with another billable flag, because the entry keeps its own. Time without a project that gets one takes the flag of that project, also in `clockify_stop_work`.
+- `clockify_fix_entry` and `clockify_stop_work` add the tag of `tag` to the present tags. It replaced all of them. `tag_ids` still gives the whole list.
+- `clockify_log_work`, `clockify_start_work`, `clockify_switch_work`, `clockify_entries_log` and `clockify_timer_start` make time on a billable project billable (with a task, when the task is billable too) when `billable` is left out. Clockify saves such an entry as not billable, so the time was on no invoice. `billable: false` still keeps it off.
 - The README's install from a checkout works in a fresh clone: `make sdk-codegen` comes before the build. Without it, the build ended with TS2307 for `./src/core/index.js`.
 - The README shows how to use the server without a Clockify account: `node examples/serve.mjs` serves the testkit's local Clockify.
 - `clockify_entries_log` refuses a `start` without an `end` or `durationSeconds`, and sends nothing. It booked the time from the start up to now, so a start of yesterday became an entry of a day. `clockify_log_work` refused this already. `durationSeconds` alone still ends now.

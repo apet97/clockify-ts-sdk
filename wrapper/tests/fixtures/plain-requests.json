@@ -599,5 +599,10 @@
     ["set the hourly rate of a user", "workspaces.updateUserHourlyRate"],
     ["activate a user", "workspaces.updateUserStatus"],
     ["change the status of a user", "workspaces.updateUserStatus"],
-    ["deactivate a user", "workspaces.updateUserStatus"]
+    ["deactivate a user", "workspaces.updateUserStatus"],
+  ["who am I", "users.getCurrentUser"],
+  ["share a report", "sharedReports.create"],
+  ["share a report with a client", "sharedReports.create"],
+  ["add a tag to an entry", "timeEntries.update"],
+  ["set the hourly rate of a project", "projects.update"]
 ]

@@ -207,7 +207,9 @@ const REQUESTS: Readonly<Partial<Record<OperationName, readonly string[]>>> = {
     "invoices.updateStatus": ["mark|set invoice sent|unsent|paid|void|overdue"],
     "projects.setMembers": ["assign user to project"],
     "projects.update": ["delete|remove client from|of project", "delete|remove project color|note|rate + hourly",
-        "delete|remove color|note|rate from|of project + hourly"],
+        "delete|remove color|note|rate from|of project + hourly",
+        "set|change rate of|for|on project + hourly billable", "set|change project rate + hourly billable"],
+    "sharedReports.create": ["share report + link create public client project user"],
     "tasks.updateCostRate": ["delete|remove task rate"],
     "timeEntries.create": [
         `start|begin timer|tracking + ${ENTRY}`, `clock in + ${ENTRY}`, `book|enter|log|track|record time|hours + ${ENTRY}`,
@@ -221,11 +223,12 @@ const REQUESTS: Readonly<Partial<Record<OperationName, readonly string[]>>> = {
     "timeEntries.update": [
         `edit|change|fix|update entry + ${ENTRY}`, `custom field entry + ${ENTRY} set update change value`,
         "delete|remove description|note from|of entry + time",
-        "delete|remove custom field from|of entry + time value",
+        "delete|remove custom field from|of entry + time value", "add tag|note|description to entry + time",
     ],
     "timeEntries.updateForUser": [
         `stop|end|finish timer|tracking + ${ENTRY} user`, `clock out + ${ENTRY} user`,
     ],
+    "users.getCurrentUser": ["who am i"],
     "users.removeRole": ["delete|remove project manager"],
     "workspaces.addUser": [`invite ${SOMEBODY} + workspace`],
 };

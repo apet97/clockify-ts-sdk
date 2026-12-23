@@ -35,6 +35,21 @@ const CASES: ReadonlyArray<readonly [query: string, expected: string, topOnly?: 
     ["set hourly rate for a member", "clockify_users_set_member_rate"],
     ["delete webhook", "clockify_webhooks_delete", true],
     ["show the audit log", "clockify_audit_log_search", true],
+    ["who am I", "clockify_status", true],
+    ["share a report", "clockify_shared_reports_create", true],
+    ["find a project by part of its name", "clockify_projects_list", true],
+    ["move several time entries to another project", "clockify_entries_update", true],
+    ["set the hourly rate of a project", "clockify_projects_update"],
+    ["add a user to a project", "clockify_projects_memberships_update", true],
+    ["find a user by name", "clockify_users_list", true],
+    ["timesheet approval requests of my team", "clockify_approvals_list", true],
+    ["how many hours did a team member log last week", "clockify_reports_summary", true],
+    ["hours per project last week", "clockify_reports_summary", true],
+    ["approve a vacation request", "clockify_time_off_requests_update_status", true],
+    ["how much did we spend on travel in November", "clockify_reports_expense", true],
+    ["bill a client for tracked time in November", "clockify_invoice_client_work"],
+    ["mark an invoice as paid", "clockify_invoices_update_status"],
+    ["split a time entry", "clockify_entries_update"],
 ];
 
 const FILTER_CASES = [

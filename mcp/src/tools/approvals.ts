@@ -36,6 +36,17 @@ const APPROVAL_LIST_STATES = [
     "WITHDRAWN_APPROVAL",
 ] as const satisfies readonly ClockifyApi.ApprovalRequestFilterState[];
 
+/** Whose period it is, for the person who confirms: an ID says nothing to them. Nothing when the newest 200 requests do not have it. */
+async function requestInWords(ctx: Context, approvalRequestId: string) {
+    try {
+        const rows = await ctx.client.approvals.list({ workspaceId: ctx.workspaceId, page: 1, "page-size": 200 });
+        const found = rows.map((row) => row.approvalRequest).find((request) => request?.id === approvalRequestId);
+        return found && { person: found.owner?.userName, ...found.dateRange, status: found.status?.state };
+    } catch {
+        return undefined;
+    }
+}
+
 export function registerApprovalsTools(server: McpServer, ctx: Context): void {
     defineTool(
         server,
@@ -139,16 +150,20 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         {
-            preview: (args) =>
-                ({
+            preview: async (args) => {
+                const request = {
                     workspaceId: ctx.workspaceId,
                     approvalRequestId: args.approvalRequestId,
                     body: {
                         state: args.state,
                         ...(args.note !== undefined ? { note: args.note } : {}),
                     },
-                }) satisfies ClockifyApi.UpdateStatusApprovalsRequest,
-            execute: async (request) => {
+                } satisfies ClockifyApi.UpdateStatusApprovalsRequest;
+                const about = await requestInWords(ctx, args.approvalRequestId);
+                return about ? { ...request, about } : request;
+            },
+            execute: async ({ workspaceId, approvalRequestId, body }) => {
+                const request = { workspaceId, approvalRequestId, body };
                 const updated = await dispatchedWrite(() => ctx.client.approvals.updateStatus(request));
                 return successResult(
                     "clockify_approvals_update_state",

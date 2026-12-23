@@ -66,6 +66,25 @@ async function localZone(ws: Workspace, context: WorkspaceContext, input: WorkLo
     throw new RangeError("A local date requires a known IANA timeZone. Pass timeZone, or bind the caller with loadWorkspaceCaller.");
 }
 
+/**
+ * A create saves the entry for the owner of the credential, whoever the context names. So the two are compared before the
+ * write: "log an hour for Tom" must not become an hour of the person who runs the program.
+ */
+function confirmsCaller(client: ClockifyApiClient): (userId: string | undefined) => Promise<void> {
+    let owner: Promise<string | undefined> | undefined;
+    return async (userId) => {
+        if (userId === undefined) return;
+        owner ??= Promise.resolve(client.users.getCurrentUser()).then(({ id }) => id);
+        const id = await owner.catch((error: unknown) => {
+            owner = undefined;
+            throw error;
+        });
+        if (id === userId) return;
+        throw new IntentRefusedError(create, `This credential belongs to user ${String(id)}, so the entry would not be for user ${userId}. Nothing was saved.`,
+            "Use timeEntries.createForUser for another user, or that user's own credential.");
+    };
+}
+
 const named = ({ id, name }: NamedRecord) => ({ id, name });
 
 async function prepare(
@@ -88,13 +107,16 @@ async function prepare(
         if (!possible) checkEntry(ws, context, create, entity);
     }
     const { project, task, tags } = await resolveWorkRefs(ws, input);
+    // Clockify saves an entry without the flag as not billable, also on a billable project (addon-user-tokens.json).
+    // The flag that this adds is the project's own, which a member may send too (live-settings-billable.json rows 29 to 35).
+    const billable = input.billable ?? (project?.billable === true && (task === undefined || task.billable === true) ? true : undefined);
     const body = {
         ...interval,
         ...(project && { projectId: project.id }),
         ...(task && { taskId: task.id }),
         ...(tags.length > 0 && { tagIds: tags.map((tag) => tag.id) }),
         ...(input.description !== undefined && { description: input.description }),
-        ...(input.billable !== undefined && { billable: input.billable }),
+        ...(billable !== undefined && { billable }),
     };
     checkFields(create, context, body);
     if (entity.taskStatus !== undefined && entity.taskStatus !== task?.status) {
@@ -136,6 +158,7 @@ async function prepare(
  * The user can start or stop a timer during the pause, so a start and a stop read the running timer again first.
  */
 export function workIntents(ws: Workspace, client: ClockifyApiClient, context: (action: typeof create | typeof stop) => WorkspaceContext): WorkIntents {
+    const confirmCaller = confirmsCaller(client);
     const running = (userId: string) => findRunningEntry(client, { workspaceId: ws.workspaceId, userId });
     return {
         async log(input) {
@@ -144,6 +167,8 @@ export function workIntents(ws: Workspace, client: ClockifyApiClient, context: (
             const timeZone = await localZone(ws, scope, input);
             const interval = workInterval({ ...input, ...(timeZone && { timeZone }) });
             const receipt = await prepare(ws, await entryContext(ws, scope), input, interval);
+            await confirmCaller(scope.userId);
+            if (scope.userId) receipt.resolved.userId = scope.userId;
             if (timeZone) receipt.resolved.timeZone = timeZone;
             return { ...receipt, returned: await resendRefusedWrite(() => ws.timeEntries.create(receipt.sent.input)) };
         },
@@ -158,6 +183,7 @@ export function workIntents(ws: Workspace, client: ClockifyApiClient, context: (
                     throw new IntentRefusedError(create, "A timer is already running.", "Stop the existing timer first.");
                 }
             };
+            await confirmCaller(userId);
             await noneRuns();
             receipt.resolved.userId = userId;
             return { ...receipt, returned: await resendRefusedWrite(() => ws.timeEntries.create(receipt.sent.input), { beforeResend: noneRuns }) };

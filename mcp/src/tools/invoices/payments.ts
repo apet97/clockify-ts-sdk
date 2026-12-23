@@ -55,7 +55,7 @@ export function registerInvoicePaymentTools(server: McpServer, ctx: Context): vo
             const { data, lastPageHeader } = await readPage(ctx.client.invoicePayments.list({
                 workspaceId: ctx.workspaceId, invoiceId: args.invoiceId, page, "page-size": pageSize,
             }));
-            const meta = { workspaceId: ctx.workspaceId, invoiceId: args.invoiceId, page, pageSize };
+            const meta = { workspaceId: ctx.workspaceId, invoiceId: args.invoiceId, page, pageSize, amountUnit: "minor" };
             if (Array.isArray(data)) {
                 return successResult("clockify_invoices_payments_list", data, {
                     ...meta, ...pageMeta(meta, data.length, lastPageHeader), bodyKind: "array", ...PAYMENT_UNITS,

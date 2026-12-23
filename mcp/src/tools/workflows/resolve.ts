@@ -2,7 +2,7 @@ import { policy } from "@apet97/clockify115-sdk/behavior";
 import { leftBehindNote, runComposition, type CompositionStep } from "@apet97/clockify115-sdk/compose";
 import { entryListBounds, entryStartsIn, localPeriod, resolveRelativeDay, startOfDayIn } from "@apet97/clockify115-sdk/dates";
 import { classifyWriteOutcome, type WriteOutcomeClassification } from "@apet97/clockify115-sdk/errors";
-import { IntentResolutionError, readProjectTasks, resolveIntentRef, type IntentLookup, type ResolvedIntentRef } from "@apet97/clockify115-sdk/intents";
+import { IntentResolutionError, readProjectTasks, resolveIntentRef, similarRecords, type IntentLookup, type ResolvedIntentRef } from "@apet97/clockify115-sdk/intents";
 import { iterAll, RepeatedPageError } from "@apet97/clockify115-sdk/iter";
 import { type ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import { matchByName } from "@apet97/clockify115-sdk/resolve";
@@ -598,7 +598,13 @@ async function lookup(
                 });
             }
             if (allowMissing) return undefined;
-            const message = `no ${label} named ${JSON.stringify(value)} (not found); pass a 24-character id or an exact name`;
+            const missing = `no ${label} named ${JSON.stringify(value)} (not found)`;
+            const similar = await similarRecords(ctx.client, ctx.workspaceId, input);
+            if (similar.length > 0) {
+                const names = similar.map((item) => `${JSON.stringify(item.name)} (${item.id})`).join(", ");
+                throw new AmbiguousNameError(label, value, similar.map((item) => ref(label, item)), `${missing}. Did you mean ${names}?`);
+            }
+            const message = `${missing}; pass a 24-character id or an exact name`;
             if (input.kind === "project") {
                 throw new GuidedError("not_found", message, {
                     hint: "No project you can see has that name. A private project is visible only to its members: ask its manager or an admin to add you under Projects > the project > Access. clockify_tools_search finds the tool that lists your projects.",
@@ -613,6 +619,9 @@ async function lookup(
                     args: { projectId: input.projectId, name: value },
                     retryable: false,
                 });
+            }
+            if (input.kind === "user") {
+                throw new GuidedError("not_found", message, { hint: "clockify_users_list lists the people of the workspace with their IDs.", tool: "clockify_users_list", retryable: false });
             }
             throw new Error(message);
         }

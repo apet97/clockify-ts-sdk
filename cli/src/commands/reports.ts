@@ -15,26 +15,34 @@ import type { Command } from "commander";
 
 import type { ClockifyClient } from "../client.js";
 import { UsageError } from "../failure.js";
-import { printData, printObject, printWarning, type OutputOptions } from "../output.js";
+import { printData, printObject, printRecords, printWarning, type OutputOptions, type OutputRecord } from "../output.js";
 
 import { clampPageSize, parseIntArg, parseTimeViewMode, resolveContext, TIME_VIEW_MODE_HELP } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
+import { detailedRows, summaryRows, totalLine, weeklyRows } from "./report-rows.js";
 import { resolveClientId, resolveProjectId } from "./resolve-refs.js";
 import type { Registrar } from "./types.js";
 
 const DEFAULT_REPORT_PAGE_SIZE = policy.paging.reportDefault;
 const MAX_REPORT_PAGE_SIZE = policy.paging.reportCap;
 
-const UNITS_HELP = "\nUnits: a duration is in seconds (5 hours is 18000), money is in minor units (500.00 is 50000).\n";
+const UNITS_HELP = "\nUnits: a table and CSV have hours and money as people write them (1.5, 150.50). JSON has Clockify's own: seconds (5400) and minor units (15050).\n";
 
 const AMOUNTS_HIDDEN =
     'This role may not see amounts ("View hourly rates and amounts", Workspace settings > Roles & permissions), so the report was run without them. The time totals cover the time entries this user is allowed to see, with the amounts left out. The billable time of such a report is 0 whatever was tracked.';
 
-function printReport(report: unknown, lists: readonly string[], output: OutputOptions): readonly unknown[] {
+/** JSON is Clockify's answer. CSV and a table are for people and spreadsheets: `readable` makes their rows from Clockify's. */
+function printReport(
+    report: unknown, lists: readonly string[], output: OutputOptions, readable: (rows: readonly unknown[]) => OutputRecord[],
+): readonly unknown[] {
     const answer = (report ?? { totals: [] }) as Record<string, unknown>;
     const isReport = ["totals", ...lists].some((list) => Array.isArray(answer[list]));
     const rows = lists.map((list) => answer[list]).find((list) => Array.isArray(list) && list.length > 0) as unknown[] | undefined;
-    if (output.mode === "csv" && isReport) printData(rows ?? [], output);
+    if (isReport && report != null && (output.mode === "csv" || output.mode === "table")) {
+        printRecords(readable(rows ?? []), output);
+        const total = output.mode === "table" ? totalLine(answer.totals) : undefined;
+        if (total !== undefined) console.log(total);
+    } else if (output.mode === "csv" && isReport) printData([], output);
     else printObject(report, output);
     return rows ?? [];
 }
@@ -319,7 +327,7 @@ export const registerReportsCommand: Registrar = (program, services) => {
             }
             const { data, amountsHidden } = await runTimeReport(req, (sent) => client.reports.summary(sent));
             if (amountsHidden) printWarning(AMOUNTS_HIDDEN, output);
-            printReport(data, ["groupOne"], output);
+            printReport(data, ["groupOne"], output, (rows) => summaryRows(rows, groups));
         });
 
     leafCommand(reports, "detailed", "read")
@@ -351,7 +359,7 @@ export const registerReportsCommand: Registrar = (program, services) => {
             };
             const { data, amountsHidden } = await runTimeReport(req, (sent) => client.reports.detailed(sent));
             if (amountsHidden) printWarning(AMOUNTS_HIDDEN, output);
-            const entries = printReport(data, ["timeentries", "timeEntries"], output);
+            const entries = printReport(data, ["timeentries", "timeEntries"], output, detailedRows);
             if (entries.length >= pageSize) {
                 printWarning(`Page ${page} is full (${entries.length} entries). Read on with --page ${page + 1}.`, output);
             }
@@ -380,7 +388,7 @@ export const registerReportsCommand: Registrar = (program, services) => {
             };
             const { data, amountsHidden } = await runTimeReport(req, (sent) => client.reports.weekly(sent));
             if (amountsHidden) printWarning(AMOUNTS_HIDDEN, output);
-            printReport(data, ["groupOne"], output);
+            printReport(data, ["groupOne"], output, (rows) => weeklyRows(rows, filter.group));
         });
 
     leafCommand(reports, "attendance", "read")
@@ -404,6 +412,6 @@ export const registerReportsCommand: Registrar = (program, services) => {
                 ...(timeViewMode !== undefined ? { timeViewMode } : {}),
             };
             const data = await client.reports.attendance(req);
-            printReport(data, ["groupOne", "entities"], output);
+            printReport(data, ["groupOne", "entities"], output, (rows) => rows as OutputRecord[]);
         });
 };

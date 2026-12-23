@@ -16,6 +16,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 
 ### Added
 
+- `shared-reports create` takes `projects` and `users` in `--filter`. It refused both, so every shared report, also a public one for one client, showed the time of the whole workspace.
 - `shared-reports update` takes `--fixed-date`, `--no-fixed-date`, `--visible-to-users` and `--visible-to-user-groups`, and `--name` is optional. What a call leaves out stays as it is stored.
 - Every write of every command passes the SDK's write guard before it is sent, because the CLI creates its client with `writeGuard` as the client's write policy: also `batch`, `apply`, `scheduling create`, `shared-reports create`/`update`/`delete`, and an `api` write whose method and path match one operation. A write the plan lacks (`feature_unavailable`, naming the required plan), the settings refuse (`invalid_request`), or the measured role table denies (`role_access_restricted`) is refused before dispatch (`stage: before_dispatch`; a `batch` row is `rejected`). The workspace and the caller are read once for a command, not once for each write. An unknown role cell prints one warning on stderr.
 - `start` and every other command that starts a timer print a warning on stderr when Clockify will refuse to stop it. For a timer without a field that the workspace requires, the warning names the field and the command that sets it: `clk115 stop --project <project>` sets it and stops the timer in one step, and `clk115 operations call timeEntries.update` sets a custom field. The other case is a timer from before a lock date that binds the caller's role.
@@ -24,6 +25,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 ### Changed
 
 - An error for a name that exists has the `code` `name_reserved_after_delete` in JSON output. In 0.2.0 it was `invalid_request`.
+- `reports summary`, `detailed` and `weekly` print a table and CSV for people: one row for each group or entry with names, decimal hours and one amount for each currency, and a total below the table. A cell held nested JSON, and a table was one cell. `--fields` picks from the new columns. JSON and NDJSON stay as they were.
 - The CLI is built with TypeScript 7.1.2 (before: 7.0.2). The compiler writes the same JavaScript.
 - `operations show` prints `replacedBy` for the four `PATCH` operations that clear or reset what their body leaves out: memberships, estimates and custom fields of a project, and recurring assignments.
 - The help of `approvals submit-with-type` and `approvals submit-for-user-with-type` says which instant `--period-start` takes: the first day of the period at 00:00 UTC. A week begins on the person's own week start.
@@ -41,6 +43,8 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 ### Fixed
 
 - The tables of `invoices list` and `expenses list` show an amount in major units, `607.86`. They showed `60786` beside the currency. JSON, NDJSON and CSV keep Clockify's minor units, and the help of both commands says so.
+- A name of a project, client, task or tag that is not found gets a "Did you mean" with the near names and their IDs.
+- `log` and `start` make time on a billable project billable (with a task, when the task is billable too) without a flag. Clockify saves such an entry as not billable, so the time was on no invoice. The new `--no-billable` keeps it off.
 - The README's install from a checkout works in a fresh clone: `make sdk-codegen` comes before the build. Without it, the build ended with TS2307 for `./src/core/index.js`.
 - The README shows how to use the CLI without a Clockify account: `node examples/serve.mjs` serves the testkit's local Clockify.
 - `clk115 operations list "add a tag to an entry"` gives `timeEntries.update` first, no longer `workspaces.addUser`. Many other plain requests to show, change or add something find the right operation too. The SDK changelog has the numbers.

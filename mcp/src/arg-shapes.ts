@@ -42,7 +42,7 @@ export const dayBound = (value: string, time = "T00:00:00Z") => (/^\d{4}-\d{2}-\
 
 /** live-rates-on-entries.json rows 48 to 90: which entries a new rate changes, with and without `since`. */
 export const RATE_SINCE =
-    "Date or timestamp from which the rate holds. Existing entries from then on are repriced, invoiced ones too. Without it only entries from today (UTC) on are.";
+    "Date or timestamp from which the rate holds, not in the future. Existing entries from then on are repriced, invoiced ones too. Without it only entries from today (UTC) on are.";
 
 /** Input of the set-rate tools: a rate in major units, stored by Clockify as integer minor units. */
 export const rateInput = {
@@ -73,6 +73,12 @@ export async function ratePreview<Ids extends object>(
 ) {
     const amountMinor = toMinor(args.amount, "major");
     const since = args.since ? { since: await rateStart(ctx, args.since) } : {};
+    // Clockify refuses it (settings-variation.json), and only after the person has confirmed the preview.
+    if (since.since && Date.parse(since.since) > Date.now()) {
+        throw new GuidedError("invalid_request", `since: ${args.since} is in the future, and Clockify takes a rate only from today or earlier.`, {
+            hint: "Set the rate on that day. Without since it counts from now.", retryable: false,
+        });
+    }
     return { rateKind: args.rateKind, amountMajor: args.amount, amountMinor, request: { ...ids, amount: amountMinor, ...since } };
 }
 

@@ -23,6 +23,7 @@ function workspace(assignment: object) {
             const req = new Request(input, init);
             const path = new URL(req.url).pathname;
             const root = "/api/v1/workspaces/" + workspaceId;
+            if (path === "/api/v1/user") return Response.json({ id: userId });
             if (path === root + "/projects") return Response.json([project]);
             if (path === root + "/projects/" + projectId + "/tasks") return Response.json([task]);
             if (req.method === "POST" && path === root + "/time-entries") {

@@ -1,6 +1,6 @@
 import { clockifyErrorDetail, isClockifyRateLimitRefusal } from "@apet97/clockify115-sdk/errors";
 import { type ClockifyApi } from "@apet97/clockify115-sdk/requests";
-import { refusedEntryFields } from "@apet97/clockify115-sdk/timer";
+import { isBillableWork, refusedEntryFields } from "@apet97/clockify115-sdk/timer";
 import { timeEntryUpdate } from "@apet97/clockify115-sdk/updates";
 import { z } from "zod";
 
@@ -9,13 +9,14 @@ import { dispatchedWrite, type EntityRef, InvalidToolArguments, PartialWorkflowE
 import {
     GuidedError,
     isRequiredField,
+    accessFacts,
     missingRequiredFields,
     missingRequiredFieldsError,
     setOnEntryHint,
     type RequiredField,
 } from "../../workspace-diagnostics.js";
 import { confirmNoneRuns, confirmRunning, findRunningEntry, stopObservedTimer, stopRunningTimer, type StopOutcome } from "../timer-stop.js";
-import { checkBounds, instantMs, workedInterval } from "../worked-interval.js";
+import { checkBounds, instantMs, refuseLocalTimes, workedInterval } from "../worked-interval.js";
 
 import {
     arrayOfStrings,
@@ -185,16 +186,19 @@ async function resolveWorkRefs(
 const STOP_FIELDS = ["project", "task", "tag", "description"] as const;
 
 export async function stopWork(ctx: Context, args: AnyRecord) {
+    await refuseLocalTimes(ctx, args);
     checkBounds({ end: str(args.end) });
     const userId = await selfId(ctx);
     const end = str(args.end) || new Date().toISOString();
     let outcome: StopOutcome;
     let repaired: EntityRef | undefined;
+    let warnings: Warning[] = [];
     try {
         if (STOP_FIELDS.some((field) => str(args[field]))) {
             const running = await findRunningEntry(ctx, userId);
             if (running) {
-                const { updated, body, entryId } = await updateEntry(ctx, running, { ...args, end: undefined });
+                const { updated, body, entryId, warnings: kept } = await updateEntry(ctx, running, { ...args, end: undefined });
+                warnings = kept;
                 repaired = { ...ref("entry", updated, body.description ?? ""), id: entryId };
                 await confirmRunning(ctx, userId, running.id);
             }
@@ -206,7 +210,7 @@ export async function stopWork(ctx: Context, args: AnyRecord) {
         const failure = (await refusedStop(ctx, userId, err)) ?? err;
         throw repaired ? keepRepair(failure, repaired) : failure;
     }
-    return stopReceipt(ctx, userId, outcome);
+    return stopReceipt(ctx, userId, outcome, warnings);
 }
 
 /** The timer that was read no longer runs ({@link confirmRunning}). */
@@ -238,7 +242,7 @@ async function refusedStop(ctx: Context, userId: string, err: unknown): Promise<
     });
 }
 
-function stopReceipt(ctx: Context, userId: string, outcome: StopOutcome) {
+function stopReceipt(ctx: Context, userId: string, outcome: StopOutcome, warnings: Warning[] = []) {
     if (!outcome.running) {
         return successResult(
             "clockify_stop_work",
@@ -257,6 +261,7 @@ function stopReceipt(ctx: Context, userId: string, outcome: StopOutcome) {
             entity: "entry",
             ids,
             changed: { updated: [ref("entry", entry)] },
+            warnings,
             next: [{ tool: "clockify_review_day", reason: "Review the day after stopping work." }],
         },
     );
@@ -340,9 +345,10 @@ export async function switchWork(ctx: Context, args: AnyRecord) {
 }
 
 export async function fixEntry(ctx: Context, args: AnyRecord) {
+    await refuseLocalTimes(ctx, args);
     checkBounds({ start: str(args.start), end: str(args.end) });
     for (const bound of ["start_after", "start_before"]) if (str(args[bound])) instantMs(bound, str(args[bound]));
-    const { updated, body, entryId, taskRemoved } = await updateEntry(ctx, await findEntryForFix(ctx, args), args);
+    const { updated, body, entryId, warnings } = await updateEntry(ctx, await findEntryForFix(ctx, args), args);
     const fallback = { workspaceId: ctx.workspaceId, timeEntryId: entryId, ...body };
     const ids = entryIds(ctx, updated, fallback);
     const reviewArgs = reviewArgsFromEntry(updated, fallback, (await ctx.calendar?.())?.timeZone);
@@ -354,17 +360,7 @@ export async function fixEntry(ctx: Context, args: AnyRecord) {
             entity: "entry",
             ids,
             changed: { updated: [ref("entry", updated, body.description ?? "")] },
-            ...(taskRemoved
-                ? {
-                      warnings: [
-                          {
-                              code: "task_removed",
-                              message:
-                                  "The entry's task belonged to its old project, so it was removed. Pass task to set one in the new project.",
-                          },
-                      ],
-                  }
-                : {}),
+            warnings,
             next: [
                 {
                     tool: "clockify_review_day",
@@ -374,6 +370,11 @@ export async function fixEntry(ctx: Context, args: AnyRecord) {
             ],
         },
     );
+}
+
+async function billableIsAdminOnly(ctx: Context): Promise<boolean> {
+    const access = await ctx.workspaceAccess?.().catch(() => undefined);
+    return accessFacts(access, ctx.workspaceId).settings?.onlyAdminsCanChangeBillableStatus === true;
 }
 
 async function updateEntry(ctx: Context, entry: ClockifyApi.TimeEntry, args: AnyRecord) {
@@ -386,7 +387,8 @@ async function updateEntry(ctx: Context, entry: ClockifyApi.TimeEntry, args: Any
     }
     if (clearTask && taskGiven) throw new Error("clear_task cannot be combined with task or task_id");
     const target = { workspaceId: ctx.workspaceId, timeEntryId: idOf(entry) };
-    const tagsSupplied = Array.isArray(args.tag_ids) || str(args.tag) !== "";
+    // One named tag joins the others. Only tag_ids gives the whole list: "add the tag meeting" must not take off the rest.
+    const tagsReplaced = Array.isArray(args.tag_ids);
     const nextDescription = args.new_description ?? args.description;
     const build = async (current: ClockifyApi.TimeEntry) => {
         const { projectId, taskId, tagIds } = await resolveWorkRefs(ctx, args, str(current.projectId));
@@ -394,16 +396,19 @@ async function updateEntry(ctx: Context, entry: ClockifyApi.TimeEntry, args: Any
             start: str(args.start) || undefined,
             end: str(args.end) || undefined,
             description: nextDescription == null ? undefined : str(nextDescription),
-            billable: requestedBillable,
+            // Time that gets its first project is like new time on it: see isBillableWork. Where administrators alone may
+            // change the flag, Clockify refuses the change of a member, so the flag stays and the answer says so.
+            billable: requestedBillable ?? (projectId && !current.projectId && !await billableIsAdminOnly(ctx) &&
+                await isBillableWork(ctx.client, { workspaceId: ctx.workspaceId, projectId, taskId }) ? true : undefined),
             projectId: projectId || undefined,
             taskId: taskId || undefined,
-            tagIds: tagsSupplied ? tagIds : undefined,
+            tagIds: tagsReplaced ? tagIds : tagIds.length > 0 ? [...new Set([...(current.tagIds ?? []), ...tagIds])] : undefined,
         };
         const body = timeEntryUpdate.body(current, patch);
         const taskRemoved = !clearTask && !taskId && timeEntryUpdate.changed(current, patch).includes("taskId");
         if (clearProject) delete body.projectId;
         if (clearTask) delete body.taskId;
-        return { body, taskRemoved };
+        return { body, taskRemoved, moved: body.projectId !== undefined && body.projectId !== str(current.projectId) };
     };
     let latest = await build(entry);
     const updated = await replacingWrite(
@@ -414,7 +419,23 @@ async function updateEntry(ctx: Context, entry: ClockifyApi.TimeEntry, args: Any
         const refused = requiredFieldsRefusal(err, latest.body);
         throw refused.length > 0 ? missingRequiredFieldsError(refused) : err;
     });
-    return { updated, ...latest, entryId: target.timeEntryId };
+    const { body, taskRemoved, moved } = latest;
+    const warnings: Warning[] = taskRemoved ? [{
+        code: "task_removed",
+        message: "The entry's task belonged to its old project, so it was removed. Pass task to set one in the new project.",
+    }] : [];
+    if (moved && body.projectId && requestedBillable === undefined) {
+        const billable = await isBillableWork(ctx.client, { workspaceId: ctx.workspaceId, projectId: body.projectId, taskId: body.taskId ?? undefined });
+        if (billable !== (updated.billable === true)) {
+            warnings.push({
+                code: "billable_kept",
+                message: billable
+                    ? "The new project is billable, but the entry stays not billable, so no invoice has it. Pass billable: true to change that."
+                    : "The new project is not billable, but the entry stays billable. Pass billable: false to change that.",
+            });
+        }
+    }
+    return { updated, body, warnings, entryId: target.timeEntryId };
 }
 
 async function prepareEntryBody(
@@ -422,7 +443,8 @@ async function prepareEntryBody(
     args: AnyRecord,
     requireEnd: boolean,
 ): Promise<CreateTimeEntryRequest> {
-    const billable = strictOptionalBoolean(args.billable, "billable");
+    await refuseLocalTimes(ctx, args);
+    const asked = strictOptionalBoolean(args.billable, "billable");
     let start = str(args.start);
     let end = str(args.end);
     const { durationSeconds } = args;
@@ -444,6 +466,7 @@ async function prepareEntryBody(
             "end or duration_seconds is required for clockify_log_work; use clockify_start_work for a running timer",
         );
     const { projectId, taskId, tagIds } = await resolveWorkRefs(ctx, args);
+    const billable = asked ?? (projectId !== "" && await isBillableWork(ctx.client, { workspaceId: ctx.workspaceId, projectId, taskId }) ? true : undefined);
     const request: CreateTimeEntryRequest = {
         workspaceId: ctx.workspaceId,
         start,

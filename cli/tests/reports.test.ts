@@ -388,16 +388,47 @@ describe("report output", () => {
         return printed();
     };
 
+    const money = (...amounts: [string, number][]) => [{ type: "EARNED", value: 1, amountByCurrency: amounts.map(([currency, amount]) => ({ currency, amount })) }];
+    const website = { _id: "p1", name: "Website", nameLowerCase: "website", color: "#03A9F4", duration: 5400, amounts: money(["USD", 15050]) };
+    const app = { _id: "p2", name: "App", nameLowerCase: "app", color: "#8BC34A", duration: 3600, amounts: money(["USD", 10000], ["EUR", 7500]) };
+    const totals = [{ totalTime: 9000, amounts: money(["USD", 25050], ["EUR", 7500]) }];
+
+    describe("for people", () => {
+        const days = [{ date: "2026-12-14", duration: 5400 }, { date: "2026-12-15", duration: 0 }];
+        const entry = {
+            _id: "e1", description: "Copy", userName: "Ann", projectName: "Website", clientName: "Acme", taskName: null, tagIds: ["t1"], tags: [{ _id: "t1", name: "remote" }],
+            timeInterval: { start: "2026-12-14T08:00:00Z", end: "2026-12-14T09:30:00Z", duration: 5400, timeZone: "UTC" }, billable: true, amount: 15050, currency: "USD", userCustomFields: [],
+        };
+
+        it.each([
+            ["summary", [], { totals, groupOne: [website, app] }, ["project,hours,amount USD,amount EUR", "Website,1.5,150.50,", "App,1,100.00,75.00"]],
+            ["summary", ["--groups", "CLIENT,PROJECT"], { totals, groupOne: [{ _id: "c1", name: "Acme", duration: 9000, amounts: [], children: [website, app] }] },
+                ["client,project,hours,amount USD,amount EUR", "Acme,Website,1.5,150.50,", "Acme,App,1,100.00,75.00"]],
+            ["summary", ["--groups", "TAG"], { totals, groupOne: [{ _id: "", name: null, duration: 1800, amounts: [] }] }, ["tag,hours", "(none),0.5"]],
+            ["weekly", [], { totals, groupOne: [{ ...website, name: "Ann", days, children: [website] }] }, ["user,2026-12-14,2026-12-15,hours,amount USD", "Ann,1.5,0,1.5,150.50"]],
+            ["detailed", [], { totals, timeentries: [entry] }, ["id,start,end,hours,description,user,client,project,task,tags,billable,amount USD",
+                "e1,2026-12-14T08:00:00Z,2026-12-14T09:30:00Z,1.5,Copy,Ann,Acme,Website,,remote,true,150.50"]],
+        ] as [string, string[], unknown, string[]][])("%s %j prints hours and money, one row each, as csv", async (command, options, data, lines) => {
+            expect(await report(command, data, "--output", "csv", ...options)).toEqual(lines);
+        });
+
+        it.each([["summary", { totals, groupOne: [website, app] }], ["attendance", { totals: [], entities: rows }]])("%s prints rows, not JSON, as a table", async (command, data) => {
+            const text = (await report(command, data)).join("\n");
+            expect(text).not.toMatch(/[{}[\]]/);
+            expect(text.split("\n").length).toBeGreaterThan(4);
+            if (command === "summary") expect(text).toContain("Total: 2.5 hours, amount USD 250.50, amount EUR 75.00");
+        });
+
+        it("keeps Clockify's answer as json", async () => {
+            const data = { totals, groupOne: [website] };
+            expect(JSON.parse((await report("summary", data, "--output", "json")).join("\n"))).toEqual(data);
+        });
+    });
+
     it.each([
-        ["summary", { totals: [], groupOne: rows }],
-        ["detailed", { totals: [], timeentries: rows }],
-        ["detailed", { totals: [], timeEntries: rows }],
-        ["weekly", { totals: [], groupOne: rows }],
         ["attendance", { totals: [], groupOne: rows }],
         ["attendance", { totals: [], entities: rows }],
         ["attendance", { totals: [], groupOne: [], entities: rows }],
-        ["detailed", { totals: [], timeentries: [], timeEntries: rows }],
-        ["detailed", { timeentries: rows }],
     ])("%s prints its rows, not the report around them, as csv: %j", async (command, data) => {
         expect(await report(command, data, "--output", "csv")).toEqual(["_id,duration", "a,1", "b,2"]);
     });
@@ -421,6 +452,10 @@ describe("report output", () => {
                 expect(await report(command, data, "--output", "csv")).toEqual(lines);
             },
         );
+    });
+
+    it.each([[{ totals: [], timeEntries: rows }], [{ totals: [], timeentries: [], timeEntries: rows }], [{ timeentries: rows }]])("detailed finds its entries in %j", async (data) => {
+        expect((await report("detailed", data, "--output", "csv")).slice(1).map((line: string) => line.split(",")[0])).toEqual(["a", "b"]);
     });
 
     it.each(["json", "ndjson"])("stays one report as %s, whose rows can be selected", async (mode) => {

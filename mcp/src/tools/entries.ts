@@ -1,5 +1,6 @@
 import { entryListBounds, entryStartsIn } from "@apet97/clockify115-sdk/dates";
 import type { ClockifyApi, ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
+import { isBillableWork } from "@apet97/clockify115-sdk/timer";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
@@ -126,6 +127,7 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
             if (args.taskId) body.taskId = args.taskId;
             if (args.tagIds && args.tagIds.length > 0) body.tagIds = args.tagIds;
             if (args.billable !== undefined) body.billable = args.billable;
+            else if (args.projectId && await isBillableWork(ctx.client, { workspaceId: ctx.workspaceId, projectId: args.projectId, taskId: args.taskId })) body.billable = true;
             const req: ClockifyApi.CreateTimeEntryRequest = { workspaceId: ctx.workspaceId, body };
             const entry = await dispatchedWrite(() => ctx.client.timeEntries.create(req));
             return successResult(
@@ -153,7 +155,17 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
         {
             preview: async (args) => {
                 const request = { workspaceId: ctx.workspaceId, timeEntryId: args.timeEntryId };
-                return { action: "delete", entity: "time_entry", id: args.timeEntryId, request };
+                // For the person who confirms: an ID says nothing to them. The delete itself reports an entry that is not there.
+                const entry = await ctx.client.timeEntries.get(request).catch(() => undefined);
+                const [person, project] = entry ? await Promise.all([
+                    ctx.client.users.getCurrentUser().then((me) => me.id === entry.userId ? me.name : undefined, () => undefined),
+                    entry.projectId ? ctx.client.projects.get({ workspaceId: ctx.workspaceId, projectId: entry.projectId }).then(({ name }) => name, () => undefined) : undefined,
+                ]) : [];
+                const about = entry && {
+                    person: person ?? entry.userId, description: entry.description, start: entry.timeInterval?.start, end: entry.timeInterval?.end,
+                    duration: entry.timeInterval?.duration, project: project ?? entry.projectId,
+                };
+                return { action: "delete", entity: "time_entry", id: args.timeEntryId, request, ...(about && { about }) };
             },
             execute: async (preview) => {
                 await dispatchedWrite(() => ctx.client.timeEntries.delete(preview.request));

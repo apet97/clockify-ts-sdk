@@ -33,7 +33,8 @@ export const registerStartCommand: Registrar = (program, services) => {
         .option("-p, --project <name>", "Project name or ID.")
         .option("-t, --task <name>", "Task name or ID.")
         .option("--tag <name...>", "Tag name(s) or ID(s). Repeat the flag for multiple tags.")
-        .option("--billable", "Mark the entry as billable.", false)
+        .option("--billable", "Mark the entry as billable. Without a flag it is billable when its project is, and its task if it has one.")
+        .option("--no-billable", "Mark the entry as not billable.")
         .action(async function (this: Command, description: string | undefined, opts: StartOpts) {
             if (opts.task && !opts.project) {
                 throw new UsageError(
@@ -64,6 +65,7 @@ export const registerStartCommand: Registrar = (program, services) => {
                 id: created.id ?? "",
                 description: created.description ?? "",
                 projectId: created.projectId ?? "",
+                billable: created.billable ?? false,
                 startedAt: created.timeInterval?.start ?? body.start,
             };
             printReceipt(

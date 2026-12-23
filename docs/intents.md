@@ -67,7 +67,9 @@ A duration is a positive whole number of elapsed seconds, or text such as `1h 30
 
 A field that a method does not know is refused with a `TypeError` before any request, because the entry would be saved without it. For `projectId` in `ws.work.log` the text says `Use project: { id }.` An unknown field inside a reference, such as `clientId` in `project`, is refused before the write.
 
-Pass the authenticated user's ID through `withContext` or on a timer call.
+Pass the authenticated user's ID through `withContext` or on a timer call. A log and a start save time for the owner of the credential, so they compare the two (`GET /user`, once) and refuse another person's ID. For another person, use `timeEntries.createForUser`.
+
+Without `billable`, time on a billable project is billable, and with a task the task has to be billable too. `sent.input` shows it. Clockify itself saves an entry without the flag as not billable.
 
 - `ws.work.start({ project, description })` refuses to replace a running timer.
 - `ws.work.stop()` reads the running entry, then sends the end. With no timer, `sent` and `returned` are null.

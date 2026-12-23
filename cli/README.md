@@ -107,10 +107,13 @@ Do not set `baseUrl` for normal Clockify use. It is for tests against a mock or 
 - `csv` follows RFC 4180. Text that a spreadsheet would run as a formula gets a leading `'`: it starts with `=`, `+`,
   `-`, `@`, the full-width form of one of them, a tab or a line break. A line break in a cell is a line feed. An empty
   cell that is alone on its line is `""`.
-- `clk115 reports` prints the rows of a report, one entry or group each. Other commands print Clockify's answer, one
-  line per record. `reports detailed` reads one page and warns when the page is full.
-- In a report row, a duration is in seconds and money is in minor units: 5 hours is `18000`, 500.00 is `50000`.
-  `reports detailed` has the duration inside `timeInterval`.
+- `clk115 reports` prints a table or CSV with one row for each entry or group, and a table has the total below it. The
+  columns are names, `hours` as a decimal number and one amount for each currency, such as `amount USD` with `150.50`.
+  With several `--groups`, each has a column and a row is one group of the last level. `reports weekly` has the hours of
+  each day. `reports attendance` prints Clockify's rows, with durations in seconds. `reports detailed` reads one page and
+  warns when the page is full. Other commands print Clockify's answer, one line per record.
+- With `--output json` or `ndjson`, a report is Clockify's answer as it is: a duration is in seconds and money is in minor
+  units, so 5 hours is `18000` and 500.00 is `50000`. `reports detailed` has the duration inside `timeInterval`.
 - Color is off when a stream is not a terminal, when `NO_COLOR` is set or `TERM` is `dumb`. `FORCE_COLOR` turns it on.
 - When the output cannot be written, the command exits 1 with `fatal: the output could not be written`. When the reader
   closes the pipe (`| head -1`), the command ends quietly. `batch` and `webhooks listen` stop and exit 1.
@@ -211,9 +214,9 @@ also for zero rows. `--select` then applies to the NDJSON rows. A complete scan 
 | `clk115 skill list` | List the agent skills that come with this command line. |
 | `clk115 skill show <name>` | Print an agent skill. |
 | `clk115 skill install [names…] [--dir path] [--personal] [--force]` | Copy agent skills into a directory an agent reads. |
-| `clk115 start [description] [-p project] [-t task] [--tag tag…] [--billable]` | Start a timer. Resolves project, task, and tag names to IDs. |
+| `clk115 start [description] [-p project] [-t task] [--tag tag…] [--billable\|--no-billable]` | Start a timer. Resolves project, task, and tag names to IDs. Without a flag it is billable when its project is, and its task if it has one. |
 | `clk115 stop [--id entryId] [-p project] [-t task] [--tag tag…] [-d description]` | Stop the running timer for the current user. `--id` stops it only if it is that entry; the other options set fields the workspace requires before the stop. |
-| `clk115 log <duration> <description> [-p project] [-t task] [--tag tag…] [--billable] [--end iso]` | Log a finished entry. Resolves project, task, and tag names to IDs. Duration accepts `1h30m`, `90m`, or `PT1H30M`. A plain number is minutes: `8` is 8 minutes, `8h` is 8 hours. |
+| `clk115 log <duration> <description> [-p project] [-t task] [--tag tag…] [--billable\|--no-billable] [--end iso]` | Log a finished entry. Resolves project, task, and tag names to IDs. Without a flag it is billable when its project is, and its task if it has one. Duration accepts `1h30m`, `90m`, or `PT1H30M`. A plain number is minutes: `8` is 8 minutes, `8h` is 8 hours. |
 | `clk115 entries list [--limit N] [--page N] [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--description text] [--time-view-mode mode]` | List time entries for the current user. |
 | `clk115 entries get-many --ids id1,id2 [--hydrated]` | Look up several time entries by ID. Hydrated rows include project, task and tag detail. |
 | `clk115 entries delete <id>` | Delete a time entry. |

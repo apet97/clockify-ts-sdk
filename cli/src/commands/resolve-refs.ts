@@ -1,4 +1,5 @@
-import { IntentResolutionError, resolveIntentRef } from "@apet97/clockify115-sdk/intents";
+import { IntentResolutionError, resolveIntentRef, similarRecords, type IntentLookup } from "@apet97/clockify115-sdk/intents";
+import { isBillableWork } from "@apet97/clockify115-sdk/timer";
 
 import type { ClockifyClient } from "../client.js";
 import { LookupError } from "../failure.js";
@@ -13,15 +14,18 @@ async function resolveName(
     noun: "client" | "project" | "task" | "tag",
     projectId?: string,
 ): Promise<string> {
+    const input: IntentLookup = noun === "task" ? { kind: noun, value: ref, ...(projectId !== undefined && { projectId }) } : { kind: noun, value: ref };
     try {
-        return (await resolveIntentRef(client, workspaceId, {
-            kind: noun, value: ref, ...(projectId !== undefined && { projectId }),
-        })).id;
+        return (await resolveIntentRef(client, workspaceId, input)).id;
     } catch (error) {
         if (!(error instanceof IntentResolutionError)) throw error;
         const name = JSON.stringify(ref);
         const scope = projectId === undefined ? "in workspace" : `on project ${projectId}`;
-        if (error.kind === "not-found") throw new LookupError("not_found", `${noun} ${name} not found ${scope}`);
+        if (error.kind === "not-found") {
+            const similar = await similarRecords(client, workspaceId, input);
+            throw new LookupError("not_found", `${noun} ${name} not found ${scope}`,
+                similar.length > 0 ? { ids: similar.map(({ id }) => id), names: similar.map((row) => row.name) } : undefined);
+        }
         if (error.kind === "incomplete") {
             if (error.reason === "access" && error.cause instanceof Error) throw error.cause;
             if (error.reason === "cap") {
@@ -61,14 +65,15 @@ export async function entryRefs(
     client: ClockifyClient,
     workspaceId: string,
     opts: { project?: string; task?: string; tag?: string[]; billable?: boolean },
-): Promise<{ projectId?: string; taskId?: string; tagIds?: string[]; billable?: true }> {
+): Promise<{ projectId?: string; taskId?: string; tagIds?: string[]; billable?: boolean }> {
     const projectId = opts.project ? await resolveProjectId(client, workspaceId, opts.project) : undefined;
     const taskId = opts.task && projectId ? await resolveTaskId(client, workspaceId, projectId, opts.task) : undefined;
     const tagIds = opts.tag?.length ? await resolveTagIds(client, workspaceId, opts.tag) : [];
+    const billable = opts.billable ?? (projectId !== undefined && await isBillableWork(client, { workspaceId, projectId, taskId }));
     return {
         ...(projectId ? { projectId } : {}),
         ...(taskId ? { taskId } : {}),
         ...(tagIds.length > 0 ? { tagIds } : {}),
-        ...(opts.billable ? { billable: true as const } : {}),
+        ...(billable || opts.billable !== undefined ? { billable } : {}),
     };
 }

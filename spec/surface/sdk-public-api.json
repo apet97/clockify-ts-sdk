@@ -421,7 +421,8 @@
       "refusedEntryFields",
       "entryLacks",
       "stopRunningEntry",
-      "runningEntryOf"
+      "runningEntryOf",
+      "isBillableWork"
     ],
     "./updates": [
       "projectCustomFieldUpdate",
@@ -481,7 +482,8 @@
       "IntentRefusedError",
       "IntentResolutionError",
       "readProjectTasks",
-      "resolveIntentRef"
+      "resolveIntentRef",
+      "similarRecords"
     ],
     "./plan": [
       "MemoryPlanJournal",

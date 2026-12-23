@@ -1,3 +1,4 @@
+import { toMinor } from "@apet97/clockify115-sdk/money";
 import { defined, type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
 import { resolveGroupRefs, resolveUserRef } from "@apet97/clockify115-sdk/resolve";
 import { projectEstimateBody, projectMembershipsBody, projectUpdate } from "@apet97/clockify115-sdk/updates";
@@ -207,7 +208,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
         {
             title: "Update project memberships",
             description:
-                "Replace project memberships with verified users and groups. Omitted users and groups lose access. Use integer minor units for rates.",
+                "Replace project memberships with verified users and groups. Omitted users and groups lose access: to add one person, send the present members too. The preview names who is removed. Use integer minor units for rates.",
             inputSchema: {
                 projectId: z.string().min(1),
                 memberships: z.array(PROJECT_MEMBERSHIP_SCHEMA).min(1),
@@ -288,7 +289,17 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                         ? { userGroups: resolvedUserGroups }
                         : {}),
                 } satisfies ClockifyApi.UpdateMembershipsProjectsRequest;
-                return { action: "update_memberships", entity: "project", request, baseline: membersOf(current) };
+                const listed = new Set(request.memberships.map((membership) => membership.userId));
+                const left = projectMembershipsBody(current, { memberships: [] }).memberships.map(({ userId }) => userId).filter((userId) => !listed.has(userId));
+                const people = left.length > 0 ? await listUsersOnce().catch(() => []) : [];
+                const removed = left.map((userId) => ({ userId, name: people.find((person) => person.id === userId)?.name }));
+                return {
+                    action: "update_memberships", entity: "project", request, baseline: membersOf(current),
+                    ...(removed.length > 0 && {
+                        removed,
+                        warning: `The list replaces the members of the project. ${removed.map(({ userId, name }) => name ?? userId).join(", ")} will lose it.`,
+                    }),
+                };
             },
             execute: async (preview) => {
                 const project = await checkedWrite(
@@ -325,7 +336,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
         {
             title: "Update a project",
             description:
-                "Update project metadata such as name, client, visibility, color, or archive state.",
+                "Update project metadata such as name, client, hourly rate, visibility, color, or archive state.",
             inputSchema: {
                 projectId: z.string().min(1),
                 name: PROJECT_NAME_SCHEMA.optional(),
@@ -335,11 +346,13 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 isPublic: z.boolean().optional(),
                 archived: z.boolean().optional(),
                 note: PROJECT_NOTE_SCHEMA.optional(),
+                hourlyRate: zNumberLike(z.number().min(0)).optional().describe("Billable rate of the project in major units, e.g. 75 for $75/hr."),
             },
             idempotent: true,
         },
         async (args) => {
-            const { projectId, ...patch } = args;
+            const { projectId, hourlyRate, ...fields } = args;
+            const patch = { ...fields, ...(hourlyRate !== undefined && { hourlyRate: { amount: toMinor(hourlyRate, "major") } }) };
             if (Object.values(patch).every((value) => value === undefined)) {
                 throw new Error("at least one project update field is required");
             }

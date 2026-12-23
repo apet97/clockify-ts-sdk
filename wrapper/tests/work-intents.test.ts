@@ -72,7 +72,8 @@ describe("workspace work intents", () => {
         expect(receipt.resolved.timeZone).toBe("Pacific/Auckland");
         expect(receipt.sent.input.start).toBe("2026-01-14T20:00:00.000Z");
         expect(mock.requests.some(({ path }) => path.startsWith(`/workspaces/${mock.workspaceId}/users?`))).toBe(true);
-        expect(mock.requests.some(({ path }) => path === "/user")).toBe(false);
+        // One read of the credential's owner: the entry is saved for that person, whoever the context names.
+        expect(mock.requests.filter(({ path }) => path === "/user")).toHaveLength(1);
     });
 
     it("uses a one-off zone without changing the bound calendar and warns when the role is unknown", async () => {
@@ -175,7 +176,7 @@ describe("workspace work intents", () => {
         expect(writes().map(({ method }) => method)).toEqual(["POST", "PATCH"]);
     });
 
-    it("accepts the caller ID on individual timer calls without a global user lookup", async () => {
+    it("accepts the caller ID on individual timer calls and compares it with the owner of the credential once", async () => {
         const ws = await workspace();
         await expect(ws.work.start({ project: project.name })).rejects.toThrow(/user/i);
         await expect(ws.work.stop()).rejects.toThrow(/user/i);
@@ -186,7 +187,8 @@ describe("workspace work intents", () => {
         const stopped = await ws.work.stop({ userId, end });
         expect(stopped.returned?.id).toBe(began.returned.id);
         const prefix = `/workspaces/${mock.workspaceId}`;
-        expect(mock.requests.every(({ path }) => path === prefix || path.startsWith(prefix + "/"))).toBe(true);
+        const elsewhere = mock.requests.map(({ path }) => path).filter((path) => path !== prefix && !path.startsWith(prefix + "/"));
+        expect(elsewhere).toEqual(["/user"]);
     });
 
     it("does not attempt a stop when a running entry lacks a newly required project", async () => {

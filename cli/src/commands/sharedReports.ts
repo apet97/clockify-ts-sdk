@@ -105,7 +105,7 @@ export const registerSharedReportsCommand: Registrar = (program, services) => {
     leafCommand(shared, "create", "write")
         .requiredOption("--name <text>", "Shared-report name.")
         .requiredOption("--type <type>", `Report type: ${SHARED_REPORT_TYPES.join(", ")}.`)
-        .requiredOption("--filter <json>", "Report filter object as a JSON string.")
+        .requiredOption("--filter <json>", "Report filter object as a JSON string. Without projects or users ({\"ids\":[...]}) the report shows all time that you see.")
         .option("--public", "Make the report publicly accessible.")
         .option("--no-public", "Make the report private (no public link).")
         .description("Create a shared (public-link) report.")

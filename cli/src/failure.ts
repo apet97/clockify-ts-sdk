@@ -17,7 +17,7 @@ export class LookupError extends Error {
     constructor(
         readonly lookupState: "not_found" | "ambiguous" | "capped" | "incomplete",
         message: string,
-        readonly candidates?: { ids: readonly string[]; lookup?: string },
+        readonly candidates?: { ids: readonly string[]; lookup?: string; names?: readonly string[] },
     ) {
         super(message);
     }
@@ -31,7 +31,11 @@ export class GuidedFailure extends Error {
 }
 
 function lookupRecovery(err: LookupError): string {
-    if (err.lookupState === "not_found") return recoveryForCode("not_found");
+    if (err.lookupState === "not_found") {
+        const { ids, names } = err.candidates ?? { ids: [] };
+        return names === undefined ? recoveryForCode("not_found")
+            : `Did you mean ${ids.map((id, index) => `${JSON.stringify(names[index])} (${id})`).join(", ")}?`;
+    }
     if (err.candidates === undefined) return "Provide the 24-character id instead.";
     const { ids, lookup } = err.candidates;
     const listed = lookup === undefined ? "" : ` To list every match: \`${lookup}\`.`;
