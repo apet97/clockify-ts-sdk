@@ -637,3 +637,17 @@ test("the twin answers 501 for a write whose effect on an approval request no re
     // The owner's update of an approved entry is refused (role-access-matrix.json row 163).
     assert.deepEqual(await send("PUT", "/time-entries/" + id(22), { start: timeInterval.start, end: timeInterval.end, projectId: project.id, description, billable, tagIds: [] }), [403, "Can't edit approved time entry."]);
 });
+
+test("each change of a request of the seed replies with its type and its creator, as the list shows them", async () => {
+    const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/live-approval-requests.json", import.meta.url)));
+    const keys = Object.keys(rows.find(row => row.method === "PATCH" && row.status === 200 && row.response.owner).response).toSorted();
+    for (const [state, scenarios] of [["APPROVED"], ["REJECTED"], ["WITHDRAWN_SUBMISSION"], ["WITHDRAWN_APPROVAL", ["approved"]]]) {
+        const twin = createClockifyEmulator({ rateLimit: false, scenarios }), path = "/workspaces/" + twin.workspaceId + "/approval-requests";
+        const from = scenarios ? "APPROVED" : "PENDING", { id } = twin.state.approvals.find(({ status }) => status.state === from);
+        const list = async status => (await (await twin.fetch(path + "?status=" + status)).json()).map(item => item.approvalRequest).find(row => row.id === id);
+        const { type, creator } = await list(from), response = await twin.fetch(path + "/" + id, { method: "PATCH", body: JSON.stringify({ state }) }), reply = await response.json();
+        assert.equal(response.status, 200, state + " " + JSON.stringify(reply));
+        assert.deepEqual([reply.type, reply.creator, reply.status.state], [type, creator, state]);
+        assert.deepEqual(Object.keys(reply).toSorted(), keys, state);
+    }
+});

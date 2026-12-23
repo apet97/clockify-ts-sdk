@@ -403,7 +403,7 @@ function updateStatus({ params, body }, ctx) {
         row.status = { state: to, updatedBy: userId, updatedByUserName: find(state.users, userId)?.name ?? "", updatedAt: seconds(now),
             note: to === "REJECTED" ? note ?? null : withdraws || note !== undefined ? "" : null, currentApprovalLevel: 1 };
         if (to === "APPROVED" || to === "WITHDRAWN_APPROVAL") keepCovered(row, ctx);
-        return row;
+        return requestView(row, ctx);
     }, note === "" && !withdraws);
 }
 

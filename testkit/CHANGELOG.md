@@ -214,6 +214,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- The reply to an approval, a rejection or a withdrawal of a request from the seed has its `type` and its `creator`, as the list has and as each recorded reply does. They were missing.
 - A new assignment on an archived project is refused with 400 "You can not create entities for archived project" (measured 2026-12-23). It was stored. A copy of such an assignment and a change of its series answer 501.
 - `act("timeOff.update")` with another period counts the days or hours again, so the request, the balance and the delivery agree. They kept the number of the old period. No recording edits a request: `unrecorded()` says so, a period that a new request may not have throws a `TypeError`, and so does an approved request with automatic time entries.
 - `act("timeEntries.restore")` brings back an entry that a bulk deletion (`timeEntries.deleteMany`) removed. It knew only the entries of a single deletion.
