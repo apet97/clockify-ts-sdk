@@ -50,6 +50,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 ### Fixed
 
 - `reports weekly` shows the hours of every day. Clockify gives 0 for a day whose time has no amount, so the days did not add up to the hours of the week. The command now adds up the days of the groups below ([`report-surface-summary-weekly.json`](../spec/evidence/recordings/report-surface-summary-weekly.json), rows 125 and 128).
+- `timeoff submit --half-day-period FIRST_HALF` asks for half a day also without `--half-day`. It sent `isHalfDay: false`.
 - `clk115 apply` names the change that stopped the plan and the reason, such as `Change "k1" was not applied (entry_approved).`, and says how to go on without it, also after a creation whose outcome stays uncertain. For a refused change it said only that it may have applied.
 - The help of `webhooks recover` says that the deliveries of a recent outage, which Clockify still repeats, need `--status RETRYING`.
 - The tables of `invoices list` and `expenses list` show an amount in major units, `607.86`. They showed `60786` beside the currency. JSON, NDJSON and CSV keep Clockify's minor units, and the help of both commands says so.

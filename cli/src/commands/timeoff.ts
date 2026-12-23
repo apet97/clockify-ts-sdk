@@ -129,7 +129,7 @@ export const registerTimeOffCommand: Registrar = (program, services) => {
         .option("--half-day", "Mark as a half-day request.", false)
         .option(
             "--half-day-period <period>",
-            "Which half, with --half-day (FIRST_HALF or SECOND_HALF).",
+            "Which half (FIRST_HALF or SECOND_HALF). It asks for half a day, also without --half-day.",
         )
         .action(async function (this: Command, opts) {
             if (opts.end === undefined && !Number.isFinite(opts.days)) {
@@ -161,7 +161,7 @@ export const registerTimeOffCommand: Registrar = (program, services) => {
             const body: ClockifyRequestBody<ClockifyApi.SubmitTimeOffRequest> = {
                 note: opts.note ?? "",
                 timeOffPeriod: {
-                    isHalfDay: opts.halfDay === true,
+                    isHalfDay: opts.halfDay === true || halfDayPeriod !== "NOT_DEFINED",
                     ...(halfDayPeriod !== "NOT_DEFINED" && { halfDayPeriod: halfDayPeriod as ClockifyApi.HalfDayPeriod }),
                     period,
                 },
