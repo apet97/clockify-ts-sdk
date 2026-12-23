@@ -219,7 +219,7 @@ describe("runWrite", () => {
         ac.abort();
         await expect(runWrite(write, { signal: ac.signal })).resolves.toMatchObject({ status: "refused", reason: { kind: "rate-limited", sends: 1 } });
         expect(write).toHaveBeenCalledTimes(2);
-        expect(() => runWrite(write, { rateLimitRetries: -1 })).rejects.toThrow(RangeError);
+        await expect(runWrite(write, { rateLimitRetries: -1 })).rejects.toThrow(RangeError);
     });
 
     it.each([

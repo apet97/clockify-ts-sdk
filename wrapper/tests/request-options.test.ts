@@ -56,6 +56,6 @@ describe("request-options", () => {
         expect(options.headers).toEqual({ "X-Test": "yes" });
         // @ts-expect-error addonToken is intentionally omitted from the public type.
         const withToken: ClockifyRequestOptions = { addonToken: "nope" };
-        void withToken;
+        expect(withToken).toEqual({ addonToken: "nope" });
     });
 });

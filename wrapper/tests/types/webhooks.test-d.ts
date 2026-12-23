@@ -49,10 +49,10 @@ test("a delivered entry has its task and tags as records, and only a split also 
         expectedToken: "token",
         handlers: {
             TIME_ENTRY_UPDATED: (entry) => {
-                // @ts-expect-error: only TIME_ENTRY_SPLIT has tagIds
-                void entry.tagIds;
-                // @ts-expect-error: only TIME_ENTRY_SPLIT has a taskId
-                void entry.taskId;
+                // Only TIME_ENTRY_SPLIT has tagIds.
+                expectTypeOf(entry).not.toHaveProperty("tagIds");
+                // Only TIME_ENTRY_SPLIT has a taskId.
+                expectTypeOf(entry).not.toHaveProperty("taskId");
                 expectTypeOf(entry.tags?.[0]?.id).toEqualTypeOf<string | undefined>();
                 expectTypeOf(entry.task?.id).toEqualTypeOf<string | undefined>();
                 expectTypeOf(entryLacks(["tag"], entry)).toBeArray();
