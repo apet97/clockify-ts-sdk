@@ -246,6 +246,10 @@ test("an invoice charges a tax only while visibleZeroFields names it, and a tax 
     assert.deepEqual(await differences("live-open-money", row => row.case.startsWith("tax.")), []);
 });
 
+test("an import into an invoice of another currency keeps the number of the rate", async () => {
+    assert.deepEqual(await differences("live-open-money", row => row.case.startsWith("currency.")), []);
+});
+
 test("a charged tax beside a discount or another tax type is not answered, and a rounded one is inferred", async () => {
     const local = createClockifyEmulator({ rateLimit: false }), base = url(local), input = form(local);
     const { id } = await send(local, 201, "POST", base, input), path = base + "/" + id;

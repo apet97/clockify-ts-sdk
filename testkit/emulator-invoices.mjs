@@ -642,8 +642,11 @@ function importedLines(body, current, ctx) {
         return outside("No recording shows this grouping of the expenses.", "body.expensesGroupType");
     }
     const { currency } = current, home = workspace.currencies?.find(item => item.isDefault)?.code;
-    if (entries.some(({ hourlyRate }) => (hourlyRate.currency ?? home) !== currency) || (expenses.length && home !== currency)) {
-        return outside("An import is recorded only with rates and expenses in the currency of the invoice.", entries.length ? "seed.entries" : "seed.expenses");
+    // A rate in the currency of the workspace keeps its number in an invoice of another currency: nothing is converted (live-open-money.json rows 42 to 56).
+    const rates = new Set(entries.map(({ hourlyRate }) => hourlyRate.currency ?? home));
+    if (rates.size > 1 || [...rates].some(code => ![currency, home].includes(code)) || (expenses.length && home !== currency)) {
+        return outside("An import is recorded only with rates of one currency, which is that of the invoice or of the workspace, and with expenses in the currency of the invoice.",
+            expenses.length && home !== currency ? "seed.expenses" : "seed.entries");
     }
     if (expenses.some(({ categoryId, quantity = 1, total }) => {
         const category = find(state.expenseCategories, categoryId);

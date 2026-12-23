@@ -227,6 +227,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- An import into an invoice in another currency than the workspace has the rate as a number in the currency of the invoice, because Clockify converts nothing (`spec/evidence/recordings/live-open-money.json`). It was a 501. Rates of two currencies, and expenses for an invoice in another currency, stay a 501.
 - The weeks in the list of expenses stand in the order of Clockify, which is not always by date (`spec/evidence/recordings/live-open-expense-days.json` rows 27 and 28).
 - The attendance report takes every filter of the time and ignores it, as Clockify does: clients, tasks, tags, description, `withoutDescription`, custom fields, `approvalState` and `invoicingState` (`spec/evidence/recordings/live-open-attendance-filters.json`). The attendance report and the expense report also ignore a preset in `dateRangeType` (`live-open-existing-reports.json`, `live-open-expense-presets.json`). All were a 501. In the detailed, the summary and the weekly report a preset replaces the two dates. It stays a 501, whose text says so now.
 - After an approval the twin gives the recorded answers of `spec/evidence/recordings/live-open-approved-week.json`, where it gave a 501. The owner cannot delete an approved entry (403), a withdrawn approval keeps its note and cannot be approved again (400), and a member cannot submit the time of an approved week again (400).
