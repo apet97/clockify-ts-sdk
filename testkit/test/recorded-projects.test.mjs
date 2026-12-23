@@ -574,3 +574,15 @@ test("a new shared report with a value that no recording has is marked as inferr
     assert.deepEqual(await create({ billable: true, detailedFilter: { page: 1, pageSize: 50 } }, "DETAILED"), [200, "inferred", undefined]);
     for (const [key, value] of Object.entries({ weekStart: "SUNDAY", dateRangeType: "LAST_WEEK", amounts: ["COST"], customFields: [] })) assert.deepEqual(await create({ [key]: value }), [501, null, "body.filter." + key]);
 });
+
+test("a new project whose billable value comes from a model decision carries the mark of one", async () => {
+    const create = async (role, decisions, body) => {
+        const twin = createClockifyEmulator({ role, decisions }), reply = await twin.fetch("/workspaces/" + twin.workspaceId + "/projects", { method: "POST", body: JSON.stringify({ name: "zz new", ...body }) });
+        return [reply.status, reply.headers.get("X-Clockify-Emulator"), reply.headers.get("X-Clockify-Emulator-Decision")];
+    };
+    const both = "team_manager+project_manager";
+    assert.deepEqual(await create(both, "recorded"), [501, "unknown", null]);
+    for (const body of [{}, { isPublic: false }]) assert.deepEqual(await create(both, "model", body), [201, "synthetic", "model"]);
+    // A recording has the default of the other roles.
+    assert.deepEqual(await create("member", "model"), [201, "observed", null]);
+});

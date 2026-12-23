@@ -1297,9 +1297,11 @@ export function createClockifyEmulator(options = {}, addon) {
         // Entry writes omit rates. The POST batch read keeps them, as every recorded reply shows.
         const reply = method !== "GET" && route.action.startsWith("timeEntries.") &&
             route.action !== "timeEntries.getMultipleTimeEntries" ? withoutRates(response) : response;
+        // The state change can take a value from a model decision, although a recording admits the request.
+        const byModel = (modeled && !recorded) || headers[decisionMarker] === "model";
         const result = fault.kind === "disconnect-after-write" || fault.kind === "timeout-after-write" ? Response.error() :
-            fault.kind === "after-write" ? failure() : json(http, reply, { ...headers, ...(modeled && !recorded && { [decisionMarker]: "model" }) },
-                (self && !ownSource) || rated || (modeled && !recorded) ? "synthetic" : "observed");
+            fault.kind === "after-write" ? failure() : json(http, reply, { ...headers, ...(byModel && { [decisionMarker]: "model" }) },
+                (self && !ownSource) || rated || byModel ? "synthetic" : "observed");
         finish(result, prediction);
         if (write) {
             if (method !== "DELETE") faults.stored(route.action, response, rated);
