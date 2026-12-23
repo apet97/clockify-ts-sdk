@@ -109,6 +109,16 @@ test("a rename cannot enable a disabled or incompletely recorded webhook", async
     }
 });
 
+test("a seeded webhook delivers without the fields that only a saved webhook has", async () => {
+    const calls = [], seeded = { ...hookInput, id: "a".repeat(24), enabled: true, authToken: "local-token" };
+    const e = createClockifyEmulator({ rateLimit: false, seed: { webhooks: [seeded, { ...seeded, id: "b".repeat(24), deliveryEnabled: false }] },
+        onWebhook: event => { calls.push(event); return new Response(); } });
+    await sample(e, "/tags", "POST", { name: "Support" });
+    await e.advance(0);
+    assert.deepEqual(e.events.map(({ webhookId, status }) => [webhookId, status]), [[seeded.id, "SUCCEEDED"]]);
+    assert.equal(calls.length, 1);
+});
+
 test("unsupported requests stay unknown on both sides of a quota boundary", async () => {
     const rateLimit = { limit: 1, windowMs: 1000 };
     const e = createClockifyEmulator({ rateLimit });

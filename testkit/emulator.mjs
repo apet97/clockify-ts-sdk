@@ -598,6 +598,12 @@ function dataTables(mock, seed, scenarios) {
             const wrong = key === "users" && row.status !== undefined && accountRefusal(row, workspaceId);
             if (wrong) throw new TypeError("seed.users: " + wrong);
             ids.add(row.id);
+            // A seeded group or webhook is one of this workspace. A webhook delivers like a registered one, unless the seed switches that off.
+            if (key === "groups" || key === "webhooks") row.workspaceId ??= workspaceId;
+            if (key === "webhooks") {
+                row.deliveryEnabled ??= true;
+                row.planEnabled ??= true;
+            }
             const index = state[key].findIndex((item) => item.id === row.id);
             if (index < 0) state[key].push(row);
             else state[key][index] = row;
