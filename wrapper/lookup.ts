@@ -1,5 +1,5 @@
 import { paging } from "./generated/behavior-policy.js";
-import { iterAll, mapPage, RepeatedPageError } from "./iter.js";
+import { iterAll, mapPage, RepeatedPageError, type IterOptions } from "./iter.js";
 import type { ClockifyRequestOptions } from "./request-options.js";
 import type { ClockifyApi } from "./requests.js";
 import type { ClockifyApiClient } from "./src/index.js";
@@ -17,7 +17,7 @@ function everyPage<Item>(
     list: (page: number, options: ClockifyRequestOptions) => PromiseLike<readonly Item[]>,
     { maxPages = MAX_PAGES, ...options }: LookupOptions,
     truncated: (maxPages: number) => string,
-    onPartialPage: (info: { page: number }) => void,
+    onPartialPage: NonNullable<IterOptions["onPartialPage"]>,
 ): AsyncGenerator<Item, void, void> {
     return iterAll(({ page }: { page: number }) => list(page, options), {}, {
         pageSize: PAGE_SIZE,
@@ -33,22 +33,27 @@ async function findById<Item extends { id?: string }>(
     id: string,
     list: (page: number, options: ClockifyRequestOptions) => PromiseLike<readonly Item[]>,
     options: LookupOptions = {},
+    whole = false,
 ): Promise<Item | undefined> {
     let partial: number | undefined;
     const items = everyPage(list, options, (pages) => `Lookup of ${id} stopped after ${pages} pages; the result is unknown.`,
-        ({ page }) => { partial ??= page; });
+        (info) => { if (!whole || info.partial || info.count <= PAGE_SIZE) partial ??= info.page; });
     for await (const item of items) if (item.id === id) return item;
     if (partial !== undefined) throw new Error(`Lookup of ${id} read an incomplete page ${partial}; the result is unknown.`);
     return undefined;
 }
 
+/**
+ * Clockify sends these lists whole and without Last-Page, whatever page and page-size say (live-holidays.json rows 46 and
+ * 47). So a page can hold more rows than were asked for, and a second page repeats the first one.
+ */
 async function findInWholeList<Item extends { id?: string }>(
     id: string,
     list: (page: number, options: ClockifyRequestOptions) => PromiseLike<readonly Item[]>,
     options?: LookupOptions,
 ): Promise<Item | undefined> {
     try {
-        return await findById(id, list, options);
+        return await findById(id, list, options, true);
     } catch (error) {
         if (error instanceof RepeatedPageError) return undefined;
         throw error;

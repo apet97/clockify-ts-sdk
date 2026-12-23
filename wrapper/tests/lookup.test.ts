@@ -108,6 +108,20 @@ describe.each(LISTS)("%s", (_name, find, key, envelope) => {
         await expect(run(client, "id-199")).resolves.toEqual({ id: "id-199" });
     });
 
+    it("answers undefined when a list without pages holds more rows than one page", async () => {
+        const { client } = clientFor(() => envelope(page(0, 201)));
+        const paged = key !== "holidayId" && key !== "customFieldId";
+        await (paged
+            ? expect(run(client, "missing")).rejects.toThrow("incomplete page 1")
+            : expect(run(client, "missing")).resolves.toBeUndefined());
+        await expect(run(client, "id-200")).resolves.toEqual({ id: "id-200" });
+    });
+
+    it.each([3, 201])("does not take %i rows of a partial answer for the whole list", async (count) => {
+        const { client } = clientFor(() => envelope(page(0, count)), 206);
+        await expect(run(client, "missing")).rejects.toThrow("incomplete page 1");
+    });
+
     it("passes on a failure of the request", async () => {
         const { client } = clientFor(() => envelope(page(0, 1)), 404);
         await expect(run(client, "missing")).rejects.toMatchObject({ statusCode: 404 });

@@ -1176,7 +1176,7 @@ const ANCHORS = [
         ".find(value => value !== undefined && value !== page);",
         "const hasNextPage = !(lastPageHeader ?? count !== pageSize);",
         "const skipped = received !== undefined || (hasNextPage && !count);",
-        "if (partial || count > pageSize || skipped || (hasNextPage && count < pageSize)) options.onPartialPage?.({ page, count });",
+        "if (partial || count > pageSize || skipped || (hasNextPage && count < pageSize)) options.onPartialPage?.({ page, count, ...partial && { partial } });",
         "if (skipped) throw new IncompletePagesError({",
         "kind: \"skipped-page\", page,",
         "...typeof received === \"number\" && { requested: page, received },",
