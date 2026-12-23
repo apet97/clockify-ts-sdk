@@ -76,7 +76,7 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | `clockify_invoices_import_time` without `projectFilter.status` | Send `"ACTIVE"` to leave out archived projects. The default takes both. |
 | `clockify_entries_list` read until a page has fewer rows than `pageSize` | Read on while `meta.hasMore` is true. With `start` or `end`, an earlier page can be short. |
 | `dateRangeType` in a report tool <!-- The report tools no longer take `dateRangeType`. --> | Remove it: `dateRangeStart` and `dateRangeEnd` decide the range. |
-| `projects` or `billable` in `extra` of `clockify_reports_attendance` <!-- `clockify_reports_attendance` refuses `projects` --> | Use `clockify_reports_summary` with these filters. The attendance report always covered all time. |
+| `projects` or `billable` in `extra` of `clockify_reports_attendance` <!-- `clockify_reports_attendance` refuses `projects` --> | Use `clockify_reports_summary` with these filters. The attendance report always covered every project, also with them. |
 | `file` in `clockify_expenses_create` or `clockify_expenses_update` <!-- `clockify_expenses_create` and `clockify_expenses_update` no longer --> | `clockify_api_expenses_create` or `clockify_api_expenses_update` with the receipt as base64 in `body.file`. |
 
 ## Testkit
