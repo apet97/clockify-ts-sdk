@@ -700,13 +700,26 @@ test("only a manager of a project reads the schedule of others, and a person alw
         assert.deepEqual(data.map(row => [row.userId, row.capacityPerDay, row.totalHoursPerDay]),
             ["admin", "project_manager"].includes(role) ? [] : [[caller.userId, null, []]], role);
     }
-    // A project manager who manages no project gets the own row (reads-role-project-manager-nulls.json rows 34 and 44).
+    // What a project manager sees of a plan (live-project-manager.json rows 45 to 55): no draft, then the assignments of everybody and the own hours only.
+    const day = { start: "2099-06-02T00:00:00Z", end: "2099-06-02T23:59:59Z" }, project = e.state.projects[0], { userId: planning } = e.asRole("project_manager");
+    e.state.users.find(user => user.id === planning).roles[0].entities = [{ id: project.id }];
+    const planner = e.asUser(planning, { settings: e.settings });
+    const seen = async (published, ...people) => {
+        e.state.assignments = people.map((userId, index) => ({ id: "a5".repeat(11) + "0" + index, workspaceId: e.workspaceId, userId, projectId: project.id, period: day, hoursPerDay: 2, published }));
+        const list = await send(planner, base + "all" + span), totals = await send(planner, base + "user-filter/totals", "POST", period);
+        const own = await send(planner, `${base}users/${planner.userId}/totals${span}`), onProject = await send(planner, `${base}projects/totals/${project.id}${span}`);
+        return [list.data.map(row => row.userId).sort(), totals.status === 200 ? totals.data.map(row => row.userId) : totals.status, own.data?.userId ?? null, onProject.data?.totalHours ?? null];
+    };
+    assert.deepEqual(await seen(false, planner.userId, e.userId), [[], [], null, null]);
+    assert.deepEqual(await seen(true, planner.userId, e.userId), [[e.userId, planner.userId].sort(), [planner.userId], planner.userId, 4]);
+    assert.deepEqual(await seen(true, e.userId), [[e.userId], 501, null, 2]);
+    e.state.assignments = [];
+    // Clockify gives this role by project, so no recording has a project manager who manages none.
     const manager = e.asRole("project_manager");
     e.state.users.find(user => user.id === manager.userId).roles[0].entities = [];
     const idle = e.asUser(manager.userId, { settings: e.settings });
     assert.equal((await send(idle, base + "all" + span)).status, 403);
-    assert.deepEqual((await send(idle, base + "user-filter/totals", "POST", period)).data.map(row => [row.userId, row.capacityPerDay, row.totalHoursPerDay]),
-        [[idle.userId, null, []]]);
+    assert.equal((await send(idle, base + "user-filter/totals", "POST", period)).status, 501);
 });
 
 test("the Team page for administrators only refuses the user lists to a member, and to nobody else", async () => {

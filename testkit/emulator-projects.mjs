@@ -90,30 +90,31 @@ export function recordConflict(action, params, body, seed) {
 
 const probe = "probe-project-writes.json#/rows/", writes = "live-project-writes.json#/rows/", omitted = "omit-defaults-roles.json#/rows/";
 const lists = "live-task-empty-lists.json#/rows/", emptied = "live-empty-texts.json#/rows/", nulled = "live-null-fields.json#/rows/";
-const nulls = "reads-nulls.json#/rows/", manager = "reads-role-project-manager-nulls.json#/rows/", assigned = "has assignees", grouped = "has user groups";
+const nulls = "reads-nulls.json#/rows/", manager = "live-project-manager.json#/rows/", assigned = "has assignees", grouped = "has user groups";
 /**
  * The first recording of an accepted request for each part beyond the plain fields of a task or a new project, by operation and role: a field of the body,
  * or that the task has assignees or user groups. For a time entry the task of the entry counts.
  */
 const fullRequests = {
     "projects.create": { owner: { estimate: probe + 21, memberships: probe + 22, tasks: probe + 23 } },
-    "tasks.create": { owner: { assigneeIds: probe + 6, assigneeId: probe + 18, userGroupIds: probe + 12, estimate: probe + 7, budgetEstimate: probe + 8 } },
+    "tasks.create": { owner: { assigneeIds: probe + 6, assigneeId: probe + 18, userGroupIds: probe + 12, estimate: probe + 7, budgetEstimate: probe + 8 },
+        project_manager: { assigneeIds: manager + 83, estimate: manager + 83 } },
     "tasks.update": {
         owner: { [assigned]: omitted + 36, [grouped]: probe + 14, assigneeIds: writes + 203, assigneeId: probe + 17, userGroupIds: probe + 16, estimate: omitted + 26, budgetEstimate: probe + 16 },
         admin: { [assigned]: omitted + 55, assigneeIds: "reads-effect-e1-admin.json#/rows/11", estimate: "reads-effect-e1-admin.json#/rows/11" },
-        project_manager: { [assigned]: omitted + 96, assigneeIds: "reads-effect-e1-project-manager.json#/rows/11", estimate: "reads-effect-e1-project-manager.json#/rows/11" },
-        // The rows cited here for the project manager, the team manager and the member do not show the task before the request. A member and a team manager may
-        // only repeat its values: see keepsAssignees. For a project manager no readable recording shows a change, and nobody held that role to measure it.
+        project_manager: { [assigned]: omitted + 96, assigneeIds: manager + 67, userGroupIds: manager + 81, estimate: manager + 75, budgetEstimate: manager + 79 },
+        // The rows cited here for the team manager and the member do not show the task before the request. These roles may only repeat its values: see
+        // keepsAssignees.
         // Exception: for a team manager's list of assignees, which only an empty one still reaches, the source is held out: reads-effect-e1-team-manager.json.
         team_manager: { assigneeIds: "reads-effect-e1-team-manager.json#/rows/9", estimate: "role-access-matrix.json#/rows/552" },
         member: { assigneeIds: "reads-effect-e1-member.json#/rows/10", estimate: "reads-effect-e1-member.json#/rows/10" },
     },
     "tasks.delete": { owner: { [assigned]: "live-task-delete-assigned.json#/rows/13" }, admin: { [assigned]: "live-task-delete-assigned.json#/rows/17" } },
-    "tasks.get": { owner: { [assigned]: omitted + 30, [grouped]: probe + 13 }, admin: { [assigned]: lists + 46 }, project_manager: { [assigned]: manager + 23 } },
-    "tasks.list": { owner: { [assigned]: writes + 212 }, admin: { [assigned]: writes + 220 }, project_manager: { [assigned]: manager + 21 },
+    "tasks.get": { owner: { [assigned]: omitted + 30, [grouped]: probe + 13 }, admin: { [assigned]: lists + 46 }, project_manager: { [assigned]: manager + 24, [grouped]: manager + 25 } },
+    "tasks.list": { owner: { [assigned]: writes + 212 }, admin: { [assigned]: writes + 220 }, project_manager: { [assigned]: manager + 22, [grouped]: manager + 22 },
         team_manager: { [assigned]: writes + 228 }, member: { [assigned]: writes + 236 } },
     "timeEntries.create": { owner: { [assigned]: nulls + 22 } },
-    "timeEntries.get": { owner: { [assigned]: nulls + 24 }, project_manager: { [assigned]: manager + 29 } },
+    "timeEntries.get": { owner: { [assigned]: nulls + 24 }, project_manager: { [assigned]: manager + 57 } },
 };
 /** Whether a person can belong to the project only through a user group, which no recording of a refused task update has. */
 export const onlyByGroup = (project, userId) => Boolean(project?.userGroups?.length) && !project.memberships?.some(member => member.userId === userId);
@@ -127,7 +128,7 @@ const zeroRequests = {
     "projects.create": { owner: { memberships: nulled + 61, tasks: nulled + 62 } },
     "tasks.create": { owner: { assigneeIds: emptied + 113, userGroupIds: nulled + 90 } },
     "tasks.update": { owner: { assigneeIds: lists + 12, userGroupIds: lists + 12, estimate: lists + 21, budgetEstimate: lists + 21 },
-        admin: { assigneeIds: lists + 30, userGroupIds: lists + 30, estimate: lists + 39, budgetEstimate: lists + 39 } },
+        admin: { assigneeIds: lists + 30, userGroupIds: lists + 30, estimate: lists + 39, budgetEstimate: lists + 39 }, project_manager: { assigneeIds: manager + 73 } },
 };
 const isZero = (part, value) => Array.isArray(zeroParts[part]) ? Array.isArray(value) && !value.length : value === zeroParts[part];
 const bodyParts = { tasks: ["assigneeIds", "assigneeId", "userGroupIds", "estimate", "budgetEstimate"], projects: ["estimate", "memberships", "tasks"] };
@@ -484,14 +485,15 @@ export function assigneeRefusal(body, project, { users, groups }, creates) {
 
 /**
  * The assignees and estimates a task write stores (reads-nulls.json rows 12 to 17, probe-project-writes.json rows 7 to 18): an update that
- * leaves out the assignees removes them, and one that leaves out an estimate keeps it.
+ * leaves out the assignees removes them, and one that leaves out an estimate keeps it. Clockify takes a budget from a project manager and keeps the old
+ * one (live-project-manager.json rows 79 and 80).
  */
-export const taskPlan = (body, current) => ({
+export const taskPlan = (body, current, role) => ({
     assigneeId: null,
     assigneeIds: assignees(body),
     userGroupIds: body.userGroupIds ?? [],
     estimate: body.estimate === undefined ? current?.estimate ?? "PT0S" : formatDuration(seconds(body.estimate)),
-    budgetEstimate: body.budgetEstimate ?? current?.budgetEstimate ?? 0,
+    budgetEstimate: (administers(role) ? body.budgetEstimate : undefined) ?? current?.budgetEstimate ?? 0,
 });
 
 /** The time estimate of a project that was created with one: stored, but not active (probe-project-writes.json row 21). */

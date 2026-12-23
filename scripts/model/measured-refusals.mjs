@@ -8,6 +8,8 @@
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
+import { lackedRole } from "./lacked-roles.mjs";
+
 const root = new URL("../../", import.meta.url);
 const output = "testkit/emulator-measured-refusals.generated.mjs";
 /** The folders of measured developer-workspace recordings. None of them holds a benchmark recording of the agreement gate. */
@@ -42,6 +44,8 @@ export function refusalIndex(files) {
     for (const [file, data] of files) {
         for (const [row, answer] of (measuredAnswers(data) ?? []).entries()) {
             if (!answer.action || !Number.isInteger(answer.status) || answer.status < 400) continue;
+            // A key without the role of its label was refused as somebody else, and nothing says as whom.
+            if (lackedRole(file, data.rows[row].role ?? data.context?.role)) continue;
             const key = refusalKey(answer.action, answer.status, answer.code);
             if (Object.hasOwn(rows, key)) continue;
             if (names.at(-1) !== file) names.push(file);
@@ -52,7 +56,7 @@ export function refusalIndex(files) {
 }
 
 /** The measured recordings, then the citable cassettes: a cassette is cited only for a refusal that no measured recording shows. */
-function* recorded() {
+export function* recorded() {
     const read = (file) => JSON.parse(readFileSync(new URL(file, root), "utf8"));
     for (const folder of MEASURED_FOLDERS) {
         for (const name of readdirSync(new URL(folder, root)).filter((name) => name.endsWith(".json")).sort()) yield [folder + name, read(folder + name)];

@@ -1220,6 +1220,13 @@
       "notScored": 2,
       "wrong": []
     },
+    "live-project-manager.json": {
+      "equal": 81,
+      "unanswered": 0,
+      "different": 3,
+      "notScored": 0,
+      "wrong": [13, 22, 51]
+    },
     "live-project-writes.json": {
       "equal": 248,
       "unanswered": 0,
@@ -2347,6 +2354,13 @@
       "notScored": 100,
       "wrong": []
     },
+    "reads-project-manager-paging.json": {
+      "equal": 28,
+      "unanswered": 0,
+      "different": 0,
+      "notScored": 124,
+      "wrong": []
+    },
     "reads-r13-admin.json": {
       "equal": 21,
       "unanswered": 2,
@@ -2895,10 +2909,10 @@
     },
     "repeats-project-manager-scheduling.json": {
       "equal": 12,
-      "unanswered": 2,
+      "unanswered": 0,
       "different": 6,
-      "notScored": 2,
-      "wrong": [2, 4, 6, 8, 11, 13, 16, 17]
+      "notScored": 4,
+      "wrong": [2, 4, 6, 8, 11, 13]
     },
     "repeats-project-manager-timeoff.json": {
       "equal": 2,
@@ -3494,6 +3508,16 @@
     {
       "match": {
         "action": "scheduling.list",
+        "kind": "order",
+        "field": "[]"
+      },
+      "count": 1,
+      "evidence": "spec/evidence/recordings/live-project-manager.json#rows/51",
+      "reason": "The list stands by the names of the people. The recorder replaces the names, and the twin gives its own to the owner and to the project manager, so the row does not show the order of the real ones."
+    },
+    {
+      "match": {
+        "action": "scheduling.list",
         "kind": "unanswered",
         "field": "query.sort-column"
       },
@@ -3527,7 +3551,7 @@
         "kind": "order",
         "field": "[]"
       },
-      "count": 5,
+      "count": 6,
       "evidence": "spec/evidence/recordings/live-settings-task-rates.json#rows/68",
       "reason": "Clockify lists tasks by ID, the newest first. The two tasks were created 0.2 seconds apart, so their IDs can stand in either order, and the recorder replaces the IDs. The twin has the recorded order for two tasks of one second in 8 of 13 cases, and in all 9 cases with a second or more between them."
     },
@@ -3652,7 +3676,7 @@
         "kind": "extra",
         "field": "[]"
       },
-      "count": 18,
+      "count": 19,
       "evidence": "spec/evidence/recordings/live-pages-of-people.json#rows/48",
       "reason": "The recorder leaves out all ten people of the workspace, because the run did not make them: the row says \"dropped\": 10, and its list is empty. The twin lists ten people as well. The same holds for rows 55, 62, 69 and 76."
     },
@@ -4025,7 +4049,7 @@
         "reads-role-project-manager-paging.json"
       ],
       "lacked": "project_manager",
-      "reason": "The key of the project manager had no such role on that day, so the role table, this agreement and the coverage do not count these rows as answers to a project manager. Claims of the model, scripts/model/measured-refusals.mjs and rules of the twin still cite them. Clockify refuses them what it gives to a project manager: in repeats-project-manager-r13.json, row 2 gives the role, and then rows 80, 82 and 84 list the plan with 200."
+      "reason": "The key of the project manager had no such role on that day, so the role table, this agreement and the coverage do not count these rows as answers to a project manager. No claim of the model and no rule of the twin cites them (scripts/model/lacked-roles.test.mjs). Clockify refuses them what it gives to a project manager: in repeats-project-manager-r13.json, row 2 gives the role, and then rows 80, 82 and 84 list the plan with 200."
     },
     {
       "recordings": [
