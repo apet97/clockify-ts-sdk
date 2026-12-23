@@ -1,3 +1,5 @@
+import { resolveRelativeDay } from "@apet97/clockify115-sdk/dates";
+
 import type { Context } from "../client.js";
 import { InvalidToolArguments } from "../result.js";
 
@@ -6,7 +8,9 @@ const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}.*(?:[zZ]|[+-]\d{2}:?\d{2})$/;
 
 /** The milliseconds of an instant. A time without a zone is refused: here it would mean the zone of this machine. */
 export function instantMs(name: string, value: string): number {
-    const ms = INSTANT.test(value) ? Date.parse(value) : Number.NaN;
+    // Date.parse turns 30 February into 2 March.
+    const real = INSTANT.test(value) && resolveRelativeDay(new Date(0), { date: value.slice(0, 10) }) !== undefined;
+    const ms = real ? Date.parse(value) : Number.NaN;
     if (Number.isNaN(ms)) {
         throw new InvalidToolArguments(
             `invalid ${name} ${JSON.stringify(value)}: not a valid ISO 8601 timestamp with Z or an offset, such as 2026-06-01T00:00:00Z`,
