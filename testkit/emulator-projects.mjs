@@ -528,6 +528,8 @@ export function estimateRefusal({ timeEstimate, budgetEstimate }) {
 export function estimatesAfter(project, body, state) {
     const held = { timeEstimate: { ...noTimeEstimate, ...project.estimate, ...project.timeEstimate }, budgetEstimate: project.budgetEstimate ?? null };
     const on = Object.keys(held).find(key => body[key]?.active), next = {};
+    const readable = { timeEstimate: isDuration, budgetEstimate: Number.isFinite }, unread = Object.keys(held).find(key => body[key]?.estimate != null && !readable[key](body[key].estimate));
+    if (unread) return outside("The amount of this estimate is recorded only as " + (unread === "timeEstimate" ? durationForm : "a number") + ".", "body." + unread + ".estimate");
     const summed = Object.keys(held).find(key => key !== on && fromTasks(held[key]) && estimatedTasks(state, project.id, key).length);
     if (summed) return outside("No recording shows the amount that an estimate from tasks has after it turns inactive.", "body." + summed);
     if (on) {

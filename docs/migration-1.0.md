@@ -167,3 +167,4 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | A test that expects 400 when a project update names its own archived client <!-- An update of a project takes the archived client --> | Expect 200. Another archived client is still refused. |
 | Projects by `CLIENT_NAME` with the capital letters first <!-- Projects with `sort-column=CLIENT_NAME` come wit --> | Expect a, b, C, D, after the projects without a client. |
 | A project rate with a `since` in the future <!-- A new or an updated project with a rate whose `s --> | Expect 501, or send a `since` that has passed. |
+| A project estimate such as `8h` or `08:00`, or a budget as text <!-- An estimate of a project that is no duration suc --> | Send `PT8H` or a number; else expect 501. |

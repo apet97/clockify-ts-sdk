@@ -1128,3 +1128,16 @@ test("a rate of a project that starts in the future has no recorded answer and s
     assert.deepEqual(local.state.projects, before);
     assert.equal((await send(local, "PUT", "/projects/" + id(20), { name: "one", hourlyRate: { amount: 5000, since: now } })).data.hourlyRate.amount, 5000);
 });
+
+test("an estimate of a project that is no time or no number has no recorded answer and stores nothing", async () => {
+    const local = createClockifyEmulator({ rateLimit: false }), before = structuredClone(local.state.projects), path = `/projects/${local.fixtures.projects.public.id}/estimate`;
+    const estimates = [...["8h", "08:00", "8", "PT8H ", "pt8h", 28_800, "P1D", ""].map(estimate => ({ timeEstimate: { active: true, type: "MANUAL", estimate } })),
+        ...["1,000", "abc", "", true].map(estimate => ({ budgetEstimate: { active: true, type: "MANUAL", estimate } })),
+        { timeEstimate: { active: true, type: "AUTO", estimate: "8h" } }, { timeEstimate: { active: false, type: "MANUAL", estimate: "8h" } }];
+    for (const body of estimates) {
+        const { status, data } = await send(local, "PATCH", path, body);
+        assert.deepEqual([status, data.parameter], [501, `body.${Object.keys(body)[0]}.estimate`], JSON.stringify(body));
+    }
+    assert.deepEqual(local.state.projects, before);
+    assert.equal((await send(local, "PATCH", path, { timeEstimate: { active: true, type: "MANUAL", estimate: "PT8H" } })).data.timeEstimate.estimate, "PT8H");
+});

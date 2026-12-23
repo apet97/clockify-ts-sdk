@@ -73,6 +73,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 
 Each item below is also listed, in context, with the change that made it. A test that asserted the old answer fails.
 
+- An estimate of a project that is no duration such as `PT8H`, or a budget that is no number, answers 501. The twin answered 200 and stored `PT0S` or `null`. No recording shows the answer of Clockify; a fraction such as `PT1.5H` keeps its recorded 400.
 - A new or an updated project with a rate whose `since` lies in the future answers 501. The twin stored the rate and used it at once. No recording shows the answer of Clockify, which refuses such a `since` for the rate of a member.
 - Projects with `sort-column=CLIENT_NAME` come without regard to capital letters: a, b, C, D (measured 2026-12-23). Each name with a capital letter stood before all others.
 - An update of a project takes the archived client that the project already has, and answers 200 (measured 2026-12-23). It was refused with 400 "Can't set archived client.", which stays the answer for another archived client.
