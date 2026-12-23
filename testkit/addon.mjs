@@ -6,7 +6,7 @@ import scopeMap from "../spec/surface/addon-scopes.json" with { type: "json" };
 import { createClockifyEmulator } from "./emulator.mjs";
 import { requestView } from "./emulator-approval-list.mjs";
 import { followPeriod, heldRecords, inSubmittedWeek, keepSubmissions } from "./emulator-approval-records.mjs";
-import { approvalPerson, approvals, timePeriod } from "./emulator-approvals.mjs";
+import { approvalPerson, approvalPeriods, approvals } from "./emulator-approvals.mjs";
 import { emulatorRoles, rosterAssignment } from "./emulator-controls.mjs";
 import { fromTasks, projectFields } from "./emulator-project-controls.mjs";
 import { levelAmount, membershipState, rateLevels, setMembershipStatus, workspaceMember } from "./emulator-people-rules.mjs";
@@ -1065,13 +1065,13 @@ export function emulateAddon(options) {
         let row;
         switch (change) {
             case "approvals.submit": {
-                const owner = member(input.userId ?? userId), [person, unknown] = explained(() => timePeriod(local.workspace) && approvalPerson(owner.id, state));
+                const owner = member(input.userId ?? userId), [person, unknown] = explained(() => approvalPeriods(local.workspace) && approvalPerson(owner.id, state));
                 if (!person) throw new TypeError(unknown.reason);
-                const period = timePeriod(local.workspace);
+                const { time: period, expenses } = approvalPeriods(local.workspace);
                 // The person's own period that holds this moment (reads-role-admin-nulls.json row 7: Sunday 22:00 UTC, two hours east of UTC).
                 const { periodStart } = approvalPeriod(zonedWallClock(new Date(input.start ?? local.now()).toISOString(), person.timeZone).slice(0, 10), person, period);
-                // With another period than the week, a person's own request has to be for the time alone (live-approval-months.json rows 41 and 44).
-                row = period === "WEEKLY" ? asRequest(change, {}, { periodStart }, owner.id) :
+                // While the expenses have another period, a person's own request has to be for the time alone (live-approval-months.json rows 41 and 44).
+                row = period === expenses ? asRequest(change, {}, { periodStart, period }, owner.id) :
                     asRequest("approvals.submitWithType", { type: "TIMESHEET" }, { periodStart, period }, owner.id);
                 break;
             }

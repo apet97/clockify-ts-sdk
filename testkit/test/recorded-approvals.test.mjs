@@ -445,33 +445,54 @@ test("a request covers the month or the half month of its UTC date while the tim
     for (const name of ["live-approval-months", "live-approval-half-months"]) await replay(name, between(4, 96), between(37, 96));
 });
 
+test("time by the month beside expenses by the week, or both by the month, get every recorded answer", async () => {
+    // The expenses of a week, an empty month, a second request and resubmissions; then each form of a request while both have the month.
+    await replay("live-approval-months-more", between(10, 30), between(15, 30));
+    await replay("live-approval-months-both", between(10, 32), between(15, 32));
+});
+
 test("what no recording shows of another approval period answers 501", async () => {
-    const { twin, state } = seeded(), { workspaceId, userId } = twin, own = "/users/" + userId, unknown = [501, "settings.approvalSettings"];
+    const { twin, state } = seeded(), { workspaceId, userId } = twin, own = "/users/" + userId, unknown = [501, "settings.approvalSettings"], again = "/resubmit-entries-for-approval";
     const send = async (path, period = "MONTHLY", more = {}) => {
         const response = await twin.fetch("/workspaces/" + workspaceId + "/approval-requests" + path, { method: "POST", body: JSON.stringify({ periodStart: "2016-08-01T00:00:00Z", ...(period && { period }), ...more }) });
         const reply = await response.json();
         return response.ok ? [response.status, reply.type, reply.dateRange.end] : [response.status, reply.parameter ?? reply.message];
     };
-    const { status } = await twin.fetch("/workspaces/" + workspaceId + "/time-entries", { method: "POST", body: JSON.stringify({ start: "2016-08-10T08:00:00Z", end: "2016-08-10T09:00:00Z", projectId: state.projects[0].id }) });
-    assert.equal(status, 201);
-    const { approvalSettings } = twin.settings, changed = [400, "Approval period has changed, please update your app version."];
-    approvalSettings.approvalPeriod = "MONTHLY";
+    const work = async (day) => assert.equal((await twin.fetch("/workspaces/" + workspaceId + "/time-entries", { method: "POST", body: JSON.stringify({ start: day + "T08:00:00Z", end: day + "T09:00:00Z", projectId: state.projects[0].id }) })).status, 201);
+    const periods = (time, expenses, approvalEnabled = true) => {
+        twin.settings.approvalSettings.approvalPeriod = time;
+        twin.settings.expenseApprovalSettings = { approvalEnabled, approvalPeriod: expenses, approvalRoles: ["ADMIN"] };
+    };
+    await work("2016-08-10");
+    const changed = [400, "Approval period has changed, please update your app version."];
+    periods("MONTHLY", "WEEKLY");
     assert.deepEqual([await send(""), await send("/TIMESHEET", ""), await send("/EXPENSE")], [changed, changed, changed]);
-    // The expenses by their own period, a third period, the own ID in the path, the type in the body, and a type for another person's request.
-    for (const [path, period, more] of [["/EXPENSE", "WEEKLY"], ["/TIMESHEET", "SEMI_MONTHLY"], [own], ["", "MONTHLY", { type: "TIMESHEET" }], [own + "/TIMESHEET"], ["/resubmit-entries-for-approval", "MONTHLY", { type: "EXPENSE" }]]) {
+    // A third period, the own ID in the path, the type in the body, a type for another person's request, and the expenses of a week added to a request.
+    for (const [path, period, more] of [["/TIMESHEET", "SEMI_MONTHLY"], [own], ["", "MONTHLY", { type: "TIMESHEET" }], [own + "/TIMESHEET"], [again, "WEEKLY", { type: "EXPENSE" }]]) {
         assert.deepEqual(await send(path, period, more), unknown, path + " " + period);
     }
-    assert.deepEqual(await send("/resubmit-entries-for-approval", "MONTHLY", { type: "TIMESHEET" }), [501, "seed.approvals"]);
-    assert.deepEqual(await send("/TIMESHEET", "MONTHLY", { periodStart: "2016-07-01T00:00:00Z" }), [501, "body.periodStart"]);
+    // A week without expenses.
+    assert.deepEqual(await send("/EXPENSE", "WEEKLY"), [501, "body.periodStart"]);
     assert.deepEqual(await send("/TIMESHEET"), [201, "TIMESHEET", "2016-08-31T23:59:59Z"]);
+    assert.deepEqual(await send("/TIMESHEET"), [400, "Period already submitted."]);
+    await work("2016-08-11");
     assert.deepEqual(await send("/TIMESHEET"), [501, "seed.approvals"]);
-    twin.settings.expenseApprovalSettings = { approvalEnabled: false, approvalPeriod: "WEEKLY", approvalRoles: ["ADMIN"] };
-    assert.deepEqual(await send("/TIMESHEET"), [501, "settings.expenseApprovalSettings"]);
-    twin.settings.expenseApprovalSettings = { approvalEnabled: true, approvalPeriod: "MONTHLY", approvalRoles: ["ADMIN"] };
-    for (const period of ["WEEKLY", "MONTHLY"]) {
-        approvalSettings.approvalPeriod = period;
-        assert.deepEqual(await send("/TIMESHEET", period), [501, "settings.expenseApprovalSettings"]);
+    // Only the recording of the month has these.
+    periods("SEMI_MONTHLY", "WEEKLY");
+    assert.deepEqual([await send("/EXPENSE", "WEEKLY"), await send("/TIMESHEET", "SEMI_MONTHLY", { periodStart: "2016-07-01T00:00:00Z" })], [unknown, [501, "body.periodStart"]]);
+    periods("MONTHLY", "MONTHLY");
+    assert.deepEqual([await send(own), await send(again, "MONTHLY", { type: "TIMESHEET" })], [unknown, unknown]);
+    assert.deepEqual([await send(""), await send("")], [[201, "TIMESHEET_AND_EXPENSE", "2016-08-31T23:59:59Z"], [501, "seed.approvals"]]);
+    // The request without a type while one for the time and one for the expenses wait is recorded only by the week.
+    const [request] = state.approvals.filter(({ status }) => status.state === "PENDING");
+    request.type = "TIMESHEET";
+    state.approvals.push({ ...request, id: "9".repeat(24), type: "EXPENSE" });
+    assert.deepEqual(await send(""), [501, "seed.approvals"]);
+    for (const [time, expenses, enabled] of [["WEEKLY", "MONTHLY"], ["SEMI_MONTHLY", "SEMI_MONTHLY"], ["MONTHLY", "WEEKLY", false], ["MONTHLY", "MONTHLY", false]]) {
+        periods(time, expenses, enabled);
+        assert.deepEqual(await send("/TIMESHEET", time), [501, "settings.expenseApprovalSettings"]);
     }
+    assert.match(twin.requests.at(-1).refusal.reason, /could change what people have approved already/);
 });
 
 test("a second submission takes the new records that Clockify takes, or is refused as Clockify refuses it", async () => {

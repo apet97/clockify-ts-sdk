@@ -1370,7 +1370,11 @@ test("act submits the week of the person's own time zone, and the person can wit
         assert.deepEqual([month.record.type, month.record.dateRange], ["TIMESHEET", { start: "2026-07-31T22:00:00Z", end: "2026-08-31T21:59:59Z" }]);
         assert.equal(local.state.approvals.find(({ id }) => id === record.id).status.state, "WITHDRAWN_SUBMISSION");
         local.workspace.workspaceSettings.expenseApprovalSettings = { approvalEnabled: true, approvalPeriod: "MONTHLY", approvalRoles: ["ADMIN"] };
-        await assert.rejects(local.act("approvals.submit"), /only while the expenses are approved by the week/);
+        await local.act("approvals.updateStatus", { approvalRequestId: month.record.id, state: "WITHDRAWN_SUBMISSION" });
+        const both = await local.act("approvals.submit", { start: "2026-08-24T22:30:00Z" });
+        assert.deepEqual([both.record.type, both.record.dateRange], ["TIMESHEET_AND_EXPENSE", month.record.dateRange]);
+        local.workspace.workspaceSettings.approvalSettings.approvalPeriod = "WEEKLY";
+        await assert.rejects(local.act("approvals.submit"), /No recording has this pair of approval periods/);
     } finally {
         await local.close?.();
     }
