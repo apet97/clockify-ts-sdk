@@ -60,6 +60,7 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | `status` or `amount` of `invoices create --json` as `""` or `0` | The fields are missing when Clockify sends none. `invoices list` has them. |
 | An option with an empty value, such as `--workspace ""` or `projects list --client ""` <!-- An option with an empty or blank value is a usag --> | Leave the option out. In a shell: `${CLIENT:+--client "$CLIENT"}`. |
 | `webhooks create --trigger-source` without `--trigger-source-type` <!-- `webhooks create` refuses `--trigger-source` wit --> | Add the type, such as `PROJECT_ID`. A webhook that you created without it covers the whole workspace: look for `WORKSPACE_ID` in `clk115 webhooks list`, delete it and create it again. |
+| CSV columns of `reports summary` and `reports weekly` by number <!-- `reports summary` and `reports weekly` have a `c --> | Read columns by name. A `client` column now stands before `project`. |
 | `timeoff list` without `--status` <!-- `timeoff list` without `--status` lists the requ --> | Add `--status PENDING`. Without it the list has every status. |
 
 ## MCP server

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { Command } from "commander";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -401,15 +403,32 @@ describe("report output", () => {
         };
 
         it.each([
-            ["summary", [], { totals, groupOne: [website, app] }, ["project,hours,amount USD,amount EUR", "Website,1.5,150.50,", "App,1,100.00,75.00"]],
+            ["summary", [], { totals, groupOne: [website, app] }, ["client,project,hours,amount USD,amount EUR", ",Website,1.5,150.50,", ",App,1,100.00,75.00"]],
             ["summary", ["--groups", "CLIENT,PROJECT"], { totals, groupOne: [{ _id: "c1", name: "Acme", duration: 9000, amounts: [], children: [website, app] }] },
                 ["client,project,hours,amount USD,amount EUR", "Acme,Website,1.5,150.50,", "Acme,App,1,100.00,75.00"]],
+            ["summary", ["--groups", "USER,PROJECT"], { totals, groupOne: [{ _id: "u1", name: "Ann", duration: 7200, amounts: [], children: [
+                { _id: "p1", name: "Support", clientName: "Acme", duration: 3600 }, { _id: "p2", name: "Support", clientName: "Globex", duration: 3600 }] }] },
+                ["user,client,project,hours", "Ann,Acme,Support,1", "Ann,Globex,Support,1"]],
             ["summary", ["--groups", "TAG"], { totals, groupOne: [{ _id: "", name: null, duration: 1800, amounts: [] }] }, ["tag,hours", "(none),0.5"]],
             ["weekly", [], { totals, groupOne: [{ ...website, name: "Ann", days, children: [website] }] }, ["user,2026-12-14,2026-12-15,hours,amount USD", "Ann,1.5,0,1.5,150.50"]],
             ["detailed", [], { totals, timeentries: [entry] }, ["id,start,end,hours,description,user,client,project,task,tags,billable,amount USD",
                 "e1,2026-12-14T08:00:00Z,2026-12-14T09:30:00Z,1.5,Copy,Ann,Acme,Website,,remote,true,150.50"]],
         ] as [string, string[], unknown, string[]][])("%s %j prints hours and money, one row each, as csv", async (command, options, data, lines) => {
             expect(await report(command, data, "--output", "csv", ...options)).toEqual(lines);
+        });
+
+        // Rows 125 and 128: the days of a group leave out the time that has no amount, and the days of its children have it.
+        it.each([[125, "USER"], [128, "PROJECT"]])("weekly row %i: the hours of the days add up to the hours of the week", async (row, group) => {
+            const recording = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/report-surface-summary-weekly.json", import.meta.url), "utf8")) as { rows: { response: unknown }[] };
+            const [head = "", ...lines]: string[] = await report("weekly", recording.rows[row]!.response, "--output", "csv", "--group", group);
+            const names = head.split(","), days = names.flatMap((name, index) => (/^\d{4}-/.test(name) ? [index] : []));
+            expect(days).toHaveLength(7);
+            expect(lines).toHaveLength(5);
+            for (const line of lines) {
+                const cells = line.split(",");
+                expect(days.reduce((sum, index) => sum + Number(cells[index]), 0)).toBeCloseTo(Number(cells[names.indexOf("hours")]), 1);
+            }
+            if (group === "PROJECT") expect(names.slice(0, 2)).toEqual(["client", "project"]);
         });
 
         it.each([["summary", { totals, groupOne: [website, app] }], ["attendance", { totals: [], entities: rows }]])("%s prints rows, not JSON, as a table", async (command, data) => {
