@@ -29,7 +29,7 @@ Run them from the repository root. Use Node 22.13 or later.
 | `npm run model:explain -- <claim or action>` | Show a claim with its evidence, for example `updateProject.omit.billable`. |
 | `make docs-quality llms-drift readme-tables-drift error-docs-drift troubleshooting-drift` | Check the links and counts in the documents, and the generated documents. |
 | `make changelog-drift package-contract` | Check the changelog rule and the four package manifests. |
-| `npm run verify:full` | Before a push: codegen, builds, every test, the contract gates and the formal models. It needs much memory and time. CI runs the same checks. |
+| `npm run verify:full` | Before a push: codegen, builds, every test, the contract gates and the formal models. It needs much memory and time, Java 11 or newer and the TLC jar (`node formal/verify.mjs` prints the command that installs it). CI runs the same checks. |
 | `npm run proofs` | List every check with its purpose. `make help` lists the Makefile targets. |
 
 `npm test -w @apet97/clockify115-sdk -- <file>` runs the whole suite first: it does not select one file. On a busy machine, run `VERIFY_MAX_WORKERS=2 npm run verify:quick -- --serial`: two test workers, one step at a time.
@@ -52,7 +52,7 @@ Run them from the repository root. Use Node 22.13 or later.
 
 - **A behaviour claim needs evidence.** Do not state what Clockify does from memory or from its documentation alone. A claim is `observed` only if it cites a recorded row. [docs/behavior-model.md](docs/behavior-model.md) explains the labels.
 - **The twin does not guess.** It answers requests that the recordings cover. For any other request it answers HTTP 501 and names what is missing. When you add an answer, add the recording that supports it. `make testkit-check` and `node scripts/emulator-agreement.mjs --check` compare the twin with the recordings. `--only timeEntries.,tags.` instead of `--check` replays only the recordings of these operations.
-- **A changed package needs a changelog line.** Add it under `[Unreleased]` in that package's `CHANGELOG.md`. `make changelog-drift` fails without it.
+- **A changed package needs a changelog line.** Add it under `[Unreleased]` in that package's `CHANGELOG.md`. `make changelog-drift` fails without it while the change is not committed. After the commit, run `CHANGELOG_BASE_REF=origin/main make changelog-drift`.
 - **Entry sizes are a contract.** `scripts/contracts/entry-sizes.json` holds the accepted bytes of each public SDK entry. If your change moves a size, run `make size-run` and record the new bytes with their cause, as the earlier entries do.
 - **Formal pins.** `formal/reviewed-source.pins` pins the source that the TLA+ models cover. `node formal/verify.mjs --pins` reports a changed declaration. Review the change against its model before you pin again with `--pin`. CI fails on drift. The [verification skill](.claude/skills/verify-clockify-invariants/SKILL.md) has the procedure.
 - **Nobody reads a sealed set.** A sealed set is a recording of a generated walk on the developer workspace that no person and no agent has seen. It scores the twin on requests that no fix was written for.
