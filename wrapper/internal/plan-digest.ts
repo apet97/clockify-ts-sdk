@@ -10,7 +10,7 @@ function dataField(record: object, key: string): unknown {
 
 function copyJson(value: unknown, ancestors: Set<object>, orderKeys: boolean): unknown {
     if (value === null || typeof value === "string" || typeof value === "boolean") return value;
-    if (typeof value === "number" && Number.isFinite(value) && !Object.is(value, -0)) return value;
+    if (typeof value === "number" && Number.isFinite(value)) return value + 0; // JSON has no -0: it sends 0.
     if (typeof value !== "object") throw new TypeError("Plan value cannot round-trip through JSON.");
     if (ancestors.has(value)) throw new TypeError("Plans cannot contain circular references.");
     ancestors.add(value);

@@ -11,7 +11,7 @@ import { type ChangeOrder, checkedPage, checkedSnapshot, checkPosition, cursorOf
 import { validateChangeData } from "./change-value.js";
 import { parseId } from "./domain-ids.js";
 import { snapshotJson } from "./plan-digest.js";
-import { diff, refreshScope, type RefreshScope, scanLimits, scopeForDelivery } from "./sync-scan.js";
+import { diff, refreshScope, type RefreshScope, scanLimits, scopeForDelivery, scopeKey } from "./sync-scan.js";
 import { recordKey } from "./sync-storage.js";
 
 const readSize = paging.feed;
@@ -113,18 +113,15 @@ export function createChangeFeed(ws: Workspace, options: ChangeFeedOptions): Cha
     const waiting = new Map<string, { scope: RefreshScope | undefined; result: Promise<ChangeCheckpoint> }>();
     function enqueue(scope?: RefreshScope): Promise<ChangeCheckpoint> {
         if (mode === "replay") return Promise.reject(new TypeError("A replay cannot refresh Clockify data."));
-        const key = scope?.kind ?? "full";
+        const key = scope ? scopeKey(scope) : "full";
         const pending = waiting.get(key);
         if (pending) {
-            if (scope && (pending.scope?.parent !== scope.parent || pending.scope?.id !== scope.id)) {
-                pending.scope = { kind: scope.kind };
-            }
+            for (const id of scope?.ids ?? []) pending.scope?.ids.add(id);
             return pending.result;
         }
         const result = scans.then(() => {
-            const job = waiting.get(key)!;
             waiting.delete(key);
-            return scan(job.scope);
+            return scan(scope);
         });
         waiting.set(key, { scope, result });
         scans = result.then(() => undefined, () => undefined);

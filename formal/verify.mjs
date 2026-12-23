@@ -898,7 +898,7 @@ const ANCHORS = [
         "markSent(input, true);",
         "const response = await (upstream ?? fetch)(input, init);",
         "if (response.status === 429) {",
-        "slowUntil = Date.now() + cooldownMs;",
+        "slowUntil = clock() + cooldownMs;",
         "if (signal?.aborted) {",
         "rejectUnsent(input, signal, reject);",
         "if (queue.length >= MAX_PACED_QUEUE) {",

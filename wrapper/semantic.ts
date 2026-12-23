@@ -3,6 +3,7 @@ import type { UnbrandedNumber } from "./internal/domain-brand.js";
 import { parseDuration } from "./internal/domain-duration.js";
 import { isRecord } from "./internal/is-record.js";
 import type { ReportAmountBreakdown, ReportAmountType } from "./internal/report-money.js";
+import { localWallClock, wallClockFormatter } from "./internal/wall-clock.js";
 import { brandErrorClass } from "./src/errors/brand.js";
 
 /**
@@ -63,9 +64,7 @@ export function dayOf(instant: string, timeZone: string): string {
     // An instant without Z or an offset would be read in the machine's own zone.
     const ms = /(?:Z|[+-]\d\d:?\d\d)$/i.test(instant) ? Date.parse(instant) : Number.NaN;
     if (!Number.isFinite(ms)) throw new RangeError("Expected an ISO instant with Z or an offset.");
-    const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(ms);
-    const part = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
-    const day = `${part("year")}-${part("month")}-${part("day")}`;
+    const day = new Date(localWallClock(wallClockFormatter(timeZone), ms)).toISOString().slice(0, 10);
     if (!MONTHS.test(day)) throw new RangeError("Could not format the day.");
     return day;
 }

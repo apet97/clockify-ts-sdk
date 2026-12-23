@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
 import fc from "fast-check";
-import { describe, expect, it, onTestFinished } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { createClockifyEmulator } from "../../testkit/emulator.mjs";
 import { createSQLiteChangeStore } from "../changes.js";
@@ -202,6 +202,13 @@ describe("one meaning for every number", () => {
         expect(entryMetric("duration", entryFacts({ id: "x", timeInterval: { start: "2026-01-01T00:00:00Z", end: null } })))
             .toEqual({ known: false, reason: "running" });
         expect(dayOf("2026-11-01T05:30:00Z", "America/New_York")).toBe("2026-11-01");
+    });
+
+    it("makes one time zone formatter for many entries", () => {
+        const make = vi.spyOn(Intl, "DateTimeFormat");
+        onTestFinished(() => { make.mockRestore(); });
+        for (let i = 0; i < 100; i++) expect(dayOf(`2026-11-01T0${i % 10}:30:00Z`, "Asia/Kathmandu")).toBe("2026-11-01");
+        expect(make).toHaveBeenCalledTimes(1);
     });
 });
 

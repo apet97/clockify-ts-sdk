@@ -66,7 +66,7 @@ type ChangeFor<R extends keyof Resources> =
     | { action: `${R}.update`; path: Resources[R]["path"]; patch: UpdatePatch<PlanBody<Resources[R]["update"]>>; body?: never }
     | { action: `${R}.delete`; path: Resources[R]["path"]; body?: never; patch?: never };
 
-/** A key identifies the same logical change across attempts. Time entry creates describe completed work. */
+/** A key identifies the same logical change across attempts: once a journal has it as committed, it is skipped. Time entry creates describe completed work. */
 export type WorkspaceChange = { key: string; entity?: CapabilityEntity } & {
     [R in keyof Resources]: ChangeFor<R>;
 }[keyof Resources];

@@ -41,7 +41,7 @@ Each change has `workspaceId`, `kind`, `id` and a `source`: `initial` (the first
 - An unchanged read gives no event and keeps the revision and sequence. A rename from A to B and back gives two changes only if both reads happened.
 - Snapshot records are in `kind/id` order.
 
-Recorded lists can omit a user's email, a project's color or its template flag, so these fields are optional. Project and task durations and custom field descriptions can be `null`, as can cost and hourly rates on projects, project memberships and tasks. The scanner drops the active and default workspace preferences of users; a storage adapter must omit them from snapshots and from both sides of a change. The feed checks required fields before it publishes and when it reads storage: a tag without a name in a successful response fails the refresh and keeps the earlier mirror and cursor.
+Recorded lists can omit a user's email, a project's color or its template flag, so these fields are optional. Project and task durations and custom field descriptions can be `null`, as can cost and hourly rates on projects, project memberships and tasks. The scanner drops the active and default workspace preferences of users; a storage adapter must omit them from snapshots and from both sides of a change. The feed checks required fields before it publishes and when it reads storage: a tag without a name in a successful response fails the refresh and keeps the earlier mirror and cursor. A name that Clockify adds to a list of names, such as a task status, an entry type, a feature or a format, passes as it is. The types have the known names plus `string`, so give a `switch` a branch for the others.
 
 ## Resume with SQLite
 

@@ -1,12 +1,13 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
-import { expect, it, onTestFinished } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 
 import { createSQLiteChangeStore } from "../changes.js";
 import { createClockifyClient } from "../create-client.js";
 import { validateChangeData } from "../internal/change-value.js";
-import type { SyncKind } from "../sync.js";
+import { createSQLiteAdapter } from "../sync-sqlite.js";
+import { createSync, type SyncKind } from "../sync.js";
 
 import { collect, message, token } from "./changes-fixtures.js";
 
@@ -25,7 +26,7 @@ function retained(name: string, index: number) {
     return capture.rows[index]!.response;
 }
 
-function fixture(workspace: Record<string, unknown> = {}) {
+function fixture(workspace: Record<string, unknown> = {}, tasksInBothLists = false) {
     const rows: Record<string, unknown[]> = {
         tags: [tag],
         users: [{
@@ -47,7 +48,7 @@ function fixture(workspace: Record<string, unknown> = {}) {
         fetch: (input, init) => {
             const url = new URL(new Request(input, init).url);
             const collection = url.pathname.split("/").at(-1)!;
-            const excluded = url.searchParams.get("archived") === "true" || url.searchParams.get("is-active") === "false";
+            const excluded = url.searchParams.get("archived") === "true" || (url.searchParams.get("is-active") === "false" && !tasksInBothLists);
             const data = collection === workspaceId ? { ...workspace, id: workspaceId } : excluded ? [] : rows[collection] ?? [];
             return Promise.resolve(Response.json(data, { headers: { "Last-Page": "true" } }));
         },
@@ -82,11 +83,11 @@ it.each(["memory", "sqlite"])("keeps the %s stream intact after a malformed succ
     await feed.close();
 });
 
-it("rejects unknown task status and malformed entry intervals before initializing a mirror", async () => {
+it("rejects a task status that is no text and malformed entry intervals before initializing a mirror", async () => {
     const { ws, rows } = fixture();
     const feed = ws.changes();
     const tasks = rows.tasks!;
-    rows.tasks = [{ id: "f".repeat(24), projectId: "d".repeat(24), name: "Task", billable: false, status: "UNRECOGNIZED" }];
+    rows.tasks = [{ ...tasks[0] as object, status: 1 }];
     await expect(feed.reconcile()).rejects.toThrow(/tasks/);
     rows.tasks = tasks;
     rows["time-entries"] = [{
@@ -106,7 +107,7 @@ it("reads an entry of each documented type into the change feed", async () => {
     const { records } = await feed.snapshot();
     expect(records.flatMap(({ kind, data }) => (kind === "timeEntries" ? [data.type] : [])).sort())
         .toEqual(["BREAK", "HOLIDAY", "REGULAR", "TIME_OFF"]);
-    rows["time-entries"] = [{ ...entry, type: "TIMEOFF" }];
+    rows["time-entries"] = [{ ...entry, type: 1 }];
     await expect(feed.reconcile()).rejects.toThrow(/timeEntries/);
     await feed.close();
 });
@@ -241,7 +242,7 @@ it("preserves nested creation rules and extensions, refusing partial settings ch
         await expect(feed.reconcile()).rejects.toThrow(/workspace/);
     }
     workspace.workspaceSettings = settings;
-    workspace.features = ["invalid"];
+    Object.assign(workspace, { features: [1] });
     await expect(feed.reconcile()).rejects.toThrow(/workspace/);
     workspace.features = ["CUSTOM_FIELDS"];
     Object.assign(workspace.hourlyRate, { currency: 123 });
@@ -249,6 +250,63 @@ it("preserves nested creation rules and extensions, refusing partial settings ch
     expect(await feed.snapshot()).toEqual(original);
     workspace.hourlyRate.currency = "USD";
     expect(await feed.reconcile()).toMatchObject({ changes: 0, cursor: first.cursor });
+    await feed.close();
+});
+
+describe.each([["one list", false], ["both lists", true]])("a state that Clockify added after this SDK, with the task in %s", (_, both) => {
+    function later() {
+        const world = fixture({}, both), user = world.rows.users![0] as object, task = world.rows.tasks![0] as object;
+        world.rows.users = [{ ...user, status: "A_LATER_STATUS" }];
+        world.rows.tasks = [{ ...task, status: "A_LATER_STATUS" }];
+        world.rows["time-entries"] = [{ ...entry, type: "A_LATER_TYPE" }];
+        return world;
+    }
+    const states = (records: readonly { kind: string; data: object }[]) =>
+        Object.fromEntries(records.map(({ kind, data }) => [kind, (data as { status?: unknown }).status ?? (data as { type?: unknown }).type]));
+    const expected = { users: "A_LATER_STATUS", tasks: "A_LATER_STATUS", timeEntries: "A_LATER_TYPE" };
+
+    it("passes through the feed and its storage", async () => {
+        const { ws } = later();
+        const feed = ws.changes({ storage: store() });
+        const { total } = await feed.reconcile();
+        const { records } = await feed.snapshot();
+        expect(states(records)).toMatchObject(expected);
+        for (let i = 0; i < total; i++) expect((await feed.next()).value).toMatchObject({ type: "created" });
+        expect((await feed.reconcile()).changes).toBe(0);
+        await feed.close();
+    });
+
+    it("passes through sync, also when a delivery refreshes only the tasks", async () => {
+        const { ws } = later();
+        const db = new DatabaseSync(":memory:");
+        onTestFinished(() => db.close());
+        const sync = createSync(ws, createSQLiteAdapter(db));
+        await sync.full();
+        expect(states((await sync.snapshot()).records)).toMatchObject(expected);
+        const receiver = sync.webhooks({ expectedToken: token });
+        const task = { id: "f".repeat(24), projectId: "d".repeat(24) };
+        expect(await receiver.receive(message("TASK_UPDATED", task))).toMatchObject({ status: 200 });
+        expect(await sync.reconcile()).toMatchObject({ created: [], updated: [], removed: [] });
+    });
+});
+
+it("still refuses a task list that ignores the filter for a status that the SDK knows", async () => {
+    const { ws } = fixture({}, true);
+    const feed = ws.changes();
+    await expect(feed.reconcile()).rejects.toThrow(/Inconsistent tasks/);
+    await feed.close();
+});
+
+it("follows a workspace that gets names which Clockify added after this SDK", async () => {
+    const { ws, rows } = fixture({ features: ["CUSTOM_FIELDS", "A_LATER_FEATURE"], workspaceSettings: { durationFormat: "A_LATER_FORMAT" } });
+    rows.users = [{ ...rows.users![0] as object, settings: { dateFormat: "MM/DD/YYYY", timeFormat: "HOUR24", timeZone: "UTC", theme: "A_LATER_THEME" } }];
+    const feed = ws.changes({ intervalMs: false });
+    await feed.reconcile();
+    const { records } = await feed.snapshot();
+    expect(records.find((row) => row.kind === "workspace")?.data).toMatchObject({
+        features: ["A_LATER_FEATURE", "CUSTOM_FIELDS"], workspaceSettings: { durationFormat: "A_LATER_FORMAT" },
+    });
+    expect(records.find((row) => row.kind === "users")?.data).toMatchObject({ settings: { theme: "A_LATER_THEME" } });
     await feed.close();
 });
 

@@ -26,7 +26,7 @@ To try it without a key, pass `fetch: local.fetch` of the [twin](./testkit.md) t
 
 ## Changes
 
-Give each source row a stable `key`. Each item of a plan has the earlier record, the proposed request and the changed field names.
+Give each source row a stable `key`. A key stands for one change that is made one time: with the same journal, a later plan with the same key and content is `skipped` and the result is `complete`, also when a person changed the record back since then. A job that repairs a workspace each night therefore needs a new key for each run, such as `rename-3/2026-12-23`; `report: true` shows the difference as `drift`. Each item of a plan has the earlier record, the proposed request and the changed field names.
 
 - Actions are `timeEntries`, `projects`, `clients`, `tags` or `tasks` with `.create`, `.update` or `.delete`.
 - A create takes the generated body; give the parent project of a task in `path`. An entry create needs start and end.
@@ -83,7 +83,7 @@ By default `apply` reads Clockify after an uncertain answer (`readBack`). For a 
 
 To settle an item yourself:
 
-1. Check that no sender is still active. A worker sends a pending item only within the 30 s write deadline of its reservation, so `ws.apply(plan, { recoverPending: true })` reads back only an item older than that plus the 5 s lag wait.
+1. Check that no sender is still active. A worker sends a pending item only within the 30 s write deadline of its reservation, so `ws.apply(plan, { recoverPending: true })` reads back only an item older than that plus the 5 s lag wait. The age comes from the clock of the computer: if workers on several machines share a journal, keep their clocks within a few seconds of each other. A worker whose clock is 40 s ahead takes a write that is still under way as abandoned and can send it a second time.
 2. Compare Clockify with the original request.
 3. Resolve the item only if you can establish the outcome.
 

@@ -1,8 +1,22 @@
 import { expectTypeOf, test } from "vitest";
 
-import type { ChangeFeed, RecordChange, Workspace } from "@apet97/clockify115-sdk";
+import type { ChangeFeed, ClockifyApi, RecordChange, Workspace } from "@apet97/clockify115-sdk";
 import type { ChangeCursor, ChangeFeedOptions, SQLiteChangeStore } from "@apet97/clockify115-sdk/changes";
 import type { DurationSeconds, ProjectId, UserId, WorkspaceId } from "@apet97/clockify115-sdk/domain";
+
+/** The known values stay in autocomplete, and a name that Clockify adds later is text. */
+type Named<T extends string> = T | (string & Record<never, never>);
+
+test("the states and names of a change stay open", () => {
+    type After<K extends "tasks" | "users" | "timeEntries" | "workspace"> = NonNullable<RecordChange<K>["after"]>;
+    expectTypeOf<After<"tasks">["status"]>().toEqualTypeOf<Named<"ACTIVE" | "DONE" | "ALL">>();
+    expectTypeOf<"A_LATER_STATUS">().toExtend<After<"users">["status"]>();
+    expectTypeOf<After<"timeEntries">["type"]>().toEqualTypeOf<Named<"REGULAR" | "BREAK" | "HOLIDAY" | "TIME_OFF">>();
+    expectTypeOf<"A_LATER_FEATURE">().toExtend<NonNullable<After<"workspace">["features"]>[number]>();
+    // An ID keeps its brand.
+    expectTypeOf<After<"timeEntries">["userId"]>().toEqualTypeOf<ClockifyApi.TimeEntry["userId"]>();
+    expectTypeOf<UserId>().not.toExtend<After<"tasks">["id"]>();
+});
 
 test("change delivery narrows both the collection and transition", () => {
     expectTypeOf<ReturnType<Workspace["changes"]>>().toEqualTypeOf<ChangeFeed>();
@@ -39,7 +53,7 @@ test("change delivery narrows both the collection and transition", () => {
                 expectTypeOf(settings.forceDescription).toEqualTypeOf<boolean | undefined>();
                 const rule = settings.entityCreationPermissions?.whoCanCreateTasks;
                 if (typeof rule === "string") {
-                    expectTypeOf(rule).toEqualTypeOf<"ADMINS" | "ADMINS_AND_PROJECT_MANAGERS" | "EVERYONE">();
+                    expectTypeOf(rule).toEqualTypeOf<Named<"ADMINS" | "ADMINS_AND_PROJECT_MANAGERS" | "EVERYONE">>();
                 } else {
                     expectTypeOf(rule?.creators).toEqualTypeOf<readonly string[] | undefined>();
                 }
@@ -55,7 +69,7 @@ test("change delivery narrows both the collection and transition", () => {
             expectTypeOf(change.after.template).toEqualTypeOf<boolean | undefined>();
             expectTypeOf(change.after.duration).toEqualTypeOf<string | null | undefined>();
             expectTypeOf<null>().toExtend<typeof change.after.budgetEstimate>();
-            expectTypeOf(change.after.timeEstimate?.resetOption).toEqualTypeOf<"WEEKLY" | "MONTHLY" | "YEARLY" | null | undefined>();
+            expectTypeOf(change.after.timeEstimate?.resetOption).toEqualTypeOf<Named<"WEEKLY" | "MONTHLY" | "YEARLY"> | null | undefined>();
             expectTypeOf<null>().toExtend<typeof change.after.hourlyRate>();
             expectTypeOf<null>().toExtend<typeof change.after.costRate>();
             const member = change.after.memberships?.[0];
