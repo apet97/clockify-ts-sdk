@@ -842,8 +842,8 @@ test("the exact tier preserves the legacy lean and full tool listings byte for b
         // 2026-12-23: the same texts as in lean. Inputs: clockify_shared_reports_create takes projects and users in filter,
         // clockify_shared_reports_update any filter, to compare it with the stored one, and clockify_projects_update hourlyRate.
         // The three rate tools say that since is not in the future. Shorter texts: timeViewMode, itemType, the
-        // memberships, and userId and projectId of clockify_scheduling_assignments_update. Nothing else differs.
-        full: "774459441b782a7c2f7552f4c5bfb4207696638abff4c35aa9b26d041dd39999",
+        // memberships, clockify_projects_update, both tools that archive a category or a policy, and userId and projectId of clockify_scheduling_assignments_update. Nothing else differs.
+        full: "1c86dcbcaf2b0d672039aa7476eb7dfb8d72ef65e7858a0650cabcc5371c8512",
     };
     for (const [selector, digest] of Object.entries(snapshots)) {
         const entry = fileURLToPath(new URL("../src/index.ts", import.meta.url));

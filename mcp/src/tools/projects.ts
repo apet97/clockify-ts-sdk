@@ -336,7 +336,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
         {
             title: "Update a project",
             description:
-                "Update project metadata such as name, client, hourly rate, visibility, color, or archive state.",
+                "Update a project. hourlyRate 75 = $75.", // each word counts twice in the budget of the search (its other words: discovery.ts)
             inputSchema: {
                 projectId: z.string().min(1),
                 name: PROJECT_NAME_SCHEMA.optional(),
@@ -346,7 +346,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 isPublic: z.boolean().optional(),
                 archived: z.boolean().optional(),
                 note: PROJECT_NOTE_SCHEMA.optional(),
-                hourlyRate: zNumberLike(z.number().min(0)).optional().describe("Billable rate of the project in major units, e.g. 75 for $75/hr."),
+                hourlyRate: zNumberLike(z.number().refine((rate) => rate >= 0, "not negative")).optional(),
             },
             idempotent: true,
         },

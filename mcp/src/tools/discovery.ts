@@ -178,6 +178,7 @@ const VOCABULARY: Readonly<Record<string, string>> = {
     clockify_schedule_work: "assign schedule work project staffed worker",
     clockify_invoice_client_work: "bill client tracked time",
     clockify_projects_list: "find project by part of name",
+    clockify_projects_update: "metadata name client visibility color archive state",
     clockify_projects_memberships_update: "add user to project give access member",
     clockify_users_list: "find user people person colleague by name email",
 };

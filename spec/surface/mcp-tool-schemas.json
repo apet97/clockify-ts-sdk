@@ -3519,9 +3519,7 @@
             "maxLength": 16384
           },
           "hourlyRate": {
-            "description": "Billable rate of the project in major units, e.g. 75 for $75/hr.",
-            "type": "number",
-            "minimum": 0
+            "type": "number"
           }
         },
         "required": [
