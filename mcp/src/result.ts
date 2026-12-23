@@ -540,6 +540,22 @@ function offerRepeatWhenRateLimited(result: CallToolResult, tool: string, args: 
     result.content = [{ type: "text", text: JSON.stringify(envelope) }];
 }
 
+/** A confirmation uses up its token. A call that failed before anything was applied starts again with a preview, not with the same arguments. */
+function offerNewPreview(result: CallToolResult, tool: string, args: JsonRecord): void {
+    const envelope = result.structuredContent as ErrorEnvelope | undefined;
+    if (!result.isError || envelope?.recovery?.retryable !== true) return;
+    const { code } = envelope.error;
+    const { retryAfterSeconds } = envelope.recovery;
+    const wait = code === "rate_limited" || code === "rate_limited_retry_after" ? "Clockify limits requests: wait retryAfterSeconds (a minute if absent). " : "";
+    envelope.recovery = {
+        hint: `Nothing was applied, but the confirm_token is used up. ${wait}Run this call with dry_run:true, then confirm with the new token.`,
+        retryable: false,
+        ...(retryAfterSeconds !== undefined && { retryAfterSeconds }),
+        ...routeDelegatedAction({ tool, args: { ...args, dry_run: true } }),
+    };
+    result.content = [{ type: "text", text: JSON.stringify(envelope) }];
+}
+
 const delegatingSurface = new AsyncLocalStorage<McpServer>();
 function routeDelegatedAction(action: NextAction): NextAction {
     const server = delegatingSurface.getStore();
@@ -744,7 +760,14 @@ export function defineGuardedTool<InputArgs extends ZodRawShape = ZodRawShape, P
                             transition.confirmToken,
                             scope,
                         )) as Preview;
-                        return await handlers.execute(storedPreview, extra, transition.businessArgs);
+                        let result: CallToolResult;
+                        try {
+                            result = await handlers.execute(storedPreview, extra, transition.businessArgs);
+                        } catch (err) {
+                            result = errorResult(name, err, recovery);
+                        }
+                        offerNewPreview(result, name, transition.businessArgs as JsonRecord);
+                        return result;
                     }
                     case "unconfirmed":
                         return errorResult(
