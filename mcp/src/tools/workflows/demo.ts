@@ -65,6 +65,11 @@ function demoProjectUpdateRequest(value: AnyRecord, workspaceId: string, plan: s
     };
 }
 
+const DEMO_KINDS = ["client", "project", "task", "tag", "entry"];
+
+/** Names the demo run for clockify_demo_cleanup: a prefix takes in every name that starts with it, a run_id only the names of that run. */
+export const demoRun = (args: AnyRecord) => str(args.prefix) ? { prefix: str(args.prefix) } : { run_id: str(args.run_id) || "phase1" };
+
 export async function demoSeed(ctx: Context, args: AnyRecord) {
     const prefix = str(args.prefix) || `DEMO-${str(args.run_id) || "phase1"}`;
     if (!/^(DEMO-|sdk-demo-)/.test(prefix)) {
@@ -138,7 +143,7 @@ export async function demoSeed(ctx: Context, args: AnyRecord) {
             next: [
                 {
                     tool: "clockify_demo_cleanup",
-                    args: { prefix, ...demoDayBounds(date) },
+                    args: { ...demoRun(args), ...demoDayBounds(date) },
                     reason: "Clean up deterministic demo objects.",
                 },
             ],
@@ -319,6 +324,8 @@ export async function demoCleanup(ctx: Context, args: AnyRecord) {
             },
         );
     }
+    const ofRun = str(args.prefix) ? undefined : new Set(DEMO_KINDS.map((kind) => `${prefix}-${kind}`));
+    const matches = (name: unknown) => ofRun ? ofRun.has(str(name)) : str(name).startsWith(prefix);
     const userId = await selfId(ctx);
 
     checkBounds({ start: str(args.start), end: str(args.end) });
@@ -341,28 +348,28 @@ export async function demoCleanup(ctx: Context, args: AnyRecord) {
         )
     )
         .map((entry) => ({ ...entry }))
-        .filter((item) => str(item.description).startsWith(prefix) && startsIn(item, window));
+        .filter((item) => matches(item.description) && startsIn(item, window));
 
-    const byPrefix = async (list: (page: number) => PromiseLike<readonly unknown[]>) =>
-        prefixMatches(await collectPagedList(list), prefix);
+    const named = async (list: (page: number) => PromiseLike<readonly unknown[]>) =>
+        (await collectPagedList(list)).filter(isRecord).filter((item) => matches(item.name));
 
-    const projects = await byPrefix((page) =>
+    const projects = await named((page) =>
         ctx.client.projects.list({ workspaceId: ctx.workspaceId, name: prefix, page, "page-size": 200 }),
     );
     const tasksByProject = new Map<string, AnyRecord[]>();
     for (const project of projects) {
         const projectId = idOf(project);
-        const tasks = await byPrefix((page) =>
+        const tasks = await named((page) =>
             ctx.client.tasks.list({ workspaceId: ctx.workspaceId, projectId, name: prefix, page, "page-size": 200 }),
         );
         tasksByProject.set(projectId, tasks);
     }
     const matchedTasks = [...tasksByProject.values()].flat();
 
-    const tags = await byPrefix((page) =>
+    const tags = await named((page) =>
         ctx.client.tags.list({ workspaceId: ctx.workspaceId, name: prefix, page, "page-size": 200 }),
     );
-    const clients = await byPrefix((page) =>
+    const clients = await named((page) =>
         ctx.client.clients.list({ workspaceId: ctx.workspaceId, name: prefix, page, "page-size": 200 }),
     );
 
@@ -539,10 +546,4 @@ async function cleanupEntity(
             message: `${type} ${entity.id || "(unknown)"}: ${clockifyErrorDetail(err)}. ${known}${uncertain}Read back this ${type} to verify its state before retrying.`,
         });
     }
-}
-
-function prefixMatches(items: unknown, prefix: string): AnyRecord[] {
-    return Array.isArray(items)
-        ? items.filter(isRecord).filter((item) => str(item.name).startsWith(prefix))
-        : [];
 }

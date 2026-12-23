@@ -41,6 +41,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- `clockify_demo_cleanup` with a `run_id`, or with neither `run_id` nor `prefix`, deletes only the records of that run, and `clockify_demo_seed` offers it that way. Before, the cleanup of run `1` also deleted run `10`. A `prefix` still takes in every run whose names start with it.
 - `clockify_webhooks_delivery_diagnose` says when newer deliveries follow (`newer_deliveries_follow`, `meta.hasMore` and the next call). Clockify sends the oldest first, so the first page of a busy webhook showed 50 old successes and hid the failures of today.
 - `clockify_invoice_client_work` counts the default due date from `issued_date`. Before, it counted from today: a back-dated invoice got a due date long after its term, and one issued more than 14 days ahead was refused after the confirmation. A default invoice number that an invoice already has gets `-2`, `-3` and so on. Before, two drafts for one client on one day had the same number.
 - `clockify_projects_update`, `clockify_api_projects_update`, `clockify_projects_delete` and the demo tools read the plan of the workspace again for each project update. Before, a server that had read the workspace on Free made a private project public with the first rename after an upgrade, and refused to make it private again.

@@ -20,7 +20,7 @@ import {
     scheduleWork,
     setupWebhook,
 } from "./business.js";
-import { demoCleanup, demoDayBounds, demoSeed, executeDemoCleanup, lastDemoDay } from "./demo.js";
+import { demoCleanup, demoDayBounds, demoRun, demoSeed, executeDemoCleanup, lastDemoDay } from "./demo.js";
 import { createWorkPackage, defaultRecovery } from "./resolve.js";
 import { reviewInputSchema, reviewPeriod } from "./review.js";
 import { runWorkflow } from "./run.js";
@@ -449,11 +449,10 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
                 (_error, code) =>
                     code === "conflict"
                         ? {
-                              hint: "Run demo cleanup with the same prefix in dry-run mode, confirm its exact preview, then seed again.",
+                              hint: "Run demo cleanup for the same run in dry-run mode, confirm its exact preview, then seed again.",
                               tool: "clockify_demo_cleanup",
                               args: {
-                                  prefix:
-                                      args.prefix ?? `DEMO-${args.run_id ?? "phase1"}`,
+                                  ...demoRun(args),
                                   ...demoDayBounds(date),
                                   dry_run: true,
                               },
@@ -470,10 +469,10 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         {
             title: "Clean demo data",
             description:
-                "Delete deterministic demo objects by prefix, continuing through partial failures.",
+                "Delete deterministic demo objects by run or prefix, continuing through partial failures.",
             inputSchema: {
-                run_id: z.string().optional(),
-                prefix: z.string().optional(),
+                run_id: z.string().optional().describe("Only the objects of this run."),
+                prefix: z.string().optional().describe("Every object whose name starts with it, of all runs."),
                 start: z.string().optional(),
                 end: z.string().optional(),
             },
