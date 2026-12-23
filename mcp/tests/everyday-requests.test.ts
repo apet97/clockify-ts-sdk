@@ -232,6 +232,28 @@ it("sets the hourly rate of a project in major units and keeps the rest", async 
     expect(twin.state.projects.find((project) => project.id === id)).toMatchObject({ hourlyRate: { amount: 12000 }, name: "Intranet", billable: true, note: "Phase one" });
 });
 
+it("names the unit of the quantity in every answer that has invoice lines", async () => {
+    const { client, workspaceId, twin, confirmed } = await session();
+    const project = twin.state.projects.find(({ clientId }) => clientId)!;
+    await client.timeEntries.create({ workspaceId, body: {
+        start: "2026-06-02T09:00:00Z", end: "2026-06-02T10:30:00Z", projectId: String(project.id), billable: true, description: "Work",
+    } });
+    const { id } = await client.invoices.create({ workspaceId, body: {
+        clientId: String(project.clientId), currency: "USD", number: "U-1", issuedDate: "2026-06-01T00:00:00Z", dueDate: "2026-06-30T00:00:00Z",
+    } });
+    const meta = async (tool: string, args: Json) => {
+        const answer = await confirmed(tool, { invoiceId: id, ...args });
+        expect(answer.isError, answer.text).toBe(false);
+        return (JSON.parse(answer.text) as { meta: Json }).meta;
+    };
+    const units = { amountUnit: "minor", quantityUnit: "hundredths (150 = 1.5)" };
+    expect(await meta("clockify_invoices_import_time", { from: "2026-06-01", to: "2026-06-30" })).toMatchObject(units);
+    // The unit has to hold for the number beside it: 1.5 hours are 150 hundredths.
+    expect(await meta("clockify_invoices_items_add", { description: "Work", itemType: "Service", quantity: 1.5, unitPrice: 5000 }))
+        .toMatchObject({ ...units, item: { quantity: 150, unitPrice: 5000 } });
+    expect(await meta("clockify_invoices_payments_create", { amount: 1000, paymentDate: "2026-06-05" })).toMatchObject(units);
+});
+
 describe("an expense on a day in words", () => {
     async function meals() {
         const run = await session({ timeZone: "Europe/Berlin" });

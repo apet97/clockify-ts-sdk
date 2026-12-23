@@ -588,13 +588,14 @@ describe("what the numbers of an invoice mean", () => {
     it("names the unit of the amounts and of the percents in each answer that has them", async () => {
         const client = await connect(invoicesContext({}, recorded("tax.discount.read")));
         const call = async (name: string, args: Record<string, unknown>) => envelope(await client.callTool({ name, arguments: args })).meta;
-        expect(await call("clockify_invoices_get", { invoiceId: "inv-1" })).toMatchObject(units);
+        const withLines = { ...units, quantityUnit: expect.stringContaining("150 = 1.5") };
+        expect(await call("clockify_invoices_get", { invoiceId: "inv-1" })).toMatchObject(withLines);
         expect(await call("clockify_invoices_list", {})).toMatchObject(units);
         expect(await call("clockify_invoices_items_list", { invoiceId: "inv-1" }))
             .toMatchObject({ amountUnit: "minor", quantityUnit: expect.stringContaining("150 = 1.5") });
         expect(await call("clockify_invoices_payments_list", { invoiceId: "inv-1" })).toMatchObject({ amountUnit: "minor" });
         const updated = await callGuarded(client, { name: "clockify_invoices_update", arguments: { invoiceId: "inv-1", note: "New" } });
-        expect(envelope(updated).meta).toMatchObject(units);
+        expect(envelope(updated).meta).toMatchObject(withLines);
     });
 
     it("warns when an invoice names a tax that its amount does not include", async () => {

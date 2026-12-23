@@ -9,7 +9,7 @@ import type { Context } from "../../client.js";
 import { dispatchedWrite, defineGuardedTool, defineTool, successResult, writeReceipt } from "../../result.js";
 import { collectPagedList, pageMeta } from "../paging.js";
 
-import { INVOICE_UNITS, PAYMENT_UNITS } from "./units.js";
+import { INVOICE_WITH_ITEMS_UNITS, PAYMENT_UNITS } from "./units.js";
 
 const PAYMENT_PAGE_SIZE = policy.paging.toolPayments;
 const MAX_PAYMENT_PAGES = policy.paging.toolPaymentPages;
@@ -125,7 +125,7 @@ export function registerInvoicePaymentTools(server: McpServer, ctx: Context): vo
                     return successResult(
                         "clockify_invoices_payments_create",
                         { invoice, paymentId: null },
-                        { workspaceId: request.workspaceId, invoiceId: request.invoiceId, ...INVOICE_UNITS },
+                        { workspaceId: request.workspaceId, invoiceId: request.invoiceId, ...INVOICE_WITH_ITEMS_UNITS },
                         {
                             entity: "invoice_payment",
                             warnings: [
@@ -141,7 +141,7 @@ export function registerInvoicePaymentTools(server: McpServer, ctx: Context): vo
                 return successResult(
                     "clockify_invoices_payments_create",
                     { invoice, paymentId },
-                    { workspaceId: request.workspaceId, invoiceId: request.invoiceId, ...INVOICE_UNITS },
+                    { workspaceId: request.workspaceId, invoiceId: request.invoiceId, ...INVOICE_WITH_ITEMS_UNITS },
                     writeReceipt("created", "invoice_payment", paymentId, { next }),
                 );
             },

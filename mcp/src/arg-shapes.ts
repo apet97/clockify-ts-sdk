@@ -73,7 +73,7 @@ export async function ratePreview<Ids extends object>(
     // Clockify refuses it (settings-variation.json), and only after the person has confirmed the preview.
     if (since.since && Date.parse(since.since) > Date.now()) {
         throw new GuidedError("invalid_request", `since: ${args.since} is in the future, and Clockify takes a rate only from today or earlier.`, {
-            hint: "Set the rate on that day. Without since it counts from now.", retryable: false,
+            hint: "Set the rate on that day.", retryable: false,
         });
     }
     return { rateKind: args.rateKind, amountMajor: args.amount, amountMinor, request: { ...ids, amount: amountMinor, ...since } };

@@ -1,4 +1,4 @@
-import { invoiceItemFromWire, invoiceItemToWire } from "@apet97/clockify115-sdk/money";
+import { invoiceItemToWire } from "@apet97/clockify115-sdk/money";
 import { type ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
@@ -8,7 +8,7 @@ import type { Context } from "../../client.js";
 import { confirmLine, lineToDelete } from "../../invoice-line.js";
 import { checkedWrite, dispatchedWrite, defineGuardedTool, defineTool, successResult, writeReceipt } from "../../result.js";
 
-import { INVOICE_UNITS, ITEM_UNITS, withTaxWarnings } from "./units.js";
+import { INVOICE_WITH_ITEMS_UNITS, ITEM_UNITS, withTaxWarnings } from "./units.js";
 
 const INVOICE_ITEM_TAXES = ["TAX1", "TAX2", "TAX1TAX2", "NONE"] as const satisfies readonly ClockifyApi.ApplyTaxes[];
 
@@ -85,7 +85,7 @@ export function registerInvoiceItemTools(server: McpServer, ctx: Context): void 
                 return successResult(
                     "clockify_invoices_items_add",
                     updated,
-                    { workspaceId: request.workspaceId, invoiceId: request.invoiceId, item: invoiceItemFromWire(request.body), ...INVOICE_UNITS, ...ITEM_UNITS },
+                    { workspaceId: request.workspaceId, invoiceId: request.invoiceId, item: request.body, ...INVOICE_WITH_ITEMS_UNITS },
                     withTaxWarnings(updated, {
                         entity: "invoice_item",
                         ids: {
@@ -135,6 +135,7 @@ export function registerInvoiceItemTools(server: McpServer, ctx: Context): void 
                 entity: "invoice_item",
                 id: String(args.order),
                 ...(await lineToDelete(ctx, args)),
+                ...ITEM_UNITS,
                 request: {
                     workspaceId: ctx.workspaceId,
                     invoiceId: args.invoiceId,

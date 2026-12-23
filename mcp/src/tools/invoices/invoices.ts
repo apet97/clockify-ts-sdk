@@ -15,7 +15,7 @@ import { checkedWrite, dispatchedWrite, defineGuardedTool, defineTool, replacedF
 import { normalizeDate } from "../workflows/resolve.js";
 
 import { listPayments } from "./payments.js";
-import { INVOICE_UNITS, withTaxWarnings } from "./units.js";
+import { INVOICE_UNITS, INVOICE_WITH_ITEMS_UNITS, withTaxWarnings } from "./units.js";
 
 const INVOICE_STATUSES = ["UNSENT", "SENT", "PAID", "PARTIALLY_PAID", "VOID", "OVERDUE"] as const;
 const INVOICE_SORT_COLUMNS = ["ID", "CLIENT", "DUE_ON", "ISSUE_DATE", "AMOUNT", "BALANCE"] as const;
@@ -151,7 +151,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
             return successResult("clockify_invoices_get", invoice, {
                 workspaceId: ctx.workspaceId,
                 invoiceId: args.invoiceId,
-                ...INVOICE_UNITS,
+                ...INVOICE_WITH_ITEMS_UNITS,
             }, withTaxWarnings(invoice));
         },
     );
@@ -299,7 +299,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                 return successResult(
                     "clockify_invoices_update",
                     updated,
-                    { workspaceId: ctx.workspaceId, invoiceId: preview.id, ...INVOICE_UNITS },
+                    { workspaceId: ctx.workspaceId, invoiceId: preview.id, ...INVOICE_WITH_ITEMS_UNITS },
                     withTaxWarnings(updated, writeReceipt("updated", "invoice", preview.id, {
                         warnings: preview.warnings.map((warning) => (warning.code === ITEMS_TAXED.code ? ITEMS_TAXED : warning)),
                     })),
@@ -430,7 +430,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                     .optional(),
                 expensesGroupBy: z.enum(["CATEGORY", "PROJECT", "USER"]).optional(),
                 expensesGroupType: z.enum(["GROUPED", "DETAILED"]).optional(),
-                roundTimeEntryDuration: z.boolean().optional().describe("Lines round hours to 0.01."),
+                roundTimeEntryDuration: z.boolean().optional().describe("true: round each entry by the workspace's rounding setting first. Lines have hours in 0.01 either way."),
                 timeEntryFieldsForDetailedGroup: z
                     .array(z.enum(["PROJECT", "TASK", "TAGS", "DESCRIPTION", "DATE", "USER"]))
                     .optional()
@@ -472,7 +472,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                     {
                         workspaceId: ctx.workspaceId,
                         invoiceId: preview.id,
-                        ...INVOICE_UNITS,
+                        ...INVOICE_WITH_ITEMS_UNITS,
                     },
                     withTaxWarnings(imported, nothingAdded
                         ? { entity: "invoice", warnings: [NO_LINE_ADDED] }
