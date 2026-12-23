@@ -129,6 +129,8 @@ Hosts that support MCP Apps show one self-contained time ledger for `clockify_re
   `sendMessage`. The App never calls Clockify or writes a shared report.
 - A paged report fetches the App's page size only for a direct call from a host with UI. Other calls get the page that they
   ask for. No other tool has an App.
+- Over HTTP, a client of an earlier protocol than 2026-07-28 gets the App data of a detailed, attendance or expense report
+  only when the call gives `page` and `pageSize: 50`. The server cannot see there whether the host has a UI.
 
 ## Protocol
 

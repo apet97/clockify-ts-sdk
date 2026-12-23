@@ -310,10 +310,15 @@ function reportWindow({ dateRangeStart, dateRangeEnd, dateRangeType, extra }: Re
     return defined({ dateRangeStart, dateRangeEnd, dateRangeType, timeZone: extra?.timeZone });
 }
 
-function canRenderReportsApp(server: McpServer, extra: ServerContext): boolean {
+/**
+ * Undefined when this server does not know: a client of 2025 sends its capabilities once, in `initialize`, and the HTTP
+ * service builds a new server for each request.
+ */
+function canRenderReportsApp(server: McpServer, extra: ServerContext): boolean | undefined {
     if (delegatedInvocation.getStore()) return false;
     const envelope: Record<string, unknown> | undefined = extra.mcpReq.envelope;
     const caps = envelope?.["io.modelcontextprotocol/clientCapabilities"] ?? server.server.getClientCapabilities();
+    if (caps === undefined) return undefined;
     if (!caps || typeof caps !== "object" || !("extensions" in caps)) return false;
     const extensions = caps.extensions;
     if (!extensions || typeof extensions !== "object" || !("io.modelcontextprotocol/ui" in extensions)) return false;
@@ -324,7 +329,9 @@ function canRenderReportsApp(server: McpServer, extra: ServerContext): boolean {
 
 type ReportsAppPaging = ReturnType<typeof canonicalReportsAppPaging>;
 
+/** The page of the App: the page that the caller asked for, or a second read if the caller is known to show the App. */
 async function reportsAppPage<T>(
+    rendersApp: boolean | undefined,
     initialData: T,
     sourcePage: number | undefined,
     sourcePageSize: number | undefined,
@@ -332,8 +339,9 @@ async function reportsAppPage<T>(
 ): Promise<{ data: T; paging: ReportsAppPaging } | undefined> {
     const paging = canonicalReportsAppPaging(sourcePage, sourcePageSize);
     if (sourcePage === paging.page && sourcePageSize === paging.pageSize) {
-        return { data: initialData, paging };
+        return rendersApp === false ? undefined : { data: initialData, paging };
     }
+    if (!rendersApp) return undefined;
     try {
         return { data: await load(paging), paging };
     } catch {
@@ -449,8 +457,8 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
             });
             const { data, request, warnings } = await timeReport(ctx, asked, (sent) => ctx.client.reports.detailed(sent));
             const result = moneyReportResult("clockify_reports_detailed", data, undefined, warnings);
-            if (!canRenderReportsApp(server, call)) return result;
             const appPage = await reportsAppPage(
+                canRenderReportsApp(server, call),
                 data,
                 args.detailedFilter.page,
                 args.detailedFilter.pageSize,
@@ -535,8 +543,8 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
             const result = successResult("clockify_reports_attendance", data, undefined, {
                 entity: "report",
             });
-            if (!canRenderReportsApp(server, call)) return result;
             const appPage = await reportsAppPage(
+                canRenderReportsApp(server, call),
                 data,
                 args.attendanceFilter.page,
                 args.attendanceFilter.pageSize,
@@ -580,8 +588,8 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
             });
             const data = await ctx.client.expenseReport.generateDetailedReportV1(request);
             const result = moneyReportResult("clockify_reports_expense", data);
-            if (!canRenderReportsApp(server, call)) return result;
             const appPage = await reportsAppPage(
+                canRenderReportsApp(server, call),
                 data,
                 args.page,
                 args.pageSize,
