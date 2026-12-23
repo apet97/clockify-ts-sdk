@@ -214,6 +214,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- An assignment of more than 366 days counts on each of its days in the schedule totals. From its 367th day on, the totals of the person and of the project had no hours.
 - A submission or a resubmission of expenses answers 501 when an expense lies in one approval period by its day in UTC and in another by its instant in the time zone of the person. West of UTC, that is a Monday at midnight UTC. No recording shows which one counts, and the twin put it into the week before with the label `observed`.
 - The reply to an approval, a rejection or a withdrawal of a request from the seed has its `type` and its `creator`, as the list has and as each recorded reply does. They were missing.
 - A new assignment on an archived project is refused with 400 "You can not create entities for archived project" (measured 2026-12-23). It was stored. A copy of such an assignment and a change of its series answer 501.

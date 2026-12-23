@@ -58,10 +58,10 @@ export function rolesView({ roles }, ctx) {
             entities: [{ id: workspaceId, name: "", membershipStatus: "", source: null }] });
 }
 
-function days(start, end) {
-    const from = Date.parse(start.slice(0, 10) + "T00:00:00Z"), to = Date.parse(end);
+/** The dates from the first to the last one. */
+function days(first, last) {
     const rows = [];
-    for (let at = from; at <= to && rows.length < 366; at += day) rows.push(new Date(at).toISOString().slice(0, 10));
+    for (let at = Date.parse(first); at <= Date.parse(last); at += day) rows.push(new Date(at).toISOString().slice(0, 10));
     return rows;
 }
 
@@ -81,8 +81,8 @@ const onDays = ({ period }, [first, last]) => { const [from, to] = wholeDays(per
 function assignedHours(assignments, [first, last]) {
     const hours = new Map();
     for (const row of assignments) {
-        for (const date of days(row.period.start, row.period.end)) {
-            if (date < first || date > last) continue;
+        const [from, to] = wholeDays(row.period);
+        for (const date of days(from > first ? from : first, to < last ? to : last)) {
             const works = !row.excludeDays?.some(day => day.date.slice(0, 10) === date);
             const { total = 0, works: known = false } = hours.get(date) ?? {};
             hours.set(date, { total: total + (works ? row.hoursPerDay ?? 0 : 0), works: works || known });
@@ -119,8 +119,8 @@ function capacity(user, hours, ctx) {
 /** One project's schedule: first each date of an assignment, then the dates between them. */
 function projectTotals(project, assignments, covers, state, workspaceId) {
     const hours = assignedHours(assignments.filter(row => row.projectId === project.id), covers);
-    const covered = hours.map(({ date }) => date);
-    const between = hours.length ? days(covered[0], covered.at(-1)).filter(date => !covered.includes(date)) : [];
+    const covered = new Set(hours.map(({ date }) => date));
+    const between = hours.length ? days(hours[0].date, hours.at(-1).date).filter(date => !covered.has(date)) : [];
     return {
         workspaceId, projectId: project.id, projectName: project.name, projectColor: project.color ?? "",
         projectArchived: project.archived === true, clientName: find(state.clients, project.clientId)?.name ?? null,

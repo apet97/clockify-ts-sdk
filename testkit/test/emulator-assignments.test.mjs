@@ -91,3 +91,19 @@ test("unmeasured series and an exhausted quota leave the draft inventory alone",
     assert.equal((await remove(draft.id)).status, 200);
     assert.deepEqual(local.state.assignments, []);
 });
+
+test("an assignment of two years counts on each of its days", async () => {
+    const { local, input, request, project } = await fixture();
+    const plan = await request("recurring", "POST", { ...input, start: "2097-01-01T00:00:00Z", end: "2098-12-31T23:59:59Z", hoursPerDay: 4, includeNonWorkingDays: true });
+    assert.equal(plan.status, 201);
+    const hours = async (start, end) => (await (await request(`projects/totals/${project.id}?start=${start}T00:00:00Z&end=${end}T23:59:59Z`, "GET")).json()).totalHours;
+    assert.equal(await hours("2098-01-01", "2098-01-02"), 8);
+    assert.equal(await hours("2098-06-01", "2098-06-14"), 56);
+    assert.equal(await hours("2097-01-01", "2098-12-31"), 730 * 4);
+    const person = await (await request(`users/${local.userId}/totals?start=2098-06-02T00:00:00Z&end=2098-06-09T00:00:00Z`, "GET")).json();
+    assert.ok(person.totalHoursPerDay.length >= 7 && person.totalHoursPerDay.every(({ totalHours }) => totalHours === 4));
+    // The day between two assignments that are more than a year apart is a day without one.
+    await request("recurring", "POST", { ...input, start: "2101-01-03T00:00:00Z", end: "2101-01-03T23:59:59Z", includeNonWorkingDays: true });
+    const { assignments } = await (await request(`projects/totals/${project.id}?start=2098-12-31T00:00:00Z&end=2101-01-03T23:59:59Z`, "GET")).json();
+    assert.deepEqual([assignments.length, assignments.filter(({ hasAssignment }) => hasAssignment).length], [734, 2]);
+});
