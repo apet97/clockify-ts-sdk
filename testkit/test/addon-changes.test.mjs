@@ -43,6 +43,8 @@ test("a publication raises an event for each draft that it publishes, and for no
     // Measured 2026-12-23 in the delivery log of Clockify: a second publication sends nothing for an assignment that is published already.
     assert.deepEqual(await publish(own), [second]);
     assert.deepEqual(await publish(), [other]);
+    assert.deepEqual(await publish(), []);
+    assert.deepEqual(local.unrecorded(), []);
 });
 
 test("the lists of changed records show both parts of an entry that a person split on the page", async () => {
