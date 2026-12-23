@@ -225,7 +225,7 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             // 39, 46, 51 and 52).
             const manages = holdsRole(role, "project_manager"), busy = planned(wholeDays(body), body).filter(row => reached(row.userId));
             if (manages && (managesProject({ role, users: state.users, userId }) === false || (busy.length && (shared || !busy.some(row => row.userId === userId))))) {
-                return outside("No recording shows this list to a project manager without a project or own day, or while everyone sees the plan.", "role");
+                return outside("No recording shows this list to a project manager without a project or own day, or while all see the plan.", "role");
             }
             // Administrators see each person who has an assigned day. Another role sees the own row, also without such a day, and a
             // team manager the rows of the people it manages.

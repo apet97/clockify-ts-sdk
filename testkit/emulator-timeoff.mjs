@@ -813,7 +813,7 @@ export function timeOff(action, request, ctx) {
 const listStatuses = ["PENDING", "APPROVED", "REJECTED", "ALL"], listKeys = ["start", "end", "statuses", "users", "userGroups", "page", "pageSize"];
 // A list that each role got.
 const listedFor = { owner: "live-time-off.json#/rows/69", admin: "live-time-off.json#/rows/71", team_manager: "live-time-off.json#/rows/73",
-    project_manager: "reads-r13-project-manager.json#/rows/2", member: "live-time-off.json#/rows/75" };
+    project_manager: "reads-project-manager-paging.json#/rows/136", member: "live-time-off.json#/rows/75" };
 const listDates = "Dates must be in ISO date format [1996-03-15T23:59:59.999Z] and 'end' must be after 'start'";
 const noInstance = problem => refusal(400, 3002, "JSON parse error: Cannot construct instance of `GetTimeOffRequestsV1Request`, problem: " + problem);
 
