@@ -54,7 +54,7 @@ export const rateInput = {
 export async function rateStart(ctx: Context, since: string): Promise<string> {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(since)) return since;
     const calendar = await ctx.calendar?.();
-    if (!calendar || (calendar.fallback && calendar.timeZone === "UTC")) {
+    if (!calendar || calendar.unknownZone) {
         throw new GuidedError("invalid_request", `since: the account's time zone could not be read, so the start of ${since} is not known.`, {
             hint: `Pass a timestamp with a zone, such as ${since}T00:00:00Z.`, retryable: true,
         });

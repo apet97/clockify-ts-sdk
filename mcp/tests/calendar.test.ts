@@ -25,6 +25,13 @@ describe("the calendar context", () => {
         expect(await calendar()).toMatchObject({ timeZone: "UTC", weekStart: "SATURDAY" });
     });
 
+    it("tells an account in UTC from an account whose time zone is not known", async () => {
+        const known = await createCalendarMemo(async () => ({ settings: { timeZone: "UTC" } }), undefined)();
+        expect(known.unknownZone).toBeUndefined();
+        expect(known.fallback).toBe(true);
+        expect((await createCalendarMemo(async () => ({ settings: { weekStart: "MONDAY" } }), undefined)()).unknownZone).toBe(true);
+    });
+
     it("finds the day of an instant in a time zone", () => {
         expect(dayIn("2026-03-10T23:30:00Z", "Europe/Belgrade")).toBe("2026-03-11");
         expect(dayIn("2026-03-10T23:30:00Z", "UTC")).toBe("2026-03-10");

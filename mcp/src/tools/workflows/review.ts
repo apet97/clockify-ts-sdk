@@ -5,9 +5,9 @@ import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import { z } from "zod";
 
 import { MAX_PAGE_SIZE, zNumberLike } from "../../arg-shapes.js";
-import { dayIn, workspaceCalendar, type CalendarContext } from "../../calendar.js";
+import { dayIn, unknownZoneWarning, workspaceCalendar, type CalendarContext } from "../../calendar.js";
 import { offeredActions } from "../../read-only.js";
-import { successResult, type NextAction } from "../../result.js";
+import { successResult, type NextAction, type Warning } from "../../result.js";
 import type { WorkspaceAccess } from "../../workspace-diagnostics.js";
 import { APPROVAL_PERIODS } from "../approvals.js";
 import { checkBounds } from "../worked-interval.js";
@@ -38,6 +38,9 @@ export function entryRateMeta(entries: readonly ClockifyApi.TimeEntry[] | undefi
     }
     return undefined;
 }
+
+/** A review bound that the caller gave as an instant, not as a day. */
+const isInstant = (bound: unknown) => typeof bound === "string" && bound.includes("T");
 
 const invalidStart = (start: unknown) => new Error(`invalid start ${JSON.stringify(start)}; use the start the review offered`);
 
@@ -83,6 +86,19 @@ export async function reviewPeriod(ctx: Context, action: string, given: AnyRecor
     )) {
         if (entryStartsIn(entry, window) && !cursor.skips(entry)) entries.push(entry);
     }
+    const warnings: Warning[] = [];
+    if (calendar.unknownZone && !(isInstant(given.start) && isInstant(given.end))) {
+        warnings.push(unknownZoneWarning(
+            `The reviewed days are UTC days, from ${reviewed.start} to ${reviewed.end}. For the account's own days, pass start and end as timestamps with an offset.`,
+        ));
+    }
+    if (coverage.scan !== "complete") {
+        warnings.push({
+            code: "partial_scan", message: coverage.scan === "page_limit"
+                ? "Totals and issues cover only the scanned pages. Review narrower windows."
+                : "Clockify answered an incomplete page. Totals and issues can miss entries. Run the review again.",
+        });
+    }
     const { issueCounts, remaining, ...summary } = summarizeEntries(entries, args, access?.requiredFields, cursor.skipsIssue);
     const review = { ...summary, suggestedActions: offeredActions(summary.suggestedActions) };
     const next: NextAction[] = [...review.suggestedActions];
@@ -107,11 +123,7 @@ export async function reviewPeriod(ctx: Context, action: string, given: AnyRecor
         },
     }, {
         entity: "entry_review", ids: { workspaceId: ctx.workspaceId, userId }, next,
-        ...(coverage.scan !== "complete" && { warnings: [{
-            code: "partial_scan", message: coverage.scan === "page_limit"
-                ? "Totals and issues cover only the scanned pages. Review narrower windows."
-                : "Clockify answered an incomplete page. Totals and issues can miss entries. Run the review again.",
-        }] }),
+        warnings,
     });
 }
 
