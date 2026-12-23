@@ -175,13 +175,28 @@ describe("one meaning for every number", () => {
 
     it("keeps hidden report amounts unknown instead of zero", () => {
         const hidden = Object.fromEntries(Object.entries(reportRow(fixed[0]!))
-            .filter(([key]) => !["rate", "costRate", "amount", "costAmount", "profitAmount"].includes(key)));
+            .filter(([key]) => !["rate", "earnedRate", "costRate", "amount", "costAmount", "profitAmount"].includes(key)));
         const facts = reportRowFacts(hidden);
         expect(entryMetric("earned", facts)).toEqual({ known: false, reason: "hidden" });
         const [group] = measure("earned", [facts, ...paths.api(fixed.slice(1, 2))]);
         // An incomplete group has no money total; the known part is kept apart.
         expect(group).toMatchObject({ complete: false, unknown: 1, reasons: ["hidden"], money: [], knownMoney: [money(9999 / 2, "USD")] });
     });
+
+    // Rows 83 to 188: four members' settings, each with the detailed report as EARNED, COST and PROFIT over the same entries.
+    it.each([[83, "EARNED"], [86, "COST"], [89, "PROFIT"], [119, "COST"], [152, "COST"], [185, "COST"], [188, "PROFIT"]])(
+        "gives Clockify's own amounts for recorded row %i, a detailed report with amountShown %s", (index, amountShown) => {
+            const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/live-settings-rates.json", import.meta.url), "utf8")) as {
+                rows: { request: { body: unknown }; response: { timeentries: Record<string, number>[] } }[];
+            };
+            const { request, response: { timeentries } } = rows[index]!;
+            expect(request.body).toMatchObject({ amountShown });
+            const facts = timeentries.map(reportRowFacts);
+            for (const [metric, field] of [["earned", "earnedAmount"], ["cost", "costAmount"], ["profit", "profitAmount"]] as const) {
+                const amount = timeentries.reduce((sum, row) => sum + row[field]!, 0);
+                expect(measure(metric, facts), metric).toMatchObject([{ complete: true, money: [money(amount, "USD")] }]);
+            }
+        });
 
     it("rounds once, half away from zero, and only at presentation", () => {
         expect(presentMoney(money(2.5, "EUR"))).toEqual(money(3, "EUR"));
