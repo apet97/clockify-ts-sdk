@@ -251,8 +251,8 @@ function namedFile(env: NodeJS.ProcessEnv, name: string, what: string): string |
 }
 
 function poolPressure(pool: Pool): PostgresPoolPressure | undefined {
-    const saturated = pool.totalCount >= pool.options.max && pool.idleCount === 0;
-    if (!saturated && pool.waitingCount <= 0) return undefined;
+    // A new pool has a waiting request while it opens its first connection. That is no pressure.
+    if (pool.totalCount < pool.options.max || pool.idleCount > 0) return undefined;
     const maxConnections = boundedPoolCount(pool.options.max, 1);
     const totalConnections = boundedPoolCount(pool.totalCount);
     const idleConnections = boundedPoolCount(pool.idleCount);

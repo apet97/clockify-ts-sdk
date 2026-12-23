@@ -716,7 +716,9 @@ function parseBoundedInteger<Fallback extends number | undefined>(
 function configureNodeServer(server: Server): void {
     server.requestTimeout = 30_000;
     server.headersTimeout = 15_000;
-    server.keepAliveTimeout = 5_000;
+    // Longer than the 60 to 120 s for which a proxy keeps an idle connection. Otherwise the proxy can send a request on
+    // a connection that this server closes at that moment.
+    server.keepAliveTimeout = 125_000;
     server.maxHeadersCount = 100;
     server.maxRequestsPerSocket = 1_000;
 }
@@ -826,6 +828,8 @@ function startConfirmationCleanup(
 
 if (resolvesToModule(process.argv[1], import.meta.filename)) {
     main().then(
+    // A full log disk or a log reader that ended must not end the service. The line is lost, the next one is tried again.
+    process.stderr.on("error", () => {});
         (code) => {
             setProcessExitCodeAtLeast(code);
         },

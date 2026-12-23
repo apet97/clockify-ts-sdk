@@ -325,7 +325,14 @@ describe("PostgreSQL environment boundary", () => {
         await pool.query("SELECT private_query_text");
         expect(onPoolPressure).not.toHaveBeenCalled();
 
+        // The first query of every start waits while the pool opens a connection for it.
+        driver.totalCount = 1;
+        driver.waitingCount = 1;
+        await pool.query("SELECT private_query_text");
+        expect(onPoolPressure).not.toHaveBeenCalled();
+
         driver.totalCount = 10;
+        driver.waitingCount = 0;
         await pool.query("SELECT private_query_text");
         expect(onPoolPressure).toHaveBeenCalledOnce();
         expect(onPoolPressure).toHaveBeenCalledWith({
