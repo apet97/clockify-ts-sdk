@@ -4,10 +4,10 @@ import { projectUpdate } from "@apet97/clockify115-sdk/updates";
 import type { Command } from "commander";
 
 import { ownPartialDelete, PartialDeleteError, UsageError } from "../failure.js";
-import { printObject, printRecords } from "../output.js";
+import { printObject } from "../output.js";
 import { dispatchedWrite, replacingWrite } from "../write-outcome.js";
 
-import { clampPageSize, DEFAULT_PAGE_LIMIT, PAGE_LIMIT_HELP, parseIntArg, printDeleted, printWrote, resolveContext } from "./helpers.js";
+import { clampPageSize, DEFAULT_PAGE_LIMIT, PAGE_LIMIT_HELP, parseIntArg, printDeleted, printPage, printWrote, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
@@ -69,7 +69,7 @@ export const registerProjectsCommand: Registrar = (program, services) => {
                 archived: archived === true,
                 billable: billable === true,
             }));
-            printRecords(rows, output);
+            printPage(rows, { page: opts.page, size: clampPageSize(opts.limit), noun: "projects" }, output);
         });
 
     leafCommand(projects, "create", "write")

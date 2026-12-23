@@ -287,15 +287,15 @@
       "description": "Weekly report over exactly one seven-calendar-day window. Read-only."
     },
     {
-      "command": "clk115 reports attendance [--period p] [--from date] [--to date] [--time-view-mode mode]",
+      "command": "clk115 reports attendance [--period p] [--from date] [--to date] [--page N] [--page-size N] [--time-view-mode mode]",
       "description": "Attendance report of clock-in/out activity over a date range. Read-only."
     },
     {
-      "command": "clk115 shared-reports list",
+      "command": "clk115 shared-reports list [--limit N] [--page N]",
       "description": "List the workspace's shared (public-link) reports. Read-only."
     },
     {
-      "command": "clk115 shared-reports view <id> [--export-type JSON_V1|JSON|CSV] [--time-view-mode mode]",
+      "command": "clk115 shared-reports view <id> [--export-type JSON_V1|JSON|CSV] [--page N] [--page-size N] [--time-view-mode mode]",
       "description": "View a shared report's text-safe rendered data by ID (not workspace-scoped). XLSX/PDF are rejected before the request until output-file streaming exists. Read-only."
     },
     {

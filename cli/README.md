@@ -112,10 +112,11 @@ Do not set `baseUrl` for normal Clockify use. It is for tests against a mock or 
 - `clk115 reports` prints a table or CSV with one row for each entry or group, and a table has the total below it. The
   columns are names, `hours` as a decimal number and one amount for each currency, such as `amount USD` with `150.50`.
   With several `--groups`, each has a column and a row is one group of the last level. `reports weekly` has the hours of
-  each day. `reports attendance` prints Clockify's rows, with durations in seconds. `reports detailed` reads one page and
-  warns when the page is full. Other commands print Clockify's answer, one line per record.
+  each day. `reports attendance` prints Clockify's rows, with durations in seconds. Other commands print Clockify's answer, one line per record.
 - With `--output json` or `ndjson`, a report is Clockify's answer as it is: a duration is in seconds and money is in minor
   units, so 5 hours is `18000` and 500.00 is `50000`. `reports detailed` has the duration inside `timeInterval`.
+- A list command, `reports detailed`, `reports attendance` and `shared-reports view` read one page. When it is full, a
+  line on stderr says so and names the next `--page`. `clk115 api GET <path> --all` reads every page.
 - Color is off when a stream is not a terminal, when `NO_COLOR` is set or `TERM` is `dumb`. `FORCE_COLOR` turns it on.
 - When the output cannot be written, the command exits 1 with `fatal: the output could not be written`. When the reader
   closes the pipe (`| head -1`), the command ends quietly. `batch` and `webhooks listen` stop and exit 1.
@@ -268,9 +269,9 @@ also for zero rows. `--select` then applies to the NDJSON rows. A complete scan 
 | `clk115 reports summary [--period p] [--from date] [--to date] [--groups PROJECT,TASK] [--billable] [--project name\|id…] [--client name\|id…] [--time-view-mode mode]` | Summary report totals over a date range, grouped per --groups. Read-only. |
 | `clk115 reports detailed [--period p] [--from date] [--to date] [--page N] [--page-size N] [--time-view-mode mode]` | Detailed report listing individual time entries over a date range. Read-only. |
 | `clk115 reports weekly [--period p] [--from date] [--to date] [--group USER\|PROJECT] [--subgroup TIME] [--time-view-mode mode]` | Weekly report over exactly one seven-calendar-day window. Read-only. |
-| `clk115 reports attendance [--period p] [--from date] [--to date] [--time-view-mode mode]` | Attendance report of clock-in/out activity over a date range. Read-only. |
-| `clk115 shared-reports list` | List the workspace's shared (public-link) reports. Read-only. |
-| `clk115 shared-reports view <id> [--export-type JSON_V1\|JSON\|CSV] [--time-view-mode mode]` | View a shared report's text-safe rendered data by ID (not workspace-scoped). XLSX/PDF are rejected before the request until output-file streaming exists. Read-only. |
+| `clk115 reports attendance [--period p] [--from date] [--to date] [--page N] [--page-size N] [--time-view-mode mode]` | Attendance report of clock-in/out activity over a date range. Read-only. |
+| `clk115 shared-reports list [--limit N] [--page N]` | List the workspace's shared (public-link) reports. Read-only. |
+| `clk115 shared-reports view <id> [--export-type JSON_V1\|JSON\|CSV] [--page N] [--page-size N] [--time-view-mode mode]` | View a shared report's text-safe rendered data by ID (not workspace-scoped). XLSX/PDF are rejected before the request until output-file streaming exists. Read-only. |
 | `clk115 shared-reports create --name X --type T --filter json [--public\|--no-public]` | Create a shared (public-link) report. |
 | `clk115 shared-reports update <id> [--name X] [--public\|--no-public] [--fixed-date\|--no-fixed-date] [--visible-to-users ids] [--visible-to-user-groups ids] [--type T] [--filter json]` | Change the name of a shared report, its visibility, its locked dates or who sees it. The rest stays. Another type or filter than the stored one is refused, because Clockify cannot change them. |
 | `clk115 shared-reports delete <id>` | Delete a shared report. |

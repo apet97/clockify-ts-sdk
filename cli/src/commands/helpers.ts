@@ -12,7 +12,7 @@ import { requireWorkspaceId } from "../config.js";
 import type { CliConfig } from "../config.js";
 import { UsageError } from "../failure.js";
 import { globalFlags, resolveFlags } from "../flags.js";
-import { printWarning, type OutputOptions } from "../output.js";
+import { printRecords, printWarning, type OutputOptions, type OutputRecord } from "../output.js";
 import { followUpSelectors, printReceipt, rememberFollowUp, type CliReceipt } from "../receipt.js";
 import { readStdin } from "../stdin.js";
 
@@ -86,6 +86,26 @@ export function parseSignedFloatArg(value: string): number {
 
 export function clampPageSize(value: number, max = MAX_PAGE_SIZE): number {
     return Math.min(value, max);
+}
+
+interface Page {
+    page: number;
+    size: number;
+    /** What the rows are, in the plural. */
+    noun: string;
+    /** More options that the next page needs. */
+    also?: string;
+}
+
+/** A full page can have more rows after it. Without this line, it looks like the complete answer. */
+export function warnFullPage(rows: number, { page, size, noun, also = "" }: Page, output: OutputOptions): void {
+    if (rows >= size) printWarning(`Page ${page} is full (${rows} ${noun}). Read on with --page ${page + 1}${also}.`, output);
+}
+
+/** The rows of a list command that reads one page. */
+export function printPage(rows: OutputRecord[], page: Page, output: OutputOptions): void {
+    printRecords(rows, output);
+    warnFullPage(rows.length, page, output);
 }
 
 export function splitList(value: string): string[] {

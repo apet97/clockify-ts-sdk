@@ -23,6 +23,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 - Every write of every command passes the SDK's write guard before it is sent, because the CLI creates its client with `writeGuard` as the client's write policy: also `batch`, `apply`, `scheduling create`, `shared-reports create`/`update`/`delete`, and an `api` write whose method and path match one operation. A write the plan lacks (`feature_unavailable`, naming the required plan), the settings refuse (`invalid_request`), or the measured role table denies (`role_access_restricted`) is refused before dispatch (`stage: before_dispatch`; a `batch` row is `rejected`). The workspace and the caller are read once for a command, not once for each write. An unknown role cell prints one warning on stderr.
 - `start` and every other command that starts a timer print a warning on stderr when Clockify will refuse to stop it. For a timer without a field that the workspace requires, the warning names the field and the command that sets it: `clk115 stop --project <project>` sets it and stops the timer in one step, and `clk115 operations call timeEntries.update` sets a custom field. The other case is a timer from before a lock date that binds the caller's role.
 - `entries list` says on stderr when the page was full, as `reports detailed` does: `Page 1 is full (25 entries). Read on with --page 2.`
+- `reports attendance` and `shared-reports view` take `--page` and `--page-size`, and `shared-reports list` takes `--limit` and `--page`.
 
 ### Changed
 
@@ -84,6 +85,9 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 - The `clockify-sdk` skill says how to list the entries of a period: `ws.entries.inPeriod`, or `entryListBounds` with `entryStartsIn`. It showed the entry list without this, and a plain `start` and `end` give the wrong hours to a user outside UTC.
 - The clockify-sdk skill starts with the short calls: `ws.work.log` for time by name, `ws.plan` for an import, `ws.entries.inPeriod` for the entries of a period, and the twin for a test without a key. It named none of them, so an agent that started there wrote its own search for names and its own time zone code. The skill also says how to start a timer (`timeEntries.startTimer` starts none), and that an update without `end` makes a finished entry run again.
 - A bad value of `--profile`, `--fields` or `--output` before `--json` gives its error as JSON, as every other order of the options does. It was text.
+- Every command that reads one page says on stderr when the page is full, and how to read on: `projects`, `clients`, `tags`, `tasks`, `users`, `invoices`, `scheduling`, `timeoff` and `shared-reports list`, `audit-log search`, `reports attendance` and `shared-reports view`. They stopped at 25 or 50 rows with exit 0 and no word, so an attendance report for payroll had 50 of 278 days. `operations list` says how many matches it left out.
+- The example `export-json.sh` writes every project, client and tag. Its three JSON files had 25 rows each.
+- `audit-log search` prints `userId`, `content` and `previousContent`, which say what changed. It also reads the rows under `response`, as Clockify's API document has them; that answer looked like an empty log. No recording shows a successful answer yet.
 
 ## [0.3.0] — 2026-12-14
 

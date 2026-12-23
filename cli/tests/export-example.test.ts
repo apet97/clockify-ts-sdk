@@ -52,6 +52,10 @@ function exportProjects(total: number, failure: "none" | "repeats" | "http" = "n
     return {
         status: run.status,
         stderr: run.stderr,
+        json: ["projects", "clients", "tags"].map((name) => {
+            const target = path.join(dir, `${name}.json`);
+            return existsSync(target) ? (JSON.parse(readFileSync(target, "utf8")) as unknown[]).length : undefined;
+        }),
         exported: existsSync(file) ? lines(file) : undefined,
         partial: existsSync(`${file}.partial`) ? lines(`${file}.partial`) : undefined,
     };
@@ -59,7 +63,7 @@ function exportProjects(total: number, failure: "none" | "repeats" | "http" = "n
 
 describe.skipIf(process.platform === "win32")("examples/export-json.sh", () => {
     it("exports every row past the CLI's default 1,000", () => {
-        expect(exportProjects(1001)).toEqual({ status: 0, stderr: "", exported: 1001, partial: undefined });
+        expect(exportProjects(1001)).toEqual({ status: 0, stderr: "", exported: 1001, partial: undefined, json: [1001, 1001, 1001] });
     });
 
     it("fails, and publishes no file, when the page limit stops the walk", () => {

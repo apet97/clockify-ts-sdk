@@ -3,7 +3,7 @@ import { entryListBounds, entryStartsIn } from "@apet97/clockify115-sdk/dates";
 import type { Command } from "commander";
 
 import { UsageError } from "../failure.js";
-import { printRecords, printWarning } from "../output.js";
+import { printRecords } from "../output.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
 import {
@@ -14,6 +14,7 @@ import {
     parseIntArg,
     parseTimeViewMode,
     printDeleted,
+    printPage,
     promoteDateBoundary,
     requireCurrentUserId,
     resolveContext,
@@ -90,10 +91,7 @@ export const registerEntriesCommand: Registrar = (program, services) => {
                 end: timeInterval?.end ?? "",
                 duration: timeInterval?.duration ?? "",
             }));
-            printRecords(rows, output);
-            if (items.length >= pageSize) {
-                printWarning(`Page ${page} is full (${items.length} entries). Read on with --page ${page + 1}.`, output);
-            }
+            printPage(rows, { page, size: pageSize, noun: "entries" }, output);
         });
 
     leafCommand(entries, "get-many", "read")

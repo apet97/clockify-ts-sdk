@@ -3,7 +3,6 @@ import type { ClockifyApi, ClockifyRequestBody } from "@apet97/clockify115-sdk/r
 import type { Command } from "commander";
 
 import { UsageError } from "../failure.js";
-import { printRecords } from "../output.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
 import { registerBalanceAssignmentCommands } from "./balanceAssignment.js";
@@ -12,6 +11,7 @@ import {
     clampPageSize,
     MAX_PAGE_SIZE,
     parseIntArg,
+    printPage,
     printWrote,
     requireDateOrRfc3339,
     requireRfc3339Timestamp,
@@ -101,7 +101,7 @@ export const registerTimeOffCommand: Registrar = (program, services) => {
                     note: note ?? "",
                 };
             });
-            printRecords(rows, output);
+            printPage(rows, { page: opts.page, size: clampPageSize(opts.limit), noun: "requests" }, output);
         });
 
     leafCommand(timeoff, "submit", "write")

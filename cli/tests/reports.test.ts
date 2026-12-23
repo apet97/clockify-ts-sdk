@@ -368,14 +368,14 @@ describe("reports command", () => {
         expect(captured.weekly).toHaveLength(0);
     });
 
-    it("attendance sends workspaceId, range, and the required (empty) attendanceFilter", async () => {
+    it("attendance sends workspaceId, range, and the page in the required attendanceFilter", async () => {
         const { client, captured } = makeClient();
         await makeProgram(client).parseAsync(["node", "clk115", "reports", "attendance"]);
         expect(captured.attendance).toHaveLength(1);
         expect(captured.attendance[0]).toMatchObject({ workspaceId: "ws-1" });
         expect(captured.attendance[0]!.dateRangeStart).toBeTypeOf("string");
         expect(captured.attendance[0]!.dateRangeEnd).toBeTypeOf("string");
-        expect(captured.attendance[0]!.attendanceFilter).toEqual({});
+        expect(captured.attendance[0]!.attendanceFilter).toEqual({ page: 1, pageSize: 50 });
     });
 });
 

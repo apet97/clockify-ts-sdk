@@ -17,7 +17,7 @@ import type { ClockifyClient } from "../client.js";
 import { UsageError } from "../failure.js";
 import { printData, printObject, printRecords, printWarning, type OutputOptions, type OutputRecord } from "../output.js";
 
-import { clampPageSize, parseIntArg, parseTimeViewMode, resolveContext, TIME_VIEW_MODE_HELP } from "./helpers.js";
+import { clampPageSize, MAX_PAGE_SIZE, parseIntArg, parseTimeViewMode, resolveContext, TIME_VIEW_MODE_HELP, warnFullPage } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import { detailedRows, summaryRows, totalLine, weeklyRows } from "./report-rows.js";
 import { resolveClientId, resolveProjectId } from "./resolve-refs.js";
@@ -360,9 +360,7 @@ export const registerReportsCommand: Registrar = (program, services) => {
             const { data, amountsHidden } = await runTimeReport(req, (sent) => client.reports.detailed(sent));
             if (amountsHidden) printWarning(AMOUNTS_HIDDEN, output);
             const entries = printReport(data, ["timeentries", "timeEntries"], output, detailedRows);
-            if (entries.length >= pageSize) {
-                printWarning(`Page ${page} is full (${entries.length} entries). Read on with --page ${page + 1}.`, output);
-            }
+            warnFullPage(entries.length, { page, size: pageSize, noun: "entries" }, output);
         });
 
     leafCommand(reports, "weekly", "read")
@@ -400,18 +398,23 @@ export const registerReportsCommand: Registrar = (program, services) => {
         .option("--period <p>", PERIOD_HELP)
         .option("--from <date>", FROM_HELP)
         .option("--to <date>", TO_HELP)
+        .option("--page <n>", "Page number.", parseIntArg, 1)
+        .option("--page-size <n>", `Rows per page, one for each person and day (default ${DEFAULT_REPORT_PAGE_SIZE}, max ${MAX_PAGE_SIZE}).`, parseIntArg, DEFAULT_REPORT_PAGE_SIZE)
         .option("--time-view-mode <mode>", TIME_VIEW_MODE_HELP)
         .action(async function (this: Command, opts) {
             resolveRange(opts);
             const timeViewMode = optionalTimeViewMode(opts);
             const { client, workspaceId, output } = await resolveContext(this, services);
+            const { page } = opts as { page: number };
+            const pageSize = clampPageSize(opts.pageSize);
             const req: ClockifyApi.AttendanceReportsRequest = {
                 workspaceId,
                 ...resolveWholeDays(opts, await accountClock(client, output)),
-                attendanceFilter: {},
+                attendanceFilter: { page, pageSize },
                 ...(timeViewMode !== undefined ? { timeViewMode } : {}),
             };
             const data = await client.reports.attendance(req);
-            printReport(data, ["groupOne", "entities"], output, (rows) => rows as OutputRecord[]);
+            const days = printReport(data, ["groupOne", "entities"], output, (rows) => rows as OutputRecord[]);
+            warnFullPage(days.length, { page, size: pageSize, noun: "rows" }, output);
         });
 };

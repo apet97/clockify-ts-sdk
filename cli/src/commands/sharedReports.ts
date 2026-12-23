@@ -1,23 +1,35 @@
+import { policy } from "@apet97/clockify115-sdk/behavior";
 import { findSharedReport } from "@apet97/clockify115-sdk/lookup";
 import { defined, SHARED_REPORT_TYPES, type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
 import { sharedReportConflicts, sharedReportUpdate } from "@apet97/clockify115-sdk/updates";
 import type { Command } from "commander";
 
 import { LookupError, UsageError } from "../failure.js";
-import { printObject, printRecords, type OutputRecord } from "../output.js";
+import { printObject, type OutputRecord } from "../output.js";
 import { dispatchedWrite, replacingWrite } from "../write-outcome.js";
 
 import {
+    clampPageSize,
+    MAX_PAGE_SIZE,
+    parseIntArg,
     parseTimeViewMode,
     printDeleted,
+    printPage,
     printWrote,
     resolveBaseContext,
     resolveContext,
     splitList,
     TIME_VIEW_MODE_HELP,
+    warnFullPage,
 } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
+
+/** A detailed report has one page of its entries, and names the page beside them. */
+interface ViewedReport {
+    timeentries?: unknown;
+    filters?: { filter?: { detailedFilter?: { page?: number; pageSize?: number } | null } };
+}
 
 async function readReportBody(response: {
     arrayBuffer: () => Promise<ArrayBuffer>;
@@ -36,6 +48,9 @@ async function readReportBody(response: {
     }
 }
 
+const DEFAULT_LINK_LIMIT = policy.paging.default;
+const { reportCap: MAX_REPORT_PAGE_SIZE, reportDefault: DEFAULT_REPORT_PAGE_SIZE } = policy.paging;
+
 const SHARED_REPORT_VIEW_EXPORT_TYPES = ["JSON_V1", "JSON", "CSV"] as const;
 
 const idList = (value: unknown): string[] | undefined => typeof value === "string" ? splitList(value) : undefined;
@@ -48,9 +63,13 @@ export const registerSharedReportsCommand: Registrar = (program, services) => {
     leafCommand(shared, "list", "read")
         .description("List the workspace's shared (public-link) reports.")
         .addHelpText("after", "\nExamples:\n" + "  $ clk115 shared-reports list\n")
-        .action(async function (this: Command) {
+        .option("--limit <n>", `Items per page (default ${DEFAULT_LINK_LIMIT}, max ${MAX_PAGE_SIZE}).`, parseIntArg, DEFAULT_LINK_LIMIT)
+        .option("--page <n>", "Page number.", parseIntArg, 1)
+        .action(async function (this: Command, opts) {
             const { client, workspaceId, output } = await resolveContext(this, services);
-            const response = await client.sharedReports.list({ workspaceId });
+            const { page } = opts as { page: number };
+            const pageSize = clampPageSize(opts.limit);
+            const response = await client.sharedReports.list({ workspaceId, page, pageSize });
             const rows = (response.reports ?? []).map((report) => ({
                 id: report.id ?? "",
                 name: report.name ?? "",
@@ -58,7 +77,7 @@ export const registerSharedReportsCommand: Registrar = (program, services) => {
                 isPublic: report.isPublic === true,
                 link: report.link ?? "",
             }));
-            printRecords(rows, output);
+            printPage(rows, { page, size: pageSize, noun: "shared reports" }, output);
         });
 
     leafCommand(shared, "view", "read")
@@ -67,6 +86,8 @@ export const registerSharedReportsCommand: Registrar = (program, services) => {
             "--export-type <type>",
             "Text-safe export type: JSON_V1, JSON, or CSV (default JSON_V1).",
         )
+        .option("--page <n>", "Page of a detailed report (default: the first).", parseIntArg)
+        .option("--page-size <n>", `Entries per page of a detailed report (max ${MAX_REPORT_PAGE_SIZE}; default: what the report stores, usually ${DEFAULT_REPORT_PAGE_SIZE}).`, parseIntArg)
         .option("--time-view-mode <mode>", TIME_VIEW_MODE_HELP)
         .description(
             "View a shared report's rendered data by ID (reports host; not workspace-scoped).",
@@ -94,12 +115,22 @@ export const registerSharedReportsCommand: Registrar = (program, services) => {
             const exportType = candidate as NonNullable<
                 ClockifyApi.ViewSharedReportsRequest["exportType"]
             >;
+            const given = defined({
+                page: opts.page as number | undefined,
+                pageSize: opts.pageSize === undefined ? undefined : clampPageSize(opts.pageSize, MAX_REPORT_PAGE_SIZE),
+            });
             const response = await client.sharedReports.view({
                 sharedReportId: id,
                 exportType,
+                ...given,
                 ...(timeViewMode !== undefined ? { timeViewMode } : {}),
             });
-            printObject(await readReportBody(response), output);
+            const report = await readReportBody(response);
+            printObject(report, output);
+            const { timeentries: entries, filters } = report as ViewedReport;
+            if (!Array.isArray(entries)) return;
+            const { page, pageSize: size } = { page: 1, pageSize: DEFAULT_REPORT_PAGE_SIZE, ...filters?.filter?.detailedFilter, ...given };
+            warnFullPage(entries.length, { page, size, noun: "entries", also: ` --page-size ${size}` }, output);
         });
 
     leafCommand(shared, "create", "write")

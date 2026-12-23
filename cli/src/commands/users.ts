@@ -2,11 +2,11 @@ import { DAYS_OF_WEEK, type ClockifyApi, type ClockifyRequestBody } from "@apet9
 import type { Command } from "commander";
 
 import { UsageError } from "../failure.js";
-import { printObject, printRecords } from "../output.js";
+import { printObject } from "../output.js";
 import { printReceipt } from "../receipt.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
-import { clampPageSize, DEFAULT_PAGE_LIMIT, PAGE_LIMIT_HELP, parseIntArg, printWrote, resolveBaseContext, resolveContext } from "./helpers.js";
+import { clampPageSize, DEFAULT_PAGE_LIMIT, PAGE_LIMIT_HELP, parseIntArg, printPage, printWrote, resolveBaseContext, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
@@ -55,7 +55,7 @@ export const registerUsersCommand: Registrar = (program, services) => {
                 email: email ?? "",
                 status: status ?? "",
             }));
-            printRecords(rows, output);
+            printPage(rows, { page: opts.page, size: clampPageSize(opts.limit), noun: "users" }, output);
         });
 
     leafCommand(users, "invite", "write")

@@ -7,7 +7,7 @@ import { Option, type Command } from "commander";
 import { requireWorkspaceId } from "../config.js";
 import { UsageError } from "../failure.js";
 import { globalFlags, resolveFlags } from "../flags.js";
-import { fixedColumns, printData, printObject, printRecords, type OutputRecord } from "../output.js";
+import { fixedColumns, printData, printObject, printRecords, printWarning, type OutputRecord } from "../output.js";
 import { printReceipt } from "../receipt.js";
 import { generalWrite } from "../write-outcome.js";
 
@@ -127,9 +127,10 @@ export const registerOperationsCommand: Registrar = (program, services) => {
             const output = fixedColumns(LIST_KEYS, resolveFlags(rootProgram(this)));
             const catalog = await import("@apet97/clockify115-sdk/operations");
             const found = words.length > 0 ? catalog.searchOperations(words.join(" ")) : [...catalog.operations().values()];
-            const rows = found
+            const matches = found
                 .filter(({ effect }) => opts.effect === undefined || effect === opts.effect)
-                .filter(({ tags }) => opts.tag === undefined || tags.some((tag) => tag.toLowerCase() === opts.tag!.toLowerCase()))
+                .filter(({ tags }) => opts.tag === undefined || tags.some((tag) => tag.toLowerCase() === opts.tag!.toLowerCase()));
+            const rows = matches
                 .slice(0, opts.all ? undefined : opts.limit)
                 .map(({ name, effect, method, path: route, cli, mcp, summary, deprecated }) => ({
                     name,
@@ -142,6 +143,9 @@ export const registerOperationsCommand: Registrar = (program, services) => {
                 }));
             const brief = output.mode === "table" && output.fields === undefined;
             printRecords(brief ? rows.map(({ name, effect, command, summary }) => ({ name, effect, command, summary })) : rows, output);
+            if (rows.length < matches.length && this.getOptionValueSource("limit") === "default") {
+                printWarning(`${rows.length} of ${matches.length} operations. Print every match with --all.`, output);
+            }
         });
 
     leafCommand(operations, "show", "read")
