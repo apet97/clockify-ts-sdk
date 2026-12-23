@@ -146,3 +146,14 @@ test("an automatic entry that no recording shows gets a 501 that names what deci
         await run.local.close();
     }
 });
+
+test("a coming holiday whose automatic entry is switched off leaves the reads open when its day has passed", async () => {
+    for (const later of [{}, { datePeriod: { startDate: "2027-12-08", endDate: "2027-12-08" } }]) {
+        const { local, userId, holiday, send } = workspace(), day = { startDate: "2026-12-08", endDate: "2026-12-08" };
+        const { body: { id } } = await holiday({ datePeriod: day });
+        const off = { name: "Closed", datePeriod: day, occursAnnually: false, everyoneIncludingNew: true, automaticTimeEntryCreation: { enabled: false, defaultEntities: {} }, ...later };
+        assert.equal((await send("PUT", "/holidays/" + id, off)).status, 200);
+        await local.advance(3 * 86_400_000);
+        assert.deepEqual(await send("GET", `/user/${userId}/time-entries`), { status: 200, body: [] });
+    }
+});

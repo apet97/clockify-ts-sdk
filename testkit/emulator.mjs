@@ -22,7 +22,7 @@ import { newRate, PROJECT_RATE, seededRates } from "./emulator-people-rules.mjs"
 import { queueProbe } from "./emulator-probe-queue.mjs";
 import { readQuery } from "./emulator-query.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
-import { assigneeRefusal, estimateRefusal, isManager, ownProjectAnswer, recordConflict } from "./emulator-projects.mjs";
+import { assigneeRefusal, estimateRefusal, isManager, ownProjectAnswer, recordConflict, unreadableEstimate } from "./emulator-projects.mjs";
 import { deletedAssignment } from "./emulator-timeoff.mjs";
 import { administers, creationRefused, namedOwner, rosterAssignment, tasksReserved } from "./emulator-controls.mjs";
 import { explained, find, malformedId, misplaced, nameTaken, notInSet, unseen, weekStartOf } from "./emulator-values.mjs";
@@ -179,6 +179,10 @@ export function settingRefusal(route, { body, query }, settings, { role, userId,
             return unseen("No recording sends this request with a since that lies in the future.", "body.since");
         }
     }
+    // So is such a rate inside a project (measured 2026-12-23).
+    if (/^projects\.(?:create|update)$/.test(action) && administers(role) && [body?.hourlyRate, body?.costRate].some(rate => Date.parse(rate?.since) > now)) {
+        return { status: 400, code: 501, message: futureSince };
+    }
     if (moduleOff[action]?.(settings)) return { status: 403, code: 501, message: "Access Denied" };
     const manual = body && typeof body === "object" && !Array.isArray(body) && body.end != null;
     if (settings.timeTrackingMode === "STOPWATCH_ONLY" && manual && typeof workspaceName === "string") {
@@ -291,9 +295,8 @@ function projectRefusal(verb, input, seed, { projectId: id, userId }, role, rese
         }
         // These two roles change the members of no project (write-errors-*.json rows 39 to 46, live-project-writes.json rows 67, 68, 88 and 89).
         if (/^(setMembers|updateMemberships)$/.test(verb) && ["team_manager", "member"].includes(role)) return denied();
-        // input-limits.json, project.time-fraction.
-        if (elevated && verb === "updateEstimate" && /\.\d+[HM]/.test(input?.timeEstimate?.estimate)) return json(400, { code: 3002,
-            message: "JSON parse error: Cannot construct instance of `TimeEstimateRequest`, problem: Text cannot be parsed to a Duration" }, {}, "observed");
+        const unread = elevated && verb === "updateEstimate" && input ? unreadableEstimate(input) : undefined;
+        if (unread) return json(unread.status, { code: unread.code, message: unread.message }, {}, "observed");
         const estimate = verb === "updateEstimate" && input ? estimateRefusal(input) : undefined;
         if (estimate && elevated) return estimate.why ? estimate : refused(estimate.message);
         // An amount below zero is refused before the role. No recording shows whether these faults are too.
@@ -742,8 +745,8 @@ export function createClockifyEmulator(options = {}, addon) {
     view.writeUnlisted = replicaWrite;
     const hooks = webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
         onWebhook: options.onWebhook, webhookRetryMs: options.webhookRetryMs });
-    // An add-on emulator delivers the webhooks of the changes it makes outside the REST API.
-    addon?.connect?.(hooks.committed, holder);
+    // An add-on emulator writes the changes that it makes outside the REST API, and delivers their webhooks.
+    addon?.connect?.(hooks.committed, holder, { view, journal, nextId });
     const local = { state, view, workspace, workspaceId, userId, role, hooks, nextId, notVisible, recordedSettings, environment, journal, now: clock.now, schedule: clock.schedule,
         addonInstalled: Boolean(addon), ownUser: addon?.ownUser };
     const scope = { kiosk: false, ...options.scope };
@@ -1261,7 +1264,7 @@ export function createClockifyEmulator(options = {}, addon) {
             default: return assertNever(fault.kind);
         }
         const write = typeof prepared === "function";
-        const before = write && addon ? addon.snapshot(route) : undefined;
+        const before = write && addon ? addon.snapshot(route, changedEntries(route.action, route.params, request)) : undefined;
         if (write) keepSubmissions(state);
         const entryOwner = find(state.entries, route.params.timeEntryId)?.userId;
         let response;

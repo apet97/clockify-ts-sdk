@@ -637,3 +637,39 @@ test("the twin answers 501 for a write whose effect on an approval request no re
     // The owner's update of an approved entry is refused (role-access-matrix.json row 163).
     assert.deepEqual(await send("PUT", "/time-entries/" + id(22), { start: timeInterval.start, end: timeInterval.end, projectId: project.id, description, billable, tagIds: [] }), [403, "Can't edit approved time entry."]);
 });
+
+test("each change of a request of the seed replies with its type and its creator, as the list shows them", async () => {
+    const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/live-approval-requests.json", import.meta.url)));
+    const keys = Object.keys(rows.find(row => row.method === "PATCH" && row.status === 200 && row.response.owner).response).toSorted();
+    for (const [state, scenarios] of [["APPROVED"], ["REJECTED"], ["WITHDRAWN_SUBMISSION"], ["WITHDRAWN_APPROVAL", ["approved"]]]) {
+        const twin = createClockifyEmulator({ rateLimit: false, scenarios }), path = "/workspaces/" + twin.workspaceId + "/approval-requests";
+        const from = scenarios ? "APPROVED" : "PENDING", { id, owner } = twin.state.approvals.find(({ status }) => status.state === from);
+        const list = async status => (await (await twin.fetch(path + "?status=" + status)).json()).map(item => item.approvalRequest).find(row => row.id === id);
+        // Only the person takes a submission back.
+        const caller = state === "WITHDRAWN_SUBMISSION" ? twin.asUser(owner.userId, { settings: twin.settings }) : twin;
+        const { type, creator } = await list(from), response = await caller.fetch(path + "/" + id, { method: "PATCH", body: JSON.stringify({ state }) }), reply = await response.json();
+        assert.equal(response.status, 200, state + " " + JSON.stringify(reply));
+        assert.deepEqual([reply.type, reply.creator, reply.status.state], [type, creator, state]);
+        assert.deepEqual(Object.keys(reply).toSorted(), keys, state);
+    }
+});
+
+test("an expense whose day and whose instant lie in two weeks leaves a submission of expenses open", async () => {
+    // 30 November and 7 December 2026 are Mondays. At midnight in UTC it is still Sunday in New York.
+    const answers = async (timeZone, date, type = "EXPENSE") => {
+        const twin = createClockifyEmulator({ rateLimit: false, timeZone }), path = "/workspaces/" + twin.workspaceId + "/approval-requests";
+        const template = twin.state.expenses[0];
+        twin.state.approvals.splice(0);
+        twin.state.expenses.splice(0, Infinity, { ...template, userId: twin.userId, date });
+        twin.state.entries.splice(0, Infinity, { ...twin.state.entries[0], userId: twin.userId, timeInterval: { start: "2026-12-01T15:00:00Z", end: "2026-12-01T16:00:00Z", duration: "PT1H" } });
+        const response = await twin.fetch(path + "/" + type, { method: "POST", body: JSON.stringify({ periodStart: "2026-11-30T00:00:00Z", period: "WEEKLY" }) });
+        const { reason } = await response.json();
+        if (response.status === 501) assert.match(reason, /expense .* day/i);
+        return response.status;
+    };
+    assert.equal(await answers("America/New_York", "2026-11-30T00:00:00Z"), 501);
+    assert.equal(await answers("America/New_York", "2026-12-07T00:00:00Z"), 501);
+    assert.equal(await answers("America/New_York", "2026-12-01T00:00:00Z"), 201);
+    assert.equal(await answers("America/New_York", "2026-11-30T00:00:00Z", "TIMESHEET"), 201);
+    for (const zone of ["UTC", "Europe/Belgrade"]) assert.equal(await answers(zone, "2026-11-30T00:00:00Z"), 201);
+});

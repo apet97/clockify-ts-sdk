@@ -229,3 +229,14 @@ test("an empty text and null in a field of an invoice, a line, a payment or an i
     const right = (row, reply) => sameReply({ ...row, response: lines(row.response) }, { ...reply, body: lines(reply.body) });
     for (const name of ["live-empty-texts", "live-null-fields"]) assert.deepEqual(await differences(name, judged, right), [], name);
 });
+
+test("the lines of a seeded invoice without numbers count by their place", async () => {
+    const line = description => ({ description, quantity: 100, unitPrice: 1000, itemType: "Service", applyTaxes: "NONE" });
+    const id = "1".repeat(24), local = createClockifyEmulator({ rateLimit: false });
+    local.state.invoices.push({ ...form(local), id, workspaceId: local.workspaceId, userId: local.userId, status: "UNSENT", amount: 3000, items: ["a", "b", "c"].map(line) });
+    const path = url(local) + "/" + id, lines = ({ amount, items }) => [amount, items.map(({ order, description }) => order + description)];
+    assert.deepEqual(lines(await send(local, 200, "GET", path)), [3000, ["1a", "2b", "3c"]]);
+    // live-invoice-parts.json row 114: the answer to the deletion keeps the numbers of the other lines, and the next read counts them anew.
+    assert.deepEqual(lines(await send(local, 200, "DELETE", path + "/items/2")), [2000, ["1a", "3c"]]);
+    assert.deepEqual(lines(await send(local, 200, "GET", path)), [2000, ["1a", "2c"]]);
+});

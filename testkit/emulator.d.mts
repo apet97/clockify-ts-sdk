@@ -241,7 +241,7 @@ export interface EmulatorEnvironmentPatch {
     /** Synthetic read lag per resource in milliseconds. Zero turns it off. */
     readonly lag?: Partial<Record<EmulatorResource, number>>;
     readonly token?: "valid" | "expired";
-    /** abstain (default) answers a documented plan gate with a local 501; refuse answers a synthetic 403. */
+    /** refuse (default) answers a plan gate with the recorded or the inferred refusal of Clockify; abstain answers a local 501. */
     readonly planGates?: "abstain" | "refuse";
     /**
      * recorded (default) answers only contexts a recording covers. model also answers others from the

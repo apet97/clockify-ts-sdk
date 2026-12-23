@@ -10,10 +10,11 @@ import { approvalPerson, approvalPeriods, approvals } from "./emulator-approvals
 import { emulatorRoles, rosterAssignment } from "./emulator-controls.mjs";
 import { fromTasks, projectFields } from "./emulator-project-controls.mjs";
 import { levelAmount, membershipState, rateLevels, setMembershipStatus, workspaceMember } from "./emulator-people-rules.mjs";
+import { movedRequest } from "./emulator-timeoff.mjs";
 import { explained, malformedId, operationPath } from "./emulator-values.mjs";
 import { releaseDelivery } from "./emulator-webhooks.mjs";
 import { amountOf, clientDocument, money, projectDocument, taskDocument } from "./emulator-changes.mjs";
-import { assertNever, isoDuration, personSettings, projectDuration, zonedInterval, zonedWallClock } from "./entry-shapes.mjs";
+import { activeMembership, assertNever, isoDuration, personSettings, projectDuration, zonedInterval, zonedWallClock } from "./entry-shapes.mjs";
 
 const permissions = new Map(scopeMap.operations.map(({ operation, addonScope, service }) => [operation, { ...addonScope, service }]));
 /**
@@ -543,9 +544,6 @@ function eventPayload(local, event, { action, params }, row, body, before) {
     return row;
 }
 
-const published = (row, { start, end } = {}) =>
-    Date.parse(row.period?.start) <= Date.parse(end) && Date.parse(row.period?.end) >= Date.parse(start);
-
 /** The events of one change in the order Clockify sends them, each with the record it is about. */
 function raised(local, { action, params }, reply, body, before) {
     const event = events[action], [table] = action.split(".");
@@ -599,7 +597,8 @@ function raised(local, { action, params }, reply, body, before) {
         // The reply to a new status is empty.
         case "invoices.updateStatus": return [[event, { id: params.invoiceId }]];
         case "balances.update": return (body?.userIds ?? []).map(userId => [event, { userId }]);
-        case "scheduling.publish": return local.state.assignments.filter(row => row.published && published(row, body)).map(row => [event, row]);
+        // An assignment that was published before gets no event (measured 2026-12-23).
+        case "scheduling.publish": return local.state.assignments.filter(row => row.published && before.drafts.has(row.id)).map(row => [event, row]);
         // The reply leaves out who asked, and the balance.
         case "timeOff.withdraw": return [[event, byId(before.timeOffRequests, response.id)]];
         case "timeOff.changeTimeOffRequestStatus": {
@@ -753,7 +752,7 @@ export function emulateAddon(options) {
         return { event, path };
     });
     let urls = services(options.serviceOrigin === undefined ? serviceOrigin(region, developer) : localServices(options));
-    let commit, holderOf;
+    let commit, holderOf, records;
     const trash = new Map(), changedAt = new Map(), unshown = new Map(), invented = new Map();
     /** Notes a delivery that depends on a state of the add-on that no recording shows, once for each event and change. */
     const note = (event, change, reason) => invented.set([event, change, reason].join(" "), { event, change, reason });
@@ -778,19 +777,20 @@ export function emulateAddon(options) {
             note(hook.event, removed ? "DELETED" : "STATUS_CHANGED",
                 `No recording shows what Clockify does with a delivery that is due ${removed ? removedAddon : unusual(installation)}. The twin cancelled it.`);
         },
-        connect(deliver, holder) {
+        connect(deliver, holder, stored) {
             commit = deliver;
             holderOf = holder;
+            records = stored;
         },
-        /** The state that a write is about to change. A write replaces a stored record and never edits it. */
-        snapshot({ action, params }) {
-            const { entries, expenses, projects, tasks, timeOffRequests } = local.state;
-            const removed = action === "timeEntries.delete" ? byId(entries, params.timeEntryId) :
-                action === "expenses.delete" ? byId(expenses, params.expenseId) : undefined;
+        /** The state that a write is about to change, with the IDs of the entries that its request names. A write replaces a stored record and never edits it. */
+        snapshot({ action, params }, touched) {
+            const { entries, expenses, projects, tasks, timeOffRequests, assignments } = local.state;
+            const removed = action === "expenses.delete" ? [byId(expenses, params.expenseId)] :
+                ["timeEntries.delete", "timeEntries.deleteMany"].includes(action) ? touched.map(id => byId(entries, id)) : [];
             // Clockify keeps a deleted entry or expense where the user can restore it.
-            if (removed) trash.set(removed.id, structuredClone(removed));
-            return { removed, entries: [...entries], projects: [...projects], tasks: [...tasks], timeOffRequests: [...timeOffRequests],
-                pending: pendingRequests(local.state) };
+            for (const row of removed) if (row) trash.set(row.id, structuredClone(row));
+            return { removed: removed[0], entries: [...entries], projects: [...projects], tasks: [...tasks], timeOffRequests: [...timeOffRequests],
+                drafts: new Set(assignments.filter(row => row.published === false).map(({ id }) => id)), pending: pendingRequests(local.state) };
         },
         discovery: path => path === jwksPath ? Response.json(tokens.jwks) : undefined,
         get subscriptions() { return status === "ACTIVE" ? installation.hooks : []; },
@@ -1045,7 +1045,7 @@ export function emulateAddon(options) {
     /** Make a change as the workspace user does in Clockify's app, then deliver the webhooks it causes. */
     async function act(change, input = {}) {
         if (!ADDON_EMULATOR_CHANGES.includes(change)) throw new TypeError(`Choose a change: ${ADDON_EMULATOR_CHANGES.join(", ")}.`);
-        const { state } = local;
+        const { state } = local, { view, journal, nextId: newId } = records;
         const at = new Date(local.now()).toISOString();
         const known = (row, what) => {
             if (!row) throw new TypeError(`Unknown ${what}.`);
@@ -1053,7 +1053,6 @@ export function emulateAddon(options) {
         };
         const member = id => known(state.users.find(user => user.id === id), "user");
         const caller = member(userId);
-        const newId = () => randomBytes(idBytes).toString("hex");
         followPeriod(state, local.workspace);
         keepSubmissions(state);
         const pending = pendingRequests(state);
@@ -1093,9 +1092,11 @@ export function emulateAddon(options) {
             case "timeOff.start":
                 row = known(state.timeOffRequests.find(item => item.id === input.requestId), "time-off request");
                 if (change === "timeOff.update") {
+                    const [moved, unknown] = input.period ? explained(() => movedRequest(row, input.period, local)) : [{}];
+                    if (!moved) throw new TypeError(unknown.reason);
+                    if (input.period) note(null, change, "No recording shows how Clockify counts the number of days of an edited request. The twin counted them as for a new request.");
                     if (input.note !== undefined) row.note = String(input.note);
-                    Object.assign(row, { updatedAt: at, updatedBy: userId });
-                    if (input.period) row.timeOffPeriod = { ...row.timeOffPeriod, period: { ...input.period } };
+                    Object.assign(row, moved, { updatedAt: at, updatedBy: userId });
                 } else if (change === "timeOff.start") {
                     if (row.status?.statusType !== "APPROVED") throw new TypeError("Only an approved time-off request starts.");
                     // The request starts when its period does: move the clock there if it lies ahead.
@@ -1114,7 +1115,8 @@ export function emulateAddon(options) {
                 row = values.map(value => {
                     const id = newId();
                     return { id, name: limited ? String(value) : String(value).split("@")[0], email: limited ? "" : String(value),
-                        status: limited ? "LIMITED" : "PENDING_EMAIL_VERIFICATION", roles: [], settings: { timeZone: "UTC" } };
+                        status: limited ? "LIMITED" : "PENDING_EMAIL_VERIFICATION", roles: [], settings: { timeZone: "UTC" },
+                        ...(!limited && { memberships: [{ ...activeMembership(local.workspaceId, id, "WORKSPACE"), membershipStatus: "PENDING" }] }) };
                 });
                 state.users.push(...row);
                 break;
@@ -1147,7 +1149,11 @@ export function emulateAddon(options) {
                 row = known(trash.get(id), "deleted record");
                 if (state[table].some(item => item.id === id)) throw new TypeError("The record is not deleted.");
                 trash.delete(id);
-                state[table].push(row);
+                if (table === "expenses") state.expenses.push(row);
+                else {
+                    view.writeUnlisted(table, id, row);
+                    journal.push({ table, id, at: local.now(), kind: "restored" });
+                }
                 break;
             }
             case "timeEntries.split": {
@@ -1159,10 +1165,8 @@ export function emulateAddon(options) {
                 if (!(cut > from && cut < to)) throw new TypeError("Split an entry inside its interval, or a running one before now.");
                 const iso = ms => new Date(ms).toISOString().replace(".000Z", "Z");
                 const part = (first, last) => ({ start: first, end: last ?? null, duration: last ? isoDuration(first, last) : null, ...(timeZone && { timeZone }) });
-                const second = { ...structuredClone(entry), id: newId(), timeInterval: part(iso(cut), end) };
-                entry.timeInterval = part(start, iso(cut));
-                state.entries.push(second);
-                row = [entry, second];
+                row = [{ ...entry, timeInterval: part(start, iso(cut)) }, { ...structuredClone(entry), id: newId(), timeInterval: part(iso(cut), end) }];
+                for (const half of row) view.write("entries", half.id, half);
                 break;
             }
             default: return assertNever(change);

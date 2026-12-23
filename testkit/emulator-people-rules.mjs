@@ -169,11 +169,11 @@ export function entryRates(entry, ctx) {
  */
 export function newRate(level, field, since, ctx, concerns) {
     const { state } = ctx, from = Date.parse(since ?? new Date(ctx.now()).toISOString().slice(0, 10));
-    state.entries = state.entries.map(entry => {
-        if (!concerns(entry) || Date.parse(entry.timeInterval.start) < from || rateSources.get(entry[field]) < level) return entry;
+    for (const entry of [...state.entries]) {
+        if (!concerns(entry) || Date.parse(entry.timeInterval.start) < from || rateSources.get(entry[field]) < level) continue;
         const rate = rateOf(field, entry, ctx), recorded = level < PERSON_RATE && !inApprovedWeek(entry, state);
-        return { ...entry, [field]: recorded || rate?.amount === entry[field]?.amount ? rate : undefined };
-    });
+        ctx.view.writeUnlisted("entries", entry.id, { ...entry, [field]: recorded || rate?.amount === entry[field]?.amount ? rate : undefined });
+    }
 }
 
 /** Whether `newRate` took this rate away from the entry. A seeded entry without rates does not have the field. */

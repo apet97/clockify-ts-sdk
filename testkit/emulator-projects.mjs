@@ -1,5 +1,6 @@
 import { administers, assignedTask, managesProject, rosterAssignment, tasksReserved } from "./emulator-controls.mjs";
 import { seesProject } from "./emulator-entities.mjs";
+import { refusal, whole } from "./emulator-money.mjs";
 import { estimatedTasks, fromTasks, noTimeEstimate } from "./emulator-project-controls.mjs";
 import { formatDuration, projectColor, projectDuration } from "./entry-shapes.mjs";
 import { find, malformedId, nameTaken, notInSet, outside, plain, text as filled, unseen } from "./emulator-values.mjs";
@@ -82,7 +83,8 @@ export function recordConflict(action, params, body, seed) {
     if (client !== undefined) {
         if (!client) return "Client doesn't belong to Workspace";
         if (copy && client.archived !== false) return undefined;
-        if (client.archived === true) return create ? "You can not create entities for archived client." : "Can't set archived client.";
+        // A project keeps its own client in an update after somebody archived the client (measured 2026-12-23).
+        if (client.archived === true && client.id !== current?.clientId) return create ? "You can not create entities for archived client." : "Can't set archived client.";
     }
     if (!filled(name) || (!create && !copy && (client !== undefined || current?.clientId))) return undefined;
     return projectNameTaken(seed, name, body.clientId, current) ? `${name} project for client ${client?.name ?? ""} already exists.` : undefined;
@@ -414,7 +416,8 @@ export function projectRows(rows, query, ctx, headers) {
     if (column === "BUDGET") return ordered(rows, "NAME"); // Clockify accepts BUDGET and lists by name, in both directions.
     // Projects with the same total or progress come in the order of their names (live-project-writes.json rows 197 to 200), and those of the same client too
     // (live-page-sizes.json rows 87 to 91).
-    const by = { CLIENT_NAME: (a, b) => text(clientName(a), clientName(b)), PROGRESS: (a, b) => used.get(a) - used.get(b) };
+    // Capital letters do not count, and the projects without a client come first (measured 2026-12-23 with the clients a, b, C and D).
+    const by = { CLIENT_NAME: (a, b) => text(clientName(a).toLowerCase(), clientName(b).toLowerCase()), PROGRESS: (a, b) => used.get(a) - used.get(b) };
     const sorted = ordered(rows, column, query["sort-order"], by[column], ["DURATION", "PROGRESS", "CLIENT_NAME"].includes(column) ? columns.NAME : undefined);
     // For the descending order, and for projects without a client, the names in the recording run like the IDs, so that either may decide
     // (probe-project-lists.json rows 18 and 19).
@@ -518,6 +521,17 @@ export function estimateRefusal({ timeEstimate, budgetEstimate }) {
 }
 
 /**
+ * The refusal of an amount that Clockify cannot read: a duration with a fraction (input-limits.json, project.time-fraction) or a text that does not begin
+ * as one, and a word as a budget (measured 2026-12-23 with "8h", "08:00" and "abc").
+ */
+export function unreadableEstimate({ timeEstimate, budgetEstimate }) {
+    const time = timeEstimate?.estimate, budget = whole(budgetEstimate?.estimate, "long");
+    return typeof time === "string" && /\.\d+[HM]|^[^\s+\-Pp]/.test(time) ?
+        refusal("JSON parse error: Cannot construct instance of `TimeEstimateRequest`, problem: Text cannot be parsed to a Duration", 400, 3002) :
+        budget?.status ? budget : undefined;
+}
+
+/**
  * The two estimates of a project after a write (live-project-writes.json rows 15 to 33, live-project-details.json rows 11 to 28). The active one takes the values of the request, an amount without its fraction (input-limits.json
  * row 53). The other one turns inactive and keeps its values and its reset, whatever the request says about them and also when it
  * leaves the estimate out (live-estimate-left-out.json rows 11 to 28). Without an active one both lose their reset. An inactive
@@ -526,6 +540,9 @@ export function estimateRefusal({ timeEstimate, budgetEstimate }) {
 export function estimatesAfter(project, body, state) {
     const held = { timeEstimate: { ...noTimeEstimate, ...project.estimate, ...project.timeEstimate }, budgetEstimate: project.budgetEstimate ?? null };
     const on = Object.keys(held).find(key => body[key]?.active), next = {};
+    // Clockify also reads a budget of digits in a text (measured 2026-12-23).
+    const readable = { timeEstimate: isDuration, budgetEstimate: value => Number.isFinite(whole(value)) }, unread = Object.keys(held).find(key => body[key]?.estimate != null && !readable[key](body[key].estimate));
+    if (unread) return outside("The amount of this estimate is recorded only as " + (unread === "timeEstimate" ? durationForm : "a number") + ".", "body." + unread + ".estimate");
     const summed = Object.keys(held).find(key => key !== on && fromTasks(held[key]) && estimatedTasks(state, project.id, key).length);
     if (summed) return outside("No recording shows the amount that an estimate from tasks has after it turns inactive.", "body." + summed);
     if (on) {

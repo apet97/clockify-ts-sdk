@@ -20,7 +20,8 @@ const hiddenKeys = value => Array.isArray(value) ? value.flatMap(hiddenKeys) : v
     Object.entries(value).flatMap(([key, item]) => [...(fieldName(key) === key ? [] : [key]), ...hiddenKeys(item)]) : [];
 const literal = text => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-const anyOf = texts => [...new Set(texts)].filter(Boolean).sort((a, b) => b.length - a.length).map(literal).join("|");
+/** Finds each of the texts, as it is and as a reason quotes it with JSON.stringify. */
+const anyOf = texts => [...new Set(texts.flatMap(text => [text, JSON.stringify(text).slice(1, -1)]))].filter(Boolean).sort((a, b) => b.length - a.length).map(literal).join("|");
 
 /** A text of the refusal with each key that the form masks written as <key>, as in the form. */
 function withoutKeys(text, keys) {

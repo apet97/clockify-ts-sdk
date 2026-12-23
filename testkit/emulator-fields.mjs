@@ -434,8 +434,9 @@ export function fieldResult(verb, params, request, ctx) {
         view.write("customFields", field.id, null);
         // An entry keeps the values of a field that is only inactive, and loses those of a deleted one
         // (entry-rules-2026-12-22.json, field.inactive.read and field.deleted.read).
-        state.entries = state.entries.map(entry => entry.customFieldValues?.some(value => value?.customFieldId === field.id) ?
-            { ...entry, customFieldValues: entry.customFieldValues.filter(value => value?.customFieldId !== field.id) } : entry);
+        for (const entry of state.entries.filter(({ customFieldValues }) => customFieldValues?.some(value => value?.customFieldId === field.id))) {
+            view.writeUnlisted("entries", entry.id, { ...entry, customFieldValues: entry.customFieldValues.filter(value => value?.customFieldId !== field.id) });
+        }
         // A profile loses the value of the deleted field and keeps the person's working week.
         state.memberProfiles = state.memberProfiles.flatMap(profile => {
             if (profile.customFieldId !== field.id) return [profile];

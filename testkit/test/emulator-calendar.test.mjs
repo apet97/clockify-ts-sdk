@@ -124,3 +124,13 @@ test("a seeded time-off request is known to the behaviour model, which can withd
     assert.equal((await withdraw()).ok, false);
     assert.throws(() => createClockifyEmulator({ seed: { timeOff: [] } }), /Unknown or invalid emulator seed timeOff/);
 });
+
+test("a fault of a write passes the holidays of a period and hits the write after it", async () => {
+    for (const kind of ["before-write", "after-write", "disconnect-after-write", "timeout-after-write"]) {
+        const local = createClockifyEmulator({ rateLimit: false, faults: [{ kind, remaining: 1 }] }), root = "/workspaces/" + local.workspaceId;
+        const period = new URLSearchParams({ "assigned-to": local.userId, start: "2026-12-01T00:00:00Z", end: "2026-12-31T23:59:59Z" });
+        assert.equal((await local.fetch(root + "/holidays/in-period?" + period)).status, 200, kind);
+        const write = local.fetch(root + "/tags", { method: "POST", body: JSON.stringify({ name: "Fault" }) }).then(({ status }) => status, () => "lost");
+        assert.equal(await write, kind.startsWith("disconnect") || kind.startsWith("timeout") ? "lost" : 503, kind);
+    }
+});

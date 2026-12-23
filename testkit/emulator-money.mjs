@@ -38,10 +38,10 @@ export function decimal(value) {
     if (typeof value === "number") return value;
     if (typeof value === "string") return number.test(value) ? Number(value) : word.test(value) ? unreadable("java.lang.Double", value) : undefined;
 }
-/** As `decimal`, for a field that holds whole numbers: the fraction is dropped. A number in a string is recorded only as digits. */
-export function whole(value) {
+/** As `decimal`, for a field that holds whole numbers of a Java type: the fraction is dropped. A number in a string is recorded only as digits. */
+export function whole(value, type = "java.lang.Long") {
     if (typeof value === "number") return Number.isSafeInteger(Math.trunc(value)) ? Math.trunc(value) : undefined;
-    if (typeof value === "string") return /^\d{1,15}$/.test(value) ? Number(value) : word.test(value) ? unreadable("java.lang.Long", value) : undefined;
+    if (typeof value === "string") return /^\d{1,15}$/.test(value) ? Number(value) : word.test(value) ? unreadable(type, value) : undefined;
 }
 
 const read = parse => value => { const result = parse(value); return Boolean(result?.status) || Number.isFinite(result); };

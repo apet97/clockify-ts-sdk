@@ -366,8 +366,10 @@ function namedRecord({ table, verb, params, body, query, page, headers, source, 
         if (body.color !== undefined && !/^#[0-9A-Fa-f]{6}$/.test(body.color)) return wants("color", "a #RRGGBB color");
         if (body.note !== undefined && body.note !== null && typeof body.note !== "string") return wants("note", "text or null");
     }
-    if (projects && body.clientId != null && body.clientId !== "" &&
-        find(state.clients, body.clientId)?.archived !== false) return wants("clientId", "a seeded client that is not archived");
+    const client = projects && body.clientId ? find(state.clients, body.clientId) : undefined;
+    if (projects && body.clientId != null && body.clientId !== "" && client?.archived !== false && !(client?.archived && client.id === current?.clientId)) {
+        return wants("clientId", "a seeded client that is not archived, or the client that the project has");
+    }
     if (!only(body, fields)) return unaccepted("body", body, fields);
     if (typeof body.name !== "string" || !body.name.trim()) return wants("name", filled);
     if (body.archived !== undefined && typeof body.archived !== "boolean") return wants("archived", flag);

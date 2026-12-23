@@ -51,11 +51,12 @@ function mayCreate({ creation }, { role, settings, scope }) {
     if (administers(role)) return true;
     if (!creation) return false;
     const [setting, policy] = creation;
-    if (settings[setting] === false) return true;
-    if (settings[setting] !== true) return undefined;
+    const only = settings.entityCreationPermissions?.[policy];
+    // Either of the two reserves the creation, as for tasks (tasksReserved).
+    if (settings[setting] !== true && !["ADMINS", "ADMINS_AND_PROJECT_MANAGERS"].includes(only)) return settings[setting] === false ? true : undefined;
     // A team manager's right is a part of its role that no request shows. A test states it in the scope.
     if (holdsRole(role, "team_manager")) return scope?.teamManagerCreation;
-    return role === "member" || settings.entityCreationPermissions?.[policy] === "ADMINS" ? false : undefined;
+    return role === "member" || only === "ADMINS" ? false : undefined;
 }
 
 /**

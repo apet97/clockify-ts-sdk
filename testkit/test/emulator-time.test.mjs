@@ -431,3 +431,26 @@ test("the default redelivery gaps stay within the measured recording", async () 
         assert.ok(ms / 1000 >= Math.min(...seen) && ms / 1000 <= Math.max(...seen) + 1, "gap " + i + " is in the measured range");
     });
 });
+
+test("a deleted field and a new rate reach the delayed reads of the entries that they change", async () => {
+    const since = "2026-11-01T00:00:00Z", e = createClockifyEmulator({ rateLimit: false, visibilityDelayMs: { timeEntries: 500 } });
+    const field = await sample(e, "/custom-fields", "POST", { name: "Code", type: "TXT", entityType: "TIMEENTRY", status: "VISIBLE" });
+    const project = await sample(e, "/projects", "POST", { name: "Delayed", billable: true, isPublic: true });
+    const { id } = await sample(e, "/time-entries", "POST", { start: "2026-12-01T08:00:00Z", end: "2026-12-01T09:00:00Z", projectId: project.id, billable: true,
+        customFields: [{ customFieldId: field.id, value: "B" }] });
+    await e.advance(500);
+    const read = async () => {
+        const { hourlyRate, customFieldValues } = await sample(e, "/time-entries/" + id);
+        return [hourlyRate.amount, customFieldValues.map(({ value }) => value)];
+    };
+    const settles = async (before, after) => {
+        assert.deepEqual(await read(), before);
+        await e.advance(500);
+        assert.deepEqual(await read(), after);
+    };
+    assert.deepEqual(await read(), [0, ["B"]]);
+    await sample(e, `/projects/${project.id}`, "PUT", { name: "Delayed", hourlyRate: { amount: 5000, since } });
+    await settles([0, ["B"]], [5000, ["B"]]);
+    await request(e, "/custom-fields/" + field.id, "DELETE");
+    await settles([5000, ["B"]], [5000, []]);
+});

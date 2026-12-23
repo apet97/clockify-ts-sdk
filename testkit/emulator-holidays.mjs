@@ -87,13 +87,12 @@ function inPeriod({ query }, ctx) {
     const zone = find(state.users, userId)?.settings?.timeZone ?? "UTC";
     // Clockify writes both times as they were sent (live-offset-days.json rows 21 and 33). No row has a part of a second that ends in 0.
     const turned = from > to && { ...refusal(400, 501, `Start datetime ${start} is greater than end datetime ${end}.`), inferred: /\.\d*0\D/.test(bounds.join()) };
+    // A function would pass for a write, and take the fault that a test keeps for one.
+    const [first, last] = from <= to ? [from, to].map(time => localDate(time, zone)) : [], own = first && person !== undefined ? byId(holidaysOf(person, state)) : [];
     return unless([...absent, ...(person === undefined ? [] : personRefusals(person, ctx)),
         from === undefined && !absent.length && refusal(400, 501, "Dates must be in ISO date format [1996-03-15T23:59:59.999Z] and 'end' must be after 'start'"),
         turned,
-    ], "query", success(200, seenBy(role, 1), () => {
-        const [first, last] = [from, to].map(time => localDate(time, zone));
-        return byId(holidaysOf(person, state)).flatMap(row => datesBetween(first, last, row).map(datePeriod => ({ ...row, datePeriod })));
-    }));
+    ], "query", success(200, seenBy(role, 1), own.flatMap(row => datesBetween(first, last, row).map(datePeriod => ({ ...row, datePeriod })))));
 }
 
 // The colour of a holiday shows only in the reply of its deletion and in the lists of changes.

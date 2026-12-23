@@ -1096,3 +1096,58 @@ test("a request in a form that no recording has answers 501 and stores nothing",
         assert.deepEqual([status, data, stored()], [400, { code: 501, message }, before]);
     }
 });
+
+test("a project keeps its own client when somebody archives the client, and takes no other archived one", async () => {
+    // Measured 2026-12-23 on developer.clockify.me: 200 with the own archived client, also together with archived, and 200 without a client.
+    const clients = [3, 4].map(number => ({ id: id(number), name: "client " + number, archived: true })), path = "/projects/" + id(20);
+    const local = twin({ seed: { clients, projects: [project(20, "one", { clientId: id(3) })] } });
+    for (const body of [{ name: "two", clientId: id(3) }, { name: "two", clientId: id(3), archived: true }, { name: "three" }]) {
+        const { status, data } = await send(local, "PUT", path, body);
+        assert.deepEqual([status, data.name, data.clientId, data.archived], [200, body.name, id(3), body.archived ?? data.archived], JSON.stringify(body));
+    }
+    assert.deepEqual(await send(local, "PUT", path, { name: "four", clientId: id(4) }), { status: 400, data: { code: 501, message: "Can't set archived client." } });
+    assert.equal((await send(local, "GET", path)).data.name, "three");
+});
+
+test("projects by client stand without regard to capital letters, first those without a client", async () => {
+    // Measured 2026-12-23 on developer.clockify.me with the clients a, b, C and D.
+    const clients = ["b", "D", "a", "C"].map((name, at) => ({ id: id(30 + at), name, archived: false }));
+    const local = twin({ seed: { clients, projects: [...clients.map(({ id: clientId, name }, at) => project(20 + at, "zz " + name, { clientId })), project(24, "zz alone")] } });
+    const names = async order => (await send(local, "GET", "/projects?name=zz&sort-column=CLIENT_NAME&sort-order=" + order)).data.map(({ name }) => name);
+    const rising = ["zz alone", "zz a", "zz b", "zz C", "zz D"];
+    assert.deepEqual([await names("ASCENDING"), await names("DESCENDING")], [rising, rising.toReversed()]);
+});
+
+test("a rate of a project that starts in the future is refused and stores nothing", async () => {
+    // Measured 2026-12-23 on developer.clockify.me: PUT and POST, each with the billing and the cost rate.
+    const local = twin({ decisions: "recorded", seed: { projects: [project(20, "one", { hourlyRate: usd(1000) })] } }), before = structuredClone(local.state.projects);
+    const later = new Date(local.now() + 86_400_000).toISOString().replace(/\.\d+Z/, "Z"), now = new Date(local.now()).toISOString().replace(/\.\d+Z/, "Z");
+    for (const key of ["hourlyRate", "costRate"]) for (const [method, path, name] of [["PUT", "/projects/" + id(20), "one"], ["POST", "/projects", "new"]]) {
+        const { status, data } = await send(local, method, path, { name, [key]: { amount: 5000, since: later } });
+        assert.deepEqual([status, data.code], [400, 501], method + " " + key);
+        assert.match(data.message, /^You entered invalid value for field : \[since\]\..* can't be in future\./);
+    }
+    assert.deepEqual(local.state.projects, before);
+    assert.equal((await send(local, "PUT", "/projects/" + id(20), { name: "one", hourlyRate: { amount: 5000, since: now } })).data.hourlyRate.amount, 5000);
+});
+
+test("an estimate of a project that Clockify cannot read is refused and stores nothing", async () => {
+    const local = createClockifyEmulator({ rateLimit: false }), before = structuredClone(local.state.projects), path = `/projects/${local.fixtures.projects.public.id}/estimate`;
+    const active = (key, estimate, more) => send(local, "PATCH", path, { [key]: { active: true, type: "MANUAL", estimate, ...more } });
+    // Measured 2026-12-23 on developer.clockify.me: "8h" and "08:00", and the budgets "abc" and "100000".
+    const noDuration = "JSON parse error: Cannot construct instance of `TimeEstimateRequest`, problem: Text cannot be parsed to a Duration";
+    for (const [estimate, more] of [["8h"], ["08:00"], ["8"], ["8h", { type: "AUTO" }], ["8h", { active: false }]]) {
+        assert.deepEqual(await active("timeEstimate", estimate, more), { status: 400, data: { code: 3002, message: noDuration } }, estimate);
+    }
+    assert.deepEqual(await active("budgetEstimate", "abc"), { status: 400,
+        data: { code: 3002, message: 'JSON parse error: Cannot deserialize value of type `long` from String "abc": not a valid `long` value' } });
+    // Java may read these, and no recording has them.
+    for (const [key, estimates] of [["timeEstimate", ["PT8H ", "pt8h", 28_800, "P1D", ""]], ["budgetEstimate", ["1,000", "", true]]]) for (const estimate of estimates) {
+        const { status, data } = await active(key, estimate);
+        assert.deepEqual([status, data.parameter], [501, `body.${key}.estimate`], JSON.stringify(estimate));
+    }
+    assert.deepEqual(local.state.projects, before);
+    assert.equal((await active("timeEstimate", "PT8H")).data.timeEstimate.estimate, "PT8H");
+    const { timeEstimate, budgetEstimate } = (await active("budgetEstimate", "100000")).data;
+    assert.deepEqual([timeEstimate.active, timeEstimate.estimate, budgetEstimate.active, budgetEstimate.estimate], [false, "PT8H", true, 100_000]);
+});
