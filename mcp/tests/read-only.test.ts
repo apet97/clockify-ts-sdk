@@ -239,6 +239,23 @@ describe.each(SURFACES)("on %s a read-only server names no write", (surface) => 
             expect([name, args, result.isError, writesNamedIn(result)]).toEqual([name, args, false, []]);
         }
     });
+
+    it.each([
+        ["clockify_approvals_list", {}], ["clockify_time_off_policies_get", { policyId: "y1" }],
+        ["clockify_time_off_balances_list", { policyId: "y1" }], ["clockify_tasks_list", { projectId: "p1" }],
+    ])("in the refusal of %s, where the normal server does", async (name, args) => {
+        const refused = () => vi.fn<typeof globalThis.fetch>(async (input) => {
+            const { pathname } = new URL(input instanceof Request ? input.url : input);
+            if (pathname.endsWith("/user")) return Response.json(answer(pathname));
+            if (/\/workspaces(\/\w+)?$/.test(pathname)) return Response.json({ id: WORKSPACE, workspaceSettings: { adminOnlyPages: ["PROJECT"] } });
+            return Response.json({ message: "Access denied", code: 403 }, { status: 403 });
+        });
+        const refusal = async (readOnly: boolean) => report((await connectLocal(surface, readOnly, refused())).client, name, args);
+        const [all, offered] = [await refusal(false), await refusal(true)];
+        expect([all.isError, writesNamedIn(all).length]).toEqual([true, 1]);
+        expect([offered.isError, writesNamedIn(offered)]).toEqual([true, []]);
+        expect(JSON.stringify(offered)).toContain("clockify_status lists the SDK checks");
+    });
 });
 
 describe("what a read-only server leaves out", () => {

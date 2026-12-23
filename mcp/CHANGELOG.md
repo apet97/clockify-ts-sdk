@@ -80,6 +80,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 - `clockify_demo_seed` without a date no longer makes an entry in the future. The entry is 09:00 to 09:15 UTC, and before 09:15 UTC it now goes on the day before.
 - `clockify_scheduling_assignments_create`, `clockify_schedule_work`, `clockify_scheduling_publish` and `clockify_scheduling_capacity` say that `start` and `end` need a time and a zone. Clockify refuses a plain date.
 - `clockify_api_time_entries_start_timer` warns with `value_not_kept` when Clockify's answer has lost a field that the tool carried, by the ID of the entry. For a member or a team manager, Clockify drops a task that is done and answers 200. The tool also reads at most four entries at a time.
+- On a read-only server, the explanation of a 403 names no write tool.
 - A confirmed write that failed before anything was applied, for example for Clockify's rate limit, says that its `confirm_token` is used up. Its recovery is `retryable: false` and offers the same call with `dry_run: true`. Before, it said that the call could be sent again, and the repeat was always refused.
 - `clockify_entries_get_many` says that one unknown or deleted ID refuses the whole call, and its error names the ID to take out. Before, the description promised that unknown IDs are left out.
 - `clockify_custom_fields_list` lists the custom fields of users too, not only those of time entries.

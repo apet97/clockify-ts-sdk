@@ -22,7 +22,7 @@ import { listedInputSchema, memoizeListedSchema } from "./listed-schema.js";
 import { canonicalJson, ConfirmationError, ConfirmationTokenStore, type ConfirmationScope } from "./orchestration/confirmation.js";
 import { MCP_RESULT_OUTPUT_SCHEMA } from "./output-schema.js";
 import { rateLimitRefusal, refusedByBudget, withRateLimitBudget } from "./rate-limit-budget.js";
-import { offeredActions, readOnlyCall } from "./read-only.js";
+import { offeredActions, offeredSentences, readOnlyCall } from "./read-only.js";
 import { currentRequestSignal, throwIfRequestAborted, withRequestSignal } from "./request-cancellation.js";
 import { MissingCredentialsError } from "./setup-error.js";
 import { authorizeToolRequest, isReadOnly, ToolAuthorizationError } from "./tool-authorization.js";
@@ -802,7 +802,7 @@ async function explainForbidden(server: McpServer, name: string, result: CallToo
     const ctx = toolContexts.get(server);
     const access =
         ctx === undefined || ctx.setupError || !hasRecoveryHint(name) ? undefined : await ctx.workspaceAccess?.({ fresh: true }).catch(() => undefined);
-    const explanation = permissionHint(name, access, ctx?.workspaceId) ?? FORBIDDEN_HINT;
+    const explanation = offeredSentences(permissionHint(name, access, ctx?.workspaceId) ?? FORBIDDEN_HINT);
     const specific = envelope.changed !== undefined || envelope.recovery?.tool !== undefined;
     const verify = writeOutcome.getStore()?.needsVerification === true ? VERIFY_WRITE : undefined;
     envelope.recovery = specific

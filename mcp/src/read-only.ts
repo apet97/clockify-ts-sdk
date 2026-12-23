@@ -17,3 +17,6 @@ const WRITE_TOOL = new RegExp(`\\b(?:${WRITE_TOOLS.join("|")})\\b`);
 export const namesWriteTool = (text: string): boolean => WRITE_TOOL.test(text);
 
 export const isOfferedText = (text: string): boolean => readOnlyCall.getStore() !== true || !namesWriteTool(text);
+
+/** The sentences of a text that name no tool which a read-only server lacks. */
+export const offeredSentences = (text: string): string => text.split(/(?<=\.) /).filter(isOfferedText).join(" ");
