@@ -70785,7 +70785,7 @@
    "op": "replace",
    "path": "/components/schemas/UpdateInvoiceRequest/properties/visibleZeroFields/description",
    "was": "1a2db2a1d7d96425",
-   "value": "Represents one or more zero value invoice fields that will be visible. Left out, it is cleared."
+   "value": "Decides whether a tax is charged: `TAX` for `taxPercent`, `TAX_2` for `tax2Percent`. Left out, it is cleared and both tax amounts become 0 (measured 2026-12-23)."
   },
   {
    "op": "add",
