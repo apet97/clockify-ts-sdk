@@ -24,7 +24,7 @@ describe("time on a billable project", () => {
         const project = async (name: string, billable: boolean) => (await run.client.projects.create({ workspaceId: run.workspaceId, name, billable })).id!;
         const paid = await project("Website", true), free = await project("Internal", false);
         const flags = () => run.twin.state.entries.filter((entry) => ["Copy", "Call"].includes(String(entry.description))).map((entry) => entry.billable);
-        return { ...run, paid, free, flags };
+        return { ...run, project, paid, free, flags };
     }
 
     it.each([
@@ -50,5 +50,45 @@ describe("time on a billable project", () => {
         await write("clockify_log_work", { project: "Internal", description: "Copy", ...worked });
         expect(flags()).toEqual([false]);
         expect(sent.at(-1)?.body).not.toHaveProperty("billable");
+    });
+});
+
+describe("a change of one entry", () => {
+    async function entry() {
+        const run = await session();
+        const tag = async (name: string) => (await run.client.tags.create({ workspaceId: run.workspaceId, name })).id!;
+        const project = async (name: string, billable: boolean) => (await run.client.projects.create({ workspaceId: run.workspaceId, name, billable })).id!;
+        const tags = [await tag("remote"), await tag("urgent"), await tag("meeting")] as const;
+        const paid = await project("Website", true), free = await project("Internal", false);
+        const { id } = await run.client.timeEntries.create({
+            workspaceId: run.workspaceId, start: "2026-12-16T08:00:00Z", end: "2026-12-16T09:00:00Z", description: "Call", projectId: free, tagIds: tags.slice(0, 2),
+        });
+        const stored = () => run.twin.state.entries.find((one) => one.id === id)!;
+        return { ...run, id: id!, tags, paid, stored };
+    }
+
+    it("adds a named tag and keeps the others", async () => {
+        const { write, id, tags, stored } = await entry();
+        await write("clockify_fix_entry", { entry_id: id, tag: "meeting" });
+        expect(stored().tagIds).toEqual([...tags]);
+        await write("clockify_fix_entry", { entry_id: id, tag_ids: [tags[2]] });
+        expect(stored().tagIds).toEqual([tags[2]]);
+    });
+
+    it("says that moved time does not take the flag of the new project", async () => {
+        const { call, write, warnings, id, paid, stored } = await entry();
+        const moved = await call("clockify_fix_entry", { entry_id: id, project: "Website" });
+        expect(stored()).toMatchObject({ projectId: paid, billable: false });
+        expect(moved.text).toContain("Pass billable: true");
+        await write("clockify_fix_entry", { entry_id: id, billable: true });
+        expect(warnings).toEqual(["billable_kept"]);
+    });
+
+    it("gives a timer the flag of the project that it gets when it stops", async () => {
+        const { write, warnings, twin } = await entry();
+        await write("clockify_start_work", { description: "Copy" });
+        await write("clockify_stop_work", { project: "Website" });
+        expect(twin.state.entries.find((one) => one.description === "Copy")).toMatchObject({ billable: true });
+        expect(warnings).toEqual([]);
     });
 });
