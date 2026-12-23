@@ -112,7 +112,7 @@ The twin answers these operations as a cassette shows them. No full recorded rep
 | `list` | yes | 389 of 417 | 3 of 3 | all | [row 8](../spec/evidence/recordings/live-roles.json) |
 | `filterWorkspaceUsers` | yes | 82 of 98 | 2 of 2 | all | [row 9](../spec/evidence/recordings/live-roles.json) |
 | `updateUserCustomFieldValue` | yes | 2 of 5 | 1 of 1 | admin; not owner | [row 63](../spec/evidence/recordings/reads-effect-e1-admin.json) |
-| `findUserTeamManagers` | yes | 1,026 of 1,267 | 2 of 2 | owner, admin | [row 39](../spec/evidence/recordings/live-other-roles.json) |
+| `findUserTeamManagers` | yes | 1,042 of 1,287 | 2 of 2 | owner, admin | [row 39](../spec/evidence/recordings/live-other-roles.json) |
 | `giveRole` | yes | 2 of 5 | 3 of 3 | admin; not owner | [row 38](../spec/evidence/recordings/reads-effect-e1-admin.json) |
 | `removeRole` | yes, no body | 3 of 3 | 2 of 2 | owner | [row 6](../spec/evidence/recordings/repeats-fixes3.json) |
 
@@ -159,7 +159,7 @@ The twin answers these operations as a cassette shows them. No full recorded rep
 | Operation | Success | Rows that match | Refusals | Roles | Proof |
 | --- | --- | ---: | --- | --- | --- |
 | `list` | yes | 2,443 of 2,616 | 2 of 2 | all | [row 10](../spec/evidence/recordings/probe-project-records.json) |
-| `create` | yes | 3,997 of 4,006 | 4 of 4 | all | [row 279](../spec/evidence/recordings/live-more-time-forms.json) |
+| `create` | yes | 3,999 of 4,008 | 4 of 4 | all | [row 279](../spec/evidence/recordings/live-more-time-forms.json) |
 | `createFromTemplate` | yes | 268 of 276 | 4 of 4 | all | [row 157](../spec/evidence/recordings/live-project-writes.json) |
 | `get` | yes | 9,679 of 9,769 | 2 of 3, not 404 | all | [row 34](../spec/evidence/recordings/probe-project-records.json) |
 | `update` | yes | 4,176 of 4,202 | 3 of 3 | owner, admin, project manager | [row 122](../spec/evidence/recordings/live-rates-on-entries.json) |
@@ -209,7 +209,7 @@ The twin answers these operations as a cassette shows them. No full recorded rep
 
 | Operation | Success | Rows that match | Refusals | Roles | Proof |
 | --- | --- | ---: | --- | --- | --- |
-| `create` | yes | 13,937 of 14,074 | 4 of 4 | all | [row 39](../spec/evidence/recordings/directory-custom-field-use.json) |
+| `create` | yes | 13,989 of 14,126 | 4 of 4 | all | [row 39](../spec/evidence/recordings/directory-custom-field-use.json) |
 | `getMultipleTimeEntries` | yes | 1,251 of 1,260 | 4 of 4 | all | [row 48](../spec/evidence/recordings/reads-role-admin-nulls.json) |
 | `markInvoiced` | yes, no body | 184 of 186 | 4 of 5, not 403 | owner, admin | [row 433](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
 | `listInProgress` | yes | 2,196 of 2,216 | 3 of 3 | owner, admin, team manager, member; not project manager | [row 120](../spec/evidence/recordings/live-pages-of-people.json) |
@@ -355,14 +355,14 @@ The twin answers these operations as a cassette shows them. No full recorded rep
 
 | Operation | Success | Rows that match | Refusals | Roles | Proof |
 | --- | --- | ---: | --- | --- | --- |
-| `list` | yes | 578 of 988 | 4 of 4 | owner, admin; not team manager | [row 26](../spec/evidence/recordings/live-approval-details.json) |
-| `submit` | yes | 103 of 113 | 1 of 1 | owner, admin, team manager, member; not project manager | [row 2](../spec/evidence/recordings/addon-tokens-approvals.json) |
-| `resubmit` | yes | 18 of 22 | 1 of 1 | owner, admin, team manager, member; not project manager | [row 45](../spec/evidence/recordings/live-approval-details.json) |
-| `submitForUser` | yes | 25 of 26 | 2 of 2 | owner, admin | [row 92](../spec/evidence/recordings/live-approval-requests.json) |
+| `list` | yes | 616 of 1,026 | 4 of 4 | owner, admin; not team manager | [row 26](../spec/evidence/recordings/live-approval-details.json) |
+| `submit` | yes | 105 of 115 | 1 of 1 | owner, admin, team manager, member; not project manager | [row 2](../spec/evidence/recordings/addon-tokens-approvals.json) |
+| `resubmit` | yes | 20 of 24 | 1 of 1 | owner, admin, team manager, member; not project manager | [row 45](../spec/evidence/recordings/live-approval-details.json) |
+| `submitForUser` | yes | 29 of 30 | 2 of 2 | owner, admin | [row 66](../spec/evidence/recordings/live-approval-half-months.json) |
 | `resubmitForUser` | yes | 8 of 9 | 2 of 2 | owner, admin | [row 146](../spec/evidence/recordings/live-approval-requests.json) |
 | `submitForUserWithType` | yes | 32 of 34 | 2 of 2 | owner, admin | [row 97](../spec/evidence/recordings/live-approval-requests.json) |
-| `submitWithType` | yes | 61 of 61 | 2 of 2 | owner, admin, team manager, member | [row 8](../spec/evidence/recordings/live-approval-columns.json) |
-| `updateStatus` | yes | 136 of 136 | 4 of 4 | owner, admin, team manager, member | [row 16](../spec/evidence/recordings/addon-tokens-approvals.json) |
+| `submitWithType` | yes | 87 of 87 | 2 of 2 | owner, admin, team manager, member | [row 8](../spec/evidence/recordings/live-approval-columns.json) |
+| `updateStatus` | yes | 164 of 164 | 4 of 4 | owner, admin, team manager, member | [row 16](../spec/evidence/recordings/addon-tokens-approvals.json) |
 
 ### `reports`
 

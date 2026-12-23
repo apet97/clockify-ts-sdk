@@ -3504,6 +3504,294 @@
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null,
+    "approvalSettings.approvalPeriod": "MONTHLY"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.with-the-week",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/38"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.timesheet.10-12",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/45"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.timesheet.10-15",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/48"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.timesheet.11-01",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/51"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.timesheet.10-31",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/54"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.pending",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/65"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.for-the-member",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/67"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.owner-10-01T00-00-00",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/70"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.owner-09-30T21-59-59",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/73"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.owner-09-30T22-00-00",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/76"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.owner-10-15T21-59-59",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/79"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.owner-10-15T22-00-00",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/82"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.owner-10-16T00-00-00",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/85"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.owner-10-31T22-59-59",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/88"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.owner-10-31T23-00-00",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/91"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.for-the-owner",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/94"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.at-the-end",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/96"
+    }
+   ]
+  },
+  {
+   "operation": "getApprovalRequests",
+   "action": "approvals.list",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "approvalSettings.approvalPeriod": "SEMI_MONTHLY"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.with-the-week",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/38"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.timesheet.10-20",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/45"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.timesheet.10-15",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/48"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.timesheet.10-16",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/51"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.timesheet.10-31",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/54"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.pending",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/65"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.for-the-member",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/67"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.owner-10-01T00-00-00",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/70"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.owner-09-30T21-59-59",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/73"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.owner-09-30T22-00-00",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/76"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.owner-10-15T21-59-59",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/79"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.owner-10-15T22-00-00",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/82"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.owner-10-16T00-00-00",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/85"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.owner-10-31T22-59-59",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/88"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.owner-10-31T23-00-00",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/91"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.for-the-owner",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/94"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.at-the-end",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/96"
+    }
+   ]
+  },
+  {
+   "operation": "getApprovalRequests",
+   "action": "approvals.list",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
     "canSeeTimeSheet": false,
     "forceProjects": false
    },
@@ -6566,6 +6854,54 @@
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null,
+    "approvalSettings.approvalPeriod": "MONTHLY"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.pending",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/64"
+    }
+   ]
+  },
+  {
+   "operation": "getApprovalRequests",
+   "action": "approvals.list",
+   "role": "admin",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "approvalSettings.approvalPeriod": "SEMI_MONTHLY"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.pending",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/64"
+    }
+   ]
+  },
+  {
+   "operation": "getApprovalRequests",
+   "action": "approvals.list",
+   "role": "admin",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
     "canSeeTimeSheet": false,
     "forceProjects": false
    },
@@ -7172,6 +7508,54 @@
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null,
+    "approvalSettings.approvalPeriod": "MONTHLY"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.pending",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/63"
+    }
+   ]
+  },
+  {
+   "operation": "getApprovalRequests",
+   "action": "approvals.list",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "approvalSettings.approvalPeriod": "SEMI_MONTHLY"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "list.pending",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/63"
+    }
+   ]
+  },
+  {
+   "operation": "getApprovalRequests",
+   "action": "approvals.list",
+   "role": "team_manager",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
     "forceDescription": true
    },
    "decision": "allow",
@@ -7587,6 +7971,68 @@
      "plan": "ENTERPRISE",
      "case": "request.list",
      "source": "spec/evidence/recordings/live-settings-lock.json#/rows/213"
+    }
+   ]
+  },
+  {
+   "operation": "getApprovalRequests",
+   "action": "approvals.list",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "approvalSettings.approvalPeriod": "MONTHLY"
+   },
+   "decision": "deny",
+   "proof": {
+    "by": "role",
+    "refused": "spec/evidence/recordings/live-approval-months.json#/rows/62",
+    "accepted": "spec/evidence/recordings/live-approval-months.json#/rows/38"
+   },
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "list.pending",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/62"
+    }
+   ]
+  },
+  {
+   "operation": "getApprovalRequests",
+   "action": "approvals.list",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "approvalSettings.approvalPeriod": "SEMI_MONTHLY"
+   },
+   "decision": "deny",
+   "proof": {
+    "by": "role",
+    "refused": "spec/evidence/recordings/live-approval-half-months.json#/rows/62",
+    "accepted": "spec/evidence/recordings/live-approval-half-months.json#/rows/38"
+   },
+   "answers": [
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "list.pending",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/62"
     }
    ]
   },
@@ -8692,6 +9138,20 @@
      "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "before.week",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/37"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "before.week",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/37"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "submit.second",
      "source": "spec/evidence/recordings/live-approval-order.json#/rows/23"
     },
@@ -9387,6 +9847,54 @@
     "onlyAdminsCreateTask": false,
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "approvalSettings.approvalPeriod": "MONTHLY"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "resubmit",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/61"
+    }
+   ]
+  },
+  {
+   "operation": "resubmitApprovalRequest",
+   "action": "approvals.resubmit",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "approvalSettings.approvalPeriod": "SEMI_MONTHLY"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "resubmit",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/61"
+    }
+   ]
+  },
+  {
+   "operation": "resubmitApprovalRequest",
+   "action": "approvals.resubmit",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
    "decision": "allow",
@@ -9742,6 +10250,72 @@
      "case": "approval.submit_for_other",
      "record": "other",
      "source": "spec/evidence/role-access-matrix.json#/rows/116"
+    }
+   ]
+  },
+  {
+   "operation": "createApprovalForOtherDeprecated",
+   "action": "approvals.submitForUser",
+   "role": "admin",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "approvalSettings.approvalPeriod": "MONTHLY"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "submit.for-the-member",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/66"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "submit.for-the-owner",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/93"
+    }
+   ]
+  },
+  {
+   "operation": "createApprovalForOtherDeprecated",
+   "action": "approvals.submitForUser",
+   "role": "admin",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "approvalSettings.approvalPeriod": "SEMI_MONTHLY"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "submit.for-the-member",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/66"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "submit.for-the-owner",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/93"
     }
    ]
   },
@@ -12150,6 +12724,182 @@
     "onlyAdminsCreateTask": false,
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "approvalSettings.approvalPeriod": "MONTHLY"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "withdraw.owner-10-01T00-00-00",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/71"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "withdraw.owner-09-30T21-59-59",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/74"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "withdraw.owner-09-30T22-00-00",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/77"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "withdraw.owner-10-15T21-59-59",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/80"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "withdraw.owner-10-15T22-00-00",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/83"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "withdraw.owner-10-16T00-00-00",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/86"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "withdraw.owner-10-31T22-59-59",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/89"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "withdraw.owner-10-31T23-00-00",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/92"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "withdraw.for-the-owner",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/95"
+    }
+   ]
+  },
+  {
+   "operation": "updateApprovalStatus",
+   "action": "approvals.updateStatus",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "approvalSettings.approvalPeriod": "SEMI_MONTHLY"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "withdraw.owner-10-01T00-00-00",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/71"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "withdraw.owner-09-30T21-59-59",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/74"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "withdraw.owner-09-30T22-00-00",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/77"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "withdraw.owner-10-15T21-59-59",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/80"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "withdraw.owner-10-15T22-00-00",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/83"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "withdraw.owner-10-16T00-00-00",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/86"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "withdraw.owner-10-31T22-59-59",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/89"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "withdraw.owner-10-31T23-00-00",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/92"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "withdraw.for-the-owner",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/95"
+    }
+   ]
+  },
+  {
+   "operation": "updateApprovalStatus",
+   "action": "approvals.updateStatus",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
    "decision": "varies",
@@ -13074,6 +13824,110 @@
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null,
+    "approvalSettings.approvalPeriod": "MONTHLY"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "withdraw.timesheet.10-12",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/46"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "withdraw.timesheet.10-15",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/49"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "withdraw.timesheet.11-01",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/52"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "withdraw.timesheet.10-31",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/55"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "withdraw.for-the-member",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/68"
+    }
+   ]
+  },
+  {
+   "operation": "updateApprovalStatus",
+   "action": "approvals.updateStatus",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "approvalSettings.approvalPeriod": "SEMI_MONTHLY"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "withdraw.timesheet.10-20",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/46"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "withdraw.timesheet.10-15",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/49"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "withdraw.timesheet.10-16",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/52"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "withdraw.timesheet.10-31",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/55"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "withdraw.for-the-member",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/68"
+    }
+   ]
+  },
+  {
+   "operation": "updateApprovalStatus",
+   "action": "approvals.updateStatus",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
     "canSeeTimeSheet": false,
     "forceProjects": false
    },
@@ -13881,6 +14735,168 @@
     "onlyAdminsCreateTask": false,
     "onlyAdminsSeeBillableRates": true,
     "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "approvalSettings.approvalPeriod": "MONTHLY"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "submit.owner-10-01T00-00-00",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/69"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "submit.owner-09-30T21-59-59",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/72"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "submit.owner-09-30T22-00-00",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/75"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "submit.owner-10-15T21-59-59",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/78"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "submit.owner-10-15T22-00-00",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/81"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "submit.owner-10-16T00-00-00",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/84"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "submit.owner-10-31T22-59-59",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/87"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "submit.owner-10-31T23-00-00",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/90"
+    }
+   ]
+  },
+  {
+   "operation": "createApprrovalRequest_1",
+   "action": "approvals.submitWithType",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "approvalSettings.approvalPeriod": "SEMI_MONTHLY"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "submit.owner-10-01T00-00-00",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/69"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "submit.owner-09-30T21-59-59",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/72"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "submit.owner-09-30T22-00-00",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/75"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "submit.owner-10-15T21-59-59",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/78"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "submit.owner-10-15T22-00-00",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/81"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "submit.owner-10-16T00-00-00",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/84"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "submit.owner-10-31T22-59-59",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/87"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "submit.owner-10-31T23-00-00",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/90"
+    }
+   ]
+  },
+  {
+   "operation": "createApprrovalRequest_1",
+   "action": "approvals.submitWithType",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
    "decision": "allow",
@@ -14067,6 +15083,110 @@
      "case": "approval.submit_own_expense",
      "record": "own",
      "source": "spec/evidence/role-access-matrix.json#/rows/658"
+    }
+   ]
+  },
+  {
+   "operation": "createApprrovalRequest_1",
+   "action": "approvals.submitWithType",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "approvalSettings.approvalPeriod": "MONTHLY"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "submit.timesheet.10-12",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/44"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "submit.timesheet.10-15",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/47"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "submit.timesheet.11-01",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/50"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "submit.timesheet.10-31",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/53"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "submit.TIMESHEET",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/59"
+    }
+   ]
+  },
+  {
+   "operation": "createApprrovalRequest_1",
+   "action": "approvals.submitWithType",
+   "role": "member",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "approvalSettings.approvalPeriod": "SEMI_MONTHLY"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "submit.timesheet.10-20",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/44"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "submit.timesheet.10-15",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/47"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "submit.timesheet.10-16",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/50"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "submit.timesheet.10-31",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/53"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "submit.TIMESHEET",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/59"
     }
    ]
   },
@@ -93714,6 +94834,28 @@
      "plan": "ENTERPRISE",
      "case": "project",
      "source": "spec/evidence/recordings/live-approval-details.json#/rows/8"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.period",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/10"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project.period",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/10"
     },
     {
      "status": 201,
@@ -178493,6 +179635,188 @@
      "gate": "passed",
      "plan": "ENTERPRISE",
      "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/24"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/25"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/26"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/27"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/28"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/29"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/30"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/31"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/32"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/33"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/34"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/35"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/36"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/24"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/25"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/26"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/27"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/28"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/29"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/30"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/31"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/32"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/33"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/34"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/35"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/36"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
      "source": "spec/evidence/recordings/live-approval-requests.json#/rows/4"
     },
     {
@@ -185546,6 +186870,188 @@
      "plan": "ENTERPRISE",
      "case": "entry.third",
      "source": "spec/evidence/recordings/live-approval-details.json#/rows/68"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/11"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/12"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/13"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/14"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/15"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/16"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/17"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/18"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/19"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/20"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/21"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/22"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/23"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/11"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/12"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/13"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/14"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/15"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/16"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/17"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/18"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/19"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/20"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/21"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/22"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/23"
     },
     {
      "status": 201,
@@ -271082,6 +272588,200 @@
      "case": "managers.of-person-6",
      "record": "other",
      "source": "spec/evidence/recordings/live-settings-lock.json#/rows/9"
+    }
+   ]
+  },
+  {
+   "operation": "getManagersOfUser",
+   "action": "users.findUserTeamManagers",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "approvalSettings.approvalPeriod": "MONTHLY"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-owner",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-admin",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-team_manager",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-member",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-1",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-2",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-3",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-4",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-5",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-6",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-approval-months.json#/rows/9"
+    }
+   ]
+  },
+  {
+   "operation": "getManagersOfUser",
+   "action": "users.findUserTeamManagers",
+   "role": "owner",
+   "when": {
+    "onlyAdminsCreateProject": true,
+    "onlyAdminsCreateTag": false,
+    "onlyAdminsCreateTask": false,
+    "onlyAdminsSeeBillableRates": true,
+    "timeTrackingMode": "DEFAULT",
+    "lockTimeEntries": null,
+    "approvalSettings.approvalPeriod": "SEMI_MONTHLY"
+   },
+   "decision": "allow",
+   "answers": [
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-owner",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-admin",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-team_manager",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-member",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-1",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-2",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-3",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-4",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-5",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-6",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-approval-half-months.json#/rows/9"
     }
    ]
   },

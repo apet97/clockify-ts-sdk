@@ -11827,6 +11827,20 @@
       "feature": "outcomes",
       "pool": "measured",
       "calls": 136
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-approval-half-months.json",
+      "sha256": "77e8974f4e27e2abba3384cbe48214c60a111cc56d12e8a393bbab2eb29839c0",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 97
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-approval-months.json",
+      "sha256": "6ef90a25c02caa86789c25d27eb369eba01c61083e9953121be94cee1302dd55",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 97
     }
   ]
 }

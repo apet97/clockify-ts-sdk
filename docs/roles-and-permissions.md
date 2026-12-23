@@ -71,20 +71,21 @@ and every proof (`rows[].proof`).
 
 | SDK call | State | owner, admin | project_manager | team_manager | member | Source |
 |---|---|---|---|---|---|---|
-| `approvals.list` | start settings (and 10 more) | allow | varies: switch | allow | deny | `role-rows/settings-baseline#33` |
+| `approvals.list` | start settings (and 12 more) | allow | varies: switch | allow | deny | `role-rows/settings-baseline#33` |
 |  | timeApprovalEnabled=false | deny (timeApprovalEnabled=false) | deny (timeApprovalEnabled=false) | deny (timeApprovalEnabled=false) | deny (timeApprovalEnabled=false) | `role-rows/settings-approvals-off#42` |
 |  | roleProfile=i | = | allow | deny (roleProfile=i) | = | `role-access-matrix#230` |
-| `approvals.resubmit` | start settings (and 1 more) | allow | allow | allow | allow | `recordings/effects-r13-effect#109` |
+| `approvals.resubmit` | start settings (and 3 more) | allow | allow | allow | allow | `recordings/effects-r13-effect#109` |
 | `approvals.resubmitForUser` | start settings | allow | varies: unproven | varies: target | deny | `recordings/effects-w-e2#377` |
 |  | roleProfile=a | = | varies: target | allow | varies: target | `role-access-matrix#315` |
 | `approvals.submit` | start settings (and 4 more) | allow | allow | allow | allow | `recordings/addon-tokens-approvals#2` |
-| `approvals.submitForUser` | start settings | allow | varies: unproven | varies: target | deny | `recordings/effects-w-e2#341` |
+| `approvals.submitForUser` | start settings (and 2 more) | allow | varies: unproven | varies: target | deny | `recordings/effects-w-e2#341` |
 |  | roleProfile=a | = | varies: target | allow | varies: target | `role-access-matrix#299` |
 | `approvals.submitForUserWithType` | start settings | varies | varies: target | varies: target | deny | `recordings/live-approval-requests#102` |
 |  | roleProfile=a | allow | = | allow | varies: target | `role-access-matrix#327` |
 | `approvals.submitWithType` | start settings | allow | allow | allow | varies | `recordings/live-approval-requests#91` |
-|  | roleProfile=a | = | = | = | allow | `role-access-matrix#309` |
+|  | approvalSettings.approvalPeriod=MONTHLY; approvalSettings.approvalPeriod=SEMI_MONTHLY; roleProfile=a | = | = | = | allow | `recordings/live-approval-months#44` |
 | `approvals.updateStatus` | start settings | varies | varies | varies | varies | `recordings/addon-tokens-approvals#121` |
+|  | approvalSettings.approvalPeriod=MONTHLY; approvalSettings.approvalPeriod=SEMI_MONTHLY | allow | = | = | allow | `recordings/live-approval-months#46` |
 |  | lockTimeEntries=set; canSeeTimeSheet=false, forceProjects=false | = | = | = | allow | `recordings/live-settings-lock#223` |
 |  | roleProfile=a | allow | = | allow | = | `role-access-matrix#233` |
 |  | roleProfile=d | = | = | allow | = | `role-access-matrix#968` |
@@ -439,7 +440,7 @@ and every proof (`rows[].proof`).
 | `userGroups.removeMember` | start settings (and 2 more) | allow | varies: unproven | varies: target | deny | `recordings/effects-m-gap2#95` |
 | `userGroups.update` | start settings (and 2 more) | allow | deny | deny | deny | `recordings/effects-m-gap2#6` |
 | `users.filterWorkspaceUsers` | start settings (and 3 more) | allow | allow | allow | allow | `recordings/effects-r13-effect#93` |
-| `users.findUserTeamManagers` | start settings (and 16 more) | allow | deny | deny | deny | `recordings/admin-domain-reads#12` |
+| `users.findUserTeamManagers` | start settings (and 18 more) | allow | deny | deny | deny | `recordings/admin-domain-reads#12` |
 | `users.getCurrentUser` | start settings (and 5 more) | allow | allow | allow | allow | `recordings/live-addon-week-starts#39` |
 | `users.giveRole` | start settings (and 1 more) | allow | varies: unproven | varies: unproven | varies: unproven | `recordings/admin-domain-reads#90` |
 | `users.list` | start settings (and 5 more) | allow | allow | allow | allow | `recordings/live-addon-week-starts#37` |
