@@ -59,8 +59,8 @@ export function recordedSession(name, { scopes, context: known } = {}) {
     const others = [...new Set([...asked.map(({ userId }) => userId), ...people.keys()])].filter((userId) => !Object.values(callers).includes(userId));
     const worker = (userId, membershipStatus = "ACTIVE") => ({ userId, targetId: workspaceId, membershipType: "WORKSPACE", membershipStatus }), who = colleagues(rows);
     const colleague = (userId) => {
-        const { name = "A person without a name", roles, membershipStatus } = who(userId);
-        return { id: userId, ...people.get(userId), name, status: "ACTIVE", settings: { timeZone: "Etc/UTC" }, roles, memberships: [worker(userId, membershipStatus)] };
+        const { name = "A person without a name", roles, membershipStatus, memberships: [{ hourlyRate, costRate } = {}] = [] } = who(userId);
+        return { id: userId, ...people.get(userId), name, status: "ACTIVE", settings: { timeZone: "Etc/UTC" }, roles, memberships: [{ ...worker(userId, membershipStatus), ...(hourlyRate && { hourlyRate, costRate }) }] };
     };
     const create = scopes ? options => emulateAddon({ ...options, developer: true, manifest: { key: "example.recorded", scopes }, handler: () => new Response() }) : createClockifyEmulator;
     // The recorder leaves the billing period out of the plan. Every reply of the developer workspace that shows its plan has ENTERPRISE_YEAR_2021.

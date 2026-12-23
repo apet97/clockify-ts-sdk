@@ -66,8 +66,10 @@ export function colleagues(rows) {
         if (place) note(request.path.split("/").at(-2), others[place - 1]);
         walk(response);
     }
+    // A session that changes the rate of a person puts it back at its end, and that reply shows the rates of everybody (live-open-person-rate.json row 27).
+    const rated = rows.findLast(({ request, response }) => /\/users\/[0-9a-f]{24}\/hourly-rate$/.test(request.path) && Array.isArray(response?.memberships))?.response.memberships;
     return id => {
-        const name = names.get(id), { administers = false, left = false } = roster.get(name) ?? {};
-        return { name, roles: administers ? [{ role: "WORKSPACE_ADMIN" }] : [], membershipStatus: left ? "INACTIVE" : "ACTIVE", ...(administers && { id: administratorId }) };
+        const memberships = rated?.filter(({ userId }) => userId === id), name = names.get(id), { administers = false, left = false } = roster.get(name) ?? {};
+        return { name, roles: administers ? [{ role: "WORKSPACE_ADMIN" }] : [], membershipStatus: left ? "INACTIVE" : "ACTIVE", ...(administers && { id: administratorId }), ...(memberships?.length && { memberships }) };
     };
 }
