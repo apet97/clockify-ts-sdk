@@ -28,6 +28,7 @@ describe("an option with an empty value", () => {
         ["projects", "create", "Website", "--client", ""],
         ["timeoff", "list", "--user", ""],
         ["projects", "list", "--client", ""],
+        ["reports", "summary", "--client", ""],
         ["users", "list", "--email", ""],
         ["tags", "update", "000000000000000000000c01", "--archived", "--name", ""],
         ["webhooks", "create", "--name", "h", "--url", "https://example.com/h", "--event", "NEW_TAG", "--trigger-source", ""],
