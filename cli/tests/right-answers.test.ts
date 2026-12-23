@@ -15,10 +15,10 @@ describe("expenses", () => {
             return Promise.resolve({ expenses: { expenses: [], count: 0 } });
         }) as unknown as typeof client.expenses.list;
 
-        await cli("expenses", "list", "--user", "u-2", "--json");
+        await cli("expenses", "list", "--user", "0000000000000000000000a1", "--json");
         await cli("expenses", "list", "--json");
 
-        expect(asked).toMatchObject([{ workspaceId: twin.workspaceId, "user-id": "u-2" }, { workspaceId: twin.workspaceId }]);
+        expect(asked).toMatchObject([{ workspaceId: twin.workspaceId, "user-id": "0000000000000000000000a1" }, { workspaceId: twin.workspaceId }]);
         expect(asked[1]).not.toHaveProperty("user-id");
     });
 
