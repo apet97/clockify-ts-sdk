@@ -297,11 +297,11 @@ export function bodyAnswer(action, body, caller, modeled) {
     return unseen(`No recording shows ${action} ${body === undefined ? "without a body" : `with ${kind} as its body`}.`, "body");
 }
 
-/** Operations that nobody records, because each call reaches a real person or a host that the developer workspace lacks. The reason says what to do instead. */
+/** Operations that nobody records, because the call changes who is in the workspace, or because Clockify refuses it there. The reason says what to do instead. */
 const neverMeasured = {
-    "workspaces.addUser": "No recording invites a person, because Clockify sends an email. Put the person into seed.users. In a twin with an add-on, act(\"workspaces.addUser\") adds one later.",
-    "workspaces.addLimitedUsersWithInfo": "No recording adds limited users to a workspace. Put them into seed.users. In a twin with an add-on, act(\"workspaces.addLimitedUsers\") adds them later.",
-    "workspaceDeprecated.removeMember": "No recording removes a person from a workspace. Leave the person out of seed.users. In a twin with an add-on, act(\"workspaces.removeMember\") removes one later.",
+    "workspaces.addUser": "No recording invites a person, because an invitation reaches somebody. Put the person into seed.users. In a twin with an add-on, act(\"workspaces.addUser\", { emails }) adds one later.",
+    "workspaces.addLimitedUsersWithInfo": "No recording adds limited users to a workspace. Put them into seed.users. In a twin with an add-on, act(\"workspaces.addLimitedUsers\", { names }) adds them later.",
+    "workspaceDeprecated.removeMember": "No recording removes a person from a workspace. Leave the person out of seed.users. In a twin with an add-on, act(\"workspaces.removeMember\", { userId }) removes one later.",
     "auditLogReport.search": "Clockify refuses the audit log of the developer workspace, so no recording shows an entry of it. Give this request a reply of your own in the test.",
 };
 

@@ -732,3 +732,16 @@ test("a token that Clockify did not sign reads the recorded text on every route"
     const recorded = JSON.parse(recording.exchange.find(row => row.case.startsWith("a token that Clockify did not sign")).body);
     assert.deepEqual(await call("e30.e30.e30", root(local) + "/tags"), { status: 401, data: recorded });
 });
+
+test("the act() calls that a 501 about the people of a workspace names do what it says", async () => {
+    const local = emulateAddon({ manifest: { key: "ex.people", scopes: ["USER_READ"] }, handler: () => new Response() }), names = () => local.state.users.map(({ name }) => name);
+    const reason = async (method, path, body) => (await (await local.fetch(`/workspaces/${local.workspaceId}${path}`, { method, body: body && JSON.stringify(body) })).json()).reason;
+    assert.match(await reason("POST", "/users", { email: "new@example.invalid" }), /act\("workspaces\.addUser", \{ emails \}\)/);
+    await local.act("workspaces.addUser", { emails: ["new@example.invalid"] });
+    assert.match(await reason("POST", "/limited-users", { users: [{ name: "Limited" }] }), /act\("workspaces\.addLimitedUsers", \{ names \}\)/);
+    await local.act("workspaces.addLimitedUsers", { names: ["Limited"] });
+    assert.deepEqual(names().slice(-2), ["new", "Limited"]);
+    assert.match(await reason("DELETE", "/users/" + local.fixtures.otherUserId), /act\("workspaces\.removeMember", \{ userId \}\)/);
+    await local.act("workspaces.removeMember", { userId: local.fixtures.otherUserId });
+    assert.equal(local.state.users.some(({ id }) => id === local.fixtures.otherUserId), false);
+});
