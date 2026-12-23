@@ -29024,7 +29024,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/internal/change-value.ts",
-        "line": 42,
+        "line": 39,
         "anchor": "const fieldValue: Check = value => value == null || text(value) || numeric(value) || flag(value) || strings(value) || isRecord(value);"
       },
       "wanted": "Read defaults from fresh workspace listings of text, number, checkbox and multiselect fields with and without overrides. Distinguish absent and null. Keep the documented arms separate."
@@ -29479,7 +29479,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/internal/change-value.ts",
-        "line": 166,
+        "line": 130,
         "anchor": "client: nullableObject, clientId: optionalText, clientName: optionalText, note: optionalText, currency: nullableText,"
       },
       "wanted": "List linked and unlinked projects with hydration on and off. Check object, null or missing."
@@ -29499,7 +29499,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/internal/change-value.ts",
-        "line": 166,
+        "line": 130,
         "anchor": "client: nullableObject, clientId: optionalText, clientName: optionalText, note: optionalText, currency: nullableText,"
       },
       "wanted": "List linked and unlinked projects and compare the linked name with the fixture."
@@ -29519,7 +29519,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/internal/change-value.ts",
-        "line": 166,
+        "line": 130,
         "anchor": "client: nullableObject, clientId: optionalText, clientName: optionalText, note: optionalText, currency: nullableText,"
       },
       "wanted": "List projects with and without an explicit currency, keeping only field presence and kind."
@@ -29539,7 +29539,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/internal/change-value.ts",
-        "line": 168,
+        "line": 132,
         "anchor": "customFields: records, tasks: records, expenses: records,"
       },
       "wanted": "List a project with a marked field with hydration on and off. Check array membership."
@@ -29559,7 +29559,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/internal/change-value.ts",
-        "line": 170,
+        "line": 134,
         "anchor": "estimateReset: nullable(resetDate),"
       },
       "wanted": "List a project with monthly estimate reset enabled and one with it disabled. Compare keys and value kinds."
@@ -29579,7 +29579,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/internal/change-value.ts",
-        "line": 168,
+        "line": 132,
         "anchor": "customFields: records, tasks: records, expenses: records,"
       },
       "wanted": "List a project with a marked expense under both hydration settings. Compare missing, empty and populated arrays."
@@ -29599,7 +29599,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/internal/change-value.ts",
-        "line": 165,
+        "line": 129,
         "anchor": "...named, billable: flag, public: flag, color: optionalText, template: optionalFlag, favorite: optionalFlag,"
       },
       "wanted": "List a marked favorite and a control as the same user and check for a boolean."
@@ -29743,7 +29743,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/internal/change-value.ts",
-        "line": 194,
+        "line": 158,
         "anchor": "approvalStatus: nullableText, detailedApprovalStatus: nullableText, currentApprovalLevel: nullable(numeric),"
       },
       "wanted": "In the Trial corpus, create, update and read an unsubmitted, a pending and an approved entry with the recorder keeping the three approval fields; check null against the declared types."
@@ -29785,7 +29785,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/internal/change-value.ts",
-        "line": 194,
+        "line": 158,
         "anchor": "approvalStatus: nullableText, detailedApprovalStatus: nullableText, currentApprovalLevel: nullable(numeric),"
       },
       "wanted": "In the Trial corpus, read and list an unsubmitted, a pending and an approved entry with the recorder keeping approvalStatus; check presence, null and values, also with hydrated=true."
@@ -29806,7 +29806,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/internal/change-value.ts",
-        "line": 194,
+        "line": 158,
         "anchor": "approvalStatus: nullableText, detailedApprovalStatus: nullableText, currentApprovalLevel: nullable(numeric),"
       },
       "wanted": "In the Trial corpus, read and list an unsubmitted, a pending and an approved entry with the recorder keeping currentApprovalLevel; check presence, null and values, also with hydrated=true."
@@ -29826,7 +29826,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/internal/change-value.ts",
-        "line": 197,
+        "line": 161,
         "anchor": "description: value => value === null || text(value),"
       },
       "wanted": "List entries created with omitted and empty descriptions. Check each JSON state. `wrapper/changes.ts:43` already widens the local feed type, so test whether this can remain a feed-only rule in 1.2."
@@ -29847,7 +29847,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/internal/change-value.ts",
-        "line": 194,
+        "line": 158,
         "anchor": "approvalStatus: nullableText, detailedApprovalStatus: nullableText, currentApprovalLevel: nullable(numeric),"
       },
       "wanted": "In the Trial corpus, read and list an unsubmitted, a pending and an approved entry with the recorder keeping detailedApprovalStatus; check presence, null and values, also with hydrated=true."
@@ -29867,7 +29867,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/internal/change-value.ts",
-        "line": 196,
+        "line": 160,
         "anchor": "kiosk: nullableObject, project: nullableObject, tags: records, task: nullableObject, user: nullableObject,"
       },
       "wanted": "List a kiosk entry and a manual control with hydration toggled. Check object, null or missing."
@@ -29888,7 +29888,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/internal/change-value.ts",
-        "line": 196,
+        "line": 160,
         "anchor": "kiosk: nullableObject, project: nullableObject, tags: records, task: nullableObject, user: nullableObject,"
       },
       "wanted": "List and batch-read a project entry with hydration toggled. Check object versus ID-only result."
@@ -29909,7 +29909,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/internal/change-value.ts",
-        "line": 196,
+        "line": 160,
         "anchor": "kiosk: nullableObject, project: nullableObject, tags: records, task: nullableObject, user: nullableObject,"
       },
       "wanted": "List and batch-read a tagged entry with hydration toggled and compare the nested tag IDs."
@@ -29930,7 +29930,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/internal/change-value.ts",
-        "line": 196,
+        "line": 160,
         "anchor": "kiosk: nullableObject, project: nullableObject, tags: records, task: nullableObject, user: nullableObject,"
       },
       "wanted": "List and batch-read a task entry with hydration toggled and compare the nested task ID."
@@ -29950,7 +29950,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/internal/change-value.ts",
-        "line": 196,
+        "line": 160,
         "anchor": "kiosk: nullableObject, project: nullableObject, tags: records, task: nullableObject, user: nullableObject,"
       },
       "wanted": "List an entry with hydration toggled and compare the nested user ID with the path."
@@ -29970,7 +29970,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/internal/change-value.ts",
-        "line": 137,
+        "line": 101,
         "anchor": "offStart: nullable(numeric), offEnd: nullable(numeric), zonedStart: nullableText, zonedEnd: nullableText,"
       },
       "wanted": "Compare end offset presence and JSON kind on running and completed entries at a timezone boundary."
@@ -29990,7 +29990,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/internal/change-value.ts",
-        "line": 137,
+        "line": 101,
         "anchor": "offStart: nullable(numeric), offEnd: nullable(numeric), zonedStart: nullableText, zonedEnd: nullableText,"
       },
       "wanted": "List an entry spanning a timezone offset change, checking the start offset key and JSON kind."
@@ -30014,7 +30014,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/internal/change-value.ts",
-        "line": 137,
+        "line": 101,
         "anchor": "offStart: nullable(numeric), offEnd: nullable(numeric), zonedStart: nullableText, zonedEnd: nullableText,"
       },
       "wanted": "In the Trial corpus, record entries of users in two time zones, one across a daylight-saving change, with the recorder keeping zonedStart, zonedEnd and timeZone; check the text form."
@@ -30254,7 +30254,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/internal/change-value.ts",
-        "line": 153,
+        "line": 117,
         "anchor": "id, name: text, email: optionalText, profilePicture: optionalText, roles: records,"
       },
       "wanted": "List a workspace with a known manager with include-roles on and off. Retain the role container and item types. No dependency established for the three other operations using this DTO."
