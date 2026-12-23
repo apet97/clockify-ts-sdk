@@ -27,6 +27,8 @@ export interface RoleData {
     readonly files: readonly string[];
     readonly fields: readonly Readonly<Record<string, string>>[];
     readonly rows: readonly RoleRow[];
+    /** Refusals that one setting explains, each with that setting alone as its state. Only the SDK's data has them. */
+    readonly bySetting?: readonly RoleRow[];
     /** A setting whose recorded value answers for no other value. It does not make a state more specific. */
     readonly limitedBy: string;
 }
@@ -82,10 +84,8 @@ export function createRoleLookup(data: RoleData, { source }: { readonly source: 
     };
     const read = ([, role, place, kindOf, denial, file, row, fields, acceptedFile, acceptedRow]: RoleRow) => {
         const state = data.states[place]!, limited = limitedBy in state, kind = data.decisions[kindOf]!;
-        // The profile is assumed where the caller names none, so it outweighs no recorded setting.
-        const known = Object.keys(state).filter((path) => path !== limitedBy && path !== "roleProfile");
         return {
-            role, state, limit: limited ? { [limitedBy]: state[limitedBy] } : {}, specific: known.length,
+            role, state, limit: limited ? { [limitedBy]: state[limitedBy] } : {}, specific: Object.keys(state).length - Number(limited),
             kind, decision: kind === "own" || kind === "others" ? "varies" as const : kind,
             denial: denialOf(denial), fields: data.fields[fields], request: cite(file, row),
             accepted: denial < 0 ? cite(file, row) : acceptedFile === undefined ? undefined : cite(acceptedFile, acceptedRow!),
@@ -103,10 +103,15 @@ export function createRoleLookup(data: RoleData, { source }: { readonly source: 
         },
         answer(operationId, role, settings = {}) {
             const operation = data.operations.indexOf(operationId), roles = role.split("+").map((name) => data.roles.indexOf(name));
-            const measured = data.rows.filter((row) => row[0] === operation && roles.includes(row[1])).map(read);
+            const rowsOf = (rows: readonly RoleRow[]) => rows.filter((row) => row[0] === operation && roles.includes(row[1])).map(read);
+            const measured = rowsOf(data.rows);
             // A row that was recorded with another value of the limiting setting says nothing here.
             const elsewhere = measured.filter(({ limit }) => !applies(limit, settings)), here = measured.filter((answer) => !elsewhere.includes(answer));
-            const matching = here.filter(({ state }) => applies(state, settings)), everyState = !matching.length;
+            const recorded = here.filter(({ state }) => applies(state, settings));
+            // The refusal of a setting outweighs each answer of its role, except where a matching state of the role names that setting too.
+            const bySetting = rowsOf(data.bySetting ?? []).filter(({ role: place, state }) => applies(state, settings) &&
+                !recorded.some((other) => other.role === place && Object.keys(state).every((path) => path in other.state)));
+            const matching = [...recorded.filter((answer) => !bySetting.some((other) => other.role === answer.role)), ...bySetting], everyState = !matching.length;
             const most = Math.max(...matching.map(({ specific }) => specific));
             const deciding = everyState ? here : matching.filter(({ specific }) => specific === most);
             const unknown = { decision: "unknown", operationId, role } as const;

@@ -43,10 +43,16 @@ describe("the lookup of recorded role answers", () => {
         expect(answer(data, "manager+member", "ADMINS", "anotherSetting").decision).toBe("deny");
     });
 
-    it("the assumed role profile does not outweigh a recorded setting", () => {
-        const data: Recorded[] = [{ role: "member", state: { roleProfile: "a" }, decision: "allow" }, { role: "member", state: { locked: true }, decision: "deny" }];
-        const { answer: ask } = createRoleLookup(recorded(data), { source: "decisive" });
-        expect([{ locked: true }, { locked: false }, {}].map((settings) => ask("createThing", "member", settings).decision)).toEqual(["deny", "allow", "allow"]);
+    it("the refusal of one setting holds against each answer whose state does not name that setting", () => {
+        const allowed: Recorded[] = [{ role: "member", state: { rates: true, lock: null }, decision: "allow" }, { role: "manager", state: { rates: true }, decision: "allow" }];
+        const ask = (answers: Recorded[], role: string, settings: Record<string, unknown>) => {
+            const data = recorded([...answers, { role: "member", state: { timerOnly: true }, decision: "deny" }]);
+            return createRoleLookup({ ...data, rows: data.rows.slice(0, -1), bySetting: data.rows.slice(-1) }, { source: "decisive" }).answer("createThing", role, settings).decision;
+        };
+        expect([true, false].map((timerOnly) => ask(allowed, "member", { rates: true, timerOnly }))).toEqual(["deny", "allow"]);
+        // The answers of the other role stay, and a state that names the setting answers for itself.
+        expect(ask(allowed, "manager+member", { rates: true, timerOnly: true })).toBe("varies");
+        expect(ask([...allowed, { role: "member", state: { rates: true, timerOnly: true }, decision: "varies" }], "member", { rates: true, timerOnly: true })).toBe("varies");
     });
 
     it("a recorded value of the limiting setting does not answer for another value, or for a workspace without the setting", () => {

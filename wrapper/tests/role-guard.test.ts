@@ -57,6 +57,16 @@ describe("checkRole", () => {
             expect(checkRole(action, "owner", { ...dev, ...setting, onlyAdminsCreateTag: true }), action).toMatchObject({ ok: false, denial: { status: 403 } });
         }
         expect(checkRole("timeEntries.listInProgress", "member", { ...dev, onlyAdminsSeeAllTimeEntries: true, onlyAdminsCreateTag: true }).ok).toBe(false);
+        // Recordings of other settings accepted these requests. They do not name the setting that refuses here.
+        for (const other of [{ onlyAdminsCreateTag: true }, { onlyAdminsSeeBillableRates: false }, { lockTimeEntries: "2026-01-01T00:00:00Z" }]) {
+            for (const role of ["owner", "admin", "member"]) expect(checkRole("timeEntries.create", role, { ...dev, timeTrackingMode: "STOPWATCH_ONLY", ...other }), role)
+                .toMatchObject({ ok: false, denial: { status: 403, code: 4030 } });
+            expect(checkRole("expenses.list", "member", { ...dev, expensesEnabled: false, ...other }).ok).toBe(false);
+            expect(checkRole("approvals.list", "owner", { ...dev, timeApprovalEnabled: false, ...other }).ok).toBe(false);
+        }
+        // A second role keeps what it may do: a project manager publishes.
+        const planners = { ...dev, onlyAdminsCreateTag: true, schedulingSettings: { whoCanCreateAssignments: "ADMINS_AND_PROJECT_MANAGERS" } };
+        expect(["team_manager", "team_manager+project_manager"].map((role) => checkRole("scheduling.publish", role, planners).ok)).toEqual([false, true]);
     });
 
     it("passes admin and owner under a lock date, and gives a member the refusal of a locked entry (code 1003) without refusing every entry", () => {

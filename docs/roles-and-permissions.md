@@ -43,7 +43,8 @@ Where only one of the two was measured, its answer stands for the other, marked 
 ## Setting states
 
 The start settings are `onlyAdminsCreateProject=true`, `onlyAdminsCreateTag=false`, `onlyAdminsCreateTask=false`, `onlyAdminsSeeBillableRates=true`, `timeTrackingMode=DEFAULT`, `lockTimeEntries=null` (`lockTimeEntries=set` means a lock date).
-A state in the table names what differs from them. `roleProfile` states come from a second workspace, whose role-permission
+A state in the table names what differs from them. A few recordings kept only a part of the settings; the table takes the start values for the rest.
+`roleProfile` states come from a second workspace, whose role-permission
 switches were set in the web app:
 
 - `roleProfile=a`: Starting state

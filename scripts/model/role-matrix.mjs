@@ -705,7 +705,8 @@ export function renderDocs(t) {
         "## Setting states",
         "",
         "The start settings are "+Object.entries(START_STATE).map(([k,v])=>"`"+k+"="+v+"`").join(", ")+" (`lockTimeEntries=set` means a lock date).",
-        "A state in the table names what differs from them. `roleProfile` states come from a second workspace, whose role-permission",
+        "A state in the table names what differs from them. A few recordings kept only a part of the settings; the table takes the start values for the rest.",
+        "`roleProfile` states come from a second workspace, whose role-permission",
         "switches were set in the web app:",
         "",
         ...Object.entries(t.roleProfiles).map(([k,v])=>`- \`roleProfile=${k}\`: ${v}`),
@@ -778,7 +779,7 @@ function besideRefusals(rows) {
 }
 // A recorded state names every role setting of its workspace. The refusal of a setting holds also where the other settings differ. So such a
 // refusal answers a second time, for the values that explain it alone. The switch of a creation decides for everybody below administrator, and
-// for a project manager the policy too. A state with more settings still outweighs these rows.
+// for a project manager the policy too. The lookup lets it outweigh each answer whose state does not name these settings.
 function bySetting(rows) {
     const added=new Map();
     for(const r of rows) {
@@ -786,7 +787,7 @@ function bySetting(rows) {
         if(!r.answers||r.when.roleProfile!==undefined||r.when.state!==undefined||!["deny","varies"].includes(r.decision))continue;
         const when=creation&&r.when[own]===true?{[own]:true,...(r.role==="project_manager"&&policy in r.when&&{[policy]:r.when[policy]})}:
             !creation&&r.proof?.by==="setting"?r.proof.settings:undefined,k=JSON.stringify([r.operation,r.role,r.decision,when]);
-        if(when&&!added.has(k))added.set(k,{...r,when,proof:undefined});
+        if(when&&!added.has(k))added.set(k,{...r,when,proof:undefined,alone:true});
     }
     return [...added.values()];
 }
@@ -800,7 +801,7 @@ const MASK="redacted",masked=a=>a.message===MASK;
 export function compact(t,{decisionOf=sdkDecision,whenOf=guarded,acceptedOf=()=>undefined}={}) {
     const tables={operations:[],actions:[],states:[],denials:[],files:[],fields:[]},index=new Map();
     const at=(name,value)=>{const k=name+JSON.stringify(value);if(!index.has(k)){index.set(k,tables[name].length);tables[name].push(value);}return index.get(k);};
-    const rows=[],asked=r=>r.operation+" "+r.role,about={},refusedPerson=decision=>({own:"other",others:"own"})[decision];
+    const rows=[],bySetting=[],asked=r=>r.operation+" "+r.role,about={},refusedPerson=decision=>({own:"other",others:"own"})[decision];
     const all=[...t.rows,...besideRefusals(t.rows)];
     for(const r of t.rows)for(const a of r.answers??[])if(a.gate==="denied"&&a.record)about[asked(r)+" "+a.record]??=a;
     for(const r of all) {
@@ -815,11 +816,11 @@ export function compact(t,{decisionOf=sdkDecision,whenOf=guarded,acceptedOf=()=>
             refusals.find(a=>!masked(a)&&a.message!==undefined&&a.status===refusals[0].status&&a.code===refusals[0].code)??refusals[0];
         const cite=(denied??passed).source.split("#/rows/");
         const fields=r.answers.find(a=>a.fields)?.fields,accepted=denied&&acceptedOf(r)?.source.split("#/rows/");
-        rows.push([op,ROLES.indexOf(r.role),at("states",whenOf(r)),DECISIONS.indexOf(decision),
+        (r.alone?bySetting:rows).push([op,ROLES.indexOf(r.role),at("states",whenOf(r)),DECISIONS.indexOf(decision),
             denied?at("denials",[denied.status,denied.code??null,masked(denied)?null:denied.message??null]):-1,at("files",cite[0]),Number(cite[1]),fields?at("fields",fields):-1,
             ...(accepted?[at("files",accepted[0]),Number(accepted[1])]:[])]);
     }
-    return {roles:ROLES,decisions:DECISIONS,limitedBy:PLANNERS,...tables,rows};
+    return {roles:ROLES,decisions:DECISIONS,limitedBy:PLANNERS,...tables,rows,...(bySetting.length&&{bySetting})};
 }
 
 // The twin answers a request in a recorded state, after its rule model, which knows whose record the request is about and has its rules
