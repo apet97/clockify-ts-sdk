@@ -231,6 +231,23 @@ describe("clockify_entries_log", () => {
         expect(create).not.toHaveBeenCalled();
     });
 
+    // Without the end, "now" books every hour since the start: a start of yesterday became an entry of a day.
+    it.each([
+        ["only a start", { start: "2026-06-01T09:00:00Z" }],
+        ["only an end", { end: "2026-06-01T10:00:00Z" }],
+    ])("refuses %s and names what is missing (never creates)", async (_case, given) => {
+        const create = vi.fn();
+        const client = await connect({ workspaceId: "ws-1", client: { timeEntries: { create } } as never });
+
+        const res = await client.callTool({ name: "clockify_entries_log", arguments: { description: "one bound", ...given } });
+
+        expect((res as { isError?: boolean }).isError).toBe(true);
+        const { code, message } = envelope(res).error as { code: string; message: string };
+        expect(code).toBe("invalid_request");
+        expect(message).toMatch(/two of start, end and durationSeconds/);
+        expect(create).not.toHaveBeenCalled();
+    });
+
     it("classifies a garbage end as invalid_request, not the catch-all code", async () => {
         const create = vi.fn();
         const client = await connect({

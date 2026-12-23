@@ -34,6 +34,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- `clockify_entries_log` refuses a `start` without an `end` or `durationSeconds`, and sends nothing. It booked the time from the start up to now, so a start of yesterday became an entry of a day. `clockify_log_work` refused this already. `durationSeconds` alone still ends now.
 - `clockify_tools_write` with `timeEntries.update` and a new project for a time entry lets go of the task of the old project. Clockify refused the update before (400).
 - `clockify_scheduling_publish` sends nothing when a filter names a person or a group that is not there, a group without an active member, or nobody. When its filters find nobody, Clockify publishes the drafts of everybody. The tool checks this in the preview and again before it sends, and the preview says whose drafts are published. Without a filter it still publishes everybody's, and the preview says so.
 - The text of `clockify_scheduling_publish` says whose drafts it publishes: everybody's in the date range, unless a filter finds someone. Clockify does so also for an unknown ID and for a group without members ([`live-plan-lists.json`](../spec/evidence/recordings/live-plan-lists.json) rows 69 to 82). Nothing said so.

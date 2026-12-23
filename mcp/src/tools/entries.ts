@@ -11,6 +11,7 @@ import {
     defineTool,
     entityId,
     errorResult,
+    InvalidToolArguments,
     successResult,
     writeReceipt,
 } from "../result.js";
@@ -93,7 +94,7 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
             inputSchema: {
                 description: z.string().min(1),
                 start: z.string().describe("ISO 8601 start timestamp.").optional(),
-                end: z.string().describe("ISO 8601 end timestamp (defaults to now).").optional(),
+                end: z.string().describe("ISO 8601 end timestamp. With durationSeconds alone, now.").optional(),
                 durationSeconds: zNumberLike(z.number().int().min(1))
                     .describe("Sets the end after `start` or the start before `end`; must agree with both.")
                     .optional(),
@@ -107,14 +108,14 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
             let interval: { start: string; end: string };
             if (args.durationSeconds !== undefined) {
                 interval = workedInterval(args, args.durationSeconds, "durationSeconds");
-            } else if (args.start) {
+            } else if (args.start && args.end) {
                 checkBounds(args);
-                interval = { start: args.start, end: args.end ?? new Date().toISOString() };
+                interval = { start: args.start, end: args.end };
             } else {
                 return errorResult(
                     "clockify_entries_log",
-                    new Error("provide `start` or `durationSeconds`"),
-                    "Pass start as an ISO 8601 string, or durationSeconds with end (defaults to now).",
+                    new InvalidToolArguments("give two of start, end and durationSeconds; durationSeconds alone ends now"),
+                    "Add the end or durationSeconds. For work that still goes on, start a timer with clockify_timer_start.",
                 );
             }
             const body: ClockifyRequestBody<ClockifyApi.CreateTimeEntryRequest> = {
