@@ -24,7 +24,7 @@ import {
 } from "../result.js";
 import { GuidedError } from "../workspace-diagnostics.js";
 
-import { collectPagedList } from "./paging.js";
+import { collectPagedList, pageWithMeta } from "./paging.js";
 import { clarifyResult } from "./resolve-clarify.js";
 import { resolveOneUser } from "./user-refs.js";
 
@@ -205,20 +205,18 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         async (args) => {
+            const { page = 1, pageSize = DEFAULT_PAGE_SIZE } = args;
             const req: ClockifyApi.ListSchedulingRequest = {
                 workspaceId: ctx.workspaceId,
                 start: args.start,
                 end: args.end,
                 ...STABLE_PAGES,
-                page: args.page ?? 1,
-                "page-size": args.pageSize ?? DEFAULT_PAGE_SIZE,
+                page,
+                "page-size": pageSize,
             };
             if (args.name) req.name = args.name;
-            const items = await ctx.client.scheduling.list(req);
-            return successResult("clockify_scheduling_assignments_list", items, {
-                workspaceId: ctx.workspaceId,
-                count: items.length,
-            });
+            const { items, meta } = await pageWithMeta(ctx.client.scheduling.list(req), { workspaceId: ctx.workspaceId, page, pageSize });
+            return successResult("clockify_scheduling_assignments_list", items, { ...meta });
         },
     );
 
@@ -264,18 +262,10 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                     projectId: args.projectId,
                 });
             }
-            const req: ClockifyApi.ListPerProjectSchedulingRequest = {
-                workspaceId: ctx.workspaceId,
-                start: args.start,
-                end: args.end,
-                page: args.page ?? 1,
-                pageSize: args.pageSize ?? DEFAULT_PAGE_SIZE,
-            };
-            const items = await ctx.client.scheduling.listPerProject(req);
-            return successResult("clockify_scheduling_assignments_list_per_project", items, {
-                workspaceId: ctx.workspaceId,
-                count: items.length,
-            });
+            const { page = 1, pageSize = DEFAULT_PAGE_SIZE } = args;
+            const req: ClockifyApi.ListPerProjectSchedulingRequest = { workspaceId: ctx.workspaceId, start: args.start, end: args.end, page, pageSize };
+            const { items, meta } = await pageWithMeta(ctx.client.scheduling.listPerProject(req), { workspaceId: ctx.workspaceId, page, pageSize });
+            return successResult("clockify_scheduling_assignments_list_per_project", items, { ...meta });
         },
     );
 
@@ -708,18 +698,8 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                 pageSize,
                 workspaceId: ctx.workspaceId,
             }) satisfies ClockifyApi.GetUsersCapacityFilteredSchedulingRequest;
-            const items = await ctx.client.scheduling.getUsersCapacityFiltered(request);
-            return successResult(
-                "clockify_scheduling_capacity",
-                items,
-                {
-                    workspaceId: ctx.workspaceId,
-                    count: items.length,
-                    page,
-                    pageSize,
-                },
-                { entity: "scheduling" },
-            );
+            const { items, meta } = await pageWithMeta(ctx.client.scheduling.getUsersCapacityFiltered(request), { workspaceId: ctx.workspaceId, page, pageSize });
+            return successResult("clockify_scheduling_capacity", items, { ...meta }, { entity: "scheduling" });
         },
     );
 }

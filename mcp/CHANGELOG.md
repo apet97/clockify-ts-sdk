@@ -18,6 +18,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Added
 
+- `clockify_time_off_policies_list` takes `status` (`ACTIVE`, `ARCHIVED`, `ALL`). It left archived policies out without a word, so nobody found the ID to reactivate one.
 - `clockify_projects_update` sets the hourly rate of a project with `hourlyRate` in major units.
 - `clockify_shared_reports_create` takes `projects` and `users` in `filter`. It refused both, so every shared report, also a public one for one client, showed the time of the whole workspace.
 - `clockify_shared_reports_update` takes `fixed_date`, `visible_to_users` and `visible_to_user_groups`, and `name` is optional. What a call leaves out stays as it is stored.
@@ -43,6 +44,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- A list that holds one page says so: `meta.hasMore`, `page` and `pageSize` are in the answers of `clockify_scheduling_assignments_list`, `clockify_scheduling_assignments_list_per_project`, `clockify_scheduling_capacity`, `clockify_projects_templates_list`, `clockify_time_off_balances_list`, `clockify_time_off_balance_for_user`, `clockify_time_off_policies_list`, `clockify_time_off_requests_list`, `clockify_shared_reports_list`, `clockify_users_list` and `clockify_groups_list`. `clockify_time_off_balances_list` and `clockify_shared_reports_list` take `page` and `pageSize`. Before, they returned the first 50 rows and had no way to the others.
 - `clockify_reports_detailed`, `_attendance` and `_expense` return `page`, `count` and `hasMore` in `meta`. Before, 50 rows of 278 looked like the whole report.
 - `clockify_reports_weekly` ends the week before the eighth midnight when `dateRangeEnd` is that midnight. Clockify counts an entry that starts there ([`live-attendance-more.json`](../spec/evidence/recordings/live-attendance-more.json), rows 59 to 61), so a night shift counted in two weeks.
 - `clockify_projects_memberships_list` returns the user groups of a project in `userGroups` with ID and name, apart from the people in `memberships`. The preview of `clockify_projects_memberships_update` names a group that loses the project, no longer warns about a group that stays, and a group ID given as `userId` is answered with where it belongs. Clockify lists a group among the people ([`live-project-writes.json`](../spec/evidence/recordings/live-project-writes.json), rows 79 and 80), so an assistant that followed the list took the project from the whole group.

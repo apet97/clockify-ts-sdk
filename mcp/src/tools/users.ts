@@ -9,6 +9,7 @@ import type { Context } from "../client.js";
 import { matchesError } from "../error-matchers.js";
 import { dispatchedWrite, defineGuardedTool, defineTool, successResult, writeReceipt } from "../result.js";
 
+import { pageWithMeta } from "./paging.js";
 import { clarifyResult } from "./resolve-clarify.js";
 import { userRefHelpers } from "./user-refs.js";
 
@@ -55,18 +56,14 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         async (args) => {
-            const users: unknown[] = await ctx.client.users.list({
+            const { page = 1, pageSize = DEFAULT_PAGE_SIZE } = args;
+            const { items: users, meta } = await pageWithMeta(ctx.client.users.list({
                 workspaceId: ctx.workspaceId,
-                page: args.page ?? 1,
-                "page-size": args.pageSize ?? DEFAULT_PAGE_SIZE,
+                page,
+                "page-size": pageSize,
                 "include-roles": args.includeRoles ?? false,
-            });
-            return successResult("clockify_users_list", users, {
-                workspaceId: ctx.workspaceId,
-                count: users.length,
-                page: args.page ?? 1,
-                pageSize: args.pageSize ?? DEFAULT_PAGE_SIZE,
-            });
+            }), { workspaceId: ctx.workspaceId, page, pageSize });
+            return successResult("clockify_users_list", users, { ...meta });
         },
     );
 

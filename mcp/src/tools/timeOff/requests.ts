@@ -1,3 +1,4 @@
+import { readPage } from "@apet97/clockify115-sdk/iter";
 import { findTimeOffRequest } from "@apet97/clockify115-sdk/lookup";
 import type { ClockifyApi, ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
 import { resolveUserRefs } from "@apet97/clockify115-sdk/resolve";
@@ -16,6 +17,7 @@ import {
     successResult,
     writeReceipt,
 } from "../../result.js";
+import { pageMeta } from "../paging.js";
 import { clarifyResult } from "../resolve-clarify.js";
 import { userRefHelpers, verifyOneUser } from "../user-refs.js";
 import { resolvePolicyId, validateDatePrefix } from "../workflows/resolve.js";
@@ -72,20 +74,17 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
                     );
                 users = r.userIds;
             }
-            const req: ClockifyApi.ListTimeOffRequest = {
-                workspaceId: ctx.workspaceId,
-                page: args.page ?? 1,
-                pageSize: args.pageSize ?? DEFAULT_PAGE_SIZE,
-            };
+            const { page = 1, pageSize = DEFAULT_PAGE_SIZE } = args;
+            const req: ClockifyApi.ListTimeOffRequest = { workspaceId: ctx.workspaceId, page, pageSize };
             if (args.start) req.start = args.start;
             if (args.end) req.end = args.end;
             if (args.statuses) req.statuses = args.statuses;
             if (users) req.users = users;
-            const res = await ctx.client.timeOff.list(req);
-            const items = res.requests ?? [];
+            const { data, lastPageHeader } = await readPage(ctx.client.timeOff.list(req));
+            const items = data.requests ?? [];
             return successResult("clockify_time_off_requests_list", items, {
-                workspaceId: ctx.workspaceId,
-                count: res.count ?? items.length,
+                ...pageMeta({ workspaceId: ctx.workspaceId, page, pageSize }, items.length, lastPageHeader),
+                count: data.count ?? items.length,
             });
         },
     );

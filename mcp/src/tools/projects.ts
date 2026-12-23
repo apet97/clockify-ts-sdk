@@ -513,18 +513,11 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         async (args) => {
-            const req: ClockifyApi.ListProjectsRequest = {
-                workspaceId: ctx.workspaceId,
-                "is-template": true,
-                page: args.page ?? 1,
-                "page-size": args.pageSize ?? DEFAULT_PAGE_SIZE,
-            };
+            const { page = 1, pageSize = DEFAULT_PAGE_SIZE } = args;
+            const req: ClockifyApi.ListProjectsRequest = { workspaceId: ctx.workspaceId, "is-template": true, page, "page-size": pageSize };
             if (args.name) req.name = args.name;
-            const templates = await ctx.client.projects.list(req);
-            return successResult("clockify_projects_templates_list", templates, {
-                workspaceId: ctx.workspaceId,
-                count: templates.length,
-            });
+            const { items: templates, meta } = await pageWithMeta(ctx.client.projects.list(req), { workspaceId: ctx.workspaceId, page, pageSize });
+            return successResult("clockify_projects_templates_list", templates, { ...meta });
         },
     );
 

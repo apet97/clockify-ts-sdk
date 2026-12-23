@@ -92,7 +92,7 @@ describe("clockify_shared_reports_list", () => {
         const res = await client.callTool({ name: "clockify_shared_reports_list", arguments: {} });
 
         expect(res.isError).toBeFalsy();
-        expect(captured.list).toEqual({ workspaceId: "ws-1" });
+        expect(captured.list).toEqual({ workspaceId: "ws-1", page: 1, pageSize: 50 });
         const json = envelope(res);
         expect(json.ok).toBe(true);
         expect((json.meta as { workspaceId: string }).workspaceId).toBe("ws-1");
