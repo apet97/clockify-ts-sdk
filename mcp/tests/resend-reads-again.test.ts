@@ -406,3 +406,17 @@ describe("a timer that changes while a rate limit holds the write back", () => {
         expect(JSON.stringify(reply.changed)).not.toContain("running");
     });
 });
+
+describe("a confirmed write that fails before anything was applied", () => {
+    it("asks for a new preview, because its token is used up", async () => {
+        const tool = "clockify_clients_delete", args = { clientId: recordId };
+        const { call, preview } = await session(
+            { [`/clients/${recordId}`]: clientRecord({ id: recordId, archived: true }) }, undefined, Array.from({ length: 50 }, (_, write) => write + 1));
+        const failed = await call(tool, { ...args, confirm_token: await preview(tool, args) });
+        expect(failed).toMatchObject({ ok: false, error: { code: "rate_limited_retry_after" } });
+        expect(failed.recovery).toEqual({
+            hint: expect.stringMatching(/^Nothing was applied, but the confirm_token is used up\. .*dry_run:true/) as string,
+            retryable: false, retryAfterSeconds: 0, tool, args: { ...args, dry_run: true },
+        });
+    });
+});

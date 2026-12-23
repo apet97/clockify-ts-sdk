@@ -22,7 +22,7 @@ import { listedInputSchema, memoizeListedSchema } from "./listed-schema.js";
 import { canonicalJson, ConfirmationError, ConfirmationTokenStore, type ConfirmationScope } from "./orchestration/confirmation.js";
 import { MCP_RESULT_OUTPUT_SCHEMA } from "./output-schema.js";
 import { rateLimitRefusal, refusedByBudget, withRateLimitBudget } from "./rate-limit-budget.js";
-import { offeredActions, readOnlyCall } from "./read-only.js";
+import { offeredActions, offeredSentences, readOnlyCall } from "./read-only.js";
 import { currentRequestSignal, throwIfRequestAborted, withRequestSignal } from "./request-cancellation.js";
 import { MissingCredentialsError } from "./setup-error.js";
 import { authorizeToolRequest, isReadOnly, ToolAuthorizationError } from "./tool-authorization.js";
@@ -541,6 +541,22 @@ function offerRepeatWhenRateLimited(result: CallToolResult, tool: string, args: 
     result.content = [{ type: "text", text: JSON.stringify(envelope) }];
 }
 
+/** A confirmation uses up its token. A call that failed before anything was applied starts again with a preview, not with the same arguments. */
+function offerNewPreview(result: CallToolResult, tool: string, args: JsonRecord): void {
+    const envelope = result.structuredContent as ErrorEnvelope | undefined;
+    if (!result.isError || envelope?.recovery?.retryable !== true) return;
+    const { code } = envelope.error;
+    const { retryAfterSeconds } = envelope.recovery;
+    const wait = code === "rate_limited" || code === "rate_limited_retry_after" ? "Clockify limits requests: wait retryAfterSeconds (a minute if absent). " : "";
+    envelope.recovery = {
+        hint: `Nothing was applied, but the confirm_token is used up. ${wait}Run this call with dry_run:true, then confirm with the new token.`,
+        retryable: false,
+        ...(retryAfterSeconds !== undefined && { retryAfterSeconds }),
+        ...routeDelegatedAction({ tool, args: { ...args, dry_run: true } }),
+    };
+    result.content = [{ type: "text", text: JSON.stringify(envelope) }];
+}
+
 const delegatingSurface = new AsyncLocalStorage<McpServer>();
 function routeDelegatedAction(action: NextAction): NextAction {
     const server = delegatingSurface.getStore();
@@ -745,7 +761,14 @@ export function defineGuardedTool<InputArgs extends ZodRawShape = ZodRawShape, P
                             transition.confirmToken,
                             scope,
                         )) as Preview;
-                        return await handlers.execute(storedPreview, extra, transition.businessArgs);
+                        let result: CallToolResult;
+                        try {
+                            result = await handlers.execute(storedPreview, extra, transition.businessArgs);
+                        } catch (err) {
+                            result = errorResult(name, err, recovery);
+                        }
+                        offerNewPreview(result, name, transition.businessArgs);
+                        return result;
                     }
                     case "unconfirmed":
                         return errorResult(
@@ -780,7 +803,7 @@ async function explainForbidden(server: McpServer, name: string, result: CallToo
     const ctx = toolContexts.get(server);
     const access =
         ctx === undefined || ctx.setupError || !hasRecoveryHint(name) ? undefined : await ctx.workspaceAccess?.({ fresh: true }).catch(() => undefined);
-    const explanation = permissionHint(name, access, ctx?.workspaceId) ?? FORBIDDEN_HINT;
+    const explanation = offeredSentences(permissionHint(name, access, ctx?.workspaceId) ?? FORBIDDEN_HINT);
     const specific = envelope.changed !== undefined || envelope.recovery?.tool !== undefined;
     const verify = writeOutcome.getStore()?.needsVerification === true ? VERIFY_WRITE : undefined;
     envelope.recovery = specific

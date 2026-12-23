@@ -51,8 +51,29 @@ describe("agent discovery tools", () => {
         });
         expect(res.isError).toBeFalsy();
         const json = envelope(res);
-        const matches = (json.data as { matches: Array<{ recommended_tools: string[] }> }).matches;
-        expect(matches.flatMap((match) => match.recommended_tools)).toContain("clockify_setup_webhook");
+        expect((json.data as { recommended_tools: string[] }).recommended_tools).toContain("clockify_setup_webhook");
+    });
+
+    it.each([
+        [{ task: "create an invoice" }, "clockify_invoices_create"],
+        [{ task: "delete a tag" }, "clockify_tags_delete"],
+        [{ task: "invite a user" }, "clockify_users_invite"],
+        [{ task: "request vacation" }, "clockify_request_time_off"],
+        [{ operation: "invoices.create" }, "clockify_invoices_create"],
+        [{ operation: "createExpense" }, "clockify_expenses_create"],
+        [{ tool: "clockify_expenses_create" }, "clockify_expenses_create"],
+        [{ task: "remove an old label", tool: "clockify_tags_delete" }, "clockify_tags_delete"],
+    ])("clockify_operation_guide recommends the tool for %j", async (args, tool) => {
+        const client = await connect();
+        const json = envelope(await client.callTool({ name: "clockify_operation_guide", arguments: args }));
+        expect((json.data as { recommended_tools: string[] }).recommended_tools).toContain(tool);
+        expect(json.next).toMatchObject([{ tool: "clockify_tools_search" }]);
+    });
+
+    it("clockify_operation_guide says that no tool fits", async () => {
+        const client = await connect();
+        const json = envelope(await client.callTool({ name: "clockify_operation_guide", arguments: { task: "zzzz qqqq" } }));
+        expect(json).toMatchObject({ data: { recommended_tools: [], matches: [] }, next: [{ tool: "clockify_tools_search", reason: expect.stringMatching(/No tool fits/) }] });
     });
 
     it("clockify_operation_guide errors when no selector is given", async () => {

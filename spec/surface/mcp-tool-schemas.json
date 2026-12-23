@@ -904,7 +904,7 @@
             "minimum": 1
           },
           "limit": {
-            "description": "Records per page.",
+            "description": "Records per page. Default 50, at most 5000. Follow meta.hasMore.",
             "type": "integer",
             "minimum": 1
           }
@@ -3065,7 +3065,27 @@
             ]
           },
           "defaultValue": {
-            "type": "string"
+            "description": "In the form of the field's type: a number for NUMBER, true or false for CHECKBOX, a list for DROPDOWN_MULTIPLE, else text. null clears it.",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [

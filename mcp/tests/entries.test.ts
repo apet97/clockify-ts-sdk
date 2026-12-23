@@ -456,6 +456,17 @@ describe("clockify_entries_get / clockify_entries_update", () => {
         expect(req.body).toMatchObject({ start: "2026-06-01T09:00:00Z", description: "renamed" });
     });
 
+    it("warns when Clockify's answer lacks a tag that the update sent", async () => {
+        // entry-rules-2026-12-22.json row 305: a member's PUT with an archived tag answers 200 with tagIds [].
+        const update = async ({ body }: { body: object }) => ({ ...body, id: "e9", tagIds: [] });
+        const client = await connect({ workspaceId: "ws-1", client: { timeEntries: { update } } as never });
+        const change = (args: object) => callGuarded(client, { name: "clockify_entries_update", arguments: { timeEntryId: "e9", start: "2026-06-01T09:00:00Z", ...args } });
+        expect(envelope(await change({ tagIds: ["archived"] }))).toMatchObject({
+            ok: true, warnings: [{ code: "value_not_kept", message: expect.stringMatching(/tagIds of the time entry e9\b.*archived tag/) }],
+        });
+        expect(envelope(await change({}))).not.toHaveProperty("warnings");
+    });
+
     it("forwards every optional field into the replace-PUT body", async () => {
         const update = vi.fn(async (req: unknown) => ({ id: "e9", ...(req as object) }));
         const client = await connect({
@@ -506,14 +517,24 @@ describe("clockify_entries_get_many", () => {
 
         const res = (await client.callTool({
             name: "clockify_entries_get_many",
-            arguments: { timeEntryIds: ["e1", "e2", "missing"] },
+            arguments: { timeEntryIds: ["e1", "e2"] },
         })) as { isError?: boolean };
 
         expect(res.isError).toBeFalsy();
         expect(calls).toEqual([
-            { workspaceId: "ws-1", body: { timeEntryIds: ["e1", "e2", "missing"] } },
+            { workspaceId: "ws-1", body: { timeEntryIds: ["e1", "e2"] } },
         ]);
-        expect(envelope(res).meta).toMatchObject({ requestedCount: 3, count: 2 });
+        expect(envelope(res).meta).toMatchObject({ requestedCount: 2, count: 2 });
+    });
+
+    it("names the ID to take out when Clockify refuses the call for one unknown entry", async () => {
+        // live-timers.json row 125: one real and one unknown ID.
+        const getMultipleTimeEntries = async () => {
+            throw Object.assign(new Error("Time entry with ID e2 doesn't belong to Workspace"), { statusCode: 400, body: { message: "Time entry with ID e2 doesn't belong to Workspace", code: 501 } });
+        };
+        const client = await connect({ workspaceId: "ws-1", client: { timeEntries: { getMultipleTimeEntries } } as never });
+        const res = await client.callTool({ name: "clockify_entries_get_many", arguments: { timeEntryIds: ["e1", "e2"] } });
+        expect(envelope(res)).toMatchObject({ ok: false, recovery: { hint: expect.stringMatching(/entry e2 .*Take it out/) } });
     });
 
     it("forwards hydrated only when given", async () => {

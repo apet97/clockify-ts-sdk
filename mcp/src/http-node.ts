@@ -21,6 +21,12 @@ import type { ClockifyMcpHttpHandler } from "./http.js";
  */
 const RESPONSE_STALL_MS = 30_000;
 
+/**
+ * How long the rest of a refused body may still arrive. A socket that is destroyed at once resets the connection, and a client
+ * that still sends then loses the answer that says why.
+ */
+const REFUSED_BODY_MS = 1_000;
+
 export function toClockifyMcpNodeHandler(
     handler: ClockifyMcpHttpHandler,
     onerror?: (error: Error) => void,
@@ -48,7 +54,7 @@ export function toClockifyMcpNodeHandler(
                   : undefined);
         if (refused !== undefined) {
             await safelyEndNodeFetchResponse(response, refused);
-            safelyDestroyNodeRequest(request);
+            endRefusedRequest(request);
             return;
         }
         activeMcpRequests += 1;
@@ -62,7 +68,6 @@ export function toClockifyMcpNodeHandler(
                     const deferred = new Request(headersOnly, { body: body.stream, duplex: "half" });
                     const result = await handler.fetchMcpPostBeforeBody(deferred, bodyLimit, written);
                     outcome.rejected = result.status >= 400;
-                    if (outcome.rejected) forceConnectionClose(response);
                     endStalledResponse(response, responseStallMs);
                     return result;
                 },
@@ -70,16 +75,13 @@ export function toClockifyMcpNodeHandler(
         } finally {
             activeMcpRequests -= 1;
             answered();
-            if (outcome.rejected) {
-                body.close();
-                safelyDestroyNodeRequest(request);
-            }
+            if (outcome.rejected) endRefusedRequest(request, body);
         }
     };
 }
 
 /** The body of a request, read chunk by chunk and only when somebody asks for it. */
-function lazyMcpBody(incoming: NodeIncomingMessageLike): { stream: ReadableStream<Uint8Array>; close(): void } {
+function lazyMcpBody(incoming: NodeIncomingMessageLike): { stream: ReadableStream<Uint8Array>; dropRest(): Promise<void>; close(): void } {
     let iterator: AsyncIterator<unknown> | undefined;
     return {
         stream: new ReadableStream<Uint8Array>({
@@ -89,18 +91,17 @@ function lazyMcpBody(incoming: NodeIncomingMessageLike): { stream: ReadableStrea
                 if (chunk.done) controller.close();
                 else controller.enqueue(nodeChunk(chunk.value));
             },
-            cancel() {
-                if (isPausableNodeRequest(incoming)) incoming.pause();
-            },
         }, { highWaterMark: 0 }),
+        async dropRest() {
+            try {
+                while (iterator !== undefined && !(await iterator.next()).done);
+            } catch {
+            }
+        },
         close() {
             if (iterator !== undefined) closeIteratorWithoutWaiting(iterator);
         },
     };
-}
-
-interface PausableNodeRequest extends NodeIncomingMessageLike {
-    pause(): unknown;
 }
 
 interface DestroyableNodeRequest extends NodeIncomingMessageLike {
@@ -132,16 +133,24 @@ function nodeChunk(value: unknown): Uint8Array {
     throw new Error("Node request body yielded an unsupported chunk type");
 }
 
-function isPausableNodeRequest(
-    request: NodeIncomingMessageLike,
-): request is PausableNodeRequest {
-    return "pause" in request && typeof request.pause === "function";
-}
-
 function isDestroyableNodeRequest(
     request: NodeIncomingMessageLike,
 ): request is DestroyableNodeRequest {
     return "destroy" in request && typeof request.destroy === "function";
+}
+
+/**
+ * Drops the rest of a body: Node does that when nobody has read of it. A rest that stays unread would hold the connection, and the
+ * client can have sent its next request there. What has not arrived in time ends with its socket.
+ */
+function endRefusedRequest(request: NodeIncomingMessageLike, body?: ReturnType<typeof lazyMcpBody>): void {
+    void body?.dropRest();
+    setTimeout(() => {
+        // A complete request has left the socket, which can carry the next one.
+        if ("complete" in request && request.complete === true) return;
+        body?.close();
+        safelyDestroyNodeRequest(request);
+    }, REFUSED_BODY_MS).unref();
 }
 
 function safelyDestroyNodeRequest(request: NodeIncomingMessageLike): void {

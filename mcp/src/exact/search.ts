@@ -63,6 +63,24 @@ export function exactLinks(name: string, matches: readonly string[]) {
     return { exactOperation: selected ?? names[0], ...(names.length > 1 ? { exactOperations: names } : {}) };
 }
 
+/**
+ * The operations on a route that the query names, also as a whole URL, with the /v1 of Clockify's own documentation, with other
+ * parameter names or with IDs in their place. A path without parameters goes before one that has a parameter there.
+ */
+function operationsOnRoute(query: string, ops: Iterable<ExactOperation>): ExactOperation[] {
+    const [, method, path] = /(?:(get|post|put|patch|delete)\s+)?(?:https?:\/\/[^\s/]+)?(\/[a-z0-9_{}\/-]+)/.exec(query) ?? [];
+    if (path === undefined) return [];
+    const asked = path.replace(/^(?:\/api)?\/v1(?=\/)/, "").replace(/\/$/, "").split("/");
+    const parameters = (op: ExactOperation) => op.path.split("{").length;
+    const found = [...ops].filter((op) => {
+        const parts = op.path.toLowerCase().split("/");
+        return (method === undefined || method === op.method.toLowerCase()) && parts.length === asked.length &&
+            parts.every((part, index) => part === asked[index] || (part.startsWith("{") && asked[index] !== ""));
+    });
+    const fewest = Math.min(...found.map(parameters));
+    return found.filter((op) => parameters(op) === fewest);
+}
+
 export type SearchIntent = "lookup" | "mutation" | "neutral";
 export function includeExactMatches(query: string, curated: string[], searchIntent: SearchIntent): string[] {
     const mutation = searchIntent === "mutation";
@@ -72,13 +90,13 @@ export function includeExactMatches(query: string, curated: string[], searchInte
     if (ops.has(literal)) return [literal];
     const raw = /\braw api\b|\bexact (?:api|operation)\b/i.test(query);
     const identifiers = new Set(literal.match(/[a-z0-9_]+/g));
-    const route = literal.match(/(?:(get|post|put|patch|delete)\s+)?(\/[a-z0-9_{}\/-]+)/);
+    const onRoute = new Set(operationsOnRoute(literal, ops.values()));
     const direct = [...ops.values()].filter((op) => {
         const id = op.operationId.toLowerCase();
         return (
             literal === id ||
             (/[A-Z_]/.test(op.operationId) && identifiers.has(id)) ||
-            (route?.[2] === op.path.toLowerCase() && (!route[1] || route[1] === op.method.toLowerCase()))
+            onRoute.has(op)
         );
     });
     const terms = query.replace(/\b(raw api|exact api|exact operation)\b/gi, "").trim();

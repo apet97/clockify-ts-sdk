@@ -12,11 +12,12 @@ import { isRecord } from "../is-record.js";
 import { refusedByBudget } from "../rate-limit-budget.js";
 import { currentRequestSignal, throwIfRequestAborted } from "../request-cancellation.js";
 import { AcknowledgedWriteError, checkedWrite, defineGuardedTool, defineTool, dispatchedWrite, successResult, unchangedSincePreview } from "../result.js";
+import { droppedFromEntries, droppedFromEntry } from "../tools/kept-flags.js";
 import { redactWebhook } from "../tools/webhooks.js";
 import { GuidedError } from "../workspace-diagnostics.js";
 
 import type { ExactOperation } from "./catalog.js";
-import { droppedFromEntries, exactBody } from "./replacing-updates.js";
+import { exactBody } from "./replacing-updates.js";
 
 const sdk = () => import("@apet97/clockify115-sdk");
 
@@ -38,6 +39,20 @@ function fileBytes(value: unknown): Uint8Array<ArrayBuffer> {
         throw new Error(`invalid input: invalid base64 or file exceeds ${DEFAULT_BODY_LIMIT} bytes`);
     }
     return new Uint8Array(bytes);
+}
+
+const FILE_TYPES: readonly (readonly [start: string, type: string, extension: string])[] = [
+    ["\x89PNG\r\n\x1a\n", "image/png", "png"],
+    ["%PDF-", "application/pdf", "pdf"],
+    ["\xff\xd8\xff", "image/jpeg", "jpg"],
+];
+
+/** Clockify refuses a PNG or a PDF that is declared as application/octet-stream: 400 with the code 4015 (measured 2026-12-23). */
+function receipt(value: unknown): { blob: Blob; filename: string } {
+    const bytes = fileBytes(value);
+    const start = Buffer.from(bytes.subarray(0, 8)).toString("latin1");
+    const [, type, extension] = FILE_TYPES.find(([magic]) => start.startsWith(magic)) ?? ["", "application/octet-stream", "bin"];
+    return { blob: new Blob([bytes], { type }), filename: `receipt.${extension}` };
 }
 
 function imageData(value: unknown) {
@@ -107,11 +122,12 @@ function requestBody(ctx: Context, op: ExactOperation, args: Fields) {
 async function requestPreview(ctx: Context, op: ExactOperation, args: Fields) {
     const base = new URL(transport(ctx, op).baseUrl);
     const path = validateRequest(ctx, op, args);
-    const { body, carried = [], removed = [] } = await requestBody(ctx, op, args);
+    const { body, carried = [], changed = [], removed = [] } = await requestBody(ctx, op, args);
     // The body sent can differ from the caller's: a replacing update carries fields from the current record.
     await validateBody(op, body);
     const warnings = [
         ...(carried.length ? [{ message: `Clockify resets fields a ${op.method} leaves out; ${carried.join(", ")} were carried from the current record.` }] : []),
+        ...(changed.length ? [{ message: `This call also changes what you left out: ${changed.join(", ")}. The body shows the new values. A field that is not in it is cleared.` }] : []),
         ...(removed.length ? [{ message: `The list replaces the members of the project. It leaves out ${removed.join(", ")}, so they lose the project.` }] : []),
     ];
     return {
@@ -137,9 +153,10 @@ function multipart(op: ExactOperation, body: unknown) {
     } else {
         for (const [name, value] of Object.entries(fields(body))) {
             for (const item of Array.isArray(value) ? value : [value]) {
-                if (name === "file")
-                    form.append(name, new Blob([fileBytes(item)], { type: "application/octet-stream" }));
-                else form.append(name, String(item));
+                if (name === "file") {
+                    const { blob, filename } = receipt(item);
+                    form.append(name, blob, filename);
+                } else form.append(name, String(item));
             }
         }
     }
@@ -269,7 +286,8 @@ async function responseResult(op: ExactOperation, preview: RequestPreview, respo
         const data: unknown = op.returnsSigningToken
             ? decodeWebhookResponse(bytes)
             : JSON.parse(bytes.toString("utf8"));
-        const warnings = op.replacedBy === "timeEntriesBulkUpdate" ? droppedFromEntries(preview.body, preview.carried ?? [], data) : [];
+        const dropped = op.replacedBy === "timeEntriesBulkUpdate" ? droppedFromEntries : op.replacedBy === "timeEntryUpdate" ? droppedFromEntry : undefined;
+        const warnings = dropped?.(preview.body, preview.carried ?? [], data) ?? [];
         return successResult(op.name, data, meta(data === null ? "json_null" : "json"), { warnings });
     }
     const mimeType = header ?? op.responseMedia?.find((media) => !media.includes("*")) ?? "application/octet-stream";

@@ -94,14 +94,15 @@ describe("experimental entity-change feed", () => {
                 changeType: "created",
                 types: ["PROJECTS", "TIME_ENTRY"],
                 page: 2,
-                limit: 25,
+                pageSize: 25,
                 count: 1,
+                hasMore: false,
             },
             warnings: [{ code: "experimental_api" }],
         });
     });
 
-    it("routes updated changes without inventing query defaults", async () => {
+    it("asks for page 1 with 50 records when the caller names neither", async () => {
         const calls: Calls = { created: [], deleted: [], updated: [] };
         const client = await connect(context(calls));
 
@@ -114,7 +115,7 @@ describe("experimental entity-change feed", () => {
         expect(calls).toEqual({
             created: [],
             deleted: [],
-            updated: [{ workspaceId: "ws-1", type: ["CLIENTS"] }],
+            updated: [{ workspaceId: "ws-1", type: ["CLIENTS"], page: 1, limit: 50 }],
         });
         expect(envelope(result)).toMatchObject({
             data: [{ documentCode: "CLIENT", id: "updated-1" }],
@@ -122,12 +123,32 @@ describe("experimental entity-change feed", () => {
                 workspaceId: "ws-1",
                 changeType: "updated",
                 types: ["CLIENTS"],
+                page: 1,
+                pageSize: 50,
                 count: 1,
+                hasMore: false,
             },
             warnings: [{ code: "experimental_api" }],
         });
-        expect(envelope(result).meta).not.toHaveProperty("page");
-        expect(envelope(result).meta).not.toHaveProperty("limit");
+    });
+
+    // reads-sweep-paging.json rows 1 and 4: 50 records without a limit, 316 with limit 5000.
+    it("says that there are more records when a page is full", async () => {
+        const calls: Calls = { created: [], deleted: [], updated: [] };
+        const rows = Array.from({ length: 50 }, (_, index) => ({ documentCode: "TAG", id: `t${index}` }));
+        const client = await connect(context(calls, { created: async () => rows }));
+        const result = await client.callTool({ name: "clockify_entity_changes_list", arguments: { changeType: "created", types: ["TAGS"] } });
+        expect(envelope(result).meta).toMatchObject({ count: 50, page: 1, pageSize: 50, hasMore: true });
+    });
+
+    it.each([
+        ["deleted", ["TAGS", "TIME_ENTRY"], ["experimental_api", "deleted_entries_not_listed"]],
+        ["deleted", ["TAGS"], ["experimental_api"]],
+        ["updated", ["TIME_ENTRY"], ["experimental_api"]],
+    ])("warns that deleted time entries are not in the list: %s %j", async (changeType, types, codes) => {
+        const client = await connect(context({ created: [], deleted: [], updated: [] }, { deleted: async () => [], updated: async () => [] }));
+        const result = await client.callTool({ name: "clockify_entity_changes_list", arguments: { changeType, types } });
+        expect((envelope(result).warnings as { code: string }[]).map(({ code }) => code)).toEqual(codes);
     });
 
     it("routes deleted changes, reads a number sent as text and counts the returned array", async () => {
@@ -154,7 +175,7 @@ describe("experimental entity-change feed", () => {
                 changeType: "deleted",
                 types: ["TASKS"],
                 page: 3,
-                limit: 10,
+                pageSize: 10,
                 count: 1,
             },
             warnings: [{ code: "experimental_api" }],
@@ -204,7 +225,7 @@ describe("experimental entity-change feed", () => {
         expect(json.data).toBeUndefined();
         expect(json.warnings).toBeUndefined();
         expect(calls).toEqual({
-            created: [{ workspaceId: "ws-1", type: ["PROJECTS"] }],
+            created: [{ workspaceId: "ws-1", type: ["PROJECTS"], page: 1, limit: 50 }],
             deleted: [],
             updated: [],
         });

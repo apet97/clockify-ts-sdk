@@ -83,8 +83,9 @@ describe("exact tools for operations an update builder replaces", () => {
 
     it("sends isPublic: true for a project on the Free plan", async () => {
         const { write, sent } = await session({ "/projects/p1": project }, "FREE");
-        await write("clockify_api_projects_update", { path: { projectId: "p1" }, body: { name: "New" } });
+        const preview = await write("clockify_api_projects_update", { path: { projectId: "p1" }, body: { name: "New" } });
         expect(sent).toEqual([{ method: "PUT", path: "/projects/p1", body: expect.objectContaining({ name: "New", isPublic: true }) }]);
+        expect(preview.carried).not.toContain("isPublic");
     });
 
     it("refuses a private project on the Free plan before anything is sent", async () => {
@@ -138,7 +139,56 @@ describe("exact tools for operations an update builder replaces", () => {
         ]);
     });
 
-    it("limits a holiday that is for everyone to the group that the body names, and does not call the rest carried", async () => {
+    it("warns when the answer to the update of one entry has lost an archived tag that the tool carried", async () => {
+        const [start, end] = ["2026-06-01T09:00:00Z", "2026-06-01T10:00:00Z"];
+        const entry = { id: "e1", description: "Old", billable: true, projectId: "p1", taskId: null, tagIds: ["g1"], type: "REGULAR", customFieldValues: [], timeInterval: { start, end } };
+        // entry-rules-2026-12-22.json row 305: 200 with tagIds [] for a member.
+        const { call } = await session({ "/time-entries/e1": entry }, "PRO", (body) => ({ ...entry, ...(body as object), tagIds: [] }));
+        const change = async (body: object) => {
+            const args = { path: { timeEntryId: "e1" }, body: { start, description: "New", ...body } };
+            const { data } = await call("clockify_api_time_entries_update", { ...args, dry_run: true });
+            return (await call("clockify_api_time_entries_update", { ...args, confirm_token: data.confirm_token })).warnings;
+        };
+        expect(await change({})).toEqual([{ code: "value_not_kept", message: expect.stringMatching(/tagIds of the time entry e1\b.*archived tag/) }]);
+        expect(await change({ tagIds: [] })).toEqual([]);
+    });
+
+    it("does not warn about the tags of an entry without tags, which a member gets back as null", async () => {
+        const [start, end] = ["2026-06-01T09:00:00Z", "2026-06-01T10:00:00Z"];
+        const entry = { id: "e1", description: "Old", billable: true, projectId: "p1", taskId: null, tagIds: [], type: "REGULAR", customFieldValues: [], timeInterval: { start, end } };
+        // live-entry-replacements.json row 70: the answer to a member has tagIds null where the owner gets [].
+        const { call } = await session({ "/time-entries/e1": entry }, "PRO", (body) => ({ ...entry, ...(body as object), tagIds: null }));
+        const args = { path: { timeEntryId: "e1" }, body: { start, billable: false } };
+        const { data } = await call("clockify_api_time_entries_update", { ...args, dry_run: true });
+        expect(data).toMatchObject({ preview: { body: { tagIds: [] } } });
+        expect((await call("clockify_api_time_entries_update", { ...args, confirm_token: data.confirm_token })).warnings ?? []).toEqual([]);
+    });
+
+    it("does not call a task carried that an entry leaves behind in its old project", async () => {
+        const [start, end] = ["2026-06-01T09:00:00Z", "2026-06-01T10:00:00Z"];
+        const entry = { id: "e1", description: "Old", billable: true, projectId: "p1", taskId: "t1", tagIds: ["g1"], type: "REGULAR", customFieldValues: [], timeInterval: { start, end } };
+        const { write } = await session({ "/time-entries/e1": entry });
+        const left = { message: expect.stringMatching(/also changes what you left out: (\[0\]\.)?taskId\./) };
+        const one = await write("clockify_api_time_entries_update", { path: { timeEntryId: "e1" }, body: { start, projectId: "p2" } });
+        expect(one.body).toMatchObject({ projectId: "p2", taskId: null });
+        expect(one.carried).toEqual(["end", "description", "billable", "tagIds", "customFields", "type"]);
+        expect(one.warnings).toEqual([expect.anything(), left]);
+        const bulk = await write("clockify_api_time_entries_start_timer", { path: { userId }, body: [{ id: "e1", start, end, billable: true, projectId: "p2" }] });
+        expect(bulk.carried).toEqual(["[0].description", "[0].tagIds"]);
+        expect(bulk.warnings).toEqual([expect.anything(), left]);
+    });
+
+    it("says that a budget switches the time estimate off, and that an amount makes the estimate MANUAL", async () => {
+        const timeEstimate = { estimate: "PT10H", type: "AUTO", active: true, includeNonBillable: true };
+        const budgetEstimate = { estimate: 0, type: "AUTO", active: false, includeExpenses: false };
+        const { write } = await session({ "/projects/p1": { ...project, timeEstimate, budgetEstimate } });
+        const preview = await write("clockify_api_projects_update_estimate", { path: { projectId: "p1" }, body: { budgetEstimate: { estimate: 100000, active: true } } });
+        expect(preview.body).toMatchObject({ timeEstimate: { active: false }, budgetEstimate: { type: "MANUAL" } });
+        expect(preview.carried).toEqual(["budgetEstimate.includeExpenses"]);
+        expect(preview.warnings).toContainEqual({ message: expect.stringContaining("left out: timeEstimate.active, budgetEstimate.type.") });
+    });
+
+    it("limits a holiday that is for everyone to the group that the body names, and says that this changes the rest", async () => {
         const holiday = {
             id: "h1", name: "Day", datePeriod: { startDate: "2026-06-01", endDate: "2026-06-01" }, occursAnnually: false,
             userIds: ["u1"], userGroupIds: [], everyoneIncludingNew: true, automaticTimeEntryCreation: false, projectId: null, taskId: null,
@@ -149,6 +199,7 @@ describe("exact tools for operations an update builder replaces", () => {
         const preview = await write("clockify_api_holidays_update", { path: { holidayId: "h1" }, body: { name, datePeriod, occursAnnually, userGroups } });
         expect(sent).toMatchObject([{ method: "PUT", path: "/holidays/h1", body: { everyoneIncludingNew: false, users: { ids: [] }, userGroups } }]);
         expect(preview.carried).toBeUndefined();
+        expect(preview.warnings).toEqual([{ message: expect.stringContaining("left out: users.ids, everyoneIncludingNew.") }]);
     });
 
     it("limits a policy that is for everyone to the user that the body names, and does not call the empty group list carried", async () => {

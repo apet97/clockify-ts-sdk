@@ -403,7 +403,7 @@ rate or a failed request.
   `listExpensesFiltered` filters the rows and says when it could not read them all.
 - A row can hold `null` where you expect a value: an expense's `category`, a time-off request's `status`, a member's
   `settings`.
-- `timeEntries.getMultipleTimeEntries` is a POST that only reads. It leaves unknown IDs out without an error.
+- `timeEntries.getMultipleTimeEntries` is a POST that only reads. One unknown ID refuses the whole call with 400, and the message names it.
 
 ## Page integrity
 
