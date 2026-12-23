@@ -263,9 +263,9 @@ returns a diff. It writes nothing.
 ```
 
 The [SDK planner](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/plan.md) creates, updates and deletes projects,
-tasks, clients, tags and completed time entries. Give each change a stable key. An update takes a record `path` and a
-`patch`. A delete needs `path`. A task create also needs the parent project in `path`. An unknown permission stays
-uncertain.
+tasks, clients, tags and completed time entries. Give each change its own key: a key that was used for another
+change in the session, or for one that was undone since, is refused. An update takes a record `path` and a `patch`. A
+delete needs `path`. A task create also needs the parent project in `path`. An unknown permission stays uncertain.
 
 1. Read `data.plan_id`, the caller, the diffs and the number of mutations. Resolve restrictions: a restricted batch has no
    apply step.

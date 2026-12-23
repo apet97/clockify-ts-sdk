@@ -42,6 +42,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- `clockify_plan_change` and `clockify_apply_plan` refuse a key that was used in the session for another change, or for a change that was undone since, and name the key. Before, the preview promised the write. After the confirmation the first case was refused without the key, and the second was reported as `complete` with the record as `reused`, although nothing was sent and the record had the old value or was gone.
 - The README example for `clockify_request_time_off` works on a policy in days. Clockify refused it after the confirmation, because it gave plain dates as `start` and `end`.
 - `clockify_request_time_off` with `half_day_period` and `clockify_time_off_requests_submit` with `halfDayPeriod` ask for half a day, also without the half-day flag. Before, an assistant that gave only `SECOND_HALF` requested a full day without a word. A half together with a flag of `false` is refused.
 - `clockify_demo_cleanup` with a `run_id`, or with neither `run_id` nor `prefix`, deletes only the records of that run, and `clockify_demo_seed` offers it that way. Before, the cleanup of run `1` also deleted run `10`. A `prefix` still takes in every run whose names start with it.
