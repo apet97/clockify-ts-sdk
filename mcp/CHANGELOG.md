@@ -41,6 +41,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- `clockify_invoice_client_work` counts the default due date from `issued_date`. Before, it counted from today: a back-dated invoice got a due date long after its term, and one issued more than 14 days ahead was refused after the confirmation. A default invoice number that an invoice already has gets `-2`, `-3` and so on. Before, two drafts for one client on one day had the same number.
 - `clockify_projects_update`, `clockify_api_projects_update`, `clockify_projects_delete` and the demo tools read the plan of the workspace again for each project update. Before, a server that had read the workspace on Free made a private project public with the first rename after an upgrade, and refused to make it private again.
 - The invoice tools name the unit of their numbers in `meta`: `amountUnit: "minor"`, `percentUnit` (a `tax` or `discount` of 1000 is 10 %) and, for items, `quantityUnit`. Before, an assistant could report an invoice of 607.86 as 60,786 and a discount of 5 % as 500.
 - `clockify_invoices_get`, `_update`, `_import_time` and `_items_add` return the warning `tax_not_charged` when the invoice has a tax and Clockify's tax amount is 0. The amount then looks final and lacks the tax.

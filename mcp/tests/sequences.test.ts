@@ -329,11 +329,12 @@ describe("an invoice draft filled from the receipt", () => {
         const clients = mock.state.clients as unknown as Array<{ id: string; name: string }>;
         if (clients.length === 0) clients.push({ id: "c1c1c1c1c1c1c1c1c1c1c1c1", name: "Billed client" });
         const clientId = clients[0]!.id;
-        const preview = await call("clockify_invoice_client_work", { client_id: clientId, currency: "USD", dry_run: true });
+        const preview = await call("clockify_invoice_client_work", { client_id: clientId, currency: "USD", number: "1", dry_run: true });
         expect(preview.error).toBeUndefined();
         const created = await call("clockify_invoice_client_work", {
             client_id: clientId,
             currency: "USD",
+            number: "1",
             confirm_token: (preview.data as { confirm_token: string }).confirm_token,
         });
 

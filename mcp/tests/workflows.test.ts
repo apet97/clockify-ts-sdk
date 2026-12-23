@@ -293,6 +293,7 @@ function fakeContext(seed?: Partial<FakeState>): Context & { state: FakeState } 
             invoices: {
                 create: async (body: Record<string, unknown>) => ({ id: "inv-1", ...body }),
                 list: async () => ({ invoices: [] }),
+                filter: async () => ({ invoices: [] }),
             },
             expenses: {
                 create: async (body: Record<string, unknown>) => ({ id: "ex-1", ...body }),
@@ -1224,7 +1225,7 @@ describe("workflow tools", () => {
         );
         expect((env.next as Array<Record<string, unknown>>)[0]).toMatchObject({
             tool: "clockify_demo_cleanup",
-            args: { prefix: "DEMO-x", start: "2026-01-02T00:00:00.000Z", end: "2026-01-03T00:00:00.000Z" },
+            args: { run_id: "x", start: "2026-01-02T00:00:00.000Z", end: "2026-01-03T00:00:00.000Z" },
         });
     });
 
@@ -1327,7 +1328,7 @@ describe("workflow tools", () => {
             error: { code: "conflict" },
             recovery: {
                 tool: "clockify_demo_cleanup",
-                args: { prefix: "DEMO-conflict", dry_run: true },
+                args: { run_id: "conflict", dry_run: true },
             },
         });
         expect(ctx.state.clients).toHaveLength(0);

@@ -52,7 +52,7 @@ describe("a default date while the account's time zone is not known", () => {
             workspaceId: "ws-1",
             currentUserId: async () => "u1",
             calendar: async () => calendar,
-            client: { timeEntries: { listForUser: async () => [] }, expenses: { create }, invoices: { create } },
+            client: { timeEntries: { listForUser: async () => [] }, expenses: { create }, invoices: { create, filter: async () => ({ invoices: [] }) } },
         } as unknown as Context);
         const call = async (name: string, args: Record<string, unknown>) => envelope(await client.callTool({ name, arguments: args })) as {
             ok: boolean; warnings?: { code: string; message: string }[]; data?: { confirm_token?: string };
