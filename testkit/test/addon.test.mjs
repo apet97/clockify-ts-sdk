@@ -393,6 +393,22 @@ test("the installation token gets the recorded answer on each operation that is 
     }
 });
 
+test("new limited users are closed to add-ons with a whole body too, and a list without names is not answered", async () => {
+    const seen = [], local = emulateAddon({ manifest: { key, scopes: ["WORKSPACE_WRITE"], components: [{ path: "/page" }] }, rateLimit: false,
+        handler: request => { seen.push(new URL(request.url).searchParams.get("auth_token")); return new Response(""); } });
+    await local.sendComponent("/page", { role: "owner" });
+    for (const token of [local.authToken, seen[0]]) {
+        const send = async body => {
+            const response = await local.fetch(local.backendUrl + root(local) + "/limited-users", { method: "POST", headers: auth(token), body: JSON.stringify(body) });
+            return [response.status, await response.json()];
+        };
+        assert.deepEqual(await send({ users: [{ name: "Kiosk person" }] }), [401, { code: 401, message: "API is not accessible." }]);
+        assert.deepEqual((await send({ users: [] }))[0], 400);
+        const [status, { parameter }] = await send({ users: [{ name: 5 }] });
+        assert.deepEqual([status, parameter], [501, "body.users"]);
+    }
+});
+
 test("all catalog operations enforce their recorded scope status before body decoding or mutation", async () => {
     const local = emulateAddon({ manifest: { key }, rateLimit: false });
     const before = structuredClone(local.state);

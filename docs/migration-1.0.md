@@ -92,6 +92,7 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 
 | What you had | What to write now |
 |---|---|
+| 401 or 403 for a wrong body on an operation that is closed to add-ons <!-- A closed operation checks the body before the add- --> | Send a complete body, on a plan that has the operation. |
 | A report test that compares a whole row <!-- The detailed, summary and weekly reports of the --> | Compare the fields it needs. Seed entries by their start. |
 | 403 for a `HIDE_AMOUNT` report of a role without rates <!-- A role that may not see rates can run a detailed --> | Expect 200. |
 | A shared report update that sends part of the visibility <!-- `GET /shared-reports` returns each report as Clo --> | Send every field that must stay. |
