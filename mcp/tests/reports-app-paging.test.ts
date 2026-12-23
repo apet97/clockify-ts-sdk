@@ -153,15 +153,16 @@ describe("the billable time of the App model", () => {
 describe("Reports App canonical paging integration", () => {
     for (const tool of PAGED_TOOLS) {
         describe(tool.name, () => {
-            it.each([false, true])("returns the original report with one upstream call (delegated: %s)", async (delegated) => {
+            it.each([[false, 1], [true, 1], [false, 50], [true, 50]])("returns the original report without App data in one upstream call (delegated: %s, page size %i)", async (delegated, pageSize) => {
                 const original = tool.response("caller", 1, 1);
                 const mock = reportFetch([original]);
                 const client = await connect(mock.fetch, delegated);
-                const target = { name: tool.name, arguments: tool.arguments(1, 1) };
+                const target = { name: tool.name, arguments: tool.arguments(1, pageSize) };
                 const result = await client.callTool(delegated
                     ? { name: "clockify_tools_read", arguments: { tool: target.name, arguments: target.arguments } }
                     : target);
                 expect(result.structuredContent).toMatchObject({ data: original });
+                expect(result._meta?.[REPORTS_APP_MODEL_META_KEY]).toBeUndefined();
                 expect(mock.requests).toHaveLength(1);
             });
             it("uses a known exact total on a full final page", async () => {
