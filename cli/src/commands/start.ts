@@ -21,7 +21,7 @@ interface StartOpts {
 export const registerStartCommand: Registrar = (program, services) => {
     leafCommand(program, "start", "write")
         .description(
-            "Start a running time entry. Resolves project/task/tag names to IDs automatically.",
+            "Start a running time entry. Clockify then ends the timer that runs. Resolves project/task/tag names to IDs automatically.",
         )
         .addHelpText(
             "after",

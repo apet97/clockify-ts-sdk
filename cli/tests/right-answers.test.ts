@@ -64,3 +64,21 @@ describe("a name of an archived record", () => {
         expect(JSON.parse(err)).toMatchObject({ code: "not_found", error: expect.stringMatching(/is archived/) as string, recovery: expect.stringContaining(String(id)) as string });
     });
 });
+
+describe("what the help and the errors promise", () => {
+    it("start says that it ends the running timer", async () => {
+        const { buildProgram } = await import("../src/index.js");
+        const help = (...path: string[]) => path.reduce((at, name) => at.commands.find((next) => next.name() === name) ?? at, buildProgram()).helpInformation().replace(/\s+/g, " ");
+        expect(help("start")).toContain("ends the timer that runs");
+        expect(help("reports", "weekly")).toContain("that day is not in the report");
+        expect(help("reports", "weekly")).not.toContain("a date includes that day");
+        expect(help("users", "update-profile")).toContain("limited users only");
+    });
+
+    it("the refusal of a credential header names only what the CLI reads", async () => {
+        const { code, err } = await twinCli().cli("api", "GET", "/user", "-H", "X-Addon-Token: abc");
+        expect(code).toBe(2);
+        expect(err).toContain("CLOCKIFY_API_KEY");
+        expect(err).not.toContain("CLOCKIFY_ADDON_TOKEN");
+    });
+});

@@ -97,6 +97,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 - The help of `users list --name` says that it filters by name. It promised the email address too, for which Clockify finds nobody. The help of `users update-profile` says that Clockify's API document allows a new name and image for limited users only.
 - `auth use` warns, as `auth login` does, when `CLOCKIFY_API_KEY` or another variable wins over the new current profile. The next write went to the workspace of the variable.
 - The error for a profile without a key for the given `--base-url` or `--region` says to leave the route out. It sent people to `auth login` again, which could not help. The help of `api` says that `--base-url` needs `CLOCKIFY_API_KEY`, and the refusal of a credential header no longer names `CLOCKIFY_ADDON_TOKEN`, which the CLI does not read.
+- The help of `start` says that Clockify ends the timer that runs, and the help of `reports weekly --to` says that the date seven days after `--from` is not in the report.
 
 ## [0.3.0] — 2026-12-14
 

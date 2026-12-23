@@ -80,7 +80,7 @@
     },
     {
       "command": "clk115 start [description] [-p project] [-t task] [--tag tag…] [--billable|--no-billable]",
-      "description": "Start a timer. Resolves project, task, and tag names to IDs. Without a flag it is billable when its project is, and its task if it has one."
+      "description": "Start a timer, which ends the one that runs. Resolves project, task, and tag names to IDs. Without a flag it is billable when its project is, and its task if it has one."
     },
     {
       "command": "clk115 stop [--id entryId] [-p project] [-t task] [--tag tag…] [-d description]",

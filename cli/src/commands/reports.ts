@@ -271,6 +271,7 @@ function parseWeeklySubgroup(raw: unknown): WeeklySubgroup {
 const PERIOD_HELP = `Named period in your Clockify time zone: ${REPORT_PERIODS.join(", ")} (default this_month).`;
 const FROM_HELP =
     "Range start: a date (YYYY-MM-DD), day or period in your Clockify time zone, or a timestamp, where Z or an offset counts; overrides --period.";
+const WEEKLY_TO_HELP = "The last day of the week (YYYY-MM-DD), or the first instant after it. The date seven days after --from means its midnight, so that day is not in the report.";
 const TO_HELP = "Range end, in the same forms; a date includes that day; overrides --period.";
 
 function optionalTimeViewMode(opts: { timeViewMode?: unknown }): ClockifyApi.TimeViewMode | undefined {
@@ -368,7 +369,7 @@ export const registerReportsCommand: Registrar = (program, services) => {
         .addHelpText("after", "\nExamples:\n" + "  $ clk115 reports weekly\n" + UNITS_HELP)
         .option("--period <p>", "Named period (default last_week).", "last_week")
         .option("--from <date>", FROM_HELP)
-        .option("--to <date>", TO_HELP)
+        .option("--to <date>", WEEKLY_TO_HELP)
         .option("--group <group>", "Top grouping: USER or PROJECT.", "USER")
         .option("--subgroup <subgroup>", "Subgrouping (TIME).", "TIME")
         .option("--time-view-mode <mode>", TIME_VIEW_MODE_HELP)
