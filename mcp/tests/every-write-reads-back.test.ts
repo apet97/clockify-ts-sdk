@@ -5,8 +5,8 @@ import type { TOOL_RISK_BY_NAME } from "../src/tool-risk.js";
 import { session, type Json } from "./twin-session.js";
 
 // Each tool that writes, once: the test calls it, then reads the record from the twin with the SDK, not with a tool. The same read before
-// the call must not show the result, so that no case passes without the write. The type
-// of the table takes its names from the risk of each tool: a new tool that writes does not compile without a case.
+// the call must not show the result, so that no case passes without the write. The type of the table takes its names from the risk of
+// each tool: a new tool that writes does not compile without a case.
 
 type Risks = typeof TOOL_RISK_BY_NAME;
 type WritingTool = { [Name in keyof Risks]: Risks[Name] extends "read" ? never : Name }[keyof Risks];
