@@ -115,12 +115,14 @@ async function publicationReach(
                 hint: "Look the people and groups up again and name only those that are there.", retryable: false,
             });
     }
-    // Only IDs with these two values are recorded to reach exactly the named people. No row shows what happens when a search leaves nobody.
+    // Only IDs with these two values are recorded to reach exactly the named people, and for people also without a status
+    // (live-assignment-filters.json rows 120 to 124). No row shows what happens when a search leaves nobody.
+    const recorded = (filter: { status?: string }) => filter.status === "ALL" || (filter === userFilter && filter.status === undefined);
     const narrowed = search !== undefined || [userFilter, userGroupFilter].some((filter) => filter &&
-        (filter.contains !== "CONTAINS" || filter.status !== "ALL" || "statuses" in filter || "sourceType" in filter));
+        (filter.contains !== "CONTAINS" || !recorded(filter) || "statuses" in filter || "sourceType" in filter));
     return {
         drafts: narrowed
-            ? `Not known: only IDs with contains CONTAINS and status ALL, without a search, are recorded. If the filters leave nobody, Clockify may publish the drafts of EVERYBODY in this period.${told}`
+            ? `Not known: only IDs with contains CONTAINS and status ALL (for people also without a status), without a search, are recorded. If the filters leave nobody, Clockify may publish the drafts of EVERYBODY in this period.${told}`
             : `Those of the ${people.size} named people and group members in this period.${told}`,
         people: [...people].sort(),
     };
