@@ -1329,7 +1329,7 @@
     },
     {
       "name": "clockify_expenses_create",
-      "paramCount": 11,
+      "paramCount": 10,
       "required": [
         "amount",
         "categoryId",
@@ -1366,10 +1366,6 @@
             "type": "boolean"
           },
           "userId": {
-            "type": "string"
-          },
-          "file": {
-            "description": "Optional receipt file reference.",
             "type": "string"
           },
           "dry_run": {
@@ -1438,11 +1434,16 @@
     },
     {
       "name": "clockify_expenses_list",
-      "paramCount": 7,
+      "paramCount": 8,
       "required": [],
       "inputSchema": {
         "type": "object",
         "properties": {
+          "userId": {
+            "description": "Workspace user ID, exact name, or `me`. Default: yours.",
+            "type": "string",
+            "minLength": 1
+          },
           "page": {
             "default": 1,
             "type": "integer",
@@ -1487,7 +1488,7 @@
     },
     {
       "name": "clockify_expenses_update",
-      "paramCount": 12,
+      "paramCount": 11,
       "required": [
         "amount",
         "categoryId",
@@ -1528,10 +1529,6 @@
           },
           "userId": {
             "type": "string"
-          },
-          "file": {
-            "type": "string",
-            "minLength": 1
           },
           "dry_run": {
             "type": "boolean"
@@ -1597,9 +1594,11 @@
             "type": "boolean"
           },
           "tag": {
+            "description": "Joins the present tags.",
             "type": "string"
           },
           "tag_ids": {
+            "description": "Replaces all tags.",
             "type": "array",
             "items": {
               "type": "string"
@@ -1969,6 +1968,7 @@
             "maxLength": 50
           },
           "startDate": {
+            "description": "YYYY-MM-DD. To move the holiday, give endDate too.",
             "type": "string"
           },
           "endDate": {
@@ -2270,6 +2270,7 @@
             "type": "boolean"
           },
           "timeEntryFieldsForDetailedGroup": {
+            "description": "DETAILED: what each line says. Default DESCRIPTION.",
             "type": "array",
             "items": {
               "type": "string",
@@ -3285,7 +3286,7 @@
                       "type": "integer"
                     },
                     "since": {
-                      "description": "Date or timestamp from which the rate holds. Existing entries from then on are repriced, invoiced ones too. Without it only entries from today (UTC) on are.",
+                      "description": "Date or timestamp from which the rate holds, not in the future. Existing entries from then on are repriced, invoiced ones too. Without it only entries from today (UTC) on are.",
                       "type": "string",
                       "minLength": 1
                     }
@@ -3303,7 +3304,7 @@
                       "type": "integer"
                     },
                     "since": {
-                      "description": "Date or timestamp from which the rate holds. Existing entries from then on are repriced, invoiced ones too. Without it only entries from today (UTC) on are.",
+                      "description": "Date or timestamp from which the rate holds, not in the future. Existing entries from then on are repriced, invoiced ones too. Without it only entries from today (UTC) on are.",
                       "type": "string",
                       "minLength": 1
                     }
@@ -3397,7 +3398,7 @@
             "type": "number"
           },
           "since": {
-            "description": "Date or timestamp from which the rate holds. Existing entries from then on are repriced, invoiced ones too. Without it only entries from today (UTC) on are.",
+            "description": "Date or timestamp from which the rate holds, not in the future. Existing entries from then on are repriced, invoiced ones too. Without it only entries from today (UTC) on are.",
             "type": "string"
           },
           "dry_run": {
@@ -3479,7 +3480,7 @@
     },
     {
       "name": "clockify_projects_update",
-      "paramCount": 8,
+      "paramCount": 9,
       "required": [
         "projectId"
       ],
@@ -3515,6 +3516,11 @@
           "note": {
             "type": "string",
             "maxLength": 16384
+          },
+          "hourlyRate": {
+            "description": "Billable rate of the project in major units, e.g. 75 for $75/hr.",
+            "type": "number",
+            "minimum": 0
           }
         },
         "required": [
@@ -3579,7 +3585,7 @@
     },
     {
       "name": "clockify_reports_attendance",
-      "paramCount": 7,
+      "paramCount": 6,
       "required": [
         "attendanceFilter",
         "dateRangeEnd",
@@ -3595,21 +3601,6 @@
           "dateRangeEnd": {
             "type": "string",
             "description": "YYYY-MM-DDTHH:MM:SS[Z]"
-          },
-          "dateRangeType": {
-            "type": "string",
-            "enum": [
-              "ABSOLUTE",
-              "TODAY",
-              "YESTERDAY",
-              "THIS_WEEK",
-              "LAST_WEEK",
-              "PAST_TWO_WEEKS",
-              "THIS_MONTH",
-              "LAST_MONTH",
-              "THIS_YEAR",
-              "LAST_YEAR"
-            ]
           },
           "exportType": {
             "type": "string",
@@ -3653,9 +3644,6 @@
                 ]
               },
               "archived": {
-                "type": "boolean"
-              },
-              "billable": {
                 "type": "boolean"
               },
               "clients": {
@@ -3782,34 +3770,6 @@
                   "UNINVOICED",
                   "ALL"
                 ]
-              },
-              "projects": {
-                "type": "object",
-                "properties": {
-                  "contains": {
-                    "type": "string",
-                    "enum": [
-                      "CONTAINS",
-                      "DOES_NOT_CONTAIN",
-                      "CONTAINS_ONLY"
-                    ]
-                  },
-                  "ids": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  },
-                  "status": {
-                    "type": "string",
-                    "enum": [
-                      "ACTIVE",
-                      "ARCHIVED",
-                      "ALL"
-                    ]
-                  }
-                },
-                "additionalProperties": false
               },
               "rounding": {
                 "description": "Round each entry by the rounding setting of the workspace. Default exact time, which can differ from a rounded report in Clockify.",
@@ -4177,7 +4137,7 @@
     },
     {
       "name": "clockify_reports_detailed",
-      "paramCount": 7,
+      "paramCount": 6,
       "required": [
         "dateRangeEnd",
         "dateRangeStart",
@@ -4193,21 +4153,6 @@
           "dateRangeEnd": {
             "type": "string",
             "description": "YYYY-MM-DDTHH:MM:SS[Z]"
-          },
-          "dateRangeType": {
-            "type": "string",
-            "enum": [
-              "ABSOLUTE",
-              "TODAY",
-              "YESTERDAY",
-              "THIS_WEEK",
-              "LAST_WEEK",
-              "PAST_TWO_WEEKS",
-              "THIS_MONTH",
-              "LAST_MONTH",
-              "THIS_YEAR",
-              "LAST_YEAR"
-            ]
           },
           "exportType": {
             "type": "string",
@@ -4715,7 +4660,7 @@
     },
     {
       "name": "clockify_reports_expense",
-      "paramCount": 7,
+      "paramCount": 6,
       "required": [
         "dateRangeEnd",
         "dateRangeStart"
@@ -4730,21 +4675,6 @@
           "dateRangeEnd": {
             "type": "string",
             "description": "YYYY-MM-DDTHH:MM:SS[Z]"
-          },
-          "dateRangeType": {
-            "type": "string",
-            "enum": [
-              "ABSOLUTE",
-              "TODAY",
-              "YESTERDAY",
-              "THIS_WEEK",
-              "LAST_WEEK",
-              "PAST_TWO_WEEKS",
-              "THIS_MONTH",
-              "LAST_MONTH",
-              "THIS_YEAR",
-              "LAST_YEAR"
-            ]
           },
           "exportType": {
             "type": "string",
@@ -5048,7 +4978,7 @@
     },
     {
       "name": "clockify_reports_summary",
-      "paramCount": 7,
+      "paramCount": 6,
       "required": [
         "dateRangeEnd",
         "dateRangeStart",
@@ -5064,21 +4994,6 @@
           "dateRangeEnd": {
             "type": "string",
             "description": "YYYY-MM-DDTHH:MM:SS[Z]"
-          },
-          "dateRangeType": {
-            "type": "string",
-            "enum": [
-              "ABSOLUTE",
-              "TODAY",
-              "YESTERDAY",
-              "THIS_WEEK",
-              "LAST_WEEK",
-              "PAST_TWO_WEEKS",
-              "THIS_MONTH",
-              "LAST_MONTH",
-              "THIS_YEAR",
-              "LAST_YEAR"
-            ]
           },
           "exportType": {
             "type": "string",
@@ -5571,7 +5486,7 @@
     },
     {
       "name": "clockify_reports_weekly",
-      "paramCount": 7,
+      "paramCount": 6,
       "required": [
         "dateRangeEnd",
         "dateRangeStart",
@@ -5587,21 +5502,6 @@
           "dateRangeEnd": {
             "type": "string",
             "description": "YYYY-MM-DDTHH:MM:SS[Z]"
-          },
-          "dateRangeType": {
-            "type": "string",
-            "enum": [
-              "ABSOLUTE",
-              "TODAY",
-              "YESTERDAY",
-              "THIS_WEEK",
-              "LAST_WEEK",
-              "PAST_TWO_WEEKS",
-              "THIS_MONTH",
-              "LAST_MONTH",
-              "THIS_YEAR",
-              "LAST_YEAR"
-            ]
           },
           "exportType": {
             "type": "string",
@@ -6209,7 +6109,7 @@
           "start": {
             "type": "string",
             "minLength": 1,
-            "description": "start and end need a time and zone."
+            "description": "First day, YYYY-MM-DD, or a timestamp."
           },
           "end": {
             "type": "string",
@@ -7134,6 +7034,74 @@
                   "PDF"
                 ]
               },
+              "projects": {
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "default": "CONTAINS",
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "default": "ALL",
+                    "type": "string",
+                    "enum": [
+                      "ALL",
+                      "ACTIVE",
+                      "ARCHIVED"
+                    ]
+                  }
+                },
+                "required": [
+                  "ids"
+                ],
+                "additionalProperties": false
+              },
+              "users": {
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "default": "CONTAINS",
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "default": "ALL",
+                    "type": "string",
+                    "enum": [
+                      "ALL",
+                      "ACTIVE",
+                      "INACTIVE"
+                    ]
+                  }
+                },
+                "required": [
+                  "ids"
+                ],
+                "additionalProperties": false
+              },
               "summaryFilter": {
                 "type": "object",
                 "properties": {
@@ -7195,7 +7163,7 @@
               "exportType"
             ],
             "additionalProperties": false,
-            "description": "The report filter object (shape mirrors the reports API filter)."
+            "description": "Without projects or users the report shows all time that you see. For one client, give the IDs of its projects."
           },
           "public": {
             "type": "boolean"
@@ -7245,11 +7213,23 @@
     },
     {
       "name": "clockify_shared_reports_list",
-      "paramCount": 0,
+      "paramCount": 2,
       "required": [],
       "inputSchema": {
         "type": "object",
-        "properties": {},
+        "properties": {
+          "page": {
+            "default": 1,
+            "type": "integer",
+            "minimum": 1
+          },
+          "pageSize": {
+            "default": 50,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          }
+        },
         "additionalProperties": false
       }
     },
@@ -7411,6 +7391,74 @@
                   "XLSX",
                   "PDF"
                 ]
+              },
+              "projects": {
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "default": "CONTAINS",
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "default": "ALL",
+                    "type": "string",
+                    "enum": [
+                      "ALL",
+                      "ACTIVE",
+                      "ARCHIVED"
+                    ]
+                  }
+                },
+                "required": [
+                  "ids"
+                ],
+                "additionalProperties": false
+              },
+              "users": {
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "default": "CONTAINS",
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "default": "ALL",
+                    "type": "string",
+                    "enum": [
+                      "ALL",
+                      "ACTIVE",
+                      "INACTIVE"
+                    ]
+                  }
+                },
+                "required": [
+                  "ids"
+                ],
+                "additionalProperties": false
               },
               "summaryFilter": {
                 "type": "object",
@@ -7592,6 +7640,7 @@
             "type": "string"
           },
           "tag": {
+            "description": "Joins the present tags.",
             "type": "string"
           },
           "description": {
@@ -7925,7 +7974,7 @@
             "type": "number"
           },
           "since": {
-            "description": "Date or timestamp from which the rate holds. Existing entries from then on are repriced, invoiced ones too. Without it only entries from today (UTC) on are.",
+            "description": "Date or timestamp from which the rate holds, not in the future. Existing entries from then on are repriced, invoiced ones too. Without it only entries from today (UTC) on are.",
             "type": "string"
           },
           "dry_run": {
@@ -8230,7 +8279,7 @@
     },
     {
       "name": "clockify_time_off_balances_list",
-      "paramCount": 1,
+      "paramCount": 3,
       "required": [
         "policyId"
       ],
@@ -8240,6 +8289,17 @@
           "policyId": {
             "type": "string",
             "minLength": 1
+          },
+          "page": {
+            "default": 1,
+            "type": "integer",
+            "minimum": 1
+          },
+          "pageSize": {
+            "default": 50,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
           }
         },
         "required": [
@@ -8412,7 +8472,7 @@
     },
     {
       "name": "clockify_time_off_policies_list",
-      "paramCount": 2,
+      "paramCount": 3,
       "required": [],
       "inputSchema": {
         "type": "object",
@@ -8427,6 +8487,15 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 200
+          },
+          "status": {
+            "description": "Default ACTIVE.",
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "ARCHIVED",
+              "ALL"
+            ]
           }
         },
         "additionalProperties": false
@@ -9056,7 +9125,7 @@
             "type": "number"
           },
           "since": {
-            "description": "Date or timestamp from which the rate holds. Existing entries from then on are repriced, invoiced ones too. Without it only entries from today (UTC) on are.",
+            "description": "Date or timestamp from which the rate holds, not in the future. Existing entries from then on are repriced, invoiced ones too. Without it only entries from today (UTC) on are.",
             "type": "string"
           },
           "dry_run": {
