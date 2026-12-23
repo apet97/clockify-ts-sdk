@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { emulatorSettings } from "../../testkit/emulator.mjs";
+
 import { session, type Json } from "./twin-session.js";
 
 // Requests as people say them ("share November with this client"), each checked against the record that the twin holds afterwards.
@@ -19,8 +21,8 @@ describe("a shared report for one client", () => {
 
 describe("time on a billable project", () => {
     const worked = { start: "2026-12-16T08:00:00Z", end: "2026-12-16T09:00:00Z" };
-    async function office() {
-        const run = await session();
+    async function office(world: Parameters<typeof session>[0] = {}) {
+        const run = await session(world);
         const project = async (name: string, billable: boolean) => (await run.client.projects.create({ workspaceId: run.workspaceId, name, billable })).id!;
         const paid = await project("Website", true), free = await project("Internal", false);
         const flags = () => run.twin.state.entries.filter((entry) => ["Copy", "Call"].includes(String(entry.description))).map((entry) => entry.billable);
@@ -43,6 +45,14 @@ describe("time on a billable project", () => {
         const { write, flags, paid } = await office();
         await write(tool, { projectId: paid, description: "Copy", ...args });
         expect(flags()).toEqual([true]);
+    });
+
+    it("stays off when administrators alone change the flag and the timer gets its project at the stop", async () => {
+        const { write, flags, warnings } = await office({ settings: { ...emulatorSettings(), onlyAdminsCanChangeBillableStatus: true } });
+        await write("clockify_start_work", { description: "Copy" });
+        await write("clockify_stop_work", { project: "Website" });
+        expect(flags()).toEqual([false]);
+        expect(warnings).toEqual(["billable_kept"]);
     });
 
     it("is not billable on a project that is not", async () => {
@@ -168,10 +178,13 @@ describe("invoices", () => {
 
 describe("a preview that a person confirms", () => {
     it("says which entry goes", async () => {
-        const { client, workspaceId, call } = await session();
-        const { id } = await client.timeEntries.create({ workspaceId, start: "2026-12-16T08:00:00Z", end: "2026-12-16T09:00:00Z", description: "Call" });
+        const { client, workspaceId, call, twin } = await session();
+        const project = await client.projects.create({ workspaceId, name: "Website" });
+        const { id } = await client.timeEntries.create({ workspaceId, projectId: project.id!, start: "2026-12-16T08:00:00Z", end: "2026-12-16T09:00:00Z", description: "Call" });
         const { data } = await call("clockify_entries_delete", { timeEntryId: id, dry_run: true });
-        expect(data.preview).toMatchObject({ about: { description: "Call", start: "2026-12-16T08:00:00Z" } });
+        expect(data.preview).toMatchObject({ about: {
+            person: twin.state.users.find((user) => user.id === twin.userId)?.name, description: "Call", start: "2026-12-16T08:00:00Z", duration: "PT1H", project: "Website",
+        } });
     });
 
     it("says whose timesheet is approved", async () => {
@@ -197,4 +210,11 @@ describe("a time without a zone", () => {
             }
             expect(twin.state.entries.filter((entry) => entry.description === "Copy")).toEqual([]);
         });
+});
+
+it("sets the hourly rate of a project in major units and keeps the rest", async () => {
+    const { client, workspaceId, twin, write } = await session();
+    const { id } = await client.projects.create({ workspaceId, name: "Intranet", billable: true, note: "Phase one" });
+    await write("clockify_projects_update", { projectId: id, hourlyRate: 120 });
+    expect(twin.state.projects.find((project) => project.id === id)).toMatchObject({ hourlyRate: { amount: 12000 }, name: "Intranet", billable: true, note: "Phase one" });
 });

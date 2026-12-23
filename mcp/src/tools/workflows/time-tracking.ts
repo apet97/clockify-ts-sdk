@@ -9,13 +9,14 @@ import { dispatchedWrite, type EntityRef, InvalidToolArguments, PartialWorkflowE
 import {
     GuidedError,
     isRequiredField,
+    accessFacts,
     missingRequiredFields,
     missingRequiredFieldsError,
     setOnEntryHint,
     type RequiredField,
 } from "../../workspace-diagnostics.js";
 import { confirmNoneRuns, confirmRunning, findRunningEntry, stopObservedTimer, stopRunningTimer, type StopOutcome } from "../timer-stop.js";
-import { checkBounds, instantMs, workedInterval } from "../worked-interval.js";
+import { checkBounds, instantMs, refuseLocalTimes, workedInterval } from "../worked-interval.js";
 
 import {
     arrayOfStrings,
@@ -185,6 +186,7 @@ async function resolveWorkRefs(
 const STOP_FIELDS = ["project", "task", "tag", "description"] as const;
 
 export async function stopWork(ctx: Context, args: AnyRecord) {
+    await refuseLocalTimes(ctx, args);
     checkBounds({ end: str(args.end) });
     const userId = await selfId(ctx);
     const end = str(args.end) || new Date().toISOString();
@@ -343,6 +345,7 @@ export async function switchWork(ctx: Context, args: AnyRecord) {
 }
 
 export async function fixEntry(ctx: Context, args: AnyRecord) {
+    await refuseLocalTimes(ctx, args);
     checkBounds({ start: str(args.start), end: str(args.end) });
     for (const bound of ["start_after", "start_before"]) if (str(args[bound])) instantMs(bound, str(args[bound]));
     const { updated, body, entryId, warnings } = await updateEntry(ctx, await findEntryForFix(ctx, args), args);
@@ -369,6 +372,11 @@ export async function fixEntry(ctx: Context, args: AnyRecord) {
     );
 }
 
+async function billableIsAdminOnly(ctx: Context): Promise<boolean> {
+    const access = await ctx.workspaceAccess?.().catch(() => undefined);
+    return accessFacts(access, ctx.workspaceId).settings?.onlyAdminsCanChangeBillableStatus === true;
+}
+
 async function updateEntry(ctx: Context, entry: ClockifyApi.TimeEntry, args: AnyRecord) {
     const requestedBillable = strictOptionalBoolean(args.billable, "billable");
     const clearProject = strictOptionalBoolean(args.clear_project, "clear_project") === true;
@@ -388,8 +396,9 @@ async function updateEntry(ctx: Context, entry: ClockifyApi.TimeEntry, args: Any
             start: str(args.start) || undefined,
             end: str(args.end) || undefined,
             description: nextDescription == null ? undefined : str(nextDescription),
-            // Time that gets its first project is like new time on it: see isBillableWork.
-            billable: requestedBillable ?? (projectId && !current.projectId &&
+            // Time that gets its first project is like new time on it: see isBillableWork. Where administrators alone may
+            // change the flag, Clockify refuses the change of a member, so the flag stays and the answer says so.
+            billable: requestedBillable ?? (projectId && !current.projectId && !await billableIsAdminOnly(ctx) &&
                 await isBillableWork(ctx.client, { workspaceId: ctx.workspaceId, projectId, taskId }) ? true : undefined),
             projectId: projectId || undefined,
             taskId: taskId || undefined,
@@ -434,6 +443,7 @@ async function prepareEntryBody(
     args: AnyRecord,
     requireEnd: boolean,
 ): Promise<CreateTimeEntryRequest> {
+    await refuseLocalTimes(ctx, args);
     const asked = strictOptionalBoolean(args.billable, "billable");
     let start = str(args.start);
     let end = str(args.end);

@@ -1,3 +1,4 @@
+import type { Context } from "../client.js";
 import { InvalidToolArguments } from "../result.js";
 
 /** A date and time with Z or a numeric offset. */
@@ -45,4 +46,29 @@ export function workedInterval(
         );
     }
     return { start, end };
+}
+
+const LOCAL_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?$/;
+
+function offsetIn(timeZone: string, ms: number): string {
+    const name = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "longOffset" }).formatToParts(ms).find(({ type }) => type === "timeZoneName")?.value;
+    return name?.replace("GMT", "") || "+00:00";
+}
+
+/**
+ * Refuses a time without a zone and gives it back in the zone of the account. "9 to 11" is the clock of the person, and
+ * a caller who only reads "with Z or an offset" adds the Z, which books the hours of another place.
+ */
+export async function refuseLocalTimes(ctx: Context, args: Readonly<Record<string, unknown>>): Promise<void> {
+    const local = ["start", "end", "start_after", "start_before"].filter((name) => LOCAL_TIME.test(String(args[name])) && !Number.isNaN(Date.parse(`${String(args[name])}Z`)));
+    if (local.length === 0) return;
+    const calendar = await ctx.calendar?.();
+    if (!calendar || calendar.fallback || calendar.unknownZone) return;
+    const { timeZone } = calendar;
+    const meant = local.map((name) => {
+        const value = String(args[name]), clock = Date.parse(`${value}Z`);
+        const before = Date.parse(value + offsetIn(timeZone, clock));
+        return `${name}: ${JSON.stringify(value + offsetIn(timeZone, before))}`;
+    });
+    throw new InvalidToolArguments(`Send ${local.join(" and ")} with Z or an offset. The account's zone is ${timeZone}. If you mean the clock there, send ${meant.join(", ")}.`);
 }
