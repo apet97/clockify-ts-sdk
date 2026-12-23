@@ -39,6 +39,7 @@ The mirror has the list data. Each row has `kind`, `id` and JSON `data`; user re
 
 - Invoices, expenses, approvals, files and other resources are not mirrored.
 - Use one store for each visibility boundary. A scan with a less privileged credential removes records it cannot see.
+- When a list of more than one page changes during the scan, the engine reads that list again. A record that it knows leaves the snapshot only if a second read does not find it either.
 - A permission error, a malformed record, inconsistent pagination or a failed page stops the scan before it publishes a change.
 - `maxPages` caps the pages of each query; reaching it with more pages stops the scan. The default page size is 200.
 - A scan holds an index of the whole visible workspace in memory.
