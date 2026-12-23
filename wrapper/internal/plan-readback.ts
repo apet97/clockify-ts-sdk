@@ -209,7 +209,7 @@ export function entryOwner(client: ClockifyApiClient, boundUserId: string | unde
  * missing record), fall back to a complete list search near the record's last known name or interval.
  */
 export async function locate(
-    client: ClockifyApiClient, workspaceId: string, entryOwnerId: EntryOwner, resource: Resource,
+    client: ClockifyApiClient, workspaceId: string, userId: string | undefined, resource: Resource,
     path: Record<string, string>, hint: Json | null,
 ): Promise<ReadbackOutcome<Json>> {
     const direct = await readTarget(client, workspaceId, resource, path);
@@ -219,7 +219,7 @@ export async function locate(
     try {
         if (resource === "timeEntries") {
             const interval = isRecord(hint.timeInterval) ? hint.timeInterval : {};
-            const owner = typeof hint.userId === "string" ? hint.userId : await entryOwnerId();
+            const owner = typeof hint.userId === "string" ? hint.userId : userId;
             if (!owner || typeof interval.start !== "string") return direct;
             const end = typeof interval.end === "string" ? interval.end : interval.start;
             rows = await listAll(client, "timeEntries.listForUser", workspaceId, { userId: owner },
@@ -346,7 +346,8 @@ export async function readBackChange(
     const path = item.request.path as Record<string, string>;
     const read = () => readTarget(client, workspaceId, resource, path);
     if (item.kind === "delete") {
-        const find = () => locate(client, workspaceId, entryOwnerId, resource, path, item.before);
+        // An entry names its owner. Without one, the caller's list could call the entry of another person absent.
+        const find = () => locate(client, workspaceId, undefined, resource, path, item.before);
         const result = await lag.readAgainUnless(await find(), (r) => r.status !== "found", find);
         if (result.status === "absent") return { outcome: "applied" };
         return result.status === "found" ? { outcome: "not-applied" } : { outcome: "unknown", reason: result.reason };
