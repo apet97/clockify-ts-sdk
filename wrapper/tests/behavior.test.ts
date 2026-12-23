@@ -89,6 +89,19 @@ describe("inContext", () => {
         expect(inContext(stated, { state: { visibility: "private", archived: false } })).toBeUndefined();
     });
 
+    it("keeps a settings claim while every setting that both sides name is equal", () => {
+        const claim: Claim = { id: "s", label: "inferred", context: { settings: { schedulingEnabled: false, assignmentsEnabled: false } } };
+        expect(inContext(claim, { settings: { schedulingEnabled: false, assignmentsEnabled: false, isProjectPublicByDefault: true } })).toBe(claim);
+        expect(inContext(claim, { settings: { schedulingEnabled: false } })).toBe(claim);
+        expect(inContext(claim, { settings: { isProjectPublicByDefault: true } })).toBe(claim);
+        expect(inContext(claim, { settings: { schedulingEnabled: false, assignmentsEnabled: true } })).toBeUndefined();
+    });
+
+    it("compares a state condition as a whole, because its keys also name what a probe sent", () => {
+        const probe: Claim = { id: "s", label: "inferred", context: { state: { archived: false, omitted: "name" } } };
+        expect(inContext(probe, { state: { archived: false } })).toBeUndefined();
+    });
+
     it("treats a conflict as unknown and never raises a label", () => {
         expect(inContext({ ...observed, conflict: true }, { role: "owner" })?.label).toBe("unknown");
         expect(inContext({ id: "u", label: "unknown" }, { plan: "TRIAL" })?.label).toBe("unknown");

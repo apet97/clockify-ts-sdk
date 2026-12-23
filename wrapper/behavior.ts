@@ -6,6 +6,7 @@
 import { OPERATIONS } from "./generated/behavior-data.js";
 import { policy } from "./generated/behavior-policy.js";
 import type { DeepReadonly } from "./internal/deep-freeze.js";
+import { isRecord } from "./internal/is-record.js";
 import { canonical } from "./internal/plan-digest.js";
 import type { OPERATION_NAMES } from "./operations-data.js";
 
@@ -85,6 +86,12 @@ const SCOPE = ["role", "plan", "tokenType", "environment", "region", "callerTime
 
 // Key order carries no meaning in a condition: { archived, visibility } is the same state as { visibility, archived }.
 const same = (a: unknown, b: unknown): boolean => canonical(a) === canonical(b);
+// A workspace has many settings, and a claim names only those that it depends on. A state is compared as a whole: its
+// keys also say what a probe sent or left out.
+const differs = (key: (typeof CONDITIONS)[number], own: unknown, asked: unknown): boolean =>
+    key === "settings" && isRecord(own) && isRecord(asked)
+        ? Object.keys(own).some((name) => asked[name] !== undefined && !same(own[name], asked[name]))
+        : !same(own, asked);
 
 /**
  * The claim as it applies to `context`, or `undefined` when one of its
@@ -96,7 +103,7 @@ const same = (a: unknown, b: unknown): boolean => canonical(a) === canonical(b);
 export function inContext<V>(claim: Claim<V>, context: ClaimContext): Claim<V> | undefined {
     const own = claim.context ?? {};
     for (const key of CONDITIONS) {
-        if (own[key] !== undefined && context[key] !== undefined && !same(own[key], context[key])) return undefined;
+        if (own[key] !== undefined && context[key] !== undefined && differs(key, own[key], context[key])) return undefined;
     }
     let label = claim.conflict ? "unknown" : claim.label;
     const asked = SCOPE.filter((key) => context[key] !== undefined);
