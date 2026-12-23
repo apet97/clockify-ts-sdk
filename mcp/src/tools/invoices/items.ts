@@ -8,6 +8,8 @@ import type { Context } from "../../client.js";
 import { confirmLine, lineToDelete } from "../../invoice-line.js";
 import { checkedWrite, dispatchedWrite, defineGuardedTool, defineTool, successResult, writeReceipt } from "../../result.js";
 
+import { INVOICE_UNITS, ITEM_UNITS, withTaxWarnings } from "./units.js";
+
 const INVOICE_ITEM_TAXES = ["TAX1", "TAX2", "TAX1TAX2", "NONE"] as const satisfies readonly ClockifyApi.ApplyTaxes[];
 
 export function registerInvoiceItemTools(server: McpServer, ctx: Context): void {
@@ -30,6 +32,7 @@ export function registerInvoiceItemTools(server: McpServer, ctx: Context): void 
                 workspaceId: ctx.workspaceId,
                 invoiceId: args.invoiceId,
                 count: items.length,
+                ...ITEM_UNITS,
             });
         },
     );
@@ -82,8 +85,8 @@ export function registerInvoiceItemTools(server: McpServer, ctx: Context): void 
                 return successResult(
                     "clockify_invoices_items_add",
                     updated,
-                    { workspaceId: request.workspaceId, invoiceId: request.invoiceId, item: invoiceItemFromWire(request.body) },
-                    {
+                    { workspaceId: request.workspaceId, invoiceId: request.invoiceId, item: invoiceItemFromWire(request.body), ...INVOICE_UNITS, ...ITEM_UNITS },
+                    withTaxWarnings(updated, {
                         entity: "invoice_item",
                         ids: {
                             workspaceId: request.workspaceId,
@@ -103,7 +106,7 @@ export function registerInvoiceItemTools(server: McpServer, ctx: Context): void 
                                 reason: "Read back the line items and their order values.",
                             },
                         ],
-                    },
+                    }),
                 );
             },
         },

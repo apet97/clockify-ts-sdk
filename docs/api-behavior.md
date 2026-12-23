@@ -709,6 +709,14 @@ A project total can disagree with its entries. Check the entries and the total b
   `defaults.defaultImportTimeItemTypeId`, which the `PUT` schema does not have; the recordings show it only without a
   changed value in these fields. To change the label of the total amount, send `labels.totalAmountDue`. No SDK, CLI
   or MCP path rewrites the settings.
+- An import rounds the hours of each line to hundredths, and then multiplies. So an invoice differs from a report over the
+  same time by some cents, and the grouping can change the amount. 90, 20, 40 and 50 minutes at 50.00, 50.00, 41.00 and
+  33.00 earn 146.50, and the invoice had 1.50, 0.33, 0.67 and 0.83 hours and the amount 146.36 (`money-imports.json` row
+  17). With `roundTimeEntryDuration: true` each entry was first
+  rounded by the rounding setting, here to the nearest 15 minutes, and the amount was 143.00 (row 65).
+- Without `TAX` in `visibleZeroFields`, the recorded invoices with 10 % and 3 % have `taxAmount` and `tax2Amount` 0, and
+  `amount` is the subtotal less the discount (`money-items.json` rows 33 to 54). No recording has a charged second tax.
+  The MCP invoice tools return the warning `tax_not_charged` for such an invoice.
 
 ## Expenses
 
