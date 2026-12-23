@@ -19,6 +19,7 @@ import {
     writeReceipt,
 } from "../result.js";
 
+import { droppedFromEntry } from "./kept-flags.js";
 import { pageWithMeta } from "./paging.js";
 import { checkBounds, instantMs, workedInterval } from "./worked-interval.js";
 
@@ -294,7 +295,7 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
                         workspaceId: preview.request.workspaceId,
                         timeEntryId: preview.id,
                     },
-                    writeReceipt("updated", "time_entry", preview.id),
+                    writeReceipt("updated", "time_entry", preview.id, { warnings: droppedFromEntry(preview.request.body, ["taskId", "tagIds"], updated) }),
                 );
             },
         },

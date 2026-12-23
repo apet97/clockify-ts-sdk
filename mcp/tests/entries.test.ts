@@ -456,6 +456,17 @@ describe("clockify_entries_get / clockify_entries_update", () => {
         expect(req.body).toMatchObject({ start: "2026-06-01T09:00:00Z", description: "renamed" });
     });
 
+    it("warns when Clockify's answer lacks a tag that the update sent", async () => {
+        // entry-rules-2026-12-22.json row 305: a member's PUT with an archived tag answers 200 with tagIds [].
+        const update = async ({ body }: { body: object }) => ({ ...body, id: "e9", tagIds: [] });
+        const client = await connect({ workspaceId: "ws-1", client: { timeEntries: { update } } as never });
+        const change = (args: object) => callGuarded(client, { name: "clockify_entries_update", arguments: { timeEntryId: "e9", start: "2026-06-01T09:00:00Z", ...args } });
+        expect(envelope(await change({ tagIds: ["archived"] }))).toMatchObject({
+            ok: true, warnings: [{ code: "value_not_kept", message: expect.stringMatching(/tagIds of the time entry e9\b.*archived tag/) }],
+        });
+        expect(envelope(await change({}))).not.toHaveProperty("warnings");
+    });
+
     it("forwards every optional field into the replace-PUT body", async () => {
         const update = vi.fn(async (req: unknown) => ({ id: "e9", ...(req as object) }));
         const client = await connect({
