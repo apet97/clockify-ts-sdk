@@ -18,14 +18,14 @@ test("change delivery narrows both the collection and transition", () => {
             expectTypeOf(change.after).toEqualTypeOf<null>();
             expectTypeOf(change.before.archived).toEqualTypeOf<boolean>();
             expectTypeOf(change.before.name).toEqualTypeOf<string>();
-            // @ts-expect-error A project property does not exist on the tag.
-            void change.before.clientId;
+            // A project property does not exist on the tag.
+            expectTypeOf(change.before).not.toHaveProperty("clientId");
         }
         if (change.kind === "users" && change.type === "created") {
             expectTypeOf(change.before).toEqualTypeOf<null>();
             expectTypeOf(change.after.email).toEqualTypeOf<string | undefined>();
-            // @ts-expect-error User account preferences outside this workspace are omitted.
-            void change.after.activeWorkspace;
+            // User account preferences outside this workspace are omitted.
+            expectTypeOf(change.after).not.toHaveProperty("activeWorkspace");
         }
         if (change.kind === "workspace" && change.type === "created") {
             expectTypeOf(change.after.cakeOrganizationId).toEqualTypeOf<string | null | undefined>();

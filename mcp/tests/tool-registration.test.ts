@@ -1,6 +1,6 @@
 import { findOperation } from "@apet97/clockify115-sdk/operations";
 import type { CallToolResult, McpServer, RegisteredTool, StandardSchemaWithJSON } from "@modelcontextprotocol/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
 import { z } from "zod";
 
 import { loadContext, type Context } from "../src/client.js";
@@ -106,11 +106,7 @@ describe("central MCP tool registration", () => {
         });
         expect(registrations[0]?.config.outputSchema).toBeDefined();
 
-        if (false) {
-            // @ts-expect-error guarded names cannot be registered by defineTool
-            const invalidUnguardedName: Parameters<typeof defineTool>[1] = "clockify_tags_delete";
-            void invalidUnguardedName;
-        }
+        expectTypeOf<"clockify_tags_delete">().not.toExtend<Parameters<typeof defineTool>[1]>();
     });
 
     it("derives routine-write metadata and preserves controlled idempotency", () => {
@@ -558,12 +554,7 @@ describe("defineGuardedTool", () => {
         ]);
         expect(inputSchema.additionalProperties).toBe(false);
 
-        if (false) {
-            // @ts-expect-error unguarded names cannot be registered by defineGuardedTool
-            const invalidGuardedName: Parameters<typeof defineGuardedTool>[2] =
-                "clockify_tags_create";
-            void invalidGuardedName;
-        }
+        expectTypeOf<"clockify_tags_create">().not.toExtend<Parameters<typeof defineGuardedTool>[2]>();
     });
 
     it("returns confirmation-required without invoking preview or execute when controls are absent", async () => {

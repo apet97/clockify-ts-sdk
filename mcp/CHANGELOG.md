@@ -23,6 +23,9 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Changed
 
+- The tests of the server run on Vitest 5.1.2. The server itself is unchanged.
+- The server is built with TypeScript 7.1.2 (before: 7.0.2). The compiler writes the same JavaScript.
+- The hosted server verifies OIDC tokens with `jose` 6.3.1 (before: 6.2.19). It copies the inputs that it gives to a key resolver, so a resolver cannot change what is verified. Accepted algorithms and refusals stay the same.
 - The refusal of an unknown input names the input that begins with it: `duration` for `clockify_log_work` answers `Unrecognized key: "duration". Did you mean duration_seconds or durationSeconds?`.
 - `error.message` of a refused call is Clockify's sentence alone, such as `Can't edit locked time entry.`, without the error class and the status line. The status stays in `error.status`.
 - Some parameter texts are shorter. They no longer repeat that a field is required, which the input schema says, or that the other kind of time off policy takes another field. The report tools no longer mention that a bound can have a fraction of a second; they still accept one.

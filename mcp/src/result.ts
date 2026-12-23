@@ -511,7 +511,7 @@ export function defineTool<InputArgs extends ZodRawShape = ZodRawShape>(
         server, name,
         registrationConfig(server, name, config, risk, "none"),
         async (args, extra) =>
-            invokeTool(server, extra, name, risk, recovery, () => handler(args, extra), args as JsonRecord),
+            invokeTool(server, extra, name, risk, recovery, () => handler(args, extra), args),
     );
     recordRegisteredTool(server, name, registered);
 }
