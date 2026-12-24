@@ -84,6 +84,7 @@ describe("scheduling read and create commands", () => {
         const calls: Record<string, unknown>[] = [];
         const publishes: Record<string, unknown>[] = [];
         const client = {
+            users: { list: async () => [{ id: "0000000000000000000000a1" }] },
             scheduling: {
                 createRecurring: async (req: Record<string, unknown>) => {
                     calls.push(req);
@@ -148,6 +149,7 @@ describe("scheduling read and create commands", () => {
         const creates: Record<string, unknown>[] = [];
         const publishes: Record<string, unknown>[] = [];
         const client = {
+            users: { list: async () => [{ id: "0000000000000000000000a1" }] },
             scheduling: {
                 createRecurring: async (req: Record<string, unknown>) => {
                     creates.push(req);
@@ -199,6 +201,7 @@ describe("scheduling read and create commands", () => {
             output.push(String(value ?? ""));
         });
         const client = {
+            users: { list: async () => [{ id: "0000000000000000000000a1" }] },
             scheduling: {
                 createRecurring: async () => [{ id: "a-partial" }],
                 publish: async () => {
@@ -230,6 +233,7 @@ describe("scheduling read and create commands", () => {
     it("create includes every optional scheduling field when supplied", async () => {
         const calls: Record<string, unknown>[] = [];
         const client = {
+            users: { list: async () => [{ id: "0000000000000000000000a1" }] },
             scheduling: {
                 createRecurring: async (req: Record<string, unknown>) => {
                     calls.push(req);
