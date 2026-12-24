@@ -1,5 +1,5 @@
 import { policy } from "@apet97/clockify115-sdk/behavior";
-import { startOfDayIn } from "@apet97/clockify115-sdk/dates";
+import { localPeriod } from "@apet97/clockify115-sdk/dates";
 import { toMinor } from "@apet97/clockify115-sdk/money";
 import { z } from "zod";
 
@@ -49,18 +49,32 @@ export const rateInput = {
 };
 
 /**
- * Clockify takes only a timestamp with a zone for the start of a rate (live-more-time-forms.json rows 278 and 293) and compares it with the
- * start of each entry (live-rates-on-entries.json rows 87 and 114). A plain date is the first instant of that day for the caller.
+ * A plain date as the first second of that day in the account's time zone, or for `end` as the last one. Another value stays as it is.
+ * Clockify takes only a timestamp with a zone for these fields. It compares the start of a rate (live-more-time-forms.json rows 278 and 293)
+ * with the start of each entry (live-rates-on-entries.json rows 87 and 114).
  */
-export async function rateStart(ctx: Context, since: string): Promise<string> {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(since)) return since;
+export async function dayAsInstant(ctx: Context, field: "since" | "start" | "end", given: string): Promise<string> {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(given)) return given;
     const calendar = await ctx.calendar?.();
     if (!calendar || calendar.unknownZone) {
-        throw new GuidedError("invalid_request", `since: the account's time zone could not be read, so the start of ${since} is not known.`, {
-            hint: `Pass a timestamp with a zone, such as ${since}T00:00:00Z.`, retryable: true,
+        const last = field === "end";
+        throw new GuidedError("invalid_request", `${field}: the account's time zone could not be read, so the ${last ? "end" : "start"} of ${given} is not known.`, {
+            hint: `Pass a timestamp with a zone, such as ${given}T${last ? "23:59:59" : "00:00:00"}Z.`, retryable: true,
         });
     }
-    return startOfDayIn(since, calendar.timeZone).replace(".000Z", "Z");
+    const day = localPeriod(given, { timeZone: calendar.timeZone });
+    return new Date(field === "end" ? Date.parse(day.end) - 1000 : day.start).toISOString().replace(".000Z", "Z");
+}
+
+/** What `start` and `end` of a list take, for the fields that {@link dayAsInstant} reads. */
+export const DAY_OR_TIME = "A day (the last one counts) or a time with zone.";
+
+/** The bounds of a list as Clockify takes them, without those that the call leaves out. */
+export async function listBounds(ctx: Context, { start, end }: { start?: string | undefined; end?: string | undefined }): Promise<{ start?: string; end?: string }> {
+    return {
+        ...(start && { start: await dayAsInstant(ctx, "start", start) }),
+        ...(end && { end: await dayAsInstant(ctx, "end", end) }),
+    };
 }
 
 export async function ratePreview<Ids extends object>(
@@ -69,7 +83,7 @@ export async function ratePreview<Ids extends object>(
     ids: Ids,
 ) {
     const amountMinor = toMinor(args.amount, "major");
-    const since = args.since ? { since: await rateStart(ctx, args.since) } : {};
+    const since = args.since ? { since: await dayAsInstant(ctx, "since", args.since) } : {};
     // Clockify refuses it (settings-variation.json), and only after the person has confirmed the preview.
     if (since.since && Date.parse(since.since) > Date.now()) {
         throw new GuidedError("invalid_request", `since: ${args.since} is in the future, and Clockify takes a rate only from today or earlier.`, {

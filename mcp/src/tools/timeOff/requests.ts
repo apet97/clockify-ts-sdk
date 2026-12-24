@@ -5,7 +5,7 @@ import { resolveUserRefs } from "@apet97/clockify115-sdk/resolve";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { asksHalfDay, DEFAULT_PAGE_SIZE, timeOffPeriodInput, zNumberLike, zPageSize, zStringList } from "../../arg-shapes.js";
+import { asksHalfDay, DAY_OR_TIME, DEFAULT_PAGE_SIZE, listBounds, timeOffPeriodInput, zNumberLike, zPageSize, zStringList } from "../../arg-shapes.js";
 import type { Context } from "../../client.js";
 import {
     dispatchedWrite,
@@ -49,14 +49,17 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
             inputSchema: {
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
                 pageSize: zPageSize,
-                start: z.string().optional(),
-                end: z.string().optional(),
+                start: z.string().optional().describe(`${DAY_OR_TIME} Needs end.`),
+                end: z.string().optional().describe(DAY_OR_TIME),
                 statuses: zStringList(z.array(z.enum(REQUEST_SEARCH_STATUSES))).optional(),
                 users: zStringList(z.array(z.string())).optional(),
             },
             idempotent: true,
         },
         async (args) => {
+            // Clockify refuses it, and takes `end` alone (live-time-off.json rows 90 and 91).
+            if (args.start && !args.end) throw new InvalidToolArguments("start needs end: give the last day of the period too");
+            const bounds = await listBounds(ctx, args);
             let users = args.users;
             if (args.users?.length) {
                 const r = await resolveUserRefs(args.users, {
@@ -75,9 +78,7 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
                 users = r.userIds;
             }
             const { page = 1, pageSize = DEFAULT_PAGE_SIZE } = args;
-            const req: ClockifyApi.ListTimeOffRequest = { workspaceId: ctx.workspaceId, page, pageSize };
-            if (args.start) req.start = args.start;
-            if (args.end) req.end = args.end;
+            const req: ClockifyApi.ListTimeOffRequest = { workspaceId: ctx.workspaceId, page, pageSize, ...bounds };
             if (args.statuses) req.statuses = args.statuses;
             if (users) req.users = users;
             const { data, lastPageHeader } = await readPage(ctx.client.timeOff.list(req));

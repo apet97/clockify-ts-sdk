@@ -198,7 +198,7 @@ describe("holidays list_in_period read-filter resolution", () => {
         const client = await connect(holidaysContext(captured));
         const res = await client.callTool({
             name: "clockify_holidays_list_in_period",
-            arguments: { userId: ALICE, start: "2026-01-01", end: "2026-12-31" },
+            arguments: { userId: ALICE, start: "2026-01-01T00:00:00Z", end: "2026-12-31T23:59:59Z" },
         });
         expect(res.isError).toBeFalsy();
         expect(captured.usersListCalled).toBeFalsy();
@@ -211,7 +211,7 @@ describe("holidays list_in_period read-filter resolution", () => {
         const client = await connect(holidaysContext(captured));
         const res = await client.callTool({
             name: "clockify_holidays_list_in_period",
-            arguments: { userId: "Alice", start: "2026-01-01", end: "2026-12-31" },
+            arguments: { userId: "Alice", start: "2026-01-01T00:00:00Z", end: "2026-12-31T23:59:59Z" },
         });
         expect(res.isError).toBeFalsy();
         const listInPeriod = captured.listInPeriod as Record<string, unknown>;
@@ -223,7 +223,7 @@ describe("holidays list_in_period read-filter resolution", () => {
         const client = await connect(holidaysContext(captured));
         const res = await client.callTool({
             name: "clockify_holidays_list_in_period",
-            arguments: { userId: "Nobody", start: "2026-01-01", end: "2026-12-31" },
+            arguments: { userId: "Nobody", start: "2026-01-01T00:00:00Z", end: "2026-12-31T23:59:59Z" },
         });
         expect(res.isError).toBeFalsy();
         const env = envelope(res);

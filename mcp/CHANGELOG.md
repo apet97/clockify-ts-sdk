@@ -24,6 +24,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Added
 
+- `clockify_time_off_requests_list`, `clockify_holidays_list_in_period` and `clockify_entity_changes_list` take a plain date in `start` and `end`: a day of your Clockify time zone, and the last day counts. Clockify answered 400 to it. A time-off list with `start` alone is refused with the advice to give `end`.
 - Each issue of `clockify_review_day` and `clockify_review_week` has the start of its entry (`start`, and `local_start` when Clockify sends it) and its description. It had only the ID.
 - `clockify_time_off_policies_list` takes `status` (`ACTIVE`, `ARCHIVED`, `ALL`). It left archived policies out without a word, so nobody found the ID to reactivate one.
 - `clockify_groups_list_members`, `clockify_groups_add_member` and `clockify_groups_remove_member` take the name of the group, and the person by name or email. `clockify_groups_list_members` answered that a group given by name has no members.
