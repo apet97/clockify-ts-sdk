@@ -1081,10 +1081,12 @@ The last two events of a split came 2 to 19 ms apart, so do not rely on their or
 - Clockify waits about 8 seconds for an answer (the log shows `statusCode` 0). A sweep that runs about once a minute
   sends redeliveries: the second attempt came 18 to 61 seconds after the first, the third 11 minutes and the fourth
   31 minutes after the one before (52 events over 42 minutes, claim `delivery.redelivery`).
-- The owner states (2026-12-19, not measured) that Clockify redelivers a failed delivery for up to 24 hours, then
-  stops, and that the number of redeliveries in that window is unknown. The model keeps this as
-  `delivery.redelivery-window`, owner-stated: nothing arrives more than 24 hours after the first attempt, and only the
-  early gaps above are measured.
+- [Clockify's help page](https://clockify.me/help/administration/api-webhook-settings) (read 2026-12-24) names four
+  retries: 12 seconds after the failure, 10 minutes later, 30 minutes later and 72 hours later. The first three fit the
+  measured gaps. The fourth is documented, not measured (claim `delivery.redelivery-window`).
+- So a receiver that is down for more than about 40 minutes gets nothing more for three days. After such an outage read
+  the missed deliveries yourself: `undeliveredWebhookEvents` or `clk115 webhooks recover`, once with `FAILED` and once
+  with `RETRYING`, within the seven days that the log keeps. To drop repeats, remember a delivery for more than 73 hours.
 - Each attempt has a new `Idempotency-Key`, so the header identifies the attempt, not the event. Deduplicate on the
   record and the event type.
 - The log has one row per event, with the sent body, and keeps seven days. `undeliveredWebhookEvents` lists

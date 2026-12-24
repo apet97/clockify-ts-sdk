@@ -301,7 +301,7 @@ export interface ClockifyEmulatorOptions extends Partial<EmulatorRequestContext>
     readonly decisions?: "recorded" | "model";
     /** Local receiver only. Hook URLs are never contacted. */
     readonly onWebhook?: (request: Request) => Response | Promise<Response>;
-    /** A delay for each retry after a failed attempt. An empty list disables retries. */
+    /** A delay for each retry after a failed attempt. An empty list disables retries. Without the option: 1, 11 and 31 minutes, then 72 hours. */
     readonly webhookRetryMs?: readonly number[];
 }
 

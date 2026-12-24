@@ -36,6 +36,9 @@ test("every recorded or authored observation can reject an alternative on the sa
     for(const index of ["9999","900000"]) {
         challenge("createProject.echo.name",c=>c.evidence[0].rows[0]=c.evidence[0].rows[0].replace(/\d+$/,index),/row/);
     }
+    for(const change of [c=>c.value.retrySeconds.pop(),c=>c.value.retrySeconds[3]=86_400,c=>c.evidence[0].quote="Clockify retries for a day."]) {
+        challenge("delivery.redelivery-window",change,/schedule/);
+    }
     challenge("createProject.effect",c=>c.evidence[0].quote="Add a new task on a project",/Quote|document/);
     challenge("createProject.echo.name",c=>c.value.to="billable",/witness/);
     for(const [id,falseStatement] of [
