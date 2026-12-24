@@ -509,7 +509,7 @@ An API failure can also have the HTTP `status` and Clockify's numeric `serverCod
 - Multi-step receipts keep the acknowledged changes, such as a stopped timer or an archived object. Scheduling create and
   copy receipts list every created assignment ID. If the publish response is lost, the tool reads the assignments back. If
   it cannot verify the publication, `meta.published` is `"unknown"` and the next step is to check.
-- `clockify_shared_reports_view` takes `JSON_V1`, `JSON` and `CSV`, which it returns as text. For a PDF or spreadsheet, use
+- `clockify_shared_reports_view` takes `JSON_V1`, `JSON` and `CSV`, which it returns as text of at most 1 MiB. For a PDF or spreadsheet, use
   the exact API operation, which returns an embedded resource of at most 1 MiB.
 
 The error codes, their meanings and recovery are in [`docs/error-codes.md`](../docs/error-codes.md).

@@ -1,3 +1,6 @@
+import { DEFAULT_BODY_LIMIT } from "./http-limits.js";
+import { currentRequestSignal } from "./request-cancellation.js";
+
 export function cancelReaderWithoutWaiting<T>(
     reader: ReadableStreamDefaultReader<T>,
 ): void {
@@ -43,4 +46,30 @@ export function readStreamChunk<T>(
             signal.removeEventListener("abort", onAbort);
         });
     });
+}
+
+export class BodyTooLargeError extends Error {}
+
+/** The body of an answer, up to 1 MiB. */
+export async function boundedBytes(body: ReadableStream<Uint8Array> | null | undefined): Promise<Buffer> {
+    if (!body) return Buffer.alloc(0);
+    const reader = body.getReader();
+    const chunks: Uint8Array[] = [];
+    const signal = currentRequestSignal();
+    let size = 0;
+    try {
+        for (;;) {
+            const chunk = signal ? await readStreamChunk(reader, signal) : await reader.read();
+            if (chunk.done) break;
+            size += chunk.value.byteLength;
+            if (size > DEFAULT_BODY_LIMIT) {
+                cancelReaderWithoutWaiting(reader);
+                throw new BodyTooLargeError(`Response exceeded ${DEFAULT_BODY_LIMIT} bytes (received ${size} bytes)`);
+            }
+            chunks.push(chunk.value);
+        }
+        return Buffer.concat(chunks, size);
+    } finally {
+        releaseReaderLock(reader);
+    }
 }
