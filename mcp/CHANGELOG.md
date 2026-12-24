@@ -52,6 +52,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 ### Fixed
 
 - `clockify_scheduling_assignments_update` moves an assignment to dates that do not touch its present ones. It refused that and asked for steps.
+- `clockify_expenses_update` with a task name and no project asks for `projectId`. It asked for `project_id or project`, which the tool refuses.
 - A tool that takes a name says that the record is archived and gives its ID, when only an archived one has the name. It said that no such project exists and sent the person to an admin for access that they had.
 - `clockify_tasks_create` finds all people of `assigneeIds` with one read of the list. It read the list for each of them at the same time, so a team of 10 to 30 people met the rate limit of Clockify and the task was not created.
 - A tool asks which record is meant when two records have the name that it was given, and gives their IDs, also in the project, task, expense, invoice, member profile and approval tools. They failed with "provide an id" and no ID. `field` of the question is the argument that holds the name, such as `projectId`.

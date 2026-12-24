@@ -109,6 +109,15 @@ it("an invoice moves to another client by the name of the client", async () => {
     expect(run.twin.state.invoices.find(({ id }) => id === invoiceId)).toMatchObject({ clientId: gamma });
 });
 
+it("an expense task given by name asks for projectId, which the tool has", async () => {
+    const run = await office();
+    const { error, recovery } = await answer(run, "clockify_expenses_update", {
+        expenseId: person(9).id, amount: 5, categoryId: person(8).id, date: "2026-11-10", taskId: "Design", dry_run: true,
+    });
+    expect(error?.message).toContain("projectId");
+    expect(`${error?.message} ${recovery?.hint}`).not.toMatch(/project_id|invoice/);
+});
+
 it("a request for expenses alone is in the list of approvals, and its preview says whose it is", async () => {
     const run = await office(), { client, workspaceId, twin } = run;
     const travel = (await client.expenseCategories.create({ workspaceId, body: { name: "Travel" } })).id!;
