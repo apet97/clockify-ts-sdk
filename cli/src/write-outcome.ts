@@ -126,8 +126,11 @@ const GUARD_CODES: Readonly<Record<string, string>> = {
     plan_feature_unavailable: "feature_unavailable", settings_conflict: "invalid_request", role_access_restricted: "role_access_restricted",
 };
 
-/** The stable code and recovery of a refusal from the SDK's write guard (PlanUnavailableError, SettingsConflictError, RoleDeniedError). */
+/** The stable code and recovery of a refusal from the SDK's write guard (PlanUnavailableError, SettingsConflictError, RoleDeniedError, OperationInputError). */
 export function guardRefusal(err: unknown): { code: string; recovery: string; retryable: false } | undefined {
+    if (err instanceof Error && err.name === "OperationInputError") {
+        return { code: "invalid_request", recovery: "Nothing was sent. Correct the value and repeat the command.", retryable: false };
+    }
     if (!(err instanceof Error) || !("code" in err) || !("recovery" in err) || typeof err.recovery !== "string") return undefined;
     const code = typeof err.code === "string" ? GUARD_CODES[err.code] : undefined;
     return code === undefined ? undefined : { code, recovery: err.recovery, retryable: false };

@@ -103,6 +103,15 @@ it("starts a timer without a required custom field and prints the command that c
     expect(err.join("")).toMatch(/^warning: This workspace requires a value for custom field "Ticket" .* Set it with `clk115 .*operations call timeEntries\.update`\. Send the other fields of the timer too: .*\n$/);
 });
 
+it.each([
+    ["a tag name", ["tags", "create", "x".repeat(101)], /Tag name cannot be longer than 100\./],
+    ["a duration", ["log", "9999h", "Work"], /cannot have duration more than 999 hours/],
+])("refuses %s that Clockify is known to refuse, and says that nothing was sent", async (_what, argv, text) => {
+    expect(await main(["node", "clk115", "--json", ...argv], services)).toBe(1);
+    expect(writes).toEqual([]);
+    expect(JSON.parse(err.join("")) as unknown).toMatchObject({ code: "invalid_request", error: expect.stringMatching(text) as unknown, stage: "before_dispatch", replaySafe: true, recovery: expect.stringMatching(/^Nothing was sent/) as unknown });
+});
+
 describe("CLI write guard on batch", () => {
     it("reports a row the plan lacks as rejected, not as a write that may have applied, and sends nothing", async () => {
         const out: string[] = [];

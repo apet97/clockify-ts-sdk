@@ -1,7 +1,8 @@
 // The write guard: the write policy that the CLI and the MCP server create their clients with. Before a write is
-// sent, it refuses the call when the workspace plan, the settings or the measured role table say that Clockify
-// would refuse it. decideWrite is the decision, a pure function. writeGuard reads the facts at the edge and keeps them.
-import { findOperation, matchOperation, type Operation, type OperationInput } from "./operations.js";
+// sent, it refuses the call when a measured input limit, the workspace plan, the settings or the measured role table
+// say that Clockify would refuse it. decideWrite is the decision, a pure function. writeGuard reads the facts at the edge and keeps them.
+import { inputLimitProblems } from "./input-limits.js";
+import { findOperation, matchOperation, OperationInputError, type Operation, type OperationInput } from "./operations.js";
 import {
     checkSettings, judgePlan, planGuard, readRequiredFields, readsRequiredFields, SettingsConflictError,
     type PlanUnavailableError, type RequiredFieldFacts, type TimerWarning, type WorkspacePlanFacts,
@@ -232,7 +233,8 @@ export interface WriteGuardOptions {
 
 /**
  * The write policy for `createClockifyClient({ writePolicy })`. It throws PlanUnavailableError or SettingsConflictError
- * for a write that the plan or the settings refuse, and RoleDeniedError for one that the measured role table refuses.
+ * for a write that the plan or the settings refuse, RoleDeniedError for one that the measured role table refuses, and
+ * OperationInputError for a body outside a measured limit (`inputLimitRefusal`), before any fact is read.
  * `reader` gives the client that reads the facts; it is called at the first write, so it can give the guarded client
  * itself.
  *
@@ -267,7 +269,10 @@ export function writeGuard(reader: () => ClockifyApiClient, options: WriteGuardO
 
     return async (write) => {
         const call = identify(write);
-        if (!call || call.operation.effect === "read" || !call.workspaceId) return;
+        if (!call || call.operation.effect === "read") return;
+        const problems = inputLimitProblems(call.operation.name, call.input.body);
+        if (problems.length > 0) throw new OperationInputError(call.operation.name, problems);
+        if (!call.workspaceId) return;
         const { workspaceId } = call;
         const last = kept.get(workspaceId);
         const earlier = last && performance.now() - last.at < FACTS_MAX_AGE_MS ? last : undefined;
