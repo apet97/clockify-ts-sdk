@@ -172,6 +172,10 @@ has every recorded refusal.
 | Invoices, expenses, time off, holidays, scheduling, custom fields: `Access Denied` | 403 | 501 |
 | Project settings and rates | 403 | |
 
+Billable rates are not part of Free. A user reported in June 2026 that the rows of the detailed report no longer have a
+rate and an amount there ([forum](https://forum.clockify.me/t/breaking-change-to-the-reports-detailed-time-entry/10035)).
+This is not measured, and the twin still answers 0. Treat a missing field as unknown, not as 0.
+
 The 403 answers speak of a permission, not of the plan: read the workspace's `features` to tell the two apart.
 
 `planGuard(client, workspaceId)` refuses a call before it is sent. It reads the plan, `features` and
