@@ -1,7 +1,7 @@
 // Shared reports: who may save, see, change and open them, what Clockify stores, and the report that a link opens.
 // Every rule was measured in spec/evidence/recordings/report-surface-attendance-expenses-shared.json (row.case shared.*)
 // unless a comment names another file. "live" is live-shared-reports.json.
-import { isDeepStrictEqual } from "node:util";
+import { isDeepStrictEqual } from "./entry-shapes.mjs";
 import { administers } from "./emulator-controls.mjs";
 import { isoSeconds } from "./emulator-member-profiles.mjs";
 import { inSetOrder } from "./emulator-people-rules.mjs";

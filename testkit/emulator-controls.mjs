@@ -1,6 +1,5 @@
-import { isDeepStrictEqual } from "node:util";
 import { find, outside } from "./emulator-values.mjs";
-import { fieldInstant } from "./entry-shapes.mjs";
+import { fieldInstant, isDeepStrictEqual } from "./entry-shapes.mjs";
 
 const backdatedOffsetMs = 65_000;
 

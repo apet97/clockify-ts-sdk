@@ -1,4 +1,4 @@
-import { isDeepStrictEqual as equal } from "node:util";
+import { isDeepStrictEqual as equal } from "./entry-shapes.mjs";
 import { administers, mayManage, planners, sharesSchedule } from "./emulator-controls.mjs";
 import { onWeekdays } from "./emulator-member-profiles.mjs";
 import { inCalendar, membershipState, rateAmounts } from "./emulator-people-rules.mjs";

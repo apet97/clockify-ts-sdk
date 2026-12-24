@@ -2,14 +2,13 @@
 // documents of Clockify's database that these lists and the webhook deliveries show.
 // Each rule and each document without another source is from live-entity-changes.json, which made, changed and deleted one
 // record of each type and read the three lists after every write.
-import { isDeepStrictEqual as equal } from "node:util";
 import { isTime } from "./emulator-assignments.mjs";
 import { holidayDocument } from "./emulator-holidays.mjs";
 import { estimateSeen, projectFields } from "./emulator-project-controls.mjs";
 import { seconds, wholeTask } from "./emulator-projects.mjs";
 import { levelsOf, PERSON_RATE, rateAmounts } from "./emulator-people-rules.mjs";
 import { find, outside } from "./emulator-values.mjs";
-import { projectDuration, zonedInterval } from "./entry-shapes.mjs";
+import { projectDuration, zonedInterval, isDeepStrictEqual as equal } from "./entry-shapes.mjs";
 
 /** The types that the twin follows, with the table of each. */
 const tables = { CLIENTS: "clients", CUSTOM_FIELDS: "customFields", HOLIDAYS: "holidays", PROJECTS: "projects", TAGS: "tags", TASKS: "tasks",

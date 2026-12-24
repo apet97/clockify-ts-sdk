@@ -228,6 +228,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- The twin works in Jest and in Vitest with `--pool=vmThreads`. It answered 501 to every read there and blamed the role of the caller, because it compared the prototypes of copies that `structuredClone` had made in another context.
 - An import into an invoice in another currency than the workspace has the rate as a number in the currency of the invoice, because Clockify converts nothing (`spec/evidence/recordings/live-open-money.json`). It was a 501. Rates of two currencies, and expenses for an invoice in another currency, stay a 501.
 - The weeks in the list of expenses stand in the order of Clockify, which is not always by date (`spec/evidence/recordings/live-open-expense-days.json` rows 27 and 28, `reads-role-owner-nulls.json` row 9). With more than twelve weeks on a page the order is marked as inferred.
 - The attendance report takes every filter of the time and ignores it, as Clockify does: clients, tasks, tags, description, `withoutDescription`, custom fields, `approvalState` and `invoicingState` (`spec/evidence/recordings/live-open-attendance-filters.json`). The attendance report and the expense report also ignore a preset in `dateRangeType` (`live-open-existing-reports.json`, `live-open-expense-presets.json`). All were a 501. In the detailed, the summary and the weekly report a preset replaces the two dates. It stays a 501, whose text says so now.

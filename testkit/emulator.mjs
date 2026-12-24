@@ -1,4 +1,3 @@
-import { isDeepStrictEqual } from "node:util";
 import { accountRefusal, bodyAnswer, matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile, measuredDefaultVisibility, unmatched, untoldRefusal, presumedRefusal } from "./emulator-admission.mjs";
 import { administrationDecision } from "./emulator-administration.mjs";
 import { followPeriod, keepSubmissions } from "./emulator-approval-records.mjs";
@@ -10,7 +9,7 @@ import { fieldAnswer } from "./emulator-fields.mjs";
 import { entityAnswer, seesProject } from "./emulator-entities.mjs";
 import { moneyDecision } from "./emulator-finance.mjs";
 import { limitForEveryRole, statedBody, storedInput } from "./emulator-input-limits.mjs";
-import { activeMembership, assertNever, projectColor, utcInstant } from "./entry-shapes.mjs";
+import { activeMembership, assertNever, projectColor, utcInstant, isDeepStrictEqual } from "./entry-shapes.mjs";
 import { emulatorPlans, environmentPatch, expiredTokenBody, roleBindings } from "./emulator-environment.mjs";
 import { bodyRefusal, planFeatures, planOf, planRefusal, refuseUnavailableSettings } from "./emulator-plans.mjs";
 import { faultControls, ratedProject, staleRates } from "./emulator-faults.mjs";

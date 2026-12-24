@@ -1,5 +1,4 @@
-import { isDeepStrictEqual } from "node:util";
-import { fixtureFieldValue, utcInstant } from "./entry-shapes.mjs";
+import { fixtureFieldValue, utcInstant, isDeepStrictEqual } from "./entry-shapes.mjs";
 import {
     administers, assignedTask, conflictingCaller, coversPerson, creationRefused, creationRow, emulatorRoles, holdsRole, managesProject, managesWork, rosterAssignment, timerStartAt,
 } from "./emulator-controls.mjs";
