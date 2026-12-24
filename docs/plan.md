@@ -3,19 +3,17 @@
 `ws.plan(changes)` checks a whole list, reads the records and sends no write. `ws.apply(plan)` writes what you reviewed and can resume. Run the [example](../examples/plan.mjs) with `node examples/plan.mjs` after you build the SDK: it applies five of twelve changes, reopens a [SQLite journal](../examples/plan-journal.mjs) and finishes the other seven in a new client.
 
 ```ts
-import type { WorkspaceChange } from "@apet97/clockify115-sdk/plan";
 import { loadWorkspaceCaller } from "@apet97/clockify115-sdk/workspace-access";
 
 const caller = await loadWorkspaceCaller(client, workspaceId);
 const ws = client.workspace(workspaceId).withContext(caller.context);
-const changes: WorkspaceChange[] = [
+const plan = await ws.plan([
     { key: "hours-42", action: "timeEntries.create", body: {
         projectId, start: "2026-03-10T09:00:00Z", end: "2026-03-10T10:00:00Z", description: "Planning",
     } },
     { key: "rename-3", action: "projects.update", path: { projectId }, patch: { name: "Handover" } },
     { key: "old-tag-8", action: "tags.delete", path: { tagId } },
-];
-const plan = await ws.plan(changes);
+]);
 for (const item of plan.items) {
     console.log(item.change.key, item.kind, item.changed, item.capability.status, item.restriction);
 }
