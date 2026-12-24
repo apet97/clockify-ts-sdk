@@ -10,6 +10,7 @@ import {
 } from "./errors.js";
 import { deadlines, lag as lagPolicy, retry } from "./generated/behavior-policy.js";
 import { assertNever } from "./internal/assert-never.js";
+import { rateLimitSentence } from "./internal/rate-limit-sentence.js";
 import { RedirectNotAllowedError } from "./internal/redirect-not-allowed-error.js";
 import { createClockifyLag, type ClockifyLag } from "./lag.js";
 import { entityId } from "./operation-receipt.js";
@@ -262,14 +263,20 @@ export interface RefusedWriteOptions {
 /** Clockify's own rate-limit refusal of one send, with the wait it asked for. */
 export interface RateLimitRefusal {
     readonly retryAfterMs?: number;
+    /** Clockify named a limit for each hour, as on a Free workspace. A pause of seconds does not help, so the write is not sent again. */
+    readonly hourly?: true;
 }
 
 /** Clockify's own rate-limit refusal of a failed SDK call ({@link isClockifyRateLimitRefusal}), or undefined. */
 export function clockifyRefusal(error: unknown): RateLimitRefusal | undefined {
     if (!isClockifyRateLimitRefusal(error)) return undefined;
     const promoted = promoteApiError(error);
-    const retryAfterMs = promoted instanceof RateLimitError ? promoted.retryAfterMs : undefined;
-    return retryAfterMs === undefined ? {} : { retryAfterMs };
+    if (!(promoted instanceof RateLimitError)) return {};
+    const { retryAfterMs, body } = promoted;
+    return {
+        ...(retryAfterMs !== undefined && { retryAfterMs }),
+        ...(/\bper hour\b/i.test(rateLimitSentence(body) ?? "") && { hourly: true }),
+    };
 }
 
 function retriesOf(options: RefusedWriteOptions): number {
@@ -281,7 +288,7 @@ function retriesOf(options: RefusedWriteOptions): number {
 /**
  * The one resend loop for writes (AM-4): `send` runs, and while `refusalOf` finds Clockify's own rate-limit refusal in
  * its result, it runs again after {@link refusalPauseMs}, at most `rateLimitRetries` times, with `beforeResend` before
- * each resend. Any other result ends the loop: no other answer is ever resent. Resolves with the last result and the
+ * each resend. A refusal for an hourly limit ends the loop, and so does any other result: no other answer is ever resent. Resolves with the last result and the
  * number of sends.
  */
 async function sendWhileRefused<R>(
@@ -294,7 +301,7 @@ async function sendWhileRefused<R>(
         const result = await send();
         const refusal = refusalOf(result);
         if (!refusal) return { result, sends };
-        if (sends > retries) return { result, sends, refusal };
+        if (sends > retries || refusal.hourly) return { result, sends, refusal };
         const wait = refusalPauseMs(sends - 1, refusal.retryAfterMs, options.random);
         if (options.deadline !== undefined && Date.now() + wait >= options.deadline) return { result, sends, refusal };
         if (!(await pause(wait, options.signal))) return { result, sends, refusal };
@@ -307,7 +314,8 @@ async function sendWhileRefused<R>(
 /**
  * Sends a write, and sends it again while Clockify refuses it for its own rate limit (a 429 whose body `message` is
  * "Too many requests!" or "Too many requests", which Clockify answers before applying the write). Resolves with the
- * write's value, or rejects with the last error: a refusal on every send, or any other failure, which is never resent.
+ * write's value, or rejects with the last error: a refusal on every send, one for an hourly limit, or any other failure,
+ * which is never resent.
  * A raw `client.fetch` does not reject for a 429: it is sent again too, and the last `Response` is the result.
  * `refusal` tells such a refusal from a failure; it defaults to {@link clockifyRefusal} for SDK errors.
  */

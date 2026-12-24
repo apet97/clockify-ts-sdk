@@ -164,7 +164,6 @@
     "isAbortError",
     "isAuthProvider",
     "isConnectionError",
-    "logging",
     "makePassthroughRequest",
     "mergeHeaders",
     "mergeOnlyDefinedHeaders",

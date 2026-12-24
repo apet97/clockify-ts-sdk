@@ -12,15 +12,15 @@ const run = (workload, caseName, options = {}) => runCase({ workload, caseName, 
 
 const W7_EXPECTED = {
     "reset-get": {
-        errorClass: "ClockifyApiError", statusCode: 200, promotedClass: "ClockifyConnectionError",
+        errorClass: "ClockifyConnectionError", statusCode: 200, promotedClass: "ClockifyConnectionError",
         code: "connection_error", writeOutcome: "possibly-committed", dispatches: 3, serverHits: 3,
     },
     "reset-post": {
-        errorClass: "ClockifyApiError", statusCode: 201, promotedClass: "ClockifyConnectionError",
+        errorClass: "ClockifyConnectionError", statusCode: 201, promotedClass: "ClockifyConnectionError",
         code: "connection_error", writeOutcome: "possibly-committed", dispatches: 1, serverHits: 1,
     },
     "refused-post": {
-        errorClass: "ClockifyApiError", statusCode: null, promotedClass: "ClockifyConnectionError",
+        errorClass: "ClockifyConnectionError", statusCode: null, promotedClass: "ClockifyConnectionError",
         code: "connection_error", writeOutcome: "definitely-failed", dispatches: 1, serverHits: 0,
     },
 };

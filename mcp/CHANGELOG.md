@@ -55,6 +55,8 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- A tool that Clockify refuses for its rate limit shows Clockify's whole answer, which names the limit, the period and the plan: `Too many requests! You have reached limit of 30 requests per hour allowed on Free plan.` It said only `Too many requests!`. A write that an hourly limit refused is not sent again.
+- A tool that gets a web page or a cut-off answer in place of JSON says so, and names the likely cause: a proxy or a login page. It used the text as the list or the record.
 - `clockify_stop_work`, `clockify_switch_work` and `clockify_timer_stop` say what to do when Clockify refuses to stop a timer because its project was archived after the start: the timer still runs, and `clockify_fix_entry` sets another project. They gave only Clockify's sentence, and `clockify_switch_work` then tried to start the next timer.
 - `clockify_invoices_update` changes a note or a date of an invoice with two taxes, or with an item without tax, and leaves its taxes as they are. It refused most of these, and it started to charge a tax that was set but not charged. A new `tax2Percent` is charged as a new `taxPercent` is. The warning `invoice_items_taxed` comes only when the update adds a tax to the items.
 - The table of `clockify_reports_weekly` shows the hours of every day. It showed 0 for a day whose time has no amount, beside a total with the hours. The description of the tool says where Clockify's answer has that time.

@@ -7,6 +7,9 @@ import {
 import { createClockifyClient } from "../create-client.js";
 import {
     classifyClockifyError,
+    classifyWriteOutcome,
+    ClockifyConnectionError,
+    ConflictError,
     getStableErrorCode,
     InternalServerError,
     isRateLimitError,
@@ -43,6 +46,45 @@ async function callWithStatus(status: number): Promise<unknown> {
         return error;
     }
 }
+
+describe("a client call throws the class of its answer without promotion", () => {
+    it.each([
+        [409, ConflictError, "ConflictError"],
+        [429, RateLimitError, "RateLimitError"],
+        [500, InternalServerError, "InternalServerError"],
+        [503, ServiceUnavailableError, "ServiceUnavailableError"],
+    ])("%i", async (status, type, name) => {
+        const raw = await callWithStatus(status);
+
+        expect(raw).toBeInstanceOf(type);
+        expect(raw).toMatchObject({ name, statusCode: status, message: `${name}\nStatus code: ${status}` });
+        expect(promoteApiError(raw)).toBe(raw);
+        expect(raw).not.toBeInstanceOf(type === ConflictError ? RateLimitError : ConflictError);
+        if (raw instanceof RateLimitError) expect(raw.retryAfterMs).toBe(30_000);
+    });
+
+    it("throws ClockifyConnectionError for a refused connection, which still proves that a write was not sent", async () => {
+        await mock.close();
+        const raw: unknown = await client().tags.create({ workspaceId: "w", name: "t" }).catch((error: unknown) => error);
+
+        expect(raw).toBeInstanceOf(ClockifyConnectionError);
+        expect(raw).toMatchObject({ name: "ClockifyConnectionError", statusCode: undefined });
+        expect(getStableErrorCode(raw)).toBe("connection_error");
+        expect(classifyWriteOutcome(raw)).toBe("definitely-failed");
+        mock = createMockClockifyServer();
+        await mock.listen();
+    });
+
+    it("keeps the base class for an AbortError that the caller did not ask for", async () => {
+        const reason = new DOMException("gone", "AbortError");
+        const raw: unknown = await createClockifyClient({ apiKey: "mock", maxRetries: 0, fetch: () => Promise.reject(reason) })
+            .tags.create({ workspaceId: "w", name: "t" }).catch((error: unknown) => error);
+
+        expect(raw).toBeInstanceOf(ClockifyApiError);
+        expect(raw).not.toBeInstanceOf(ClockifyConnectionError);
+        expect(getStableErrorCode(raw)).toBe("aborted");
+    });
+});
 
 describe("error decode over HTTP: 429", () => {
     it("promotes a real 429 response to RateLimitError with parsed Retry-After", async () => {

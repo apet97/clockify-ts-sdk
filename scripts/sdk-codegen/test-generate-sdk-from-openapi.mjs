@@ -303,12 +303,12 @@ test("emitted request runtime shares replay-safe typed and passthrough execution
         // AM-4: a 429 body never decides whether a call is repeated. It is read in one place, after that decision, and says
         // only whether the refused attempt may have applied its write.
         assert.equal(requestRuntime.match(/isClockifyRateLimitBody\(JSON\.parse/g)?.length, 1);
-        assert.match(requestRuntime, /if \(canRetry\(\) && shouldRetryResponse\(response, repeatable, RETRYABLE_STATUS_CODES\)\) \{\s*const mayHaveApplied = await answerMayHaveApplied\(response, read, signal\);\s*return \{ kind: "retry"/);
+        assert.match(requestRuntime, /if \(canRetry\(\) && shouldRetryResponse\(response, repeatable, RETRYABLE_STATUS_CODES\)\) \{\s*const mayHaveApplied = await answerMayHaveApplied\(response, read, signal\);\s*return repeatAfter\(/);
         assert.match(requestRuntime, /export function repeatClass\(/);
         assert.doesNotMatch(requestRuntime, /response\.text\(\)|copy\.json\(\)/);
         assert.match(requestRuntime, /validateMaxRetries\(/);
-        assert.match(requestRuntime, /if \(!response\.ok\) \{\s*let body: unknown;\s*try \{\s*body = await parseBody\(response, signal, "json"\);/);
-        assert.match(requestRuntime, /throw errorForResponse\(response\.status, body, rawResponse\);\s*\}\s*let data: unknown;\s*try \{\s*data = await parseBody\(response, signal, operation\.responseType, requestOptions\?\.jsonDecoding\);\s*\} catch \(cause\) \{\s*throw bodyReadFailure\(response, rawResponse, cause\);/);
+        assert.match(requestRuntime, /if \(!response\.ok\) \{\s*let body: unknown;\s*try \{\s*body = await parseBody\(response, signal, "json", "tolerant"\);/);
+        assert.match(requestRuntime, /throw errorForResponse\(response\.status, body, rawResponse\);\s*\}\s*let data: unknown;\s*try \{\s*data = await parseBody\(response, signal, operation\.responseType, requestOptions\?\.jsonDecoding \?\? \(asksForFile\(operation\.body\) \? "tolerant" : undefined\)\);\s*\} catch \(cause\) \{\s*throw bodyReadFailure\(response, rawResponse, cause\);/);
         assert.match(
             requestRuntime,
             /responseType === "binary" \|\| responseType === "mixed"/,

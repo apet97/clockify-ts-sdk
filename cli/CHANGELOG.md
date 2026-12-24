@@ -53,6 +53,8 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 
 ### Fixed
 
+- A command that Clockify refuses for its rate limit shows Clockify's whole answer, which names the limit, the period and the plan: `Too many requests! You have reached limit of 30 requests per hour allowed on Free plan.` It said only `Too many requests!`. A write that an hourly limit refused is not sent again, also with `clk115 api`.
+- A command that gets a web page or a cut-off answer in place of JSON says so, and names the likely cause: a proxy or a login page. `clk115 tags list` stopped with `items.map is not a function`.
 - `reports weekly` shows the hours of every day. Clockify gives 0 for a day whose time has no amount, so the days did not add up to the hours of the week. The command now adds up the days of the groups below ([`report-surface-summary-weekly.json`](../spec/evidence/recordings/report-surface-summary-weekly.json), rows 125 and 128).
 - `stop` says what to do when Clockify refuses to stop a timer because its project was archived after the start: the timer still runs, and `clk115 stop --project <project>` sets another project and stops it. It printed only Clockify's sentence.
 - `stop` with `--project`, `--task`, `--tag` or `--description` warns when Clockify took an archived tag off the timer. It does so for a member and a team manager, and answers 200.

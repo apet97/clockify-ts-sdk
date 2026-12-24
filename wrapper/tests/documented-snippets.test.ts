@@ -74,7 +74,7 @@ describe("README: Logging", () => {
         expect(lines[3]?.args[1]).toMatchObject({ method: "POST", error: expect.stringContaining("connect failed") });
     });
 
-    it("reports a retry as one more response when no retryPolicy is set", async () => {
+    it("reports the default retry too, when no retryPolicy is set", async () => {
         vi.useFakeTimers();
         const { lines, console } = recorder();
         const replies = [new Response(null, { status: 503 }), Response.json({ id: "u" })];
@@ -88,8 +88,7 @@ describe("README: Logging", () => {
         await vi.runAllTimersAsync();
         await read;
 
-        expect(lines.map(({ args }) => args[0])).toEqual(["clockify.response", "clockify.response"]);
-        expect(readme).toMatch(/A retry event needs a `retryPolicy`/);
+        expect(lines.map(({ args }) => args[0])).toEqual(["clockify.response", "clockify.retry", "clockify.response"]);
     });
 
     it("prints debug lines without a header or a credential-shaped query value", async () => {
@@ -108,21 +107,6 @@ describe("README: Logging", () => {
         expect(debug).toHaveBeenCalledTimes(4);
         expect(output).not.toContain(apiKey);
         expect(output).not.toContain("PRIVATE");
-    });
-
-    it("says what `logging` does: the SDK sends that logger nothing", async () => {
-        const { lines, console } = recorder();
-        const client = createClockifyClient({
-            apiKey: crypto.randomUUID(),
-            logging: { level: "debug", logger: console },
-            fetch: async () => new Response(null, { status: 403 }),
-        });
-        await client.users.getCurrentUser().catch(() => undefined);
-
-        expect(lines).toEqual([]);
-        expect(readme).toMatch(/`logging` option\. The SDK sends it no request events/);
-        expect(optionsOf(hooksSnippet!)).not.toHaveProperty("logging");
-        expect(read("examples/structured-logging.ts")).not.toMatch(/^\s*logging:/m);
     });
 });
 

@@ -187,9 +187,9 @@ const client = createClockifyClient();
 const health = await clockifyHealth(client);
 ```
 
-The diagnostics receipt also has `checks` and `warnings`. The health check does not throw. Read `ok` (a 2xx answer),
-`userState` (`identified`, or `unavailable`, for example for an empty 204), `user`, `latencyMs`, `serverTime` and
-`error`. It does not check `CLOCKIFY_WORKSPACE_ID`. For that, send a workspace request, as the
+The diagnostics receipt also has `checks` and `warnings`. The health check does not throw. Read `ok` (a 2xx answer that is
+JSON or empty), `userState` (`identified`, or `unavailable`, for example for an empty 204), `user`, `latencyMs`,
+`serverTime` and `error`. It does not check `CLOCKIFY_WORKSPACE_ID`. For that, send a workspace request, as the
 [first health-check example](https://github.com/apet97/clockify-ts-sdk/blob/main/wrapper/examples/first-health-check.ts) does.
 
 ## Pagination
@@ -370,7 +370,7 @@ Each non-2xx answer throws a typed error:
 
 | Class | Status | When |
 | --- | --- | --- |
-| `ClockifyApiError` | any | Base class. Has `statusCode`, `body`, `rawResponse`, `cause`. |
+| `ClockifyApiError` | any | Base class. Has `statusCode`, `body`, `rawResponse`, `cause`, `request`. |
 | `BadRequestError` | 400 | Malformed body or query |
 | `UnauthorizedError` | 401 | Missing or wrong `X-Api-Key` or `X-Addon-Token` |
 | `ForbiddenError` | 403 | Not permitted |
@@ -386,22 +386,19 @@ Each non-2xx answer throws a typed error:
 Match on `code` (from `classifyClockifyError`, see [Error codes](#error-codes)) and on `body`, the raw server response.
 `message` is generated text such as `"BadRequestError\nStatus code: 400"`, for debugging only.
 
-The generated client throws the base class for 429, 409, 500 and 503. `promoteApiError` swaps it for the subclass and
-returns other values unchanged, so you can use it in each catch:
+The client throws these classes itself, so test with `instanceof`:
 
 ```typescript
 import {
     ClockifyApiError,
     RateLimitError,
     classifyClockifyError,
-    promoteApiError,
     getRequestIdFromError,
 } from "@apet97/clockify115-sdk";
 
 try {
     await client.tags.get({ workspaceId: "...", tagId: "deleted-tag-id" });
-} catch (raw) {
-    const err = promoteApiError(raw);
+} catch (err) {
     if (classifyClockifyError(err)?.code === "not_found") console.log("tag is gone");
     else if (err instanceof RateLimitError) await sleep(err.retryAfterMs ?? 1000);
     else if (err instanceof ClockifyApiError) {
@@ -412,9 +409,15 @@ try {
 ```
 
 - The guards `isClockifyApiError`, `isRateLimitError`, `isConflictError`, `isInternalServerError` and
-  `isServiceUnavailableError` classify by status, so they also match the base class. Only a promoted `RateLimitError`
-  has `retryAfterMs`.
+  `isServiceUnavailableError` classify by status, so they also match a `ClockifyApiError` that you made yourself.
+  `promoteApiError` gives such an error its class. It returns every other value unchanged.
+- `err.request` names the failed call, also after a timeout or a lost connection:
+  `{ method: "GET", path: "/workspaces/{workspaceId}/tags" }`. It holds no ID and no query. An error of the raw
+  `client.fetch` does not have it.
 - `getRequestIdFromError` returns the `X-Request-Id` that the server echoes. Else it returns `x-amz-cf-id`, which Clockify sends.
+- An answer of 2xx that is not JSON throws `ClockifyResponseDecodeError`: a proxy or a login page may have answered. For a
+  write, that answer proves nothing. To get such text instead, pass `{ jsonDecoding: "tolerant" }` with the call.
+  `"strict"` also refuses an empty body.
 - If the SDK cannot read an error body, `rawResponse` keeps the status and headers (`Retry-After` included) and `cause`
   holds the read failure. Your abort and the timeout still take precedence.
 - The error classes share a `Symbol.for` marker across ESM and CommonJS copies. An object with only a matching name or
@@ -429,7 +432,7 @@ BASIC, STANDARD and PRO).
 
 | Value | Cause | Caller action |
 | --- | --- | --- |
-| `ClockifyConnectionError` after `promoteApiError` | `fetch` failed before a response (DNS, TLS, ECONNRESET, `fetch failed`), or the body of a 2xx dropped (`terminated`; `statusCode` and `rawResponse` keep the status) | Retry a read with backoff |
+| `ClockifyConnectionError` | `fetch` failed before a response (DNS, TLS, ECONNRESET, `fetch failed`), or the body of a 2xx dropped (`terminated`; `statusCode` and `rawResponse` keep the status) | Retry a read with backoff |
 | `ClockifyApiTimeoutError` | `timeoutInSeconds` elapsed | Retry a read with backoff |
 | The exact `AbortSignal.reason` | You cancelled | Do not retry |
 
@@ -535,7 +538,8 @@ before the write is applied, so `runWrite` sends the write again:
 
 - It waits for `Retry-After` (at most 60 s), or 1 s doubled for each resend up to 10 s, plus random jitter of up to half
   that wait.
-- It resends at most 10 times (`rateLimitRetries`; 0 sends once).
+- It resends at most 10 times (`rateLimitRetries`; 0 sends once). When Clockify names a limit for each hour, as on a Free
+  workspace, it does not resend: the wait can be an hour.
 - `beforeResend` runs before each resend. Check a job lease and that the record behind the body did not change. A throw
   ends the write. `signal` ends a wait.
 - A start or a stop of a timer and the delete of an invoice line do not name the record that they change (see
@@ -619,8 +623,13 @@ console.log(ok.length, failures.length, pacer.stats());
 | Credential | Limit | `requestsPerSecond` | Evidence |
 | --- | --- | --- | --- |
 | API key, Trial workspace | 20 a second, reads and writes together | 15 | Measured on production: a steady 20/s drew 4-11% 429s, 15/s drew none, and the 429s had no `Retry-After` or `X-RateLimit-*`. |
+| API key, Free workspace | 30 an hour | none helps | Documented by Clockify, seen in two runs. The error text names the limit (`clockifyErrorDetail`). |
 | Add-on token | 50 a second per add-on per workspace | 40 | Documented by Clockify, not measured. 40 leaves a margin. |
 | API key, paid plans | not measured | 15 | Raise it while `stats().rateLimited` stays 0. |
+
+On a Free workspace, read time with `client.reports.detailed`: up to 1,000 entries a page, and at most 31 days a
+request (documented by Clockify, not measured). In both runs the reports host still answered after the API host had
+refused. That was observed, and Clockify does not promise it.
 
 Share one `pacer.fetch` among all clients and workers that use one workspace with one credential. Two pacers at 15/s
 send 30/s, and two processes each send their full rate. The probe used one key on one workspace, so it does not show
@@ -965,9 +974,11 @@ if (!verifyClockifyWebhook({ headers: req.headers, expectedToken: secret })) {
 - The scheme is a shared secret, not an HMAC of the body. Treat it as a credential and use HTTPS.
 - Delivery is at least once. A retry has the same body and another `Idempotency-Key`, so deduplicate by the record.
 - `undeliveredWebhookEvents(client, { workspaceId, webhookId })` from `/webhooks` yields the deliveries of the
-  last seven days that have the status `FAILED`. It reads each page and throws if `maxPages` stops it first. A delivery
-  that Clockify still repeats has the status `RETRYING`, for up to 24 hours (stated, not measured). So after a recent
-  outage, pass `status: "RETRYING"` too: the default then yields nothing, although events were missed.
+  last seven days that have the status `FAILED`. It reads each page and throws if `maxPages` stops it first.
+- Clockify documents four repeats of a delivery: after 12 seconds, 10 minutes, 30 minutes and 72 hours. Only the first
+  three are measured. A delivery that Clockify still repeats has the status `RETRYING`. So after an outage of more than about 40 minutes, pass
+  `status: "RETRYING"` too: the default then yields nothing, although events were missed. To drop repeats, remember a
+  delivery for more than 73 hours.
 
 `webhooks.create` and `webhooks.update` send the callback URL as you give it. For a URL from a user, call
 `assertSafeWebhookUrl(url)` from `/webhooks` first: it throws for a URL without HTTPS, with credentials or with a private
@@ -1093,8 +1104,8 @@ const client = createClockifyClient({
 - Read a clone of the response, as in `await response.clone().json()`, or the caller cannot read the body.
   Read or cancel each clone that you make: while one is unread, `await response.body.cancel()` does not end, and the
   connection stays open as long as somebody holds the answer.
-- A retry event needs a `retryPolicy`. Without one, each retry of the generated client looks like one more request.
-- The client also accepts a `logging` option. The SDK sends it no request events.
+- `onRetry` runs before the wait for the next attempt. The attempts of one call share a `requestId` and count from
+  `attempt: 0`.
 - `otelHooks({ startSpan })` from `/otel-hooks` gives span attributes of the OpenTelemetry HTTP conventions (v1.27,
   stable) with your tracer. The SDK does not depend on `@opentelemetry/api`.
 - `composedFetch({ hooks, retryPolicy })` from `/composed-fetch` adds the same layer to another client.
@@ -1172,7 +1183,7 @@ Subpaths below `@apet97/clockify115-sdk`:
 | Create a tag, project or client only if it does not exist | `ensureTag`, `ensureProject`, `ensureClient` (also on a scoped client) | `/ensure` |
 | Delete a project or client as the API allows (archive, then delete) | `archiveThenDeleteProject`, `archiveThenDeleteClient` | `/ensure` |
 | Convert money units | `toMinor`, `toMajor`, `expenseAmountToWire`, `invoiceItemToWire`, `invoiceItemFromWire` | `/money` |
-| Resolve "yesterday" or a period, check a weekly window | `resolveRelativeDay`, `resolvePeriod`, `parseWeeklyDateTime`, `isExactWeeklyRange` | `/dates` |
+| Resolve "yesterday" or a period in UTC, check a weekly window | `resolveRelativeDay`, `resolvePeriod`, `parseWeeklyDateTime`, `isExactWeeklyRange` | `/dates` |
 | Get a day, week or month in a user's time zone | `localPeriod(day, { timeZone, period, weekStart })`, `dayIn(instant, timeZone)` | `/dates` |
 | Submit the approval period of a day | `approvalPeriod(day, { timeZone, weekStart }, period)`. Use the `weekStart` of the person, not of the workspace. | `/dates` |
 | List entries that start in a window. Clockify reads the bounds as wall-clock time of the caller. | `workspace.entries.inPeriod({ users, period })` (`entriesInPeriod`) with `period: localPeriod("2026-12-15", { timeZone, period: "month" })`. The bounds are instants, `end` is exclusive, and a plain date is refused. Also `entriesStartingIn(timeEntries, userId, window)`, or `entryListBounds` (14 hours wider on each side), `entryStartsIn`, `startOfDayIn` | `/dates` |
