@@ -170,7 +170,8 @@ const flattenedExpenses = await listExpensesFiltered(expenseFetcher, {
 ## Compose Writes
 
 `runComposition` runs writes in steps. A failed required step rolls back the
-earlier creates; a failed optional step gives a warning.
+earlier creates; a failed optional step gives a warning. A create stays when a
+later record that stays, or may exist, can use it, and `rollbackWarnings` names it.
 
 ```ts sdk-include=sdk-helper-cookbook.ts
 const createdIds: string[] = [];

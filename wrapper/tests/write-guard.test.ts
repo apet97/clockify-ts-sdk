@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createClockifyClient, type ClockifyClient } from "../create-client.js";
 import { classifyWriteOutcome } from "../errors.js";
 import { checkRole, decideWrite, PlanUnavailableError, RoleDeniedError, workspacePlanFacts, writeGuard, type WriteFacts } from "../index.js";
-import { callOperation, operations, type OperationInput, type OperationName } from "../operations.js";
+import { callOperation, OperationInputError, operations, type OperationInput, type OperationName } from "../operations.js";
 
 import { inputFor } from "./operation-samples.js";
 
@@ -131,12 +131,24 @@ describe("the write guard under a lock date", () => {
         expect(before.writes).toEqual([]);
     });
 
-    it("warns and sends when the start or the lock date cannot be read", async () => {
+    it("refuses a value outside a measured limit before it reads or sends anything", async () => {
+        const w = workspace();
+        const name = "x".repeat(101);
+        const refused = await w.client.tags.create({ workspaceId, name }).then(() => undefined, (error: unknown) => error);
+        expect(refused).toBeInstanceOf(OperationInputError);
+        expect(refused).toMatchObject({ operation: "tags.create", problems: [expect.stringContaining("Tag name cannot be longer than 100.")] });
+        expect(classifyWriteOutcome(refused)).toBe("definitely-failed");
+        await expect(w.client.fetch(`/workspaces/${workspaceId}/tags`, { method: "POST", body: JSON.stringify({ name }) })).rejects.toBeInstanceOf(OperationInputError);
+        expect([...w.reads, ...w.writes]).toEqual([]);
+        await w.client.tags.create({ workspaceId, name: name.slice(1) });
+        expect(w.writes).toEqual([`POST /api/v1/workspaces/${workspaceId}/tags`]);
+    });
+
+    it("warns and sends when the lock date cannot be read, and refuses a start without a zone", async () => {
         const unreadable = workspace({ settings: locked });
-        // callOperation refuses a start without a zone itself, so this one goes through the client method.
-        await unreadable.client.timeEntries.create({ workspaceId, ...timer("2026-12-19T09:00:00", { end: "2026-12-19T10:00:00" }) });
-        expect(unreadable.warnings).toEqual([expect.stringMatching(/could not be read/)]);
-        expect(unreadable.writes).toEqual([ENTRIES]);
+        await expect(unreadable.client.timeEntries.create({ workspaceId, ...timer("2026-12-19T09:00:00", { end: "2026-12-19T10:00:00" }) }))
+            .rejects.toBeInstanceOf(OperationInputError);
+        expect(unreadable.writes).toEqual([]);
         const lockless = workspace({ settings: { ...dev, lockTimeEntries: "soon" } });
         await lockless.call("timeEntries.create", entry("2026-12-19T09:00:00Z"));
         expect(lockless.warnings).toEqual([expect.stringMatching(/could not be read/)]);

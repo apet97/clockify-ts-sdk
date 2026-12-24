@@ -1,6 +1,7 @@
 import {
     PlanUnavailableError, RoleDeniedError, SettingsConflictError, writeGuard, type ClockifyApiClient, type TimerWarning, type WritePolicy,
 } from "@apet97/clockify115-sdk";
+import { OperationInputError } from "@apet97/clockify115-sdk/operations";
 
 import { noteTimer } from "./result.js";
 import { GuidedError, isRequiredField, RoleRestrictedError, setOnEntryHint } from "./workspace-diagnostics.js";
@@ -20,8 +21,8 @@ function timerRepair({ missing }: TimerWarning): string {
 }
 
 /**
- * The write policy every client of the server is created with: the SDK's write guard (plan, settings, measured role
- * table), which runs before each write a tool sends. A refusal is thrown as a guided error and nothing is sent. A
+ * The write policy every client of the server is created with: the SDK's write guard (input limits, plan, settings, measured
+ * role table), which runs before each write a tool sends. A refusal is thrown as a guided error and nothing is sent. A
  * warning about a timer goes into the answer of the tool that starts it. `reader` gives the client that reads the
  * workspace and the caller.
  */
@@ -42,6 +43,9 @@ export function guidedWriteGuard(reader: () => ClockifyApiClient): WritePolicy {
             if (error instanceof SettingsConflictError) {
                 const hint = error.reason === "required-custom-field" ? `${error.recovery} ${CUSTOM_FIELD_CREATE}` : error.recovery;
                 throw new GuidedError("invalid_request", error.message, { hint, retryable: false }, { cause: error });
+            }
+            if (error instanceof OperationInputError) {
+                throw new GuidedError("invalid_request", error.message, { hint: "This write was not sent. Correct the value, then repeat it.", retryable: false }, { cause: error });
             }
             if (error instanceof RoleDeniedError) {
                 throw new RoleRestrictedError(error.message, { hint: error.recovery, retryable: false }, { cause: error });

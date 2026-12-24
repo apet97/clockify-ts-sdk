@@ -42,7 +42,7 @@ The mirror has the list data. Each row has `kind`, `id` and JSON `data`; user re
 - When a list of more than one page changes during the scan, the engine reads that list again. A record that it knows leaves the snapshot only if a second read does not find it either.
 - A permission error, a malformed record, inconsistent pagination or a failed page stops the scan before it publishes a change.
 - `maxPages` caps the pages of each query; reaching it with more pages stops the scan. The default page size is 200.
-- A scan holds an index of the whole visible workspace in memory.
+- A scan holds an index of the whole visible workspace in memory. Each webhook also reads the whole mirror from the store and checks it, and the process answers nothing else in that time. The time grows with the number of records, up to seconds for 200,000. Run a large mirror in a process of its own.
 
 ## PostgreSQL
 
@@ -69,6 +69,7 @@ The SDK depends on no database driver. A custom `SyncStorage` implements `load(w
 - On success, apply all upserts and removals and advance the revision one time.
 - On a version conflict, apply nothing and return `false`.
 - A key is unique in one workspace and kind.
+- The optional `revision(workspaceId)` gives the revision alone. Without it, a scan that finds no change loads the snapshot twice.
 
 The engine runs local work in series and scans again after contention, for at most three attempts. A matching snapshot writes nothing.
 

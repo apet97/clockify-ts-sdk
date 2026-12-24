@@ -13,7 +13,7 @@ function text(value: unknown): value is string {
     return typeof value === "string" && value.trim() !== "" && !value.includes("\0") && !/[\uD800-\uDFFF]/u.test(value);
 }
 
-function scope(workspaceId: string, revision: number): void {
+export function scope(workspaceId: string, revision: number): void {
     if (!text(workspaceId)) throw new TypeError("Invalid sync workspace ID.");
     if (!Number.isSafeInteger(revision) || revision < 0) throw new RangeError("Invalid sync revision.");
 }
@@ -47,10 +47,15 @@ export function validateBatch(workspaceId: string, revision: number, batch: Sync
     return copy;
 }
 
+/** Each snapshot that was checked, with its workspace. It is frozen at every depth, so it stays right. */
+const checked = new WeakMap<SyncSnapshot, string>();
+
 export function validateSnapshot(workspaceId: string, snapshot: SyncSnapshot): SyncSnapshot {
+    if (checked.get(snapshot) === workspaceId) return snapshot;
     scope(workspaceId, snapshot.revision);
     const copy = snapshotJson(snapshot);
     validateRows(workspaceId, copy.records, []);
     if (!copy.revision && copy.records.length) throw new Error("Uninitialized workspace has sync data.");
+    checked.set(copy, workspaceId);
     return copy;
 }

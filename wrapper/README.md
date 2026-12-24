@@ -867,8 +867,8 @@ or the owner, and [a few measured cells differ](https://github.com/apet97/clocki
 
 ### Guard every write of a client
 
-Pass `writeGuard` as `writePolicy`, and the client runs both checks before each write. The `clk115` CLI and the MCP
-server do this.
+Pass `writeGuard` as `writePolicy`, and the client runs both checks before each write. It also compares the body with
+the measured input limits, as `callOperation` does. The `clk115` CLI and the MCP server do this.
 
 ```typescript
 import { createClockifyClient, writeGuard, type ClockifyClient } from "@apet97/clockify115-sdk";
@@ -878,7 +878,7 @@ const client: ClockifyClient = createClockifyClient({
     // The guard reads the workspace and the caller through this client, at the first write.
     writePolicy: writeGuard(() => client, { onWarning: (warning) => console.warn(warning) }),
 });
-// Throws PlanUnavailableError, SettingsConflictError or RoleDeniedError, and sends nothing.
+// Throws PlanUnavailableError, SettingsConflictError, RoleDeniedError or OperationInputError, and sends nothing.
 await client.invoices.create({ workspaceId, body });
 ```
 

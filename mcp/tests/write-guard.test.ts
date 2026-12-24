@@ -106,6 +106,17 @@ describe.each([
     });
 });
 
+it.each([
+    ["clockify_tags_create", { name: "x".repeat(101) }, "Tag name cannot be longer than 100."],
+    ["clockify_log_work", { description: "x".repeat(3001), start: "2026-12-01T09:00:00Z", end: "2026-12-01T10:00:00Z" }, "3000"],
+])("%s refuses a text that is too long for Clockify, and says that it was not sent", async (tool, args, text) => {
+    const { call, writes } = await session("PRO", [{ role: "WORKSPACE_ADMIN" }]);
+    const { envelope } = await call(tool, args);
+    expect(envelope).toMatchObject({ ok: false, error: { code: "invalid_request", message: expect.stringContaining(text) as unknown }, recovery: { retryable: false } });
+    expect((envelope.recovery as { hint: string }).hint).toBe("This write was not sent. Correct the value, then repeat it.");
+    expect(writes).toEqual([]);
+});
+
 describe("MCP write guard on a client of another service", () => {
     it("refuses an exact shared-report write, which goes to the reports host, on facts read from the API host", async () => {
         const { confirm, writes } = await session("FREE", []);

@@ -8,6 +8,7 @@ import { createChangeFeed } from "./internal/change-feed.js";
 import { ensureNamed } from "./internal/intent-ensure.js";
 import { IntentRefusedError } from "./internal/intent-guard.js";
 import { nameKey } from "./internal/name-key.js";
+import type { PlanInput } from "./internal/plan-diff.js";
 import { snapshotJson } from "./internal/plan-digest.js";
 import { journalFor, type PlanJournal } from "./internal/plan-journal.js";
 import { regionName } from "./internal/routing.js";
@@ -15,8 +16,7 @@ import { warnOnce } from "./internal/warn-once.js";
 import { workIntents } from "./internal/work-intents.js";
 import { iterAll, type IterOptions, readCompleteRecord } from "./iter.js";
 import {
-    MutationPlanError, type ApplyOptions, type ApplyResult, type ReconciliationReport, type WorkspaceChange,
-    type WorkspacePlan,
+    MutationPlanError, type ApplyOptions, type ApplyResult, type ReconciliationReport, type WorkspacePlan,
 } from "./plan.js";
 import type { ApprovalsClient } from "./src/api/resources/approvals/client/Client.js";
 import type { AuditLogReportClient } from "./src/api/resources/auditLogReport/client/Client.js";
@@ -201,7 +201,7 @@ export class Workspace {
     }
 
     /** Compute a serializable workspace diff. No mutations are sent. */
-    async plan(changes: readonly WorkspaceChange[]): Promise<WorkspacePlan> {
+    async plan(changes: readonly PlanInput[]): Promise<WorkspacePlan> {
         const snapshot = snapshotJson(changes, true);
         const { buildPlan } = await import("./internal/plan-engine.js");
         return buildPlan(this, this.client, this.writeContext(), snapshot);

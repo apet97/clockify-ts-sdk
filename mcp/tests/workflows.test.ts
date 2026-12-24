@@ -2479,7 +2479,7 @@ describe("P0 correctness — pagination + validation", () => {
 describe("create_work_package — transactional rollback (P1-2 compose)", () => {
     it("records the archived project when rollback cannot delete it", async () => {
         const ctx = fakeContext();
-        Object.assign(ctx.client.tasks, { create: async () => { throw new ClockifyApiError({statusCode: 400}); } });
+        Object.assign(ctx.client.tasks, { create: async () => { throw notSent("tasks.create boom"); } });
         Object.assign(ctx.client.projects, { delete: async () => { throw new ClockifyApiError({statusCode: 409}); } });
         const client = await connect(ctx);
         const receipt = parse(await client.callTool({ name: "clockify_create_work_package", arguments: {project: "Launch", task: "Build"} }));
@@ -2638,6 +2638,27 @@ describe("create_work_package — transactional rollback (P1-2 compose)", () => 
         const message = ((parse(res).error as { message: string }).message);
         expect(message).not.toMatch(/Nothing partial was left behind/);
         expect(message).toMatch(/project failed with an ambiguous outcome/);
+    });
+
+    it("keeps the new client when the answer to the project create is lost, and the repeat uses both records", async () => {
+        const ctx = fakeContext();
+        const { create } = ctx.client.projects as { create: (request: unknown) => Promise<unknown> };
+        Object.assign(ctx.client.projects, {
+            create: async (request: unknown) => {
+                await create(request);
+                throw new ClockifyApiError({ message: "Bad Gateway", statusCode: 502 });
+            },
+        });
+        const client = await connect(ctx);
+        const call = { name: "clockify_create_work_package", arguments: { client: "Acme", project: "Launch" } };
+        const first = parse(await client.callTool(call));
+        expect(first).toMatchObject({ ok: false, error: { stage: "partially_applied" }, recovery: { retryable: false }, changed: { created: [{ type: "client", id: "c1" }] } });
+        expect((first.error as { message: string }).message).toContain("Kept client Acme");
+        expect(ctx.state.cleanupRequests).toEqual([]);
+
+        expect(parse(await client.callTool(call))).toMatchObject({ ok: true, ids: { clientId: "c1", projectId: "p1" } });
+        expect(ctx.state.clients).toHaveLength(1);
+        expect(ctx.state.projects).toHaveLength(1);
     });
 
     it("keeps the clean note when a lookup fails before any write (ambiguous project name)", async () => {

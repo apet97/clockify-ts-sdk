@@ -67,6 +67,13 @@ describe("PostgreSQL sync storage", () => {
         expect(sessions.map(({ releases }) => releases)).toEqual([[false], [false], [false]]);
     });
 
+    it("reads the revision alone in a read transaction", async () => {
+        const { adapter, sessions } = database((sql) => sql.startsWith("SELECT revision") ? [{ revision: 5 }] : []);
+        expect(await adapter.revision!(workspace)).toBe(5);
+        expect(sessions.at(-1)!.calls.map(({ sql }) => sql.split(" ")[0])).toEqual(["BEGIN", "SELECT", "COMMIT"]);
+        await expect(adapter.revision!("  ")).rejects.toThrow(/workspace/i);
+    });
+
     it("captures the caller's original values and binds them separately from SQL", async () => {
         const { adapter, sessions } = database((sql) => sql.includes("RETURNING") ? [{ revision: 6 }] : []);
         const draft = { ...data, description: "Üretim, reviewer's notes" };

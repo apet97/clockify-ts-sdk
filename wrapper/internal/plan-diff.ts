@@ -71,6 +71,12 @@ export type WorkspaceChange = { key: string; entity?: CapabilityEntity } & {
     [R in keyof Resources]: ChangeFor<R>;
 }[keyof Resources];
 
+/**
+ * A change as `plan` takes it, without the `never` fields of WorkspaceChange. With them, an editor takes an action whose
+ * body or patch is still missing for a delete and offers no create and no update.
+ */
+export type PlanInput<C = WorkspaceChange> = C extends unknown ? { [K in keyof C as C[K] extends undefined ? never : K]: C[K] } : never;
+
 type Json = Record<string, unknown>;
 
 export interface ChangeDiff {

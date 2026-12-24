@@ -57,6 +57,17 @@ test("scoped changes accept matching IDs, plain strings and opaque custom field 
     ws.apply({ ...plan, workspaceId: workspace, userId: user }, { budget: 6 });
 });
 
+test("plan takes changes without never fields, so an editor offers every action before a body or a patch is there", () => {
+    type Input<A extends WorkspaceChange["action"]> = Extract<Parameters<Workspace["plan"]>[0][number], { action: A }>;
+    expectTypeOf<keyof Input<"tags.delete">>().toEqualTypeOf<"key" | "entity" | "action" | "path">();
+    expectTypeOf<keyof Input<"tags.create">>().toEqualTypeOf<"key" | "entity" | "action" | "body">();
+    expectTypeOf<keyof Input<"tags.update">>().toEqualTypeOf<"key" | "entity" | "action" | "path" | "patch">();
+    // @ts-expect-error A delete has no body.
+    ws.plan([{ key: "delete", action: "tags.delete", path: { tagId: tag }, body: { name: "x" } }]);
+    // @ts-expect-error A create needs a body.
+    ws.plan([{ key: "create", action: "tags.create" }]);
+});
+
 test("plan paths and body references cannot exchange entity kinds", () => {
     // @ts-expect-error Entry updates require a time entry ID.
     ws.plan([{ key: "entry", action: "timeEntries.update", path: { timeEntryId: project }, patch: {} }]);

@@ -224,6 +224,20 @@ describe("workspace sync", () => {
         expect((await sync.snapshot()).revision).toBe(2);
     });
 
+    it("reads only the revision at the end of a scan without a change, and scans again when it moved", async () => {
+        const { ws, storage } = await setup();
+        const load = vi.fn(storage.load.bind(storage));
+        const revision = vi.fn(storage.revision!.bind(storage));
+        const sync = createSync(ws, { load, revision, commit: storage.commit.bind(storage) });
+        await sync.full();
+        load.mockClear();
+        expect(await sync.reconcile()).toMatchObject({ revision: 1, created: [], updated: [], removed: [] });
+        expect([load.mock.calls.length, revision.mock.calls.length]).toEqual([1, 1]);
+        revision.mockResolvedValueOnce(2);
+        await sync.reconcile();
+        expect([load.mock.calls.length, revision.mock.calls.length]).toEqual([3, 3]);
+    });
+
     it("resists an untrusted first event, then initializes from Clockify on a verified delivery", async () => {
         const { mock, receiver, results, sync } = await setup();
         const event = delivery("NEW_TAG", { id: mock.fixtures.tag.id, name: "incorrect" });
