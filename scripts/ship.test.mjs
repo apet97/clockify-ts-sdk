@@ -121,7 +121,7 @@ test("a red weekly check is named, and does not change the result of the commit"
     run.stdout,
     /Live drift check \(2026-12-21\) is failure\. Look: gh run view 24\n/,
   );
-  assert.doesNotMatch(run.stdout, /Mutation|25/);
+  assert.doesNotMatch(run.stdout, /Mutation|run view 25/);
   assert.match(run.stdout, /every run of .* is green\.\n$/);
 });
 
