@@ -28,7 +28,7 @@ export default [
         files: ["*.mjs"],
         rules: {
             "no-restricted-imports": ["error", { paths: [{ name: "node:util", importNames: ["isDeepStrictEqual"],
-                message: "It compares prototypes and fails in Jest. Import the function from ./entry-shapes.mjs." }] }],
+                message: "It compares prototypes and fails in Jest. Import the function from ./entry-shapes.mjs or ./plain-equal.mjs." }] }],
         },
     },
 ];
