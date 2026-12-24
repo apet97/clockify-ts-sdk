@@ -884,10 +884,12 @@
             }
           },
           "start": {
+            "description": "A day (the last one counts) or a time with zone.",
             "type": "string",
             "minLength": 1
           },
           "end": {
+            "description": "A day (the last one counts) or a time with zone.",
             "type": "string",
             "minLength": 1
           },
@@ -1919,11 +1921,13 @@
           },
           "start": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "A day (the last one counts) or a time with zone."
           },
           "end": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "A day (the last one counts) or a time with zone."
           }
         },
         "required": [
@@ -3271,42 +3275,6 @@
                   "type": "string",
                   "minLength": 1,
                   "description": "Workspace user ID, exact name, or `me`."
-                },
-                "hourlyRate": {
-                  "type": "object",
-                  "properties": {
-                    "amount": {
-                      "description": "Integer minor-unit rate amount.",
-                      "type": "integer"
-                    },
-                    "since": {
-                      "description": "Effective-from date or timestamp.",
-                      "type": "string",
-                      "minLength": 1
-                    }
-                  },
-                  "required": [
-                    "amount"
-                  ],
-                  "additionalProperties": false
-                },
-                "costRate": {
-                  "type": "object",
-                  "properties": {
-                    "amount": {
-                      "description": "Integer minor-unit rate amount.",
-                      "type": "integer"
-                    },
-                    "since": {
-                      "description": "Effective-from date or timestamp.",
-                      "type": "string",
-                      "minLength": 1
-                    }
-                  },
-                  "required": [
-                    "amount"
-                  ],
-                  "additionalProperties": false
                 }
               },
               "required": [
@@ -8232,9 +8200,11 @@
             "maximum": 200
           },
           "start": {
+            "description": "A day (the last one counts) or a time with zone. Needs end.",
             "type": "string"
           },
           "end": {
+            "description": "A day (the last one counts) or a time with zone.",
             "type": "string"
           },
           "statuses": {
