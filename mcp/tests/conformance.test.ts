@@ -1,3 +1,7 @@
+import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
 import { beforeAll, describe, expect, it } from "vitest";
 
 // @ts-expect-error -- untyped .mjs harness shared with the CLI entrypoint
@@ -124,6 +128,13 @@ const EXPECTATIONS: Record<string, { applicable: string[]; excused: Record<strin
         },
     },
 };
+
+// The caching scenario reads the page of the reports app, which only a build makes. CI tests before it builds.
+beforeAll(() => {
+    const mcpDirectory = fileURLToPath(new URL("..", import.meta.url));
+    if (existsSync(new URL("../dist/apps/reports-dashboard.html", import.meta.url))) return;
+    execFileSync(process.execPath, ["scripts/build-reports-app.mjs"], { cwd: mcpDirectory, stdio: "pipe" });
+}, 60_000);
 
 const scenarioOf = (entry: string): string => entry.split(":")[0] ?? entry;
 

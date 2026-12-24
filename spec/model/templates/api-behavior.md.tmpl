@@ -970,8 +970,9 @@ The period depends on the policy's unit (`live-time-off.json` rows 7 to 34).
 ### Entries in a period
 
 - An entry in an APPROVED period cannot be edited, also not by the owner: on 2026-12-10 the member's PUT and DELETE of an
-  own entry and the owner's PUT of it were answered 403 with code 4005 and "Can't edit approved time entry.". No other
-  write of such an entry was measured, the owner's DELETE neither, and the twin answers those with 501.
+  own entry and the owner's PUT of it were answered 403 with code 4005 and "Can't edit approved time entry.", and on
+  2026-12-23 so was the owner's DELETE (`live-open-approved-week.json`). No other write of such an entry was measured, and
+  the twin answers those with 501.
   `classifyClockifyError` says `entry_approved`. To edit, the approver of the timesheet first withdraws the approval
   (state `WITHDRAWN_APPROVAL`). A pending (submitted) entry can still be edited (200).
 - A GET of the entry does not tell: it says `isLocked: false`, and `approvalStatus`, `detailedApprovalStatus` and the

@@ -1,3 +1,5 @@
 # Test fake in a historical commit: a 21-character placeholder ("secret-drift-key-0042")
 # that only the drift test passes to its own fake server. It authenticates nothing.
 f181da8b479290b9b15b8918b045d03c045567de:scripts/drift/drift.test.mjs:generic-api-key:88
+# Test fake: "test-api-key-" and ten counting digits, which the paging test sends to its own local server. It authenticates nothing.
+9aacd640fd722cd186a874fdb6eb7a43b9434221:mcp/tests/reports-app-paging.test.ts:generic-api-key:312

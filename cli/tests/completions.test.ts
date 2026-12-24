@@ -186,7 +186,7 @@ describe("shell completions", () => {
         expect(result.stderr).toBe("");
         expect(result.status).toBe(0);
         const names = result.stdout.trim().split("\n").map((line) => line.split("\t")[0]);
-        expect(names.sort()).toEqual(["delete", "get-many", "list"]);
+        expect(names.sort()).toEqual(["delete", "get-many", "list", "update"]);
     });
 
     shellTest("zsh", "completes by position in zsh without clobbering $PATH", () => {

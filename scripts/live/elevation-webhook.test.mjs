@@ -81,7 +81,7 @@ async function exercise(t, mode) {
             return Response.json(mode === "changed-tag" ? { ...tag, name: "other" } : tag);
         }
         if (tail === "/tags" && method === "GET") {
-            return Response.json(tag && url.searchParams.get("archived") === "false" ? [tag] : []);
+            return Response.json(tag && url.searchParams.get("archived") !== "true" ? [tag] : []);
         }
         if (tail.endsWith("/statuses") || tail.endsWith("/logs")) {
             assert.equal(url.searchParams.get("page"), "0");

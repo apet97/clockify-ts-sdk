@@ -155,7 +155,7 @@ it("synchronizes through an injected adapter without loading a database in worke
     fetch: async (input, init) => {
       const url = new URL(new Request(input, init).url);
       if (url.pathname.endsWith("/" + workspaceId)) return Response.json({ id: workspaceId });
-      return Response.json(url.pathname.endsWith("/tags") && url.searchParams.get("archived") === "false" ? [tag] : []);
+      return Response.json(url.pathname.endsWith("/tags") && url.searchParams.get("archived") !== "true" ? [tag] : []);
     },
   });
   let current = { revision: 0, records: [] };
