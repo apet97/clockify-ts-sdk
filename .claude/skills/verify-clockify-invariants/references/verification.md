@@ -743,4 +743,23 @@ CAUGHT     mut-write-preview-always       DispatchedWriteRecovery violated, as r
 CAUGHT     mut-undoes-used                UsedRecordStays violated, as required            generated=324 distinct=283 depth=6 3.2s
            shortest trace: Initial -> RunStep -> RunStep -> RunStep -> UndoStep
            break: compose.ts rollback() ignores `keep`: the client of a project that may exist is deleted, and the project loses it
+## Request lifecycle after 76918e1e
+
+The sections above record the revision `8e1bc5c9`. Commits `968d2b6c`, `88d5ef4e` and `76918e1e` changed `SdkRequestLifecycle`; the first one also changed both of its configurations. On 2026-12-24 each run of `SdkRequestLifecycle`, `RequestLinks` and `IterPages` ran again, one at a time, with `node formal/verify.mjs --only ID`: 4 configurations passed, 87 mutants were caught, 1 control passed. Each command exited 4, because the maintainer had not yet pinned the reviewed sources. There was no anchor drift. The runs of `SdkRequestLifecycle` are those of `76918e1e`. `RequestLinks` and `IterPages` did not change, and their runs are those of `968d2b6c`. These are the configurations and the three new mutants.
+
+```text
+PASS       sdk-full                       all invariants hold                              generated=52053449 distinct=21198510 depth=22 134.3s
+PASS       iter-pages                     all invariants hold                              generated=10920 distinct=7220 depth=10 1.8s
+PASS       request-links                  all invariants hold                              generated=198136 distinct=47676 depth=17 1.9s
+PASS       layer-core-eager               all invariants hold                              generated=198136 distinct=47676 depth=17 1.6s
+PASS       sdk-deep                       all invariants hold                              generated=83329481 distinct=33393836 depth=22 540.4s
+CAUGHT     revert-status-list-not-final   UnlistedStatusEndsCall violated, as required     generated=527808 distinct=392360 depth=6 3.6s
+           shortest trace: Initial -> GStart -> CDispatch -> CRespond -> CPost -> GOnCResolved
+           break: 82bdc5a99 reverted: runWithRetries leaves the budget open after a status outside retryableStatusCodes, and the loop of the client repeats a 429 that the policy does not list
+CAUGHT     revert-check-not-marked        RefusalEvidence violated, as required            generated=10891 distinct=10891 depth=2 1.2s
+           shortest trace: Initial -> GStart
+           break: d69a8b27f reverted: beforeFirstAttempt puts no NOT_SENT on a failed check of the call, so a write that was never sent is reported as unknown
+CAUGHT     revert-queue-full-not-marked   RefusalEvidence violated, as required            generated=83259 distinct=69645 depth=4 2.1s
+           shortest trace: Initial -> GStart -> CBlockedBeforeSend -> GOnCRejected
+           break: d69a8b27f reverted: dispatchTemplate withdraws the mark of a pacer with a full queue, so a write that was never sent is reported as possibly committed
 ```
