@@ -222,7 +222,7 @@ const server = buildServer(ctx);
 | `clockify_sdk_snippet` | Return a compact SDK, CLI, or MCP snippet for a task (read-only). |
 | `clockify_create_work_package` | Create or reuse client, project, task, and tag objects. |
 | `clockify_log_work` | Log a finished time entry from names or IDs. |
-| `clockify_start_work` | Start a running work timer. |
+| `clockify_start_work` | Start a running work timer. Ends the timer that runs. |
 | `clockify_stop_work` | Stop the current running timer. |
 | `clockify_switch_work` | Stop current work and start another timer. |
 | `clockify_review_day` | Review daily totals, running timers, and missing fields. |

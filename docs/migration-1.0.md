@@ -96,6 +96,7 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | A filter other than `users` and `userGroups` in `extra` of `clockify_reports_attendance` <!-- `clockify_reports_attendance` refuses `projects` --> | Use `clockify_reports_summary` with these filters. The attendance report always covered everybody and every project, also with them. |
 | `file` in `clockify_expenses_create` or `clockify_expenses_update` <!-- `clockify_expenses_create` and `clockify_expenses_update` no longer --> | `clockify_api_expenses_create` or `clockify_api_expenses_update` with the receipt as base64 in `body.file`. |
 | `data` of `clockify_users_set_member_rate`, `clockify_projects_set_member_rate`, `clockify_users_set_status` or `clockify_users_invite` as the whole workspace or project; `memberships` in `clockify_workspace_settings`; the rates in `memberships` of a project <!-- The rates of other people are no longer in an answer --> | `clockify_projects_memberships_list` for the rates in a project, `clockify_api_workspaces_get` for those of the workspace. |
+| `clockify_start_work` with a `start` in the past while a timer runs <!-- `clockify_start_work` refuses a `start` in the past --> | `clockify_switch_work` with the same input. Earlier calls can have counted hours twice: look for entries that overlap. |
 
 ## Testkit
 

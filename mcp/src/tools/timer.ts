@@ -16,7 +16,7 @@ export function registerTimerTools(server: McpServer, ctx: Context): void {
         {
             title: "Start a timer",
             description:
-                "Start a running time entry for the current user. Description and IDs are optional.",
+                "Start a running time entry for the current user. Ends the running timer. Description and IDs are optional.",
             inputSchema: {
                 description: z.string().optional(),
                 projectId: z.string().optional(),

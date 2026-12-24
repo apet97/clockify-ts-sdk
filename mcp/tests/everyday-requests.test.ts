@@ -146,6 +146,48 @@ describe("time on a billable project", () => {
     });
 });
 
+describe("a timer that starts while another runs", () => {
+    const at = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+    async function tracking() {
+        const run = await session({ now: new Date().toISOString() });
+        await run.write("clockify_start_work", { description: "QA", start: at(160) });
+        run.sent.length = 0;
+        return run;
+    }
+
+    // Clockify ends the first timer at the time of the request (docs/api-behavior.md), so 100 minutes would be in both entries.
+    it("is refused with a start in the past, and the advice counts no minute twice", async () => {
+        const { twin, call, sent } = await tracking();
+        const start = at(100);
+        const refused = await call("clockify_start_work", { description: "Call", start });
+        expect(refused.isError, refused.text).toBe(true);
+        expect(refused.text).toContain("QA");
+        expect(sent).toEqual([]);
+
+        const { recovery } = JSON.parse(refused.text) as { recovery: { tool: string; args: Json } };
+        expect(recovery).toMatchObject({ tool: "clockify_switch_work", args: { description: "Call", start } });
+        const switched = await call(recovery.tool, recovery.args);
+        expect(switched.isError, switched.text).toBe(false);
+        const [qa, talk] = ["QA", "Call"].map((text) => twin.state.entries.find((entry) => entry.description === text)!.timeInterval as Json);
+        expect(Date.parse(String(qa!.end))).toBeLessThanOrEqual(Date.parse(String(talk!.start)));
+    });
+
+    it("does not advise a switch to a time before the running timer", async () => {
+        const { call, sent } = await tracking();
+        const refused = await call("clockify_start_work", { description: "Call", start: at(200) });
+        expect(refused.isError, refused.text).toBe(true);
+        expect(refused.text).not.toContain("clockify_switch_work");
+        expect(sent).toEqual([]);
+    });
+
+    it.each([["clockify_start_work"], ["clockify_timer_start"]])("replaces it with %s, which says so in its description", async (tool) => {
+        const { twin, write, listTools } = await tracking();
+        await write(tool, { description: "Call" });
+        expect(twin.state.entries.find((entry) => entry.description === "QA")).toMatchObject({ timeInterval: { end: expect.any(String) as string } });
+        expect((await listTools()).tools.find(({ name }) => name === tool)?.description).toContain("Ends the running timer");
+    });
+});
+
 describe("a change of one entry", () => {
     async function entry() {
         const run = await session();
