@@ -100,7 +100,7 @@ API-key mode needs no public URL, database, issuer or key ring. **The service do
 
 Generic libpq settings and `DATABASE_URL` are ignored in this mode.
 
-The local image is `clockify115-mcp-remote:local` with pull policy `build`. The build arguments default to the Node 22.23.1 bookworm-slim digest in the Compose file, `CLOCKIFY_MCP_SOURCE_REVISION=unknown` and `CLOCKIFY_MCP_IMAGE_VERSION=0.3.0`. For a release image, supply the actual revision.
+The local image is `clockify115-mcp-remote:local` with pull policy `build`. The build arguments default to the Node 24.24.0 bookworm-slim digest in the Compose file, `CLOCKIFY_MCP_SOURCE_REVISION=unknown` and `CLOCKIFY_MCP_IMAGE_VERSION=0.3.0`. For a release image, supply the actual revision.
 
 ### Key verification
 
