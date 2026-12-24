@@ -920,7 +920,7 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     if (table === "scheduling") return assignment(input, ctx);
     if (table === "expenseCategories") return expenseCategory(input, ctx);
     if (["invoices", "invoiceItems", "invoicePayments", "invoiceSettings"].includes(table)) return invoice(input, { ...ctx, headers });
-    if (table === "expenses") return expense(input, ctx);
+    if (table === "expenses") return expense(input, { ...ctx, headers });
     if (table === "timeEntries") return entries(input, ctx);
     if (action === "webhooks.listForAddon") {
         // Measured live: an add-on with no registrations, or an unknown add-on ID, lists none and counts none.

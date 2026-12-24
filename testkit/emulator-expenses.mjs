@@ -323,10 +323,13 @@ const dayMs = 86_400_000;
 const weekdays = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
 const dayOf = time => Math.floor(time / dayMs) * dayMs;
 const dayText = time => new Date(time).toISOString().slice(0, 10);
-/** The place of a day among the 16 of a Java HashMap, which decides the order of the weeks in the list (live-open-expense-days.json rows 27 and 28). */
-const placeOf = time => {
+/**
+ * The place of a day in a Java HashMap, which decides the order of the weeks in the list. Lists of two to nine weeks agree with its 16 places, and two weeks with
+ * the same place stand by date (live-open-expense-days.json rows 27 and 28, and row 9 of reads-role-owner-nulls.json and of reads-role-member-nulls.json).
+ */
+const placeOf = (time, places) => {
     const [year, month, day] = dayText(time).split("-").map(Number), hash = (year & 0xFFFFF800) ^ ((year << 11) + (month << 6) + day);
-    return (hash ^ (hash >>> 16)) & 15;
+    return (hash ^ (hash >>> 16)) & (places - 1);
 };
 
 /**
@@ -351,8 +354,11 @@ function listed({ query, page }, ctx) {
         return [...totals].sort(([a], [b]) => a - b);
     };
     const weekly = sums(weekOf);
-    // A larger map has more places, and no recording shows a page with so many weeks.
-    if (weekly.length <= 12) weekly.sort(([a], [b]) => placeOf(a) - placeOf(b));
+    // Java doubles the places when more than three quarters are taken. No recording shows a page with so many weeks.
+    let places = 16;
+    while (weekly.length > places * 3 / 4) places *= 2;
+    if (places > 16) ctx.headers["X-Clockify-Emulator-Evidence"] = "inferred";
+    weekly.sort(([a], [b]) => placeOf(a, places) - placeOf(b, places));
     return {
         expenses: { expenses: shown.map(({ row }) => expenseRow(row, ctx)).map(seenBy(ctx)), count: rows.length },
         weeklyTotals: weekly.map(([time, total]) => ({ date: dayText(time), total })),

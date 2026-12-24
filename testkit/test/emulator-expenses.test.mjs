@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 
 import { createClockifyEmulator, predictClockifyRequest } from "../emulator.mjs";
@@ -372,4 +372,19 @@ test("the weeks of the expense list stand in Clockify's order, which follows the
     await twin.close();
     assert.equal(seen.length, 2);
     for (const [answered, recorded] of seen) assert.deepEqual(answered, recorded);
+});
+
+test("up to twelve weeks of the expense list stand as recorded, and more of them are inferred", async () => {
+    // Nine weeks of an owner whose week starts on Wednesday, in no order of time (reads-role-owner-nulls.json row 9).
+    const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/reads-role-owner-nulls.json", import.meta.url), "utf8"));
+    const recorded = rows[9].response.weeklyTotals.map(({ date }) => date), weeks = async dates => {
+        const local = createClockifyEmulator({ rateLimit: false }), [category] = local.state.expenseCategories;
+        local.state.users.find(({ id }) => id === local.userId).settings.weekStart = "WEDNESDAY";
+        local.state.expenses = dates.map((date, at) => ({ id: String(at + 100).padStart(24, "0"), workspaceId: local.workspaceId, userId: local.userId, date: date + "T00:00:00Z", categoryId: category.id, quantity: 100, total: 100, billable: false }));
+        const response = await local.fetch(route(local)), { weeklyTotals } = await response.json();
+        return [response.headers.get("X-Clockify-Emulator-Evidence"), weeklyTotals.map(({ date }) => date)];
+    };
+    assert.deepEqual(await weeks(recorded.toSorted()), [null, recorded]);
+    const [mark, many] = await weeks(Array.from({ length: 13 }, (_, at) => new Date(Date.UTC(2026, 0, 7 + 7 * at)).toISOString().slice(0, 10)));
+    assert.deepEqual([mark, many.length], ["inferred", 13]);
 });
