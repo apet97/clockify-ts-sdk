@@ -14,10 +14,16 @@ export async function confirmDelete(question: string, { yes }: { yes?: boolean }
     if (yes || mode === "json" || mode === "ndjson" || !process.stdin.isTTY || !process.stderr.isTTY) return;
     const reader = createInterface({ input: process.stdin, output: process.stderr, terminal: true });
     const answer = await new Promise<string>((resolve, reject) => {
-        reader.once("SIGINT", () => reject(new AlreadyReportedError(signalExitCode("SIGINT"))));
-        reader.once("close", () => resolve(""));
+        reader.once("SIGINT", () => {
+            reject(new AlreadyReportedError(signalExitCode("SIGINT")));
+        });
+        reader.once("close", () => {
+            resolve("");
+        });
         reader.question(`${terminalSafe(question)} [y/N] `, resolve);
-    }).finally(() => reader.close());
+    }).finally(() => {
+        reader.close();
+    });
     if (/^y(es)?$/i.test(answer.trim())) return;
     console.error("Nothing was changed or deleted.");
     throw new AlreadyReportedError(1);

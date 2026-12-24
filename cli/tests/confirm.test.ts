@@ -32,9 +32,9 @@ async function records() {
     const world = twinCli();
     const { client, twin } = world;
     const { workspaceId } = twin;
-    const { id: project = "" } = await client.projects.create({ workspaceId, name: "Website" });
-    const { id: customer = "" } = await client.clients.create({ workspaceId, name: "Acme" });
-    const { id: task = "" } = await client.tasks.create({ workspaceId, projectId: project, name: "Design" });
+    const { id: project } = await client.projects.create({ workspaceId, name: "Website" });
+    const { id: customer } = await client.clients.create({ workspaceId, name: "Acme" });
+    const { id: task } = await client.tasks.create({ workspaceId, projectId: project, name: "Design" });
     const kept = {
         projects: () => twin.state.projects.find(({ id }) => id === project),
         clients: () => twin.state.clients.find(({ id }) => id === customer),
