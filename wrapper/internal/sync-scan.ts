@@ -15,7 +15,8 @@ import { recordKey } from "./sync-storage.js";
 
 export interface RefreshScope {
     readonly kind: "tags" | "clients" | "projects" | "users" | "tasks" | "timeEntries";
-    readonly parent?: string;
+    /** Without a parent the read is broad. */
+    parent?: string;
     /** The records that the deliveries name. */
     readonly ids: Set<string>;
 }
@@ -47,6 +48,8 @@ export function shareReads<Result, Answer>(
             if (job.sharedWith) return undefined;
             waiting.delete(key);
             return { value: await read(scope, () => {
+                // When another process commits first, the read is repeated. It must stay broad for the jobs that share it.
+                delete scope.parent;
                 for (const [other, waits] of waiting) {
                     if (broadRead(waits.scope) !== broadRead(scope)) continue;
                     waits.sharedWith = job;

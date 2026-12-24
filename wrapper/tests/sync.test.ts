@@ -302,6 +302,25 @@ describe("workspace sync", () => {
         await requestsFor(6);
     });
 
+    it("reads for every delivery that shares a broad read again when another process commits first", async () => {
+        const { ws, storage } = await setup();
+        const known = await ws.projects.create({ name: "Known" });
+        await createSync(ws, storage).full();
+        const added = await ws.projects.create({ name: "Added" });
+        const tasks = [await ws.tasks.create({ projectId: added.id!, name: "A" }), await ws.tasks.create({ projectId: known.id!, name: "B" })];
+        // The other process read the new project before the tasks were made. With it, the first delivery needs only one list.
+        const commit = vi.fn<SyncStorage["commit"]>(storage.commit.bind(storage)).mockImplementationOnce(async (workspaceId, revision, { upserts }) => {
+            await storage.commit(workspaceId, revision, { upserts: upserts.filter(({ id }) => id === added.id), removals: [] });
+            return false;
+        });
+        const sync = createSync(ws, { ...storage, commit }), receiver = sync.webhooks({ expectedToken });
+        const replies = await Promise.all(tasks.map((task) => receiver.receive(delivery("NEW_TASK", task))));
+        expect(replies.map(({ status }) => status)).toEqual([200, 200]);
+        expect(commit).toHaveBeenCalledTimes(2);
+        const ids = (await sync.snapshot()).records.map(({ id }) => id);
+        expect(tasks.filter(({ id }) => !ids.includes(id!))).toEqual([]);
+    });
+
     it("answers each waiting delivery with the failure of the read or of onResult that it shares", async () => {
         const { ws, storage, mock } = await setup();
         const sync = createSync(ws, storage);
