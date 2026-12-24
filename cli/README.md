@@ -142,6 +142,10 @@ In `json` and `ndjson`, an error goes to stderr as `{"ok": false, "error": "..."
 
 The delete of a project, client or task first archives it or marks it done. If the delete then fails, the command exits
 1. The error has `completedStage` (`archived` or `marked_done`) and a `next` command that shows the record. For clients
+On a terminal, the delete of an active project, client or task asks first, with the name. Every answer but `y` or `yes`
+changes nothing and exits 1. A script is not asked: with `--yes`, with `--json` or `--output ndjson`, or when standard
+input or standard error is not a terminal, the command deletes at once, as every other delete does.
+
 and projects, `archiveAction` is `archived_by_call` or `already_archived`. Your concurrent edits stay.
 
 `status` reports `timerState`. It is `idle` only when Clockify returned a list with no running entry of yours. With
@@ -231,17 +235,17 @@ also for zero rows. `--select` then applies to the NDJSON rows. A complete scan 
 | `clk115 projects create <name> [--client name\|id] [--color hex] [--billable]` | Create a project. |
 | `clk115 projects get <id>` | Get one project by ID. |
 | `clk115 projects update <id> [--name text] [--client name\|id] [--color hex] [--note text] [--billable \| --no-billable] [--archived\|--no-archived]` | Update a project. |
-| `clk115 projects delete <id>` | Delete a project (archives first; an active project cannot be deleted). |
+| `clk115 projects delete <id> [--yes]` | Delete a project (archives first; an active project cannot be deleted). On a terminal it asks before it deletes an active one; `--yes` does not ask. |
 | `clk115 clients list [--limit N] [--page N] [--name text] [--archived]` | List clients. |
 | `clk115 clients create <name> [--note text]` | Create a client. |
 | `clk115 clients get <id>` | Get one client by ID. |
 | `clk115 clients update <id> [--name text] [--note text] [--address text] [--archived\|--no-archived]` | Update a client. |
-| `clk115 clients delete <id>` | Delete a client (archives first; an active client cannot be deleted). |
+| `clk115 clients delete <id> [--yes]` | Delete a client (archives first; an active client cannot be deleted). On a terminal it asks before it deletes an active one; `--yes` does not ask. |
 | `clk115 tasks list <project> [--limit N] [--page N] [--name text]` | List tasks for a project. |
 | `clk115 tasks create <project> <name> [--billable] [--estimate iso] [--assignee name\|id…]` | Create a task under a project. |
 | `clk115 tasks get <project> <id>` | Get one task by its project and task ID. |
 | `clk115 tasks update <project> <id> [--name text] [--status ACTIVE\|DONE] [--estimate iso] [--billable \| --no-billable] [--assignee name\|id…]` | Update a task. |
-| `clk115 tasks delete <project> <id>` | Delete a task (marks DONE first; an active task cannot be deleted). |
+| `clk115 tasks delete <project> <id> [--yes]` | Delete a task (marks DONE first; an active task cannot be deleted). On a terminal it asks before it deletes an active one; `--yes` does not ask. |
 | `clk115 tags list [--limit N] [--page N] [--name text] [--archived]` | List tags. |
 | `clk115 tags create <name>` | Create a tag. |
 | `clk115 tags get <id>` | Get one tag by ID. |

@@ -123,8 +123,8 @@
       "description": "Update a project."
     },
     {
-      "command": "clk115 projects delete <id>",
-      "description": "Delete a project (archives first; an active project cannot be deleted)."
+      "command": "clk115 projects delete <id> [--yes]",
+      "description": "Delete a project (archives first; an active project cannot be deleted). On a terminal it asks before it deletes an active one; `--yes` does not ask."
     },
     {
       "command": "clk115 clients list [--limit N] [--page N] [--name text] [--archived]",
@@ -143,8 +143,8 @@
       "description": "Update a client."
     },
     {
-      "command": "clk115 clients delete <id>",
-      "description": "Delete a client (archives first; an active client cannot be deleted)."
+      "command": "clk115 clients delete <id> [--yes]",
+      "description": "Delete a client (archives first; an active client cannot be deleted). On a terminal it asks before it deletes an active one; `--yes` does not ask."
     },
     {
       "command": "clk115 tasks list <project> [--limit N] [--page N] [--name text]",
@@ -163,8 +163,8 @@
       "description": "Update a task."
     },
     {
-      "command": "clk115 tasks delete <project> <id>",
-      "description": "Delete a task (marks DONE first; an active task cannot be deleted)."
+      "command": "clk115 tasks delete <project> <id> [--yes]",
+      "description": "Delete a task (marks DONE first; an active task cannot be deleted). On a terminal it asks before it deletes an active one; `--yes` does not ask."
     },
     {
       "command": "clk115 tags list [--limit N] [--page N] [--name text] [--archived]",

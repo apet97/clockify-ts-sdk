@@ -3,6 +3,7 @@ import { type ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import { clientUpdate, type ClientUpdateBody } from "@apet97/clockify115-sdk/updates";
 import type { Command } from "commander";
 
+import { confirmDelete, YES_FLAG, YES_HELP } from "../confirm.js";
 import { ownPartialDelete, PartialDeleteError, UsageError } from "../failure.js";
 import { printObject } from "../output.js";
 import { dispatchedWrite, replacingWrite } from "../write-outcome.js";
@@ -161,8 +162,9 @@ export const registerClientsCommand: Registrar = (program, services) => {
     leafCommand(clients, "delete", "destructive")
         .argument("<id>", "Client ID.")
         .description("Delete a client by ID (archives first; an active client cannot be deleted).")
-        .addHelpText("after", "\nExamples:\n" + "  $ clk115 clients delete client_123\n")
-        .action(async function (this: Command, id: string) {
+        .option(...YES_FLAG)
+        .addHelpText("after", "\nExamples:\n" + "  $ clk115 clients delete client_123\n" + YES_HELP)
+        .action(async function (this: Command, id: string, opts: { yes?: boolean }) {
             const { client, workspaceId, output } = await resolveContext(this, services);
             let archivedByCall = false;
             await archiveThenDeleteClient({
@@ -173,6 +175,7 @@ export const registerClientsCommand: Registrar = (program, services) => {
                         client.clients.get({ workspaceId: currentWorkspaceId, clientId }),
                     archive: async ({ workspaceId: currentWorkspaceId, id: clientId, current }) => {
                         const target = { workspaceId: currentWorkspaceId, clientId };
+                        await confirmDelete(`Client "${current.name}" is active. Archive and delete it?`, opts, output);
                         await replacingWrite(
                             this,
                             async () => clientUpdate.body(await client.clients.get(target), { archived: true }),
