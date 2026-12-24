@@ -6,6 +6,7 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 
 | What you had | What to write now |
 |---|---|
+| A typed call that resolved with text because the answer was not JSON, or with JSON text under the label `text/plain` <!-- A typed call rejects with `ClockifyResponseDecodeError` --> | The first rejects with `ClockifyResponseDecodeError`, and the second is parsed. Pass `{ jsonDecoding: "tolerant" }` with the call to get the text as before. |
 | `promoteApiError(err)` before `instanceof RateLimitError`, or `err.name === "ClockifyApiError"` for a 409, 429, 500, 503 or a lost connection <!-- A client call throws `RateLimitError` (429) --> | `err instanceof RateLimitError` (or `ConflictError`, `InternalServerError`, `ServiceUnavailableError`, `ClockifyConnectionError`) on the caught error. All extend `ClockifyApiError`. `promoteApiError` still works, and is needed only for an error that you made by hand. |
 | A plain date, a time without a zone, or a day that is not in the calendar (`2026-04-31T23:59:59Z`) in `entryListBounds` or `entryStartsIn` <!-- `entriesInPeriod`, `workspace.entries.inPeriod`, --> | `localPeriod("2026-12-15", { timeZone, period: "month" })`, or instants with `Z` or an offset. `end` is the first instant after the period. |
 | `startOfDayIn` without `timeZone` <!-- `localPeriod`, `startOfDayIn` and `dayIn` throw --> | The user's zone, `settings.timeZone` of `users.getCurrentUser()`. |

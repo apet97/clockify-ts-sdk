@@ -412,6 +412,9 @@ try {
   `isServiceUnavailableError` classify by status, so they also match a `ClockifyApiError` that you made yourself.
   `promoteApiError` gives such an error its class. It returns every other value unchanged.
 - `getRequestIdFromError` returns the `X-Request-Id` that the server echoes. Else it returns `x-amz-cf-id`, which Clockify sends.
+- An answer of 2xx that is not JSON throws `ClockifyResponseDecodeError`: a proxy or a login page may have answered. For a
+  write, that answer proves nothing. To get such text instead, pass `{ jsonDecoding: "tolerant" }` with the call.
+  `"strict"` also refuses an empty body.
 - If the SDK cannot read an error body, `rawResponse` keeps the status and headers (`Retry-After` included) and `cause`
   holds the read failure. Your abort and the timeout still take precedence.
 - The error classes share a `Symbol.for` marker across ESM and CommonJS copies. An object with only a matching name or

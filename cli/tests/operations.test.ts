@@ -406,14 +406,15 @@ describe("operations call", () => {
             err.length = 0;
             const { code, out: text, err: told } = await run("operations", "call", "webhooks.get", "-p", "webhookId=h", ...options);
             expect({ code, text, files: readdirSync(dir) }).toEqual({ code: 1, text: "", files: [] });
-            expect(told).toContain("may contain a signing token");
+            expect(told).toContain("The answer is not JSON");
             expect(told).not.toContain("the-token");
         }
     });
 
-    it("keeps text that reads as JSON when it can hold no signing token", async () => {
-        answer = () => new Response("1e3", { headers: { "content-type": "text/plain" } });
-        expect(await run("--json", "operations", "call", "tags.list")).toMatchObject({ code: 0, out: '"1e3"' });
+    it("reads a JSON answer that is labelled as text", async () => {
+        answer = () => new Response('[{"id":"t"}]', { headers: { "content-type": "text/plain" } });
+        const { code, out: text } = await run("--json", "operations", "call", "tags.list");
+        expect({ code, data: JSON.parse(text) as unknown }).toEqual({ code: 0, data: [{ id: "t" }] });
     });
 
     it("looks for the signing token in an answer that the client hands over as a file", async () => {

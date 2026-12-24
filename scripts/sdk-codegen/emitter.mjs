@@ -77,9 +77,10 @@ export type BaseClientCommonOptions = {
 export type BaseClientOptions = BaseClientCommonOptions & HeaderAuthProvider.AuthOptions;
 
 export interface BaseRequestOptions {
-    /** "strict" resolves a JSON operation with parsed JSON or rejects with the HTTP
-     *  context, whatever the media type, when the success body is empty, unreadable
-     *  or malformed. A 204 has no body to decode. Defaults to "tolerant". */
+    /** Without it, a success body that is not JSON rejects with ClockifyResponseDecodeError,
+     *  whatever its media type, and an empty one resolves with undefined. "strict" rejects an
+     *  empty body too, except for a 204. "tolerant" gives such a body as text. A report asked
+     *  for as a file (\`exportType: "CSV"\`) is given as text. */
     jsonDecoding?: "strict" | "tolerant";
     timeoutInSeconds?: number;
     maxRetries?: number;
@@ -297,7 +298,7 @@ function clientTokenType(clientOptions: any, requestOptions: RequestOptionsShape
 
 export namespace PassthroughRequest { export type RequestOptions = RequestOptionsShape; }
 export interface RequestOptionsShape {
-    /** Strict mode requires valid JSON for every successful JSON response except 204. Defaults to tolerant. */
+    /** See BaseRequestOptions.jsonDecoding. */
     jsonDecoding?: "strict" | "tolerant";
     timeoutInSeconds?: number;
     maxRetries?: number;
@@ -401,7 +402,7 @@ export async function request<T>(clientOptions: any, operation: OperationSpec, r
                 if (!response.ok) {
                     let body: unknown;
                     try {
-                        body = await parseBody(response, signal, "json");
+                        body = await parseBody(response, signal, "json", "tolerant");
                     } catch (cause) {
                         if (localBodyError(response, cause) &&
                             (cause instanceof ClockifyApiTimeoutError || cause instanceof ResponseTooLargeError)) throw cause;
@@ -417,7 +418,7 @@ export async function request<T>(clientOptions: any, operation: OperationSpec, r
                 }
                 let data: unknown;
                 try {
-                    data = await parseBody(response, signal, operation.responseType, requestOptions?.jsonDecoding);
+                    data = await parseBody(response, signal, operation.responseType, requestOptions?.jsonDecoding ?? (asksForFile(operation.body) ? "tolerant" : undefined));
                 } catch (cause) {
                     throw bodyReadFailure(response, rawResponse, cause);
                 }
@@ -440,7 +441,13 @@ export async function request<T>(clientOptions: any, operation: OperationSpec, r
     }
 }
 
-async function parseBody(response: Response, signal: AbortSignal, responseType: OperationSpec["responseType"], jsonDecoding: "strict" | "tolerant" = "tolerant"): Promise<unknown> {
+/** A report asked for as CSV, PDF or a spreadsheet is no JSON, although its operation answers JSON otherwise. */
+function asksForFile(body: unknown): boolean {
+    const type = typeof body === "object" && body !== null ? (body as { exportType?: unknown }).exportType : undefined;
+    return typeof type === "string" && type !== "" && !type.startsWith("JSON");
+}
+
+async function parseBody(response: Response, signal: AbortSignal, responseType: OperationSpec["responseType"], jsonDecoding?: "strict" | "tolerant"): Promise<unknown> {
     if (responseType === "binary" || responseType === "mixed") {
         return getBinaryResponse(response) satisfies BinaryResponse;
     }
@@ -452,17 +459,18 @@ async function parseBody(response: Response, signal: AbortSignal, responseType: 
     const source = response.ok && (typeof body === "string" || typeof body === "boolean")
         ? new Response(String(body), response) : response;
     const text = await readResponse(source, signal);
-    if (jsonDecoding === "strict") {
+    if (text === "" && jsonDecoding !== "strict") return undefined;
+    const mediaType = response.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase();
+    if (jsonDecoding !== "tolerant") {
         try {
             return JSON.parse(text);
         } catch (cause) {
             throw markBodyError(response, new ClockifyResponseDecodeError({
-                message: "Invalid JSON response", statusCode: response.status, rawResponse: toRawResponse(response), cause,
+                message: "The answer is not JSON (" + (mediaType || "no media type") + "). A proxy or a login page may have answered in place of Clockify.",
+                statusCode: response.status, rawResponse: toRawResponse(response), cause,
             }));
         }
     }
-    if (text === "") return undefined;
-    const mediaType = response.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase();
     if (response.status === 429 || mediaType === "application/json" || mediaType?.endsWith("+json")) {
         try {
             return JSON.parse(text);
@@ -1438,7 +1446,7 @@ export function brandErrorClass(type: abstract new (...args: never[]) => Error, 
     });
 }
 `);
-    await write(outDir, "errors/ClockifyApiError.ts", `${GENERATED_BANNER}import { brandErrorClass } from "./brand.js";\nimport type * as core from "../core/index.js";\n\n/**\n * A non-2xx response from the Clockify API.\n *\n * \`message\` is deliberately body-free. Clockify echoes submitted values back\n * in its error text, so a message carrying the response body turns the routine\n * \`log(err.message)\` into a way to leak whatever the caller sent. The full body\n * stays on \`body\`, and \`clockifyErrorDetail\` (@apet97/clockify115-sdk/errors) is the\n * opt-in text for a surface whose reader is the submitter. Do not put\n * the body back here.\n */\nexport class ClockifyApiError extends Error {\n    public readonly statusCode?: number | undefined;\n    public readonly body?: unknown;\n    public readonly rawResponse?: core.RawResponse | undefined;\n    public override readonly cause?: unknown;\n    constructor({ message, statusCode, body, rawResponse, cause }: { message?: string | undefined; statusCode?: number | undefined; body?: unknown; rawResponse?: core.RawResponse | undefined; cause?: unknown }) {\n        super(buildMessage({ message, statusCode }));\n        Object.setPrototypeOf(this, new.target.prototype);\n        this.name = this.constructor.name;\n        this.statusCode = statusCode;\n        this.body = body;\n        this.rawResponse = rawResponse;\n        if (cause != null) this.cause = cause;\n    }\n}\nfunction buildMessage({ message, statusCode }: { message?: string | undefined; statusCode?: number | undefined }): string {\n    const lines: string[] = [];\n    if (message != null) lines.push(message);\n    if (statusCode != null) lines.push("Status code: " + statusCode);\n    return lines.join("\\n");\n}\nbrandErrorClass(ClockifyApiError, "ClockifyApiError");\n\n/** A successful JSON response could not be decoded in strict mode. */\nexport class ClockifyResponseDecodeError extends ClockifyApiError {}\nbrandErrorClass(ClockifyResponseDecodeError, "ClockifyResponseDecodeError");\n`);
+    await write(outDir, "errors/ClockifyApiError.ts", `${GENERATED_BANNER}import { brandErrorClass } from "./brand.js";\nimport type * as core from "../core/index.js";\n\n/**\n * A non-2xx response from the Clockify API.\n *\n * \`message\` is deliberately body-free. Clockify echoes submitted values back\n * in its error text, so a message carrying the response body turns the routine\n * \`log(err.message)\` into a way to leak whatever the caller sent. The full body\n * stays on \`body\`, and \`clockifyErrorDetail\` (@apet97/clockify115-sdk/errors) is the\n * opt-in text for a surface whose reader is the submitter. Do not put\n * the body back here.\n */\nexport class ClockifyApiError extends Error {\n    public readonly statusCode?: number | undefined;\n    public readonly body?: unknown;\n    public readonly rawResponse?: core.RawResponse | undefined;\n    public override readonly cause?: unknown;\n    constructor({ message, statusCode, body, rawResponse, cause }: { message?: string | undefined; statusCode?: number | undefined; body?: unknown; rawResponse?: core.RawResponse | undefined; cause?: unknown }) {\n        super(buildMessage({ message, statusCode }));\n        Object.setPrototypeOf(this, new.target.prototype);\n        this.name = this.constructor.name;\n        this.statusCode = statusCode;\n        this.body = body;\n        this.rawResponse = rawResponse;\n        if (cause != null) this.cause = cause;\n    }\n}\nfunction buildMessage({ message, statusCode }: { message?: string | undefined; statusCode?: number | undefined }): string {\n    const lines: string[] = [];\n    if (message != null) lines.push(message);\n    if (statusCode != null) lines.push("Status code: " + statusCode);\n    return lines.join("\\n");\n}\nbrandErrorClass(ClockifyApiError, "ClockifyApiError");\n\n/** The body of a successful answer is not the JSON that the operation answers with. */\nexport class ClockifyResponseDecodeError extends ClockifyApiError {}\nbrandErrorClass(ClockifyResponseDecodeError, "ClockifyResponseDecodeError");\n`);
     await write(outDir, "errors/ClockifyApiTimeoutError.ts", `${GENERATED_BANNER}import { brandErrorClass } from "./brand.js";\nexport class ClockifyApiTimeoutError extends Error {\n    public override readonly cause?: unknown;\n    /** The 2xx status of a write answered before its timeout fired; such a write is never sent again. */\n    public readonly statusCode?: number | undefined;\n    constructor(message: string, opts?: { cause?: unknown; statusCode?: number | undefined }) {\n        super(message);\n        Object.setPrototypeOf(this, new.target.prototype);\n        this.name = this.constructor.name;\n        if (opts?.cause != null) this.cause = opts.cause;\n        if (opts?.statusCode != null) this.statusCode = opts.statusCode;\n    }\n}\nbrandErrorClass(ClockifyApiTimeoutError, "ClockifyApiTimeoutError");\n`);
     await write(outDir, "errors/index.ts", `${GENERATED_BANNER}export { ClockifyApiError } from "./ClockifyApiError.js";\nexport { ClockifyApiTimeoutError } from "./ClockifyApiTimeoutError.js";\n`);
     await write(outDir, "errors/callErrors.ts", callErrorsSource());

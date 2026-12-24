@@ -271,7 +271,7 @@ it("strict JSON decoding rejects unreadable success with its HTTP context", asyn
     await expect(strict).rejects.toMatchObject({
         statusCode: 200, rawResponse: { status: 200 }, cause: expect.any(SyntaxError),
     });
-    await expect(client.tags.list(request)).resolves.toBe("[{");
+    await expect(client.tags.list(request, { jsonDecoding: "tolerant" })).resolves.toBe("[{");
     expect(await (await client.fetch("/example")).text()).toBe("[{");
 });
 
@@ -305,7 +305,7 @@ describe("generated request: strict JSON decoding", () => {
         const client = answer(() => new Response(body(), type === undefined ? {} : { headers: { "content-type": type } }));
 
         expect(await client.tags.list({ workspaceId: WORKSPACE }, strict)).toEqual([]);
-        expect(await client.tags.list({ workspaceId: WORKSPACE })).toBe("[]");
+        expect(await client.tags.list({ workspaceId: WORKSPACE }, { jsonDecoding: "tolerant" })).toBe("[]");
     });
 
     it.each([

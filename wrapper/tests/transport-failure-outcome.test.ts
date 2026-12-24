@@ -279,7 +279,8 @@ describe("a fully read body that is not JSON", () => {
 
     it("still resolves with the text in tolerant decoding", async () => {
         const server = await serve(malformed);
-        await expect(client(server.environment).tags.create({ workspaceId: WORKSPACE, name: "t" })).resolves.toBe("{not json");
+        await expect(client(server.environment).tags.create({ workspaceId: WORKSPACE, name: "t" }, { jsonDecoding: "tolerant" }))
+            .resolves.toBe("{not json");
     });
 });
 

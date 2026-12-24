@@ -52,9 +52,9 @@ describe("typed HTTP requests", () => {
     it.each([
         ["Application/JSON; charset=utf-8", []],
         ["application/vnd.example+JSON", []],
-        ["text/plain; note=json", "[]"],
-        ["application/jsonp", "[]"],
-    ])("decodes by media type %s", async (type, expected) => {
+        ["text/plain; note=json", []],
+        ["application/jsonp", []],
+    ])("decodes JSON whatever its media type: %s", async (type, expected) => {
         const fetch = async () => new Response("[]", { headers: { "content-type": String(type) } });
         await expect(
             createClockifyClient({ apiKey: crypto.randomUUID(), fetch }).workspaces.list(),
