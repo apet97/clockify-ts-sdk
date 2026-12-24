@@ -258,7 +258,7 @@ also for zero rows. `--select` then applies to the NDJSON rows. A complete scan 
 | `clk115 invoices create --client name\|id --number N --currency USD --issued YYYY-MM-DD --due YYYY-MM-DD [--time-view-mode mode]` | Create an invoice draft. |
 | `clk115 expenses list [--limit N] [--page-size N] [--max-pages N] [--page N] [--offset N] [--with-meta] [--require-complete] [--user name\|id] [--start date] [--end date]` | List your own expenses, or those of one person with `--user`; date bounds are applied client-side across bounded pages. |
 | `clk115 expenses get <id>` | Get one expense by ID. |
-| `clk115 expenses create --amount N --category name\|id --date YYYY-MM-DD [--user name\|id] [--project name\|id] [--task name\|id] [--notes text] [--billable \| --no-billable]` | Create an expense (scalar body; --user defaults to the API-key owner). |
+| `clk115 expenses create --amount N --category name\|id --date YYYY-MM-DD [--user name\|id] [--project name\|id] [--task name\|id] [--notes text] [--billable \| --no-billable]` | Create an expense (scalar body; --user defaults to the API-key owner). Without a flag it is billable when its project is, and its task if it has one. |
 | `clk115 expenses update <id> --amount N --category name\|id --date YYYY-MM-DD --user name\|id [--project name\|id] [--task name\|id] [--notes text] [--billable \| --no-billable]` | Update an expense (full replace of amount, category, date). |
 | `clk115 expenses delete <id>` | Delete an expense. |
 | `clk115 timeoff list [--page N] [--limit N] [[--start date] --end date] [--status APPROVED,PENDING,…] [--user names\|ids]` | List time-off requests of every status, or of the ones in `--status`. `--start` needs `--end`. |

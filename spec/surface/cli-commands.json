@@ -232,7 +232,7 @@
     },
     {
       "command": "clk115 expenses create --amount N --category name|id --date YYYY-MM-DD [--user name|id] [--project name|id] [--task name|id] [--notes text] [--billable | --no-billable]",
-      "description": "Create an expense (scalar body; --user defaults to the API-key owner)."
+      "description": "Create an expense (scalar body; --user defaults to the API-key owner). Without a flag it is billable when its project is, and its task if it has one."
     },
     {
       "command": "clk115 expenses update <id> --amount N --category name|id --date YYYY-MM-DD --user name|id [--project name|id] [--task name|id] [--notes text] [--billable | --no-billable]",

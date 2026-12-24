@@ -1,6 +1,7 @@
 import { policy } from "@apet97/clockify115-sdk/behavior";
 import { listExpensesFiltered } from "@apet97/clockify115-sdk/expense-list";
 import { expenseAmountToWire } from "@apet97/clockify115-sdk/money";
+import { isBillableWork } from "@apet97/clockify115-sdk/timer";
 import { expenseChangeFields } from "@apet97/clockify115-sdk/updates";
 import { InvalidArgumentError, type Command } from "commander";
 
@@ -195,7 +196,7 @@ export const registerExpensesCommand: Registrar = (program, services) => {
         .option("--project <name|id>", "Project name or ID.")
         .option("--task <name|id>", "Task name or ID. A name needs --project.")
         .option("--notes <text>", "Notes.")
-        .option("--billable", "Mark as billable.")
+        .option("--billable", "Mark as billable. Without a flag it is billable when its project is, and its task if it has one.")
         .option("--no-billable", "Mark as non-billable.")
         .description(
             "Create an expense from amount, category, and date; defaults the user to the API-key owner.",
@@ -220,7 +221,11 @@ export const registerExpensesCommand: Registrar = (program, services) => {
             if (opts.project) fields.projectId = opts.project;
             if (opts.task) fields.taskId = opts.task;
             if (opts.notes !== undefined) fields.notes = opts.notes;
-            if (opts.billable !== undefined) fields.billable = opts.billable;
+            // Clockify saves an expense without `billable` as not billable, and an invoice imports only billable ones.
+            const work = opts.billable === undefined && opts.project
+                ? await isBillableWork(client, { workspaceId, projectId: opts.project, taskId: opts.task }) : false;
+            const billable = opts.billable ?? (work === true ? true : undefined);
+            if (billable !== undefined) fields.billable = billable;
             const created: { id?: string } = await dispatchedWrite(this, () => client.expenses.create({
                 ...fields,
                 userId,
@@ -230,6 +235,9 @@ export const registerExpensesCommand: Registrar = (program, services) => {
             printWrote(output, {
                 action: "expenses.create",
                 entity: "expense",
+                warnings: work === undefined
+                    ? ["The project or its task could not be read, so it is not known whether this expense is billable. It was saved as not billable, and no invoice imports it. If the project is billable, repeat the values with `clk115 expenses update` and --billable."]
+                    : [],
                 verb: "created",
                 ids: { expenseId: data.id },
                 data,
