@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-DAY="${1:-$(date -u +%Y-%m-%d)}"
+# Clockify counts days in the time zone of your profile. When this computer has another one, give the day.
+DAY="${1:-$(date +%Y-%m-%d)}"
 
 clk115 entries list --from "$DAY" --to "$DAY" --output json
 
