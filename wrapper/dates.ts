@@ -112,6 +112,10 @@ export const REPORT_PERIODS = [
 
 export type ReportPeriod = (typeof REPORT_PERIODS)[number];
 
+/**
+ * A named period around `now` in UTC days, with weeks from Monday. For the days of a person use {@link localPeriod} with the
+ * time zone and week start of that person.
+ */
 export function resolvePeriod(now: Date, period: ReportPeriod): { dateRangeStart: string; dateRangeEnd: string } {
     const y = now.getUTCFullYear();
     const m = now.getUTCMonth();
@@ -368,6 +372,28 @@ export function dayIn(instant: string | number | Date, timeZone: string): string
     const ms = instant instanceof Date ? instant.getTime() : typeof instant === "number" ? instant : Date.parse(instant);
     if (!Number.isFinite(ms)) throw new RangeError(`dayIn: ${JSON.stringify(String(instant))} is not an instant`);
     return new Date(localWallClock(wallClockFormatter(timeZone), ms)).toISOString().slice(0, 10);
+}
+
+/**
+ * The instant (ISO 8601 UTC) at which a clock in an IANA time zone shows a local date and time (YYYY-MM-DDTHH:mm, with or
+ * without seconds), such as "2026-12-01T16:00:00.000Z" for 2026-12-01T17:00 in Europe/Belgrade. Throws a RangeError for
+ * another form, a day that is not in the calendar, a zone that does not exist, and for a time that daylight saving skips or
+ * shows twice: then only the person knows which instant is meant.
+ */
+export function localInstant(local: string, timeZone: string): string {
+    const [, day, time] = /^(\d{4}-\d{2}-\d{2})T((?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?)$/.exec(local) ?? [];
+    if (day === undefined || !isRealDay(day)) throw new RangeError(`localInstant: ${JSON.stringify(local)} is not a real YYYY-MM-DDTHH:mm time`);
+    const format = wallClockFormatter(timeZone);
+    const wall = Date.parse(`${day}T${time}Z`);
+    const instants = new Set<number>();
+    for (const probe of [wall - DAY_MS, wall, wall + DAY_MS]) {
+        const instant = wall - (localWallClock(format, probe) - probe);
+        if (localWallClock(format, instant) === wall) instants.add(instant);
+    }
+    const [instant, another] = instants;
+    if (instant === undefined) throw new RangeError(`This local time does not exist in ${timeZone}: the clock skips it.`);
+    if (another !== undefined) throw new RangeError(`Ambiguous local time: the clock in ${timeZone} shows it twice. Give the instant with an explicit UTC offset.`);
+    return new Date(instant).toISOString();
 }
 
 /** The kinds of local period that {@link localPeriod} builds. */

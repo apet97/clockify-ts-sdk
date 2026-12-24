@@ -336,6 +336,7 @@
       "entryListBounds",
       "entryStartsIn",
       "dayIn",
+      "localInstant",
       "localPeriod",
       "approvalPeriod",
       "coveredApprovalPeriod",

@@ -23,6 +23,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 
 ### Added
 
+- `log --end` takes a time on the clock of your Clockify profile: `17:00` for today, or `2026-12-01T17:00`. It took only a time with `Z` or an offset, and a person who put a `Z` on the local time booked the wrong hours. A time that daylight saving skips or shows twice is a usage error, and so is a `HH:mm` that is still to come today.
 - Every option that points to a client, project, task, person, expense category or time-off policy takes a name, as `log` and `start` do: in `projects`, `tasks`, `expenses`, `invoices create`, `scheduling create`, `timeoff` and `approvals submit-for-user-with-type`. A person is also found by email. `projects list --client Acme` said `(no rows)` for a client with projects, and the other commands ended with "doesn't belong to Workspace". The record that a command reads, changes or deletes is still given by ID.
 - `approvals list` shows who waits for an approval, with the period, for time and for expenses. Before, only `api GET` could read it, and that leaves out the requests for expenses alone.
 - `shared-reports create` takes `projects` and `users` in `--filter`. It refused both, so every shared report, also a public one for one client, showed the time of the whole workspace.

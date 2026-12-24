@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 
 import { policy } from "@apet97/clockify115-sdk/behavior";
-import { localPeriod, parseWeeklyDateTime } from "@apet97/clockify115-sdk/dates";
+import { dayIn, localInstant, localPeriod, parseWeeklyDateTime } from "@apet97/clockify115-sdk/dates";
 import { toMajor } from "@apet97/clockify115-sdk/money";
 import { entityId } from "@apet97/clockify115-sdk/operation-receipt";
 import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
@@ -208,6 +208,66 @@ export function promoteDateBoundary(value: string, flag: string, edge: "start" |
     return validValue;
 }
 
+/** A wall-clock time without a zone: the day can be missing. */
+const LOCAL_TIME = /^(?:(\d{4}-\d{2}-\d{2})[Tt ])?(\d{2}:\d{2}(?::\d{2})?)$/;
+
+export const LOCAL_TIME_HELP = "YYYY-MM-DDTHH:mm in your Clockify time zone, or an instant with Z or an offset";
+
+/** Checks the form of a time option before the first request. `bare` allows HH:mm without a day. {@link accountTimes} gives its instant. */
+export function requireTime(value: string, flag: string, { bare }: { bare: boolean }): string {
+    const [, day, time] = LOCAL_TIME.exec(value) ?? [];
+    const valid = time === undefined
+        ? isRfc3339Timestamp(value)
+        : (bare || day !== undefined) && parseWeeklyDateTime(`${day ?? "2026-01-01"}T${time.padEnd(8, ":00")}`) !== undefined;
+    if (!valid) {
+        throw new UsageError(`--${flag} ${JSON.stringify(value)} is not a valid time; provide ${bare ? "HH:mm for today, " : ""}${LOCAL_TIME_HELP}, such as 2026-06-22T09:30:00Z`);
+    }
+    return value;
+}
+
+/** The zone of the caller's Clockify profile, or undefined when it is missing or unknown to this computer. */
+export function statedTimeZone(user: { settings?: { timeZone?: string | null } | null }): string | undefined {
+    const timeZone = user.settings?.timeZone ?? "";
+    try {
+        dayIn(0, timeZone);
+        return timeZone;
+    } catch {
+        return undefined;
+    }
+}
+
+/**
+ * The instants of time options that {@link requireTime} checked. A time without a zone is what the clock of the caller's
+ * Clockify profile shows. An instant stays as it is and costs no request.
+ */
+export async function accountTimes<Times extends Partial<Record<string, string>>>(times: Times, client: ClockifyClient): Promise<Times> {
+    const instants: Record<string, string> = {};
+    let timeZone: string | undefined;
+    for (const [flag, value] of Object.entries(times)) {
+        if (value === undefined) continue;
+        const [, givenDay, time] = LOCAL_TIME.exec(value) ?? [];
+        instants[flag] = value;
+        if (time === undefined) continue;
+        const option = `--${flag} ${JSON.stringify(value)}`;
+        timeZone ??= await client.users.getCurrentUser().then(statedTimeZone, () => undefined);
+        if (timeZone === undefined) {
+            throw new UsageError(`${option} has no zone, and your Clockify time zone could not be read. Give it with Z or an offset, such as 2026-06-22T09:30:00+02:00.`);
+        }
+        const now = Date.now();
+        const day = givenDay ?? dayIn(now, timeZone);
+        try {
+            instants[flag] = localInstant(`${day}T${time}`, timeZone);
+        } catch (cause) {
+            if (cause instanceof RangeError) throw new UsageError(`${option}: ${cause.message}`);
+            throw cause;
+        }
+        if (givenDay === undefined && Date.parse(instants[flag]) > now) {
+            throw new UsageError(`${option} is still to come today, ${day} in ${timeZone}. Give the date too, such as ${dayIn(now - 86_400_000, timeZone)}T${time}.`);
+        }
+    }
+    return instants as Times;
+}
+
 /**
  * The instants of a window whose calendar dates are whole days in the caller's Clockify time zone. An RFC3339 bound stays
  * as it is, and a window without a date costs no request. Check both bounds with `requireDateOrRfc3339` first.
@@ -220,14 +280,9 @@ export async function accountWindow<Window extends { readonly start?: string; re
     const isDate = (bound: string | undefined): bound is string => bound !== undefined && BARE_DATE_PATTERN.test(bound);
     let timeZone = "UTC";
     if (isDate(window.start) || isDate(window.end)) {
-        try {
-            const { settings } = await client.users.getCurrentUser();
-            const stated = settings?.timeZone ?? "";
-            localPeriod("2026-01-01", { timeZone: stated });
-            timeZone = stated;
-        } catch {
-            printWarning("Your Clockify time zone could not be read. The dates are days in UTC.", output);
-        }
+        const stated = await client.users.getCurrentUser().then(statedTimeZone, () => undefined);
+        if (stated === undefined) printWarning("Your Clockify time zone could not be read. The dates are days in UTC.", output);
+        else timeZone = stated;
     }
     const second = (instant: number) => new Date(instant).toISOString().replace(".000Z", "Z");
     const { start, end } = window;

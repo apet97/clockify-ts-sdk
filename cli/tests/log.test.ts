@@ -5,6 +5,8 @@ import type { ClockifyClient } from "../src/client.js";
 import { registerLogCommand } from "../src/commands/log.js";
 import type { Services } from "../src/commands/types.js";
 
+import { twinCli } from "./twin-cli.js";
+
 function makeClient(): { client: ClockifyClient; created: Record<string, unknown>[] } {
     const created: Record<string, unknown>[] = [];
     const client = {
@@ -75,7 +77,7 @@ describe("log command", () => {
     it("rejects an invalid --end timestamp", async () => {
         const { client, created } = makeClient();
         await expect(run(client, ["30m", "work", "--end", "not-a-date"])).rejects.toThrow(
-            /not a valid RFC3339/,
+            /not a valid time/,
         );
         expect(created).toHaveLength(0);
     });
@@ -85,7 +87,7 @@ describe("log command", () => {
         async (end) => {
             const { client, created } = makeClient();
             await expect(run(client, ["30m", "work", "--end", end])).rejects.toThrow(
-                /not a valid RFC3339/,
+                /not a valid time/,
             );
             expect(created).toHaveLength(0);
         },
@@ -153,5 +155,66 @@ describe("log command", () => {
         expect(payload.action).toBe("entries.log");
         expect(payload.ids.entryId).toBe(payload.id);
         expect(payload.changed.created[0].id).toBe(payload.id);
+    });
+});
+
+describe("log --end without a zone", () => {
+    const belgrade = () => {
+        const { twin, client, cli } = twinCli({ timeZone: "Europe/Belgrade" });
+        const create = vi.spyOn(client.timeEntries, "create"), readUser = vi.spyOn(client.users, "getCurrentUser");
+        const stored = async (...end: string[]) => {
+            const { code, out, err } = await cli("log", "1h", "Meeting", "--end", ...end, "--json");
+            expect(err).toBe("");
+            expect(code).toBe(0);
+            const { id } = JSON.parse(out) as { id: string };
+            return (await client.timeEntries.get({ workspaceId: twin.workspaceId, timeEntryId: id })).timeInterval;
+        };
+        return { client, cli, create, readUser, stored };
+    };
+
+    afterEach(() => vi.useRealTimers());
+
+    it.each([
+        ["2026-12-01T17:00", "2026-12-01T16:00:00Z"],
+        ["2026-12-01 17:00:30", "2026-12-01T16:00:30Z"],
+        ["2026-06-01T17:00", "2026-06-01T15:00:00Z"],
+    ])("reads %s on the clock of the profile", async (end, instant) => {
+        expect((await belgrade().stored(end)).end).toBe(instant);
+    });
+
+    it("reads a time without a date as today, and asks for the date when it is still to come", async () => {
+        vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-01T17:30:00Z") });
+        const { cli, create, stored } = belgrade();
+        expect((await stored("17:00")).end).toBe("2026-12-01T16:00:00Z");
+        create.mockClear();
+
+        const { code, err } = await cli("log", "1h", "Meeting", "--end", "23:30", "--json");
+        expect(code).toBe(2);
+        expect((JSON.parse(err) as { error: string }).error).toContain("Give the date too, such as 2026-11-30T23:30");
+        expect(create).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ["the clock skips", "2026-03-29T02:30", /does not exist/],
+        ["the clock shows twice", "2026-10-25T02:30", /twice/],
+    ])("refuses a time that %s, before the write", async (_, end, why) => {
+        const { cli, create } = belgrade();
+        const { code, err } = await cli("log", "1h", "Meeting", "--end", end);
+        expect(code).toBe(2);
+        expect(err).toMatch(why);
+        expect(create).not.toHaveBeenCalled();
+    });
+
+    it("refuses a local time when the zone cannot be read, and reads no zone for an instant", async () => {
+        const { cli, create, readUser } = belgrade();
+        readUser.mockRejectedValue(new Error("no answer"));
+        const { code, err } = await cli("log", "1h", "Meeting", "--end", "2026-12-01T17:00");
+        expect(code).toBe(2);
+        expect(err).toContain("Give it with Z or an offset");
+        expect(create).not.toHaveBeenCalled();
+
+        readUser.mockClear();
+        expect((await cli("log", "1h", "Meeting", "--end", "2026-12-01T17:00:00+01:00")).code).toBe(0);
+        expect(readUser).not.toHaveBeenCalled();
     });
 });
