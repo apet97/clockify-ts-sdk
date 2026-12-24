@@ -9,6 +9,7 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
 
 ### Added
 
+- `ClockifyApiError` and `ClockifyApiTimeoutError` have `request: { method, path }` when a typed call threw them. `path` is the template, such as `/workspaces/{workspaceId}/tags`, without an ID. A timeout or a lost connection named no call before, so the log of a job did not say which of its calls had failed.
 - `similarRecords` (`/intents`) lists up to five active records whose name is like one that `resolveIntentRef` did not find.
 - `isBillableWork` (`/timer`) says whether new time on a project or a task should be billable, and `undefined` when it cannot read them. Clockify saves an entry without `billable` as not billable, also on a billable project.
 - `WorkspaceAccess.expenseApprovalPeriod` has the approval period of the expenses. While it differs from the one of the time, Clockify refuses a person's own approval request without a type, and the recovery text of `invalid_request` says to submit the time with the type `TIMESHEET` and the expenses with the type `EXPENSE`.

@@ -32,6 +32,7 @@ import {
     type CallErrorOptions,
 } from "./src/errors/callErrors.js";
 import { ClockifyApiError, ClockifyApiTimeoutError } from "./src/errors/index.js";
+import { setErrorRequest } from "./src/errors/request.js";
 
 export { isClockifyRateLimitBody };
 export { ClockifyConnectionError, ConflictError, InternalServerError, RateLimitError, ServiceUnavailableError };
@@ -103,6 +104,9 @@ export function promoteApiError(err: unknown): unknown {
 function preserveAmbiguousAttempt(err: unknown, promoted: unknown): unknown {
     if (promoted !== err && hadAmbiguousAttempt(err) && typeof promoted === "object" && promoted !== null) {
         ambiguousWrites.add(promoted);
+    }
+    if (promoted !== err && promoted instanceof ClockifyApiError && err instanceof ClockifyApiError && err.request) {
+        setErrorRequest(promoted, err.request);
     }
     return promoted;
 }

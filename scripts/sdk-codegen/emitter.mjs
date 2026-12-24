@@ -173,6 +173,7 @@ import * as apiErrors from "../api/errors/index.js";
 import { brandErrorClass } from "../errors/brand.js";
 import { ClockifyConnectionError, STATUS_ERRORS } from "../errors/callErrors.js";
 import { ClockifyResponseDecodeError } from "../errors/ClockifyApiError.js";
+import { setErrorRequest } from "../errors/request.js";
 import { ClockifyApiError, ClockifyApiTimeoutError } from "../errors/index.js";
 import { ClockifyApiEnvironment } from "../environments.js";
 import { deadlines, errorsMatchHttpAddonLimit, errorsMatchHttpApiKeyLimit, retry } from "../../generated/behavior-policy.js";
@@ -427,18 +428,29 @@ export async function request<T>(clientOptions: any, operation: OperationSpec, r
             },
         );
     } catch (cause) {
-        if (cause instanceof FinalResponseError) throw cause.cause;
-        if (cause instanceof ClockifyApiTimeoutError) throw cause;
-        if (cause instanceof ClockifyApiError) throw cause;
-        if (isBlockedRedirectError(cause) || cause instanceof ResponseTooLargeError) throw cause;
-        if (requestOptions?.abortSignal?.aborted) throw abortReason(requestOptions.abortSignal);
-        // An error of the transport. An AbortError that the caller did not ask for, or a rejection without a value, is no connection failure.
-        const lost = cause != null && (cause as { name?: unknown }).name !== "AbortError";
-        const error = new (lost ? ClockifyConnectionError : ClockifyApiError)({ message: cause instanceof Error ? cause.message : "Request failed", cause });
-        if (latched(cause, NOT_SENT) === true) latch(error, NOT_SENT, true);
-        if (latched(cause, AMBIGUOUS_WRITE) === true) latch(error, AMBIGUOUS_WRITE, true);
-        throw error;
+        throw nameRequest(callFailure(cause, requestOptions?.abortSignal), operation);
     }
+}
+
+/** What a call that began a dispatch rejects with. */
+function callFailure(cause: unknown, signal: AbortSignal | undefined): unknown {
+    if (cause instanceof FinalResponseError) return cause.cause;
+    if (cause instanceof ClockifyApiTimeoutError) return cause;
+    if (cause instanceof ClockifyApiError) return cause;
+    if (isBlockedRedirectError(cause) || cause instanceof ResponseTooLargeError) return cause;
+    if (signal?.aborted) return abortReason(signal);
+    // An error of the transport. An AbortError that the caller did not ask for, or a rejection without a value, is no connection failure.
+    const lost = cause != null && (cause as { name?: unknown }).name !== "AbortError";
+    const error = new (lost ? ClockifyConnectionError : ClockifyApiError)({ message: cause instanceof Error ? cause.message : "Request failed", cause });
+    if (latched(cause, NOT_SENT) === true) latch(error, NOT_SENT, true);
+    if (latched(cause, AMBIGUOUS_WRITE) === true) latch(error, AMBIGUOUS_WRITE, true);
+    return error;
+}
+
+/** Puts the method and the path template on an error of this SDK, for the log of who made the call. No ID and no query. */
+function nameRequest(error: unknown, { method, path }: OperationSpec): unknown {
+    if (error instanceof ClockifyApiError || error instanceof ClockifyApiTimeoutError) setErrorRequest(error, { method, path });
+    return error;
 }
 
 /** A report asked for as CSV, PDF or a spreadsheet is no JSON, although its operation answers JSON otherwise. */
@@ -1446,10 +1458,24 @@ export function brandErrorClass(type: abstract new (...args: never[]) => Error, 
     });
 }
 `);
-    await write(outDir, "errors/ClockifyApiError.ts", `${GENERATED_BANNER}import { brandErrorClass } from "./brand.js";\nimport type * as core from "../core/index.js";\n\n/**\n * A non-2xx response from the Clockify API.\n *\n * \`message\` is deliberately body-free. Clockify echoes submitted values back\n * in its error text, so a message carrying the response body turns the routine\n * \`log(err.message)\` into a way to leak whatever the caller sent. The full body\n * stays on \`body\`, and \`clockifyErrorDetail\` (@apet97/clockify115-sdk/errors) is the\n * opt-in text for a surface whose reader is the submitter. Do not put\n * the body back here.\n */\nexport class ClockifyApiError extends Error {\n    public readonly statusCode?: number | undefined;\n    public readonly body?: unknown;\n    public readonly rawResponse?: core.RawResponse | undefined;\n    public override readonly cause?: unknown;\n    constructor({ message, statusCode, body, rawResponse, cause }: { message?: string | undefined; statusCode?: number | undefined; body?: unknown; rawResponse?: core.RawResponse | undefined; cause?: unknown }) {\n        super(buildMessage({ message, statusCode }));\n        Object.setPrototypeOf(this, new.target.prototype);\n        this.name = this.constructor.name;\n        this.statusCode = statusCode;\n        this.body = body;\n        this.rawResponse = rawResponse;\n        if (cause != null) this.cause = cause;\n    }\n}\nfunction buildMessage({ message, statusCode }: { message?: string | undefined; statusCode?: number | undefined }): string {\n    const lines: string[] = [];\n    if (message != null) lines.push(message);\n    if (statusCode != null) lines.push("Status code: " + statusCode);\n    return lines.join("\\n");\n}\nbrandErrorClass(ClockifyApiError, "ClockifyApiError");\n\n/** The body of a successful answer is not the JSON that the operation answers with. */\nexport class ClockifyResponseDecodeError extends ClockifyApiError {}\nbrandErrorClass(ClockifyResponseDecodeError, "ClockifyResponseDecodeError");\n`);
-    await write(outDir, "errors/ClockifyApiTimeoutError.ts", `${GENERATED_BANNER}import { brandErrorClass } from "./brand.js";\nexport class ClockifyApiTimeoutError extends Error {\n    public override readonly cause?: unknown;\n    /** The 2xx status of a write answered before its timeout fired; such a write is never sent again. */\n    public readonly statusCode?: number | undefined;\n    constructor(message: string, opts?: { cause?: unknown; statusCode?: number | undefined }) {\n        super(message);\n        Object.setPrototypeOf(this, new.target.prototype);\n        this.name = this.constructor.name;\n        if (opts?.cause != null) this.cause = opts.cause;\n        if (opts?.statusCode != null) this.statusCode = opts.statusCode;\n    }\n}\nbrandErrorClass(ClockifyApiTimeoutError, "ClockifyApiTimeoutError");\n`);
+    await write(outDir, "errors/ClockifyApiError.ts", `${GENERATED_BANNER}import { brandErrorClass } from "./brand.js";\nimport type * as core from "../core/index.js";\nimport type { ErrorRequest } from "./request.js";\n\n/**\n * A non-2xx response from the Clockify API.\n *\n * \`message\` is deliberately body-free. Clockify echoes submitted values back\n * in its error text, so a message carrying the response body turns the routine\n * \`log(err.message)\` into a way to leak whatever the caller sent. The full body\n * stays on \`body\`, and \`clockifyErrorDetail\` (@apet97/clockify115-sdk/errors) is the\n * opt-in text for a surface whose reader is the submitter. Do not put\n * the body back here.\n */\nexport class ClockifyApiError extends Error {\n    public readonly statusCode?: number | undefined;\n    public readonly body?: unknown;\n    public readonly rawResponse?: core.RawResponse | undefined;\n    public override readonly cause?: unknown;\n    /** The method and the path template of the failed client call, such as "/workspaces/{workspaceId}/tags". */\n    declare public readonly request?: ErrorRequest;\n    constructor({ message, statusCode, body, rawResponse, cause }: { message?: string | undefined; statusCode?: number | undefined; body?: unknown; rawResponse?: core.RawResponse | undefined; cause?: unknown }) {\n        super(buildMessage({ message, statusCode }));\n        Object.setPrototypeOf(this, new.target.prototype);\n        this.name = this.constructor.name;\n        this.statusCode = statusCode;\n        this.body = body;\n        this.rawResponse = rawResponse;\n        if (cause != null) this.cause = cause;\n    }\n}\nfunction buildMessage({ message, statusCode }: { message?: string | undefined; statusCode?: number | undefined }): string {\n    const lines: string[] = [];\n    if (message != null) lines.push(message);\n    if (statusCode != null) lines.push("Status code: " + statusCode);\n    return lines.join("\\n");\n}\nbrandErrorClass(ClockifyApiError, "ClockifyApiError");\n\n/** The body of a successful answer is not the JSON that the operation answers with. */\nexport class ClockifyResponseDecodeError extends ClockifyApiError {}\nbrandErrorClass(ClockifyResponseDecodeError, "ClockifyResponseDecodeError");\n`);
+    await write(outDir, "errors/ClockifyApiTimeoutError.ts", `${GENERATED_BANNER}import { brandErrorClass } from "./brand.js";\nimport type { ErrorRequest } from "./request.js";\n\nexport class ClockifyApiTimeoutError extends Error {\n    public override readonly cause?: unknown;\n    /** The 2xx status of a write answered before its timeout fired; such a write is never sent again. */\n    public readonly statusCode?: number | undefined;\n    /** The method and the path template of the failed client call, such as "/workspaces/{workspaceId}/tags". */\n    declare public readonly request?: ErrorRequest;\n    constructor(message: string, opts?: { cause?: unknown; statusCode?: number | undefined }) {\n        super(message);\n        Object.setPrototypeOf(this, new.target.prototype);\n        this.name = this.constructor.name;\n        if (opts?.cause != null) this.cause = opts.cause;\n        if (opts?.statusCode != null) this.statusCode = opts.statusCode;\n    }\n}\nbrandErrorClass(ClockifyApiTimeoutError, "ClockifyApiTimeoutError");\n`);
     await write(outDir, "errors/index.ts", `${GENERATED_BANNER}export { ClockifyApiError } from "./ClockifyApiError.js";\nexport { ClockifyApiTimeoutError } from "./ClockifyApiTimeoutError.js";\n`);
     await write(outDir, "errors/callErrors.ts", callErrorsSource());
+    await write(outDir, "errors/request.ts", `${GENERATED_BANNER}/** Which call failed: its method and its path template, without an ID or a query. */
+export interface ErrorRequest {
+    readonly method: string;
+    readonly path: string;
+}
+
+export function setErrorRequest(error: Error, request: ErrorRequest): void {
+    try {
+        Object.defineProperty(error, "request", { value: request, enumerable: true, configurable: true, writable: true });
+    } catch {
+        // A frozen error of a custom fetch stays as it is.
+    }
+}
+`);
     await write(outDir, "errors/handleNonStatusCodeError.ts", `${GENERATED_BANNER}import * as errors from "./index.js";\nexport function handleNonStatusCodeError(error: unknown): never { throw new errors.ClockifyApiError({ message: error instanceof Error ? error.message : "Unknown error", cause: error }); }\n`);
     for (const [name, statusCode] of ERROR_CLASSES) {
         await write(outDir, `api/errors/${name}.ts`, `${GENERATED_BANNER}import { brandErrorClass } from "../../errors/brand.js";\nimport type * as core from "../../core/index.js";\nimport * as errors from "../../errors/index.js";\n\nexport class ${name} extends errors.ClockifyApiError {\n    constructor(body?: unknown, rawResponse?: core.RawResponse) {\n        super({ message: "${name}", statusCode: ${statusCode}, body, rawResponse });\n        Object.setPrototypeOf(this, new.target.prototype);\n        this.name = this.constructor.name;\n    }\n}\nbrandErrorClass(${name}, "${name}");\n`);

@@ -370,7 +370,7 @@ Each non-2xx answer throws a typed error:
 
 | Class | Status | When |
 | --- | --- | --- |
-| `ClockifyApiError` | any | Base class. Has `statusCode`, `body`, `rawResponse`, `cause`. |
+| `ClockifyApiError` | any | Base class. Has `statusCode`, `body`, `rawResponse`, `cause`, `request`. |
 | `BadRequestError` | 400 | Malformed body or query |
 | `UnauthorizedError` | 401 | Missing or wrong `X-Api-Key` or `X-Addon-Token` |
 | `ForbiddenError` | 403 | Not permitted |
@@ -411,6 +411,9 @@ try {
 - The guards `isClockifyApiError`, `isRateLimitError`, `isConflictError`, `isInternalServerError` and
   `isServiceUnavailableError` classify by status, so they also match a `ClockifyApiError` that you made yourself.
   `promoteApiError` gives such an error its class. It returns every other value unchanged.
+- `err.request` names the failed call, also after a timeout or a lost connection:
+  `{ method: "GET", path: "/workspaces/{workspaceId}/tags" }`. It holds no ID and no query. An error of the raw
+  `client.fetch` does not have it.
 - `getRequestIdFromError` returns the `X-Request-Id` that the server echoes. Else it returns `x-amz-cf-id`, which Clockify sends.
 - An answer of 2xx that is not JSON throws `ClockifyResponseDecodeError`: a proxy or a login page may have answered. For a
   write, that answer proves nothing. To get such text instead, pass `{ jsonDecoding: "tolerant" }` with the call.
