@@ -85,6 +85,11 @@ test("a manifest needs an entry, unless only its development dependencies change
         for (const parts of [
             { dependencies: { zod: "^4.1.0" }, devDependencies: { eslint: "^10.1.0" } },
             { dependencies: { zod: "^4.0.0" }, engines: { node: ">=24" } },
+            // The Reports App page holds this one, so whoever installs the package gets it.
+            {
+                dependencies: { zod: "^4.0.0" },
+                devDependencies: { eslint: "^10.0.0", "@modelcontextprotocol/ext-apps": "^2.0.5" },
+            },
         ]) {
             await manifest(parts);
             const result = runChecker(dir, base);

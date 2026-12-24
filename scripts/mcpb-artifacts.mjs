@@ -322,7 +322,7 @@ export function validateSpdxDocument(document, version) {
 }
 
 // npm sbom lists only production dependencies. This development dependency is compiled into reports-dashboard.html.
-const COMPILED_IN_PACKAGE = "@modelcontextprotocol/ext-apps";
+export const COMPILED_IN_PACKAGE = "@modelcontextprotocol/ext-apps";
 
 export function withCompiledInPackage(document, rootLock) {
     const { version, resolved, license } = rootLock.packages[`node_modules/${COMPILED_IN_PACKAGE}`];

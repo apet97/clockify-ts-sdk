@@ -5,6 +5,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
+import { COMPILED_IN_PACKAGE } from "./mcpb-artifacts.mjs";
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PACKAGES = ["wrapper", "cli", "mcp", "testkit"];
 const HEADING = "[Unreleased]";
@@ -31,13 +33,16 @@ const changed = [
     ...(baseRef ? git("diff", "--name-only", `${baseRef}...HEAD`) : []),
 ];
 
-/** Nobody who installs a package gets its development dependencies, so their update needs no entry. */
+/** Nobody who installs a package gets its development dependencies, except the one that is compiled into a shipped page. */
 function onlyDevDependenciesChanged(manifest) {
     const base = baseRef ? git("merge-base", baseRef, "HEAD")[0] : "HEAD";
     const before = spawnSync("git", ["show", `${base}:${manifest}`], { encoding: "utf8" });
     const file = path.join(git("rev-parse", "--show-toplevel")[0], manifest);
     if (before.status !== 0 || !fs.existsSync(file)) return false;
-    const [was, is] = [before.stdout, fs.readFileSync(file, "utf8")].map((text) => ({ ...JSON.parse(text), devDependencies: null }));
+    const [was, is] = [before.stdout, fs.readFileSync(file, "utf8")].map((text) => {
+        const { devDependencies, ...shipped } = JSON.parse(text);
+        return { ...shipped, compiledIn: devDependencies?.[COMPILED_IN_PACKAGE] };
+    });
     return isDeepStrictEqual(was, is);
 }
 
