@@ -44,6 +44,9 @@ clk115 webhooks recover 64c777ddd3fcab07cfbb210c --forward http://localhost:3000
 
 ## Export every night
 
+The export holds the entries of everybody whose time the key may see, not only those of the key's owner. An owner and an
+admin see everybody. For another role, the setting "Whose time and expenses can this role see" can narrow it.
+
 From the shell, one CSV file per day. One page holds at most 1,000 entries, and a warning says when it is full:
 
 ```sh
@@ -73,6 +76,8 @@ for (let page = 1; ; page += 1) {
 ```
 
 - The reports host reads a date range as wall-clock time in `timeZone`, or else in the time zone of the user.
+- A role that may not see amounts gets a 403. `runTimeReport` from `@apet97/clockify115-sdk/reports` then asks again without
+  them, as the CLI does.
 - Free workspaces have a small hourly quota. Keep pages large and run one export at a time.
 - On a schedule, keep the key in the scheduler's secret store and pass it as `CLOCKIFY_API_KEY`.
 
