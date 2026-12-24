@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { createClockifyEmulator } from "../../testkit/emulator.mjs";
+import { createClockifyEmulator, type EmulatorSeed } from "../../testkit/emulator.mjs";
 import { createContext } from "../src/client.js";
 import { createClockifyMcpHttpHandler } from "../src/http.js";
 import { ConfirmationTokenStore } from "../src/orchestration/confirmation.js";
@@ -20,13 +20,15 @@ afterEach(async () => {
 });
 
 /** A twin with one entry on a named project, and the writes that reach it. */
-async function world() {
-    const twin = createClockifyEmulator({ rateLimit: false });
+async function world(users?: EmulatorSeed["users"]) {
+    const twin = createClockifyEmulator({ rateLimit: false, ...(users && { decisions: "model", seed: { users } }) });
     const writes: string[] = [];
+    let refused: RegExp | undefined;
     const ctx = createContext({
         apiKey: randomUUID(), workspaceId: twin.workspaceId,
         fetch: async (input, init) => {
             const request = new Request(input, init);
+            if (refused?.test(request.url)) return new Response("", { status: 403 });
             if (request.method !== "GET") writes.push(`${request.method} ${new URL(request.url).pathname}`);
             return twin.fetch(request);
         },
@@ -38,14 +40,14 @@ async function world() {
     });
     const me = await client.users.getCurrentUser();
     writes.length = 0;
-    return { ctx, writes, entryId: entry.id!, projectId: project.id!, me: me.name! };
+    return { ctx, writes, entryId: entry.id!, projectId: project.id!, me: me.name!, meId: me.id!, client, workspaceId, refuse: (url: RegExp) => { refused = url; } };
 }
 
-interface HostOptions { capabilities?: Json; unattended?: boolean; tools?: string; answer?: Answer | (() => Answer); confirmationStore?: ConfirmationTokenStore }
+interface HostOptions { capabilities?: Json; unattended?: boolean; tools?: string; answer?: Answer | (() => Answer); confirmationStore?: ConfirmationTokenStore; users?: EmulatorSeed["users"] }
 
 /** A host of the 2025 protocol over a connection. It answers each question with `answer` and keeps the texts. */
-async function host({ capabilities = { elicitation: { form: {} } }, unattended = false, tools = "full", answer = YES, confirmationStore }: HostOptions = {}) {
-    const { ctx, ...rest } = await world();
+async function host({ capabilities = { elicitation: { form: {} } }, unattended = false, tools = "full", answer = YES, confirmationStore, users }: HostOptions = {}) {
+    const { ctx, ...rest } = await world(users);
     if (confirmationStore) ctx.confirmationTokens = confirmationStore;
     const outcomes: ToolOutcome[] = [];
     const server = buildServer(ctx, { discoveryEnv: { CLOCKIFY_MCP_TOOLS: tools }, unattended, toolObserver: (outcome) => { outcomes.push(outcome); } });
@@ -132,11 +134,110 @@ describe("a delete or a privileged write asks the person through the host", () =
         await confirm("clockify_users_invite", { email: "new.person@example.com" });
         expect(questions.at(-1)).toContain("email: new.person@example.com");
         await confirm("clockify_api_time_entries_delete", { path: { timeEntryId: entryId } });
-        expect(questions.at(-1)).toContain(`timeEntryId: ${entryId}`);
+        expect(questions.at(-1)).toMatch(new RegExp(`^time entry: "Design review", .*"Website relaunch" \\(${entryId}\\)$`, "m"));
         expect(questions).toHaveLength(2);
         expect(writes).toEqual([]);
         expect((await confirm("clockify_entries_update", { timeEntryId: entryId, start: "2026-06-01T09:00:00Z", description: "Design" })).isError).toBe(false);
         expect(questions).toHaveLength(2);
+    });
+
+    describe("names the record beside its ID", () => {
+        const user = (number: number, name: string) => ({ id: `${number}`.padStart(24, "c0"), name, email: `person${number}@example.com`, status: "ACTIVE", roles: [] });
+        const ana = user(1, "Ana Kovac"), bo = user(2, "Bo Chen"), cy = user(3, "Cy Diaz");
+
+        /** The lines of the question before a write, and what the twin answered in the meantime. */
+        async function question(prepare: (run: Awaited<ReturnType<typeof host>>) => Promise<{ tool: string; args: Json }>, fail?: RegExp) {
+            const run = await host({ answer: { action: "decline" }, users: [ana, bo, cy], tools: "full,group:api" });
+            const { tool, args } = await prepare(run);
+            const preview = await run.call(tool, { ...args, dry_run: true });
+            expect(preview.isError, JSON.stringify(preview.envelope)).toBe(false);
+            if (fail) run.refuse(fail);
+            await run.call(tool, { ...args, confirm_token: preview.envelope.data!.confirm_token });
+            expect(run.questions).toHaveLength(1);
+            return run.questions[0]!.split("\n");
+        }
+
+        const group = async ({ client, workspaceId }: Awaited<ReturnType<typeof host>>) =>
+            (await client.userGroups.create({ workspaceId, name: "Design \"team\"" })).id!;
+
+        it("a group, and the person who leaves it", async () => {
+            let groupId = "";
+            expect(await question(async (run) => ({ tool: "clockify_groups_delete", args: { groupId: groupId = await group(run) } })))
+                .toEqual(["The assistant asks to do this in Clockify: Delete a user group.", `group: "Design \\"team\\"" (${groupId})`]);
+            expect(await question(async (run) => {
+                groupId = await group(run);
+                await run.client.userGroups.addMembers({ workspaceId: run.workspaceId, groupId, userId: bo.id });
+                return { tool: "clockify_groups_remove_member", args: { groupId, userId: bo.id } };
+            })).toEqual([expect.any(String), `group: "Design \\"team\\"" (${groupId})`, `user: "Bo Chen" (${bo.id})`]);
+        });
+
+        it.each(["clockify_users_set_status", "clockify_users_grant_role"])("the person of %s", async (tool) => {
+            let projectId = "";
+            const lines = await question(async (run) => {
+                projectId = run.projectId;
+                return { tool, args: { userId: ana.id, ...(tool.endsWith("status") ? { status: "INACTIVE" } : { role: "PROJECT_MANAGER", entityId: projectId }) } };
+            });
+            expect(lines).toContain(`user: "Ana Kovac" (${ana.id})`);
+            expect(lines).toContain(tool.endsWith("status") ? "status: INACTIVE" : `entity: "Website relaunch" (${projectId})`);
+        });
+
+        it("the project whose members change, who stays and who loses it", async () => {
+            let projectId = "";
+            const lines = await question(async (run) => {
+                projectId = run.projectId;
+                await run.client.projects.updateMemberships({ workspaceId: run.workspaceId, projectId, memberships: [ana, bo, cy].map(({ id }) => ({ userId: id })) });
+                return { tool: "clockify_projects_memberships_update", args: { projectId, memberships: [{ userId: ana.id }, { userId: "Bo Chen" }] } };
+            });
+            expect(lines).toContain(`project: "Website relaunch" (${projectId})`);
+            expect(lines).toContainEqual(expect.stringMatching(/^warning: The list replaces the members of the project\. .*Cy Diaz.* will lose it\.$/));
+            expect(lines.join("\n")).toContain(`"Ana Kovac" (${ana.id}); "Bo Chen" (${bo.id})`);
+        });
+
+        it("several entries: how many, when, whose, and the first of them", async () => {
+            const lines = await question(async (run) => {
+                const ids: string[] = [];
+                for (const day of [5, 2, 3, 4, 6, 1]) {
+                    const entry = await run.client.timeEntries.create({
+                        workspaceId: run.workspaceId, body: { start: `2026-06-0${day}T09:00:00Z`, end: `2026-06-0${day}T10:00:00Z`, description: `Day ${day}`, projectId: run.projectId },
+                    });
+                    ids.push(entry.id!);
+                }
+                return { tool: "clockify_api_time_entries_delete_many", args: { path: { userId: run.meId }, query: { "time-entry-ids": ids } } };
+            });
+            expect(lines).toContainEqual(expect.stringMatching(/^time entries: 6, the first starts 2026-06-01T09:00:00Z, the last 2026-06-06T09:00:00Z, of ".+"$/));
+            expect(lines).toContainEqual(expect.stringMatching(/^time entry: "Day 5", 2026-06-05T09:00:00Z to 2026-06-05T10:00:00Z, "Website relaunch" \([0-9a-f]{24}\)$/));
+            expect(lines).toContain("time entry: and 1 more");
+        });
+
+        it("the person whose entry goes, when it is not the caller", async () => {
+            const lines = await question(async (run) => {
+                const entry = await run.client.timeEntries.createForUser({
+                    workspaceId: run.workspaceId, userId: bo.id, body: { start: "2026-06-01T09:00:00Z", end: "2026-06-01T10:00:00Z", description: "Review" },
+                });
+                return { tool: "clockify_entries_delete", args: { timeEntryId: entry.id } };
+            });
+            expect(lines).toContain("person: Bo Chen");
+        });
+
+        it("an expense and a custom field", async () => {
+            expect(await question(async (run) => {
+                const categoryId = (await run.client.expenseCategories.create({ workspaceId: run.workspaceId, body: { name: "Travel" } })).id!;
+                const { id } = await run.client.expenses.create({
+                    workspaceId: run.workspaceId, userId: run.meId, amount: 12.5, categoryId, date: "2026-06-01T00:00:00Z", projectId: run.projectId, notes: "Taxi",
+                });
+                return { tool: "clockify_expenses_delete", args: { expenseId: id } };
+            })).toContainEqual(expect.stringMatching(/^expense: "Taxi", 12\.50, 2026-06-01, "Travel" \([0-9a-f]{24}\)$/));
+            expect(await question(async (run) => {
+                const field = await run.client.customFields.createForWorkspace({ workspaceId: run.workspaceId, name: "Ticket", type: "TXT" });
+                return { tool: "clockify_custom_fields_delete", args: { customFieldId: field.id! } };
+            })).toContainEqual(expect.stringMatching(/^custom field: "Ticket" \([0-9a-f]{24}\)$/));
+        });
+
+        it("says that the name is not known when the read fails, and still asks", async () => {
+            let groupId = "";
+            expect(await question(async (run) => ({ tool: "clockify_groups_delete", args: { groupId: groupId = await group(run) } }), /user-groups/))
+                .toContain(`group: ${groupId}, its name could not be read`);
+        });
     });
 
     it("names each change of a plan", async () => {

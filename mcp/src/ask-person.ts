@@ -1,6 +1,8 @@
 import { inputRequired, inputResponse, type InputRequiredResult, type McpServer, type ServerContext } from "@modelcontextprotocol/server";
 
+import type { Context } from "./client.js";
 import { isRecord } from "./is-record.js";
+import { oneLine, recordsInWords, type RecordsInWords } from "./records-in-words.js";
 import type { ToolRisk } from "./tool-risk.js";
 import { GuidedError } from "./workspace-diagnostics.js";
 
@@ -34,11 +36,11 @@ export function personsAnswer(extra: ServerContext): "accept" | "decline" | "can
     return answer.action === "accept" && answer.content?.[QUESTION] !== true ? "decline" : answer.action;
 }
 
-export function askPerson(title: string, args: unknown, preview: unknown): InputRequiredResult {
+export function askPerson(title: string, args: unknown, preview: unknown, records: RecordsInWords): InputRequiredResult {
     return inputRequired({
         inputRequests: {
             [QUESTION]: inputRequired.elicit({
-                message: [`The assistant asks to do this in Clockify: ${title}.`, ...inWords(args, preview)].join("\n"),
+                message: [`The assistant asks to do this in Clockify: ${title}.`, ...inWords(args, preview, records)].join("\n"),
                 requestedSchema: { type: "object", properties: { [QUESTION]: { type: "boolean", title: "Yes, do it" } }, required: [QUESTION] },
             }),
         },
@@ -55,32 +57,45 @@ export function notConfirmed(answer: "decline" | "cancel" | undefined): GuidedEr
         });
 }
 
+/** The records that a write names, in words. A preview with `about` has read its record already. */
+export async function recordsOf(ctx: Context, args: unknown, preview: unknown): Promise<RecordsInWords> {
+    const { about, request } = isRecord(preview) ? preview : {};
+    return isRecord(about) ? { lines: [], ids: new Set() } : recordsInWords(ctx, [args, request]);
+}
+
 const MAX_LINES = 20;
 const MAX_VALUE_CHARS = 200;
-/** They say nothing to the person who decides. */
-const UNSAID = new Set(["action", "entity", "host", "workspaceId"]);
+/** A warning can name everybody who loses something. */
+const MAX_WARNING_CHARS = 600;
+/** They say nothing to the person who decides. `baseline` is the record as it was read, to notice a change. */
+const UNSAID = new Set(["action", "baseline", "entity", "host", "workspaceId"]);
 
-/** The preview as lines of `field: value`. A preview that describes its record in `about` shows that, and no IDs. */
-function inWords(args: unknown, preview: unknown): string[] {
+/**
+ * The preview as lines of `field: value`, the names of its records and its warnings first. A preview that describes its
+ * record in `about` shows that, and no IDs.
+ */
+function inWords(args: unknown, preview: unknown, records: RecordsInWords): string[] {
     const lines = new Set<string>();
-    const say = (value: unknown, field: string): void => {
+    const say = (value: unknown, field: string, max = MAX_VALUE_CHARS): void => {
         if (value === null || value === undefined || value === "" || UNSAID.has(field)) return;
         if (Array.isArray(value) && value.some((item) => typeof item === "object")) {
-            for (const item of value) say(item, field);
+            for (const item of value) say(item, field, max);
         } else if (isRecord(value)) {
-            for (const [key, item] of Object.entries(value)) say(item, key);
-        } else {
-            // One line for each field: the text of a record cannot add lines of its own to the question.
-            const text = (Array.isArray(value) ? value.join(", ") : typeof value === "string" ? value : JSON.stringify(value)).replace(/[\p{C}\p{Z}]+/gu, " ").trim();
-            lines.add(`${field}: ${text.length > MAX_VALUE_CHARS ? `${text.slice(0, MAX_VALUE_CHARS)}...` : text}`);
+            for (const [key, item] of Object.entries(value)) say(item, key, max);
+        } else if (![value].flat().every((item) => records.ids.has(item as string))) {
+            const text = Array.isArray(value) ? value.join(", ") : typeof value === "string" ? value : JSON.stringify(value);
+            lines.add(`${field}: ${oneLine(text, max)}`);
         }
     };
-    if (isRecord(preview) && isRecord(preview.about)) {
-        say(preview.about, "about");
-        say(preview.warnings ?? preview.warning, "warning");
+    const { about, warnings, warning, ...rest } = isRecord(preview) ? preview : { about: undefined, preview };
+    if (isRecord(about)) {
+        say(about, "about");
+        say(warnings ?? warning, "warning");
     } else {
+        for (const line of records.lines) lines.add(line);
+        say(warnings ?? warning, "warning", MAX_WARNING_CHARS);
         say(args, "arguments");
-        say(preview, "preview");
+        say(rest, "preview");
     }
     const all = [...lines];
     return all.length > MAX_LINES ? [...all.slice(0, MAX_LINES), `and ${all.length - MAX_LINES} more`] : all;

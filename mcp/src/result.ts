@@ -16,7 +16,7 @@ import type { CallToolResult, InputRequiredResult, McpServer, RegisteredTool, Se
 import { z } from "zod";
 
 import { explainsSwitchedOffFeature, FORBIDDEN_HINT, hasRecoveryHint, permissionHint } from "./access-guidance.js";
-import { askPerson, asksPerson, notConfirmed, personsAnswer } from "./ask-person.js";
+import { askPerson, asksPerson, notConfirmed, personsAnswer, recordsOf } from "./ask-person.js";
 import type { Context } from "./client.js";
 import { httpRecoveryHint } from "./http-context.js";
 import { listedInputSchema, memoizeListedSchema } from "./listed-schema.js";
@@ -784,7 +784,7 @@ export function defineGuardedTool<InputArgs extends ZodRawShape = ZodRawShape, P
                         const answer = asks ? personsAnswer(extra) : "accept";
                         if (answer === undefined) {
                             const pending = await confirmationStore(ctx).read(transition.confirmToken, scope);
-                            if (pending !== undefined) return askPerson(config.title, transition.businessArgs, pending);
+                            if (pending !== undefined) return askPerson(config.title, transition.businessArgs, pending, await recordsOf(ctx, transition.businessArgs, pending));
                         }
                         if (answer === "decline" || answer === "cancel") {
                             // An answer that comes after the token expired still counts: an error about the token would offer a new preview.
