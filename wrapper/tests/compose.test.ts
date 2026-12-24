@@ -79,7 +79,7 @@ describe("runComposition", () => {
                 required: false,
                 run: async () => ({ kind: "done", created: [{ type: "project", id: "p1", name: "Launch" }], undo: async () => { undone.push("project"); } }),
             },
-            { label: "task", required: true, run: async () => { throw new Error("boom"); } },
+            { label: "task", required: true, run: async () => { throw notSent("boom"); } },
         ];
         const outcome = await runComposition(steps);
         expect(outcome.status.kind).toBe("failed");
@@ -131,7 +131,7 @@ describe("leftBehindNote", () => {
 });
 
 describe("runComposition with non-stringifiable thrown values (security-deep-audit)", () => {
-    it("still rolls back completed creates when a required step throws a null-prototype object", async () => {
+    it("reports a null-prototype object that a required step throws, and keeps what the step may have used", async () => {
         const undone: string[] = [];
         const outcome = await runComposition([
             {
@@ -153,11 +153,11 @@ describe("runComposition with non-stringifiable thrown values (security-deep-aud
                 },
             },
         ]);
-        expect(undone).toEqual(["c1"]);
-        expect(outcome.status).toMatchObject({ kind: "failed", label: "project", rolledBack: [{ id: "c1" }] });
+        expect(undone).toEqual([]);
+        expect(outcome.status).toMatchObject({ kind: "failed", label: "project", rolledBack: [] });
     });
 
-    it("keeps undoing earlier steps when one undo throws a non-stringifiable value", async () => {
+    it("stops when an undo throws a non-stringifiable value, because the record that stays can use the earlier ones", async () => {
         const undone: string[] = [];
         const outcome = await runComposition([
             {
@@ -195,12 +195,59 @@ describe("runComposition with non-stringifiable thrown values (security-deep-aud
                 },
             },
         ]);
-        expect(undone).toEqual(["c1"]);
-        expect(outcome.status).toMatchObject({ kind: "failed", message: "step c failed", rolledBack: [{ id: "c1" }] });
+        expect(undone).toEqual([]);
+        expect(outcome.status).toMatchObject({ kind: "failed", message: "step c failed", rolledBack: [] });
         if (outcome.status.kind === "failed") {
-            expect(outcome.status.rollbackWarnings).toHaveLength(1);
-            expect(outcome.status.rollbackWarnings[0]!.code).toBe("rollback_failed");
+            expect(outcome.status.rollbackWarnings.map((w) => w.code)).toEqual(["rollback_failed", "rollback_skipped"]);
+            expect(outcome.status.rollbackWarnings[1]!.message).toContain("client c1");
         }
+    });
+});
+
+describe("runComposition deletes nothing that a record which may exist can use", () => {
+    const creates = (undone: string[], type: string, id: string, hasUndo = true): CompositionStep => ({
+        label: type,
+        required: true,
+        run: async () => ({
+            kind: "done",
+            created: [{ type, id }],
+            ...(hasUndo && { undo: async () => { undone.push(id); } }),
+        }),
+    });
+    const fails = (label: string, required: boolean, error: Error): CompositionStep => ({ label, required, run: async () => { throw error; } });
+
+    it("keeps the client when the answer to the project's create is lost", async () => {
+        const undone: string[] = [];
+        const { status } = await runComposition([
+            creates(undone, "client", "c1"),
+            fails("project", true, new ClockifyApiError({ statusCode: 502, body: "Bad Gateway" })),
+        ]);
+        expect(undone).toEqual([]);
+        expect(status).toMatchObject({ kind: "failed", rolledBack: [], rollbackWarnings: [{ code: "rollback_skipped" }, { code: "possibly_committed" }] });
+        if (status.kind === "failed") expect(leftBehindNote(status.rollbackWarnings)).toContain("client c1");
+    });
+
+    it("undoes only what came after the last step with an unknown outcome", async () => {
+        const undone: string[] = [];
+        const { status } = await runComposition([
+            creates(undone, "client", "c1"),
+            fails("project", false, new ClockifyApiTimeoutError("Request timed out")),
+            creates(undone, "tag", "t1"),
+            fails("entry", true, notSent("entry refused")),
+        ]);
+        expect(undone).toEqual(["t1"]);
+        expect(status).toMatchObject({ kind: "failed", rolledBack: [{ id: "t1" }] });
+    });
+
+    it("keeps the client of a created project that has no undo", async () => {
+        const undone: string[] = [];
+        const { status } = await runComposition([
+            creates(undone, "client", "c1"),
+            creates(undone, "project", "p1", false),
+            fails("task", true, notSent("task refused")),
+        ]);
+        expect(undone).toEqual([]);
+        expect(status.kind === "failed" && status.rollbackWarnings.map((w) => w.code)).toEqual(["rollback_skipped", "no_undo"]);
     });
 });
 
@@ -296,7 +343,7 @@ describe("runComposition never calls a possibly-committed failure clean (F3)", (
 });
 
 describe("runComposition with a throwing classifyFailure (L2)", () => {
-    it("still rolls back completed creates and reports the failure as possibly committed", async () => {
+    it("reports the failure as possibly committed and keeps what the step may have used", async () => {
         const undone: string[] = [];
         const outcome = await runComposition([
             {
@@ -315,10 +362,10 @@ describe("runComposition with a throwing classifyFailure (L2)", () => {
                 },
             },
         ]);
-        expect(undone).toEqual(["c1"]);
-        expect(outcome.status).toMatchObject({ kind: "failed", label: "project", message: "project create failed", rolledBack: [{ id: "c1" }] });
+        expect(undone).toEqual([]);
+        expect(outcome.status).toMatchObject({ kind: "failed", label: "project", message: "project create failed", rolledBack: [] });
         if (outcome.status.kind === "failed") {
-            expect(outcome.status.rollbackWarnings.map((w) => w.code)).toEqual(["possibly_committed"]);
+            expect(outcome.status.rollbackWarnings.map((w) => w.code)).toEqual(["rollback_skipped", "possibly_committed"]);
         }
     });
 

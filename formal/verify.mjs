@@ -345,6 +345,8 @@ const MUTANT_RUNS = [
         "compose.ts `if (ambiguous) warnings.push(ambiguous)` removed (1edf8485 reverted): an ok run reports a possibly-committed best-effort step only as step_failed"),
     m("mut-classifier-throw-escapes", COMPOSE, "sdk/compose-ambiguous.cfg", { MUT_ClassifierThrowEscapes: "TRUE" }, "StepFailureSettles",
         "compose.ts classifyStepFailure try/catch removed (1edf8485 reverted): a throwing classifyFailure escapes runComposition before rollback"),
+    m("mut-undoes-used", COMPOSE, "sdk/compose-ambiguous.cfg", { MUT_UndoesUsed: "TRUE" }, "UsedRecordStays",
+        "compose.ts rollback() ignores `keep`: the client of a project that may exist is deleted, and the project loses it"),
     m("mut-split-consume", CONFIRM, "mcp/confirm-race.cfg", { MUT_SplitSelectDelete: "TRUE" }, "SingleUse",
         "confirmations.ts DELETE ... RETURNING split into SELECT then DELETE"),
     m("mut-no-burn", CONFIRM, "mcp/confirm-race.cfg", { MUT_DeleteOnlyOnMatch: "TRUE" }, "WrongCallBurnsToken",
@@ -1231,16 +1233,17 @@ const ANCHORS = [
     a("wrapper/compose.ts", "runComposition / rollback / leftBehindNote; possibly-committed failures reported (F3), on the ok path too, and a throwing classifier is possibly-committed (RunStep; 1edf8485)", [
         'if (rollbackWarnings.length === 0) return "Nothing partial was left behind.";',
         'try {\n        return (step.classifyFailure ?? classifyWriteOutcome)(err);\n    } catch {\n        return "possibly-committed";\n    }',
-        "for (let i = undos.length - 1; i >= 0; i -= 1) {",
+        "for (let i = undos.length - 1; i >= keep; i -= 1) {",
+        "keep = i;\n        }\n    }\n    if (keep > 0) {",
         'classifyStepFailure(step, err) === "definitely-failed"\n' +
             "                    ? undefined\n" +
             "                    : {\n" +
             '                          code: "possibly_committed",',
-        "if (ambiguous) possiblyCommitted.push(ambiguous);\n            if (!step.required) {",
+        "possiblyCommitted.push(ambiguous);\n                keep = undos.length;\n            }\n            if (!step.required) {",
         "if (ambiguous) warnings.push(ambiguous);\n                continue;\n            }",
-        "const { rolledBack, rollbackWarnings } = await rollback(undos);\n            if (unrollbackable.length > 0) {",
+        "const { rolledBack, rollbackWarnings } = await rollback(undos, keep);\n            if (unrollbackable.length > 0) {",
         "rollbackWarnings.push(...possiblyCommitted);",
-        "if (result.undo) undos.push({ refs: result.created, undo: result.undo });\n            else unrollbackable.push(...result.created);",
+        "if (result.undo) undos.push({ refs: result.created, undo: result.undo });\n            else {\n                unrollbackable.push(...result.created);\n                keep = undos.length;\n            }",
     ]),
     a("mcp/src/tools/workflows/resolve.ts", "create_work_package step order + per-step write tracker (McpWorkPackageSteps)", [
         "if (!projectId && !clientId && str(args.client)) {",
@@ -1251,7 +1254,7 @@ const ANCHORS = [
         "const outcome = await runComposition(steps);",
         "leftBehindNote(outcome.status.rollbackWarnings)",
         "changed,\n            warnings: [...kept, ...outcome.warnings],\n            next: packageNext(projectId, taskId, tagIds),",
-        'classify: (err) => (sent ? classifyWriteOutcome(err) : "definitely-failed"),',
+        'classify: (err) => (sent && !provesNotApplied(err) ? "possibly-committed" : "definitely-failed"),',
     ]),
     a("mcp/src/remote/confirmations.ts", "consume: one autocommit DELETE ... RETURNING keyed by owner (ConsumeDelete)", [
         "const consumed = await this.pool.query<ConfirmationRow>(\n" +

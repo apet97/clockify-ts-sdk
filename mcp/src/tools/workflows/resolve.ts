@@ -1,7 +1,7 @@
 import { policy } from "@apet97/clockify115-sdk/behavior";
 import { leftBehindNote, runComposition, type CompositionStep } from "@apet97/clockify115-sdk/compose";
 import { entryListBounds, entryStartsIn, localPeriod, startOfDayIn } from "@apet97/clockify115-sdk/dates";
-import { classifyWriteOutcome, type WriteOutcomeClassification } from "@apet97/clockify115-sdk/errors";
+import type { WriteOutcomeClassification } from "@apet97/clockify115-sdk/errors";
 import { IntentResolutionError, readProjectTasks, resolveIntentRef, similarRecords, type IntentLookup, type ResolvedIntentRef } from "@apet97/clockify115-sdk/intents";
 import { iterAll, RepeatedPageError } from "@apet97/clockify115-sdk/iter";
 import { type ClockifyApi } from "@apet97/clockify115-sdk/requests";
@@ -9,7 +9,7 @@ import { looksLikeClockifyId, matchByName } from "@apet97/clockify115-sdk/resolv
 import { clientUpdate, projectUpdate, taskUpdate } from "@apet97/clockify115-sdk/updates";
 
 import { accountNow, dayIn, type CalendarContext } from "../../calendar.js";
-import { AmbiguousNameError, dispatchedWrite, PartialWorkflowError, replacingWrite, successResult } from "../../result.js";
+import { AmbiguousNameError, dispatchedWrite, PartialWorkflowError, provesNotApplied, replacingWrite, successResult } from "../../result.js";
 import {
     GuidedError,
     isForbidden,
@@ -808,7 +808,7 @@ function createTracker(): {
         sending: () => {
             sent = true;
         },
-        classify: (err) => (sent ? classifyWriteOutcome(err) : "definitely-failed"),
+        classify: (err) => (sent && !provesNotApplied(err) ? "possibly-committed" : "definitely-failed"),
     };
 }
 

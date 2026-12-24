@@ -73,21 +73,35 @@ function classifyStepFailure(step: CompositionStep, err: unknown): WriteOutcomeC
     }
 }
 
-async function rollback(undos: Undoable[]): Promise<{ rolledBack: EntityRef[]; rollbackWarnings: Warning[] }> {
+function refNames(refs: EntityRef[]): string {
+    return refs.map((r) => `${r.type} ${r.name ?? r.id}`).join(", ");
+}
+
+/**
+ * Undoes the creates after the first `keep`, last one first. A later record can use an earlier one, and Clockify takes
+ * a deleted client off its projects. So a record that stays, or may exist, keeps every create before it.
+ */
+async function rollback(undos: Undoable[], keep: number): Promise<{ rolledBack: EntityRef[]; rollbackWarnings: Warning[] }> {
     const rolledBack: EntityRef[] = [];
     const rollbackWarnings: Warning[] = [];
-    for (let i = undos.length - 1; i >= 0; i -= 1) {
+    for (let i = undos.length - 1; i >= keep; i -= 1) {
         const entry = undos[i]!;
         try {
             await entry.undo();
             rolledBack.push(...entry.refs);
         } catch (err) {
-            const what = entry.refs.map((r) => `${r.type} ${r.name ?? r.id}`).join(", ");
             rollbackWarnings.push({
                 code: "rollback_failed",
-                message: `Could not roll back ${what}: ${describeError(err)}`,
+                message: `Could not roll back ${refNames(entry.refs)}: ${describeError(err)}`,
             });
+            keep = i;
         }
+    }
+    if (keep > 0) {
+        rollbackWarnings.push({
+            code: "rollback_skipped",
+            message: `Kept ${refNames(undos.slice(0, keep).flatMap((entry) => entry.refs))}, because a record that may exist can use it`,
+        });
     }
     return { rolledBack, rollbackWarnings };
 }
@@ -99,6 +113,7 @@ export async function runComposition(steps: CompositionStep[]): Promise<Composit
     const undos: Undoable[] = [];
     const unrollbackable: EntityRef[] = [];
     const possiblyCommitted: Warning[] = [];
+    let keep = 0;
 
     for (const step of steps) {
         let result: StepResult;
@@ -113,17 +128,20 @@ export async function runComposition(steps: CompositionStep[]): Promise<Composit
                           code: "possibly_committed",
                           message: `${step.label} failed with an ambiguous outcome (${message}); it may have changed Clockify and was not rolled back, so verify it`,
                       };
-            if (ambiguous) possiblyCommitted.push(ambiguous);
+            if (ambiguous) {
+                possiblyCommitted.push(ambiguous);
+                keep = undos.length;
+            }
             if (!step.required) {
                 warnings.push({ code: "step_failed", message: `${step.label}: ${message}` });
                 if (ambiguous) warnings.push(ambiguous);
                 continue;
             }
-            const { rolledBack, rollbackWarnings } = await rollback(undos);
+            const { rolledBack, rollbackWarnings } = await rollback(undos, keep);
             if (unrollbackable.length > 0) {
                 rollbackWarnings.push({
                     code: "no_undo",
-                    message: `No rollback was registered for ${unrollbackable.map((r) => `${r.type} ${r.name ?? r.id}`).join(", ")}`,
+                    message: `No rollback was registered for ${refNames(unrollbackable)}`,
                 });
             }
             rollbackWarnings.push(...possiblyCommitted);
@@ -135,7 +153,10 @@ export async function runComposition(steps: CompositionStep[]): Promise<Composit
         if (result.warnings?.length) warnings.push(...result.warnings);
         if (result.created?.length) {
             if (result.undo) undos.push({ refs: result.created, undo: result.undo });
-            else unrollbackable.push(...result.created);
+            else {
+                unrollbackable.push(...result.created);
+                keep = undos.length;
+            }
         }
     }
 

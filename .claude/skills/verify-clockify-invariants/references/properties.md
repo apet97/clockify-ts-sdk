@@ -93,6 +93,7 @@ These hold whatever a garbage collector takes, at any step, for typed calls, `cl
 | P7b · `OkReceiptIsTruthful` | Success lists created entities or flags possibly applied best-effort steps with a possibly_committed warning. A generic step_failed alone can invite a duplicate. |
 | P7c · `StepFailureSettles` | A terminal run has status ok or failed. A throwing classifier counts as possibly committed and cannot escape before rollback. |
 | P8 · `NeverUndoReused` | An undo can delete only what this run created. |
+| P8b · `UsedRecordStays` | A record of the run stays while a later one exists, because the later one can use it: Clockify takes a deleted client off its projects. |
 
 ## CLI batch
 
