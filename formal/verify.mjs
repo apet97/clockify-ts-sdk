@@ -123,6 +123,7 @@ const MUTANT_RUNS = [
     m("mut-batch-apply-twice", BATCH, BATCH_CFG, { ResendUnknown: "TRUE" }, "AppliedAtMostOnce", "the same, seen as a duplicate write"),
     m("mut-batch-resend-refused", BATCH, BATCH_CFG, { ResendRefused: "TRUE" }, "ReadsResentOnlyAfter429", "send a row again after any 4xx"),
     m("mut-batch-resend-current", BATCH, BATCH_CFG, { ResendCurrent: "TRUE" }, "CurrentSentOnce", "send a write that does not name its record again after Clockify's own refusal"),
+    m("mut-batch-resend-hourly", BATCH, BATCH_CFG, { ResendHourly: "TRUE" }, "ReadsResentOnlyAfter429", "send a write again after a refusal that names an hourly limit"),
     m("mut-batch-line-overtakes", BATCH, BATCH_CFG, { LineOvertakes: "TRUE" }, "LinesInOrder", "send the delete of an invoice line before the earlier one of that invoice has its result"),
     m("mut-batch-line-after-lost", BATCH, BATCH_CFG, { LineAfterLost: "TRUE" }, "LinesInOrder", "send the delete of an invoice line after an earlier one of that invoice that was not applied"),
     m("mut-batch-unbounded-waits", BATCH, BATCH_CFG, { UnboundedWaits: "TRUE" }, "ReadsResentOnlyAfter429", "wait for a rate limit without a limit"),
@@ -1069,8 +1070,9 @@ const ANCHORS = [
         "return resolveUncertainWrite(options.readBack, options);",
         "return outcome;",
     ]),
-    a("wrapper/write-outcome.ts", "DecideWrite: only Clockify's own refusal (own429) is resent, within retry.refusedWrites, after beforeResend, by the one loop every client uses; a signal or deadline ends it refused; it never applied (AmbiguousWrite, BatchRun, WriteRecovery)", [
+    a("wrapper/write-outcome.ts", "DecideWrite: only Clockify's own refusal (own429) is resent, within retry.refusedWrites, after beforeResend, by the one loop every client uses; a signal, a deadline or an hourly limit ends it refused; it never applied (AmbiguousWrite, BatchRun, WriteRecovery)", [
         "if (!isClockifyRateLimitRefusal(error)) return undefined;",
+        '...(/\\bper hour\\b/i.test(rateLimitSentence(body) ?? "") && { hourly: true }),',
         "const retries = options.rateLimitRetries ?? retry.refusedWrites;",
         "const result = await send();",
         "const refusal = refusalOf(result);",
@@ -1547,6 +1549,7 @@ const COVERAGE = [
     ["mcp/src/tool-authorization.ts", "authorizeToolRequest, configureToolAuthorization", CONFIRM, "Load, RefusedAtOnce"],
     ["mcp/src/server.ts", "buildServer", CONFIRM, "Load, RefusedAtOnce"],
     ["wrapper/errors.ts", "promoteApiError, classifyWriteOutcome", BATCH, "Answer, OutcomeIsTruthful, WriteSentOnce"],
+    ["wrapper/write-outcome.ts", "clockifyRefusal, sendWhileRefused, resendRefusedWrite", BATCH, "Answer, Wake, ReadsResentOnlyAfter429, WriteSentOnce"],
     ["wrapper/internal/current-record.ts", "currentRecord", BATCH, "Init, Answer, CurrentSentOnce"],
     ["cli/src/commands/batch.ts", "parseRows, attempt, registerBatchCommand", BATCH, "Take, Start, Dequeue, LinesInOrder, Answer, ReadsResentOnlyAfter429, WriteSentOnce, UnknownStopsBatch, OutcomeIsTruthful, Wake, Interrupt, GiveUp, LoseOutput, Write, Finish"],
     [GENERATED, "repeatClass, runAttempts, executeRequest, failedToConnect, failureMayHaveApplied, answerMayHaveApplied", AMBIG, "Limit, CanRepeat, Spend, ReadBudgetBounded, RepeatHarmless, Clears, Verdict, HarmlessRepeatsBounded"],

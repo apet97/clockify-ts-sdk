@@ -10,6 +10,8 @@ EXTENDS Naturals, FiniteSets
 \* without an ID) leaves its outcome unknown and stops the batch. Only a write
 \* that never left the client (a refused connect) or that Clockify refused
 \* is "rejected".
+\* When that refusal names a limit for each hour ("hourly"), a pause of seconds
+\* does not help: the write is not sent again, is "rejected" and stops the batch.
 \* A "current" row is a write that does not name the record that it changes,
 \* such as the stop of the running timer. After a pause that can be another
 \* record, so Clockify's own refusal ends the row: it is sent once. That one
@@ -20,7 +22,7 @@ EXTENDS Naturals, FiniteSets
 \* until each earlier "line" row has an outcome, and it is "rejected" without a
 \* send when one of them was not applied or is "unknown".
 CONSTANTS Rows, Workers, MaxWaits, MaxRefusals,
-          ResendUnknown, ResendWrite429, ResendRefused, ResendCurrent, KeepGoingOnUnknown, KeepGoingOnLimit,
+          ResendUnknown, ResendWrite429, ResendRefused, ResendCurrent, ResendHourly, KeepGoingOnUnknown, KeepGoingOnLimit,
           LineOvertakes, LineAfterLost,
           IgnoreStop, WakeIgnoresStop, SkipSends, HideRefused, UnboundedWaits,
           SendBeforeCheck, DropInFlight, SplitTake, LostIsRejected, ReplyIsRejected, AcceptMissingId,
@@ -85,21 +87,22 @@ Advance(w) ==
 \* Answers: ok; notSent (a refused connect); refused (another 4xx); rate (a 429
 \* within the wait cap, for a write one with another body than Clockify's own);
 \* busy (a 429 that asks for longer than the cap); own429 (Clockify's own
-\* refusal of a write, never applied); lost (no answer); postMissingId (a create
-\* without an ID).
+\* refusal of a write, never applied); hourly (the same refusal for an hourly
+\* limit); lost (no answer); postMissingId (a create without an ID).
 Answer(w, answer, hit) ==
     LET r == row[w]
         isWrite == kind[r] # "read"
-        uncertain == isWrite /\ answer \notin {"ok", "notSent", "own429"}
+        own == answer \in {"own429", "hourly"}
+        uncertain == isWrite /\ ~own /\ answer \notin {"ok", "notSent"}
         commits == isWrite /\ (answer = "ok" \/ (uncertain /\ hit))
         retryable == answer = "rate" /\ (~isWrite \/ ResendWrite429)
-        rateStop == (~isWrite /\ answer \in {"rate", "busy"}) \/ (kind[r] = "write" /\ answer = "own429")
+        rateStop == (~isWrite /\ answer \in {"rate", "busy"}) \/ (kind[r] = "write" /\ own)
         wait == retryable /\ ~stopped /\ (UnboundedWaits \/ waits[w] < MaxWaits)
-        refusal == answer = "own429" /\ (kind[r] = "write" \/ ResendCurrent) /\ ~stopped /\ waits[w] < MaxRefusals
+        refusal == (answer = "own429" \/ (ResendHourly /\ answer = "hourly")) /\ (kind[r] = "write" \/ ResendCurrent) /\ ~stopped /\ waits[w] < MaxRefusals
         resend == wait \/ refusal \/ (ResendUnknown /\ isWrite /\ answer = "lost") \/ (ResendRefused /\ answer = "refused")
         final == CASE answer = "ok" \/ (AcceptMissingId /\ answer = "postMissingId") -> "ok"
                    [] ~isWrite -> "failed"
-                   [] answer \in {"notSent", "own429"} -> "rejected"
+                   [] own \/ answer = "notSent" -> "rejected"
                    [] (answer = "lost" /\ LostIsRejected) \/ (answer \in {"refused", "rate", "busy"} /\ ReplyIsRejected)
                       -> "rejected"
                    [] OTHER -> "unknown"
@@ -108,13 +111,13 @@ Answer(w, answer, hit) ==
                  \/ (mode = "stop" /\ final # "ok")
     IN
     /\ phase[w] = "flight" /\ (hit => uncertain) /\ (answer = "postMissingId" => isWrite /\ hit)
-    /\ (answer = "own429" => isWrite)
+    /\ (own => isWrite)
     /\ applied' = IF commits THEN [applied EXCEPT ![r] = @ + 1] ELSE applied
     /\ maybe' = [maybe EXCEPT ![r] = @ \/ uncertain]
     /\ IF resend
        THEN /\ phase' = [phase EXCEPT ![w] = "waiting"] /\ waits' = [waits EXCEPT ![w] = @ + 1]
             /\ badResend' = (badResend \/ stopped \/ IF refusal
-                                                    THEN waits[w] >= MaxRefusals
+                                                    THEN waits[w] >= MaxRefusals \/ answer = "hourly"
                                                     ELSE waits[w] >= MaxWaits \/ answer # "rate" \/ isWrite)
             /\ refused' = IF refusal THEN [refused EXCEPT ![r] = @ + 1] ELSE refused
             /\ UNCHANGED <<outcome, wrong, stopped, halted>>
@@ -175,7 +178,7 @@ Step(w) == Take(w) \/ Dequeue(w) \/ Advance(w) \/ Wake(w) \/ GiveUp(w) \/ Write(
 
 Next ==
     \/ \E w \in Workers : Step(w)
-    \/ \E w \in Workers, a \in {"ok", "notSent", "refused", "rate", "busy", "own429", "lost", "postMissingId"},
+    \/ \E w \in Workers, a \in {"ok", "notSent", "refused", "rate", "busy", "own429", "hourly", "lost", "postMissingId"},
           hit \in BOOLEAN : Answer(w, a, hit)
     \/ Interrupt \/ LoseOutput
     \/ (Ended /\ UNCHANGED vars)

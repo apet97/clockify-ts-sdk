@@ -5,8 +5,9 @@
 \* requests"), which Clockify answers before applying the write (rate.*.applied
 \* owner-stated no, decided 2026-12-20). Every client sends such a write again
 \* through the one shared loop (write-outcome.ts sendWhileRefused), at most
-\* RefusalRetries times; a signal, beforeResend or plan's write deadline may end
-\* the resends early, and the write is then refused, never applied.
+\* RefusalRetries times; a signal, beforeResend, plan's write deadline or a
+\* refusal that names an hourly limit may end the resends early, and the write is
+\* then refused, never applied.
 \* Every other failure after a send (a 429 with another body, another error
 \* reply, 5xx, timeout, disconnect or a created record without an ID) is
 \* ambiguous and is never resent blindly. An ambiguous write is resolved
@@ -184,7 +185,8 @@ DecideWrite ==
          [] Verdict = "notSent" -> Finish("notSent") /\ UNCHANGED <<absentProof, refusals, budget>>
          \* Clockify refused this send before applying it, and every earlier send
          \* was refused too: the refusal is the proof that permits the resend.
-         \* A signal, beforeResend or the plan's write deadline may end it sooner.
+         \* A signal, beforeResend, the plan's write deadline or a refusal for an
+         \* hourly limit may end it sooner.
          \* The resend is a new call with a budget of its own.
          [] Verdict = "own429" /\ refusals < RefusalRetries ->
               \/ /\ pc' = "send" /\ refusals' = refusals + 1 /\ absentProof' = TRUE /\ UNCHANGED outcome

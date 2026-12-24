@@ -650,3 +650,46 @@ PASS       confirm-deep                   all invariants hold                   
 total 2007.4s
 exit 0 (all clear)
 ```
+
+## Batch and ambiguous writes, 2026-12-24
+
+The suites above are older than the answer `hourly` of `BatchRun`. These are the runs of `BatchRun` and `AmbiguousWrite` with it, each by itself with `node formal/verify.mjs --only ID`. Each run had the verdict that it needs. Each ended with exit code 4, because the pins of the changed sources waited for their review.
+
+```text
+PASS       batch-run                      all invariants hold                              generated=26517270 distinct=6637712 depth=21 118.8s
+PASS       ambiguous-write                all invariants hold                              generated=11831 distinct=5329 depth=23 2.3s
+CAUGHT     planted-resend-after-429       NoDuplicateApplication violated, as required     generated=1211 distinct=857 depth=6 1.5s
+CAUGHT     mut-batch-missing-create-id    OutcomeIsTruthful violated, as required          generated=2475 distinct=1807 depth=3 1.9s
+CAUGHT     mut-batch-resend-429           WriteSentOnce violated, as required              generated=9459 distinct=5569 depth=4 1.8s
+CAUGHT     mut-batch-reply-rejected       OutcomeIsTruthful violated, as required          generated=2390 distinct=1768 depth=3 1.7s
+CAUGHT     mut-batch-delay-stop           UnknownStopsBatch violated, as required          generated=5188 distinct=3226 depth=3 2.0s
+CAUGHT     mut-batch-resend-unknown       ReadsResentOnlyAfter429 violated, as required    generated=2474 distinct=1821 depth=3 1.6s
+CAUGHT     mut-batch-apply-twice          AppliedAtMostOnce violated, as required          generated=41322 distinct=19518 depth=5 2.5s
+CAUGHT     mut-batch-resend-refused       ReadsResentOnlyAfter429 violated, as required    generated=1936 distinct=1488 depth=3 1.6s
+CAUGHT     mut-batch-resend-current       CurrentSentOnce violated, as required            generated=13507 distinct=7021 depth=4 2.0s
+CAUGHT     mut-batch-resend-hourly        ReadsResentOnlyAfter429 violated, as required    generated=2433 distinct=1815 depth=3 1.4s
+CAUGHT     mut-batch-line-overtakes       LinesInOrder violated, as required               generated=17584 distinct=8446 depth=4 2.3s
+CAUGHT     mut-batch-line-after-lost      LinesInOrder violated, as required               generated=289259 distinct=93379 depth=6 4.8s
+CAUGHT     mut-batch-unbounded-waits      ReadsResentOnlyAfter429 violated, as required    generated=30555 distinct=13896 depth=5 2.5s
+CAUGHT     mut-batch-unknown-goes-on      StopIsFinal violated, as required                generated=20512 distinct=9870 depth=4 2.4s
+CAUGHT     mut-batch-limit-goes-on        StopIsFinal violated, as required                generated=18650 distinct=8960 depth=4 2.2s
+CAUGHT     mut-batch-ignore-stop          StopIsFinal violated, as required                generated=2168 distinct=1637 depth=3 1.6s
+CAUGHT     mut-batch-wake-ignores-stop    StopIsFinal violated, as required                generated=30323 distinct=13811 depth=5 2.1s
+CAUGHT     mut-batch-skip-sends           SkippedWasNotSent violated, as required          generated=2151 distinct=1624 depth=3 1.6s
+CAUGHT     mut-batch-hide-refused         EveryRowReportedOnce violated, as required       generated=2846240 distinct=788961 depth=10 12.7s
+CAUGHT     mut-batch-drop-in-flight       EveryRowReportedOnce violated, as required       generated=572286 distinct=230955 depth=8 5.2s
+CAUGHT     mut-batch-send-unchecked       InvalidBatchSendsNothing violated, as required   generated=264 distinct=264 depth=2 1.6s
+CAUGHT     mut-batch-split-take           AppliedAtMostOnce violated, as required          generated=141497 distinct=55297 depth=7 2.7s
+CAUGHT     mut-batch-rejected-may-apply   OutcomeIsTruthful violated, as required          generated=2473 distinct=1828 depth=3 2.0s
+CAUGHT     mut-batch-output-goes-on       StopIsFinal violated, as required                generated=102235 distinct=38373 depth=6 3.1s
+CAUGHT     mut-batch-quit-rejected        OutcomeIsTruthful violated, as required          generated=39034 distinct=16992 depth=5 2.3s
+CAUGHT     mut-batch-quit-skipped         SkippedWasNotSent violated, as required          generated=37765 distinct=16506 depth=5 2.5s
+CAUGHT     mut-batch-wait-for-reader      QuitEnds violated, as required                   generated=105731 distinct=39439 depth=6 3.0s
+CAUGHT     mut-batch-quit-silent          EveryRowReportedOnce violated, as required       generated=8394332 distinct=2331418 depth=12 27.7s
+CAUGHT     mut-ambiguous-resend-429       NoBlindResend violated, as required              generated=648 distinct=527 depth=5 1.3s
+CAUGHT     mut-ambiguous-own429-applies   NoDuplicateApplication violated, as required     generated=1600 distinct=964 depth=7 1.3s
+CAUGHT     mut-ambiguous-trust-first-absence NoDuplicateApplication violated, as required     generated=3151 distinct=1730 depth=9 1.1s
+CAUGHT     mut-ambiguous-separate-budgets ReadBudgetBounded violated, as required          generated=4550 distinct=2509 depth=8 2.1s
+CAUGHT     mut-ambiguous-reply-refusal    OutcomeTruthful violated, as required            generated=236 distinct=219 depth=4 1.3s
+CAUGHT     mut-ambiguous-last-reply       OutcomeTruthful violated, as required            generated=1996 distinct=1209 depth=8 1.4s
+```
