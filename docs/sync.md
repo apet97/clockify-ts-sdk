@@ -63,12 +63,13 @@ try {
 }
 ```
 
-The SDK depends on no database driver. A custom `SyncStorage` implements `load(workspaceId)`, a consistent snapshot, and `commit(workspaceId, expectedRevision, batch)`, an atomic conditional write. The optional `revision(workspaceId)` gives the revision alone; without it, a scan that finds no change loads the snapshot twice:
+The SDK depends on no database driver. A custom `SyncStorage` implements `load(workspaceId)`, a consistent snapshot, and `commit(workspaceId, expectedRevision, batch)`, an atomic conditional write:
 
 - Revision zero is an empty workspace that was not initialized.
 - On success, apply all upserts and removals and advance the revision one time.
 - On a version conflict, apply nothing and return `false`.
 - A key is unique in one workspace and kind.
+- The optional `revision(workspaceId)` gives the revision alone. Without it, a scan that finds no change loads the snapshot twice.
 
 The engine runs local work in series and scans again after contention, for at most three attempts. A matching snapshot writes nothing.
 
