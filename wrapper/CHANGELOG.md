@@ -158,6 +158,7 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
 
 ### Fixed
 
+- `createSync` with one of the SDK's adapters checks each loaded snapshot once, not twice, and a scan that finds no change reads only the revision at its end, not the whole mirror again. With a large mirror each webhook held up the process for that time. A `SyncStorage` can have the optional method `revision(workspaceId)` for this.
 - `writeGuard` refuses a body outside a measured input limit with `OperationInputError`, as `callOperation` does, before it reads or sends anything. The request went out, and because a 400 does not prove a refusal, the caller was told that the write may have been applied.
 - `runComposition` no longer deletes a record that a later one may use. When the answer to a create was lost, it undid the creates before it, and Clockify then took the deleted client off the stored project. Now every create before a step with an unknown outcome stays, and also before a record that has no undo or whose undo failed. `rollbackWarnings` names what was kept (`rollback_skipped`).
 - `resolveUserRef`, `resolveUserRefs` and `resolveUserFilter` find a person by email when the listed rows have one, as `resolveIntentRef` does. They compared the names only, so an email was "not a workspace member".

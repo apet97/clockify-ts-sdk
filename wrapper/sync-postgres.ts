@@ -1,4 +1,4 @@
-import { validateBatch, validateSnapshot } from "./internal/sync-storage.js";
+import { scope, validateBatch, validateSnapshot } from "./internal/sync-storage.js";
 import type { SyncRecord, SyncStorage } from "./sync.js";
 
 interface Connection {
@@ -55,6 +55,14 @@ async function initialize(db: Connection): Promise<void> {
     )`);
 }
 
+async function revisionOf(db: Connection, workspaceId: string): Promise<number> {
+    const { rows } = await db.query(
+        "SELECT revision::double precision AS revision FROM clockify_sync_revisions WHERE workspace_id = $1",
+        [workspaceId],
+    );
+    return rows.length ? rows[0]!.revision as number : 0;
+}
+
 /**
  * Store workspace snapshots in PostgreSQL. Pass a pg.Pool with a consistent search path and
  * permission to initialize the two clockify_sync_* tables. No connection is held between calls.
@@ -69,14 +77,16 @@ export function createPostgresAdapter(pool: SyncPostgresPool): SyncStorage {
     }
 
     return {
+        async revision(workspaceId) {
+            scope(workspaceId, 0);
+            await ensureSchema();
+            return transaction(pool, true, (db) => revisionOf(db, workspaceId));
+        },
         async load(workspaceId) {
-            validateSnapshot(workspaceId, { revision: 0, records: [] });
+            scope(workspaceId, 0);
             await ensureSchema();
             return transaction(pool, true, async (db) => {
-                const head = await db.query(
-                    "SELECT revision::double precision AS revision FROM clockify_sync_revisions WHERE workspace_id = $1",
-                    [workspaceId],
-                );
+                const revision = await revisionOf(db, workspaceId);
                 const rows = await db.query(`SELECT kind, id, data::text AS data FROM clockify_sync_records
                     WHERE workspace_id = $1 ORDER BY kind COLLATE "C", id COLLATE "C"`, [workspaceId]);
                 const records = rows.rows.map(({ kind, id, data }) => {
@@ -84,7 +94,6 @@ export function createPostgresAdapter(pool: SyncPostgresPool): SyncStorage {
                     const value: unknown = JSON.parse(data);
                     return { kind, id, data: value } as SyncRecord;
                 });
-                const revision = head.rows.length ? head.rows[0]!.revision as number : 0;
                 return validateSnapshot(workspaceId, { revision, records });
             });
         },

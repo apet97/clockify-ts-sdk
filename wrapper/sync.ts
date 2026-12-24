@@ -48,6 +48,8 @@ export interface SyncBatch {
 /** Reads are consistent snapshots. Publish all changes atomically only if the revision still matches. */
 export interface SyncStorage {
     load(workspaceId: IdInput<"workspace">): Promise<SyncSnapshot>;
+    /** The revision alone. Without it, a scan that finds no change loads the whole snapshot a second time to compare it. */
+    revision?(workspaceId: IdInput<"workspace">): Promise<number>;
     /** Increment the revision by one on success. Return false without writes on a revision conflict. */
     commit(workspaceId: IdInput<"workspace">, expectedRevision: UnbrandedNumber, batch: SyncBatch): Promise<boolean>;
 }
@@ -130,6 +132,8 @@ export function createSync(ws: Workspace, storage: SyncStorage, options: SyncOpt
     const scanOptions = scanLimits(options);
     const snapshot = async () => validateSnapshot(workspaceId, await storage.load(workspaceId));
 
+    const currentRevision = async () => storage.revision ? storage.revision(workspaceId) : (await snapshot()).revision;
+
     let pending = Promise.resolve();
     async function execute(source: SyncResult["source"], scope?: RefreshScope, onBroadRead?: () => void): Promise<SyncResult> {
         for (let attempt = 0; attempt < MAX_SYNC_ATTEMPTS; attempt++) {
@@ -140,7 +144,7 @@ export function createSync(ws: Workspace, storage: SyncStorage, options: SyncOpt
             if (changed) {
                 const batch = validateBatch(workspaceId, before.revision, { upserts, removals: removed });
                 if (!await storage.commit(workspaceId, before.revision, batch)) continue;
-            } else if ((await snapshot()).revision !== before.revision) continue;
+            } else if (await currentRevision() !== before.revision) continue;
             return { source, revision: before.revision + Number(changed), total: next.size, created, updated, removed };
         }
         throw new Error("Concurrent sync repeatedly changed the workspace. Reconcile again.");

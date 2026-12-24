@@ -1,7 +1,7 @@
-import type { DatabaseSync } from "node:sqlite";
+import type { DatabaseSync, StatementSync } from "node:sqlite";
 
 import { prepareRead, prepareStore, retryBusy, transaction } from "./internal/sqlite-transaction.js";
-import { validateBatch, validateSnapshot } from "./internal/sync-storage.js";
+import { scope, validateBatch, validateSnapshot } from "./internal/sync-storage.js";
 import type { SyncRecord, SyncStorage } from "./sync.js";
 
 const schema = `
@@ -17,6 +17,8 @@ const schema = `
         PRIMARY KEY (workspace_id, kind, id)
     ) STRICT, WITHOUT ROWID;
 `;
+
+const revisionOf = (read: StatementSync, workspaceId: string) => Number(read.get(workspaceId)?.revision ?? 0);
 
 /**
  * Store workspace snapshots in the supplied node:sqlite connection. The caller opens and closes
@@ -41,12 +43,19 @@ export function createSQLiteAdapter(database: DatabaseSync): SyncStorage {
     });
 
     return {
+        async revision(workspaceId) {
+            scope(workspaceId, 0);
+            return retryBusy(() => {
+                const { read } = store();
+                return transaction(database, "BEGIN", () => revisionOf(read, workspaceId));
+            });
+        },
         async load(workspaceId) {
-            validateSnapshot(workspaceId, { revision: 0, records: [] });
+            scope(workspaceId, 0);
             const { revision, rows } = await retryBusy(() => {
                 const { read, list } = store();
                 return transaction(database, "BEGIN", () => ({
-                    revision: Number(read.get(workspaceId)?.revision ?? 0),
+                    revision: revisionOf(read, workspaceId),
                     rows: list.all(workspaceId),
                 }));
             });

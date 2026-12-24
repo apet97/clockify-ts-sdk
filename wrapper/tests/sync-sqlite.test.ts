@@ -7,6 +7,7 @@ import { describe, expect, it, onTestFinished } from "vitest";
 
 import { seedWorkspace } from "../../testkit/index.mjs";
 import { createSQLiteChangeStore } from "../changes.js";
+import { validateSnapshot } from "../internal/sync-storage.js";
 import { createSQLitePlanJournal } from "../plan.js";
 import { createSQLiteAdapter } from "../sync-sqlite.js";
 import type { SyncBatch, SyncKind } from "../sync.js";
@@ -93,6 +94,17 @@ describe("SQLite sync storage", () => {
         expect(await reopened.commit(workspaceId, 1, { removals: [tag], upserts: [] })).toBe(true);
         expect(await reopened.load(workspaceId)).toEqual({ revision: 2, records: [field] });
         expect(await reopened.load("second")).toEqual({ revision: 1, records: change("Second").upserts });
+    });
+
+    it("reads the revision alone, and gives a snapshot that createSync does not check again", async () => {
+        const store = createSQLiteAdapter(open());
+        expect(await store.revision!("ws")).toBe(0);
+        await store.commit("ws", 0, change("First"));
+        expect(await store.revision!("ws")).toBe(1);
+        await expect(store.revision!(" ")).rejects.toThrow(/workspace/i);
+        const snapshot = await store.load("ws");
+        expect(validateSnapshot("ws", snapshot)).toBe(snapshot);
+        expect(validateSnapshot("other", snapshot)).not.toBe(snapshot);
     });
 
     it("rejects stale initial and subsequent revisions across independent connections", async () => {
