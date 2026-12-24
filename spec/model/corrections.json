@@ -30234,7 +30234,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/examples/bulk-import.ts",
-        "line": 46,
+        "line": 47,
         "anchor": "for await (const { timeInterval, description } of iterAll(listEntries, { workspaceId, userId, ...range })) {"
       },
       "wanted": "Read the current user under each authorized credential class with alternate memberships settings and check the ID key separately."
