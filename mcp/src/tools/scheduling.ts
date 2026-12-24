@@ -111,7 +111,7 @@ async function publicationReach(
     }
     if (problems.length > 0) {
         throw new GuidedError("invalid_request",
-            `Nothing was published: ${problems.join("; ")}. When its filters find nobody, Clockify would publish the drafts of everybody.`, {
+            `Nothing was changed: ${problems.join("; ")}. When its filters find nobody, Clockify would publish the drafts of everybody.`, {
                 hint: "Look the people and groups up again and name only those that are there.", retryable: false,
             });
     }

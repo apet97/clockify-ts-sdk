@@ -248,7 +248,7 @@ describe("planned work", () => {
         const plan = { userId, projectId: projectId!, start: "2027-01-04T00:00:00Z", end: "2027-01-08T00:00:00Z", hoursPerDay: 4 };
         const refused = await confirmed("clockify_scheduling_assignments_create", { ...plan, published: true });
         expect(refused.isError).toBe(true);
-        expect(refused.text).toContain(`no active person has the ID ${userId}`);
+        expect(refused.text).toContain(`Nothing was changed: no active person has the ID ${userId}`);
         expect(sent).toEqual([]);
         expect((await confirmed("clockify_scheduling_assignments_create", plan)).isError).toBe(false);
     });
