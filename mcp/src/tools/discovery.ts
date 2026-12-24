@@ -231,7 +231,7 @@ const PHRASES: ReadonlyArray<[RegExp, string]> = [
 const RUNNING_TIMERS = "clockify_api_time_entries_list_in_progress";
 const ASKS_WHO_TRACKS = /^(?!.*\b(stop|start|end|switch|my (own )?(timer|entry|entries))\b)(?=.*\b(who|whose|anyone|anybody|everyone|everybody|all users|all members|team|colleagues?|people)\b).*((?<!time )\btracking\b|\bworking\b.*\bnow\b|\b(running|in progress)\b.*\b(timers?|entry|entries)\b|\b(timers?|entry|entries)\b.*\b(running|in progress)\b)/;
 /** The running timers, in the plural: one person has only one. The curated tool of this operation, which lists the caller's entries, comes first. */
-const LISTS_RUNNING = /^(?!.*\b(stop|start|end|switch|my)\b).*\b(running|in[- ]progress) (time )?(timers|entries)\b/;
+const LISTS_RUNNING = /^(?!.*\bmy\b).*\b(running|in[- ]progress) (time )?(timers|entries)\b/;
 
 function singularWords(text: string): string {
     return " " + text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
@@ -469,7 +469,7 @@ export function rankTools(targets: ReadonlyMap<string, RegisteredTool>, query: s
     }
     const ranked = includeExactMatches(query, mutation ? curated : orderByIntent(targets, natural, curated), intent);
     const running = ASKS_WHO_TRACKS.test(natural.toLowerCase()) ? [RUNNING_TIMERS]
-        : LISTS_RUNNING.test(natural.toLowerCase()) ? ["clockify_entries_list", RUNNING_TIMERS] : [];
+        : lookup && !NAMES_A_WRITE.test(natural) && LISTS_RUNNING.test(natural.toLowerCase()) ? ["clockify_entries_list", RUNNING_TIMERS] : [];
     if (running.length) return [...running, ...ranked.filter((name) => !running.includes(name))];
     if (lookup && !bare && NAMES_A_WRITE.test(natural)) {
         const writer = includeExactMatches(query, rankCurated(targets, natural, true), "mutation")

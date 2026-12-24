@@ -98,6 +98,8 @@ const TEAM_CASES = [
     ["running timers of all users", "clockify_api_time_entries_list_in_progress", 1],
     ["get all in progress time entries", "clockify_api_time_entries_list_in_progress", 2],
     ["list the running timers", "clockify_api_time_entries_list_in_progress", 2],
+    ["cancel the running timers", "clockify_timer_stop", 1],
+    ["delete the running time entries", "clockify_entries_delete", 1],
     ["stop the running timers of all users", "clockify_timer_stop", 1],
     ["is my timer running", "clockify_status", 3],
     ["who is off next week", "clockify_time_off_requests_list", 8],
