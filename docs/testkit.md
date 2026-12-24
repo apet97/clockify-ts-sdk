@@ -199,7 +199,7 @@ The recordings show behaviour that an add-on must expect:
 - **Lists.** Both lists order by invoice number, as text in any case; this is also the order of column `ID`. The filter reads the two bounds of `issueDate` as wall-clock times, without their offset, and includes both. One bound alone, or a start after the end, filters nothing.
 - **Import.** Bounds are wall-clock times in the caller's time zone: `Z` is ignored and the upper bound is exclusive. An empty `ids` list filters nothing.
 - **Imported records.** A later change or deletion of an imported entry or expense changes no invoice line or amount. `timeEntries.markInvoiced` with `invoiced: false` takes an entry off its invoice, but the line stays, so a second import adds the time again. An entry that is marked with `invoiced: true` is in no import. A `VOID` invoice releases its time entries and expenses.
-- **Taxes.** The reply keeps the percentages, but every tax amount is 0.
+- **Taxes.** `visibleZeroFields` decides whether a tax is charged: `taxAmount` and `amount` count the ones that it names, on the lines that have them. A charged tax beside a discount, or with another tax type than `SIMPLE`, answers 501.
 - **Settings.** Workspace settings give a new invoice its subject, note, taxes and company. A settings PUT with only `labels` resets the defaults and export fields. A PUT accepts the body of a settings read, which names the total label `totalAmount`; to change that label, send `totalAmountDue`.
 - **Export.** A small PDF as `application/octet-stream`, in place of the document, whose content is not recorded.
 
