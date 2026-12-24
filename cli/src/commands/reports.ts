@@ -38,12 +38,14 @@ function printReport(
     const answer = (report ?? { totals: [] }) as Record<string, unknown>;
     const isReport = ["totals", ...lists].some((list) => Array.isArray(answer[list]));
     const rows = lists.map((list) => answer[list]).find((list) => Array.isArray(list) && list.length > 0) as unknown[] | undefined;
-    if (isReport && report != null && (output.mode === "csv" || output.mode === "table")) {
+    if (output.mode === "csv" && isReport && rows === undefined) {
+        // The header alone, with the columns that do not depend on the answer, so that a program can read a day without time.
+        printData([], { ...output, fields: output.fields ?? Object.keys(readable([{}])[0] ?? {}) });
+    } else if (isReport && report != null && (output.mode === "csv" || output.mode === "table")) {
         printRecords(readable(rows ?? []), output);
         const total = output.mode === "table" ? totalLine(answer.totals) : undefined;
         if (total !== undefined) console.log(total);
-    } else if (output.mode === "csv" && isReport) printData([], output);
-    else printObject(report, output);
+    } else printObject(report, output);
     return rows ?? [];
 }
 
@@ -169,6 +171,10 @@ function resolveWeeklyRange(opts: RangeOpts, clock: AccountClock): ReportRange {
         throw new UsageError(
             `Weekly reports require one exact seven-day interval in ${timeZone} (exclusive next-midnight end or inclusive final-day 23:59:59 end). Provide the first and the last day as --from and --to, or use --period last_week.`,
         );
+    }
+    // Clockify counts an entry that starts at the eighth midnight (live-attendance-more.json rows 59 to 61), so the week ends before it.
+    if (parseWeeklyDateTime(dateRangeEnd)?.nanosOfDay === 0) {
+        dateRangeEnd = new Date(Date.parse(dateRangeEnd.slice(0, 10)) - 1).toISOString();
     }
     return { dateRangeStart, dateRangeEnd, timeZone };
 }

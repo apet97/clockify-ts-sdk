@@ -110,7 +110,8 @@ Do not set `baseUrl` for normal Clockify use. It is for tests against a mock or 
   `-`, `@`, the full-width form of one of them, a tab or a line break. A line break in a cell is a line feed. An empty
   cell that is alone on its line is `""`.
 - `clk115 reports` prints a table or CSV with one row for each entry or group, and a table has the total below it. The
-  columns are names, `hours` as a decimal number and one amount for each currency, such as `amount USD` with `150.50`.
+  columns are names, `hours` as a number with up to four decimals and one amount for each currency, such as `amount USD`
+  with `150.50`.
   With several `--groups`, each has a column and a row is one group of the last level. A project has its client in the
   column before it. `reports weekly` has the hours of
   each day. `reports attendance` prints Clockify's rows, with durations in seconds. Other commands print Clockify's answer, one line per record.
@@ -129,7 +130,8 @@ A single-record write in `json` or `ndjson` prints a receipt: `ok`, `action`, `e
 `next`. Top-level fields such as `id` are also there, for simple scripts. A read prints the object or array, with no `ok`.
 
 In `json` and `ndjson`, an error goes to stderr as `{"ok": false, "error": "...", "code": "...", "recovery": "...",
-"retryable": true|false}`:
+"retryable": true|false}`. It is the last line: a warning, such as `WARN ...`, can stand before it.
+Its fields:
 
 - An API failure adds `status` (HTTP) and, when Clockify sent one, `serverCode` (its numeric body code, such as `403`
   with `4030`). Usage errors and local errors have neither.
@@ -139,6 +141,9 @@ In `json` and `ndjson`, an error goes to stderr as `{"ok": false, "error": "..."
   its rate limit, nothing was applied: read the record that `recovery` names, then repeat the call.
 - A failed read before a write can be retried when `retryable` is true.
 - A raw response that cannot be printed exits 1 with its HTTP status.
+
+`reports`, `shared-reports`, `audit-log`, `api`, `operations` and `batch` wait up to 180 s for the answer to a read. Every
+other request waits 30 s. The CLI sends a read at most three times, then it says `Request timed out`.
 
 The delete of a project, client or task first archives it or marks it done. If the delete then fails, the command exits
 1. The error has `completedStage` (`archived` or `marked_done`) and a `next` command that shows the record. For clients

@@ -95,3 +95,20 @@ describe.skipIf(process.platform === "win32")("examples/export-json.sh", () => {
         expect(result.stderr).toMatch(/HTTP 403 on page 2/);
     });
 }, 60_000);
+
+describe("examples/daily-timesheet.sh", () => {
+    const day = (zone: string) => {
+        writeFileSync(path.join(dir, "clk115"), '#!/bin/sh\necho "$*"\n');
+        chmodSync(path.join(dir, "clk115"), 0o755);
+        const timesheet = fileURLToPath(new URL("../examples/daily-timesheet.sh", import.meta.url));
+        const run = spawnSync("bash", [timesheet], { encoding: "utf8", env: { PATH: `${dir}${path.delimiter}${process.env.PATH ?? ""}`, TZ: zone } });
+        return /--from (\S+) --to \1/.exec(run.stdout)?.[1];
+    };
+
+    it("asks for today on the person's clock, not in UTC", () => {
+        const [west, east] = [day("Etc/GMT+12"), day("Etc/GMT-14")];
+        expect(west).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        // The two clocks are 26 hours apart, so they never show the same day.
+        expect(east).not.toBe(west);
+    });
+});

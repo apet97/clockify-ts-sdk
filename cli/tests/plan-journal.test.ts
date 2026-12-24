@@ -33,6 +33,16 @@ async function inspect(path: string) {
 }
 
 describe("durable CLI journal", () => {
+    it("opens without a word on stderr, also on a Node that calls SQLite experimental", async () => {
+        const program = `import { planJournal } from ${JSON.stringify(source)};
+            const journal = planJournal(${JSON.stringify(filename)});
+            console.log(await journal.read("item"));
+            journal.close();`;
+        const { stdout, stderr } = await execute(process.execPath, ["--import", "tsx", "--input-type=module", "-e", program]);
+        expect(stdout).toBe("undefined\n");
+        expect(stderr).toBe("");
+    });
+
     it("does not touch the filesystem until the SDK inspects the first key", () => {
         planJournal(filename).close();
         expect(existsSync(filename)).toBe(false);

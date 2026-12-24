@@ -16,7 +16,8 @@ type WriteProgress =
     | { readonly kind: "unsent" }
     | { readonly kind: "sent" }
     | { readonly kind: "answered"; readonly status: number }
-    | { readonly kind: "resolved" };
+    /** A success whose answer holds a record. An empty one, or a page of a proxy, does not show that Clockify stored the write. */
+    | { readonly kind: "applied"; readonly status?: number };
 
 interface WriteAttempt {
     readonly afterAppliedWrite: boolean;
@@ -28,10 +29,6 @@ const attempts = new WeakMap<Command, WriteAttempt>();
 const currentRecords = new WeakMap<Command, string>();
 const observedTransports = new WeakSet<Command>();
 
-function applied(progress: WriteProgress): boolean {
-    return progress.kind === "resolved" || (progress.kind === "answered" && isSuccess(progress.status));
-}
-
 export function isSuccess(status: number): boolean {
     return status >= 200 && status < 300;
 }
@@ -39,7 +36,9 @@ export function isSuccess(status: number): boolean {
 function beginAttempt(command: Command): WriteAttempt {
     const previous = attempts.get(command);
     const attempt: WriteAttempt = {
-        afterAppliedWrite: previous !== undefined && (previous.afterAppliedWrite || applied(previous.progress)),
+        // A success without a record counts too: the command went on after it, so the whole command is not safe to repeat.
+        afterAppliedWrite: previous !== undefined &&
+            (previous.afterAppliedWrite || previous.progress.kind === "applied" || isSuccess(answeredStatus(previous) ?? 0)),
         progress: { kind: "sent" },
     };
     attempts.set(command, attempt);
@@ -56,6 +55,10 @@ export function observeWriteTransport(command: Command): typeof fetch {
         attempt.progress = { kind: "answered", status: response.status };
         return response;
     };
+}
+
+function answeredStatus(attempt: WriteAttempt | undefined): number | undefined {
+    return attempt && "status" in attempt.progress ? attempt.progress.status : undefined;
 }
 
 function hasRawResponse<T>(request: PromiseLike<T> | undefined): request is ResponseAwarePromise<T> {
@@ -105,10 +108,13 @@ async function sendOnce<T>(command: Command, send: () => PromiseLike<T>, refusal
         if (hasRawResponse(request)) {
             const answer = await request.withRawResponse();
             attempt.progress = { kind: "answered", status: answer.rawResponse.status };
-            return answer.data;
-        }
-        data = await request;
-        attempt.progress = data instanceof Response ? { kind: "answered", status: data.status } : { kind: "resolved" };
+            data = answer.data;
+        } else data = await request;
+    }
+    const attempt = attempts.get(command);
+    if (attempt && data !== null && typeof data === "object") {
+        const status = data instanceof Response ? data.status : answeredStatus(attempt);
+        attempt.progress = status === undefined || isSuccess(status) ? { kind: "applied", ...(status !== undefined && { status }) } : { kind: "answered", status };
     }
     // A raw answer is not thrown: read its body to tell Clockify's own refusal from any other 429.
     if (refusalOf && data instanceof Response && data.status === 429) {
@@ -206,8 +212,8 @@ export function failureStatus(cause: unknown): number | undefined {
 export async function writeFailure(command: Command | undefined, cause: unknown) {
     if (!command || !isMutationCommand(command)) return undefined;
     const attempt = attempts.get(command);
-    const status = failureStatus(cause) ?? (attempt?.progress.kind === "answered" ? attempt.progress.status : undefined);
-    const stage = await writeStage(attempt, cause, status);
+    const status = failureStatus(cause) ?? answeredStatus(attempt);
+    const stage = await writeStage(attempt, cause);
     const replaySafe = stage === "before_dispatch" || stage === "dispatched_rejected";
     // Of the answers with 429, only Clockify's own refusal is a rejection.
     const record = stage === "dispatched_rejected" && status === 429 ? currentRecords.get(command) : undefined;
@@ -218,20 +224,16 @@ export async function writeFailure(command: Command | undefined, cause: unknown)
         ...(record !== undefined && { retryable: false, recovery: readAgain(record) }),
         ...(!replaySafe && {
             retryable: false,
-            recovery:
-                stage === "applied_render_failed"
-                    ? "The write succeeded. Read back the affected records instead of repeating the command."
-                    : "Read back the affected records before repeating the command. The write may already have applied.",
+            recovery: "Read back the affected records before repeating the command. The write may already have applied.",
         }),
     };
 }
 
-async function writeStage(attempt: WriteAttempt | undefined, cause: unknown, status: number | undefined): Promise<WriteStage> {
+async function writeStage(attempt: WriteAttempt | undefined, cause: unknown): Promise<WriteStage> {
     if (attempt === undefined) return "before_dispatch";
-    const held = attempt.progress.kind === "unsent";
-    if (!held && (applied(attempt.progress) || (status !== undefined && isSuccess(status)))) return "applied_render_failed";
+    if (attempt.progress.kind === "applied") return "applied_render_failed";
     if (attempt.afterAppliedWrite) return "partially_applied";
-    if (held) return "dispatched_rejected";
+    if (attempt.progress.kind === "unsent") return "dispatched_rejected";
     const { classifyWriteOutcome, isClockifyRateLimitRefusal } = await import("@apet97/clockify115-sdk/errors");
     // Clockify's own rate-limit refusal, on every send, applied nothing.
     return classifyWriteOutcome(cause) === "definitely-failed" || isClockifyRateLimitRefusal(cause)

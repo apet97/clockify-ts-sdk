@@ -5,7 +5,8 @@ type Row = Record<string, unknown>;
 const isRow = (value: unknown): value is Row => value !== null && typeof value === "object" && !Array.isArray(value);
 const rowsIn = (value: unknown): Row[] => (Array.isArray(value) ? value.filter(isRow) : []);
 const text = (value: unknown): string => (typeof value === "string" ? value : "");
-const hours = (seconds: unknown): number | "" => (typeof seconds === "number" ? Math.round(seconds / 36) / 100 : "");
+/** Four decimals: with two, 30 entries of 20 minutes add up to 9.90 hours. */
+const hours = (seconds: unknown): number | "" => (typeof seconds === "number" ? Math.round(seconds / 0.36) / 10_000 : "");
 const price = (minor: unknown): string => (Number.isSafeInteger(minor) ? toMajor(minor as number).toFixed(2) : String(minor));
 const groupName = (group: Row): string => text(group.name) || text(group._id) || "(none)";
 

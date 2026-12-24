@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 
-
 import {
     buildClient,
     buildRoutingOptions,
@@ -8,6 +7,7 @@ import {
 } from "../src/client.js";
 import type { CliConfig } from "../src/config.js";
 import { UsageError } from "../src/failure.js";
+import { main } from "../src/index.js";
 
 const base: CliConfig = { apiKey: "k", workspaceId: "ws" };
 
@@ -20,6 +20,37 @@ describe("the API key", () => {
 
     it("may end in a line break, which a header drops", async () => {
         expect(await buildClient({ ...base, apiKey: "k\n" })).toBeDefined();
+    });
+});
+
+describe("a server that accepts the request and never answers", () => {
+    it.each([
+        ["a list ends after three tries of 30 seconds", ["tags", "list"], 3],
+        ["a report, which can run for minutes, still waits", ["reports", "summary"], 1],
+    ])("%s", async (_name, args, tries) => {
+        vi.useFakeTimers({ now: new Date("2026-12-16T12:00:00Z") });
+        const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        let hanging = 0;
+        vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+            const request = new Request(input, init);
+            if (request.url.endsWith("/user")) return Response.json({ settings: { timeZone: "UTC", weekStart: "MONDAY" } });
+            hanging += 1;
+            return new Promise((_resolve, reject) => { request.signal.addEventListener("abort", () => { reject(request.signal.reason as Error); }); });
+        });
+        try {
+            let code: number | undefined;
+            void main(["node", "clk115", "--json", ...args], { loadConfig: () => base, buildClient }).then((exit) => { code = exit; });
+            // The SDK loads its parts on the first call, which takes real time.
+            await vi.waitFor(() => { expect(hanging).toBe(1); }, { timeout: 20_000 });
+            await vi.advanceTimersByTimeAsync(120_000);
+
+            expect(hanging).toBe(tries);
+            expect(code).toBe(tries === 1 ? undefined : 1);
+            if (tries > 1) expect(String(error.mock.lastCall?.[0])).toMatch(/timed out/i);
+        } finally {
+            vi.useRealTimers();
+            vi.restoreAllMocks();
+        }
     });
 });
 

@@ -1,5 +1,5 @@
 import type { Capability, CapabilityEntity } from "@apet97/clockify115-sdk/capabilities";
-import type { ApplyResult, PlanProgress, WorkspacePlan } from "@apet97/clockify115-sdk/plan";
+import type { ApplyResult, JournalRecord, PlanJournal, PlanProgress, WorkspacePlan } from "@apet97/clockify115-sdk/plan";
 import { InvalidArgumentError, type Command } from "commander";
 
 import { UsageError } from "../failure.js";
@@ -123,6 +123,27 @@ async function stopped(output: OutputOptions, result: ApplyResult): Promise<neve
     throw new AlreadyReportedError();
 }
 
+/** The rows of a plan whose key the journal has for other content, as after a correction in the source file. */
+async function changedRows(plan: WorkspacePlan, journal: PlanJournal): Promise<{ message: string; recovery: string } | undefined> {
+    const rows: { key: string; record: JournalRecord }[] = [];
+    for (const { change, journalKey, fingerprint } of plan.items) {
+        const record = await journal.read(journalKey);
+        if (record && record.fingerprint !== fingerprint) rows.push({ key: JSON.stringify(change.key), record });
+    }
+    if (rows.length === 0) return undefined;
+    const list = (...states: JournalRecord["state"][]) => rows.filter(({ record }) => states.includes(record.state))
+        .map(({ key, record: { entityId } }) => entityId === undefined ? key : `${key} (${entityId})`).join(", ");
+    const applied = list("committed"), failed = list("failed"), open = list("pending", "reconcile");
+    return {
+        message: `The journal has other content under the key of ${rows.map(({ key }) => key).join(", ")}.`,
+        recovery: [
+            applied && `Already applied: ${applied}. Keep the journal, leave this out of the plan and correct the record with an update under a new key. A create under a new key makes a second record.`,
+            failed && `Not applied: ${failed}. Use a new key.`,
+            open && `Not known to be applied: ${open}. Compare it with Clockify and resolve its journal record before you go on.`,
+        ].filter(Boolean).join(" "),
+    };
+}
+
 async function apply(
     ws: Awaited<ReturnType<typeof workspace>>, plan: WorkspacePlan,
     options: { journal: string; budget: number }, output: OutputOptions,
@@ -148,10 +169,12 @@ async function apply(
         if (!storage && !invalid && !progress.length && !pending) throw error;
         const file = storage && error.cause instanceof JournalFileError ? error.cause : undefined;
         const code = storage || invalid ? error.code : pending ? "reconcile" : "partial";
-        const reason = file?.message ?? (storage || invalid ? error.message : "The plan stopped before completion.");
+        const changed = storage && error.code === "fingerprint-mismatch" ? await changedRows(plan, journal) : undefined;
+        const reason = changed?.message ?? file?.message ?? (storage || invalid ? error.message : "The plan stopped before completion.");
         const key = pending ? plan.items[progress.length]?.change.key : invalid ? error.key : undefined;
         const message = key === undefined ? reason : `Change ${JSON.stringify(key)}. ${reason}`;
         const recovery = pending ? RECONCILE
+            : changed ? changed.recovery
             : storage ? "Check the original journal and plan before continuing. Never switch journals to retry a write."
             : code === "budget" ? `Review all ${plan.counts.mutations} mutations, including completed changes, before choosing a budget.`
             : code === "scope" ? "Use the workspace and caller who reviewed this plan."

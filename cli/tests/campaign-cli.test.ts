@@ -494,6 +494,19 @@ it("CLI-19 classifies a completed name search independently of the search text",
     });
 });
 
+it("does not say that a write succeeded when something else than Clockify answered it with an empty 200", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => guardRead(input) ?? new Response(null, { status: 200 }));
+    expect(await main(["node", "clk115", "--json", "tags", "create", "Remote"], { loadConfig: () => config, buildClient })).toBe(1);
+    expect(JSON.parse(err[0]!)).toMatchObject({
+        error: "The write was answered with status 200, but without a record.",
+        stage: "dispatched_unknown",
+        status: 200,
+        replaySafe: false,
+        retryable: false,
+        recovery: "Read back the affected records before repeating the command. The write may already have applied.",
+    });
+});
+
 it("CLI-16 retains an injected SDK decode failure's successful HTTP status", async () => {
     const client = {
         balanceAssignment: {
@@ -504,7 +517,7 @@ it("CLI-16 retains an injected SDK decode failure's successful HTTP status", asy
     };
     expect(await run(["--json", ...balanceArgs], client)).toBe(1);
     expect(JSON.parse(err[0]!)).toMatchObject({
-        stage: "applied_render_failed",
+        stage: "dispatched_unknown",
         status: 201,
         replaySafe: false,
         retryable: false,
@@ -541,6 +554,19 @@ it("the built-in transport counts an earlier applied write", async () => {
     expect(JSON.parse(err[0]!)).toMatchObject({ stage: "partially_applied", replaySafe: false, retryable: false });
 });
 
+it("does not call a delete safe to repeat when the archive before it was answered without a record", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+        const guarded = guardRead(input);
+        if (guarded) return guarded;
+        const { method } = input as Request;
+        if (method === "GET") return Response.json(clientRecord({ id: "1", name: "Example" }));
+        if (method === "PUT") return new Response(null, { status: 200 });
+        return Response.json({ message: "Too many requests!" }, { status: 429, headers: { "Retry-After": "0" } });
+    });
+    expect(await main(["node", "clk115", "--json", "clients", "delete", "000000000000000000000001"], { loadConfig: () => config, buildClient })).toBe(1);
+    expect(JSON.parse(err[0]!)).toMatchObject({ status: 429, stage: "partially_applied", replaySafe: false, retryable: false });
+});
+
 it("the built-in transport does not count a prerequisite read as the write", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ code: 1, message: "No" }, { status: 404 }));
     expect(await main(["node", "clk115", "--json", "clients", "delete", "000000000000000000000001"], { loadConfig: () => config, buildClient })).toBe(1);
@@ -554,13 +580,13 @@ describe("CLI-24 scheduling create", () => {
     describe.each([["--publish"], []])("%s", (...flags: string[]) => {
         it.each([
             ["an empty list", []],
-            ["no body", undefined],
+            ["no body", undefined, "dispatched_unknown"],
             ["an object instead of a list", { id: "assignment" }],
             ["a null row", [null]],
             ["a row without an id", [{}]],
             ["a blank id", [{ id: " " }]],
             ["a numeric id", [{ id: 7 }]],
-        ])("reports an unconfirmed create and publishes nothing for %s", async (_label, rows) => {
+        ])("reports an unconfirmed create and publishes nothing for %s", async (_label, rows, stage = "applied_render_failed") => {
             const publish = vi.fn();
 
             const exit = await run([...args, ...flags], { scheduling: { createRecurring: async () => rows, publish } });
@@ -571,7 +597,7 @@ describe("CLI-24 scheduling create", () => {
             expect(JSON.parse(err[0]!)).toMatchObject({
                 ok: false,
                 error: expect.stringContaining(`clk115 scheduling list --from ${start} --to ${end} --json`),
-                stage: "applied_render_failed",
+                stage,
                 replaySafe: false,
                 retryable: false,
                 recovery: expect.stringMatching(/read back/i),

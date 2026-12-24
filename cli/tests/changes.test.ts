@@ -424,6 +424,39 @@ describe("durable progress", () => {
         expect(JSON.parse(conflict.err)).toMatchObject({ code: "fingerprint-mismatch", stage: "before_dispatch", replaySafe: false });
         expect(writes).toHaveLength(1);
     });
+
+    it("names each changed row of a corrected file and says how to correct what was applied", async () => {
+        const { state, plan, apply, writes } = session();
+        state.owner = true;
+        const rows = ["row-1", "row-2", "row-3", "row-4"].map(create);
+        expect((await apply(await plan(rows.slice(0, 3)))).code).toBe(0);
+
+        const corrected = rows.map((row, index) => (index === 0 || index === 2 ? { ...row, body: { name: `Corrected ${index}` } } : row));
+        const refused = JSON.parse((await apply(await plan(corrected))).err);
+        expect(refused.error).toBe('The journal has other content under the key of "row-1", "row-3".');
+        expect(refused.recovery).toBe(`Already applied: "row-1" (${created}), "row-3" (${created}). Keep the journal, leave this out of the plan and correct the record with an update under a new key. A create under a new key makes a second record.`);
+
+        const without = await apply(await plan([corrected[1]!, corrected[3]!, { ...rename, key: "row-1-corrected" }]));
+        expect(without.code, without.err).toBe(0);
+        expect(writes).toHaveLength(5);
+    });
+
+    it.each([
+        ["failed", 'Not applied: "row". Use a new key.'],
+        ["pending", 'Not known to be applied: "row". Compare it with Clockify and resolve its journal record before you go on.'],
+    ] as const)("tells a changed row whose first version is %s what to do", async (state, recovery) => {
+        const { plan, apply, writes } = session();
+        const { journalKey, fingerprint } = (await plan([create("row")])).items[0]!;
+        const store = planJournal(journal);
+        try {
+            await store.compareAndSet(journalKey, undefined, { revision: 1, fingerprint, state });
+        } finally {
+            store.close();
+        }
+        const refused = JSON.parse((await apply(await plan([{ ...create("row"), body: { name: "Corrected" } }]))).err);
+        expect(refused).toMatchObject({ error: 'The journal has other content under the key of "row".', recovery });
+        expect(writes).toEqual([]);
+    });
 });
 
 describe("local validation", () => {

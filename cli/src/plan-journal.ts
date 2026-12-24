@@ -24,8 +24,19 @@ function privateFile(path: string): boolean {
     return file.size === 0;
 }
 
+/** Node 22 prints a warning about its own SQLite module when it loads. It would stand before the JSON error on stderr. */
+function sqlite() {
+    const emitWarning = process.emitWarning.bind(process);
+    process.emitWarning = () => undefined;
+    try {
+        return process.getBuiltinModule("node:sqlite");
+    } finally {
+        process.emitWarning = emitWarning;
+    }
+}
+
 async function openJournal(path: string) {
-    const { DatabaseSync } = await import("node:sqlite");
+    const { DatabaseSync } = sqlite();
     const empty = privateFile(path);
     const db = new DatabaseSync(path);
     try {

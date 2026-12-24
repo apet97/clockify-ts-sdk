@@ -14,9 +14,28 @@ import type { WriteStage } from "./write-outcome.js";
 const paint = pc.createColors(true);
 
 let tableConstructor: typeof Table | undefined;
-function newTable(head: string[]): Table.Table {
+function tableLines(head: string[], rows: string[][], colWidths: number[] = []): string[] {
     tableConstructor ??= createRequire(import.meta.url)("cli-table3") as typeof Table;
-    return new tableConstructor({ head, style: { head: [], border: [] } });
+    const table = new tableConstructor({ head, style: { head: [], border: [] }, colWidths });
+    table.push(...rows);
+    return table.toString().split("\n");
+}
+
+/** cli-table3 compares each cell with every row above it. So a long table is drawn in parts of this many rows, all with the same widths. */
+const PART_ROWS = 50;
+
+function drawTable(head: string[], rows: string[][]): string {
+    if (rows.length <= PART_ROWS) return tableLines(head, rows).join("\n");
+    const parts = Array.from({ length: Math.ceil(rows.length / PART_ROWS) }, (_, index) => rows.slice(index * PART_ROWS, (index + 1) * PART_ROWS));
+    const widths = head.map(() => 0);
+    for (const part of parts) {
+        const [border = ""] = tableLines(head, part);
+        border.slice(1, -1).split("┬").forEach((line, column) => { widths[column] = Math.max(widths[column] ?? 0, line.length); });
+    }
+    const headLines = tableLines(head, [], widths).length - 1;
+    // Every part has the head and a bottom border. Only the first keeps the head, and only the last the border.
+    return parts.flatMap((part, index) =>
+        tableLines(head, part, widths).slice(index === 0 ? 0 : headLines, index === parts.length - 1 ? undefined : -1)).join("\n");
 }
 
 const TERMINAL_SEQUENCE = /(?:\u001b\[|\u009b)[\u0030-\u003f]*[\u0020-\u002f]*[\u0040-\u007e]|(?:\u001b[\]PX^_]|[\u0090\u0098\u009d\u009e\u009f])[^\u0007\u001b\u009c]*(?:\u0007|\u001b\\|\u009c)?|\u001b[\u0020-\u002f]*[\u0030-\u007e]?/gu;
@@ -186,11 +205,7 @@ export function printRecords(allRows: OutputRecord[], opts: OutputOptions): void
     }
     const headers = collectHeaders(rows);
     const labels = headers.map(terminalSafe);
-    const table = newTable(opts.color ? labels.map((h) => paint.bold(h)) : labels);
-    for (const row of rows) {
-        table.push(headers.map((h) => stringifyCell(row[h])));
-    }
-    console.log(table.toString());
+    console.log(drawTable(opts.color ? labels.map((h) => paint.bold(h)) : labels, rows.map((row) => headers.map((h) => stringifyCell(row[h])))));
 }
 
 export function printObject(whole: unknown, opts: OutputOptions): void {
@@ -200,13 +215,10 @@ export function printObject(whole: unknown, opts: OutputOptions): void {
     }
     warnUnknownFields([whole], opts);
     const obj = isRecord(whole) ? pickFields(whole, opts.fields) : { value: whole };
-    const table = newTable(
+    console.log(drawTable(
         opts.color ? [paint.bold("field"), paint.bold("value")] : ["field", "value"],
-    );
-    for (const [key, value] of Object.entries(obj)) {
-        table.push([terminalSafe(key), stringifyCell(value)]);
-    }
-    console.log(table.toString());
+        Object.entries(obj).map(([key, value]) => [terminalSafe(key), stringifyCell(value)]),
+    ));
 }
 
 export function printWarning(message: string, opts: Pick<OutputOptions, "color" | "errorColor">): void {

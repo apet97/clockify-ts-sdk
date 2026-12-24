@@ -9,7 +9,7 @@ import {
     type OutputOptions,
 } from "./output.js";
 import { followUpCommand, followUpText, rememberedFollowUp } from "./receipt.js";
-import { failureStatus, guardRefusal, writeFailure } from "./write-outcome.js";
+import { failureStatus, guardRefusal, isSuccess, writeFailure } from "./write-outcome.js";
 
 export { UsageError } from "./output.js";
 
@@ -135,7 +135,9 @@ export async function reportFailure(
     const detail = clockifyErrorDetail(err);
     // A walk of `api --all` names the page that failed; Clockify's sentence does not.
     const { page, statusCode: pageStatus, message: own } = (err ?? {}) as { page?: unknown; statusCode?: unknown; message?: unknown };
-    const message = guided?.message ?? (typeof page === "number" && detail !== own ? `HTTP ${String(pageStatus)} on page ${page}: ${detail}` : detail);
+    // A 2xx status and an unknown outcome: the command found no record in the answer, and its own error says only which field it missed.
+    const noRecord = err instanceof TypeError && write?.stage === "dispatched_unknown" && write.status !== undefined && isSuccess(write.status);
+    const message = noRecord ? `The write was answered with status ${write.status}, but without a record.` : guided?.message ?? (typeof page === "number" && detail !== own ? `HTTP ${String(pageStatus)} on page ${page}: ${detail}` : detail);
     const selectors = rememberedFollowUp(rootOf(failedCommand));
     const followUp = selectors === undefined ? {} : { followUp: selectors };
     const classified = guided
