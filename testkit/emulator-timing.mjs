@@ -1,4 +1,4 @@
-import { isDeepStrictEqual } from "node:util";
+import { isDeepStrictEqual } from "./entry-shapes.mjs";
 
 const visibilityRunEntries = 80;
 const maxReadAttempts = 6;

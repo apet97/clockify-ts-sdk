@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { ClockifyApiError, type ClockifyApi } from "../src/index.js";
-import { sharedReportConflicts, UnsafeUpdateError } from "../updates.js";
+import { sharedReportConflicts } from "../updates.js";
 
 interface Content { name?: string; type: "SUMMARY"; filter: Record<string, unknown> }
 interface Row { case: string; status: number; method: string; path: string; request: { body: Content }; response: Content & { id: string; filters?: Content } }
@@ -95,9 +95,8 @@ describe("sharedReportConflicts", () => {
         expect(await sharedReportConflicts(client({}).api, report, { filter: opened.filter })).toEqual(["filter"]);
     });
 
-    it("throws every other failure, and refuses a record without an ID", async () => {
+    it("throws every other failure", async () => {
         const failed = new ClockifyApiError({ message: "down", statusCode: 503 });
         await expect(sharedReportConflicts(client(failed).api, report, { filter: opened.filter })).rejects.toBe(failed);
-        await expect(sharedReportConflicts(client().api, { type: "SUMMARY" }, { filter: opened.filter })).rejects.toThrow(UnsafeUpdateError);
     });
 });

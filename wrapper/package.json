@@ -26,6 +26,18 @@
   "module": "./dist/esm/index.js",
   "types": "./dist/esm/index.d.ts",
   "sideEffects": false,
+  "typesVersions": {
+    "*": {
+      "api": [
+        "./dist/esm/src/api/index.d.ts"
+      ],
+      "*": [
+        "./dist/esm/*",
+        "./dist/*",
+        "*"
+      ]
+    }
+  },
   "exports": {
     ".": {
       "import": {
@@ -35,6 +47,16 @@
       "require": {
         "types": "./dist/cjs/index.d.ts",
         "default": "./dist/cjs/index.js"
+      }
+    },
+    "./api": {
+      "import": {
+        "types": "./dist/esm/src/api/index.d.ts",
+        "default": "./dist/esm/src/api/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/src/api/index.d.ts",
+        "default": "./dist/cjs/src/api/index.js"
       }
     },
     "./create-client": {

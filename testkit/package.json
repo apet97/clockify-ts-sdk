@@ -24,6 +24,20 @@
   "main": "./dist/index.cjs",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.mts",
+  "typesVersions": {
+    "*": {
+      "server": [
+        "./dist/mock-clockify-server.d.cts"
+      ],
+      "addon": [
+        "./dist/index.d.cts"
+      ],
+      "*": [
+        "./dist/*.d.cts",
+        "*"
+      ]
+    }
+  },
   "exports": {
     ".": {
       "import": {

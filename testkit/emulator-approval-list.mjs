@@ -1,13 +1,12 @@
 // The list of approval requests: who reads it, its filters, its order and what an item shows.
 // Measured in live-approval-requests.json, live-approval-weeks.json, live-approval-details.json, live-approval-types.json, live-approval-order.json,
 // live-approved-form.json, live-pending-changes.json and addon-tokens-approvals.json (spec/evidence/recordings/).
-import { isDeepStrictEqual } from "node:util";
 import { heldRecords, valueSources } from "./emulator-approval-records.mjs";
 import { administers } from "./emulator-controls.mjs";
 import { entryLocked, expenseRow } from "./emulator-expenses.mjs";
 import { denied, manages, onlyQuery, outOfSet, refusal, success, workspaceMember } from "./emulator-people-rules.mjs";
 import { explained, find, outside } from "./emulator-values.mjs";
-import { formatDuration, zonedInterval } from "./entry-shapes.mjs";
+import { formatDuration, zonedInterval, isDeepStrictEqual } from "./entry-shapes.mjs";
 
 const live = "live-approval-requests.json#/rows/", details = "live-approval-details.json#/rows/", records = "live-pending-records.json#/rows/";
 export const requestTypes = ["TIMESHEET_AND_EXPENSE", "TIMESHEET", "EXPENSE"];

@@ -125,7 +125,9 @@ export interface ChangeWebhookOptions extends Pick<WebhookReceiverOptions, "expe
 }
 
 /** A single reader. Breaking out of a for-await loop closes it. Each independent consumer needs its own feed. */
-export interface ChangeFeed extends AsyncIterableIterator<RecordChange, void, void> {
+export interface ChangeFeed extends AsyncIterator<RecordChange, void, void> {
+    // Not AsyncIterableIterator<RecordChange, void, void>: it has one type argument before TypeScript 5.6, and a loop over the feed then does not compile.
+    [Symbol.asyncIterator](): ChangeFeed;
     /** Refresh all eight collections. A failed scan publishes nothing. */
     reconcile(): Promise<ChangeCheckpoint>;
     /** Read the current local mirror and its matching cursor without contacting Clockify. */

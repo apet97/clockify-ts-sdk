@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { isDeepStrictEqual } from "node:util";
+import { isDeepStrictEqual } from "./plain-equal.mjs";
 
 const maxItemOrder = 2_147_483_647;
 const minRedactedSecretLength = 6;

@@ -48,6 +48,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 - The next step of a connection error and the README say how to use a proxy: `NODE_USE_ENV_PROXY=1` beside `HTTPS_PROXY`. Node.js ignores `HTTPS_PROXY` alone, and the error said only to check the proxy.
 - The README says that the Claude Code plugin does not install the CLI and the MCP server, and what to install first.
 - The help of `entries list` names `reports detailed` for the time of other people.
+- `approvals`, `log`, `start`, `stop` and `shared-reports list` read the ID of a record without a fallback for a missing one, because the SDK's types now require it. The output stays the same.
 - An error for a name that exists has the `code` `name_reserved_after_delete` in JSON output. In 0.2.0 it was `invalid_request`.
 - The CLI is built with TypeScript 7.1.2 (before: 7.0.2). The compiler writes the same JavaScript.
 - `operations show` prints `replacedBy` for the four `PATCH` operations that clear or reset what their body leaves out: memberships, estimates and custom fields of a project, and recurring assignments.

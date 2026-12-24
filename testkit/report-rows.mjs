@@ -1,7 +1,5 @@
-import { isDeepStrictEqual } from "node:util";
-
 import { DETAILED_REPORT_MAX_PAGE_SIZE } from "./emulator-behavior.generated.mjs";
-import { assertNever } from "./entry-shapes.mjs";
+import { assertNever, isDeepStrictEqual } from "./entry-shapes.mjs";
 
 /** Highest detailed report page that the SDK and the local servers accept. */
 export const maxReportPage = 2_147_483_647;

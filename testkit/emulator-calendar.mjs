@@ -1,4 +1,4 @@
-import { isDeepStrictEqual as equal } from "node:util";
+import { isDeepStrictEqual as equal } from "./entry-shapes.mjs";
 import { rosterAssignment } from "./emulator-controls.mjs";
 import { explained, outside } from "./emulator-values.mjs";
 

@@ -1,5 +1,4 @@
-import { isDeepStrictEqual } from "node:util";
-import { entryReply, entrySecond } from "./entry-shapes.mjs";
+import { entryReply, entrySecond, isDeepStrictEqual } from "./entry-shapes.mjs";
 import { isApproved } from "./emulator-approval-records.mjs";
 import { assignedTask } from "./emulator-controls.mjs";
 

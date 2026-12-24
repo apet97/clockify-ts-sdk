@@ -43249,11 +43249,19 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ApprovalRequestDtoV1/required",
+   "value": [
+    "id"
+   ]
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ApprovalRequestDtoV1",
    "keys": [
     "description",
     "properties",
+    "required",
     "type"
    ]
   },
@@ -45135,12 +45143,7 @@
       "type": "array"
      },
      "totals": {
-      "description": "Attendance report totals.",
-      "items": {
-       "additionalProperties": true,
-       "type": "object"
-      },
-      "type": "array"
+      "$ref": "#/components/schemas/AttendanceTotals"
      }
     },
     "type": "object"
@@ -45242,6 +45245,78 @@
     "properties",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/AttendanceTotals",
+   "value": {
+    "additionalProperties": true,
+    "description": "Totals of the whole attendance report, not of the page. Durations are in seconds.",
+    "properties": {
+     "balance": {
+      "description": "Tracked time minus capacity.",
+      "format": "int64",
+      "type": "integer"
+     },
+     "break": {
+      "description": "Break duration.",
+      "format": "int64",
+      "type": "integer"
+     },
+     "capacity": {
+      "description": "Work capacity of the period.",
+      "format": "int64",
+      "type": "integer"
+     },
+     "entriesCount": {
+      "description": "Number of rows of the whole report.",
+      "format": "int64",
+      "type": "integer"
+     },
+     "overtime": {
+      "description": "Overtime duration.",
+      "format": "int64",
+      "type": "integer"
+     },
+     "period": {
+      "description": "First and last day of the report.",
+      "properties": {
+       "end": {
+        "description": "Last day, YYYY-MM-DD.",
+        "example": "2022-03-15",
+        "type": "string"
+       },
+       "start": {
+        "description": "First day, YYYY-MM-DD.",
+        "example": "2022-03-15",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "remainingCapacity": {
+      "description": "Remaining capacity.",
+      "format": "int64",
+      "type": "integer"
+     },
+     "timeOff": {
+      "description": "Time off duration.",
+      "format": "int64",
+      "type": "integer"
+     },
+     "toil": {
+      "description": "Time off in lieu.",
+      "format": "int64",
+      "type": "integer"
+     },
+     "totalDuration": {
+      "description": "Total duration.",
+      "format": "int64",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
   },
   {
    "op": "add",
@@ -50460,6 +50535,9 @@
       "type": "string"
      }
     },
+    "required": [
+     "id"
+    ],
     "type": "object"
    }
   },
@@ -51158,17 +51236,28 @@
   },
   {
    "op": "remove",
+   "path": "/components/schemas/CustomFieldValueDtoV1/properties/type/type",
+   "was": "e9e5c1c9e4f62773"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/CustomFieldValueDtoV1/properties/type/description",
+   "was": "5a7ea39055142553"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/CustomFieldValueDtoV1/properties/type/example",
+   "was": "619a370f394ca07b"
+  },
+  {
+   "op": "remove",
    "path": "/components/schemas/CustomFieldValueDtoV1/properties/type/default",
    "was": "12ae32cb1ec02d01"
   },
   {
-   "op": "order",
-   "path": "/components/schemas/CustomFieldValueDtoV1/properties/type",
-   "keys": [
-    "description",
-    "example",
-    "type"
-   ]
+   "op": "add",
+   "path": "/components/schemas/CustomFieldValueDtoV1/properties/type/$ref",
+   "value": "#/components/schemas/CustomFieldType"
   },
   {
    "op": "remove",
@@ -53334,12 +53423,20 @@
    }
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ExpenseCategoryDtoV1/required",
+   "value": [
+    "id"
+   ]
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ExpenseCategoryDtoV1",
    "keys": [
     "description",
     "example",
     "properties",
+    "required",
     "type"
    ]
   },
@@ -53869,12 +53966,20 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ExpenseDtoV1/required",
+   "value": [
+    "id"
+   ]
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ExpenseDtoV1",
    "keys": [
     "description",
     "example",
     "properties",
+    "required",
     "type"
    ]
   },
@@ -54476,10 +54581,21 @@
    ]
   },
   {
+   "op": "remove",
+   "path": "/components/schemas/ExpenseReportDtoV1/properties/id",
+   "was": "48d9f9b06b78cae9"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/ExpenseReportDtoV1/properties/locked",
+   "was": "9d88de16f287768c"
+  },
+  {
    "op": "add",
    "path": "/components/schemas/ExpenseReportDtoV1/properties/_id",
    "value": {
     "description": "Expense identifier.",
+    "example": "5b715612b079875110791122",
     "type": "string"
    }
   },
@@ -54547,6 +54663,23 @@
     "description",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportDtoV1/properties/clientName",
+   "value": {
+    "description": "Client name. Absent on an expense without a client.",
+    "type": "string"
+   }
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportDtoV1/properties/currency",
+   "value": {
+    "description": "Currency code of the amount.",
+    "example": "USD",
+    "type": "string"
+   }
   },
   {
    "op": "order",
@@ -54681,27 +54814,12 @@
    ]
   },
   {
-   "op": "replace",
-   "path": "/components/schemas/ExpenseReportDtoV1/properties/id/description",
-   "was": "fa7766c9288f2d66",
-   "value": "Not in any recorded answer: Clockify sends the identifier as `_id`."
-  },
-  {
-   "op": "order",
-   "path": "/components/schemas/ExpenseReportDtoV1/properties/id",
-   "keys": [
-    "description",
-    "example",
-    "type"
-   ]
-  },
-  {
-   "op": "order",
-   "path": "/components/schemas/ExpenseReportDtoV1/properties/locked",
-   "keys": [
-    "description",
-    "type"
-   ]
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportDtoV1/properties/isLocked",
+   "value": {
+    "description": "Whether the expense is locked.",
+    "type": "boolean"
+   }
   },
   {
    "op": "order",
@@ -54760,6 +54878,23 @@
     "description",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportDtoV1/properties/taskId",
+   "value": {
+    "description": "Task identifier.",
+    "nullable": true,
+    "type": "string"
+   }
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportDtoV1/properties/taskName",
+   "value": {
+    "description": "Task name. Absent on an expense without a task.",
+    "type": "string"
+   }
   },
   {
    "op": "order",
@@ -54823,19 +54958,22 @@
     "categoryId",
     "categoryName",
     "categoryUnit",
+    "clientName",
+    "currency",
     "date",
     "exportFields",
     "fileId",
     "fileName",
-    "id",
     "invoicingInfo",
-    "locked",
+    "isLocked",
     "notes",
     "projectColor",
     "projectId",
     "projectName",
     "quantity",
     "reportName",
+    "taskId",
+    "taskName",
     "time",
     "userEmail",
     "userId",
@@ -56161,6 +56299,9 @@
       "type": "string"
      }
     },
+    "required": [
+     "id"
+    ],
     "type": "object"
    }
   },
@@ -56860,6 +57001,9 @@
       "type": "string"
      }
     },
+    "required": [
+     "id"
+    ],
     "type": "object"
    }
   },
@@ -57236,6 +57380,9 @@
       "type": "array"
      }
     },
+    "required": [
+     "id"
+    ],
     "type": "object"
    }
   },
@@ -61362,11 +61509,19 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/Policy/required",
+   "value": [
+    "id"
+   ]
+  },
+  {
    "op": "order",
    "path": "/components/schemas/Policy",
    "keys": [
     "description",
     "properties",
+    "required",
     "type"
    ]
   },
@@ -61596,9 +61751,24 @@
       "$ref": "#/components/schemas/CostRateDtoV1"
      },
      "currency": {
-      "description": "Currency returned by GET /projects/{projectId} with hydrated=true.",
+      "description": "Currency of the project, only in an answer with hydrated=true.",
       "nullable": true,
-      "type": "string"
+      "properties": {
+       "code": {
+        "description": "Currency code.",
+        "example": "USD",
+        "type": "string"
+       },
+       "id": {
+        "description": "Currency identifier.",
+        "type": "string"
+       }
+      },
+      "required": [
+       "code",
+       "id"
+      ],
+      "type": "object"
      },
      "customFields": {
       "description": "Hydrated project custom fields, returned with hydrated=true.",
@@ -63717,17 +63887,17 @@
       "type": "string"
      },
      "visibleToUserGroups": {
+      "description": "IDs of the user groups that see a private report. The list of shared reports gives the names too.",
       "items": {
-       "additionalProperties": true,
-       "type": "object"
+       "type": "string"
       },
       "nullable": true,
       "type": "array"
      },
      "visibleToUsers": {
+      "description": "IDs of the users that see a private report. The list of shared reports gives the names too.",
       "items": {
-       "additionalProperties": true,
-       "type": "object"
+       "type": "string"
       },
       "nullable": true,
       "type": "array"
@@ -63737,6 +63907,9 @@
       "type": "string"
      }
     },
+    "required": [
+     "id"
+    ],
     "type": "object"
    }
   },
@@ -64182,11 +64355,100 @@
      },
      "reports": {
       "items": {
-       "$ref": "#/components/schemas/SharedReport"
+       "$ref": "#/components/schemas/SharedReportListItem"
       },
       "type": "array"
      }
     },
+    "type": "object"
+   }
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/SharedReportListItem",
+   "value": {
+    "description": "A shared report in the list. A viewer has an ID and a name here, and only an ID in the answer to a create or an update.",
+    "properties": {
+     "filter": {
+      "$ref": "#/components/schemas/SharedReportStoredFilter"
+     },
+     "fixedDate": {
+      "nullable": true,
+      "type": "boolean"
+     },
+     "id": {
+      "type": "string"
+     },
+     "isPublic": {
+      "type": "boolean"
+     },
+     "link": {
+      "nullable": true,
+      "type": "string"
+     },
+     "name": {
+      "nullable": true,
+      "type": "string"
+     },
+     "reportAuthor": {
+      "nullable": true,
+      "type": "string"
+     },
+     "type": {
+      "$ref": "#/components/schemas/SharedReportCreate/properties/type"
+     },
+     "userId": {
+      "nullable": true,
+      "type": "string"
+     },
+     "visibleToUserGroups": {
+      "description": "The user groups that see a private report.",
+      "items": {
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "id",
+        "name"
+       ],
+       "type": "object"
+      },
+      "nullable": true,
+      "type": "array"
+     },
+     "visibleToUsers": {
+      "description": "The users that see a private report.",
+      "items": {
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "id",
+        "name"
+       ],
+       "type": "object"
+      },
+      "nullable": true,
+      "type": "array"
+     },
+     "workspaceId": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "required": [
+     "id"
+    ],
     "type": "object"
    }
   },
@@ -66796,12 +67058,7 @@
       "type": "string"
      },
      "type": {
-      "enum": [
-       "WORKSPACE",
-       "PROJECT",
-       "TIMEENTRY"
-      ],
-      "type": "string"
+      "$ref": "#/components/schemas/CustomFieldType"
      },
      "value": {
       "nullable": true
@@ -66902,6 +67159,9 @@
       "type": "string"
      }
     },
+    "required": [
+     "id"
+    ],
     "type": "object"
    }
   },
@@ -67178,6 +67438,16 @@
    "value": true
   },
   {
+   "op": "remove",
+   "path": "/components/schemas/TimeEntryDto/properties/get_id",
+   "was": "63bc6c8e3092735f"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/TimeEntryDto/properties/locked",
+   "was": "7cb541e84f226754"
+  },
+  {
    "op": "add",
    "path": "/components/schemas/TimeEntryDto/properties/_id",
    "value": {
@@ -67287,52 +67557,12 @@
    ]
   },
   {
-   "op": "remove",
-   "path": "/components/schemas/TimeEntryDto/properties/get_id/example",
-   "was": "25072f18f7ef0033"
-  },
-  {
-   "op": "replace",
-   "path": "/components/schemas/TimeEntryDto/properties/get_id/description",
-   "was": "0b1f570264348f16",
-   "value": "Only in Clockify's own document, not in any recorded answer: Clockify sends the identifier as `_id`."
-  },
-  {
-   "op": "order",
-   "path": "/components/schemas/TimeEntryDto/properties/get_id",
-   "keys": [
-    "description",
-    "type"
-   ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/TimeEntryDto/properties/id",
-   "value": {
-    "description": "Not in any recorded answer: Clockify sends the identifier as `_id`.",
-    "type": "string"
-   }
-  },
-  {
    "op": "add",
    "path": "/components/schemas/TimeEntryDto/properties/isLocked",
    "value": {
     "description": "Whether the time entry is locked.",
     "type": "boolean"
    }
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/TimeEntryDto/properties/locked/description",
-   "value": "Only in Clockify's own document, not in any recorded answer: Clockify sends `isLocked`."
-  },
-  {
-   "op": "order",
-   "path": "/components/schemas/TimeEntryDto/properties/locked",
-   "keys": [
-    "description",
-    "type"
-   ]
   },
   {
    "op": "replace",
@@ -67536,10 +67766,7 @@
     "clientId",
     "clientName",
     "description",
-    "get_id",
-    "id",
     "isLocked",
-    "locked",
     "projectColor",
     "projectId",
     "projectName",
@@ -69459,12 +69686,20 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/TimeOffRequestFullV1Dto/required",
+   "value": [
+    "id"
+   ]
+  },
+  {
    "op": "order",
    "path": "/components/schemas/TimeOffRequestFullV1Dto",
    "keys": [
     "description",
     "example",
     "properties",
+    "required",
     "type"
    ]
   },
@@ -73482,12 +73717,20 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/UserGroupDtoV1/required",
+   "value": [
+    "id"
+   ]
+  },
+  {
    "op": "order",
    "path": "/components/schemas/UserGroupDtoV1",
    "keys": [
     "description",
     "example",
     "properties",
+    "required",
     "type"
    ]
   },
@@ -74586,6 +74829,9 @@
       "x-sourceDefault": "##default"
      }
     },
+    "required": [
+     "id"
+    ],
     "type": "object",
     "description": "Live webhook records do not return entityType, feature, payloadType, or validSourceTypes."
    }
@@ -76476,12 +76722,20 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/Workspace/required",
+   "value": [
+    "id"
+   ]
+  },
+  {
    "op": "order",
    "path": "/components/schemas/Workspace",
    "keys": [
     "additionalProperties",
     "description",
     "properties",
+    "required",
     "type"
    ]
   },
@@ -77896,6 +78150,7 @@
     "AttendanceReportRequest",
     "AttendanceReportResponse",
     "AuditFilter",
+    "AttendanceTotals",
     "AuditLogAction",
     "AuditLogEntry",
     "AuditLogRequest",
@@ -78097,6 +78352,7 @@
     "SharedReportFilter",
     "SharedReportGroupRow",
     "SharedReportListEnvelope",
+    "SharedReportListItem",
     "SharedReportTotals",
     "SortOrder",
     "StatusFilter",

@@ -14892,6 +14892,8 @@ components:
         workspaceId:
           description: Represents workspace identifier across the system.
           type: string
+      required:
+        - id
       type: object
     ApprovalRequestFilterState:
       enum:
@@ -15391,11 +15393,7 @@ components:
             $ref: "#/components/schemas/AttendanceDto"
           type: array
         totals:
-          description: Attendance report totals.
-          items:
-            additionalProperties: true
-            type: object
-          type: array
+          $ref: "#/components/schemas/AttendanceTotals"
       type: object
     AuditFilter:
       additionalProperties: false
@@ -15414,6 +15412,59 @@ components:
         withoutTask:
           description: Whether to filter entries without a task.
           type: boolean
+      type: object
+    AttendanceTotals:
+      additionalProperties: true
+      description: Totals of the whole attendance report, not of the page. Durations are in seconds.
+      properties:
+        balance:
+          description: Tracked time minus capacity.
+          format: int64
+          type: integer
+        break:
+          description: Break duration.
+          format: int64
+          type: integer
+        capacity:
+          description: Work capacity of the period.
+          format: int64
+          type: integer
+        entriesCount:
+          description: Number of rows of the whole report.
+          format: int64
+          type: integer
+        overtime:
+          description: Overtime duration.
+          format: int64
+          type: integer
+        period:
+          description: First and last day of the report.
+          properties:
+            end:
+              description: Last day, YYYY-MM-DD.
+              example: 2022-03-15
+              type: string
+            start:
+              description: First day, YYYY-MM-DD.
+              example: 2022-03-15
+              type: string
+          type: object
+        remainingCapacity:
+          description: Remaining capacity.
+          format: int64
+          type: integer
+        timeOff:
+          description: Time off duration.
+          format: int64
+          type: integer
+        toil:
+          description: Time off in lieu.
+          format: int64
+          type: integer
+        totalDuration:
+          description: Total duration.
+          format: int64
+          type: integer
       type: object
     AuditLogAction:
       enum:
@@ -16852,6 +16903,8 @@ components:
         workspaceId:
           description: Represents workspace identifier across the system.
           type: string
+      required:
+        - id
       type: object
     CustomFieldDefaultValue:
       description: Custom field default value for a project.
@@ -17035,9 +17088,7 @@ components:
           example: 64c777ddd3fcab07cfbb210c
           type: string
         type:
-          description: Represents a custom field value source type.
-          example: WORKSPACE
-          type: string
+          $ref: "#/components/schemas/CustomFieldType"
         value:
           description: Represents custom field value.
           example: 20231211-12345
@@ -17735,6 +17786,8 @@ components:
           description: Live expense category responses may include status:null.
           nullable: true
           type: string
+      required:
+        - id
       type: object
     ExpenseCategoryRequest:
       description: Request body for adding or updating an expense category.
@@ -17953,6 +18006,8 @@ components:
           default: "##default"
           description: Represents workspace identifier across the system.
           type: string
+      required:
+        - id
       type: object
     ExpenseFieldsForDetailedGroup:
       enum:
@@ -18072,6 +18127,7 @@ components:
       properties:
         _id:
           description: Expense identifier.
+          example: 5b715612b079875110791122
           type: string
         amount:
           description: Represents expenses amount.
@@ -18097,6 +18153,13 @@ components:
           type: string
         categoryUnit:
           description: Represents category's unit.
+          type: string
+        clientName:
+          description: Client name. Absent on an expense without a client.
+          type: string
+        currency:
+          description: Currency code of the amount.
+          example: USD
           type: string
         date:
           description: Represents expenses date in YYYY-MM-DDTHH:MM:SS.ssssssZ format.
@@ -18197,14 +18260,10 @@ components:
         fileName:
           description: Represents expenses file name.
           type: string
-        id:
-          description: "Not in any recorded answer: Clockify sends the identifier as `_id`."
-          example: 5b715612b079875110791122
-          type: string
         invoicingInfo:
           $ref: "#/components/schemas/invoicingInfo"
-        locked:
-          description: Indicates whether the expenses is locked.
+        isLocked:
+          description: Whether the expense is locked.
           type: boolean
         notes:
           description: Represents expenses note.
@@ -18228,6 +18287,13 @@ components:
           type: number
         reportName:
           description: Represents expense name.
+          type: string
+        taskId:
+          description: Task identifier.
+          nullable: true
+          type: string
+        taskName:
+          description: Task name. Absent on an expense without a task.
           type: string
         time:
           description: Represents expense time.
@@ -18811,6 +18877,8 @@ components:
         workspaceId:
           description: Represents workspace identifier across the system.
           type: string
+      required:
+        - id
       type: object
     HourlyRateDtoV1:
       description: Represents an hourly rate object.
@@ -18991,6 +19059,8 @@ components:
           default: "##default"
           description: Represents an invoice number.
           type: string
+      required:
+        - id
       type: object
     InvoiceDefaultSettingsRequestV1:
       description: Represents an invoice default settings request object.
@@ -19191,6 +19261,8 @@ components:
           items:
             $ref: "#/components/schemas/VisibleZeroFieldsInvoice"
           type: array
+      required:
+        - id
       type: object
     InvoiceDtoV1:
       description: Represents an invoice summary.
@@ -20405,6 +20477,8 @@ components:
         workspaceId:
           description: Represents workspace identifier across the system.
           type: string
+      required:
+        - id
       type: object
     PolicyApprovalDto:
       description: Represents policy approval settings.
@@ -20479,9 +20553,20 @@ components:
         costRate:
           $ref: "#/components/schemas/CostRateDtoV1"
         currency:
-          description: Currency returned by GET /projects/{projectId} with hydrated=true.
+          description: Currency of the project, only in an answer with hydrated=true.
           nullable: true
-          type: string
+          properties:
+            code:
+              description: Currency code.
+              example: USD
+              type: string
+            id:
+              description: Currency identifier.
+              type: string
+          required:
+            - code
+            - id
+          type: object
         customFields:
           description: Hydrated project custom fields, returned with hydrated=true.
           items:
@@ -21098,20 +21183,22 @@ components:
           nullable: true
           type: string
         visibleToUserGroups:
+          description: IDs of the user groups that see a private report. The list of shared reports gives the names too.
           items:
-            additionalProperties: true
-            type: object
+            type: string
           nullable: true
           type: array
         visibleToUsers:
+          description: IDs of the users that see a private report. The list of shared reports gives the names too.
           items:
-            additionalProperties: true
-            type: object
+            type: string
           nullable: true
           type: array
         workspaceId:
           nullable: true
           type: string
+      required:
+        - id
       type: object
     SharedReportCreate:
       description: |
@@ -21278,8 +21365,68 @@ components:
           type: integer
         reports:
           items:
-            $ref: "#/components/schemas/SharedReport"
+            $ref: "#/components/schemas/SharedReportListItem"
           type: array
+      type: object
+    SharedReportListItem:
+      description: A shared report in the list. A viewer has an ID and a name here, and only an ID in the answer to a create or an update.
+      properties:
+        filter:
+          $ref: "#/components/schemas/SharedReportStoredFilter"
+        fixedDate:
+          nullable: true
+          type: boolean
+        id:
+          type: string
+        isPublic:
+          type: boolean
+        link:
+          nullable: true
+          type: string
+        name:
+          nullable: true
+          type: string
+        reportAuthor:
+          nullable: true
+          type: string
+        type:
+          $ref: "#/components/schemas/SharedReportCreate/properties/type"
+        userId:
+          nullable: true
+          type: string
+        visibleToUserGroups:
+          description: The user groups that see a private report.
+          items:
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+            required:
+              - id
+              - name
+            type: object
+          nullable: true
+          type: array
+        visibleToUsers:
+          description: The users that see a private report.
+          items:
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+            required:
+              - id
+              - name
+            type: object
+          nullable: true
+          type: array
+        workspaceId:
+          nullable: true
+          type: string
+      required:
+        - id
       type: object
     SharedReportTotals:
       additionalProperties: true
@@ -22091,11 +22238,7 @@ components:
         timeEntryId:
           type: string
         type:
-          enum:
-            - WORKSPACE
-            - PROJECT
-            - TIMEENTRY
-          type: string
+          $ref: "#/components/schemas/CustomFieldType"
         value:
           nullable: true
       type: object
@@ -22164,6 +22307,8 @@ components:
           type: string
         workspaceId:
           type: string
+      required:
+        - id
       type: object
     TimeEntriesTimeIntervalDto:
       properties:
@@ -22375,17 +22520,8 @@ components:
         description:
           description: Time entry description.
           type: string
-        get_id:
-          description: "Only in Clockify's own document, not in any recorded answer: Clockify sends the identifier as `_id`."
-          type: string
-        id:
-          description: "Not in any recorded answer: Clockify sends the identifier as `_id`."
-          type: string
         isLocked:
           description: Whether the time entry is locked.
-          type: boolean
-        locked:
-          description: "Only in Clockify's own document, not in any recorded answer: Clockify sends `isLocked`."
           type: boolean
         projectColor:
           description: Project color.
@@ -22972,6 +23108,8 @@ components:
           description: Represents workspace identifier across the system.
           type: string
           x-clockify-default: "##default"
+      required:
+        - id
       type: object
     TimeOffRequestPeriodDto:
       description: Represents the period of the time off request.
@@ -24011,6 +24149,8 @@ components:
           description: Represents a workspace identifier across the system.
           type: string
           x-clockify-default: "##default"
+      required:
+        - id
       type: object
     UserGroupIdsSchema:
       description: Provide list with user group ids and corresponding status.
@@ -24358,6 +24498,8 @@ components:
           description: Represents workspace identifier across the system.
           type: string
           x-sourceDefault: "##default"
+      required:
+        - id
       type: object
       description: Live webhook records do not return entityType, feature, payloadType, or validSourceTypes.
     WebhookEntityType:
@@ -24985,6 +25127,8 @@ components:
           $ref: "#/components/schemas/WorkspaceSubdomainDtoV1"
         workspaceSettings:
           $ref: "#/components/schemas/WorkspaceSettingsDtoV1"
+      required:
+        - id
       type: object
     WorkspaceExpensesDtoV1:
       description: Response returned by the workspace expenses endpoint.

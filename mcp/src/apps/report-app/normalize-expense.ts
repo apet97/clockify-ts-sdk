@@ -104,7 +104,7 @@ function expenseRow(row: ClockifyApi.ExpenseReportDtoV1, mixed: boolean, budget:
         invoiced:
             row.invoicingInfo?.manuallyInvoiced === true ||
             optionalText(row.invoicingInfo?.invoiceId, budget) !== null,
-        locked: optionalBoolean(row.locked),
+        locked: optionalBoolean(row.isLocked),
         receiptFileName: optionalText(row.fileName, budget),
     };
 }

@@ -1,7 +1,6 @@
 // The time entries that Clockify writes by itself for a day off, when the policy or the holiday asks for them (automaticTimeEntryCreation). Measured in
 // three recordings of spec/evidence/recordings/: live-time-off-entries.json, live-automatic-days.json (rows 13 to 54) for each kind of request, and
 // live-automatic-now.json (rows 12 to 22) for hours off of today.
-import { isDeepStrictEqual } from "node:util";
 import { fieldValues, inApprovedWeek } from "./emulator-approval-records.mjs";
 import { datesBetween, holidaysOf } from "./emulator-holidays.mjs";
 import { onWeekdays, workingTime } from "./emulator-member-profiles.mjs";
@@ -9,7 +8,7 @@ import { entryRates, membershipState } from "./emulator-people-rules.mjs";
 import { localDate, localTime } from "./emulator-report-entries.mjs";
 import { daysOff } from "./emulator-timeoff.mjs";
 import { explained, find, outside, stamp } from "./emulator-values.mjs";
-import { isoDuration } from "./entry-shapes.mjs";
+import { isoDuration, isDeepStrictEqual } from "./entry-shapes.mjs";
 import { wallClockInstant } from "./report-rows.mjs";
 
 const minute = 60_000, hour = 60 * minute;

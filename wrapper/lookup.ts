@@ -202,7 +202,7 @@ export function findSharedReport(
     client: Client<"sharedReports">,
     { workspaceId, sharedReportId }: { workspaceId: string; sharedReportId: string },
     options?: LookupOptions,
-): Promise<ClockifyApi.SharedReport | undefined> {
+): Promise<ClockifyApi.SharedReportListItem | undefined> {
     return findInWholeList(
         sharedReportId,
         async (page, request) =>

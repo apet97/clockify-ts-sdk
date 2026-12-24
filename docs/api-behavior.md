@@ -172,6 +172,10 @@ has every recorded refusal.
 | Invoices, expenses, time off, holidays, scheduling, custom fields: `Access Denied` | 403 | 501 |
 | Project settings and rates | 403 | |
 
+Billable rates are not part of Free. A user reported in June 2026 that the rows of the detailed report no longer have a
+rate and an amount there ([forum](https://forum.clockify.me/t/breaking-change-to-the-reports-detailed-time-entry/10035)).
+This is not measured, and the twin still answers 0. Treat a missing field as unknown, not as 0.
+
 The 403 answers speak of a permission, not of the plan: read the workspace's `features` to tell the two apart.
 
 `planGuard(client, workspaceId)` refuses a call before it is sent. It reads the plan, `features` and
@@ -516,6 +520,11 @@ the PUT accepts, and applies only your change. It refuses a record without a fie
 - Custom fields are read as `customFieldValues` and written as `customFields`. A write under the read name succeeds
   and stores nothing.
 - A create without `start` starts a timer at the server's time.
+- A create without `billable`, or with null, saves the entry as not billable, also on a billable project
+  ([left out](../spec/evidence/recordings/addon-user-tokens.json), [null](../spec/evidence/recordings/live-null-fields.json)).
+  One exception is recorded: while only administrators may change the flag, a member's own entry takes the flag of the
+  project ([recording](../spec/evidence/recordings/live-settings-billable.json)). `isBillableWork` from `/timer` reads
+  the flag for new time.
 - An update without `end` starts a finished entry again: it runs, and its `end` and `duration` are null
   ([recording](../spec/evidence/recordings/live-update-part-of-a-second.json)). While another timer of that person runs,
   Clockify answers 400, "Duplicate unique key error". Send the stored `end`, or use `timeEntryUpdate` of the SDK, which
@@ -642,6 +651,9 @@ A project total can disagree with its entries. Check the entries and the total b
   `timeRoundingInReports: false`; what a workspace with `true` answers is not measured.
 - A detailed report names its rows `timeEntries` or `timeentries`. `detailedEntries` reads both.
 - A summary report takes one to three groups.
+- A group of a summary or weekly report has its ID in `_id`, not in `id`. For `TAG` and `USER_GROUP` it is a list of IDs,
+  for `TIMEENTRY` below another group an object such as `{"PROJECT": "...", "TIMEENTRY": "..."}`. It is null for time
+  without a project, task or tag, an empty text without a client and an empty list without a user group.
 - A detailed report or export can run for minutes. Set `timeoutInSeconds` for one that needs more than the 180 s of a
   read.
 - The audit log takes at most 31 days and needs both `actions` and `authors`.
@@ -976,7 +988,10 @@ The period depends on the policy's unit (`live-time-off.json` rows 7 to 34).
 
 - Create an assignment with the recurring route, which answers one array element per occurrence. Without
   `recurringAssignment` it happens once. Change an assignment with a PATCH on the recurring route.
-- Publishing works on a window: it publishes every draft in it. Narrow it to users.
+- Publishing works on a window: it publishes every draft in it. Narrow it to people who are there: when the filters find
+  nobody, Clockify publishes the drafts of everybody
+  ([an unknown or empty group](../spec/evidence/recordings/live-plan-lists.json),
+  [an unknown person with an unknown group](../spec/evidence/recordings/live-plan-forms.json)).
 - The totals of all projects need `start` and `end` and read `pageSize`; `page-size` and a project ID are ignored.
   The totals of one project have their own GET, which needs `start` and `end` too.
 - `scheduling.getUserCapacity` answers with one record, but `totalHoursPerDay` in it is a page: 50 days without
@@ -1084,10 +1099,16 @@ The last two events of a split came 2 to 19 ms apart, so do not rely on their or
 - Clockify waits about 8 seconds for an answer (the log shows `statusCode` 0). A sweep that runs about once a minute
   sends redeliveries: the second attempt came 18 to 61 seconds after the first, the third 11 minutes and the fourth
   31 minutes after the one before (52 events over 42 minutes, claim `delivery.redelivery`).
-- The owner states (2026-12-19, not measured) that Clockify redelivers a failed delivery for up to 24 hours, then
-  stops, and that the number of redeliveries in that window is unknown. The model keeps this as
-  `delivery.redelivery-window`, owner-stated: nothing arrives more than 24 hours after the first attempt, and only the
-  early gaps above are measured.
+- [Clockify's help page](https://clockify.me/help/administration/api-webhook-settings) (read 2026-12-24) names four
+  retries: 12 seconds after the failure, 10 minutes later, 30 minutes later and 72 hours later. The first three fit the
+  measured gaps. The fourth is documented, not measured (claim `delivery.redelivery-window`).
+- So an event whose first four attempts all fail, in an outage of more than about 40 minutes, comes again only three days
+  later. New events still arrive. After such an outage read the missed deliveries yourself: `undeliveredWebhookEvents` or
+  `clk115 webhooks recover`, once with `FAILED` and once with `RETRYING`, within the seven days that the log keeps. To
+  drop repeats, remember a delivery for more than 73 hours.
+- After many failures Clockify stops a webhook. Then `disabledReasons` has `DELIVERY_FAILURES` and `deliveryEnabled` is
+  false, while `enabled` stays true ([recording](../spec/evidence/recordings/webhook-redelivery.json)). The number of
+  failures, and how to switch the webhook on again, are not documented.
 - Each attempt has a new `Idempotency-Key`, so the header identifies the attempt, not the event. Deduplicate on the
   record and the event type.
 - The log has one row per event, with the sent body, and keeps seven days. `undeliveredWebhookEvents` lists

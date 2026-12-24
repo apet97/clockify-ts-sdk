@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { ROOT, parseSpec } from "../official-openapi-report.mjs";
+import { buildModel } from "../sdk-codegen/model.mjs";
 import { derivationPools, recordings } from "../model/recordings.mjs";
 import { splitOf } from "../twin/split.mjs";
 import { SDK_SPEC } from "./refinements.mjs";
@@ -14,6 +15,11 @@ const deref = schema => schema?.$ref ? deref(schemas[schema.$ref.split("/").pop(
 const shortened = cassette => /Only sizes and days are kept/.test(JSON.parse(readFileSync(ROOT + "/" + cassette, "utf8")).description);
 const rows = (from = () => true) => [...recordings().runs([...derivationPools, "measured"])].filter(({ record }) => from(record.cassette) && !shortened(record.cassette))
     .flatMap(({ run }) => run.rows);
+/** The successful answers of the operations, or of all. */
+let answers;
+const replies = (...operations) => (answers ??= rows().filter(row => row.status >= 200 && row.status < 300 && row.response !== null && typeof row.response === "object"))
+    .filter(row => !operations.length || operations.includes(row.operationId)).map(row => row.response);
+const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
 /** What a request may hold comes from a recording that does not score the twin (scripts/twin/split.mjs). */
 const tuning = file => splitOf(file) === "tuning";
 
@@ -57,17 +63,69 @@ test("each time entry type names one list of values, and a write takes the recor
     assert.ok([...recorded].every(type => entryType.includes(type)));
 });
 
-test("the entry of a detailed report declares the names that Clockify sends", () => {
-    // Clockify's own document says get_id and locked. The answers say _id and isLocked, for example live-approval-columns.json row 9.
-    const { properties } = schemas.TimeEntryDto, sent = rows(tuning).flatMap(row => row.response?.timeentries ?? []);
-    for (const [name, type] of [["_id", "string"], ["isLocked", "boolean"]]) {
-        const values = sent.map(entry => entry[name]).filter(value => value !== undefined);
-        assert.ok(values.length > 1000 && values.every(value => typeof value === type), name + ": " + values.length);
-        assert.equal(properties[name]?.type, type, name);
+test("the row of a detailed or an expense report declares the names that Clockify sends", () => {
+    // Clockify's own document says id or get_id, and locked. The answers say _id and isLocked: live-approval-columns.json row 9 and
+    // reads-uncalled-project-manager.json row 5. With a declared id, a table by row.id keeps one row and drops the others.
+    for (const [schema, list, least, more] of [["TimeEntryDto", "timeentries", 1000, []], ["ExpenseReportDtoV1", "expenses", 300, ["currency", "taskName", "clientName"]]]) {
+        const { properties } = schemas[schema], sent = replies("generateDetailedReport", "generateDetailedReportV1").flatMap(reply => reply[list] ?? []);
+        for (const [name, type] of [["_id", "string"], ["isLocked", "boolean"], ...more.map(name => [name, "string"])]) {
+            const values = sent.map(row => row[name]).filter(value => value != null);
+            assert.ok(values.length > (more.includes(name) ? 0 : least) && values.every(value => typeof value === type), name + ": " + values.length);
+            assert.equal(properties[name]?.type, type, schema + "." + name);
+        }
+        for (const name of ["id", "get_id", "locked"]) {
+            assert.ok(!sent.some(row => name in row), name);
+            assert.equal(properties[name], undefined, schema + "." + name);
+        }
     }
-    for (const name of ["id", "get_id", "locked"]) {
-        assert.ok(!sent.some(entry => name in entry), name);
-        assert.match(properties[name].description, /not in any recorded answer/i, name);
+});
+
+test("the totals of an attendance report are one object", () => {
+    const sent = replies("generateAttendanceReport").map(reply => reply.totals).filter(totals => totals !== undefined);
+    assert.ok(sent.length > 100 && sent.every(isObject), "recorded totals: " + sent.length);
+    const { type, properties } = deref(schemas.AttendanceReportResponse.properties.totals);
+    assert.equal(type, "object");
+    for (const totals of sent.filter(totals => "capacity" in totals)) for (const key of Object.keys(totals)) assert.ok(properties[key], "totals." + key);
+});
+
+test("the currency of a hydrated project is an object with its ID and its code", () => {
+    const sent = replies("getProjectById", "getWorkspaceProjects").flat().map(project => project.currency).filter(currency => currency != null);
+    assert.ok(sent.length > 20, "recorded currencies: " + sent.length);
+    for (const currency of sent) assert.deepEqual(Object.keys(currency).sort(), ["code", "id"]);
+    assert.deepEqual([schemas.Project.properties.currency.type, schemas.Project.properties.currency.required], ["object", ["code", "id"]]);
+});
+
+test("a custom field value on an entry has a type of the field, not of the place that set it", () => {
+    const kinds = new Set(replies().flat().flatMap(entry => entry?.timeInterval ? entry.customFieldValues ?? [] : []).map(value => value.type).filter(Boolean));
+    assert.ok(kinds.has("TXT") && kinds.has("DROPDOWN_SINGLE"), [...kinds].join());
+    for (const name of ["TimeEntriesCustomFieldValueDto", "CustomFieldValueDtoV1"]) {
+        const declared = deref(schemas[name].properties.type).enum;
+        assert.deepEqual([...kinds].filter(kind => !declared?.includes(kind)), [], name);
+    }
+});
+
+test("each answer to a create declares the ID that it always holds", () => {
+    const creates = buildModel(doc).operations.filter(operation => operation.expectsId);
+    assert.ok(creates.length > 20, "the check reads the creates");
+    // The effects-* recordings keep only the fields that they compare.
+    const whole = rows(file => !file.includes("/effects-")).filter(row => row.status >= 200 && row.status < 300 && row.response);
+    for (const { operationId } of creates) {
+        const answer = Object.values(doc.paths).flatMap(item => Object.values(item)).find(operation => operation?.operationId === operationId).responses;
+        const response = answer[201] ?? answer[200], { content } = response.$ref ? doc.components.responses[response.$ref.split("/").pop()] : response;
+        assert.ok(deref(content["application/json"].schema).required?.includes("id"), operationId);
+        for (const { response: { id } } of whole.filter(row => row.operationId === operationId)) assert.equal(typeof id, "string", operationId);
+    }
+});
+
+test("a viewer of a shared report is an ID in the answer to a write, and an ID with a name in the list", () => {
+    const viewers = reports => reports.flatMap(report => [...report.visibleToUsers ?? [], ...report.visibleToUserGroups ?? []]);
+    const written = viewers(replies("postWorkspacesWorkspaceIdSharedReports", "putWorkspacesWorkspaceIdSharedReportsSharedReportId"));
+    const listed = viewers(replies("getWorkspacesWorkspaceIdSharedReports").flatMap(reply => reply.reports ?? []));
+    assert.ok(written.length > 3 && written.every(viewer => typeof viewer === "string"), "written: " + written.length);
+    assert.ok(listed.length > 3 && listed.every(viewer => typeof viewer.id === "string" && typeof viewer.name === "string"), "listed: " + listed.length);
+    for (const name of ["visibleToUsers", "visibleToUserGroups"]) {
+        assert.equal(schemas.SharedReport.properties[name].items.type, "string", name);
+        assert.deepEqual(schemas.SharedReportListItem.properties[name].items.required, ["id", "name"], name);
     }
 });
 

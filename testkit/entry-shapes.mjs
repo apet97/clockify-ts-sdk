@@ -1,6 +1,7 @@
-import { isDeepStrictEqual } from "node:util";
-
 import { stamp } from "./emulator-values.mjs";
+import { isDeepStrictEqual } from "./plain-equal.mjs";
+
+export { isDeepStrictEqual };
 
 export function assertNever(value) {
     throw new TypeError("Unexpected variant: " + String(value));

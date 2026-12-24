@@ -68,7 +68,7 @@ test("fixture generation preserves schema fidelity and runtime compatibility", a
         const filesClient = await readGenerated(out, "api/resources/files/client/Client.ts");
         assert.match(filesClient, /multipart: true/);
         const uploadRequest = await readGenerated(out, "api/resources/files/client/requests/UploadImageFilesRequest.ts");
-        assert.match(uploadRequest, /file: Blob \| File \| Buffer \| Uint8Array \| string;/);
+        assert.match(uploadRequest, /file: Blob \| File \| Uint8Array \| string;/);
 
         const reportsClient = await readGenerated(out, "api/resources/reports/client/Client.ts");
         assert.match(reportsClient, /core\.HttpResponsePromise<core\.BinaryResponse>/);

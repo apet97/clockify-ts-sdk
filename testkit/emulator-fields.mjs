@@ -1,5 +1,5 @@
-import { isDeepStrictEqual } from "node:util";
 import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
+import { isDeepStrictEqual } from "./entry-shapes.mjs";
 import { administers, holdsRole } from "./emulator-controls.mjs";
 import { denied, refused, seesProject, unseenProject, unseenRepeat, unseenType } from "./emulator-entities.mjs";
 import { find, only, outside, plain, unaccepted, unseen } from "./emulator-values.mjs";

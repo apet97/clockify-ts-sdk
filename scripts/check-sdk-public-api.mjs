@@ -43,7 +43,8 @@ for (const [subpath, entry] of Object.entries(entryPoints)) {
         }
         continue;
     }
-    const base = subpath === "." ? "index" : subpath.slice(2);
+    // ./api is the generated module itself. In the declarations of another package, TypeScript names a record type only by a module that the root loads.
+    const base = { ".": "index", "./api": "src/api/index" }[subpath] ?? subpath.slice(2);
     const built = (dir) => ({ types: `./dist/${dir}/${base}.d.ts`, default: `./dist/${dir}/${base}.js` });
     if (!isDeepStrictEqual(entry, { import: built("esm"), require: built("cjs") })) {
         failures.push(`wrapper/package.json entry point ${subpath} is not built from ${base}.ts`);

@@ -62,7 +62,7 @@ export const registerStartCommand: Registrar = (program, services) => {
             };
             const created = await dispatchedWrite(this, () => client.timeEntries.create(req), noneRuns);
             const data = {
-                id: created.id ?? "",
+                id: created.id,
                 description: created.description ?? "",
                 projectId: created.projectId ?? "",
                 billable: created.billable ?? false,

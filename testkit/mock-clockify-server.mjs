@@ -1,9 +1,8 @@
 import fs from "node:fs";
 import http from "node:http";
 import { randomUUID } from "node:crypto";
-import { isDeepStrictEqual } from "node:util";
 
-import { activeMembership, isoDuration, fieldInstant, fixtureFieldValue, personSettings } from "./entry-shapes.mjs";
+import { activeMembership, isoDuration, fieldInstant, fixtureFieldValue, personSettings, isDeepStrictEqual } from "./entry-shapes.mjs";
 import {
     defaultReportPageSize, maxReportPage, maxReportPageSize, reportAmounts, reportGroup, reportRounder, reportTotals,
     entriesInListWindow, roundingProfiles, tagTest,

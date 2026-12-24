@@ -50,9 +50,9 @@ export function stages(root) {
     return [
         {name:"sdk-spec",layer:1,module:"./stages/sdk-spec.mjs",needs:[],
             read:[...Object.values(INPUTS),REFINEMENTS,...capture(root)],outputs:[SDK_SPEC]},
-        {name:"derived",layer:1,module:"./stages/derived.mjs",needs:[],code:["testkit/cassettes.mjs"],list:listings,
+        {name:"derived",layer:1,module:"./stages/derived.mjs",needs:[],code:["testkit/cassettes.mjs","testkit/plain-equal.mjs"],list:listings,
             read:[...evidence(root),...DOCUMENT],outputs:["spec/model/derived/"]},
-        {name:"bundle",layer:2,module:"./stages/bundle.mjs",needs:["derived"],code:["testkit/cassettes.mjs"],list:listings,
+        {name:"bundle",layer:2,module:"./stages/bundle.mjs",needs:["derived"],code:["testkit/cassettes.mjs","testkit/plain-equal.mjs"],list:listings,
             read:[...new Set([...evidence(root),...MODEL_INPUTS,...DOCUMENT,"spec/evidence/wire-sources.json","spec/evidence/wire-counts.json",
                 ...anchors(root)])],
             outputs:["spec/model/behavior-model.json"]},

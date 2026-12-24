@@ -26,7 +26,7 @@ Create an expense
 - `billable` (`boolean`, optional) — Indicates whether expense is billable or not.
 - `categoryId` (`string`, required)
 - `date` (`string`, required) — Provides a valid yyyy-MM-ddThh:mm:ssZ format date.
-- `file` (`Blob | File | Buffer | Uint8Array | string`, optional) — Live Clockify accepts create-expense multipart requests without a file.
+- `file` (`Blob | File | Uint8Array | string`, optional) — Live Clockify accepts create-expense multipart requests without a file.
 - `notes` (`string`, optional) — Represents notes for an expense.
 - `projectId` (`string`, optional) — Represents a project identifier across the system. Live Clockify accepts create-expense multipart requests without a projectId.
 - `taskId` (`string`, optional)
@@ -56,7 +56,7 @@ Clockify can clear or reset what the request leaves out. `expenseUpdate` from `@
 - `categoryId` (`string`, required)
 - `changeFields` (`("USER" | "DATE" | "PROJECT" | "TASK" | "CATEGORY" | "NOTES" | "AMOUNT" | "BILLABLE" | "FILE")[]`, optional) — Only the fields named here change. Without it, Clockify answers 200 and changes nothing. `expenseChangeFields` from `@apet97/clockify115-sdk/updates` derives it from the fields that you change.
 - `date` (`string`, required) — Provides a valid yyyy-MM-ddThh:mm:ssZ format date.
-- `file` (`Blob | File | Buffer | Uint8Array | string`, optional)
+- `file` (`Blob | File | Uint8Array | string`, optional)
 - `notes` (`string`, optional) — Represents notes for an expense.
 - `projectId` (`string`, optional)
 - `taskId` (`string`, optional)

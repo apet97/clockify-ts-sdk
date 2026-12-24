@@ -149,7 +149,7 @@ it("MCP-21 retries an unresolved identity and reads a timer only for a resolved 
 
 it("MCP-31 charts only expenses with one known currency", () => {
     function chart(currencies: Array<string | undefined>) {
-        const expenses = currencies.map(currency => ({ categoryName: "Travel", amount: 100, currency }));
+        const expenses = currencies.map(currency => ({ categoryName: "Travel", amount: 100, ...(currency !== undefined && { currency }) }));
         const model = normalizeExpenseReport({ expenses }, { dateRangeStart: "2026-01-01", dateRangeEnd: "2026-01-02", page: 1, pageSize: 50 });
         if (model.view.kind !== "expense") throw new Error("expected expense view");
         return model.view.chart;

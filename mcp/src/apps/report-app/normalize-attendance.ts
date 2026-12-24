@@ -1,7 +1,7 @@
 import { attendanceTimes } from "@apet97/clockify115-sdk/reports";
 import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
 
-import { isRecord, REPORTS_APP_MODEL_VERSION } from "./constants.js";
+import { REPORTS_APP_MODEL_VERSION } from "./constants.js";
 import {
     BUDGET_WARNINGS,
     createReportsAppBudget,
@@ -39,7 +39,7 @@ export function normalizeAttendanceReport(
     const pageRows = sourceRows.slice(0, REPORT_ROW_LIMIT);
     const rows = pageRows.map((row) => attendanceRow(row, budget));
     if (sourceRows.length > rows.length) noteReportsAppBudget(budget, BUDGET_WARNINGS.rows);
-    const totals = attendanceTotals(data.totals);
+    const totals = data.totals ?? {};
     const model: ReportsAppModelV1 = {
         version: REPORTS_APP_MODEL_VERSION,
         sourceTool: "clockify_reports_attendance",
@@ -63,12 +63,6 @@ export function normalizeAttendanceReport(
         },
     };
     return fitReportsAppModel(model, budget);
-}
-
-/** The totals of the whole report: one object in every recording, a list with that object in the SDK's type. */
-function attendanceTotals(value: unknown): Partial<Record<"totalDuration" | "overtime" | "entriesCount", number>> {
-    const totals: unknown = Array.isArray(value) ? value[0] : value;
-    return isRecord(totals) ? totals : {};
 }
 
 function attendanceRow(

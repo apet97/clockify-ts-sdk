@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { isDeepStrictEqual } from "node:util";
 import { entryReceipts, fieldReceipts, operationIndex, partition } from "../scripts/emulator-agreement-recordings.mjs";
+import { isDeepStrictEqual } from "./entry-shapes.mjs";
 import { compactSettingsKeys, entrySettings } from "./emulator-entry-controls.mjs";
 import { parseReadAfterWrite } from "./emulator-timing.mjs";
 import { parseTotalExperiment } from "./emulator-totals.mjs";
