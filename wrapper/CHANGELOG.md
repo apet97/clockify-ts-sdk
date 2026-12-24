@@ -158,6 +158,7 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
 
 ### Fixed
 
+- In `ws.plan([{ action: "" }])` an editor offers all 15 actions. It offered only the five deletes until a body or a patch was there.
 - `createSync` with one of the SDK's adapters checks each loaded snapshot once, not twice, and a scan that finds no change reads only the revision at its end, not the whole mirror again. With a large mirror each webhook held up the process for that time. A `SyncStorage` can have the optional method `revision(workspaceId)` for this.
 - `writeGuard` refuses a body outside a measured input limit with `OperationInputError`, as `callOperation` does, before it reads or sends anything. The request went out, and because a 400 does not prove a refusal, the caller was told that the write may have been applied.
 - `runComposition` no longer deletes a record that a later one may use. When the answer to a create was lost, it undid the creates before it, and Clockify then took the deleted client off the stored project. Now every create before a step with an unknown outcome stays, and also before a record that has no undo or whose undo failed. `rollbackWarnings` names what was kept (`rollback_skipped`).
