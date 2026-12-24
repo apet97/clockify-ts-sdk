@@ -289,7 +289,12 @@ export async function accountWindow<Window extends { readonly start?: string; re
     const isDate = (bound: string | undefined): bound is string => bound !== undefined && BARE_DATE_PATTERN.test(bound);
     let timeZone = "UTC";
     if (isDate(window.start) || isDate(window.end)) {
-        const stated = await client.users.getCurrentUser().then(statedTimeZone, () => undefined);
+        let stated: string | undefined;
+        try {
+            stated = statedTimeZone(await client.users.getCurrentUser());
+        } catch {
+            // The warning below covers this too.
+        }
         if (stated === undefined) printWarning("Your Clockify time zone could not be read. The dates are days in UTC.", output);
         else timeZone = stated;
     }
