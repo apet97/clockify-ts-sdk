@@ -267,8 +267,13 @@ test("a timer whose project was archived after its start stops only when the wor
         const send = (method, path, body) => twin.fetch("/workspaces/" + workspaceId + path, { method, body: JSON.stringify(body) });
         assert.equal((await send("POST", "/time-entries", { start: "2026-02-02T08:00:00Z", projectId: project.id })).status, 201);
         twin.state.projects.find(({ id }) => id === project.id).archived = true;
-        const stop = await send("PATCH", "/user/" + userId + "/time-entries", { end: "2026-02-02T09:00:00Z" });
-        // Nobody measured the stop in a workspace that needs no project.
+        // Nobody measured the stop in a workspace that needs no project, by itself or by the start of the next timer.
+        if (!forceProjects) {
+            const other = twin.asUser(userId, { settings: twin.settings }), next = await other.fetch("/workspaces/" + workspaceId + "/time-entries", { method: "POST", body: JSON.stringify({ start: "2026-02-02T09:00:00Z" }) });
+            assert.deepEqual([next.status, next.headers.get("X-Clockify-Emulator-Evidence")], [201, "inferred"]);
+            twin.state.entries.find(({ timeInterval }) => timeInterval.end === null).projectId = project.id;
+        }
+        const stop = await send("PATCH", "/user/" + userId + "/time-entries", { end: "2026-02-02T10:00:00Z" });
         assert.deepEqual([stop.status, stop.headers.get("X-Clockify-Emulator-Evidence")], [status, forceProjects ? null : "inferred"]);
     }
 });

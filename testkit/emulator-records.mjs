@@ -623,6 +623,8 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     const nameNow = item => item.name === undefined ? undefined : find(state.customFields ?? [], item.customFieldId)?.name ?? item.name;
     const renamed = row => row.customFieldValues?.some(item => nameNow(item) !== item.name);
     const noteRenamed = rows => { if (rows?.some(renamed)) headers["X-Clockify-Emulator-Evidence"] = "inferred"; };
+    // The rules refuse the stop of a timer on an archived project in a workspace that needs a project. Nobody measured it in another one.
+    const noteArchived = ([timer]) => { if (find(state.projects, timer?.projectId)?.archived) headers["X-Clockify-Emulator-Evidence"] = "inferred"; };
     const shown = rows => {
         const on = row => inactive.filter(field => field.projectId === row.projectId && !row.customFieldValues?.some(item => item.customFieldId === field.id));
         if (rows?.some(row => on(row).some(field => (field.value ?? field.workspaceDefaultValue ?? null) !== null))) {
@@ -775,8 +777,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         if (compact && !minutes) return outside("No recording stops a timer in the second of its start in a workspace whose durations are whole minutes.", "body.end");
         const end = compact ? stamp(Date.parse(start) + minutes * 60_000) : stamp(body.end);
         const updated = stoppedTimer(timer, end, state);
-        // The rules refuse this in a workspace that needs a project. Nobody measured it in another one.
-        if (find(state.projects, timer.projectId)?.archived) headers["X-Clockify-Emulator-Evidence"] = "inferred";
+        noteArchived([timer]);
         return () => {
             view.write("entries", timer.id, updated);
             noteRenamed([updated]);
@@ -804,6 +805,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     const [start, end] = [body.start, body.end].map(time => time ? entryTime(time, true) ?? stamp(time) : null);
     const stopped = end || verb === "update" ? [] : endedByStart(verb, params.userId ?? userId, ctx);
     if (!stopped) return;
+    noteArchived(stopped);
     // Where only administrators change the flag, a member's new entry is billable like its project, whatever the request says
     // (live-settings-billable.json rows 29 to 31 and 43), and with a task like the task too (capabilities-spot-check-sweep-checks-20261216010821390.json#rows/16).
     const inherits = verb !== "update" && ctx.role === "member" &&
