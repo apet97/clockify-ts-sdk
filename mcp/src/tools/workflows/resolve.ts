@@ -628,9 +628,10 @@ async function lookup(
             throw new AmbiguousNameError(label, value, error.candidates.map((item) => ref(label, item)));
         }
         if (error.kind === "not-found") {
-            if (allowMissing && error.candidates.length) {
-                throw new GuidedError("invalid_request", `Only archived ${label} records match this name.`, {
-                    hint: "Choose an active record by ID or use a different name.", retryable: false,
+            if (error.candidates.length) {
+                const ids = error.candidates.slice(0, LISTED_CANDIDATES).map(({ id }) => id).join(", ");
+                throw new GuidedError("not_found", `the ${label} named ${JSON.stringify(value)} is archived (${ids}), and a name finds active records only`, {
+                    hint: "Pass the ID to read it. New work needs an active record or another name.", retryable: false,
                 });
             }
             if (allowMissing) return undefined;

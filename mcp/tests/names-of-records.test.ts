@@ -61,6 +61,25 @@ describe("a name that two records have", () => {
     });
 });
 
+describe("a name that only an archived record has", () => {
+    it("is answered with the archived project and its ID, and not with a request for access", async () => {
+        const run = await office(), { client, workspaceId } = run, projectId = await run.newProject("Website");
+        await client.projects.update({ workspaceId, projectId, archived: true });
+        const { error, recovery } = await answer(run, "clockify_tasks_list", { projectId: "Website" });
+        expect(error).toMatchObject({ code: "not_found", message: expect.stringMatching(new RegExp(`archived.*${projectId}`)) as string });
+        expect(recovery!.hint).not.toMatch(/private|admin/i);
+    });
+
+    it("is answered with the archived client, whose ID then finds its projects", async () => {
+        const run = await office(), { client, workspaceId } = run, clientId = await run.newClient("Acme"), projectId = await run.newProject("Website", clientId);
+        await client.projects.update({ workspaceId, projectId, archived: true });
+        await client.clients.update({ workspaceId, clientId, body: { name: "Acme", archived: true } });
+        const { error } = await answer(run, "clockify_projects_list", { clientId: "Acme", archived: true });
+        expect(error?.message).toMatch(new RegExp(`archived.*${clientId}`));
+        expect((await run.call("clockify_projects_list", { clientId, archived: true })).data).toMatchObject([{ id: projectId }]);
+    });
+});
+
 describe("a team that gets a task", () => {
     const team = Array.from({ length: 30 }, (_, index) => person(index + 1));
 
