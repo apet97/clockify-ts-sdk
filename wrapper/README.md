@@ -187,9 +187,9 @@ const client = createClockifyClient();
 const health = await clockifyHealth(client);
 ```
 
-The diagnostics receipt also has `checks` and `warnings`. The health check does not throw. Read `ok` (a 2xx answer),
-`userState` (`identified`, or `unavailable`, for example for an empty 204), `user`, `latencyMs`, `serverTime` and
-`error`. It does not check `CLOCKIFY_WORKSPACE_ID`. For that, send a workspace request, as the
+The diagnostics receipt also has `checks` and `warnings`. The health check does not throw. Read `ok` (a 2xx answer that is
+JSON or empty), `userState` (`identified`, or `unavailable`, for example for an empty 204), `user`, `latencyMs`,
+`serverTime` and `error`. It does not check `CLOCKIFY_WORKSPACE_ID`. For that, send a workspace request, as the
 [first health-check example](https://github.com/apet97/clockify-ts-sdk/blob/main/wrapper/examples/first-health-check.ts) does.
 
 ## Pagination
@@ -627,8 +627,9 @@ console.log(ok.length, failures.length, pacer.stats());
 | Add-on token | 50 a second per add-on per workspace | 40 | Documented by Clockify, not measured. 40 leaves a margin. |
 | API key, paid plans | not measured | 15 | Raise it while `stats().rateLimited` stays 0. |
 
-On a Free workspace, read time with `client.reports.detailed`: up to 1,000 entries a page and 31 days a request. In both
-runs the reports host still answered after the API host had refused. That was observed, and Clockify does not promise it.
+On a Free workspace, read time with `client.reports.detailed`: up to 1,000 entries a page, and at most 31 days a
+request (documented by Clockify, not measured). In both runs the reports host still answered after the API host had
+refused. That was observed, and Clockify does not promise it.
 
 Share one `pacer.fetch` among all clients and workers that use one workspace with one credential. Two pacers at 15/s
 send 30/s, and two processes each send their full rate. The probe used one key on one workspace, so it does not show
@@ -975,7 +976,7 @@ if (!verifyClockifyWebhook({ headers: req.headers, expectedToken: secret })) {
 - `undeliveredWebhookEvents(client, { workspaceId, webhookId })` from `/webhooks` yields the deliveries of the
   last seven days that have the status `FAILED`. It reads each page and throws if `maxPages` stops it first.
 - Clockify documents four repeats of a delivery: after 12 seconds, 10 minutes, 30 minutes and 72 hours. Only the first
-  three are measured. Until the last one the status is `RETRYING`. So after an outage of more than about 40 minutes, pass
+  three are measured. A delivery that Clockify still repeats has the status `RETRYING`. So after an outage of more than about 40 minutes, pass
   `status: "RETRYING"` too: the default then yields nothing, although events were missed. To drop repeats, remember a
   delivery for more than 73 hours.
 
