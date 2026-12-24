@@ -66,8 +66,9 @@ export async function dayAsInstant(ctx: Context, field: "since" | "start" | "end
     return new Date(field === "end" ? Date.parse(day.end) - 1000 : day.start).toISOString().replace(".000Z", "Z");
 }
 
-/** What `start` and `end` of a list take, for the fields that {@link dayAsInstant} reads. */
-export const DAY_OR_TIME = "A day (the last one counts) or a time with zone.";
+/** The texts of `start` and `end` in the lists whose bounds {@link dayAsInstant} reads. */
+export const FIRST_DAY = "First day, or a time with zone.";
+export const LAST_DAY = "Last day (included), or a time with zone.";
 
 /** The bounds of a list as Clockify takes them, without those that the call leaves out. */
 export async function listBounds(ctx: Context, { start, end }: { start?: string | undefined; end?: string | undefined }): Promise<{ start?: string; end?: string }> {

@@ -884,12 +884,12 @@
             }
           },
           "start": {
-            "description": "A day (the last one counts) or a time with zone.",
+            "description": "First day, or a time with zone.",
             "type": "string",
             "minLength": 1
           },
           "end": {
-            "description": "A day (the last one counts) or a time with zone.",
+            "description": "Last day (included), or a time with zone.",
             "type": "string",
             "minLength": 1
           },
@@ -1922,12 +1922,12 @@
           "start": {
             "type": "string",
             "minLength": 1,
-            "description": "A day (the last one counts) or a time with zone."
+            "description": "First day, or a time with zone."
           },
           "end": {
             "type": "string",
             "minLength": 1,
-            "description": "A day (the last one counts) or a time with zone."
+            "description": "Last day (included), or a time with zone."
           }
         },
         "required": [
@@ -8200,11 +8200,11 @@
             "maximum": 200
           },
           "start": {
-            "description": "A day (the last one counts) or a time with zone. Needs end.",
+            "description": "First day, or a time with zone. Needs end.",
             "type": "string"
           },
           "end": {
-            "description": "A day (the last one counts) or a time with zone.",
+            "description": "Last day (included), or a time with zone.",
             "type": "string"
           },
           "statuses": {
