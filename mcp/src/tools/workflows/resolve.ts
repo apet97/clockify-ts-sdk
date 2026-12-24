@@ -1,6 +1,6 @@
 import { policy } from "@apet97/clockify115-sdk/behavior";
 import { leftBehindNote, runComposition, type CompositionStep } from "@apet97/clockify115-sdk/compose";
-import { entryListBounds, entryStartsIn, localPeriod, resolveRelativeDay, startOfDayIn } from "@apet97/clockify115-sdk/dates";
+import { entryListBounds, entryStartsIn, localPeriod, startOfDayIn } from "@apet97/clockify115-sdk/dates";
 import { classifyWriteOutcome, type WriteOutcomeClassification } from "@apet97/clockify115-sdk/errors";
 import { IntentResolutionError, readProjectTasks, resolveIntentRef, similarRecords, type IntentLookup, type ResolvedIntentRef } from "@apet97/clockify115-sdk/intents";
 import { iterAll, RepeatedPageError } from "@apet97/clockify115-sdk/iter";
@@ -20,6 +20,7 @@ import {
     workspacePlan,
 } from "../../workspace-diagnostics.js";
 
+import { pastDay } from "./given-day.js";
 import type { AnyRecord, Bucket, ChangeSet, EntityRef, NextAction, RecoveryHint, Warning } from "./types.js";
 import type { WorkflowContext as Context } from "./types.js";
 
@@ -574,7 +575,7 @@ export function dateRange(
         return { start, end, source: "range" };
     }
     const rawInput = str(args.date) || str(args.week_start);
-    const raw = resolveRelativeDay(calendar ? accountNow(calendar) : new Date(), rawInput ? { date: rawInput } : {});
+    const raw = pastDay((calendar ? accountNow(calendar) : new Date()).toISOString().slice(0, 10), rawInput);
     if (raw === undefined) {
         const field = str(args.date) ? "date" : "week_start";
         throw new Error(

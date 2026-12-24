@@ -99,7 +99,7 @@ export async function entryRefs(
     const projectId = opts.project ? await resolveProjectId(client, workspaceId, opts.project) : undefined;
     const taskId = opts.task && projectId ? await resolveTaskId(client, workspaceId, projectId, opts.task) : undefined;
     const tagIds = opts.tag?.length ? await resolveTagIds(client, workspaceId, opts.tag) : [];
-    const billable = opts.billable ?? (projectId !== undefined && await isBillableWork(client, { workspaceId, projectId, taskId }));
+    const billable = opts.billable ?? (projectId !== undefined && await isBillableWork(client, { workspaceId, projectId, taskId }) === true);
     return {
         ...(projectId ? { projectId } : {}),
         ...(taskId ? { taskId } : {}),

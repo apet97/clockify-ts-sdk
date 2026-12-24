@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { emulatorSettings } from "../../testkit/emulator.mjs";
 import { dayIn } from "../src/calendar.js";
@@ -6,6 +6,12 @@ import { dayIn } from "../src/calendar.js";
 import { session, type Json } from "./twin-session.js";
 
 // Requests as people say them ("share November with this client"), each checked against the record that the twin holds afterwards.
+
+afterEach(() => {
+    vi.useRealTimers();
+});
+
+const onWednesday = () => vi.useFakeTimers({ now: new Date("2026-12-23T12:00:00Z"), toFake: ["Date"] });
 
 describe("a shared report for one client", () => {
     const november = { dateRangeStart: "2026-11-01T00:00:00.000Z", dateRangeEnd: "2026-11-30T23:59:59.999Z", exportType: "JSON", summaryFilter: { groups: ["PROJECT"] } };
@@ -48,12 +54,88 @@ describe("time on a billable project", () => {
         expect(flags()).toEqual([true]);
     });
 
-    it("stays off when administrators alone change the flag and the timer gets its project at the stop", async () => {
-        const { write, flags, warnings } = await office({ settings: { ...emulatorSettings(), onlyAdminsCanChangeBillableStatus: true } });
+    // Where administrators alone change the flag, a member's `billable: false` is answered 201 with `billable: true` (live-settings-billable.json row 30).
+    const adminsOnly = { settings: { ...emulatorSettings(), onlyAdminsCanChangeBillableStatus: true } };
+    it.each([
+        ["clockify_log_work", { project: "Website", ...worked }], ["clockify_entries_log", worked],
+    ] as const)("warns a member with %s that the time is billable although it was asked not to be", async (tool, args) => {
+        const { twin, client, workspaceId, call } = await session({ ...adminsOnly, role: "member" });
+        const project = twin.state.projects.find(({ id }) => id === twin.fixtures.projects.joined.id)!;
+        Object.assign(project, { name: "Website", billable: true });
+        const done = await call(tool, { ...args, ...(tool === "clockify_entries_log" && { projectId: project.id }), description: "Call", billable: false });
+        expect(done.isError, done.text).toBe(false);
+        expect(done.data).toMatchObject({ billable: true });
+        expect(done.text).toMatch(/value_not_kept.*billable: true/);
+        expect(await client.timeEntries.get({ workspaceId, timeEntryId: String(done.data.id) })).toMatchObject({ billable: true });
+    });
+
+    // The owner, an admin and a team manager may change the flag there, and a member may not (rows 35, 39, 57, 75 and 93).
+    it.each(["owner", "admin", "team_manager"] as const)("takes the flag of its first project for the role %s where administrators alone change the flag", async (role) => {
+        const { twin, write, warnings } = await session({ ...adminsOnly, role });
+        const project = twin.state.projects.find(({ id }) => id === twin.fixtures.projects.joined.id)!;
+        Object.assign(project, { billable: true });
         await write("clockify_start_work", { description: "Copy" });
-        await write("clockify_stop_work", { project: "Website" });
-        expect(flags()).toEqual([false]);
+        expect(await write("clockify_stop_work", { project: String(project.name) })).toMatchObject({ billable: true });
+        expect(warnings).toEqual([]);
+    });
+
+    it("tells a member there to ask an administrator, and not to pass a flag that Clockify refuses", async () => {
+        const { twin, call, write, warnings } = await session({ ...adminsOnly, role: "member" });
+        const project = twin.state.projects.find(({ id }) => id === twin.fixtures.projects.joined.id)!;
+        Object.assign(project, { billable: true });
+        const { id } = await write("clockify_log_work", { ...worked, description: "Copy" });
+        const moved = await call("clockify_fix_entry", { entry_id: id, project_id: project.id });
+        expect(moved.data).toMatchObject({ projectId: project.id, billable: false });
         expect(warnings).toEqual(["billable_kept"]);
+        expect(moved.text).toContain("owner or admin");
+        expect(moved.text).not.toContain("Pass billable");
+    });
+
+    // live-settings-billable-expense.json rows 14 and 18. The answer to a member does not show the flag of the expense.
+    it.each(["clockify_record_expense", "clockify_expenses_create"])("tells a member in the preview of %s when the expense takes another flag than asked", async (tool) => {
+        const { twin, call, confirmed, warnings } = await session({ ...adminsOnly, role: "member" });
+        const project = twin.state.projects.find(({ id }) => id === twin.fixtures.projects.joined.id)!;
+        Object.assign(project, { billable: true });
+        const category = twin.state.expenseCategories[0]?.id;
+        const ids = tool === "clockify_record_expense" ? { category_id: category, project_id: project.id } : { categoryId: category, projectId: project.id };
+        const args = { ...ids, amount: 10, date: "2026-12-21" };
+        expect((await call(tool, { ...args, billable: false, dry_run: true })).data.preview).toMatchObject({ warnings: [{ code: "value_not_kept" }] });
+        for (const [billable, codes] of [[false, ["value_not_kept"]], [true, []]] as const) {
+            warnings.length = 0;
+            expect((await confirmed(tool, { ...args, billable })).isError).toBe(false);
+            expect(twin.state.expenses.at(-1)).toMatchObject({ billable: true });
+            expect(warnings).toEqual(codes);
+        }
+    });
+
+    // The read of the project fails, and the write after it works.
+    async function unreadable() {
+        const run = await office(), answer = run.twin.fetch;
+        Object.assign(run.twin, { fetch: async (request: Request) => request.method === "GET" && new URL(request.url).pathname.endsWith(`/projects/${run.paid}`)
+            ? Response.json({ message: "Not here", code: 501 }, { status: 404 }) : answer(request) });
+        return run;
+    }
+
+    it.each([
+        ["clockify_log_work", (id: string) => ({ project_id: id, ...worked })],
+        ["clockify_start_work", (id: string) => ({ project_id: id })],
+        ["clockify_switch_work", (id: string) => ({ project_id: id })],
+        ["clockify_entries_log", (id: string) => ({ projectId: id, ...worked })],
+        ["clockify_timer_start", (id: string) => ({ projectId: id })],
+    ] as const)("says with %s that the flag of a project that could not be read is not known", async (tool, args) => {
+        const { write, warnings, flags, paid } = await unreadable();
+        await write(tool, { ...args(paid), description: "Copy" });
+        expect(flags()).toEqual([false]);
+        expect(warnings).toEqual(["billable_unknown"]);
+    });
+
+    it("claims nothing about a new project that could not be read", async () => {
+        const { client, workspaceId, call, paid, project } = await unreadable();
+        const { id } = await client.timeEntries.create({ workspaceId, ...worked, projectId: await project("Old", true), billable: true });
+        const moved = await call("clockify_fix_entry", { entry_id: id, project_id: paid });
+        expect(moved.data).toMatchObject({ projectId: paid, billable: true });
+        expect(moved.text).toContain("billable_unknown");
+        expect(moved.text).not.toContain("is not billable");
     });
 
     it("is not billable on a project that is not", async () => {
@@ -172,6 +254,57 @@ describe("planned work", () => {
     });
 });
 
+describe("a day in words, said on Wednesday 23 December 2026", () => {
+    async function wednesday() {
+        onWednesday();
+        const run = await session({ timeZone: "Europe/Berlin" });
+        await run.client.projects.create({ workspaceId: run.workspaceId, name: "Website" });
+        const client_id = (await run.client.clients.create({ workspaceId: run.workspaceId, body: { name: "Acme" } })).id!;
+        return { ...run, plan: { user_id: run.twin.userId, project: "Website", hours_per_day: 4 }, invoice: { client_id, currency: "USD" } };
+    }
+
+    // A plan looks ahead, and its end counts from its start.
+    it.each([
+        ["tomorrow", "tomorrow", "2026-12-24", "2026-12-24"], ["monday", "friday", "2026-12-28", "2027-01-01"],
+        ["2 january", "5 january", "2027-01-02", "2027-01-05"], ["2027-01-04", "wednesday", "2027-01-04", "2027-01-06"],
+        ["next monday", "next friday", "2026-12-28", "2027-01-01"], ["today", "next friday", "2026-12-23", "2026-12-25"],
+    ])("plans work from %s to %s", async (start, end, from, through) => {
+        const { twin, write, plan } = await wednesday();
+        await write("clockify_schedule_work", { ...plan, start, end });
+        expect(twin.state.assignments.at(-1)).toMatchObject({ period: { start: `${from}T00:00:00Z`, end: `${through}T23:59:59Z` } });
+    });
+
+    it.each([
+        [{ issued_date: "yesterday" }, "2026-12-22", "2027-01-05"], [{ issued_date: "monday", due_date: "friday" }, "2026-12-21", "2026-12-25"],
+        [{ due_date: "15 january" }, "2026-12-23", "2027-01-15"], [{ issued_date: "next monday", due_date: "next friday" }, "2026-12-28", "2027-01-01"],
+    ])("dates an invoice with %o", async (dates, issued, due) => {
+        const { twin, write, invoice } = await wednesday();
+        await write("clockify_invoice_client_work", { ...invoice, ...dates });
+        expect(twin.state.invoices.at(-1)).toMatchObject({ issuedDate: `${issued}T00:00:00Z`, dueDate: `${due}T00:00:00Z` });
+    });
+
+    it("asks for time off from that day", async () => {
+        const { twin, call } = await wednesday();
+        const args = { policy_id: twin.state.policies[0]?.id, start: "monday", days: 1 };
+        expect((await call("clockify_request_time_off", { ...args, dry_run: true })).data.preview).toMatchObject({
+            body: { timeOffPeriod: { period: { start: "2026-12-28", days: 1 } } }, warnings: [{ code: "day_from_words" }],
+        });
+    });
+
+    it.each([
+        ["clockify_schedule_work", { start: "2027-02-30", end: "2027-03-02" }], ["clockify_schedule_work", { start: "2027-03-01", end: "2027-03-02T25:00:00Z" }],
+        ["clockify_schedule_work", { start: "some day", end: "2027-03-02" }], ["clockify_schedule_work", { start: "  ", end: "2027-03-02" }],
+        ["clockify_invoice_client_work", { issued_date: "some day" }], ["clockify_invoice_client_work", { due_date: "2027-02-30" }],
+        ["clockify_request_time_off", { start: "some day", days: 1 }], ["clockify_request_time_off", { start: "tomorrow", end: "tomorrow" }],
+    ])("gives no preview of %s with %o", async (tool, dates) => {
+        const { twin, call, plan, invoice } = await wednesday();
+        const rest = { clockify_schedule_work: plan, clockify_invoice_client_work: invoice, clockify_request_time_off: { policy_id: twin.state.policies[0]?.id } }[tool];
+        const answer = await call(tool, { ...rest, ...dates, dry_run: true });
+        expect(answer).toMatchObject({ isError: true });
+        expect(answer.text).toContain('"invalid_request"');
+    });
+});
+
 describe("invoices", () => {
     it.each(["clockify_invoices_list", "clockify_invoices_info"])("says with %s that the amounts are in cents", async (tool) => {
         const { call } = await session();
@@ -242,6 +375,24 @@ describe("an expense on a day in words", () => {
         await write("clockify_record_expense", { amount: 62.3, category_id, date: "yesterday" });
         const [saved] = twin.state.expenses.filter((expense) => expense.categoryId === category_id);
         expect(saved).toMatchObject({ date: new Date(Date.parse(today) - 86_400_000).toISOString().slice(0, 10) + "T00:00:00Z", total: 6230 });
+    });
+
+    // An expense is recorded after it was paid. The words "next" and "tomorrow" alone name a day to come.
+    it.each([
+        ["monday", "2026-12-21"], ["this monday", "2026-12-21"], ["friday", "2026-12-18"], ["wednesday", "2026-12-23"], ["21 december", "2026-12-21"],
+        ["28 december", "2025-12-28"], ["last wednesday", "2026-12-16"], ["next friday", "2026-12-25"], ["tomorrow", "2026-12-24"],
+    ])("takes %s, said on Wednesday 23 December 2026, as %s", async (date, day) => {
+        onWednesday();
+        const { twin, write, category_id } = await meals();
+        await write("clockify_record_expense", { amount: 10, category_id, date });
+        expect(twin.state.expenses.at(-1)).toMatchObject({ date: `${day}T00:00:00Z` });
+    });
+
+    it("says in the preview how it read a weekday", async () => {
+        onWednesday();
+        const { call, category_id } = await meals();
+        const { data } = await call("clockify_record_expense", { amount: 10, category_id, date: "Monday", dry_run: true });
+        expect(data.preview).toMatchObject({ warnings: [{ code: "day_from_words", message: expect.stringContaining("2026-12-21") as string }] });
     });
 
     it("is refused before anybody confirms a day that does not exist", async () => {

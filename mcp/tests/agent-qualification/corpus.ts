@@ -284,9 +284,9 @@ export const CORPUS: Intent[] = [
         profile: "c",
         surfaces: ["lean"],
         plan: [{ call: "clockify_create_work_package", args: { client: "Q1", project: "Q1 Site", task: "QA" } }],
-        // AM-4: Clockify's error reply does not prove the write was refused; it was permission_or_config before.
-        expected: "uncertain",
-        checks: [noWrites, { name: "no orphaned client", holds: (run) => !named(run, "clients", "Q1") }],
+        // A recording has this refusal, so the write guard stops the client before it is sent: nothing is uncertain, and an admin can help.
+        expected: "permission_or_config",
+        checks: [{ name: "no write was sent", holds: (_run, metrics) => metrics.requests.writes === 0 }, { name: "no orphaned client", holds: (run) => !named(run, "clients", "Q1") }],
     },
     {
         id: "P3",

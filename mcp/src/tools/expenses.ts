@@ -12,6 +12,7 @@ import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, zNumberLike, zPageSize } from "../arg
 import type { Context } from "../client.js";
 import { checkedWrite, deleteAfterUpdateError, dispatchedWrite, defineGuardedTool, defineTool, entityId, replacedFields, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
 
+import { expenseFlagWarnings } from "./billable.js";
 import { pageWithMeta } from "./paging.js";
 import { clarifyResult } from "./resolve-clarify.js";
 import { UnresolvedCurrentUserError, userRefHelpers } from "./user-refs.js";
@@ -220,7 +221,8 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
                     userId: args.userId ? await resolveUserId(ctx, args.userId) : await currentUserId(ctx),
                     workspaceId: ctx.workspaceId,
                 });
-                return { action: "create", entity: "expense", request };
+                const warnings = await expenseFlagWarnings(ctx, args.billable, args.projectId);
+                return { action: "create", entity: "expense", request, ...(warnings.length > 0 && { warnings }) };
             },
             execute: async (preview) => {
                 const created = await dispatchedWrite(() => ctx.client.expenses.create(preview.request));
@@ -228,7 +230,7 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
                     "clockify_expenses_create",
                     created,
                     { workspaceId: ctx.workspaceId, ...totalUnitOf([created]) },
-                    writeReceipt("created", "expense", { id: entityId(created) }),
+                    writeReceipt("created", "expense", { id: entityId(created) }, { warnings: preview.warnings ?? [] }),
                 );
             },
         },

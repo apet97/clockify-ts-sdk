@@ -353,7 +353,7 @@ describe("demo data without a date", () => {
 describe("a publication of scheduled assignments", () => {
     const period = { start: "2027-02-01T00:00:00Z", end: "2027-02-02T00:00:00Z" };
     const unknown = "f".repeat(24);
-    /** The one form of a filter whose reach is recorded. */
+    /** A form of a filter whose reach is recorded, for people and for groups. */
     const only = (...ids: string[]) => ({ ids, contains: "CONTAINS", status: "ALL" });
 
     /** The twin has two people, one group with both, one without members, and a draft of each person. */
@@ -399,6 +399,12 @@ describe("a publication of scheduled assignments", () => {
         await person.write("clockify_scheduling_publish", { ...period, extra: { userFilter: only(person.second) } });
         expect(person.published()).toEqual([person.second]);
 
+        // The recorded form of live-assignment-filters.json row 120, which clockify_schedule_work suggests.
+        const short = await drafts(), noStatus = { extra: { userFilter: { contains: "CONTAINS", ids: [short.second] } } };
+        expect((await short.publish({ ...noStatus, dry_run: true })).data.preview).toMatchObject({ reach: { drafts: "Those of the 1 named people and group members in this period." } });
+        await short.write("clockify_scheduling_publish", { ...period, ...noStatus });
+        expect(short.published()).toEqual([short.second]);
+
         const members = await drafts();
         await members.write("clockify_scheduling_publish", { ...period, extra: { userGroupFilter: only(members.group) } });
         expect(members.published()).toEqual([members.first, members.second].sort());
@@ -419,6 +425,12 @@ describe("a publication of scheduled assignments", () => {
     ])("does not promise whom %s leaves over", async (_name, args, filter) => {
         const { publish, first } = await drafts();
         const { data } = await publish({ ...args, extra: { userFilter: { ...only(first), ...filter } }, dry_run: true });
+        expect(data.preview).toMatchObject({ reach: { drafts: expect.stringMatching(/^Not known.*EVERYBODY/) } });
+    });
+
+    it("does not promise whom a group filter without a status reaches", async () => {
+        const { publish, group } = await drafts();
+        const { data } = await publish({ extra: { userGroupFilter: { ids: [group], contains: "CONTAINS" } }, dry_run: true });
         expect(data.preview).toMatchObject({ reach: { drafts: expect.stringMatching(/^Not known.*EVERYBODY/) } });
     });
 
