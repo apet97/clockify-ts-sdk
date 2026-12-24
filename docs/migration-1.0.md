@@ -74,6 +74,7 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | `client` beside a `project_id` in `clockify_create_work_package`, to create the client <!-- `clockify_create_work_package` warns (`project_not --> | `clockify_clients_create`, then `clockify_projects_update` with its `clientId`. |
 | `half_day: false` with a `half_day_period`, or `isHalfDay: false` with a `halfDayPeriod` <!-- `clockify_request_time_off` with `half_day_period --> | Leave the half out for a full day. A half alone asks for half a day. |
 | Time without `billable` on a billable project, from `clockify_log_work`, `clockify_start_work`, `clockify_switch_work`, `clockify_entries_log` or `clockify_timer_start` <!-- `clockify_log_work`, `clockify_start_work`, `clock --> | The time is now billable. Pass `billable: false` for time that stays off an invoice. |
+| `meta.item.quantity` of `clockify_invoices_items_add` <!-- `meta.item` of `clockify_invoices_items_add` has t --> | Divide it by 100. It is the stored quantity now, 150 for 1.5, like the lines in `data.items`. |
 | `clockify_time_off_policies_create` without `timeUnit` <!-- `clockify_time_off_policies_create` needs `timeU --> | `DAYS` or `HOURS`. |
 | Your own resend after "Too many requests" <!-- Write tools send a write again when Clockify ref --> | Remove it: the server resends what Clockify's own rate limit refused. |
 | A retry of a write after a 4xx or 429 reply <!-- A write answered with any Clockify error reply ( --> | Read back first. The recovery is `retryable: false`. |

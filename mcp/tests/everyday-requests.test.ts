@@ -233,7 +233,7 @@ it("sets the hourly rate of a project in major units and keeps the rest", async 
 });
 
 it("names the unit of the quantity in every answer that has invoice lines", async () => {
-    const { client, workspaceId, twin, confirmed } = await session();
+    const { client, workspaceId, twin, call, confirmed } = await session();
     const project = twin.state.projects.find(({ clientId }) => clientId)!;
     await client.timeEntries.create({ workspaceId, body: {
         start: "2026-06-02T09:00:00Z", end: "2026-06-02T10:30:00Z", projectId: String(project.id), billable: true, description: "Work",
@@ -248,9 +248,11 @@ it("names the unit of the quantity in every answer that has invoice lines", asyn
     };
     const units = { amountUnit: "minor", quantityUnit: "hundredths (150 = 1.5)" };
     expect(await meta("clockify_invoices_import_time", { from: "2026-06-01", to: "2026-06-30" })).toMatchObject(units);
-    // The unit has to hold for the number beside it: 1.5 hours are 150 hundredths.
-    expect(await meta("clockify_invoices_items_add", { description: "Work", itemType: "Service", quantity: 1.5, unitPrice: 5000 }))
-        .toMatchObject({ ...units, item: { quantity: 150, unitPrice: 5000 } });
+    // The unit has to hold for the number beside it: 1.5 hours are 150 hundredths. The person confirms the preview by the same number.
+    const line = { description: "Work", itemType: "Service", quantity: 1.5, unitPrice: 5000 };
+    const { data } = JSON.parse((await call("clockify_invoices_items_add", { invoiceId: id, ...line, dry_run: true })).text) as { data: Json };
+    expect(data.preview).toMatchObject({ ...units, body: { quantity: 150, unitPrice: 5000 } });
+    expect(await meta("clockify_invoices_items_add", line)).toMatchObject({ ...units, item: { quantity: 150, unitPrice: 5000 } });
     expect(await meta("clockify_invoices_payments_create", { amount: 1000, paymentDate: "2026-06-05" })).toMatchObject(units);
 });
 
