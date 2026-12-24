@@ -80,6 +80,8 @@ interface HttpOptions {
     maxConcurrentMcpRequests?: number;
     defaultToolCategories?: ToolCategorySelection;
     readOnly?: boolean;
+    /** No person is there: a delete or a privileged write asks nobody and needs only its `confirm_token`. */
+    unattended?: boolean;
     readinessCacheMs?: number;
 }
 
@@ -131,6 +133,7 @@ export function createClockifyMcpHttpHandler(
             ? {}
             : { defaultToolCategories: options.defaultToolCategories }),
         readOnly: options.readOnly ?? false,
+        unattended: options.unattended ?? false,
         observeTool(requestId, outcome): void {
             emitRemoteLog(logger, {
                 event: "mcp_tool_outcome",

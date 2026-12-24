@@ -1,5 +1,6 @@
 import { McpServer, type McpServerOptions } from "@modelcontextprotocol/server";
 
+import { configureUnattended } from "./ask-person.js";
 import type { Context } from "./client.js";
 import { exactOperations } from "./exact/catalog.js";
 import { registerExactOperation } from "./exact/dispatch.js";
@@ -70,6 +71,8 @@ export interface BuildServerOptions {
     statelessToolGroups?: ToolCategorySelection;
     advertiseListChanged?: boolean;
     readOnly?: boolean;
+    /** No person is there: a delete or a privileged write asks nobody and needs only its `confirm_token`. */
+    unattended?: boolean;
 }
 
 export function buildServer(ctx: Context, options: BuildServerOptions = {}): McpServer {
@@ -91,6 +94,7 @@ export function buildServer(ctx: Context, options: BuildServerOptions = {}): Mcp
     configureToolAuthorization(server, ctx.authorizeTool, readOnly);
     configureToolObserver(server, options.toolObserver);
     bindToolContext(server, ctx);
+    if (options.unattended) configureUnattended(server);
     registerClockifyResources(server);
     registerClockifyPrompts(server);
 

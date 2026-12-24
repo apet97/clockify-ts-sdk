@@ -56,6 +56,10 @@ interface ConfirmationRow extends Record<string, unknown> {
     unexpired: boolean;
 }
 
+const CONFIRMATION_COLUMNS = `token_hash, principal_id, oauth_client_id, credential_id, credential_revision::text AS credential_revision,
+    workspace_id, tool_name, risk, business_args_hash, preview_hash, preview_bytes, preview_ciphertext, preview_iv, preview_tag, key_id,
+    expires_at, (expires_at > now()) AS unexpired`;
+
 interface QuotaRow extends Record<string, unknown> {
     preview_count: string;
     preview_bytes: string;
@@ -184,6 +188,19 @@ export class PostgresConfirmationStore implements ConfirmationStore {
         });
     }
 
+    async read(confirmToken: string, scope: ConfirmationScope): Promise<unknown> {
+        const found = await this.pool.query<ConfirmationRow>(
+            `SELECT ${CONFIRMATION_COLUMNS}
+               FROM mcp_confirmations
+              WHERE token_hash = $1
+                AND principal_id = $2
+                AND oauth_client_id = $3`,
+            [sha256(confirmToken), this.binding.principalId, this.binding.oauthClientId],
+        );
+        const outcome = this.verifyConsumedRow(found.rows[0], scope);
+        return outcome.kind === "verified" ? outcome.preview : undefined;
+    }
+
     async consume(confirmToken: string, scope: ConfirmationScope): Promise<unknown> {
         if (!/^[A-Za-z0-9_-]{43}$/u.test(confirmToken)) {
             throw new ConfirmationError("unavailable");
@@ -193,23 +210,7 @@ export class PostgresConfirmationStore implements ConfirmationStore {
                   WHERE token_hash = $1
                     AND principal_id = $2
                     AND oauth_client_id = $3
-              RETURNING token_hash,
-                        principal_id,
-                        oauth_client_id,
-                        credential_id,
-                        credential_revision::text AS credential_revision,
-                        workspace_id,
-                        tool_name,
-                        risk,
-                        business_args_hash,
-                        preview_hash,
-                        preview_bytes,
-                        preview_ciphertext,
-                        preview_iv,
-                        preview_tag,
-                        key_id,
-                        expires_at,
-                        (expires_at > now()) AS unexpired`,
+              RETURNING ${CONFIRMATION_COLUMNS}`,
             [sha256(confirmToken), this.binding.principalId, this.binding.oauthClientId],
         );
         const outcome = this.verifyConsumedRow(consumed.rows[0], scope);

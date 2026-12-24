@@ -138,11 +138,20 @@ export function selectToolSurface(env: NodeJS.ProcessEnv): ToolCategorySelection
     return mergeToolSelections(base === "full" ? "all" : new Set(), selected);
 }
 
-export function selectReadOnly(env: NodeJS.ProcessEnv): boolean {
-    const value = env.CLOCKIFY_MCP_READ_ONLY?.trim().toLowerCase() ?? "false";
+function selectSwitch(env: NodeJS.ProcessEnv, name: string): boolean {
+    const value = env[name]?.trim().toLowerCase() ?? "false";
     if (["0", "false", "no", "off"].includes(value)) return false;
     if (["1", "true", "yes", "on"].includes(value)) return true;
-    throw new OperatorError("Invalid CLOCKIFY_MCP_READ_ONLY. Use true or false.");
+    throw new OperatorError(`Invalid ${name}. Use true or false.`);
+}
+
+export function selectReadOnly(env: NodeJS.ProcessEnv): boolean {
+    return selectSwitch(env, "CLOCKIFY_MCP_READ_ONLY");
+}
+
+/** Nobody is there to answer a question: a delete or a privileged write needs only its `confirm_token`. */
+export function selectUnattended(env: NodeJS.ProcessEnv): boolean {
+    return selectSwitch(env, "CLOCKIFY_MCP_UNATTENDED");
 }
 
 function readRegistry(server: McpServer): ReadonlyMap<string, RegisteredTool> {

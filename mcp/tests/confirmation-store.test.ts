@@ -20,6 +20,26 @@ const scope = {
 };
 const preview = { action: "delete", projectId: "p-1" };
 
+describe("ConfirmationTokenStore read", () => {
+    it("gives the preview of the same call and keeps the token, also through a binding", async () => {
+        const { now, clock } = makeClock();
+        const store = new ConfirmationTokenStore({ ttlMs: 1000, now });
+        const bound = store.forBinding("caller-one");
+        const { confirmToken } = await bound.issue(scope, preview);
+
+        await expect(bound.read(confirmToken, scope)).resolves.toEqual(preview);
+        await expect(bound.read(confirmToken, { ...scope, businessArgs: { projectId: "p-2" } })).resolves.toBeUndefined();
+        await expect(store.forBinding("caller-two").read(confirmToken, scope)).resolves.toBeUndefined();
+        await expect(bound.consume(confirmToken, scope)).resolves.toEqual(preview);
+        await expect(bound.read(confirmToken, scope)).resolves.toBeUndefined();
+
+        const late = await bound.issue(scope, preview);
+        clock.t += 1000;
+        await expect(bound.read(late.confirmToken, scope)).resolves.toBeUndefined();
+        await expect(bound.consume(late.confirmToken, scope)).rejects.toMatchObject({ confirmation: "expired" });
+    });
+});
+
 describe("ConfirmationTokenStore TTL / expiry", () => {
     it("reports an expired token as expired after another preview pruned it", async () => {
         const { now, clock } = makeClock();

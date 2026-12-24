@@ -506,7 +506,7 @@ const ANCHORS = [
         "const key = storageKey(binding, confirmToken);\n" +
             "        const stored = this.tokens.get(key);\n" +
             '        if (!stored) return this.expiredKeys.delete(key) ? { kind: "expired" } : { kind: "missing_or_used" };\n' +
-            "        this.deleteStored(key, stored);",
+            "        this.deleteStored(key, stored);\n        return this.verifyStored(stored, scope);",
         'if (this.now() >= stored.expiresAt) return { kind: "expired" };',
         "stored.toolName !== scope.toolName ||\n" +
             "            stored.workspaceId !== scope.workspaceId ||\n" +
@@ -1254,12 +1254,13 @@ const ANCHORS = [
         'classify: (err) => (sent ? classifyWriteOutcome(err) : "definitely-failed"),',
     ]),
     a("mcp/src/remote/confirmations.ts", "consume: one autocommit DELETE ... RETURNING keyed by owner (ConsumeDelete)", [
+        "expires_at, (expires_at > now()) AS unexpired`;",
         "const consumed = await this.pool.query<ConfirmationRow>(\n" +
             "            `DELETE FROM mcp_confirmations\n" +
             "                  WHERE token_hash = $1\n" +
             "                    AND principal_id = $2\n" +
             "                    AND oauth_client_id = $3",
-        "(expires_at > now()) AS unexpired`,",
+        "RETURNING ${CONFIRMATION_COLUMNS}`,",
         "const outcome = this.verifyConsumedRow(consumed.rows[0], scope);",
     ]),
     a("mcp/src/remote/confirmations.ts", "verifyConsumedRow checks after the delete (Verified)", [
@@ -1338,7 +1339,7 @@ const ANCHORS = [
         "result = await handlers.execute(storedPreview, extra, transition.businessArgs);",
     ]),
     a("mcp/src/result.ts", "every invocation is authorized before its handler, and so before its confirmation is consumed (RefusedAtOnce)", [
-        "throwIfRequestAborted();\n            await authorizeToolRequest(server, name);\n            result = await handler();",
+        "throwIfRequestAborted();\n            await authorizeToolRequest(server, name);\n            const outcome = await handler();",
     ]),
     a("mcp/src/tool-authorization.ts", "a read-only deployment refuses everything but a read (RefusedAtOnce)", [
         'if (authorization.readOnly && risk !== "read") {\n        throw new ToolAuthorizationError(',

@@ -91,6 +91,7 @@ const serverEnv = {
     CLOCKIFY_WORKSPACE_ID: mock.workspaceId,
     CLOCKIFY_BASE_URL: baseUrl,
     CLOCKIFY_MCP_TOOLS: opts.surface,
+    CLOCKIFY_MCP_UNATTENDED: "true", // No person answers a question in a trial.
     CLOCKIFY_REGION: "",
     CLOCKIFY_SUBDOMAIN: "",
     ...(evalEntry.clockShiftMs && { AGENT_EVAL_CLOCK_FILE: clockFile }),

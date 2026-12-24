@@ -88,6 +88,7 @@ Send `Authorization: Bearer <key>` or `X-Api-Key: <key>`. Send `X-Clockify-Works
 | `CLOCKIFY_MCP_VERIFICATION_TTL_SECONDS` | 60 seconds for a successful key verification, range 1–300. |
 | `CLOCKIFY_MCP_TOOLS` | `lean` (25 tools). `full` or `lean,<selector>` lists domain tools directly. See [tool surface selection](#tool-surface-selection). |
 | `CLOCKIFY_MCP_READ_ONLY` | `false`. `true` offers and runs no tool that changes data. An empty value stops the start. |
+| `CLOCKIFY_MCP_UNATTENDED` | `false`. `true` for callers without a person: no question before a delete or a privileged write. The `confirm_token` then confirms alone. |
 
 Other blank optional settings use their defaults.
 
@@ -257,6 +258,7 @@ Both remote binaries do not start if `CLOCKIFY_API_KEY` or `CLOCKIFY_WORKSPACE_I
 | `CLOCKIFY_MCP_MAX_CONCURRENT_REQUESTS` | Authenticated MCP requests per process, 1–10000, default 64. One more gets `503` with `Retry-After: 1`. |
 | `CLOCKIFY_MCP_TOOLS` | The stdio selector. Default `lean`. |
 | `CLOCKIFY_MCP_READ_ONLY` | `true` or `false` (default). An empty value stops the start. In read-only mode no write is listed, found or run, whatever the token scopes. |
+| `CLOCKIFY_MCP_UNATTENDED` | `true` or `false` (default). `true` asks no person before a delete or a privileged write. |
 | `CLOCKIFY_MCP_DATABASE_URL_FILE` | Optional mode-`0600` file with the PostgreSQL URL. Do not set it together with `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSFILE` or `PGSSLMODE`. |
 | `CLOCKIFY_MCP_DATABASE_CA_FILE` | Optional mode-`0600` PEM file of a private CA, at most 256 KiB. Valid only with `sslmode=verify-full` or `PGSSLMODE=verify-full`. |
 | `DATABASE_URL` | Rejected, because it can show a database password in the process environment. Use `CLOCKIFY_MCP_DATABASE_URL_FILE`. |

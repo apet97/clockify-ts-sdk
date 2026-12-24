@@ -63,6 +63,7 @@ use `"command": "node", "args": ["/absolute/path/to/mcp/dist/index.js"]`. To che
 | `CLOCKIFY_SUBDOMAIN` | A workspace subdomain. It needs `CLOCKIFY_REGION` `eu`, `us`, `uk` or `au`. |
 | `CLOCKIFY_MCP_TOOLS` | The listed tools: `lean` (default), `full`, or `lean` plus groups and categories. |
 | `CLOCKIFY_MCP_READ_ONLY` | `true` removes every write. |
+| `CLOCKIFY_MCP_UNATTENDED` | `true` for runs without a person: no question before a delete or a privileged write. |
 
 - `CLOCKIFY_REGION` and `CLOCKIFY_SUBDOMAIN` do not go with `CLOCKIFY_BASE_URL`. Each region follows the base URLs in
   Clockify's [API docs](https://docs.clockify.me/#section/API-URLs). `global` and `developer` are checked live. For any
@@ -342,6 +343,11 @@ effects, privileged writes and destructive writes are two calls:
 2. Send the same business arguments with the `confirm_token`. It is short-lived, works once and runs the stored preview
    exactly. Direct and delegated calls can use each other's token for the same target, workspace and arguments, in the same
    confirmation store.
+
+For a destructive or privileged write, the second call also asks the person, if the host supports MCP form elicitation: the
+server shows the record and waits for a yes. After a no or a closed question, the call answers `aborted`, nothing was sent, and
+the token is used up. A host without elicitation keeps the two calls alone. For a run without a person, set
+`CLOCKIFY_MCP_UNATTENDED=true`. See [which hosts can ask](../docs/mcp-host-compatibility.md#deletes-ask-you-in-a-host-that-can).
 
 Some updates replace a whole record: an invoice, a webhook, a holiday, a time-off policy, an expense category, a project's
 members or estimates, the archive step before a project, client or task delete, and the archive steps of

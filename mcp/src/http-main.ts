@@ -21,7 +21,7 @@ import { OperatorError, operatorAction } from "./operator-error.js";
 import type { pruneExpiredConfirmations as PruneConfirmations } from "./remote/confirmations.js";
 import type { PostgresPool, PostgresPoolPressure } from "./remote/postgres.js";
 import { REMOTE_SCOPES } from "./remote/types.js";
-import { selectReadOnly, selectToolSurface } from "./tools/discovery.js";
+import { selectReadOnly, selectToolSurface, selectUnattended } from "./tools/discovery.js";
 
 const HELP = `clockify115-mcp-http
 
@@ -35,6 +35,7 @@ CLOCKIFY_MCP_BIND_HOST (default 127.0.0.1) and CLOCKIFY_MCP_PORT (default 3000).
 CLOCKIFY_MCP_AUTH_MODE defaults to api-key. Set it to oauth for PostgreSQL deployments.
 CLOCKIFY_MCP_TOOLS selects lean (default), full, or lean,<group-or-category>.
 CLOCKIFY_MCP_READ_ONLY=true offers no tool that changes data.
+CLOCKIFY_MCP_UNATTENDED=true asks no person before a delete or a privileged write.
 `;
 
 const SHUTDOWN_DEADLINE_MS = 25_000;
@@ -250,6 +251,7 @@ export async function main(
                 ...config.apiKeyOptions,
                 defaultToolCategories: config.defaultToolCategories,
                 readOnly: config.readOnly,
+                unattended: config.unattended,
             });
         }
         runtime.state = { kind: "starting", stage: "listener", exitCode: runtime.state.exitCode };
@@ -416,6 +418,7 @@ export async function main(
             maxConcurrentMcpRequests: config.maxConcurrentMcpRequests,
             defaultToolCategories: config.defaultToolCategories,
             readOnly: config.readOnly,
+            unattended: config.unattended,
         });
         return { handler,
             startCleanup: () => startConfirmationCleanup(databasePool, pruneExpiredConfirmations),
@@ -625,6 +628,7 @@ function requireOAuthConfig(env: NodeJS.ProcessEnv) {
 function commonConfig(env: NodeJS.ProcessEnv) {
     const defaultToolCategories = selectToolSurface(env);
     const readOnly = selectReadOnly(env);
+    const unattended = selectUnattended(env);
     return {
         originAllowlist: env.CLOCKIFY_MCP_ORIGIN_ALLOWLIST
             ? commaList(env, "CLOCKIFY_MCP_ORIGIN_ALLOWLIST")
@@ -647,6 +651,7 @@ function commonConfig(env: NodeJS.ProcessEnv) {
         ),
         defaultToolCategories,
         readOnly,
+        unattended,
     };
 }
 

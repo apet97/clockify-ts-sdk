@@ -17,6 +17,7 @@ import { normalizeWeeklyReport } from "../apps/report-app/normalize-weekly.js";
 import { canonicalReportsAppPaging } from "../apps/report-app/paging.js";
 import { withReportsAppModel } from "../apps/report-app/registration.js";
 import { DEFAULT_PAGE_SIZE, zNumberLike, zTimeViewMode } from "../arg-shapes.js";
+import { clientCapabilities } from "../ask-person.js";
 import type { Context } from "../client.js";
 import { throwIfRequestAborted } from "../request-cancellation.js";
 import { defineTool, InvalidToolArguments, successResult, type SuccessOptions } from "../result.js";
@@ -319,8 +320,7 @@ function reportWindow({ dateRangeStart, dateRangeEnd, extra }: ReportWindowArgs)
  */
 function canRenderReportsApp(server: McpServer, extra: ServerContext): boolean | undefined {
     if (delegatedInvocation.getStore()) return false;
-    const envelope: Record<string, unknown> | undefined = extra.mcpReq.envelope;
-    const caps = envelope?.["io.modelcontextprotocol/clientCapabilities"] ?? server.server.getClientCapabilities();
+    const caps = clientCapabilities(server, extra);
     if (caps === undefined) return undefined;
     if (!caps || typeof caps !== "object" || !("extensions" in caps)) return false;
     const extensions = caps.extensions;

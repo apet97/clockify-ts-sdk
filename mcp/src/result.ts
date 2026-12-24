@@ -11,11 +11,12 @@ import { classifyWriteOutcome, classifyClockifyError, clockifyErrorDetail, isClo
 import { entityId } from "@apet97/clockify115-sdk/operation-receipt";
 import { UnsafeUpdateError } from "@apet97/clockify115-sdk/updates";
 import { clockifyRefusal, resendRefusedWrite } from "@apet97/clockify115-sdk/write-outcome";
-import { fromJsonSchema, type JsonSchemaType } from "@modelcontextprotocol/server";
-import type { CallToolResult, McpServer, RegisteredTool, ServerContext, StandardSchemaWithJSON } from "@modelcontextprotocol/server";
+import { fromJsonSchema, isInputRequiredResult, type JsonSchemaType } from "@modelcontextprotocol/server";
+import type { CallToolResult, InputRequiredResult, McpServer, RegisteredTool, ServerContext, StandardSchemaWithJSON } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
 import { explainsSwitchedOffFeature, FORBIDDEN_HINT, hasRecoveryHint, permissionHint } from "./access-guidance.js";
+import { askPerson, asksPerson, notConfirmed, personsAnswer } from "./ask-person.js";
 import type { Context } from "./client.js";
 import { httpRecoveryHint } from "./http-context.js";
 import { listedInputSchema, memoizeListedSchema } from "./listed-schema.js";
@@ -757,10 +758,18 @@ export function defineGuardedTool<InputArgs extends ZodRawShape = ZodRawShape, P
                             risk,
                             businessArgs: transition.businessArgs,
                         };
+                        // The surface server knows the host: a server for exact operations has no connection of its own.
+                        const asks = asksPerson(delegatingSurface.getStore() ?? server, extra, risk);
+                        const answer = asks ? personsAnswer(extra) : "accept";
+                        if (answer === undefined) {
+                            const pending = await confirmationStore(ctx).read(transition.confirmToken, scope);
+                            if (pending !== undefined) return askPerson(config.title, transition.businessArgs, pending);
+                        }
                         const storedPreview = (await confirmationStore(ctx).consume(
                             transition.confirmToken,
                             scope,
                         )) as Preview;
+                        if (answer !== "accept") throw notConfirmed(answer);
                         let result: CallToolResult;
                         try {
                             result = await handlers.execute(storedPreview, extra, transition.businessArgs);
@@ -818,16 +827,19 @@ async function invokeTool(
     name: UnguardedToolName | GuardedToolName,
     risk: ToolRisk,
     recovery: string | RecoveryHint | RecoveryResolver | undefined,
-    handler: () => CallToolResult | Promise<CallToolResult>,
+    handler: () => CallToolResult | InputRequiredResult | Promise<CallToolResult | InputRequiredResult>,
     readArgs?: JsonRecord,
-): Promise<CallToolResult> {
+): Promise<CallToolResult | InputRequiredResult> {
     const startedAt = performance.now();
     let result: CallToolResult | undefined;
     const run = async () => {
         try {
             throwIfRequestAborted();
             await authorizeToolRequest(server, name);
-            result = await handler();
+            const outcome = await handler();
+            // A question to the person is no outcome of the call: nothing is observed until the answer comes.
+            if (isInputRequiredResult(outcome)) return outcome;
+            result = outcome;
         } catch (err) {
             result = errorResult(name, err, recovery);
         }

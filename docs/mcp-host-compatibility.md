@@ -18,7 +18,7 @@ The server lists 25 tools by default (lean), whatever the host does for discover
 
 ## Limit what the assistant may do
 
-A host rule matches the name of the tool that the host calls. The hidden tools all run through `clockify_tools_read` and `clockify_tools_write`, in full mode too. So a rule that blocks `clockify_projects_delete` does not stop the assistant from deleting a project through `clockify_tools_write`. The `confirm_token` does not stop it either, because the assistant holds the token.
+A host rule matches the name of the tool that the host calls. The hidden tools all run through `clockify_tools_read` and `clockify_tools_write`, in full mode too. So a rule that blocks `clockify_projects_delete` does not stop the assistant from deleting a project through `clockify_tools_write`. The `confirm_token` does not stop it either, because the assistant holds the token. Only a host that can [ask you](#deletes-ask-you-in-a-host-that-can) does.
 
 - **No deletes.** On the lean list, block `clockify_tools_write` and `clockify_demo_cleanup`. No other listed tool deletes. The workflow tools still log and correct time. They also still create invoices, expenses, time-off requests, assignments and webhooks: block these tools by name if you do not want that.
 - **More tools.** List a group, for example `lean,group:approvals`, and block its unwanted tools by name. Keep `clockify_tools_write` blocked.
@@ -29,6 +29,15 @@ Do not approve `clockify_tools_write` permanently ("don't ask again"). That appr
 ```json
 { "permissions": { "deny": ["mcp__clockify__clockify_tools_write", "mcp__clockify__clockify_demo_cleanup"] } }
 ```
+
+## Deletes ask you, in a host that can
+
+Before a delete, a role change, an invitation or another privileged write, the server asks the person through the host: it shows the record and one field to confirm. The write is sent only after a yes. After a no, or a closed question, nothing is sent and the token is used up. This is MCP form elicitation, so it works when the host declares it. Claude Code and VS Code do.
+
+- **Other hosts.** The `confirm_token` alone confirms, and the host's own permission prompt is the only control. The same holds for a client of an earlier protocol than 2026-07-28 over HTTP, because stateless HTTP cannot ask it.
+- **Runs without a person.** Set `CLOCKIFY_MCP_UNATTENDED=true`. Otherwise a host that nobody answers refuses the question, and no delete goes through.
+
+[Claude Code elicitation](https://code.claude.com/docs/en/mcp#respond-to-mcp-elicitation-requests) · [VS Code MCP support](https://code.visualstudio.com/api/extension-guides/ai/mcp)
 
 ## Claude Code
 
