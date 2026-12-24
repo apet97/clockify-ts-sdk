@@ -1182,7 +1182,7 @@ Subpaths below `@apet97/clockify115-sdk`:
 | Create a tag, project or client only if it does not exist | `ensureTag`, `ensureProject`, `ensureClient` (also on a scoped client) | `/ensure` |
 | Delete a project or client as the API allows (archive, then delete) | `archiveThenDeleteProject`, `archiveThenDeleteClient` | `/ensure` |
 | Convert money units | `toMinor`, `toMajor`, `expenseAmountToWire`, `invoiceItemToWire`, `invoiceItemFromWire` | `/money` |
-| Resolve "yesterday" or a period, check a weekly window | `resolveRelativeDay`, `resolvePeriod`, `parseWeeklyDateTime`, `isExactWeeklyRange` | `/dates` |
+| Resolve "yesterday" or a period in UTC, check a weekly window | `resolveRelativeDay`, `resolvePeriod`, `parseWeeklyDateTime`, `isExactWeeklyRange` | `/dates` |
 | Get a day, week or month in a user's time zone | `localPeriod(day, { timeZone, period, weekStart })`, `dayIn(instant, timeZone)` | `/dates` |
 | Submit the approval period of a day | `approvalPeriod(day, { timeZone, weekStart }, period)`. Use the `weekStart` of the person, not of the workspace. | `/dates` |
 | List entries that start in a window. Clockify reads the bounds as wall-clock time of the caller. | `workspace.entries.inPeriod({ users, period })` (`entriesInPeriod`) with `period: localPeriod("2026-12-15", { timeZone, period: "month" })`. The bounds are instants, `end` is exclusive, and a plain date is refused. Also `entriesStartingIn(timeEntries, userId, window)`, or `entryListBounds` (14 hours wider on each side), `entryStartsIn`, `startOfDayIn` | `/dates` |
