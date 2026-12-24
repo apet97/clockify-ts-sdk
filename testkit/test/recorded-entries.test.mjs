@@ -247,6 +247,19 @@ test("a new rate reaches the entries that start at or after its date, without on
     assert.deepEqual(await differences("live-open-person-rate", (row) => /\/time-entries\/[0-9a-f]{24}$/.test(row.request.path), right), []);
 });
 
+test("a new rate of a project member leaves an approved entry alone, and an entry that was added to the approved week later loses its rate", async () => {
+    // live-open-approved-week.json up to row 58. No row changes a rate after the entry of row 57 joined the approved week.
+    const { rows, send, twin } = recordedSession("live-open-approved-week"), made = (part) => twin.state.entries.find(({ description }) => description?.endsWith(part));
+    for (const row of rows.slice(0, 59)) await send(row);
+    const { projectId, userId } = made("-approved");
+    const rates = () => ["-approved", "-later"].map((part) => made(part).hourlyRate?.amount), [kept, joined] = rates();
+    assert.ok(joined > 0);
+    const reply = await twin.fetch("/workspaces/" + twin.workspaceId + "/projects/" + projectId + "/users/" + userId + "/hourly-rate", { method: "PUT", body: JSON.stringify({ amount: 9999, since: "2012-05-01T00:00:00Z" }) });
+    assert.equal(reply.status, 200);
+    assert.deepEqual(rates(), [kept, undefined]);
+    await twin.close();
+});
+
 test("a timer whose project was archived after its start stops only when the workspace needs no project", async () => {
     assert.deepEqual(await differences("live-open-entries-and-projects", (row) => /\.stop$/.test(row.case)), []);
     for (const [forceProjects, status] of [[true, 400], [false, 200]]) {

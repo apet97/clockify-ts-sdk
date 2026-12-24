@@ -1,6 +1,6 @@
 // What the time-off, holiday and approval answers share: refusals, successes with their recording, roles and lists.
 import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
-import { inApprovedWeek } from "./emulator-approval-records.mjs";
+import { inApprovedWeek, isApproved } from "./emulator-approval-records.mjs";
 import { administers, coversPerson, holdsRole } from "./emulator-controls.mjs";
 import { find, outside, plain } from "./emulator-values.mjs";
 
@@ -166,16 +166,15 @@ export function entryRates(entry, ctx) {
  * is taken away with null or with the person changes no entry (live-rates-on-entries.json rows 135 and 140, live-person-rate-off.json rows 78 and 115).
  * The billing rate of a person in the workspace reaches the entries in the same way (live-open-person-rate.json rows 15 to 29). An approved entry keeps its
  * rates when the project or its member gets another one, whatever includeApproved says (live-open-approved-week.json rows 18 to 53).
- * No recording gives an approved entry a new rate of its task or of the person, or any entry a cost rate of the person or a rate of the whole workspace. Such an
- * entry loses the rate, so that a report asks for it.
+ * No recording gives an approved entry a new rate of its task or of the person, an entry that joined an approved week later any new rate, or any entry a cost
+ * rate of the person or a rate of the whole workspace. Such an entry loses the rate, so that a report asks for it.
  */
 export function newRate(level, field, since, ctx, concerns) {
     const { state } = ctx, from = Date.parse(since ?? new Date(ctx.now()).toISOString().slice(0, 10));
     for (const entry of [...state.entries]) {
         if (!concerns(entry) || Date.parse(entry.timeInterval.start) < from || rateSources.get(entry[field]) < level) continue;
-        const approved = inApprovedWeek(entry, state);
-        if (approved && [MEMBER_RATE, PROJECT_RATE].includes(level)) continue;
-        const rate = rateOf(field, entry, ctx), recorded = !approved && (level < PERSON_RATE || (level === PERSON_RATE && field === "hourlyRate"));
+        if (isApproved(entry, state) && [MEMBER_RATE, PROJECT_RATE].includes(level)) continue;
+        const rate = rateOf(field, entry, ctx), recorded = !inApprovedWeek(entry, state) && (level < PERSON_RATE || (level === PERSON_RATE && field === "hourlyRate"));
         ctx.view.writeUnlisted("entries", entry.id, { ...entry, [field]: recorded || rate?.amount === entry[field]?.amount ? rate : undefined });
     }
 }
