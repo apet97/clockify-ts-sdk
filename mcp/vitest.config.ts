@@ -6,6 +6,9 @@ const REPORTS_APP_DOM_TESTS = [
     "tests/reports-app-widget.test.ts",
 ];
 
+// Stryker opens this file from the repository root. A project does not inherit `dir`, so each names this folder.
+const dir = import.meta.dirname;
+
 export default defineConfig({
     test: {
         testTimeout: 30_000,
@@ -14,6 +17,7 @@ export default defineConfig({
                 extends: true,
                 test: {
                     name: "node",
+                    dir,
                     include: ["tests/**/*.test.ts"],
                     exclude: [...configDefaults.exclude, ...REPORTS_APP_DOM_TESTS],
                     environment: "node",
@@ -21,7 +25,7 @@ export default defineConfig({
             },
             {
                 extends: true,
-                test: { name: "reports-app-dom", include: REPORTS_APP_DOM_TESTS, environment: "happy-dom" },
+                test: { name: "reports-app-dom", dir, include: REPORTS_APP_DOM_TESTS, environment: "happy-dom" },
             },
         ],
         coverage: {
