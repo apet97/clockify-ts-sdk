@@ -196,3 +196,12 @@ describe("a failure's lookup command", () => {
         expect(error.recovery).not.toContain("tasks list");
     });
 });
+
+it("a refused connection names the setting for a proxy, which Node.js needs beside HTTPS_PROXY", async () => {
+    await (await against({})).close();
+    mock = undefined;
+    const { code, err: printed } = await clk("tags", "list", "--json");
+    expect(code).toBe(1);
+    expect(printed).toContain('"code":"connection_error"');
+    expect(printed).toContain("set NODE_USE_ENV_PROXY=1 beside HTTPS_PROXY");
+});

@@ -97,6 +97,7 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
 
 ### Changed
 
+- The recovery text of `connection_error` names the setting for a proxy: `NODE_USE_ENV_PROXY=1` beside `HTTPS_PROXY`. Node.js ignores `HTTPS_PROXY` alone.
 - The comments of `from` and `to` of `invoiceItems.import` say that Clockify reads them on the clock of the calling user and ignores the `Z`, so an instant of another time zone bills the wrong hours.
 - The comment of `totalHoursPerDay` of `scheduling.getUserCapacity` says that it is one page: 50 days without `page-size`, at most 200.
 - `classifyClockifyError` gives `name_reserved_after_delete` when Clockify refuses a project, task, tag, client, group or custom field because the name exists. In 0.14.0 it gave `invalid_request`.

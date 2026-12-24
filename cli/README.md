@@ -61,6 +61,8 @@ A higher item in this list wins:
    empty value, except `--note`, `--notes`, `--description`, `--address` and the `--visible-to-…` lists.
 2. **Environment variables:** `CLOCKIFY_API_KEY`, `CLOCKIFY_WORKSPACE_ID`, `CLOCKIFY_PROFILE`, `CLOCKIFY_BASE_URL`,
    `CLOCKIFY_REGION`, `CLOCKIFY_SUBDOMAIN`.
+   Behind a proxy, also set `NODE_USE_ENV_PROXY=1` beside `HTTPS_PROXY`: Node.js 22.21 or later in version 22, or 24 or
+   later, then uses the proxy.
 3. **Rc file:** `clockifyrc.json`, then `.clockifyrc.json`, in `$CLOCKIFY_HOME` when it is set, otherwise in your home
    directory.
 
