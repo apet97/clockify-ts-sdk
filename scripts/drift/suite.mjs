@@ -649,16 +649,21 @@ export async function runSuite({
             return call(operationId, { workspaceId, ...sent }, { body: sent, assumption: "reports.seconds" });
         };
         const rowOf = (reply) => ok(reply) && Array.isArray(reply.body?.timeentries) ? reply.body.timeentries.find((row) => row?._id === entryId) : undefined;
+        const totalOf = (reply) => ok(reply) ? reply.body?.totals?.[0] : undefined;
         const detailed = await readUntil(() => report("generateDetailedReport", { detailedFilter: { page: 1, pageSize: 50 } }),
             (reply) => !ok(reply) || rowOf(reply));
-        const row = rowOf(detailed);
-        const summary = await report("generateSummaryReport", { summaryFilter: { groups: ["PROJECT"] } });
+        const summary = await readUntil(() => report("generateSummaryReport", { summaryFilter: { groups: ["PROJECT"] } }),
+            (reply) => !ok(reply) || totalOf(reply));
         if (detailed.abstained || summary.abstained) return;
-        const seconds = [row?.timeInterval?.duration, detailed.body?.totals?.[0]?.totalTime, summary.body?.totals?.[0]?.totalTime];
+        const row = rowOf(detailed);
+        const refused = [detailed, summary].find((reply) => !ok(reply));
+        const shown = !refused && row && totalOf(summary);
+        const seconds = [row?.timeInterval?.duration, totalOf(detailed)?.totalTime, totalOf(summary)?.totalTime];
         note(assumptionCheck("reports.seconds", "generateSummaryReport", {
-            result: !row || !ok(summary) ? "inconclusive" : seconds.every((value) => value === 60) ? "pass" : "drift",
+            result: !shown ? "inconclusive" : seconds.every((value) => value === 60) ? "pass" : "drift",
             expected: "60 in the row and in the totals of both reports",
-            observed: row ? seconds.map((value) => value ?? "absent").join(", ") : `the entry is not in the report after ${visibilityAttempts} bounded reads`,
+            observed: refused ? refused.failure ?? `status ${refused.status}` : shown ? seconds.map((value) => value ?? "absent").join(", ")
+                : `the entry is not in the ${row ? "summary" : "detailed"} report after ${visibilityAttempts} bounded reads`,
         }));
     }
 

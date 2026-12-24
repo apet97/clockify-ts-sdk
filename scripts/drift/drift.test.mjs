@@ -117,10 +117,31 @@ test("a report that counts milliseconds or renames its total is drift, and the m
     }
 });
 
-test("a report that does not show the entry yet is inconclusive", async () => {
-    const { fetch } = changedReports((text) => text.replace(/"timeentries":\[.*?\](?=,"|\})/s, '"timeentries":[]'));
+test("a report that does not show the entry yet is read again, and is inconclusive when it never does", async () => {
+    // Clockify's own empty replies: a detailed report has totals [null], a summary report has [] (reports recordings).
+    const empty = { detailed: { timeentries: [], totals: [null] }, summary: { groupOne: [], totals: [] } };
+    for (const [late, reads, status] of [["detailed", 1, "pass"], ["summary", 1, "pass"], ["detailed", 9, "inconclusive"], ["summary", 9, "inconclusive"]]) {
+        let left = reads;
+        const { fetch } = changedReports((text) => {
+            const reply = JSON.parse(text);
+            const kind = reply.timeentries ? "detailed" : "summary";
+            return kind === late && left-- > 0 ? JSON.stringify({ ...reply, ...empty[kind] }) : text;
+        });
+        const { report, exitCode } = await drift({ mode: "twin", suiteOptions: { fetch } });
+        assert.equal(report.coverage.assumptions.find((a) => a.id === "reports.seconds").status, status, `${late} is ${reads} reads late`);
+        assert.equal(exitCode, status === "pass" ? 0 : 2);
+    }
+});
+
+test("a refused report is inconclusive with its status, not an entry that is missing", async () => {
+    const twin = createClockifyEmulator({ role: "owner", workspaceId: TWIN_WORKSPACE_ID, rateLimit: false });
+    const fetch = async (input, init) => {
+        const request = new Request(input, init);
+        return /\/reports\/summary$/.test(new URL(request.url).pathname) ? Response.json({ message: "Forbidden", code: 403 }, { status: 403 }) : twin.fetch(request);
+    };
     const { report } = await drift({ mode: "twin", suiteOptions: { fetch } });
-    assert.equal(report.coverage.assumptions.find((a) => a.id === "reports.seconds").status, "inconclusive");
+    const check = checks(report).find((c) => c.assumption === "reports.seconds");
+    assert.deepEqual([check.result, check.observed], ["inconclusive", "status 403"]);
 });
 
 test("a planted field expectation is drift although the status is unchanged", async () => {
