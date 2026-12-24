@@ -141,6 +141,9 @@ In `json` and `ndjson`, an error goes to stderr as `{"ok": false, "error": "..."
 - A failed read before a write can be retried when `retryable` is true.
 - A raw response that cannot be printed exits 1 with its HTTP status.
 
+`reports`, `shared-reports`, `audit-log`, `api`, `operations` and `batch` wait up to 180 s for the answer to a read. Every
+other request waits 30 s. The CLI sends a read at most three times, then it says `Request timed out`.
+
 The delete of a project, client or task first archives it or marks it done. If the delete then fails, the command exits
 1. The error has `completedStage` (`archived` or `marked_done`) and a `next` command that shows the record. For clients
 and projects, `archiveAction` is `archived_by_call` or `already_archived`. Your concurrent edits stay.

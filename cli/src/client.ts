@@ -57,6 +57,17 @@ export function requireHeaderValue(apiKey: string): string {
     }
 }
 
+/** A report can run for minutes, and a general call can be one. These keep the SDK's 180 s for a read. */
+const LONG_READS = new Set(["reports", "shared-reports", "audit-log", "api", "operations", "batch"]);
+/** The time for a request of every other command, read or write. The SDK sends a read up to three times. */
+const REQUEST_SECONDS = 30;
+
+function runsLongReads(command: Command | undefined): boolean {
+    let group = command;
+    while (group?.parent?.parent) group = group.parent;
+    return group !== undefined && LONG_READS.has(group.name());
+}
+
 export async function buildClient(
     config: CliConfig,
     command?: Command,
@@ -65,7 +76,10 @@ export async function buildClient(
     const apiKey = config.apiKey ?? (await profileApiKey(config, credentials));
     if (apiKey === undefined) throw missingApiKey(config);
     const transport = command && isMutationCommand(command) ? observeWriteTransport(command) : undefined;
-    const { client, routing } = await createRoutedClient(config, requireHeaderValue(apiKey), transport);
+    const { client, routing } = await createRoutedClient(config, requireHeaderValue(apiKey), {
+        ...(transport && { fetch: transport }),
+        ...(!runsLongReads(command) && { timeoutInSeconds: REQUEST_SECONDS }),
+    });
     const notice = unconfirmedRegionNotice(routing);
     if (notice !== undefined) process.stderr.write(`${notice}\n`);
     return client;
@@ -91,7 +105,7 @@ function timerRepair(missing: TimerWarning["missing"]): string {
 async function createRoutedClient(
     config: CliConfig,
     apiKey: string | (() => string),
-    transport?: typeof fetch,
+    requests: { fetch?: typeof fetch; timeoutInSeconds?: number } = {},
 ) {
     const routing = await buildRoutingOptions(config.region, config.subdomain, config.baseUrl);
     const { createClockifyClient, writeGuard } = await import("@apet97/clockify115-sdk");
@@ -105,7 +119,7 @@ async function createRoutedClient(
                 process.stderr.write(`warning: ${text}\n`);
             },
         }),
-        ...(transport && { fetch: transport }),
+        ...requests,
     };
     const client = routing === undefined
         ? createClockifyClient({ ...options, ...(config.baseUrl !== undefined && { environment: config.baseUrl }) })
