@@ -58,6 +58,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 ### Fixed
 
 - `include_entries` of `clockify_review_day` and `clockify_review_week` shows the entries that have an issue before the others. It returned the first entries of the period, often without any of those.
+- `clockify_log_work` and the other workflow tools say to wait when Clockify's rate limit refuses a call. They said to check names and IDs.
 - `clockify_stop_work`, `clockify_switch_work` and `clockify_timer_stop` say what to do when Clockify refuses to stop a timer because its project was archived after the start: the timer still runs, and `clockify_fix_entry` sets another project. They gave only Clockify's sentence, and `clockify_switch_work` then tried to start the next timer.
 - `clockify_invoices_update` changes a note or a date of an invoice with two taxes, or with an item without tax, and leaves its taxes as they are. It refused most of these, and it started to charge a tax that was set but not charged. A new `tax2Percent` is charged as a new `taxPercent` is. The warning `invoice_items_taxed` comes only when the update adds a tax to the items.
 - `clockify_api_projects_update_estimate` refuses to keep a budget on whose amount Clockify hides from the caller. Clockify set it to 0.
