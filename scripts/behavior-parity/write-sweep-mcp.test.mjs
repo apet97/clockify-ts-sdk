@@ -115,7 +115,7 @@ const rows = {
     clockify_approvals_update_state: {
         table: "approvals",
         as: { approvalRequestId: "id", state: "status.state", note: "status.note" },
-        follows: ["status"],
+        follows: ["status"], says: { type: false }, // the seeded request has no type, and the twin shows such a one as time with expenses
         all: { approvalRequestId: seeded.otherApprovalRequestId, state: "REJECTED", note: "no" },
         more: { approved: { approvalRequestId: seeded.otherApprovalRequestId, state: "APPROVED" } },
     },
@@ -319,7 +319,7 @@ const rows = {
     },
     clockify_invoices_delete: { given: invoice, table: "invoices", as: { invoiceId: "id" }, gone: true, all: ({ id }) => ({ invoiceId: id }) },
     clockify_invoices_import_time: {
-        given: billableHour, table: "invoices", follows: ["amount", "subtotal", "balance"],
+        given: billableHour, table: "invoices", follows: ["amount", "subtotal", "balance", "taxAmount", "tax2Amount"],
         as: {
             invoiceId: "id",
             ...unkept(
@@ -361,7 +361,7 @@ const rows = {
         as: { invoiceId: "id", ...unkept("description", "itemType", "quantity", "unitPrice", "applyTaxes") },
         stored: ({ quantity, unitPrice, ...line }) => ({
             items: [{ description: line.description, itemType: line.itemType, applyTaxes: line.applyTaxes ?? "NONE", quantity: cents(quantity), unitPrice, order: 1 }],
-            amount: quantity * unitPrice, subtotal: quantity * unitPrice,
+            amount: quantity * unitPrice, subtotal: quantity * unitPrice, taxAmount: 0, tax2Amount: 0,
         }),
         follows: ["balance"],
         all: ({ id }) => ({ invoiceId: id, description: "It", itemType: "Service", quantity: 1.5, unitPrice: 1250, applyTaxes: "TAX1" }),
@@ -393,7 +393,7 @@ const rows = {
             invoiceId: "id", issuedDate: ["issuedDate", midnight], dueDate: ["dueDate", midnight],
             taxPercent: ["tax", cents], tax2Percent: ["tax2", cents], discountPercent: ["discount", cents],
         },
-        follows: ["discount", "visibleZeroFields", "clientName"],
+        follows: ["discount", "visibleZeroFields", "clientName", "taxAmount", "tax2Amount"],
         all: ({ id, other }) => ({
             invoiceId: id, clientId: other, number: "S-2", currency: "USD", issuedDate: day(-1), dueDate: day(21), note: "IN", subject: "IS",
             taxPercent: 10, tax2Percent: 5, discountPercent: 2.5,
