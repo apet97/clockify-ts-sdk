@@ -29,8 +29,9 @@ const { loadEmulatorModel } = await import("../emulator-model.mjs");
 const kept = pathToFileURL(join(folder, "cache", "model.json"));
 const derived = loadEmulatorModel(kept).data;
 session.disconnect();
+// The settings of Node and tsx (package.json, and the tsconfig.json of the current folder) say how the code is loaded and hold nothing of the model.
 const ours = [...opened].filter((file) => file.startsWith(root) && file !== fileURLToPath(import.meta.url)).map((file) => relative(root, file))
-    .filter((file) => !/(^|\/)(node_modules\/|package\.json$)/.test(file));
+    .filter((file) => !/(^|\/)(node_modules\/|package\.json$|tsconfig(\.base)?\.json$)/.test(file));
 const stored = () => JSON.parse(readFileSync(kept, "utf8"));
 const store = (value) => fs.writeFileSync(kept, JSON.stringify(value));
 
