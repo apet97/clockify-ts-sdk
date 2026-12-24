@@ -9,7 +9,7 @@ import {
     type OutputOptions,
 } from "./output.js";
 import { followUpCommand, followUpText, rememberedFollowUp } from "./receipt.js";
-import { failureStatus, guardRefusal, writeFailure } from "./write-outcome.js";
+import { failureStatus, guardRefusal, hasOwnAdvice, writeFailure } from "./write-outcome.js";
 
 export { UsageError } from "./output.js";
 
@@ -148,8 +148,12 @@ export async function reportFailure(
             }
           : guardRefusal(err) ?? classifyClockifyError(err);
     const statusCode = failureStatus(err);
-    const writeRecovery = guided && write?.recovery !== undefined ? { recovery: `${guided.recovery} ${GUIDED_AFTER_WRITE}` } : {};
-    const details = { ...write, ...writeRecovery, ...(err instanceof LookupError && { lookupState: err.lookupState }) };
+    const details = { ...write, ...(err instanceof LookupError && { lookupState: err.lookupState }) };
+    if (guided && details.recovery !== undefined) {
+        details.recovery = `${guided.recovery} ${GUIDED_AFTER_WRITE}`;
+    } else if ((write?.stage === "dispatched_unknown" || write?.stage === "partially_applied") && hasOwnAdvice(err)) {
+        details.recovery = `${write.recovery} ${classified.recovery}`;
+    }
     if (details.recovery !== undefined) details.recovery = followUpText(details.recovery, followUp);
     const partialNext = partial && {
         completedStage: partial.completedStage,

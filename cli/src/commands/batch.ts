@@ -11,7 +11,7 @@ import { globalFlags, resolveFlags } from "../flags.js";
 import { watchInterrupts } from "../interrupts.js";
 import { AlreadyReportedError, dataLines, fixedColumns, printWarning, rowLine, warnUnknownPaths, type OutputRecord } from "../output.js";
 import { writeLine } from "../stdout.js";
-import { readAgain } from "../write-outcome.js";
+import { hasOwnAdvice, readAgain } from "../write-outcome.js";
 
 import { LEFT_OUT_HELP, parseIntArg, readTextInput, rootProgram } from "./helpers.js";
 import { declareMutation, leafCommand } from "./leaf-command.js";
@@ -37,6 +37,7 @@ const LONGEST_WAIT_MS = policy.retry.batchCap;
 const MAX_CONCURRENCY = policy.batch.cap;
 const DEFAULT_MAX_REQUESTS = policy.batch.rows;
 const IS_A_FILE = "The response is a file; use `clk115 operations call --output-file`.";
+const READ_BACK = "Read the record back. The write may have applied. Do not send this row again.";
 const LINES_CHANGED = {
     outcome: "rejected" as Outcome,
     error: "An earlier delete of a line of this invoice was not applied or has an unknown outcome, so this line number can name another line.",
@@ -154,7 +155,7 @@ async function attempt(sdk: Awaited<ReturnType<typeof loadSdk>>, client: Clockif
                 ...(promoted instanceof sdk.RateLimitError &&
                     promoted.retryAfterMs !== undefined && { retryAfterSeconds: Math.ceil(promoted.retryAfterMs / 1000) }),
                 ...(outcome === "unknown"
-                    ? { recovery: "Read the record back. The write may have applied. Do not send this row again." }
+                    ? { recovery: [READ_BACK, hasOwnAdvice(err) && classified?.recovery].filter(Boolean).join(" ") }
                     : refused && record !== undefined
                       ? { recovery: readAgain(record) }
                       : classified && { recovery: classified.recovery }),

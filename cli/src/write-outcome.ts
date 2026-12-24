@@ -204,6 +204,15 @@ export function failureStatus(cause: unknown): number | undefined {
     return undefined;
 }
 
+/**
+ * Whether Clockify answered with an error that has its own next step: a 4xx other than 429. Such an answer to a write does not
+ * prove that nothing was applied (AM-4), so the read-back comes first and this step after it.
+ */
+export function hasOwnAdvice(cause: unknown): boolean {
+    const status = failureStatus(cause);
+    return status !== undefined && status >= 400 && status < 500 && status !== 429;
+}
+
 export async function writeFailure(command: Command | undefined, cause: unknown) {
     if (!command || !isMutationCommand(command)) return undefined;
     const attempt = attempts.get(command);

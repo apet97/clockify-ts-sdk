@@ -1,13 +1,13 @@
 import { createClockifyClient } from "@apet97/clockify115-sdk";
 import { vi } from "vitest";
 
-import { createClockifyEmulator } from "../../testkit/emulator.mjs";
+import { createClockifyEmulator, type ClockifyEmulatorOptions } from "../../testkit/emulator.mjs";
 import { loadConfig } from "../src/config.js";
 import { main } from "../src/index.js";
 
 /** The whole command line against the twin, with the twin's workspace as the default one of the environment. */
-export function twinCli() {
-    const twin = createClockifyEmulator({ rateLimit: false });
+export function twinCli(options: ClockifyEmulatorOptions = {}) {
+    const twin = createClockifyEmulator({ rateLimit: false, ...options });
     const client = createClockifyClient({ apiKey: "offline", retryPolicy: false, fetch: twin.fetch });
     const env = { CLOCKIFY_API_KEY: "offline", CLOCKIFY_WORKSPACE_ID: twin.workspaceId, CLOCKIFY_HOME: process.env.CLOCKIFY_HOME };
     const cli = async (...args: string[]) => {
