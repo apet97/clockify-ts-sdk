@@ -61,6 +61,20 @@ describe("a name that two records have", () => {
     });
 });
 
+describe("a team that gets a task", () => {
+    const team = Array.from({ length: 30 }, (_, index) => person(index + 1));
+
+    // The write guard reads the list once too, for the role of the caller.
+    it.each([["name", team.map(({ name }) => name), 2], ["email", team.map(({ email }) => email), 2], ["ID", team.map(({ id }) => id), 1]])(
+        "is found by %s without a request for each person", async (_, assigneeIds, reads) => {
+            const run = await office(team);
+            await run.newProject("Website");
+            await run.write("clockify_tasks_create", { projectId: "Website", name: "Copy", assigneeIds });
+            expect(run.twin.state.tasks.find(({ name }) => name === "Copy")).toMatchObject({ assigneeIds: team.map(({ id }) => id) });
+            expect(run.twin.requests.filter(({ action }) => action === "users.list")).toHaveLength(reads);
+        });
+});
+
 it("a request for expenses alone is in the list of approvals, and its preview says whose it is", async () => {
     const run = await office(), { client, workspaceId, twin } = run;
     const travel = (await client.expenseCategories.create({ workspaceId, body: { name: "Travel" } })).id!;

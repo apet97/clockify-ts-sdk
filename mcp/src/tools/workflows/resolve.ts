@@ -5,7 +5,7 @@ import { classifyWriteOutcome, type WriteOutcomeClassification } from "@apet97/c
 import { IntentResolutionError, readProjectTasks, resolveIntentRef, similarRecords, type IntentLookup, type ResolvedIntentRef } from "@apet97/clockify115-sdk/intents";
 import { iterAll, RepeatedPageError } from "@apet97/clockify115-sdk/iter";
 import { type ClockifyApi } from "@apet97/clockify115-sdk/requests";
-import { matchByName } from "@apet97/clockify115-sdk/resolve";
+import { looksLikeClockifyId, matchByName } from "@apet97/clockify115-sdk/resolve";
 import { clientUpdate, projectUpdate, taskUpdate } from "@apet97/clockify115-sdk/updates";
 
 import { accountNow, dayIn, type CalendarContext } from "../../calendar.js";
@@ -19,6 +19,7 @@ import {
     userLookupRestricted,
     workspacePlan,
 } from "../../workspace-diagnostics.js";
+import { userRefHelpers } from "../user-refs.js";
 
 import type { AnyRecord, Bucket, ChangeSet, EntityRef, NextAction, RecoveryHint, Warning } from "./types.js";
 import type { WorkflowContext as Context } from "./types.js";
@@ -716,6 +717,21 @@ export function resolvePolicyId(ctx: Context, value: string): Promise<string> {
 
 export function resolveUserId(ctx: Context, value: string): Promise<string> {
     return resolveId(ctx, { kind: "user", value });
+}
+
+/** The IDs of several people. With two names or more, one read of the whole list finds them; a request for each could meet the rate limit. */
+export async function resolveUserIds(ctx: Context, refs: readonly string[]): Promise<string[]> {
+    const people = refs.filter((ref) => !looksLikeClockifyId(ref)).length < 2 ? []
+        : await userRefHelpers(ctx).listUsers().catch((err: unknown) => {
+            if (isForbidden(err)) return []; // resolveUserId finds the caller without the list
+            throw err;
+        });
+    const ids: string[] = [];
+    for (const ref of refs) {
+        const match = looksLikeClockifyId(ref) ? undefined : matchByName(people, ref, { matchKeys: ["name", "email"] });
+        ids.push(match?.kind === "one" ? match.entity.id : await resolveUserId(ctx, ref));
+    }
+    return ids;
 }
 
 export async function resolveTaskAcrossProjects(ctx: Context, taskName: string): Promise<{ projectId: string; taskId: string }> {

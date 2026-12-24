@@ -10,7 +10,7 @@ import { isForbidden } from "../workspace-diagnostics.js";
 
 import { keptFlags } from "./kept-flags.js";
 import { pageMeta, pageWithMeta } from "./paging.js";
-import { resolveProjectId, resolveUserId, tasksOfProject } from "./workflows/resolve.js";
+import { resolveProjectId, resolveUserIds, tasksOfProject } from "./workflows/resolve.js";
 
 /** omit-defaults.json rows 12 and 17: Clockify answers 201 and 200 and keeps the billable of the project. */
 const TASK_FLAGS = { billable: "A task follows its project while the workspace setting taskBillableEnabled is off." };
@@ -80,7 +80,7 @@ export function registerTasksTools(server: McpServer, ctx: Context): void {
         },
         async (args) => {
             args.projectId = await resolveProjectId(ctx, args.projectId);
-            const assigneeIds = args.assigneeIds && await Promise.all(args.assigneeIds.map((person) => resolveUserId(ctx, person)));
+            const assigneeIds = args.assigneeIds && await resolveUserIds(ctx, args.assigneeIds);
             const req: ClockifyApi.TaskCreateRequest = {
                 workspaceId: ctx.workspaceId,
                 projectId: args.projectId,
