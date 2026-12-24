@@ -152,7 +152,7 @@ export async function reportFailure(
     if (guided && details.recovery !== undefined) {
         details.recovery = `${guided.recovery} ${GUIDED_AFTER_WRITE}`;
     } else if ((write?.stage === "dispatched_unknown" || write?.stage === "partially_applied") && hasOwnAdvice(err)) {
-        details.recovery = `${write.recovery} ${classified.recovery}`;
+        details.recovery = [write.recovery, classified?.recovery].filter(Boolean).join(" ");
     }
     if (details.recovery !== undefined) details.recovery = followUpText(details.recovery, followUp);
     const partialNext = partial && {
