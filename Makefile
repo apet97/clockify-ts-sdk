@@ -4,7 +4,7 @@
 	lint pack-snapshot pack-snapshot-check pack-smoke mcpb mcpb-validate mcpb-smoke \
 	sdk-codegen sdk-codegen-sync sdk-wrapper-build mcp-build testkit-build sdk-codegen-drift \
 	sdk-codegen-test codegen-determinism build-determinism generated-edit-check \
-	product-surface product-surface-drift error-docs error-docs-drift error-registry \
+	error-docs error-docs-drift error-registry \
 	troubleshooting troubleshooting-drift openapi-operations openapi-operations-drift \
 	operation-parity operation-parity-drift mcp-tool-manifest mcp-tool-manifest-drift \
 	mcp-tool-manifest-drift-run mcp-tool-schemas mcp-schema-parity operation-coverage-run \
@@ -42,7 +42,7 @@ help:
 	'  npm run regenerate    What follows from the recordings and the behaviour model, in the right order.' \
 	'  node scripts/generate-capabilities.mjs    wrapper/internal/capability-data.ts' \
 	'  node scripts/live/write-errors-claims.mjs <recording>    testkit/emulator-write-refusals.mjs' \
-	'  make sdk-codegen  product-surface  openapi-operations  operation-parity  mcp-tool-manifest' \
+	'  make sdk-codegen  openapi-operations  operation-parity  mcp-tool-manifest' \
 	'  make mcp-tool-schemas  error-docs  troubleshooting  readme-tables  llms' \
 	'' \
 	'Every leaf target is listed in .PHONY above.'
@@ -54,7 +54,7 @@ perfect-full: contract-gates release-proof
 
 contract-gates: \
 	model-gates generated-edit-check openapi-lint pagination-coverage service-routing-matrix \
-	official-openapi-drift openapi-operations-drift operation-parity-drift product-surface-drift helper-operations-drift \
+	official-openapi-drift openapi-operations-drift operation-parity-drift helper-operations-drift \
 	generator-comparison \
 	mock-contract testkit-check replay-fixtures cassettes-run fixture-mock-parity \
 	package-contract sdk-public-api examples-contract examples-run snippet-compile \
@@ -154,11 +154,6 @@ helper-operations:
 helper-operations-drift:
 	node --test scripts/generate-helper-operations.test.mjs
 	node scripts/generate-helper-operations.mjs --check
-product-surface:
-	node scripts/generate-product-surface.mjs --write
-product-surface-drift:
-	node --test scripts/generate-product-surface.test.mjs
-	node scripts/generate-product-surface.mjs --check
 mcp-tool-manifest: sdk-wrapper-build
 	cd mcp && node --import tsx scripts/generate-tool-manifest.mjs --write
 mcp-tool-manifest-drift: sdk-wrapper-build
